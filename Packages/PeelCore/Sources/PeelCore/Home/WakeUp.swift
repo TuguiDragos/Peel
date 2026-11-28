@@ -59,7 +59,7 @@ public struct WakeUp: Sendable {
         guard !reducingMotion else { return 1 }
         let drowsy = elapsed < 4.20 ? 0.65 * Curve.easeInOut(ramp(3.95, 4.20))
             : elapsed < 4.35 ? 0.65 - 0.2 * Curve.easeInOut(ramp(4.20, 4.35))
-            : 0.45 + 0.47 * Curve.easeInOut(ramp(4.35, 4.72))
+            : 0.45 + 0.2 * Curve.easeInOut(ramp(4.35, 4.72))
         return min(0.08 + 0.92 * Curve.easeOut(ramp(0.08, 0.22)),
                    1 - 0.92 * max(blink(at: 1.38), blink(at: 1.60)),
                    1 - drowsy)
