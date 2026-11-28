@@ -36,6 +36,14 @@ struct MotionKindTests {
         #expect(fades.isEmpty, "These move the views around them as a fade: \(fades)")
     }
 
+    @Test func aPermissionNameOnHomeOnlyChangesColorUnderThePointer() throws {
+        let file = LineLengthTests.repository.appending(path: "Peel/Views/Home/HomePermissionsView.swift")
+        let text = try String(contentsOf: file, encoding: .utf8)
+        #expect(!text.contains(".scaleEffect(isPointedAt"))
+        #expect(text.contains(".motion(.touch, value: isPointedAt)"))
+        #expect(text.contains(".scaleEffect(pointingAt == permission ? 1.07 : 1)"))
+    }
+
     @Test func aSymbolThatChangesAsksReduceMotionFirst() throws {
         let file = LineLengthTests.repository.appending(path: "Peel/Views/CopyButton.swift")
         let text = try String(contentsOf: file, encoding: .utf8)

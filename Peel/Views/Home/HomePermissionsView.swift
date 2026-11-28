@@ -120,17 +120,15 @@ struct HomePermissionsContent: View {
     private func name(_ permission: HomeModel.Permission, state: HomeModel.State) -> some View {
         let isPointedAt = pointingAt == permission
         return Button { show(permission) } label: {
-            // The name swells a little under the pointer, and the mark beside it with it.
             Text(permission.title)
                 .font(.system(.body, design: .rounded, weight: .bold))
                 .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(state.isMissing ? Album.red : isPointedAt ? Album.orangeInk : Album.ink)
-                .scaleEffect(isPointedAt ? 1.04 : 1, anchor: .leading)
                 .minimumTarget()
         }
         .buttonStyle(.plain)
         .pointerStyle(.link)
-        .motion(.touch, .movement, value: isPointedAt)
+        .motion(.touch, value: isPointedAt)
         .onHover { pointingAt = $0 ? permission : nil }
         .help(help(for: permission))
     }
