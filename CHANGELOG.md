@@ -11,6 +11,11 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - The greeting and the details of your Mac are centered between the sidebar and the cards, at any window size.
 
+#### Tweaks
+
+- Automatically hide and show the Dock and the two switches that depend on it have a box of their own.
+- The screenshot name shows Save only while it differs from the saved name.
+
 ### Fixed
 
 #### Home
