@@ -3,6 +3,14 @@
 Every release of Peel is listed here, newest first. The version is the one About Peel shows, and each entry groups
 its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
+## 1.5.0 (not released yet)
+
+### Changed
+
+#### Home
+
+- The greeting and the details of your Mac are centered between the sidebar and the cards, at any window size.
+
 ## 1.4.1 (2026-11-28)
 
 ### Changed
