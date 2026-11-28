@@ -43,6 +43,14 @@ struct WakeUpTests {
         #expect(winking.tilt > 3.4 && winking.tilt < 4.6)
     }
 
+    @Test func theCheeksStayRedOnlyWhileItSmilesWithItsEyesClosed() {
+        #expect(near(WakeUp(elapsed: 2.4).blush, 0.6))
+        #expect(near(WakeUp(elapsed: 2.85).blush, 0))
+        for step in 0...92 {
+            #expect(near(WakeUp(elapsed: 2.88 + Double(step) / 100).blush, 0))
+        }
+    }
+
     @Test func dozesOffAndTheStickerSettlesBackWhereItBegan() {
         #expect(WakeUp(elapsed: 4.8).openness < 0.1)
         #expect(near(WakeUp(elapsed: 4.8).presence, 1))

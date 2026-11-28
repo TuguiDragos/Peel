@@ -74,7 +74,7 @@ public struct WakeUp: Sendable {
     /// How red the cheeks are, from 0 to 1.
     public var blush: Double {
         guard !reducingMotion else { return 0 }
-        return 0.6 * Curve.easeInOut(ramp(2.00, 2.35)) * (1 - Curve.easeInOut(ramp(3.70, 4.60)))
+        return 0.6 * Curve.easeInOut(ramp(2.00, 2.35)) * (1 - Curve.easeInOut(ramp(2.60, 2.85)))
     }
 
     /// The left eye: it smiles with the right one, and narrows a little while the right one winks.
