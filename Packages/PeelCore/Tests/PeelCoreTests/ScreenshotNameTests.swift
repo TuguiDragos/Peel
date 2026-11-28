@@ -3,6 +3,13 @@ import Foundation
 import Testing
 
 struct ScreenshotNameTests {
+    @Test func theRowOffersSaveOnlyWhileTheNameDiffersAndPutBackOnlyAfterPeelChangedIt() {
+        #expect(ScreenshotName.action(edited: false, changedByPeel: false) == nil)
+        #expect(ScreenshotName.action(edited: true, changedByPeel: false) == .save)
+        #expect(ScreenshotName.action(edited: true, changedByPeel: true) == .save)
+        #expect(ScreenshotName.action(edited: false, changedByPeel: true) == .putBack)
+    }
+
     @Test func namesAScreenshotInTheLanguageOfTheMacNotOfThisProcess() {
         let romanian = ScreenshotName.macOSDefault(preferring: ["ro-RO", "en"])
         let german = ScreenshotName.macOSDefault(preferring: ["de-DE"])

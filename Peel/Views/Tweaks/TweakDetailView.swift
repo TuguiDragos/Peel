@@ -224,7 +224,7 @@ private struct TweakNameField: View {
     @State private var isSaving = false
 
     var body: some View {
-        let putsBack = !isEdited && tweaks.isChangedByPeel(tweak)
+        let action = ScreenshotName.action(edited: isEdited, changedByPeel: tweaks.isChangedByPeel(tweak))
         Group {
             TextField(text: text, prompt: ScreenshotName.macOSDefault.map { Text(verbatim: $0) }) {
                 Text(tweak.words.title)
@@ -233,25 +233,26 @@ private struct TweakNameField: View {
             .textFieldStyle(.roundedBorder)
             .frame(width: 160)
             .onSubmit(commit)
-            // Both titles take room, so the button keeps the width of the longer one and the field stays put.
-            Button {
-                if putsBack {
+            switch action {
+            case .save:
+                Button("Save", action: commit)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .accessibilityLabel(Text("Save the screenshot name"))
+                    .transition(.opacity)
+            case .putBack:
+                Button("Put Back") {
                     Task { await tweaks.reset(tweak) }
-                } else {
-                    commit()
                 }
-            } label: {
-                ZStack {
-                    Text("Save").opacity(putsBack ? 0 : 1)
-                    Text("Put Back").opacity(putsBack ? 1 : 0)
-                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityLabel(Text("Put back the screenshot name"))
+                .transition(.opacity)
+            case nil:
+                EmptyView()
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .disabled(!putsBack && !isEdited)
-            .accessibilityLabel(putsBack ? Text("Put back the screenshot name") : Text("Save the screenshot name"))
-            .motion(value: putsBack)
         }
+        .motion(.step, .movement, value: action)
     }
 
     private var isEdited: Bool {
