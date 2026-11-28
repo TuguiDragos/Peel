@@ -5,8 +5,8 @@ struct MotionKindTests {
     /// Changes that add or remove a view that takes room, so the views around it move: Reduce Motion stops them,
     /// which only `.movement` asks.
     static let takingRoom = [
-        ("Peel/Views/Home/HomePermissionsView.swift", "home.states"),
-        ("Peel/Views/Home/HomePermissionsView.swift", "helper.changing"),
+        ("Peel/Views/Home/HomeView.swift", "home.states"),
+        ("Peel/Views/Home/HomeView.swift", "helper.changing"),
         ("Peel/Views/BackgroundItems/BackgroundItemDetailView.swift", "item.state"),
         ("Peel/Views/BackgroundItems/BackgroundItemDetailView.swift", "item.isDisabled"),
         ("Peel/Views/Tweaks/TweakDetailView.swift", "tweaks.isChangedByPeel(tweak)"),

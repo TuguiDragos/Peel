@@ -3,35 +3,18 @@ import SwiftUI
 
 struct HomeView: View {
     @Environment(HomeModel.self) private var home
+    @Environment(HelperModel.self) private var helper
     @State private var isRescanning = false
-    /// The narrowest width that fits both halves side by side: the left half (360) and the narrowest width the
-    /// permissions read well at (480, which `HomeSnapshot` also renders).
-    private static let sideBySide: CGFloat = 360 + 480
 
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
-                // Each half is held to its own width limit rather than left to fill the window, so the pair
-                // keeps a width of its own and sits in the middle of a wide window instead of against its
-                // left edge. When the window is too narrow for both side by side, one goes above the other.
-                let isSideBySide = proxy.size.width >= Self.sideBySide
-                // Side by side, the pair is centered on what shows: the permissions keep a wider margin for their
-                // tapes, so the left half takes the same margin outside it.
-                let shift = isSideBySide ? HomePermissionsContent.sideMargin - HomeContent.sideMargin : 0
-                let layout = isSideBySide
-                    ? AnyLayout(HStackLayout(alignment: .homeTopLine, spacing: 0))
-                    : AnyLayout(VStackLayout(spacing: 0))
-                layout {
+                HomeHalves(page: proxy.size) {
                     HomeContent()
-                        .frame(width: 360)
-                        .padding(.leading, shift)
                     HomePermissionsContent()
-                        .frame(maxWidth: 720)
                 }
-                .frame(maxWidth: .infinity)
-                // At least as tall as the window, so shorter content sits in the middle rather than at the
-                // top. Taller content still scrolls, since a minimum height caps nothing.
-                .frame(minHeight: proxy.size.height)
+                .motion(.step, .movement, value: home.states)
+                .motion(.step, .movement, value: helper.changing)
             }
         }
         .navigationTitle(Text(Tool.home.title))
@@ -127,20 +110,7 @@ private extension Text {
     }
 }
 
-extension VerticalAlignment {
-    /// The line Home's two halves share side by side: the middle of the greeting and of the banner beside it.
-    nonisolated static let homeTopLine = VerticalAlignment(HomeTopLine.self)
-
-    private nonisolated enum HomeTopLine: AlignmentID {
-        static func defaultValue(in dimensions: ViewDimensions) -> CGFloat {
-            dimensions[.top]
-        }
-    }
-}
-
 struct HomeContent: View {
-    static let sideMargin: CGFloat = 28
-
     @Environment(HomeModel.self) private var home
     @Environment(LifetimeStats.self) private var stats
     @State private var isPointingAtDevice = false
@@ -152,34 +122,31 @@ struct HomeContent: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Group {
-                if let date {
-                    GreetingTitle(date: date)
-                } else {
-                    TimelineView(GreetingChanges()) { context in
-                        GreetingTitle(date: context.date)
+        BusyShown(isBusy: home.device == nil) { isWaiting in
+            if let device = home.device, !isWaiting {
+                VStack(spacing: 0) {
+                    Group {
+                        if let date {
+                            GreetingTitle(date: date)
+                        } else {
+                            TimelineView(GreetingChanges()) { context in
+                                GreetingTitle(date: context.date)
+                            }
+                            .id(TimeChanges.shared.revision)
+                        }
                     }
-                    .id(TimeChanges.shared.revision)
-                }
-            }
-            .alignmentGuide(.homeTopLine) { $0[VerticalAlignment.center] }
-            if let device = home.device {
-                deviceCard(device).padding(.top, 38)
-                specs(device).padding(.top, 22)
-                StorageStrip(storage: device.storage, isAlbum: true).padding(.top, 44)
-                if stats.hasCleaned {
-                    totals.padding(.top, 40)
+                    deviceCard(device).padding(.top, 38)
+                    specs(device).padding(.top, 22)
+                    StorageStrip(storage: device.storage, isAlbum: true).padding(.top, 44)
+                    if stats.hasCleaned {
+                        totals.padding(.top, 40)
+                    }
                 }
             } else {
-                ProgressView().controlSize(.small).padding(.top, 40)
+                ProgressView().controlSize(.small).opacity(isWaiting ? 1 : 0)
             }
         }
-        .padding(.horizontal, Self.sideMargin)
-        .padding(.top, 26)
-        .padding(.bottom, 20)
-        .frame(maxWidth: 360)
-        .frame(maxWidth: .infinity)
+        .padding(EdgeInsets(HomeArrangement.summaryMargins))
     }
 
     private func deviceCard(_ device: DeviceInfo) -> some View {
