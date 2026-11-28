@@ -29,14 +29,14 @@ public struct WakeUp: Sendable {
     }
 
     /// How long the whole scene takes, in seconds.
-    public var duration: Double { reducingMotion ? 2.3 : 5.6 }
+    public var duration: Double { reducingMotion ? 2.3 : 5.1 }
 
     public var isOver: Bool { elapsed >= duration }
 
     /// How much of the face shows, from 0 to 1.
     public var presence: Double {
         guard !reducingMotion else { return ramp(0, 0.25) * (1 - ramp(1.9, 2.3)) }
-        return ramp(0.04, 0.10) * (1 - Curve.easeInOut(ramp(4.85, 5.30)))
+        return ramp(0.04, 0.10) * (1 - Curve.easeInOut(ramp(4.55, 4.85)))
     }
 
     /// Where the eyes look across, in the face's units: quick flicks, each held, as the face's own look moves.
@@ -140,7 +140,7 @@ public struct WakeUp: Sendable {
     }
 
     /// 1 while the sticker moves, falling to 0 once the face has faded, so it comes to rest where it began.
-    private var settling: Double { 1 - Curve.easeInOut(ramp(4.95, 5.60)) }
+    private var settling: Double { 1 - Curve.easeInOut(ramp(4.60, 5.10)) }
 
     /// A blink that begins at `start`: the lid closes in 55 milliseconds and opens in 95, as eyes close quicker than
     /// they open.

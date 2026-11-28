@@ -51,14 +51,15 @@ struct WakeUpTests {
         }
     }
 
-    @Test func dozesOffAndTheStickerSettlesBackWhereItBegan() {
-        #expect(WakeUp(elapsed: 4.8).openness < 0.1)
-        #expect(near(WakeUp(elapsed: 4.8).presence, 1))
-        #expect(WakeUp(elapsed: 4.8).tilt < -1)
-        let end = WakeUp(elapsed: 5.6)
+    @Test func dozesOffFadingAsItsEyesCloseAndTheStickerSettlesBackWhereItBegan() {
+        let dozing = WakeUp(elapsed: 4.7)
+        #expect(dozing.openness < 0.15)
+        #expect(dozing.presence > 0.3 && dozing.presence < 0.7)
+        #expect(near(WakeUp(elapsed: 4.85).presence, 0))
+        let end = WakeUp(elapsed: 5.1)
         #expect(near(end.presence, 0) && near(end.hop, 0) && near(end.tilt, 0) && near(end.shift, 0))
         #expect(near(end.squash, 0) && near(end.breath, 0))
-        #expect(!WakeUp(elapsed: 5.59).isOver)
+        #expect(!WakeUp(elapsed: 5.09).isOver)
         #expect(end.isOver)
     }
 
