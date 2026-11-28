@@ -6,21 +6,19 @@ struct TweakDetailContent: View {
     let group: Tweak.Group
 
     var body: some View {
+        let sections = TweakSections.of(tweaks.tweaks(in: group))
         Form {
-            Section {
-                ForEach(tweaks.tweaks(in: group)) { tweak in
-                    TweakRow(tweak: tweak)
-                }
-            } footer: {
-                if tweaks.isWaitingForLogOut(group) {
-                    StatusLabel(
-                        title: Text("One of these takes effect the next time you log out and back in."),
-                        systemImage: "info.circle",
-                        tint: .accentColor
-                    )
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 6)
+            ForEach(sections.indices, id: \.self) { index in
+                if index == sections.count - 1 {
+                    Section {
+                        rows(sections[index])
+                    } footer: {
+                        loggingOutFooter
+                    }
+                } else {
+                    Section {
+                        rows(sections[index])
+                    }
                 }
             }
             if #available(macOS 27, *), group == .privacy {
@@ -28,6 +26,26 @@ struct TweakDetailContent: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private func rows(_ section: [Tweak]) -> some View {
+        ForEach(section) { tweak in
+            TweakRow(tweak: tweak)
+        }
+    }
+
+    @ViewBuilder
+    private var loggingOutFooter: some View {
+        if tweaks.isWaitingForLogOut(group) {
+            StatusLabel(
+                title: Text("One of these takes effect the next time you log out and back in."),
+                systemImage: "info.circle",
+                tint: .accentColor
+            )
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .padding(.top, 6)
+        }
     }
 }
 
@@ -97,8 +115,6 @@ struct TweakRow: View {
             control(state, works: works)
         }
         .padding(.vertical, 4)
-        // A switch that works only under another sits a step in from it, right below it.
-        .padding(.leading, parent == nil ? 0 : 20)
     }
 
     /// The note the circled i opens: what the tweak does, why Peel can't change a value held elsewhere, a tip, how the
