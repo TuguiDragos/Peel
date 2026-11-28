@@ -224,8 +224,15 @@ private struct TweakNameField: View {
     @State private var isSaving = false
 
     var body: some View {
-        let action = ScreenshotName.action(edited: isEdited, changedByPeel: tweaks.isChangedByPeel(tweak))
         Group {
+            Button("Save", action: commit)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .opacity(isEdited ? 1 : 0)
+                .disabled(!isEdited)
+                .accessibilityHidden(!isEdited)
+                .accessibilityLabel(Text("Save the screenshot name"))
+                .motion(value: isEdited)
             TextField(text: text, prompt: ScreenshotName.macOSDefault.map { Text(verbatim: $0) }) {
                 Text(tweak.words.title)
             }
@@ -233,30 +240,11 @@ private struct TweakNameField: View {
             .textFieldStyle(.roundedBorder)
             .frame(width: 160)
             .onSubmit(commit)
-            switch action {
-            case .save:
-                Button("Save", action: commit)
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .accessibilityLabel(Text("Save the screenshot name"))
-                    .transition(.opacity)
-            case .putBack:
-                Button("Put Back") {
-                    Task { await tweaks.reset(tweak) }
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .accessibilityLabel(Text("Put back the screenshot name"))
-                .transition(.opacity)
-            case nil:
-                EmptyView()
-            }
         }
-        .motion(.step, .movement, value: action)
     }
 
     private var isEdited: Bool {
-        draft.map { $0.trimmingCharacters(in: .whitespaces) != state.text ?? "" } ?? false
+        ScreenshotName.isEdited(draft: draft, saved: state.text)
     }
 
     private var text: Binding<String> {

@@ -3,11 +3,14 @@ import Foundation
 import Testing
 
 struct ScreenshotNameTests {
-    @Test func theRowOffersSaveOnlyWhileTheNameDiffersAndPutBackOnlyAfterPeelChangedIt() {
-        #expect(ScreenshotName.action(edited: false, changedByPeel: false) == nil)
-        #expect(ScreenshotName.action(edited: true, changedByPeel: false) == .save)
-        #expect(ScreenshotName.action(edited: true, changedByPeel: true) == .save)
-        #expect(ScreenshotName.action(edited: false, changedByPeel: true) == .putBack)
+    @Test func theRowOffersSaveOnlyWhileTheTypedNameDiffersFromTheSavedOne() {
+        #expect(!ScreenshotName.isEdited(draft: nil, saved: "Capture"))
+        #expect(!ScreenshotName.isEdited(draft: "Capture", saved: "Capture"))
+        #expect(!ScreenshotName.isEdited(draft: "  Capture ", saved: "Capture"))
+        #expect(!ScreenshotName.isEdited(draft: "", saved: nil))
+        #expect(ScreenshotName.isEdited(draft: "Capture 2", saved: "Capture"))
+        #expect(ScreenshotName.isEdited(draft: "Capture", saved: nil))
+        #expect(ScreenshotName.isEdited(draft: "", saved: "Capture"))
     }
 
     @Test func namesAScreenshotInTheLanguageOfTheMacNotOfThisProcess() {
