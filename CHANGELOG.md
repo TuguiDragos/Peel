@@ -11,6 +11,12 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - The greeting and the details of your Mac are centered between the sidebar and the cards, at any window size.
 
+### Fixed
+
+#### Home
+
+- The name of a permission no longer grows under the pointer.
+
 ## 1.4.1 (2026-11-28)
 
 ### Changed
