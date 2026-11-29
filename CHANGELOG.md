@@ -26,6 +26,11 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - The name of a permission no longer grows under the pointer.
 
+#### Every page
+
+- The circled i sits on the middle of the line of words beside it, as in Settings.
+- A symbol beside a few words, as in Installed, a badge, or a notice, stands close to them.
+
 ## 1.4.1 (2026-11-28)
 
 ### Changed
