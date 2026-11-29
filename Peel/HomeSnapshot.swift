@@ -109,7 +109,7 @@ enum HomeSnapshot {
                     try render(
                         MenuBarPanel().environment(AppLibrary()).environment(stats).environment(found)
                             .environment(homebrew).environment(PeelUpdater()),
-                        width: 320,
+                        width: nil,
                         scheme: scheme,
                         contrast: contrast,
                         to: "\(directory)/menu-bar-\(name).png"
@@ -117,7 +117,7 @@ enum HomeSnapshot {
                     try render(
                         MenuBarPanel().environment(AppLibrary()).environment(stats).environment(found)
                             .environment(homebrew).environment(PeelUpdater(found: "1.0.2")),
-                        width: 320,
+                        width: nil,
                         scheme: scheme,
                         contrast: contrast,
                         to: "\(directory)/menu-bar-update-\(name).png"
@@ -130,11 +130,12 @@ enum HomeSnapshot {
         NSApp.terminate(nil)
     }
 
-    /// Saves `view` as a PNG at `path`, `width` wide and `height` tall, or as tall as it needs when `height` is nil.
+    /// Saves `view` as a PNG at `path`, `width` wide and `height` tall, or as wide or as tall as it needs where
+    /// one is nil.
     /// Increase Contrast is set through `_colorSchemeContrast`, the setter SwiftUI keeps for previews.
     private static func render(
         _ view: some View,
-        width: CGFloat,
+        width: CGFloat?,
         height: CGFloat? = nil,
         on backdrop: Color = .clear,
         scheme: ColorScheme,

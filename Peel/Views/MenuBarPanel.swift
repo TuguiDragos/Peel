@@ -14,11 +14,12 @@ struct MenuBarPanel: View {
     @State private var isPointingAtOwnUpdate = false
     @State private var room = Self.room
 
-    static let rowPadding: CGFloat = 18
+    static let rowPadding: CGFloat = 14
     static let iconWidth: CGFloat = 20
     static let iconSpacing: CGFloat = 13
-    /// Where a row's words start, so a divider between rows begins under them.
-    static let wordsInset = rowPadding + iconWidth + iconSpacing
+    static let cardInset: CGFloat = 12
+    static let cardPadding: CGFloat = 4
+    static let cardRadius: CGFloat = 18
 
     private static var room: CGFloat {
         MenuBarPanelRoom.height(within: NSScreen.screens.map(\.visibleFrame.height)) ?? .infinity
@@ -26,19 +27,19 @@ struct MenuBarPanel: View {
 
     var body: some View {
         UpToHeight(maximum: room) {
-            VStack(spacing: 0) {
-                header
-                // Scrolls only when the panel is taller than its room, so Open Peel stays in view.
-                ViewThatFits(in: .vertical) {
-                    middle
-                    ScrollView { middle }
-                        .scrollBounceBehavior(.basedOnSize)
+            WidestLine(minimum: 320, maximum: 480) {
+                VStack(spacing: 0) {
+                    header
+                    // Scrolls only when the panel is taller than its room, so Open Peel stays in view.
+                    ViewThatFits(in: .vertical) {
+                        middle
+                        ScrollView { middle }
+                            .scrollBounceBehavior(.basedOnSize)
+                    }
+                    footer
                 }
-                Divider()
-                footer
+                .background(Album.sheet)
             }
-            .frame(width: 320)
-            .background(Album.sheet)
         }
         .onReceive(
             NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
@@ -61,19 +62,18 @@ struct MenuBarPanel: View {
                 Text("Since \(stats.installedOn, format: .dateTime.day().month(.wide).year())")
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(.secondary)
-                    .padding(.top, 30)
-                    .padding(.bottom, 18)
-                Divider()
-                totals
+                    .padding(.top, 22)
+                    .padding(.bottom, 16)
             } else {
                 Text("Nothing moved to the Trash yet")
                     .font(.system(.body, design: .rounded, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 20)
-                    .padding(.vertical, 34)
+                    .padding(.top, 30)
+                    .padding(.bottom, 26)
             }
-            updates
+            figures
             MenuBarFound { open(at: $0) }
         }
     }
@@ -117,7 +117,7 @@ struct MenuBarPanel: View {
             .fixedSize()
             .foregroundStyle(.secondary)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, Self.cardInset + Self.rowPadding)
         .padding(.top, 16)
     }
 
@@ -134,55 +134,61 @@ struct MenuBarPanel: View {
                 .font(.system(.body, design: .rounded, weight: .semibold))
                 .foregroundStyle(.secondary)
         }
-        .padding(.top, 34)
+        .padding(.top, 30)
         .padding(.horizontal, 20)
+    }
+
+    /// A check finishing while the panel is open adds a whole row to its card. The row unfolds inside the card,
+    /// which grows with it, so the panel grows into it instead of the row landing at full height on a panel that
+    /// has not made room yet. The card clips it, because a half-unfolded row would otherwise draw over the footer.
+    @ViewBuilder
+    private var figures: some View {
+        let waiting = library.menuBarUpdates
+        VStack(spacing: 0) {
+            if stats.hasCleaned || updater.newerVersion != nil || !waiting.isEmpty {
+                MenuBarCard {
+                    if stats.hasCleaned { totals }
+                    updates(waiting)
+                }
+                .padding(.bottom, Self.cardInset)
+            }
+        }
+        // The layout itself moves here: the panel grows and shrinks as a row comes and goes, so Reduce
+        // Motion stops it rather than fading it.
+        .motion(.settle, .movement, value: waiting.count)
+        .motion(.settle, .movement, value: updater.newerVersion)
     }
 
     @ViewBuilder
     private var totals: some View {
         // `app.dashed` is the empty slot a removed app leaves.
         row("app.dashed", stats.appsLabel, stats.appsRemoved.shortCount, amount: stats.appsRemoved)
-        Divider().padding(.leading, Self.wordsInset)
         row("doc.on.doc", stats.itemsLabel, stats.itemsRemoved.shortCount, amount: stats.itemsRemoved)
         if stats.hasABiggestCleanUp {
-            Divider().padding(.leading, Self.wordsInset)
             row("internaldrive", "Biggest removal", stats.biggestCleanUp.text, amount: stats.biggestCleanUp.known)
         }
     }
 
-    /// A check finishing while the panel is open adds a whole row to it. The row unfolds from the divider
-    /// above, so the panel grows into it instead of the row landing at full height on a panel that has not
-    /// made room yet. Clipped, because a half-unfolded row would otherwise draw over the footer.
     @ViewBuilder
-    private var updates: some View {
-        let waiting = library.menuBarUpdates
-        VStack(spacing: 0) {
-            if let version = updater.newerVersion {
-                Divider().padding(.leading, Self.wordsInset)
-                updateRow(
-                    "arrow.down.circle", Text("Peel \(version) is out"), value: "", amount: 0,
-                    isPointing: $isPointingAtOwnUpdate, action: checkForUpdates
-                )
-                .disabled(!updater.canCheckForUpdates)
-            }
-            if let first = waiting.first {
-                Divider().padding(.leading, Self.wordsInset)
-                updateRow(
-                    "arrow.down.app", Text("Updates waiting"), value: waiting.count.formatted(), amount: waiting.count,
-                    isPointing: $isPointingAtUpdates
-                ) {
-                    // One update opens that app's page, where it is updated. Several open the list, which leads with
-                    // them, rather than one app's page with its files selected for removal.
-                    library.selection = waiting.count == 1 ? [first.id] : []
-                    open(at: .applications)
-                }
+    private func updates(_ waiting: [InstalledApp]) -> some View {
+        if let version = updater.newerVersion {
+            updateRow(
+                "arrow.down.circle", Text("Peel \(version) is out"), value: "", amount: 0,
+                isPointing: $isPointingAtOwnUpdate, action: checkForUpdates
+            )
+            .disabled(!updater.canCheckForUpdates)
+        }
+        if let first = waiting.first {
+            updateRow(
+                "arrow.down.app", Text("Updates waiting"), value: waiting.count.formatted(), amount: waiting.count,
+                isPointing: $isPointingAtUpdates
+            ) {
+                // One update opens that app's page, where it is updated. Several open the list, which leads with
+                // them, rather than one app's page with its files selected for removal.
+                library.selection = waiting.count == 1 ? [first.id] : []
+                open(at: .applications)
             }
         }
-        .clipped()
-        // The layout itself moves here: the panel grows and shrinks as a row comes and goes, so Reduce
-        // Motion stops it rather than fading it.
-        .motion(.settle, .movement, value: waiting.count)
-        .motion(.settle, .movement, value: updater.newerVersion)
     }
 
     private func updateRow(
@@ -199,7 +205,7 @@ struct MenuBarPanel: View {
         .buttonStyle(.plain)
         .accessibilityLabel(label)
         .accessibilityValue(Text(verbatim: value))
-        .background(isPointing.wrappedValue ? Album.slot : .clear)
+        .pointedAt(isPointing.wrappedValue)
         .motion(.touch, value: isPointing.wrappedValue)
         .onHover { isPointing.wrappedValue = $0 }
         .onDisappear { isPointing.wrappedValue = false }
@@ -231,6 +237,7 @@ struct MenuBarPanel: View {
                 .frame(width: Self.iconWidth)
             label
                 .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                .fixedSize(horizontal: false, vertical: true)
             Spacer()
             Text(verbatim: value)
                 .font(.system(size: 16, weight: .bold, design: .rounded))
@@ -238,6 +245,7 @@ struct MenuBarPanel: View {
                 .numberTransition(value: Double(amount))
                 .motion(value: value)
                 .foregroundStyle(isAccented ? Album.orangeInk : .primary)
+                .fixedSize()
             if leadsSomewhere {
                 Image(systemName: "chevron.right")
                     .font(.subheadline.weight(.semibold))
@@ -245,7 +253,8 @@ struct MenuBarPanel: View {
             }
         }
         .padding(.horizontal, Self.rowPadding)
-        .frame(height: 46)
+        .padding(.vertical, 6)
+        .frame(minHeight: 42)
         .contentShape(.rect)
         // One element, as a list row reads: the symbols are decoration, and the figure is the row's value.
         .accessibilityElement(children: .ignore)

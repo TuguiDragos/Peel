@@ -21,25 +21,13 @@ struct MenuBarFound: View {
     var body: some View {
         let lines = lines
         if !lines.isEmpty {
-            Divider()
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Found")
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .tracking(1)
-                    .textCase(.uppercase)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, MenuBarPanel.rowPadding)
-                    .padding(.top, 12)
-                    .padding(.bottom, 4)
-                    .accessibilityAddTraits(.isHeader)
-                ForEach(Array(lines.enumerated()), id: \.element.tool) { index, line in
-                    if index > 0 {
-                        Divider().padding(.leading, MenuBarPanel.wordsInset)
-                    }
+            MenuBarCard {
+                ForEach(lines, id: \.tool) { line in
                     row(line)
                 }
             }
-            .padding(.bottom, 6)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Found"))
         }
     }
 
@@ -99,7 +87,7 @@ struct MenuBarFound: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .background(isPointedAt ? Album.slot : .clear)
+        .pointedAt(isPointedAt)
         .motion(.touch, value: isPointedAt)
         .onHover { pointingAt = $0 ? line.tool : (pointingAt == line.tool ? nil : pointingAt) }
         .onDisappear { if pointingAt == line.tool { pointingAt = nil } }
