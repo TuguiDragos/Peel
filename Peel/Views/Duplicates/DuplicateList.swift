@@ -260,6 +260,7 @@ private struct DuplicateFolderGroupRow: View {
                     } icon: {
                         Image(systemName: "folder.badge.plus")
                     }
+                    .labelStyle(.inline)
                     .accessibilityLabel(Text("^[\(group.folders.count) copy](inflect: true)"))
                     Text("^[\(group.fileCount) file](inflect: true)")
                 }
@@ -291,6 +292,7 @@ private struct DuplicateGroupRow: View {
                     } icon: {
                         Image(systemName: "doc.on.doc")
                     }
+                    .labelStyle(.inline)
                     // The symbol is what says the number counts copies.
                     .accessibilityLabel(Text("^[\(group.files.count) copy](inflect: true)"))
                 }
@@ -307,6 +309,7 @@ private struct DuplicateGroupRow: View {
                     let throughACloud = group.files.allSatisfy(\.syncsThroughACloud)
                     Image(systemName: DuplicateFile.syncSymbol(throughACloud: throughACloud))
                 }
+                .labelStyle(.inline)
                 .rowFigure()
             } else {
                 Text(group.reclaimableSize.byteCount)

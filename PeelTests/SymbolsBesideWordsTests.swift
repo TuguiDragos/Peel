@@ -19,6 +19,25 @@ struct SymbolsBesideWordsTests {
         #expect(abs(frames.note.midY - firstLineMiddle) <= 0.25, "circle at \(frames.note.midY), line at \(firstLineMiddle)")
     }
 
+    @Test(arguments: [Font.caption, .body])
+    func aStatusIconStandsASpaceFromItsWords(font: Font) throws {
+        let status = StatusLabel(title: Text(verbatim: "Installed"), systemImage: "checkmark.circle.fill", tint: .red)
+            .font(font)
+            .foregroundStyle(.black)
+        let image = try #require(Self.render(status))
+        let gap = try #require(Self.gapAfterTheRedIcon(in: image))
+
+        #expect(gap <= 6, "\(gap) points between the icon and its words")
+    }
+
+    @Test func aBadgesIconStandsASpaceFromItsWords() throws {
+        let badge = Badge(title: Text(verbatim: "Installed"), systemImage: "checkmark.circle.fill", tint: .red)
+        let image = try #require(Self.render(badge))
+        let gap = try #require(Self.gapAfterTheRedIcon(in: image))
+
+        #expect(gap <= 6, "\(gap) points between the icon and its words")
+    }
+
     private final class Frames {
         var title = CGRect.zero
         var note = CGRect.zero
@@ -71,5 +90,33 @@ struct SymbolsBesideWordsTests {
         let renderer = ImageRenderer(content: view.padding(10).background(.white).environment(\.colorScheme, .light))
         renderer.scale = 4
         return renderer.cgImage
+    }
+
+    private static func gapAfterTheRedIcon(in image: CGImage) -> Double? {
+        guard let found = columns(in: image), let iconRight = found.iconRight, found.wordsLeft > iconRight else {
+            return nil
+        }
+        return Double(found.wordsLeft - iconRight - 1) / 4
+    }
+
+    private static func columns(in image: CGImage) -> (iconRight: Int?, wordsLeft: Int)? {
+        let width = image.width, height = image.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        guard let context = CGContext(
+            data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        var iconRight: Int?, wordsLeft = Int.max
+        for y in 0..<height {
+            for x in 0..<width {
+                let at = (y * width + x) * 4
+                let (red, green, blue) = (Int(pixels[at]), Int(pixels[at + 1]), Int(pixels[at + 2]))
+                if red > 170, green < 90, blue < 90 { iconRight = max(iconRight ?? x, x) }
+                let isGray = max(red, green, blue) < 200 && abs(red - green) < 25 && abs(green - blue) < 25
+                if isGray { wordsLeft = min(wordsLeft, x) }
+            }
+        }
+        return wordsLeft == .max ? nil : (iconRight, wordsLeft)
     }
 }

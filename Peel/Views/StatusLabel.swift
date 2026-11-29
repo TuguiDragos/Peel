@@ -15,7 +15,23 @@ struct StatusLabel: View {
                 Image(systemName: systemImage)
                     .rowTint(tint)
             }
+            .labelStyle(.inline)
         }
+    }
+}
+
+struct InlineLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}
+
+extension LabelStyle where Self == InlineLabelStyle {
+    static var inline: InlineLabelStyle {
+        InlineLabelStyle()
     }
 }
 

@@ -87,6 +87,7 @@ private struct SSHLinesRow: View {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(Color.accentColor)
                     }
+                    .labelStyle(.inline)
                 } else {
                     Label {
                         Text("ssh doesn’t read Peel’s settings yet")
@@ -94,6 +95,7 @@ private struct SSHLinesRow: View {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundStyle(Color.accentColor)
                     }
+                    .labelStyle(.inline)
                 }
                 InfoNote(
                     name: String(localized: "Peel’s settings file"),

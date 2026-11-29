@@ -39,6 +39,7 @@ struct HomebrewVulnerabilitySections: View {
                         Image(systemName: severity.symbol)
                             .foregroundStyle(severity.color)
                     }
+                    .labelStyle(.inline)
                 } count: {
                     Text("^[\(vulnerabilities.count) vulnerability](inflect: true)")
                         .font(.caption)

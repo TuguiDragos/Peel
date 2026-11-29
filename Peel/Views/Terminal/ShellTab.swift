@@ -106,6 +106,7 @@ private struct ShellLineRow: View {
                             Image(systemName: "checkmark.circle.fill")
                                 .foregroundStyle(Color.accentColor)
                         }
+                        .labelStyle(.inline)
                     } else {
                         Label {
                             Text("zsh doesn’t read Peel’s settings yet")
@@ -113,6 +114,7 @@ private struct ShellLineRow: View {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundStyle(Color.accentColor)
                         }
+                        .labelStyle(.inline)
                     }
                     InfoNote(
                         name: String(localized: "Peel’s settings file"),
@@ -141,6 +143,7 @@ private struct ShellLineRow: View {
                         Image(systemName: "questionmark.circle.fill")
                             .foregroundStyle(Color.accentColor)
                     }
+                    .labelStyle(.inline)
                     InfoNote(
                         about: Text("Peel cannot tell which .zshrc zsh reads"),
                         detail: Text("Your startup files name its folder in a way Peel can read only by running them. Ask zsh to find out."),

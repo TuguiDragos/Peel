@@ -22,6 +22,7 @@ struct FileSearchList: View {
             // out of the list, and can empty it, while the rest stays unlisted.
             if search.results?.isTruncated == true {
                 Label(Self.capWords, systemImage: "exclamationmark.magnifyingglass")
+                    .labelStyle(.inline)
                     .foregroundStyle(.secondary)
                     .listRowSeparator(.hidden)
             }
@@ -29,9 +30,11 @@ struct FileSearchList: View {
                 HStack(alignment: .firstTextBaseline) {
                     if search.keepsWhatIsOutside {
                         Label("Still selected from earlier searches: ^[\(search.selection.outside.count) file](inflect: true).", systemImage: "checklist")
+                            .labelStyle(.inline)
                             .foregroundStyle(.secondary)
                     } else {
                         Label("Selected but not in this search: ^[\(search.selection.outside.count) file](inflect: true).", systemImage: "checklist")
+                            .labelStyle(.inline)
                             .foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 8)
@@ -50,6 +53,7 @@ struct FileSearchList: View {
                 } icon: {
                     Image(systemName: "eye.slash")
                 }
+                .labelStyle(.inline)
                 .foregroundStyle(.secondary)
                 .listRowSeparator(.hidden)
             }
@@ -58,6 +62,7 @@ struct FileSearchList: View {
                     "Spotlight isn’t indexing \(results.unindexedDisks.formatted(.list(type: .and))), so File Search can’t find anything there.",
                     systemImage: "magnifyingglass"
                 )
+                .labelStyle(.inline)
                 .foregroundStyle(.secondary)
                 .listRowSeparator(.hidden)
             }
@@ -66,6 +71,7 @@ struct FileSearchList: View {
                     "Spotlight has stopped updating its index of \(results.staleDisks.formatted(.list(type: .and))), as it does when a disk is full, so files added or changed since may be missing here.",
                     systemImage: "magnifyingglass"
                 )
+                .labelStyle(.inline)
                 .foregroundStyle(.secondary)
                 .listRowSeparator(.hidden)
             }

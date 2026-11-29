@@ -313,6 +313,7 @@ struct HomebrewDetailView: View {
         } else {
             ForEach(Array(refusals.enumerated()), id: \.offset) { _, refusal in
                 Label { Text(refusal) } icon: { Image(systemName: "hand.raised.fill") }
+                    .labelStyle(.inline)
                     .foregroundStyle(.secondary)
             }
         }

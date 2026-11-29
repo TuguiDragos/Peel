@@ -132,6 +132,7 @@ private struct TerminalToolRow: View {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(Color.accentColor)
                     }
+                    .labelStyle(.inline)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }

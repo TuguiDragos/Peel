@@ -416,6 +416,7 @@ struct HomebrewList: View {
             Section {
                 if report.advisories.isEmpty {
                     Label("Homebrew found no known vulnerabilities.", systemImage: "checkmark.circle")
+                        .labelStyle(.inline)
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(report.advisories) { advisory in
@@ -875,6 +876,7 @@ struct HomebrewOutputView: View {
                 case .notRun: Image(systemName: "info.circle.fill").foregroundStyle(.secondary)
                 }
             }
+            .labelStyle(.inline)
             if replacedPeel {
                 Text("Homebrew updated Peel while it was open. Reopen Peel to finish.")
                     .font(.callout)

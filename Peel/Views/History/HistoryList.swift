@@ -439,8 +439,7 @@ struct LeftTheTrashMark: View {
 
     var body: some View {
         let words = Text(Self.words(for: kind))
-        Badge(title: words, systemImage: "trash.slash")
-            .labelStyle(.iconOnly)
+        Badge(title: words, systemImage: "trash.slash", symbolOnly: true)
             .help(words)
     }
 }

@@ -107,6 +107,7 @@ private struct ThemeBookActions: View {
             HStack(spacing: 10) {
                 if isInUse, terminal.opensWith == nil {
                     Label("In Use", systemImage: "checkmark.circle.fill")
+                        .labelStyle(.inline)
                         .foregroundStyle(.secondary)
                         .padding(.trailing, 4)
                 } else {
