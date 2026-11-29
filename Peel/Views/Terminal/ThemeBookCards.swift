@@ -40,6 +40,7 @@ final class ThemeBookCardsView: NSView {
     var onShown: ((Int) -> Void)?
 
     var reduceMotion = false
+    var isKeyboardNavigationOn: () -> Bool = { NSApp.isFullKeyboardAccessEnabled }
 
     var page = 340.0 {
         didSet {
@@ -83,6 +84,25 @@ final class ThemeBookCardsView: NSView {
         true
     }
 
+    override var canBecomeKeyView: Bool {
+        isKeyboardNavigationOn() && super.canBecomeKeyView
+    }
+
+    override var focusRingMaskBounds: NSRect {
+        guard isKeyboardNavigationOn() else { return .zero }
+        let size = cardSize
+        return NSRect(
+            x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2, width: size.width, height: size.height
+        )
+    }
+
+    override func drawFocusRingMask() {
+        let ring = focusRingMaskBounds
+        guard !ring.isEmpty else { return }
+        let corner = Card.corner(onAPageOf: page)
+        NSBezierPath(roundedRect: ring, xRadius: corner, yRadius: corner).fill()
+    }
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         guard window == nil else { return show() }
@@ -121,6 +141,7 @@ final class ThemeBookCardsView: NSView {
             card.size(cardSize, page: page)
         }
         CATransaction.commit()
+        noteFocusRingMaskChanged()
         show()
     }
 
@@ -356,6 +377,7 @@ final class ThemeBookCardsView: NSView {
             for card in cards.values {
                 card.size(cardSize, page: page)
             }
+            noteFocusRingMaskChanged()
         }
         return image
     }
@@ -425,9 +447,13 @@ private final class Card {
         layer.addSublayer(shade)
     }
 
+    static func corner(onAPageOf page: Double) -> Double {
+        10 * page / 340
+    }
+
     func size(_ size: CGSize, page: Double) {
         let unit = page / 340
-        let corner = 10 * unit
+        let corner = Self.corner(onAPageOf: page)
         layer.bounds = CGRect(origin: .zero, size: size)
         layer.cornerRadius = corner
         layer.shadowPath = CGPath(
