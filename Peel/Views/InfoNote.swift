@@ -90,41 +90,24 @@ struct InfoNote: View {
     }
 
     var body: some View {
-        ZStack {
-            line
-                .hidden()
-                .frame(width: 0)
-                .accessibilityHidden(true)
-            Button { isOpen.wrappedValue = true } label: {
-                Image(systemName: mark)
-                    .font(.callout.weight(.semibold))
-                    .foregroundStyle(isOpen.wrappedValue || isMarked ? noteTint(isAlbum: isAlbum) : Color.secondary)
-                    .padding(4)
-                    .contentShape(.rect)
-            }
-            .noteButtonStyle(isInRow: isInRow)
-            // The button takes clicks across its own frame, 4 points around the glyph; the layout keeps the glyph's.
-            .padding(-4)
-            .alignmentGuide(.firstTextBaseline) { $0.height }
-            .alignmentGuide(.lastTextBaseline) { _ in 0 }
-            .accessibilityLabel(label)
-            .popover(isPresented: isOpen, arrowEdge: .bottom) {
-                NoteCard(
-                    heading: heading, detail: detail(), symbol: symbol ?? mark, footnote: footnote, link: link,
-                    linkTitle: linkTitle, caution: caution, isAlbum: isAlbum
-                )
-            }
+        Button { isOpen.wrappedValue = true } label: {
+            Image(systemName: mark)
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(isOpen.wrappedValue || isMarked ? noteTint(isAlbum: isAlbum) : Color.secondary)
+                .padding(4)
+                .contentShape(.rect)
         }
-    }
-
-    @ViewBuilder
-    private var line: some View {
-        let line = Text(verbatim: " ").checkboxTitleLine()
-        if let besideFont {
-            line.font(besideFont)
-        } else {
-            line
+        .noteButtonStyle(isInRow: isInRow)
+        // The button takes clicks across its own frame, 4 points around the glyph; the layout keeps the glyph's.
+        .padding(-4)
+        .accessibilityLabel(label)
+        .popover(isPresented: isOpen, arrowEdge: .bottom) {
+            NoteCard(
+                heading: heading, detail: detail(), symbol: symbol ?? mark, footnote: footnote, link: link,
+                linkTitle: linkTitle, caution: caution, isAlbum: isAlbum
+            )
         }
+        .centeredOnALine(of: besideFont)
     }
 }
 

@@ -25,7 +25,7 @@ struct RowEndsTests {
             url: URL(filePath: "/org.example/Thing"), icon: .symbol("folder"), detail: "Why it is listed.",
             kind: "Caches", size: 4_000, selection: Rows(), isSelected: false
         )
-        let runs = Self.inkRuns(of: row, width: 300)
+        let runs = Ink.runs(of: row, width: 300)
         let words = try #require(Self.words(in: runs), "\(runs)")
         let ends = runs.filter { $0.minX >= words.maxX }
         try #require(ends.count == 2, "\(runs)")
@@ -108,7 +108,7 @@ struct RowEndsTests {
     private static let tolerance = 2.0
 
     private static func expectTheEndOnTheMiddle(of row: some View, width: CGFloat, ends count: Int) throws {
-        let runs = inkRuns(of: row, width: width)
+        let runs = Ink.runs(of: row, width: width)
         let words = try #require(words(in: runs), "\(runs)")
         try #require(words.height > 18, "the words take one line: \(runs)")
         let ends = runs.filter { $0.minX >= words.maxX }
@@ -120,49 +120,5 @@ struct RowEndsTests {
 
     private static func words(in runs: [CGRect]) -> CGRect? {
         runs.max { $0.height < $1.height }
-    }
-
-    private static func inkRuns(of view: some View, width: CGFloat) -> [CGRect] {
-        let renderer = ImageRenderer(
-            content: view.frame(width: width).padding(.vertical, 6).background(.white)
-                .environment(\.colorScheme, .light)
-        )
-        renderer.scale = 2
-        guard let image = renderer.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return [] }
-        let columns = image.width, lines = image.height
-        var bytes = [UInt8](repeating: 255, count: columns * lines * 4)
-        guard let context = CGContext(
-            data: &bytes, width: columns, height: lines, bitsPerComponent: 8, bytesPerRow: columns * 4,
-            space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return [] }
-        context.draw(image, in: CGRect(x: 0, y: 0, width: columns, height: lines))
-        func isInk(_ x: Int, _ y: Int) -> Bool {
-            let index = (y * columns + x) * 4
-            return min(bytes[index], bytes[index + 1], bytes[index + 2]) < 200
-        }
-        let inked = (0..<columns).map { x in (0..<lines).contains { isInk(x, $0) } }
-        var runs: [CGRect] = []
-        var x = 0
-        while x < columns {
-            guard inked[x] else {
-                x += 1
-                continue
-            }
-            var end = x
-            var probe = x + 1
-            while probe < columns, probe - end <= 12 {
-                if inked[probe] { end = probe }
-                probe += 1
-            }
-            let rows = (0..<lines).filter { y in (x...end).contains { isInk($0, y) } }
-            if let top = rows.first, let bottom = rows.last {
-                runs.append(CGRect(
-                    x: Double(x) / 2, y: Double(top) / 2, width: Double(end - x + 1) / 2,
-                    height: Double(bottom - top + 1) / 2
-                ))
-            }
-            x = end + 1
-        }
-        return runs
     }
 }

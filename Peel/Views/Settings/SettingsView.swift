@@ -165,23 +165,6 @@ extension SettingsKey {
     }
 }
 
-/// A small capsule that shows a state, such as On or Not installed, with a tinted symbol. Settings keeps the
-/// system's plain look here rather than Peel's sticker badges.
-private func state(_ title: LocalizedStringResource, _ symbol: String, _ tint: Color) -> some View {
-    HStack(spacing: 4) {
-        Text(title)
-        Image(systemName: symbol)
-            .foregroundStyle(tint)
-            // The words are the whole state.
-            .accessibilityHidden(true)
-    }
-    .font(.caption)
-    .foregroundStyle(.secondary)
-    .padding(.horizontal, 8)
-    .padding(.vertical, 3)
-    .background(.quaternary, in: .capsule)
-}
-
 struct GeneralSettingsView: View {
     static let hidesFromDockNote: LocalizedStringResource = "While Peel shows in the menu bar, its icon leaves the Dock when you close its last window, and comes back when you open Peel again from the menu bar, Finder, or Spotlight. If the menu bar is full, macOS may hide Peel there, so open it from Finder or Spotlight."
     static let checkForUpdatesNote: LocalizedStringResource = "Peel asks the feed of each app, the App Store, or Homebrew for the latest version, and never installs anything on its own. With this off, Peel looks for its own updates only when you choose Check for Updates."
@@ -382,37 +365,46 @@ struct GeneralSettingsView: View {
                 } label: {
                     // Uses `HomeModel`'s state, so Home and Settings can't show different answers.
                     let isOn = home.state(of: .finderExtension) == .on
-                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    TitleWithState(note: InfoNote(
+                        name: String(localized: "Finder extension"),
+                        detail: Text("Control-click an app in Finder and choose Uninstall with Peel to see what it leaves behind.")
+                    )) {
                         Text("Finder extension")
+                    } state: {
                         if home.hasChecked {
-                            state(isOn ? "On" : home.isFinderExtensionFromAnotherCopy ? "On in another copy of Peel" : "Off",
-                                  isOn ? "checkmark.circle" : "minus.circle",
-                                  isOn ? .green : .secondary)
+                            StatePill(
+                                title: isOn ? "On" : home.isFinderExtensionFromAnotherCopy ? "On in another copy of Peel" : "Off",
+                                symbol: isOn ? "checkmark.circle" : "minus.circle",
+                                tint: isOn ? .green : .secondary
+                            )
                         } else {
-                            state("Checking…", "hourglass", .secondary)
+                            StatePill(title: "Checking…", symbol: "hourglass", tint: .secondary)
                         }
-                        InfoNote(
-                            name: String(localized: "Finder extension"),
-                            detail: Text("Control-click an app in Finder and choose Uninstall with Peel to see what it leaves behind.")
-                        )
                     }
                 }
                 LabeledContent {
-                    if commandLine == .installed {
-                        state("Installed", "checkmark.circle", .green)
-                    } else if isStandardAccount {
-                        state("Needs an administrator", "person.crop.circle.badge.exclamationmark", .orange)
-                    } else if let installCommand {
+                    if commandLine != .installed, !isStandardAccount, let installCommand {
                         CopyButton(text: installCommand)
                     }
                 } label: {
-                    titled(
-                        "Command-line tool",
-                        Self.commandLineNote(
+                    TitleWithState(note: InfoNote(
+                        name: String(localized: "Command-line tool"),
+                        detail: Text(Self.commandLineNote(
                             installed: commandLine == .installed, standardAccount: isStandardAccount,
                             offersACommand: installCommand != nil
-                        )
-                    )
+                        ))
+                    )) {
+                        Text("Command-line tool")
+                    } state: {
+                        if commandLine == .installed {
+                            StatePill(title: "Installed", symbol: "checkmark.circle", tint: .green)
+                        } else if isStandardAccount {
+                            StatePill(
+                                title: "Needs an administrator", symbol: "person.crop.circle.badge.exclamationmark",
+                                tint: .orange
+                            )
+                        }
+                    }
                 }
                 switch Self.place {
                 case .applications:
@@ -815,13 +807,9 @@ struct HelperSettingsView: View {
     /// The state with its word and its note, which stay together wherever the buttons go.
     @ViewBuilder
     private var status: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            InfoNote(
-                name: String(localized: "Helper"),
-                detail: Text(Self.about),
-                symbol: "lock.shield"
-            )
+        TitleWithState(note: InfoNote(name: String(localized: "Helper"), detail: Text(Self.about), symbol: "lock.shield")) {
             Text("Status")
+        } state: {
             statusBadge
         }
     }
@@ -897,6 +885,6 @@ struct HelperSettingsView: View {
             case .notInstalled: ("minus.circle", .secondary)
             }
         }
-        return state(helper.stateWords, symbol, tint)
+        return StatePill(title: helper.stateWords, symbol: symbol, tint: tint)
     }
 }

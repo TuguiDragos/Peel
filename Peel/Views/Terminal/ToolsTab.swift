@@ -116,25 +116,14 @@ private struct TerminalToolRow: View {
     var body: some View {
         let isInstalled = state.installed.contains(tool)
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
+            TitleWithState(
+                note: InfoNote(name: tool.name, detail: Text(tool.detail(brew: state.brew)), link: tool.project)
+            ) {
                 Text(verbatim: tool.name)
                     .font(.body.weight(.semibold))
-                InfoNote(
-                    name: tool.name,
-                    detail: Text(tool.detail(brew: state.brew)),
-                    link: tool.project
-                )
-                Spacer(minLength: 8)
+            } state: {
                 if isInstalled {
-                    Label {
-                        Text("Installed")
-                    } icon: {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(Color.accentColor)
-                    }
-                    .labelStyle(.inline)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    StatePill(title: "Installed", symbol: "checkmark.circle", tint: .green)
                 }
             }
             Text(tool.summary)

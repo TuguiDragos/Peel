@@ -508,8 +508,10 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   title while they fit and go under it otherwise, the title's line and the buttons then in the middle (`NoticePlan`),
   and every button Peel draws fits alone in a note on the narrowest page, in every language (`StringCatalogTests`). An
   empty state's buttons go in `EmptyStateActions`, which never cuts one. A state in a row is a few words in
-  `NotedStatus`, with why in its circled i. A page where nothing can be selected is a list to read, with no checkboxes
-  and no Select menu, and the bar at its foot shows only while something can be selected, there or on another page.
+  `NotedStatus`, with why in its circled i; a state beside a title, such as Installed, is a `StatePill`, which sits on
+  the middle of the title's line as the circled i does (`centeredOnALine`). A page where nothing can be selected is a
+  list to read, with no checkboxes and no Select menu, and the bar at its foot shows only while something can be
+  selected, there or on another page.
 - Rows of a long list stay cheap to build. A checkbox in a row is `NativeCheckbox` beside the item, with
   `checkboxTitleLine()` on the first line of its title and `checkboxTitle()` on the title, rather than a checkbox
   `Toggle` whose label is the row; Duplicates' rows keep their `Toggle`, where the AppKit checkbox costs as much. A

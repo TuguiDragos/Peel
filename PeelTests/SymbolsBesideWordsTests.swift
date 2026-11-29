@@ -23,6 +23,29 @@ struct SymbolsBesideWordsTests {
         #expect(abs(frames.note.midY - firstLineMiddle) <= 0.25, "circle at \(frames.note.midY), line at \(firstLineMiddle)")
     }
 
+    @Test(arguments: [Font.body.weight(.semibold), .body, .callout])
+    func aStatePillSitsOnTheMiddleOfTheLineBesideIt(font: Font) throws {
+        let frames = Frames()
+        _ = Self.render(
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(verbatim: "Hxg")
+                    .background(GeometryReader { geometry in
+                        Color.clear.onAppear { frames.title = geometry.frame(in: .named("row")) }
+                    })
+                StatePill(title: "Installed", symbol: "checkmark.circle", tint: .green)
+                    .background(GeometryReader { geometry in
+                        Color.clear.onAppear { frames.note = geometry.frame(in: .named("row")) }
+                    })
+            }
+            .font(font)
+            .coordinateSpace(.named("row"))
+        )
+        let lineHeight = try #require(Self.lineHeight(of: font))
+        let lineMiddle = frames.title.minY + lineHeight / 2
+
+        #expect(abs(frames.note.midY - lineMiddle) <= 0.25, "pill at \(frames.note.midY), line at \(lineMiddle)")
+    }
+
     @Test(arguments: [Font.caption, .body])
     func aStatusIconStandsASpaceFromItsWords(font: Font) throws {
         let status = StatusLabel(title: Text(verbatim: "Installed"), systemImage: "checkmark.circle.fill", tint: .red)
