@@ -13,6 +13,14 @@ struct ScreenshotNameTests {
         #expect(ScreenshotName.isEdited(draft: "", saved: "Capture"))
     }
 
+    @Test func aSaveSaysSoOnlyWhenTheNameTookAndNothingWasTypedSince() {
+        #expect(ScreenshotName.afterSaving("Captura", draftNow: "Captura", refused: false) == .saved)
+        #expect(ScreenshotName.afterSaving("", draftNow: "", refused: false) == .saved)
+        #expect(ScreenshotName.afterSaving("Captura", draftNow: "Captura", refused: true) == .refused)
+        #expect(ScreenshotName.afterSaving("Captura", draftNow: "Captura 2", refused: false) == .typedOn)
+        #expect(ScreenshotName.afterSaving("Captura", draftNow: "Captura 2", refused: true) == .typedOn)
+    }
+
     @Test func namesAScreenshotInTheLanguageOfTheMacNotOfThisProcess() {
         let romanian = ScreenshotName.macOSDefault(preferring: ["ro-RO", "en"])
         let german = ScreenshotName.macOSDefault(preferring: ["de-DE"])

@@ -7,10 +7,21 @@ public enum ScreenshotName {
         case tooLong
     }
 
+    public enum AfterSaving: Sendable, Equatable {
+        case saved
+        case refused
+        case typedOn
+    }
+
     static let longestName = 200
 
     public static func isEdited(draft: String?, saved: String?) -> Bool {
         draft.map { $0.trimmingCharacters(in: .whitespaces) != saved ?? "" } ?? false
+    }
+
+    public static func afterSaving(_ asked: String, draftNow: String?, refused: Bool) -> AfterSaving {
+        guard draftNow == asked else { return .typedOn }
+        return refused ? .refused : .saved
     }
 
     public static func problem(with name: String) -> Problem? {

@@ -15,6 +15,8 @@ struct CopyButton: View {
         self.title = title
     }
 
+    static let answerLasts = Duration.seconds(1.6)
+
     /// Counted, so a second click while "Copied" shows starts its time again.
     @State private var copies = 0
 
@@ -49,7 +51,7 @@ struct CopyButton: View {
         // Tied to the state rather than to a timer, so leaving the page cancels it and coming back is clean.
         .task(id: copies) {
             guard hasCopied else { return }
-            try? await Task.sleep(for: .seconds(1.6))
+            try? await Task.sleep(for: Self.answerLasts)
             guard !Task.isCancelled else { return }
             copies = 0
         }

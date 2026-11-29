@@ -1,3 +1,4 @@
+import Accessibility
 import PeelCore
 import SwiftUI
 
@@ -222,25 +223,59 @@ private struct TweakNameField: View {
     @Binding var problem: ScreenshotName.Problem?
     @State private var draft: String?
     @State private var isSaving = false
+    @State private var saves = 0
+    @State private var saysSaved = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Group {
-            Button("Save", action: commit)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+        TrailingRoomField(
+            text: text,
+            prompt: ScreenshotName.macOSDefault,
+            label: String(localized: tweak.words.title),
+            room: 18,
+            onSubmit: commit,
+            onEndEditing: commit,
+            onCancel: revert
+        )
+        .frame(width: 160)
+        .overlay(alignment: .trailing) {
+            ZStack {
+                Button(action: commit) {
+                    Image(systemName: "checkmark.circle")
+                        .foregroundStyle(.secondary)
+                        .padding(4)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .padding(-4)
                 .opacity(isEdited ? 1 : 0)
                 .disabled(!isEdited)
-                .accessibilityHidden(!isEdited)
+                .help(Text("Save"))
                 .accessibilityLabel(Text("Save the screenshot name"))
-                .motion(value: isEdited)
-            TextField(text: text, prompt: ScreenshotName.macOSDefault.map { Text(verbatim: $0) }) {
-                Text(tweak.words.title)
+                .accessibilityHidden(!isEdited)
+                if saysSaved {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Color.accentColor)
+                        .transition(savedMark)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
-            .labelsHidden()
-            .textFieldStyle(.roundedBorder)
-            .frame(width: 160)
-            .onSubmit(commit)
+            .padding(.trailing, 5)
         }
+        .motion(value: isEdited)
+        .motion(value: saysSaved)
+        .task(id: saves) {
+            guard saves > 0 else { return }
+            try? await Task.sleep(for: CopyButton.answerLasts)
+            guard !Task.isCancelled else { return }
+            saysSaved = false
+        }
+    }
+
+    private var savedMark: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return AnyTransition(AsymmetricTransition(insertion: .symbolEffect(.drawOn), removal: .opacity))
     }
 
     private var isEdited: Bool {
@@ -250,9 +285,11 @@ private struct TweakNameField: View {
     private var text: Binding<String> {
         Binding(
             get: { draft ?? state.text ?? "" },
-            set: {
-                draft = $0
+            set: { typed in
+                guard typed != draft ?? state.text ?? "" else { return }
+                draft = typed
                 problem = nil
+                saysSaved = false
             }
         )
     }
@@ -269,11 +306,27 @@ private struct TweakNameField: View {
             return
         }
         isSaving = true
-        Task {
+        Task.immediate {
             await tweaks.rename(tweak, to: name)
-            self.draft = nil
             isSaving = false
+            switch ScreenshotName.afterSaving(draft, draftNow: self.draft, refused: tweaks.refused.contains(tweak.id)) {
+            case .saved:
+                self.draft = nil
+                saysSaved = true
+                saves += 1
+                AccessibilityNotification.Announcement(AttributedString(localized: "Saved")).post()
+            case .refused:
+                self.draft = nil
+            case .typedOn:
+                break
+            }
         }
+    }
+
+    private func revert() -> String {
+        draft = nil
+        problem = nil
+        return state.text ?? ""
     }
 }
 
