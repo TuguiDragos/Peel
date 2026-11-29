@@ -79,16 +79,9 @@ struct IntelList: View {
                 )
                 ContentUnavailableView {
                     Label {
-                        // Beside a title that takes one line, under one that takes more, so it never stands apart.
-                        ViewThatFits(in: .horizontal) {
-                            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                                Text(empty.title)
-                                info
-                            }
-                            VStack(spacing: 4) {
-                                Text(empty.title)
-                                info
-                            }
+                        TitleBesideItsNote {
+                            Text(empty.title)
+                            info
                         }
                     } icon: {
                         Image(systemName: "checkmark.seal")
