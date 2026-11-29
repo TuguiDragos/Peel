@@ -445,18 +445,11 @@ struct LeftTheTrashMark: View {
 
     var body: some View {
         let words = Text(Self.words(for: kind))
-        let chosen = prominence == .increased
-        let ground = chosen
-            ? AnyShapeStyle(Color(nsColor: .selectedContentBackgroundColor)) : AnyShapeStyle(.background)
         Image(systemName: "trash.slash.fill")
             .font(.system(size: 10, weight: .semibold))
-            .foregroundStyle(chosen ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+            .foregroundStyle(prominence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
             .frame(width: 18, height: 18)
-            .background {
-                Circle().fill(ground)
-                Circle().fill(.quaternary)
-            }
-            .overlay { Circle().strokeBorder(ground, lineWidth: 1.5) }
+            .background { Circle().inset(by: 1.5).fill(.quaternary) }
             .accessibilityLabel(words)
             .help(words)
     }

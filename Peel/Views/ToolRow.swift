@@ -13,16 +13,7 @@ struct ToolRow<Title: View, Details: View, Trailing: View, IconMark: View>: View
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: systemImage)
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .frame(width: 28, height: 28)
-                .background(.quaternary, in: .circle)
-                .accessibilityLabel(symbolName.map { Text($0) } ?? Text(verbatim: ""))
-                .accessibilityHidden(symbolName == nil)
-                .overlay(alignment: .bottomTrailing) {
-                    iconMark.offset(x: 6, y: 5)
-                }
+            symbol
             VStack(alignment: .leading, spacing: 1) {
                 title
                 details
@@ -33,6 +24,29 @@ struct ToolRow<Title: View, Details: View, Trailing: View, IconMark: View>: View
             trailing
         }
         .padding(.vertical, 2)
+    }
+
+    @ViewBuilder
+    private var symbol: some View {
+        let symbol = Image(systemName: systemImage)
+            .font(.body)
+            .foregroundStyle(.secondary)
+            .frame(width: 28, height: 28)
+            .background(.quaternary, in: .circle)
+            .accessibilityLabel(symbolName.map { Text($0) } ?? Text(verbatim: ""))
+            .accessibilityHidden(symbolName == nil)
+        if IconMark.self == EmptyView.self {
+            symbol
+        } else {
+            // The mark's place is cut out of the symbol, so between them the row shows, whatever it stands on.
+            symbol
+                .overlay(alignment: .bottomTrailing) {
+                    iconMark
+                        .background { Circle().blendMode(.destinationOut) }
+                        .offset(x: 6, y: 5)
+                }
+                .compositingGroup()
+        }
     }
 }
 

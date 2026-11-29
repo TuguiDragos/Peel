@@ -58,12 +58,29 @@ struct HistoryLeftTheTrashTests {
         await record([["One"]], into: history, trash: trash)
         let batch = try #require(history.batches.first)
 
-        let plain = try #require(Self.pixels(of: HistoryBatchRow(batch: batch, left: nil), history: history))
-        let marked = try #require(Self.pixels(of: HistoryBatchRow(batch: batch, left: .all), history: history))
+        let plain = try #require(Self.pixels(of: HistoryBatchRow(batch: batch, left: nil).environment(history)))
+        let marked = try #require(Self.pixels(of: HistoryBatchRow(batch: batch, left: .all).environment(history)))
         let mark = try #require(Self.difference(plain, marked))
 
         #expect(mark.maxX <= 70, "the mark spans \(mark)")
         #expect(mark.maxY > plain.height / 2, "the mark spans \(mark)")
+    }
+
+    @Test func theSymbolAndTheMarkOnItsCornerLetTheRowShowThroughWhateverItStandsOn() throws {
+        let row = ToolRow(systemImage: "clock.arrow.circlepath") {
+            EmptyView()
+        } details: {
+            EmptyView()
+        } iconMark: {
+            LeftTheTrashMark(kind: .all)
+        }
+        let onGray = try #require(Self.pixels(of: row, on: Color(white: 0.86)))
+        let onBlue = try #require(Self.pixels(of: row, on: Color(red: 0, green: 0.35, blue: 0.82)))
+        let same = stride(from: 0, to: onGray.bytes.count, by: 4).count { index in
+            (0..<3).allSatisfy { abs(Int(onGray.bytes[index + $0]) - Int(onBlue.bytes[index + $0])) <= 6 }
+        }
+
+        #expect(same == 0, "\(same) pixels read the same on two rows of different colors")
     }
 
     private struct Pixels {
@@ -72,10 +89,9 @@ struct HistoryLeftTheTrashTests {
         let height: Double
     }
 
-    private static func pixels(of row: some View, history: RemovalHistoryStore) -> Pixels? {
+    private static func pixels(of row: some View, on ground: Color = .white) -> Pixels? {
         let renderer = ImageRenderer(
-            content: row.environment(history).frame(width: 360, height: 60).background(.white)
-                .environment(\.colorScheme, .light)
+            content: row.frame(width: 360, height: 60).background(ground).environment(\.colorScheme, .light)
         )
         renderer.scale = 2
         guard let image = renderer.cgImage else { return nil }
