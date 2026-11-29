@@ -58,4 +58,70 @@ struct EmptyStateActionsTests {
         #expect(gap("wrapped") == gap("own"))
         #expect(frames.all["wrapped Open Home"]?.minY == frames.all["wrapped Help"]?.minY)
     }
+
+    private static let titles = ["Show Folders", "Turn On Full Disk Access"]
+
+    @Test(arguments: [260.0, 300, 340, 600])
+    func noButtonOfAnEmptyStateComesOutNarrowerThanItsWords(width: Double) async throws {
+        let frames = await Self.laidOut(width: width)
+
+        for title in Self.titles {
+            let frame = try #require(frames.all[title])
+            let own = NSHostingView(rootView: Button(title) {}).fittingSize.width
+            #expect(frame.width >= own - 0.5, "\(title) is \(frame.width) wide, its words need \(own)")
+        }
+    }
+
+    @Test(arguments: [260.0, 600])
+    func theButtonsOfAnEmptyStateStandInTheMiddleOfIt(width: Double) async throws {
+        let frames = await Self.laidOut(width: width)
+        let first = try #require(frames.all[Self.titles[0]])
+        let second = try #require(frames.all[Self.titles[1]])
+        let words = try #require(frames.all["words"])
+        let middle = width / 2
+
+        if first.minY == second.minY {
+            #expect(abs((first.minX + second.maxX) / 2 - middle) < 1)
+        } else {
+            #expect(abs(first.midX - middle) < 1)
+            #expect(abs(second.midX - middle) < 1)
+            #expect(second.minY >= first.maxY)
+        }
+        #expect(first.minY >= words.maxY)
+    }
+
+    private static func laidOut(width: Double) async -> Frames {
+        let frames = Frames()
+        let view = ContentUnavailableView {
+            Label("Not Everything Could Be Read", systemImage: "exclamationmark.triangle")
+        } description: {
+            Text(verbatim: "Peel did not read 1 folder.")
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("page")) } action: {
+                    frames.all["words"] = $0
+                }
+        } actions: {
+            EmptyStateActions {
+                ForEach(titles, id: \.self) { title in
+                    Button(title) {}
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("page")) } action: {
+                            frames.all[title] = $0
+                        }
+                }
+            }
+        }
+        .frame(width: width)
+        .coordinateSpace(.named("page"))
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: width, height: 500), styleMask: [.titled], backing: .buffered,
+            defer: true
+        )
+        window.contentView = NSHostingView(rootView: view)
+        for _ in 0..<200 where frames.all.count < titles.count {
+            window.layoutIfNeeded()
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        window.layoutIfNeeded()
+        try? await Task.sleep(for: .milliseconds(20))
+        return frames
+    }
 }
