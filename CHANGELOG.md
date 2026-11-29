@@ -19,11 +19,16 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### Terminal
 
 - Themes shows the themes as cards you turn with the mouse, the trackpad, or the arrow keys.
+- In Tools, each tool has its circled i before its name and says Installed right after it.
 
 #### History
 
 - The list of removals has no lines between its rows, and a little more room between them.
 - A removal that something has left the Trash from shows the crossed-out Trash on the corner of its symbol.
+
+#### Settings
+
+- The command that removes the peel command after Remove Peel has a Copy button.
 
 #### Space
 
@@ -55,6 +60,7 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - A symbol beside a few words, as in Installed, a badge, or a notice, stands close to them.
 - An empty state no longer cuts off a button.
 - The symbol at the start of a notice sits on the middle of its line when the buttons are under it.
+- A state such as On, Installed, or Not installed sits on the middle of the line of words beside it.
 
 ## 1.4.1 (2026-11-28)
 
