@@ -101,6 +101,27 @@ struct TerminalLibrariesTests {
         #expect(library.state?.shownPrompt?.prompt == "mine> ")
     }
 
+    @Test func theShellTabSaysWhenZshItselfNamedItsStartupFile() async throws {
+        let home = try madeUpHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let folder = home.appending(path: "Library/Application Support/Peel", directoryHint: .isDirectory)
+        let terminal = FakeTerminalSettings()
+        terminal.shellSetting = "/bin/zsh"
+        let library = ShellLibrary(folder: folder, home: home, terminal: terminal)
+        try (library.line + "\n").write(to: home.appending(path: ".zshrc"), atomically: true, encoding: .utf8)
+
+        await library.refresh()
+        #expect(library.state?.isSourced == true)
+        #expect(library.state?.isZshsAnswer == false)
+
+        await library.askZsh()
+        #expect(library.state?.isZshsAnswer == true)
+
+        library.forgetZshAnswer()
+        await library.refresh()
+        #expect(library.state?.isZshsAnswer == false)
+    }
+
     @Test func theShellTabRunsNoStartupFileUntilZshIsAsked() async throws {
         let home = try madeUpHome()
         defer { try? FileManager.default.removeItem(at: home) }

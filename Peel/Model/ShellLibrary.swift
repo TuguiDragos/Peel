@@ -8,6 +8,7 @@ final class ShellLibrary {
         var shell: ShellSessions?
         /// The `.zshrc` zsh reads, once known: zsh answered, or its startup files' text says it plainly.
         var startupFile: URL?
+        var isZshsAnswer = false
         /// True while zsh's startup files give ZDOTDIR a value their text can't settle and zsh hasn't been asked.
         var zshrcNotKnown = false
         var choices: ShellFile.Choices?
@@ -114,6 +115,7 @@ final class ShellLibrary {
         state = State(
             shell: shell,
             startupFile: startupFile,
+            isZshsAnswer: answer != nil,
             zshrcNotKnown: isZsh && startupFile == nil,
             choices: choices,
             whyUnreadable: choices == nil ? ShellFile.whyUnreadable(file) : nil,

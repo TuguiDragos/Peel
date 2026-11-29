@@ -79,29 +79,20 @@ private struct SSHLinesRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
+            TitleWithState(note: InfoNote(
+                name: String(localized: "Peel’s settings file"),
+                detail: Text("ssh reads these from a file Peel keeps, through two lines at the end of ~/.ssh/config, so your own file stays as it is. Turn All Off empties the file Peel keeps."),
+                footnote: Text(verbatim: ssh.lines.joined(separator: "\n"))
+            )) {
                 if isIncluded {
-                    Label {
-                        Text("ssh reads Peel’s settings")
-                    } icon: {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(Color.accentColor)
-                    }
-                    .labelStyle(.inline)
+                    Text("ssh reads Peel’s settings")
                 } else {
-                    Label {
-                        Text("ssh doesn’t read Peel’s settings yet")
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(Color.accentColor)
-                    }
-                    .labelStyle(.inline)
+                    Text("ssh doesn’t read Peel’s settings yet")
                 }
-                InfoNote(
-                    name: String(localized: "Peel’s settings file"),
-                    detail: Text("ssh reads these from a file Peel keeps, through two lines at the end of ~/.ssh/config, so your own file stays as it is. Turn All Off empties the file Peel keeps."),
-                    footnote: Text(verbatim: ssh.lines.joined(separator: "\n"))
-                )
+            } state: {
+                Image(systemName: isIncluded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityHidden(true)
             }
             .font(.body.weight(.semibold))
             if isIncluded {

@@ -98,38 +98,29 @@ private struct ShellLineRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let startupFile = state.startupFile {
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    if state.isSourced {
-                        Label {
-                            Text("zsh reads Peel’s settings")
-                        } icon: {
-                            Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(Color.accentColor)
-                        }
-                        .labelStyle(.inline)
-                    } else {
-                        Label {
-                            Text("zsh doesn’t read Peel’s settings yet")
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(Color.accentColor)
-                        }
-                        .labelStyle(.inline)
-                    }
-                    InfoNote(
-                        name: String(localized: "Peel’s settings file"),
-                        detail: Text("zsh reads these settings from a file Peel keeps, through one line in \(startupFile.abbreviatedPath). If you load tools such as fzf-tab there, put the line above them and below the lines of zsh-completions. Turn All Off empties the file Peel keeps."),
-                        footnote: Text(verbatim: shell.file.abbreviatedPath)
-                    )
-                    Spacer(minLength: 8)
-                    AskZshButton()
-                }
-                .font(.body.weight(.semibold))
                 if state.isSourced {
-                    Text("From \(startupFile.abbreviatedPath)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    HStack(spacing: 5) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            settingsTitle(startupFile: startupFile)
+                            Group {
+                                if state.isZshsAnswer {
+                                    Text("From \(startupFile.abbreviatedPath), as zsh says")
+                                } else {
+                                    Text("From \(startupFile.abbreviatedPath)")
+                                }
+                            }
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 8)
+                        AskZshButton()
+                    }
                 } else {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        settingsTitle(startupFile: startupFile)
+                        Spacer(minLength: 8)
+                        AskZshButton()
+                    }
                     CopyableLines(
                         caption: Text("Run this once in Terminal to add Peel’s line to \(startupFile.abbreviatedPath). New windows then read the settings below."),
                         lines: [ShellFile.command(adding: shell.line, to: startupFile, home: .homeDirectory)]
@@ -137,18 +128,17 @@ private struct ShellLineRow: View {
                 }
             } else if state.zshrcNotKnown {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Label {
-                        Text("Peel cannot tell which .zshrc zsh reads")
-                    } icon: {
-                        Image(systemName: "questionmark.circle.fill")
-                            .foregroundStyle(Color.accentColor)
-                    }
-                    .labelStyle(.inline)
-                    InfoNote(
+                    TitleWithState(note: InfoNote(
                         about: Text("Peel cannot tell which .zshrc zsh reads"),
                         detail: Text("Your startup files name its folder in a way Peel can read only by running them. Ask zsh to find out."),
                         isAlbum: false
-                    )
+                    )) {
+                        Text("Peel cannot tell which .zshrc zsh reads")
+                    } state: {
+                        Image(systemName: "questionmark.circle.fill")
+                            .foregroundStyle(Color.accentColor)
+                            .accessibilityHidden(true)
+                    }
                     Spacer(minLength: 8)
                     AskZshButton()
                 }
@@ -162,6 +152,25 @@ private struct ShellLineRow: View {
             }
         }
         .padding(.vertical, 4)
+    }
+
+    private func settingsTitle(startupFile: URL) -> some View {
+        TitleWithState(note: InfoNote(
+            name: String(localized: "Peel’s settings file"),
+            detail: Text("zsh reads these settings from a file Peel keeps, through one line in \(startupFile.abbreviatedPath). If you load tools such as fzf-tab there, put the line above them and below the lines of zsh-completions. Turn All Off empties the file Peel keeps."),
+            footnote: Text(verbatim: shell.file.abbreviatedPath)
+        )) {
+            if state.isSourced {
+                Text("zsh reads Peel’s settings")
+            } else {
+                Text("zsh doesn’t read Peel’s settings yet")
+            }
+        } state: {
+            Image(systemName: state.isSourced ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                .foregroundStyle(Color.accentColor)
+                .accessibilityHidden(true)
+        }
+        .font(.body.weight(.semibold))
     }
 }
 
