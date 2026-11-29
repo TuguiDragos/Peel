@@ -13,6 +13,7 @@ extension FocusedValues {
     @Entry var moveToTrash: MenuCommand?
     /// The page's Select commands, which a list's Select menu offers too, for the keyboard.
     @Entry var selectRows: SelectCommands?
+    @Entry var isSidebarShown: Bool?
 }
 
 /// The Rescan and Stop commands of the page in front, for the View menu. A focused value set by a toolbar item
@@ -59,6 +60,7 @@ struct PeelCommands: Commands {
     @FocusedBinding(\.searchField) private var searchField
     @FocusedValue(\.moveToTrash) private var moveToTrash
     @FocusedValue(\.selectRows) private var selectRows
+    @FocusedValue(\.isSidebarShown) private var isSidebarShown
 
     var body: some Commands {
         // Undo takes back the typing while text is being edited, and otherwise the last removal, as Finder's
@@ -96,13 +98,29 @@ struct PeelCommands: Commands {
             Button("About Peel") {
                 openWindow(id: AboutView.windowID)
             }
+        }
+
+        CommandGroup(before: .systemServices) {
             Button("Check for Updates\u{2026}", action: updater.checkForUpdates)
                 .disabled(!updater.canCheckForUpdates)
+            Divider()
+        }
+
+        CommandGroup(replacing: .singleWindowList) {
+            Button {
+                openWindow(id: PeelApp.mainWindowID)
+            } label: {
+                Text(verbatim: "Peel")
+            }
+            .keyboardShortcut("0", modifiers: .command)
         }
 
         // Replaces the standard Help item, which in an app with no help book only shows an alert that help is
-        // not available. Peel explains itself in the notes beside what they explain.
+        // not available. Peel's help is its guide.
         CommandGroup(replacing: .help) {
+            Button("\("Peel") Help") { NSWorkspace.shared.open(Links.guide) }
+                .keyboardShortcut("?", modifiers: .command)
+            Divider()
             Button("Peel on GitHub") { NSWorkspace.shared.open(Links.repository) }
             Button("Report an Issue\u{2026}") { NSWorkspace.shared.open(Links.report) }
         }
@@ -121,6 +139,7 @@ struct PeelCommands: Commands {
 
         // Without a shortcut of its own: Select All in Edit belongs to the text field being typed in.
         CommandGroup(after: .pasteboard) {
+            Divider()
             Menu("Select") {
                 if let part = selectRows?.part {
                     Button(String(localized: part.title), action: part.perform).disabled(!part.isEnabled)
@@ -175,6 +194,11 @@ struct PeelCommands: Commands {
                 }
                 Divider()
             }
+            Button(isSidebarShown == false ? "Show Sidebar" : "Hide Sidebar") {
+                NSApp.sendAction(#selector(NSSplitViewController.toggleSidebar(_:)), to: nil, from: nil)
+            }
+            .keyboardShortcut("s", modifiers: [.control, .command])
+            .disabled(isSidebarShown == nil || sheetInFront.isShowing)
         }
     }
 }

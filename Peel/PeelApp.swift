@@ -89,6 +89,7 @@ struct PeelApp: App {
     /// clicks on notifications to reach it. A view's task can run later than that. The storage tools are made here
     /// too, so the carrier of their selection reads the same libraries their pages show.
     init() {
+        UserDefaults.standard.register(defaults: ["NSFullScreenMenuItemEverywhere": false])
         HistorySeal.useTheKeychain()
         PrivilegedHelper.consentPrompt = String(localized: "This account isn’t an administrator, so Peel’s helper does this only with an administrator’s approval.")
         PrivilegedHelper.changePrompt = String(localized: "This account is not an administrator, so Peel installs, repairs, or removes its helper only with the approval of an administrator.")
@@ -560,5 +561,6 @@ struct PeelApp: App {
         .windowStyle(.hiddenTitleBar)
         .restorationBehavior(.disabled)
         .defaultPosition(.center)
+        .commandsRemoved()
     }
 }

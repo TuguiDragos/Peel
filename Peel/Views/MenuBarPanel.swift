@@ -91,13 +91,14 @@ struct MenuBarPanel: View {
                 .accessibilityLabel(Text(verbatim: "Peel"))
             Spacer()
             Menu {
-                Button("Settings…") {
-                    openSettings()
+                Button("About Peel") {
+                    openWindow(id: AboutView.windowID)
                     NSApp.activate()
                     dismiss()
                 }
-                Button("About Peel") {
-                    openWindow(id: AboutView.windowID)
+                Divider()
+                Button("Settings…") {
+                    openSettings()
                     NSApp.activate()
                     dismiss()
                 }
