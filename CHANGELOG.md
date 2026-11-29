@@ -20,6 +20,11 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - Themes shows the themes as cards you turn with the mouse, the trackpad, or the arrow keys.
 
+#### History
+
+- The list of removals has no lines between its rows, and a little more room between them.
+- A removal that something has left the Trash from shows the crossed-out Trash on the corner of its symbol.
+
 #### Space
 
 - The note about developer tools on an area page shows the usual note symbol instead of a hammer.
@@ -27,6 +32,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### Every page
 
 - A notice whose buttons do not fit beside its words centers its title and its buttons.
+- What stands at the end of a row of two or more lines, such as its size, its kind, a badge, or a button, sits on the
+  middle of the row.
 
 ### Fixed
 
