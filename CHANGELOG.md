@@ -28,7 +28,7 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 #### Settings
 
-- The command that removes the peel command after Remove Peel has a Copy button.
+- The commands that put the peel command on the path and remove it again sit in a block with a Copy button.
 
 #### Space
 
@@ -61,6 +61,7 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - An empty state no longer cuts off a button.
 - The symbol at the start of a notice sits on the middle of its line when the buttons are under it.
 - A state such as On, Installed, or Not installed sits on the middle of the line of words beside it.
+- The Copy button beside a command to copy sits on the middle of its lines.
 
 ## 1.4.1 (2026-11-28)
 
