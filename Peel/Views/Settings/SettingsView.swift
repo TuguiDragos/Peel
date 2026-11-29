@@ -382,28 +382,22 @@ struct GeneralSettingsView: View {
                         }
                     }
                 }
-                LabeledContent {
-                    if commandLine != .installed, !isStandardAccount, let installCommand {
-                        CopyButton(text: installCommand)
-                    }
-                } label: {
-                    TitleWithState(note: InfoNote(
-                        name: String(localized: "Command-line tool"),
-                        detail: Text(Self.commandLineNote(
-                            installed: commandLine == .installed, standardAccount: isStandardAccount,
-                            offersACommand: installCommand != nil
-                        ))
-                    )) {
-                        Text("Command-line tool")
-                    } state: {
-                        if commandLine == .installed {
-                            StatePill(title: "Installed", symbol: "checkmark.circle", tint: .green)
-                        } else if isStandardAccount {
-                            StatePill(
-                                title: "Needs an administrator", symbol: "person.crop.circle.badge.exclamationmark",
-                                tint: .orange
-                            )
-                        }
+                TitleWithState(note: InfoNote(
+                    name: String(localized: "Command-line tool"),
+                    detail: Text(Self.commandLineNote(
+                        installed: commandLine == .installed, standardAccount: isStandardAccount,
+                        offersACommand: installCommand != nil
+                    ))
+                )) {
+                    Text("Command-line tool")
+                } state: {
+                    if commandLine == .installed {
+                        StatePill(title: "Installed", symbol: "checkmark.circle", tint: .green)
+                    } else if isStandardAccount {
+                        StatePill(
+                            title: "Needs an administrator", symbol: "person.crop.circle.badge.exclamationmark",
+                            tint: .orange
+                        )
                     }
                 }
                 switch Self.place {
@@ -440,10 +434,7 @@ struct GeneralSettingsView: View {
                             )
                         }
                     } else if let installCommand {
-                        Text(verbatim: installCommand)
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
+                        CopyableLines(caption: Text("Run this command in Terminal"), lines: [installCommand])
                     } else if case .somethingElse(let other) = commandLine {
                         Text(HomeModel.inTheToolsPlace(other))
                             .font(.caption)
@@ -462,18 +453,8 @@ struct GeneralSettingsView: View {
                     unanswered: homebrew.unanswered
                 )
                 if case .homebrew(let command) = way {
-                    LabeledContent {
-                        CopyButton(text: command)
-                    } label: {
-                        titled("Remove Peel", Self.removedWithHomebrewNote)
-                    }
-                    Text(Self.removedWithHomebrew)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(verbatim: command)
-                        .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
+                    titled("Remove Peel", Self.removedWithHomebrewNote)
+                    CopyableLines(caption: Text(Self.removedWithHomebrew), lines: [command])
                 } else {
                     // The button is taller than a row, and `LabeledContent` would align the title with its top
                     // edge. An `HStack` centers the title and the button vertically.
