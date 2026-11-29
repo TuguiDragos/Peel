@@ -75,6 +75,22 @@ struct ActionRowPlanTests {
         #expect(plan.size.height == 40)
     }
 
+    @Test func centeredActionsStandInTheMiddleOfEachLineTheyTake() {
+        let plan = ActionRowPlan(
+            sizes: [wide, small, small], width: 400, spacing: 8, lineSpacing: 6, leading: [true, false, false],
+            alignment: .center
+        )
+        #expect(plan.frames[0] == CGRect(x: 50, y: 0, width: 300, height: 28))
+        #expect(plan.frames[1] == CGRect(x: 96, y: 34, width: 100, height: 28))
+        #expect(plan.frames[2] == CGRect(x: 204, y: 34, width: 100, height: 28))
+        #expect(plan.size == CGSize(width: 400, height: 62))
+    }
+
+    @Test func aCenteredActionWiderThanTheRowIsGivenTheWholeRow() {
+        let plan = ActionRowPlan(sizes: [CGSize(width: 500, height: 28)], width: 400, alignment: .center)
+        #expect(plan.frames == [CGRect(x: 0, y: 0, width: 400, height: 28)])
+    }
+
     @Test func withoutAWidthTheRowIsAsWideAsItsActions() {
         let plan = ActionRowPlan(sizes: [small, small], width: nil, spacing: 8)
         #expect(plan.size == CGSize(width: 208, height: 28))

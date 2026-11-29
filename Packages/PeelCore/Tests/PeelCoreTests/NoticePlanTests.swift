@@ -43,14 +43,15 @@ struct NoticePlanTests {
         #expect(plan.actions.minY == 1.5)
     }
 
-    @Test func aTitleThatWouldWrapBesideTheButtonsSendsThemUnder() {
+    @Test func aTitleThatWouldWrapBesideTheButtonsSendsThemUnderAndEachLineStandsInTheMiddle() {
         let plan = plan(
             width: 480, mark: CGSize(width: 24, height: 17), actions: CGSize(width: 100, height: 24), markGap: 8,
             title: text(400), detail: text(300)
         )
         #expect(!plan.isBeside)
-        #expect(plan.words == CGRect(x: 32, y: 0, width: 448, height: 15))
-        #expect(plan.detail == CGRect(x: 32, y: 16, width: 448, height: 15))
+        #expect(plan.mark == CGRect(x: 24, y: 0, width: 24, height: 17))
+        #expect(plan.words == CGRect(x: 56, y: 0, width: 400, height: 15))
+        #expect(plan.detail == CGRect(x: 90, y: 16, width: 300, height: 15))
         #expect(plan.actions == CGRect(x: 0, y: 39, width: 480, height: 24))
         #expect(plan.size == CGSize(width: 480, height: 63))
     }

@@ -3,6 +3,8 @@ import SwiftUI
 
 /// Buttons together at the right edge, the last, the page's main action, at the edge itself, as `ActionRowPlan` says.
 struct ActionRow: Layout {
+    var alignment = ActionRowPlan.Alignment.trailing
+
     func makeCache(subviews: Subviews) -> [CGSize] {
         subviews.map { $0.sizeThatFits(.unspecified) }
     }
@@ -27,7 +29,7 @@ struct ActionRow: Layout {
             return subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
         }
         let leading = subviews.map { $0[LeadsActionRow.self] }
-        return ActionRowPlan(sizes: fitted, width: width, leading: leading)
+        return ActionRowPlan(sizes: fitted, width: width, leading: leading, alignment: alignment)
     }
 }
 

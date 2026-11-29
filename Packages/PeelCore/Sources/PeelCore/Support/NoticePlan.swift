@@ -4,8 +4,9 @@ public import CoreGraphics
 /// so, the words keep their lines, every word fits and the words stand no taller than three buttons: a detail wraps
 /// beside a long button instead of leaving a line of its own to it, while a title never breaks for one and a long
 /// notice reads as text with its buttons under it. Without buttons the words stand beside the mark while each fits on
-/// one line. Otherwise the words and the detail take the whole width, and the buttons stand under them. The mark is
-/// centered on the row while every line stays whole, else at the words' first line.
+/// one line. Otherwise the buttons stand under the words: the words with their mark and the detail each stand in the
+/// middle while every line stays whole, and take the whole width when they wrap. The mark is centered on the row while
+/// every line stays whole, else at the words' first line.
 public struct NoticePlan: Equatable, Sendable {
     public let isBeside: Bool
     public let mark: CGRect
@@ -31,8 +32,8 @@ public struct NoticePlan: Equatable, Sendable {
         guard let width, width.isFinite else {
             let room = max(oneLine.words.width, oneLine.detail?.width ?? 0)
             self.init(
-                arranged: oneLine, beside: true, room: room, width: markRoom + room + actionsRoom, mark: mark,
-                markRoom: markRoom, actions: hasActions ? actions : .zero, gaps: (detailGap, actionsTop),
+                arranged: oneLine, beside: true, centered: false, room: room, width: markRoom + room + actionsRoom,
+                mark: mark, markRoom: markRoom, actions: hasActions ? actions : .zero, gaps: (detailGap, actionsTop),
                 linesKept: true
             )
             return
@@ -47,10 +48,11 @@ public struct NoticePlan: Equatable, Sendable {
                 && max(mark.height, beside.height(detailGap), actions.height)
                 < max(mark.height, under.height(detailGap)) + actionsTop + actionsUnder.height
             : oneLine.fit(in: wholeRoom)
-        let parts = isBeside ? beside : under
+        let centered = hasActions && !isBeside && oneLine.fit(in: wholeRoom)
+        let parts = centered ? oneLine : isBeside ? beside : under
         self.init(
-            arranged: parts, beside: isBeside, room: isBeside ? room : wholeRoom, width: width, mark: mark,
-            markRoom: markRoom, actions: !hasActions ? .zero : isBeside ? actions : actionsUnder,
+            arranged: parts, beside: isBeside, centered: centered, room: isBeside ? room : wholeRoom, width: width,
+            mark: mark, markRoom: markRoom, actions: !hasActions ? .zero : isBeside ? actions : actionsUnder,
             gaps: (detailGap, actionsTop),
             linesKept: parts.words.height <= oneLine.words.height
                 && (parts.detail?.height ?? 0) <= (oneLine.detail?.height ?? 0)
@@ -71,19 +73,24 @@ public struct NoticePlan: Equatable, Sendable {
     }
 
     private init(
-        arranged parts: Parts, beside: Bool, room: CGFloat, width: CGFloat, mark: CGSize, markRoom: CGFloat,
-        actions: CGSize, gaps: (detail: CGFloat, actionsTop: CGFloat), linesKept: Bool
+        arranged parts: Parts, beside: Bool, centered: Bool, room: CGFloat, width: CGFloat, mark: CGSize,
+        markRoom: CGFloat, actions: CGSize, gaps: (detail: CGFloat, actionsTop: CGFloat), linesKept: Bool
     ) {
         let block = parts.height(gaps.detail)
         let height = beside ? max(mark.height, block, actions.height) : max(mark.height, block)
         let blockY = beside ? (height - block) / 2 : 0
+        let wordsX = centered ? (width - markRoom - parts.words.width) / 2 + markRoom : markRoom
         isBeside = beside
         self.mark = CGRect(
-            origin: CGPoint(x: 0, y: beside && linesKept ? (height - mark.height) / 2 : blockY), size: mark
+            origin: CGPoint(x: wordsX - markRoom, y: beside && linesKept ? (height - mark.height) / 2 : blockY),
+            size: mark
         )
-        words = CGRect(x: markRoom, y: blockY, width: room, height: parts.words.height)
+        words = CGRect(x: wordsX, y: blockY, width: centered ? parts.words.width : room, height: parts.words.height)
         detail = parts.detail.map {
-            CGRect(x: markRoom, y: blockY + parts.words.height + gaps.detail, width: room, height: $0.height)
+            CGRect(
+                x: centered ? (width - $0.width) / 2 : markRoom, y: blockY + parts.words.height + gaps.detail,
+                width: centered ? $0.width : room, height: $0.height
+            )
         } ?? .zero
         if actions.width <= 0 {
             self.actions = .zero

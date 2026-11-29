@@ -3,8 +3,14 @@ public import CoreGraphics
 /// Where the buttons of a page go: together at the right edge, the last, its main action, at the edge itself. When a
 /// language's words leave no room on one line, the first ones take a line above, also at the right edge. Buttons that
 /// lead, those that keep what the page is about, such as Start and Disable, stand at the left edge instead, on the
-/// line of the others while there is room, and on the lines above them otherwise.
+/// line of the others while there is room, and on the lines above them otherwise. Centered, as under a notice's words,
+/// the same lines stand in the middle, and no button leads.
 public struct ActionRowPlan: Equatable, Sendable {
+    public enum Alignment: Sendable {
+        case trailing
+        case center
+    }
+
     public let frames: [CGRect]
     public let size: CGSize
 
@@ -12,10 +18,11 @@ public struct ActionRowPlan: Equatable, Sendable {
     ///   - sizes: Each button's own size. What has no width, a group with nothing to show, takes no room.
     ///   - leading: Which buttons lead, by their place in `sizes`.
     public init(
-        sizes: [CGSize], width: CGFloat?, spacing: CGFloat = 8, lineSpacing: CGFloat = 6, leading: [Bool] = []
+        sizes: [CGSize], width: CGFloat?, spacing: CGFloat = 8, lineSpacing: CGFloat = 6, leading: [Bool] = [],
+        alignment: Alignment = .trailing
     ) {
         let shown = sizes.indices.filter { sizes[$0].width > 0 }
-        let leads = shown.filter { leading.indices.contains($0) && leading[$0] }
+        let leads = alignment == .center ? [] : shown.filter { leading.indices.contains($0) && leading[$0] }
         let follows = shown.filter { !leads.contains($0) }
         func needed(_ indices: [Int]) -> CGFloat {
             indices.reduce(0) { $0 + sizes[$1].width } + spacing * CGFloat(max(indices.count - 1, 0))
@@ -42,11 +49,22 @@ public struct ActionRowPlan: Equatable, Sendable {
                 place(index, at: x)
                 x += min(sizes[index].width, room) + spacing
             }
-            x = room
-            for index in line.trailing.reversed() {
-                x -= min(sizes[index].width, room)
-                place(index, at: x)
-                x -= spacing
+            switch alignment {
+            case .trailing:
+                x = room
+                for index in line.trailing.reversed() {
+                    x -= min(sizes[index].width, room)
+                    place(index, at: x)
+                    x -= spacing
+                }
+            case .center:
+                let lineWidth = line.trailing.reduce(0) { $0 + min(sizes[$1].width, room) }
+                    + spacing * CGFloat(max(line.trailing.count - 1, 0))
+                x = max((room - lineWidth) / 2, 0)
+                for index in line.trailing {
+                    place(index, at: x)
+                    x += min(sizes[index].width, room) + spacing
+                }
             }
             y += height + lineSpacing
         }

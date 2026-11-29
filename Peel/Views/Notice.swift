@@ -1,3 +1,4 @@
+import PeelCore
 import SwiftUI
 
 /// A short notice on a page (a problem, a caution, or a note): its title, a circled i with what more there is to know,
@@ -50,7 +51,7 @@ struct Notice<Actions: View>: View {
                     .foregroundStyle(.secondary)
                     .noticePart(.detail)
             }
-            ActionRow { buttons }
+            ActionRow(alignment: .center) { buttons }
                 .noticePart(.actions)
         }
         .padding(.horizontal, 12)

@@ -52,7 +52,7 @@ struct NoticeLayoutTests {
         return await laidOut(view, width: width, frames: frames, buttons: 2)
     }
 
-    @Test func inANarrowColumnTheButtonsShareOneLineAtTheRightEdge() async throws {
+    @Test func inANarrowColumnTheButtonsShareOneLineInTheMiddle() async throws {
         let frames = await notice(
             "Peel couldn’t look inside /Library/Bluetooth and 16 more folders, so something may be there that isn’t listed.",
             width: 340
@@ -62,17 +62,17 @@ struct NoticeLayoutTests {
 
         #expect(settings.minY == reopen.minY)
         #expect(settings.maxX < reopen.minX)
-        #expect(abs(reopen.maxX - (frames.panel.maxX - 12)) < 1)
+        #expect(abs((settings.minX + reopen.maxX) / 2 - frames.panel.midX) < 1)
     }
 
-    @Test func underALongTextTheButtonsStandBelowIt() async throws {
+    @Test func underALongTextTheButtonsStandBelowItInTheMiddle() async throws {
         let frames = await notice([paragraph, paragraph, paragraph].joined(separator: "\n\n"), width: 900)
         let settings = try #require(frames.buttons["Open System Settings"])
         let reopen = try #require(frames.buttons["Reopen Peel"])
 
         #expect(settings.minY == reopen.minY)
         #expect(abs(reopen.maxY - (frames.panel.maxY - 8)) < 1)
-        #expect(abs(reopen.maxX - (frames.panel.maxX - 12)) < 1)
+        #expect(abs((settings.minX + reopen.maxX) / 2 - frames.panel.midX) < 1)
     }
 
     @Test func aShortNoticeKeepsItsButtonsBesideItsWords() async throws {
