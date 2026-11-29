@@ -6,7 +6,7 @@ struct TitleWithState<Title: View, State: View>: View {
     @ViewBuilder let state: State
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
             note
             title
             state
