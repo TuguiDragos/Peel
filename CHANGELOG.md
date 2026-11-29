@@ -11,6 +11,12 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - The greeting and the details of your Mac are centered between the sidebar and the cards, at any window size.
 
+#### Menu bar
+
+- The panel shows its figures and what each tool found on two cards with a soft shadow, with no lines between the
+  rows and no heading above them.
+- The panel grows as wide as a language needs, up to a limit, so no row breaks onto a second line.
+
 #### Tweaks
 
 - Automatically hide and show the Dock and the two switches that depend on it have a box of their own.
