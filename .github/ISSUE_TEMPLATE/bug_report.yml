@@ -84,15 +84,17 @@ body:
   - type: dropdown
     id: this-mac
     attributes:
-      label: This Mac
+      label: How your Mac is set up
       description: Select any that apply. Each one changes what Peel can do.
       multiple: true
       options:
-        - None of these
         - I use a standard account, not an administrator account
         - My home folder is on another disk
         - I keep apps on another disk or partition
-        - A company or school manages this Mac
+        - Some of my folders sync with iCloud Drive, Dropbox, or another app
+        - I use antivirus or other security software
+        - A company or school manages my Mac
+        - None of these apply to my Mac
     validations:
       required: true
   - type: input

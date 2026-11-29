@@ -17,4 +17,4 @@ body:
     id: problem
     attributes:
       label: What it would help with
-      description: What you are trying to do, what gets in the way today, and what you do instead.
+      description: What you are trying to do, what gets in the way, and how you do it for now.
