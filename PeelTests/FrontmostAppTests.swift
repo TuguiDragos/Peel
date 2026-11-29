@@ -7,11 +7,11 @@ struct FrontmostAppTests {
         let frontmost = FrontmostApp(observing: false)
 
         frontmost.note("org.example.other")
-        let before = frontmost.hasShownSystemSettings
+        let before = frontmost.systemSettingsShows
         frontmost.note("com.apple.systempreferences")
         frontmost.note("org.example.other")
 
-        #expect(!before)
+        #expect(frontmost.systemSettingsShows == before + 1)
         #expect(frontmost.hasShownSystemSettings)
         #expect(frontmost.bundleIdentifier == "org.example.other")
     }
