@@ -174,8 +174,7 @@ private struct PromptSection: View {
         let prompt = state.choices?.prompt
         let shown = prompt ?? shell.draft
         Section {
-            PromptPreview(prompt: shown, theme: terminal.themeInUse)
-                .opacity(prompt == nil ? 0.5 : 1)
+            PromptPreview(prompt: shown, theme: terminal.themeInUse, isDimmed: prompt == nil)
                 .padding(.vertical, 4)
             TerminalSwitchRow(
                 title: "Use Peel’s prompt",

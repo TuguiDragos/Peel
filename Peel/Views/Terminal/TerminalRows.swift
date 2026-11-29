@@ -44,6 +44,7 @@ struct PromptPreview: View {
     let theme: TerminalTheme?
     var user = NSUserName()
     var host = Prompt.hostName()
+    var isDimmed = false
 
     private static let systemColors: [Color] = [.black, .red, .green, .yellow, .blue, .purple, .cyan, .white]
 
@@ -53,6 +54,7 @@ struct PromptPreview: View {
             line(path: "~/Projects/peel", branch: "main", failed: false, command: "swift build")
             line(path: "~/Projects/peel", branch: "main", failed: true, command: nil)
         }
+        .opacity(isDimmed ? 0.5 : 1)
         .font(.system(size: 12, design: .monospaced))
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
