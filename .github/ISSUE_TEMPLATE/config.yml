@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Read the guide
+    url: https://github.com/TuguiDragos/Peel/blob/main/GUIDE.md
+    about: How each tool in Peel works, what Peel asks for and why, and how to remove Peel.
   - name: Ask a question
     url: https://github.com/TuguiDragos/Peel/discussions/new?category=q-a
     about: Questions about using Peel go to Discussions.

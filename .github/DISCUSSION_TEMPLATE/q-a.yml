@@ -3,7 +3,7 @@ body:
     attributes:
       value: >
         Ask anything about using Peel. Please leave out anything personal, such as file names you would rather not
-        share. Something that doesn't work as it should is a
+        share. Something that does not work as it should is a
         [problem to report](https://github.com/TuguiDragos/Peel/issues/new?template=bug_report.yml), and a security
         problem is reported privately, as [SECURITY.md](https://github.com/TuguiDragos/Peel/blob/main/SECURITY.md)
         describes.
@@ -11,16 +11,46 @@ body:
     id: question
     attributes:
       label: Your question
-      description: What you want to do or understand, and where in Peel.
+      description: What you want to do or understand. A screenshot often helps.
     validations:
       required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where in Peel
+      options:
+        - Home
+        - Tweaks
+        - Terminal
+        - History
+        - Settings
+        - Applications
+        - Orphaned Files
+        - Intel Software
+        - Package Receipts
+        - Homebrew
+        - Space
+        - Developer
+        - Build Artifacts
+        - Installers and Backups
+        - Duplicates
+        - iCloud Drive
+        - File Search
+        - Background Items
+        - Extensions
+        - Plug-ins
+        - The menu bar
+        - Uninstall with Peel in Finder
+        - The peel command
+        - Installing or updating Peel
+        - Somewhere else
   - type: input
     id: version
     attributes:
       label: Peel version
-      description: From About Peel.
+      description: Peel menu > About Peel.
   - type: input
     id: macos
     attributes:
       label: macOS version
-      description: From About This Mac.
+      description: Apple menu > About This Mac.

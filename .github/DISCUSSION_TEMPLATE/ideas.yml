@@ -2,24 +2,19 @@ body:
   - type: markdown
     attributes:
       value: >
-        Share an idea for something Peel could do, or do better. Please leave out anything personal. A question about
-        using Peel goes to [Q&A](https://github.com/TuguiDragos/Peel/discussions/new?category=q-a), and something that
-        does not work as it should is a
+        Share an idea for something Peel could do, or do better. Rough is fine. Please leave out anything personal. A
+        question about using Peel goes to [Q&A](https://github.com/TuguiDragos/Peel/discussions/new?category=q-a),
+        and something that does not work as it should is a
         [problem to report](https://github.com/TuguiDragos/Peel/issues/new?template=bug_report.yml).
-  - type: textarea
-    id: problem
-    attributes:
-      label: What you are trying to do
-      description: The task, and what gets in the way today.
-    validations:
-      required: true
   - type: textarea
     id: idea
     attributes:
-      label: What would help
-      description: How you picture Peel helping. Rough is fine.
+      label: Your idea
+      description: What Peel could do, and where in Peel.
+    validations:
+      required: true
   - type: textarea
-    id: alternatives
+    id: problem
     attributes:
-      label: What you do instead
-      description: Any workaround you use for it now.
+      label: What it would help with
+      description: What you are trying to do, what gets in the way today, and what you do instead.
