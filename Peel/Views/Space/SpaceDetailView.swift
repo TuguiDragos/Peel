@@ -255,8 +255,7 @@ struct SpaceDetailView: View {
         return Notice(
             title: Text(Self.developerTitle(SizeTotal(folders.map { sizes[$0] }))),
             detail: Text("The Developer page frees them, keeping what is more than a cache."),
-            kind: .note,
-            systemImage: Tool.developer.systemImage
+            kind: .note
         ) {
             DeveloperFoldersButton(folders: folders, sizes: sizes)
             Button("Open Developer") { Navigator.shared.requestedTool = .developer }
