@@ -59,13 +59,16 @@ struct HistoryList: View {
                     batch: batch, left: Self.leftKind(gone: gone?[batch.id] ?? 0, of: batch.records.count)
                 )
             }
+            .listRowSeparator(.hidden)
             // No heading when the list would start with it: a list that begins with a heading and fills all at
             // once keeps its rows at the table's default height.
             if listed.isEmpty {
                 ForEach(refused) { RefusalBatchRow(batch: $0) }
+                    .listRowSeparator(.hidden)
             } else if !refused.isEmpty {
                 Section {
                     ForEach(refused) { RefusalBatchRow(batch: $0) }
+                        .listRowSeparator(.hidden)
                 } header: {
                     Text("Not Moved")
                 }
@@ -381,7 +384,7 @@ private struct RefusalProblemNotice: View {
     }
 }
 
-private struct HistoryBatchRow: View {
+struct HistoryBatchRow: View {
     @Environment(RemovalHistoryStore.self) private var history
     let batch: RemovalBatch
     let left: HistoryList.LeftKind?
@@ -400,6 +403,7 @@ private struct HistoryBatchRow: View {
             NativeCheckbox(isOn: isChecked, label: batch.title, help: String(localized: "Select to forget it in History"))
             row
         }
+        .padding(.vertical, 2)
     }
 
     private var row: some View {
@@ -416,18 +420,20 @@ private struct HistoryBatchRow: View {
                     Text(batch.date, format: .relative(presentation: .named))
                 }
                     .help(Text(batch.date, format: .dateTime.day().month(.wide).year().hour().minute()))
-                if let left {
-                    LeftTheTrashMark(kind: left)
-                }
             }
             .lineLimit(1)
+        } iconMark: {
+            if let left {
+                LeftTheTrashMark(kind: left)
+            }
         }
     }
 }
 
-/// What a removal's row shows once something it moved has left the Trash: the symbol alone, since the row has no room
-/// to keep the words whole in every language. VoiceOver and the pointer's help say them.
+/// What a removal's row shows once something it moved has left the Trash: a small symbol on the corner of the row's
+/// own, since the row has no room to keep the words whole in every language. VoiceOver and the pointer's help say them.
 struct LeftTheTrashMark: View {
+    @Environment(\.backgroundProminence) private var prominence
     let kind: HistoryList.LeftKind
 
     static func words(for kind: HistoryList.LeftKind) -> LocalizedStringResource {
@@ -439,7 +445,19 @@ struct LeftTheTrashMark: View {
 
     var body: some View {
         let words = Text(Self.words(for: kind))
-        Badge(title: words, systemImage: "trash.slash", symbolOnly: true)
+        let chosen = prominence == .increased
+        let ground = chosen
+            ? AnyShapeStyle(Color(nsColor: .selectedContentBackgroundColor)) : AnyShapeStyle(.background)
+        Image(systemName: "trash.slash.fill")
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(chosen ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+            .frame(width: 18, height: 18)
+            .background {
+                Circle().fill(ground)
+                Circle().fill(.quaternary)
+            }
+            .overlay { Circle().strokeBorder(ground, lineWidth: 1.5) }
+            .accessibilityLabel(words)
             .help(words)
     }
 }
@@ -463,6 +481,7 @@ private struct RefusalBatchRow: View {
             NativeCheckbox(isOn: isChecked, label: batch.title, help: String(localized: "Select to forget it in History"))
             row
         }
+        .padding(.vertical, 2)
     }
 
     private var row: some View {

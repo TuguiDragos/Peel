@@ -49,6 +49,80 @@ struct HistoryLeftTheTrashTests {
         #expect(HistoryList.look(in: history) != before, "the rows kept what Peel found before the Trash was emptied")
     }
 
+    @Test func theMarkOfWhatLeftTheTrashSitsOnTheCornerOfTheSymbolOfItsRow() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let trash = folder.appending(path: "Trash", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
+        let history = history(in: folder)
+        await record([["One"]], into: history, trash: trash)
+        let batch = try #require(history.batches.first)
+
+        let plain = try #require(Self.pixels(of: HistoryBatchRow(batch: batch, left: nil), history: history))
+        let marked = try #require(Self.pixels(of: HistoryBatchRow(batch: batch, left: .all), history: history))
+        let mark = try #require(Self.difference(plain, marked))
+
+        #expect(mark.maxX <= 70, "the mark spans \(mark)")
+        #expect(mark.maxY > plain.height / 2, "the mark spans \(mark)")
+    }
+
+    private struct Pixels {
+        let bytes: [UInt8]
+        let width: Int
+        let height: Double
+    }
+
+    private static func pixels(of row: some View, history: RemovalHistoryStore) -> Pixels? {
+        let renderer = ImageRenderer(
+            content: row.environment(history).frame(width: 360, height: 60).background(.white)
+                .environment(\.colorScheme, .light)
+        )
+        renderer.scale = 2
+        guard let image = renderer.cgImage else { return nil }
+        var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        guard let context = CGContext(
+            data: &bytes, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return Pixels(bytes: bytes, width: image.width, height: Double(image.height) / 2)
+    }
+
+    private static func difference(_ one: Pixels, _ other: Pixels) -> CGRect? {
+        guard one.width == other.width, one.bytes.count == other.bytes.count else { return nil }
+        var minX = Int.max, minY = Int.max, maxX = -1, maxY = -1
+        for index in stride(from: 0, to: one.bytes.count, by: 4) {
+            let changed = (0..<3).contains { abs(Int(one.bytes[index + $0]) - Int(other.bytes[index + $0])) > 24 }
+            guard changed else { continue }
+            let x = (index / 4) % one.width, y = (index / 4) / one.width
+            minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+        }
+        guard maxX >= 0 else { return nil }
+        return CGRect(
+            x: Double(minX) / 2, y: Double(minY) / 2, width: Double(maxX - minX + 1) / 2,
+            height: Double(maxY - minY + 1) / 2
+        )
+    }
+
+    @Test func aRemovalsRowStandsFurtherFromItsNeighborsThanAToolsRow() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let trash = folder.appending(path: "Trash", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
+        let history = history(in: folder)
+        await record([["One"]], into: history, trash: trash)
+        let batch = try #require(history.batches.first)
+
+        let removal = NSHostingView(rootView: HistoryBatchRow(batch: batch, left: nil).environment(history))
+        let tool = NSHostingView(rootView: ToolRow(systemImage: "clock.arrow.circlepath") {
+            Text(verbatim: batch.title)
+        } details: {
+            Text("^[\(batch.records.count) item](inflect: true)")
+        })
+
+        #expect(removal.fittingSize.height - tool.fittingSize.height == 4)
+    }
+
     @Test func aRowSaysHowMuchOfItsRemovalLeftTheTrash() {
         #expect(HistoryList.leftKind(gone: 3, of: 3) == .all)
         #expect(HistoryList.leftKind(gone: 1, of: 3) == .part)

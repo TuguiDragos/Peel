@@ -12,7 +12,6 @@ struct Badge: View {
     var tint: Color?
     /// Takes more lines rather than be cut, for a badge that says a whole sentence.
     var wraps = false
-    var symbolOnly = false
 
     var body: some View {
         LeavesRowSeparatorAlone {
@@ -38,18 +37,13 @@ struct Badge: View {
         }
     }
 
-    @ViewBuilder
     private var label: some View {
-        let label = Label {
+        Label {
             title
         } icon: {
             Image(systemName: systemImage).rowTint(tint)
         }
-        if symbolOnly {
-            label.labelStyle(.iconOnly)
-        } else {
-            label.labelStyle(.inline)
-        }
+        .labelStyle(.inline)
     }
 }
 
