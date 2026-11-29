@@ -251,6 +251,10 @@ If you are unsure whether something belongs in the helper, it doesn't.
 - **A test never assumes how the Mac running it is set.** With Show all filename extensions on, Finder names
   Calculator "Calculator.app", while Peel never puts the extension in an app's name, so a test that compares Peel's
   names with Finder's reads Finder's as Peel does.
+- **A test that compares a view's size measures both sides in a window.** `fittingSize` and `sizeThatFits` answer in
+  whole points, rounded up, while in a window SwiftUI lays a view out on the display's pixels, so on a Retina
+  display the same button stands up to a point narrower. A test that compares the two passes only where the main
+  display has one pixel to a point. `OwnSize.of` gives a view's own size as it is laid out in place.
 - **A test that fails now and then has a cause.** Run the whole suite again and again until it fails, find what
   differed, and fix that. Never run it again until it passes, and never widen a timeout to hide it.
 - **Never bound a test by the clock.** In a full run a short sleep or a timer can resume seconds late, so a test
@@ -518,6 +522,12 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   button in a row takes `RowButtonStyle` or `.borderless`, and the `ForEach` that repeats rows hides their
   separators, never a row its own. A `Label` beside a row's title pulls the row's separator under its own words, so
   a status or a tag sits in `LeavesRowSeparatorAlone`, as `StatusLabel` and `Badge` do.
+- **A mark on the corner of a row's symbol has its place cut out of the symbol**, so the row shows between the two
+  whatever it stands on: `ToolRow` cuts it with `blendMode(.destinationOut)` inside one `compositingGroup()`, for a row
+  that takes a mark. Never paint a ground behind such a mark in a color guessed from the row's state: a chosen row
+  whose list has lost the focus, or whose window is behind another app, is drawn gray while its
+  `backgroundProminence` stays standard, and the guess leaves a white or a black ring. Look at a row not chosen,
+  chosen in focus, and chosen with Peel behind another app, in light and dark, before its look is done.
 - **A binding made in a page's body reads its value there.** A SwiftUI `Binding` holds the value it was made with,
   so `Bindable(plan).option` written in a page's body makes the whole page depend on the option: every click runs
   the page's body again, and a `List` measures every visible row again. Make such a binding inside a small view of
@@ -538,6 +548,12 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   after `frame(maxHeight:)`.
 - **`.accessibilityHidden(false)` on a container shows VoiceOver everything inside it again**, a decorative image
   included, so each part is hidden or shown on its own, as the column's search field does.
+- **A view of Peel's own that takes the keyboard stops Tab as a control of macOS does, and shows its focus.** An
+  `NSView` that accepts first responder is a Tab stop even while Keyboard navigation is off in System Settings, and
+  nothing shows that it has the focus. So the cards of Terminal > Themes (`ThemeBookCardsView`) answer
+  `canBecomeKeyView` with `NSApp.isFullKeyboardAccessEnabled`, draw their focus ring through `focusRingMaskBounds`
+  and `drawFocusRingMask()`, and still take the keyboard at a click. Check such a view with Keyboard navigation off
+  as well as on.
 - **Nothing moves without end through a SwiftUI `TimelineView`**: every tick lays out the whole window. The face
   at the head of the sidebar moves through Core Animation layers (`FaceLayerView`) and sends a frame only once
   something moved enough to be seen.
