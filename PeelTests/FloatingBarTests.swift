@@ -44,8 +44,8 @@ struct FloatingBarTests {
         }
     }
 
-    private func ideal(_ view: some View, in language: String) -> CGFloat {
-        NSHostingView(rootView: view.environment(\.locale, Locale(identifier: language)).fixedSize()).fittingSize.width
+    private func ideal(_ view: some View, in language: String) async -> CGFloat {
+        await OwnSize.of(view.environment(\.locale, Locale(identifier: language))).width
     }
 
     private func button(_ title: LocalizedStringKey) -> some View {
@@ -100,10 +100,10 @@ struct FloatingBarTests {
         var needs: Set<Int> = []
         for language in Bundle.main.localizations where language != "Base" {
             for bar in bars {
-                let whole = ideal(button(bar.title), in: language)
-                let symbol = ideal(symbolButton(bar.title), in: language)
+                let whole = await ideal(button(bar.title), in: language)
+                let symbol = await ideal(symbolButton(bar.title), in: language)
                 for reading in bar.readings {
-                    let needed = ideal(HStack(spacing: 8) { words(reading) }.lineLimit(1), in: language) * 0.8
+                    let needed = await ideal(HStack(spacing: 8) { words(reading) }.lineLimit(1), in: language) * 0.8
                     needs.insert(Int(needed))
                     let given = await laidOut(reading, beside: bar.title, width: bar.column, in: language)
                     let button = given.button.width
@@ -122,7 +122,9 @@ struct FloatingBarTests {
     @Test func aBarKeepsItsButtonsTitleWhereItFits() async {
         let given = await laidOut(.selected, beside: "Move to Trash", width: ListColumn.width, in: "en")
 
-        #expect(abs(given.button.width - ideal(button("Move to Trash"), in: "en")) <= 0.5)
+        let whole = await ideal(button("Move to Trash"), in: "en")
+
+        #expect(abs(given.button.width - whole) <= 0.5)
     }
 }
 

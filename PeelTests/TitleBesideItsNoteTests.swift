@@ -39,9 +39,9 @@ struct TitleBesideItsNoteTests {
         let frames = TitleFrames()
         let title = Text(verbatim: words).font(.title.bold())
         let note = InfoNote(name: "Rosetta", detail: nil).font(.title.bold())
-        frames.wholeTitle = NSHostingView(rootView: title).fittingSize
+        frames.wholeTitle = await OwnSize.of(title)
         let titleWidth = frames.wholeTitle.width
-        let noteWidth = NSHostingView(rootView: note).fittingSize.width
+        let noteWidth = await OwnSize.of(note).width
         let width = (titleWidth * share).rounded(.up) + 4 + noteWidth + 1
         let view = TitleBesideItsNote {
             title.onGeometryChange(for: CGRect.self) { $0.frame(in: .named("page")) } action: { frames.title = $0 }
