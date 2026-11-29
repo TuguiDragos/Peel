@@ -26,8 +26,6 @@ struct InfoNote: View {
     private var besideFont: Font?
 
     @State private var isOpenHere = false
-    @Environment(\.font) private var font
-    @Environment(\.fontResolutionContext) private var fontContext
 
     private var isOpen: Binding<Bool> {
         opening ?? $isOpenHere
@@ -91,29 +89,41 @@ struct InfoNote: View {
         isMarked ? "exclamationmark.circle.fill" : "info.circle"
     }
 
-    private var capHeight: CGFloat {
-        CTFontGetCapHeight((besideFont ?? font ?? .body).resolve(in: fontContext).ctFont)
+    var body: some View {
+        ZStack {
+            line
+                .hidden()
+                .frame(width: 0)
+                .accessibilityHidden(true)
+            Button { isOpen.wrappedValue = true } label: {
+                Image(systemName: mark)
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(isOpen.wrappedValue || isMarked ? noteTint(isAlbum: isAlbum) : Color.secondary)
+                    .padding(4)
+                    .contentShape(.rect)
+            }
+            .noteButtonStyle(isInRow: isInRow)
+            // The button takes clicks across its own frame, 4 points around the glyph; the layout keeps the glyph's.
+            .padding(-4)
+            .alignmentGuide(.firstTextBaseline) { $0.height }
+            .alignmentGuide(.lastTextBaseline) { _ in 0 }
+            .accessibilityLabel(label)
+            .popover(isPresented: isOpen, arrowEdge: .bottom) {
+                NoteCard(
+                    heading: heading, detail: detail(), symbol: symbol ?? mark, footnote: footnote, link: link,
+                    linkTitle: linkTitle, caution: caution, isAlbum: isAlbum
+                )
+            }
+        }
     }
 
-    var body: some View {
-        Button { isOpen.wrappedValue = true } label: {
-            Image(systemName: mark)
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(isOpen.wrappedValue || isMarked ? noteTint(isAlbum: isAlbum) : Color.secondary)
-                .padding(4)
-                .contentShape(.rect)
-        }
-        .noteButtonStyle(isInRow: isInRow)
-        // The button takes clicks across its own frame, 4 points around the glyph; the layout keeps the glyph's.
-        .padding(-4)
-        // In a row aligned on the first baseline, it is centered on that line's capitals, as a checkbox is.
-        .alignmentGuide(.firstTextBaseline) { [capHeight] in $0[VerticalAlignment.center] + capHeight / 2 }
-        .accessibilityLabel(label)
-        .popover(isPresented: isOpen, arrowEdge: .bottom) {
-            NoteCard(
-                heading: heading, detail: detail(), symbol: symbol ?? mark, footnote: footnote, link: link,
-                linkTitle: linkTitle, caution: caution, isAlbum: isAlbum
-            )
+    @ViewBuilder
+    private var line: some View {
+        let line = Text(verbatim: " ").checkboxTitleLine()
+        if let besideFont {
+            line.font(besideFont)
+        } else {
+            line
         }
     }
 }
@@ -228,7 +238,7 @@ func heading(_ title: LocalizedStringResource, _ detail: LocalizedStringResource
 /// A title with its note beside it, which is safe as a row's label: the label of a `LabeledContent` never acts
 /// on the row.
 func titled(_ title: LocalizedStringResource, _ detail: LocalizedStringResource, isHeading: Bool = false) -> some View {
-    HStack(spacing: 5) {
+    HStack(alignment: .firstTextBaseline, spacing: 5) {
         Text(title)
             .accessibilityAddTraits(isHeading ? .isHeader : [])
             .accessibilityHeading(isHeading ? .h2 : .unspecified)
