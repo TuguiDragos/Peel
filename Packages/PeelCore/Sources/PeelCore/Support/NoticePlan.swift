@@ -6,7 +6,7 @@ public import CoreGraphics
 /// notice reads as text with its buttons under it. Without buttons the words stand beside the mark while each fits on
 /// one line. Otherwise the buttons stand under the words: the words with their mark and the detail each stand in the
 /// middle while every line stays whole, and take the whole width when they wrap. The mark is centered on the row while
-/// every line stays whole, else at the words' first line.
+/// every line stays whole, else on the words' first line.
 public struct NoticePlan: Equatable, Sendable {
     public let isBeside: Bool
     public let mark: CGRect
@@ -34,7 +34,7 @@ public struct NoticePlan: Equatable, Sendable {
             self.init(
                 arranged: oneLine, beside: true, centered: false, room: room, width: markRoom + room + actionsRoom,
                 mark: mark, markRoom: markRoom, actions: hasActions ? actions : .zero, gaps: (detailGap, actionsTop),
-                linesKept: true
+                linesKept: true, firstLine: oneLine.words.height
             )
             return
         }
@@ -55,7 +55,8 @@ public struct NoticePlan: Equatable, Sendable {
             mark: mark, markRoom: markRoom, actions: !hasActions ? .zero : isBeside ? actions : actionsUnder,
             gaps: (detailGap, actionsTop),
             linesKept: parts.words.height <= oneLine.words.height
-                && (parts.detail?.height ?? 0) <= (oneLine.detail?.height ?? 0)
+                && (parts.detail?.height ?? 0) <= (oneLine.detail?.height ?? 0),
+            firstLine: oneLine.words.height
         )
     }
 
@@ -74,15 +75,22 @@ public struct NoticePlan: Equatable, Sendable {
 
     private init(
         arranged parts: Parts, beside: Bool, centered: Bool, room: CGFloat, width: CGFloat, mark: CGSize,
-        markRoom: CGFloat, actions: CGSize, gaps: (detail: CGFloat, actionsTop: CGFloat), linesKept: Bool
+        markRoom: CGFloat, actions: CGSize, gaps: (detail: CGFloat, actionsTop: CGFloat), linesKept: Bool,
+        firstLine: CGFloat
     ) {
         let block = parts.height(gaps.detail)
-        let height = beside ? max(mark.height, block, actions.height) : max(mark.height, block)
-        let blockY = beside ? (height - block) / 2 : 0
+        let onTheRow = beside && linesKept
+        let lineDrop = onTheRow ? 0 : max(mark.height - firstLine, 0) / 2
+        let height = beside
+            ? max(mark.height, block + lineDrop, actions.height) : max(mark.height, block + lineDrop)
+        let blockY = (beside ? (height - block - lineDrop) / 2 : 0) + lineDrop
         let wordsX = centered ? (width - markRoom - parts.words.width) / 2 + markRoom : markRoom
         isBeside = beside
         self.mark = CGRect(
-            origin: CGPoint(x: wordsX - markRoom, y: beside && linesKept ? (height - mark.height) / 2 : blockY),
+            origin: CGPoint(
+                x: wordsX - markRoom,
+                y: onTheRow ? (height - mark.height) / 2 : blockY + (firstLine - mark.height) / 2
+            ),
             size: mark
         )
         words = CGRect(x: wordsX, y: blockY, width: centered ? parts.words.width : room, height: parts.words.height)

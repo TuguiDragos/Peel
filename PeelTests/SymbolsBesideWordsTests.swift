@@ -3,7 +3,9 @@ import AppKit
 import SwiftUI
 import Testing
 
-nonisolated private let noticeSymbols: [String?] = [nil, "info.circle.fill", "exclamationmark.shield.fill", "link", "lock.shield"]
+nonisolated private let noticeSymbols: [String?] = [
+    nil, "info.circle.fill", "exclamationmark.shield.fill", "link", "lock.shield",
+]
 
 @MainActor
 struct SymbolsBesideWordsTests {
@@ -45,7 +47,7 @@ struct SymbolsBesideWordsTests {
         let image = try #require(Self.render(Self.notice(systemImage)))
         let gap = try #require(Self.gapAfterTheRedIcon(in: image))
 
-        #expect(gap <= 10, "\(gap) points between the symbol and the title")
+        #expect((3...10).contains(gap), "\(gap) points between the symbol and the title")
     }
 
     @Test func noticesWithDifferentSymbolsStartTheirTitlesAtOnePlace() throws {

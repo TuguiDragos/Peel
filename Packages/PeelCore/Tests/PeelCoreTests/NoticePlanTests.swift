@@ -27,11 +27,11 @@ struct NoticePlanTests {
     @Test func aDetailThatWrapsBesideALongButtonStaysBesideItWhileThatIsShorter() {
         let plan = plan(width: 520, actions: CGSize(width: 190, height: 28), title: text(250), detail: text(400))
         #expect(plan.isBeside)
-        #expect(plan.words == CGRect(x: 36, y: 0, width: 284, height: 15))
-        #expect(plan.detail == CGRect(x: 36, y: 16, width: 284, height: 30))
+        #expect(plan.words == CGRect(x: 36, y: 5.5, width: 284, height: 15))
+        #expect(plan.detail == CGRect(x: 36, y: 21.5, width: 284, height: 30))
         #expect(plan.mark == CGRect(x: 0, y: 0, width: 26, height: 26))
-        #expect(plan.actions == CGRect(x: 330, y: 9, width: 190, height: 28))
-        #expect(plan.size == CGSize(width: 520, height: 46))
+        #expect(plan.actions == CGRect(x: 330, y: 11.75, width: 190, height: 28))
+        #expect(plan.size == CGSize(width: 520, height: 51.5))
     }
 
     @Test func whileEveryLineStaysWholeTheMarkTheWordsAndTheButtonsShareOneAxis() {
@@ -50,10 +50,10 @@ struct NoticePlanTests {
         )
         #expect(!plan.isBeside)
         #expect(plan.mark == CGRect(x: 24, y: 0, width: 24, height: 17))
-        #expect(plan.words == CGRect(x: 56, y: 0, width: 400, height: 15))
-        #expect(plan.detail == CGRect(x: 90, y: 16, width: 300, height: 15))
-        #expect(plan.actions == CGRect(x: 0, y: 39, width: 480, height: 24))
-        #expect(plan.size == CGSize(width: 480, height: 63))
+        #expect(plan.words == CGRect(x: 56, y: 1, width: 400, height: 15))
+        #expect(plan.detail == CGRect(x: 90, y: 17, width: 300, height: 15))
+        #expect(plan.actions == CGRect(x: 0, y: 40, width: 480, height: 24))
+        #expect(plan.size == CGSize(width: 480, height: 64))
     }
 
     @Test func theButtonsStandBesideOnlyWhereTheNoticeComesOutShorter() {
@@ -76,8 +76,9 @@ struct NoticePlanTests {
         )
         #expect(!plan.isBeside)
         #expect(plan.mark == CGRect(x: 0, y: 0, width: 26, height: 26))
-        #expect(plan.detail == CGRect(x: 34, y: 16, width: 296, height: 75))
-        #expect(plan.actions == CGRect(x: 0, y: 99, width: 330, height: 22))
+        #expect(plan.words.minY == 5.5)
+        #expect(plan.detail == CGRect(x: 34, y: 21.5, width: 296, height: 75))
+        #expect(plan.actions == CGRect(x: 0, y: 104.5, width: 330, height: 22))
     }
 
     @Test func withoutButtonsTheWordsStandBesideTheMarkOnlyOnOneLine() {
@@ -89,8 +90,8 @@ struct NoticePlanTests {
         let long = plan(width: 400, actions: .zero, title: text(200), detail: text(500))
         #expect(!long.isBeside)
         #expect(long.mark == CGRect(x: 0, y: 0, width: 26, height: 26))
-        #expect(long.detail == CGRect(x: 36, y: 16, width: 364, height: 30))
-        #expect(long.size == CGSize(width: 400, height: 46))
+        #expect(long.detail == CGRect(x: 36, y: 21.5, width: 364, height: 30))
+        #expect(long.size == CGSize(width: 400, height: 51.5))
     }
 
     @Test func aWordWiderThanTheRoomBesideTheButtonsSendsThemUnder() {
