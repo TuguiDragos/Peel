@@ -5,6 +5,14 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 ## 1.5.0 (not released yet)
 
+### Added
+
+#### Menus
+
+- Peel Help, at the top of the Help menu, opens the guide.
+- Hide Sidebar in the View menu, or Control-Command-S, hides the sidebar, and Show Sidebar brings it back.
+- Command-0, or Peel in the Window menu, opens the main window again once it is closed.
+
 ### Changed
 
 #### Home
@@ -16,6 +24,15 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - The panel shows its figures and what each tool found on two cards with a soft shadow, with no lines between the
   rows and no heading above them.
 - The panel grows as wide as a language needs, up to a limit, so no row breaks onto a second line.
+- The menu of the gear button lists About Peel first, as the Peel menu does.
+
+#### Menus
+
+- About Peel stands alone at the top of the Peel menu, and Check for Updates comes after Settings.
+- The View menu no longer shows Enter Full Screen, which was always dimmed, since the windows of Peel never go full
+  screen.
+- The Window menu no longer lists About Peel.
+- In the Edit menu, Select sits in a group of its own.
 
 #### Tweaks
 
