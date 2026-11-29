@@ -31,7 +31,7 @@ struct Notice<Actions: View>: View {
     @ViewBuilder let actions: Actions
 
     var body: some View {
-        NoticeLayout(markGap: isAlbum ? 10 : 8) {
+        NoticeLayout(markGap: isAlbum ? 10 : 6) {
             mark
                 .noticePart(.mark)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -111,8 +111,7 @@ struct Notice<Actions: View>: View {
             Image(systemName: systemImage ?? kindSymbol)
                 .font(.system(size: 16))
                 .foregroundStyle(tint)
-                // At the panel's inset, as the buttons are on the other side; 24 holds the widest symbol, hammer.
-                .frame(width: 24, alignment: .leading)
+                .frame(width: 18)
                 .accessibilityRepresentation { Image(systemName: kindSymbol) }
         }
     }

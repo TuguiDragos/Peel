@@ -3,6 +3,8 @@ import AppKit
 import SwiftUI
 import Testing
 
+nonisolated private let noticeSymbols: [String?] = [nil, "info.circle.fill", "exclamationmark.shield.fill", "link", "lock.shield"]
+
 @MainActor
 struct SymbolsBesideWordsTests {
     enum Row: String, CaseIterable, Sendable {
@@ -36,6 +38,22 @@ struct SymbolsBesideWordsTests {
         let gap = try #require(Self.gapAfterTheRedIcon(in: image))
 
         #expect(gap <= 6, "\(gap) points between the icon and its words")
+    }
+
+    @Test(arguments: noticeSymbols)
+    func aNoticesSymbolStandsCloseToItsTitle(systemImage: String?) throws {
+        let image = try #require(Self.render(Self.notice(systemImage)))
+        let gap = try #require(Self.gapAfterTheRedIcon(in: image))
+
+        #expect(gap <= 10, "\(gap) points between the symbol and the title")
+    }
+
+    @Test func noticesWithDifferentSymbolsStartTheirTitlesAtOnePlace() throws {
+        let starts = try noticeSymbols.map { systemImage in
+            try #require(Self.render(Self.notice(systemImage)).flatMap(Self.wordsLeft))
+        }
+
+        #expect(Set(starts).count == 1, "titles start at \(starts)")
     }
 
     private final class Frames {
@@ -86,6 +104,11 @@ struct SymbolsBesideWordsTests {
         return frames.line > 0 ? frames.line : nil
     }
 
+    private static func notice(_ systemImage: String?) -> some View {
+        Notice(title: Text(verbatim: "Installed"), detail: nil, systemImage: systemImage) {}
+            .frame(width: 320)
+    }
+
     private static func render(_ view: some View) -> CGImage? {
         let renderer = ImageRenderer(content: view.padding(10).background(.white).environment(\.colorScheme, .light))
         renderer.scale = 4
@@ -97,6 +120,10 @@ struct SymbolsBesideWordsTests {
             return nil
         }
         return Double(found.wordsLeft - iconRight - 1) / 4
+    }
+
+    private static func wordsLeft(in image: CGImage) -> Double? {
+        columns(in: image).map { Double($0.wordsLeft) / 4 }
     }
 
     private static func columns(in image: CGImage) -> (iconRight: Int?, wordsLeft: Int)? {
