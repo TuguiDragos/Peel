@@ -27,24 +27,10 @@ struct FileSearchList: View {
                     .listRowSeparator(.hidden)
             }
             if !search.selection.outside.isEmpty {
-                HStack(alignment: .firstTextBaseline) {
-                    if search.keepsWhatIsOutside {
-                        Label("Still selected from earlier searches: ^[\(search.selection.outside.count) file](inflect: true).", systemImage: "checklist")
-                            .labelStyle(.inline)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Label("Selected but not in this search: ^[\(search.selection.outside.count) file](inflect: true).", systemImage: "checklist")
-                            .labelStyle(.inline)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 8)
-                    if !search.keepsWhatIsOutside {
-                        Button("Keep Selected") { search.keepWhatIsOutside() }
-                            .buttonStyle(.borderless)
-                    }
-                    Button("Deselect") { search.deselectWhatIsOutside() }
-                        .buttonStyle(.borderless)
-                }
+                OutsideTheSearchLine(
+                    count: search.selection.outside.count, isKept: search.keepsWhatIsOutside,
+                    keep: { search.keepWhatIsOutside() }, deselect: { search.deselectWhatIsOutside() }
+                )
                 .listRowSeparator(.hidden)
             }
             if let results = search.results, !results.files.isEmpty, !results.leftOut.isEmpty {
@@ -354,6 +340,34 @@ struct LeftOutLines: View {
         case .syncs: "Peel never moves what syncs, since moving it to the Trash would also remove it from your other devices."
         case .protected: "Such as macOS itself, Mail, Messages, or a photo library."
         case .excluded, .exclusionsNotKnown, .couldNotBeRead: nil
+        }
+    }
+}
+
+struct OutsideTheSearchLine: View {
+    let count: Int
+    let isKept: Bool
+    let keep: () -> Void
+    let deselect: () -> Void
+
+    var body: some View {
+        HStack {
+            if isKept {
+                Label("Still selected from earlier searches: ^[\(count) file](inflect: true).", systemImage: "checklist")
+                    .labelStyle(.inline)
+                    .foregroundStyle(.secondary)
+            } else {
+                Label("Selected but not in this search: ^[\(count) file](inflect: true).", systemImage: "checklist")
+                    .labelStyle(.inline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            if !isKept {
+                Button("Keep Selected", action: keep)
+                    .buttonStyle(.borderless)
+            }
+            Button("Deselect", action: deselect)
+                .buttonStyle(.borderless)
         }
     }
 }

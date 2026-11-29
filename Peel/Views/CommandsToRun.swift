@@ -78,18 +78,7 @@ struct CommandsToRunSection: View {
         if !commands.isEmpty {
             Section {
                 ForEach(commands) { command in
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            command.said
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                            if let more = command.more {
-                                InfoNote(name: command.app, detail: more).beside(.callout)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        CopyButton(text: command.command)
-                    }
+                    CommandToRunRow(command: command)
                 }
                 .listRowSeparator(.hidden)
             } header: {
@@ -98,6 +87,25 @@ struct CommandsToRunSection: View {
                     "Peel never runs these itself. Copy each one and run it in Terminal, before the app goes or after, as its sentence says."
                 )
             }
+        }
+    }
+}
+
+struct CommandToRunRow: View {
+    let command: CommandToRun
+
+    var body: some View {
+        HStack(spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                command.said
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                if let more = command.more {
+                    InfoNote(name: command.app, detail: more).beside(.callout)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            CopyButton(text: command.command)
         }
     }
 }

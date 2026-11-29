@@ -63,7 +63,7 @@ struct RefusalDetailView: View {
     }
 }
 
-private struct RefusalRecordRow: View {
+struct RefusalRecordRow: View {
     let record: RefusalRecord
     let isExcluded: Bool
     /// Whether the item is still where it was, so Finder can show it.
@@ -71,7 +71,7 @@ private struct RefusalRecordRow: View {
     var isFirst = false
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        HStack(spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Image(systemName: "nosign")
                     .foregroundStyle(.secondary)

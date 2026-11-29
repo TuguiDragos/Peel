@@ -188,29 +188,31 @@ extension InstallerItem.Note {
 
 /// A row for a device backup. It has no checkbox: Peel never removes a backup, because it may be the only copy
 /// of a device's data.
-private struct BackupRow: View {
+struct BackupRow: View {
     let item: InstallerItem
     let isFirst: Bool
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: "iphone.gen3")
-                .foregroundStyle(.secondary)
-                .frame(width: 20)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: item.name)
-                    .lineLimit(1)
-                HStack(spacing: 6) {
-                    ForEach(item.notes, id: \.self) { note in
-                        Text(note.words)
+        HStack(spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Image(systemName: "iphone.gen3")
+                    .foregroundStyle(.secondary)
+                    .frame(width: 20)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: item.name)
+                        .lineLimit(1)
+                    HStack(spacing: 6) {
+                        ForEach(item.notes, id: \.self) { note in
+                            Text(note.words)
+                        }
+                        if let date = item.date {
+                            Text(date, format: .dateTime.day().month().year())
+                        }
                     }
-                    if let date = item.date {
-                        Text(date, format: .dateTime.day().month().year())
-                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
             }
             Spacer(minLength: 12)
             Text(item.size.byteCount)

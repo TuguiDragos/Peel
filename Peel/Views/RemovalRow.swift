@@ -70,9 +70,7 @@ struct RemovalRow: View {
     }
 
     var body: some View {
-        // On the title's line, where the checkbox is: centered on the whole row, the note sat below the size and
-        // the kind whenever the badge or the kind took a second line.
-        HStack(alignment: .checkboxTitleLine, spacing: 6) {
+        HStack(alignment: .sizeMiddle, spacing: 6) {
             if isReadOnly {
                 readOnlyItem
             } else {
@@ -185,16 +183,19 @@ struct RemovalRow: View {
                     sizeText
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .alignmentGuide(.sizeMiddle) { $0[VerticalAlignment.center] }
                 }
             }
         }
     }
 
     private var itemOnOneLine: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            iconView
-                .frame(width: 20)
-            pathAndBadge
+        HStack(spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                iconView
+                    .frame(width: 20)
+                pathAndBadge
+            }
             if let kind {
                 Text(kind)
                     .font(.caption)
@@ -206,6 +207,7 @@ struct RemovalRow: View {
             sizeText
                 .foregroundStyle(.secondary)
                 .frame(width: RowColumns.size, alignment: .trailing)
+                .alignmentGuide(.sizeMiddle) { $0[VerticalAlignment.center] }
         }
     }
 
@@ -367,6 +369,16 @@ struct RemovalRow: View {
                 .frame(width: 18, height: 18)
                 // Centers the icon on the first line of text.
                 .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
+        }
+    }
+}
+
+private extension VerticalAlignment {
+    nonisolated static let sizeMiddle = VerticalAlignment(SizeMiddle.self)
+
+    nonisolated enum SizeMiddle: AlignmentID {
+        static func defaultValue(in dimensions: ViewDimensions) -> CGFloat {
+            dimensions[VerticalAlignment.center]
         }
     }
 }

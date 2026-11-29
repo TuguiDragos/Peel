@@ -111,7 +111,7 @@ struct DuplicateGroupView: View {
     }
 }
 
-private struct DuplicateFileRow: View {
+struct DuplicateFileRow: View {
     let duplicates: DuplicateLibrary
     /// An object, as `duplicates` is, so the row compares equal from one change of the page to the next: a closure
     /// made in the page's body never would, and every row would be built again at every check (`RowSelection`).
@@ -123,9 +123,7 @@ private struct DuplicateFileRow: View {
     var isFirst = false
 
     var body: some View {
-        // On the first text baseline, with each button centered on that line as the thumbnail is: centered on the
-        // whole row, a button sat below the badge and the size beside it.
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        HStack(spacing: 10) {
             if let heldBack = file.heldBack {
                 // No checkbox: the copy can never be selected, and a disabled one would dim the very words the
                 // person reads here, where the copy is. The mark of why it stays stands where the other rows'
@@ -154,7 +152,6 @@ private struct DuplicateFileRow: View {
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
                 .help(Text("Show in Finder"))
-                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 5 }
             } else {
                 Toggle(isOn: Binding(get: { isSelected }, set: { duplicates.setSelected($0, file, in: group) })) {
                     item
@@ -172,7 +169,6 @@ private struct DuplicateFileRow: View {
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
                 .help(Text("Quick Look"))
-                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 5 }
             }
         }
         .tableRow(isFirst: isFirst)
@@ -184,19 +180,21 @@ private struct DuplicateFileRow: View {
 
     /// The thumbnail, the path with its date, the badge and the size, which every copy's row shows.
     private var item: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            FileThumbnail(url: file.url)
-                .frame(width: 20, height: 20)
-                .clipShape(.rect(cornerRadius: 4, style: .continuous))
-                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 5 }
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(file.url.abbreviatedPath)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Text("Modified \(file.modificationDate, format: .relative(presentation: .named))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        HStack(spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                FileThumbnail(url: file.url)
+                    .frame(width: 20, height: 20)
+                    .clipShape(.rect(cornerRadius: 4, style: .continuous))
+                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 5 }
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(file.url.abbreviatedPath)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Text("Modified \(file.modificationDate, format: .relative(presentation: .named))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer(minLength: 12)
             if file.heldBack != nil {
@@ -213,7 +211,7 @@ private struct DuplicateFileRow: View {
 
 /// The copy Quick Look shows, held by the page.
 @Observable
-private final class QuickLookTarget {
+final class QuickLookTarget {
     var url: URL?
 }
 

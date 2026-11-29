@@ -497,7 +497,9 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   no symbol, the main action last, laid out by `ActionRow`, which takes a second line at the right when a language's
   words leave no room, so never lay such a row out by hand. What concerns one row sits at that row's right end in an
   `HStack`, `ShowInFinderButton` on the row that says where the item is, and a section heading with nothing under it
-  holds its button through `HeadingWithActions`. Adding to and removing from a list are `+` and `-` at its foot
+  holds its button through `HeadingWithActions`. What stands at a row's end, a figure, its kind, a badge, a note, or a
+  button, sits on the middle of the row's lines, as in `ToolRow`, while the checkbox and the item's own symbol stay on
+  its first line (`RowEndsTests`). Adding to and removing from a list are `+` and `-` at its foot
   (`ListEditingButtons`). One button a page is prominent. A sheet's footer stays on the right, and buttons under a title
   stay in a `FlowLayout`.
 - **A note says what happened in a short title, and what more there is to know goes in its circled i.** A `Notice`

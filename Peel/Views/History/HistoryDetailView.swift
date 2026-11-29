@@ -269,7 +269,7 @@ private struct RestoreBar: View {
 }
 
 /// Where a removed item is, as read from the disk.
-private enum RecordPlace {
+enum RecordPlace {
     case inTrash
     case onADiskThatIsAway
     case notKnown
@@ -304,7 +304,7 @@ private enum RecordNote {
 
 /// One record's row. It is a view of its own and takes the store rather than a `Binding`, so a change redraws
 /// only the row it affects, not the whole batch (see `RowSelection`).
-private struct HistoryRecordRow: View {
+struct HistoryRecordRow: View {
     let history: RemovalHistoryStore
     /// The record with its places as they are now, which are not where they were when its disk is mounted elsewhere.
     let record: RemovalRecord
@@ -360,28 +360,30 @@ private struct HistoryRecordRow: View {
     }
 
     private var item: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: place.symbolName)
-                .foregroundStyle(.secondary)
-                .frame(width: 20)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(record.originalURL.abbreviatedPath)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(Text(verbatim: record.originalURL.fullPath))
-                    .checkboxTitleLine()
-                Text(place.title)
-                    .font(.caption)
+        HStack(spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Image(systemName: place.symbolName)
                     .foregroundStyle(.secondary)
-                ForEach(notes, id: \.self) { note in
-                    Text(note.text)
+                    .frame(width: 20)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(record.originalURL.abbreviatedPath)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(Text(verbatim: record.originalURL.fullPath))
+                        .checkboxTitleLine()
+                    Text(place.title)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                }
-                if let failure {
-                    StatusLabel(title: Text(verbatim: failure.explanation))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    ForEach(notes, id: \.self) { note in
+                        Text(note.text)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let failure {
+                        StatusLabel(title: Text(verbatim: failure.explanation))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             Spacer(minLength: 12)
