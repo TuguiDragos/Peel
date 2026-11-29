@@ -20,16 +20,34 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - Themes shows the themes as cards you turn with the mouse, the trackpad, or the arrow keys.
 
+#### Space
+
+- The note about developer tools on an area page shows the usual note symbol instead of a hammer.
+
+#### Every page
+
+- A notice whose buttons do not fit beside its words centers its title and its buttons.
+
 ### Fixed
 
 #### Home
 
 - The name of a permission no longer grows under the pointer.
 
+#### Terminal
+
+- In Shell, the prompt preview no longer looks washed out in light mode.
+
+#### Intel Software
+
+- In a long language, the circled i stays beside the title of the empty page.
+
 #### Every page
 
 - The circled i sits on the middle of the line of words beside it, as in Settings.
 - A symbol beside a few words, as in Installed, a badge, or a notice, stands close to them.
+- An empty state no longer cuts off a button.
+- The symbol at the start of a notice sits on the middle of its line when the buttons are under it.
 
 ## 1.4.1 (2026-11-28)
 
