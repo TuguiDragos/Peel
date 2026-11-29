@@ -36014,112 +36014,6 @@
         }
       }
     },
-    "Choose a theme below, and Terminal opens with it." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Níže zvolte motiv a Terminál se s ním bude otevírat."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wähle unten ein Thema, dann wird Terminal damit geöffnet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elige uno de los temas de abajo y Terminal se abrirá con él."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisissez ci-dessous le thème avec lequel Terminal s’ouvrira."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scegli qui sotto il tema con cui si aprirà Terminale."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以下でテーマを選ぶと、ターミナルはそのテーマで開くようになります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "아래에서 테마를 선택하면 터미널이 그 테마로 열립니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kies hieronder een thema, dan opent Terminal met dat thema."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wybierz poniżej motyw, a Terminal będzie się z nim otwierał."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escolha um tema abaixo, e o Terminal vai abrir com ele."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alegeți o temă de mai jos și Terminal se va deschide cu ea."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выберите тему ниже, и Терминал будет открываться с ней."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Välj ett tema nedan, så öppnas Terminal med det."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aşağıdan bir tema seçin; Terminal o temayla açılır."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Виберіть тему нижче, і Термінал відкриватиметься з нею."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在下方选取一个主题，“终端”打开时就会使用它。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在下方選擇一個主題，「終端機」就會以該主題打開。"
-          }
-        }
-      }
-    },
     "Choose a tool or an app to see its caches." : {
       "comment" : "In the detail column of the Developer page while no tool or app is chosen.",
       "localizations" : {
@@ -53983,108 +53877,108 @@
         }
       }
     },
-    "Every new window uses this theme, while Terminal opens with %@. Choose the theme again below to open with it too." : {
+    "Every new window uses this theme, while Terminal opens with %@. Use it again to open with it too." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Každé nové okno používá tento motiv, zatímco Terminál se otevírá s motivem %@. Chcete-li, aby se s tímto motivem i otevíral, zvolte ho níže znovu."
+            "value" : "Každé nové okno používá tento motiv, zatímco Terminál se otevírá s motivem %@. Chcete-li, aby se s tímto motivem i otevíral, použijte ho znovu."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jedes neue Fenster verwendet dieses Thema, während Terminal mit „%@“ geöffnet wird. Wähle das Thema unten erneut, damit Terminal auch damit geöffnet wird."
+            "value" : "Jedes neue Fenster verwendet dieses Thema, während Terminal mit „%@“ geöffnet wird. Verwende das Thema erneut, damit Terminal auch damit geöffnet wird."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todas las ventanas nuevas usan este tema, mientras que Terminal se abre con %@. Vuelve a elegir el tema abajo para que también se abra con él."
+            "value" : "Todas las ventanas nuevas usan este tema, mientras que Terminal se abre con %@. Vuelve a usar el tema para que también se abra con él."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chaque nouvelle fenêtre utilise ce thème, tandis que Terminal s’ouvre avec %@. Choisissez à nouveau ce thème ci-dessous pour que Terminal s’ouvre aussi avec lui."
+            "value" : "Chaque nouvelle fenêtre utilise ce thème, tandis que Terminal s’ouvre avec %@. Utilisez à nouveau ce thème pour que Terminal s’ouvre aussi avec lui."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ogni nuova finestra usa questo tema, mentre Terminale si apre con %@. Scegli di nuovo il tema qui sotto perché Terminale si apra anche con questo."
+            "value" : "Ogni nuova finestra usa questo tema, mentre Terminale si apre con %@. Usa di nuovo il tema perché Terminale si apra anche con questo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新規ウインドウはすべてこのテーマを使用しますが、ターミナルは“%@”で開きます。このテーマで開くようにするには、以下でテーマをもう一度選んでください。"
+            "value" : "新規ウインドウはすべてこのテーマを使用しますが、ターミナルは“%@”で開きます。このテーマで開くようにするには、このテーマをもう一度使用してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "새로운 윈도우는 모두 이 테마를 사용하지만, 터미널은 ‘%@’(으)로 열립니다. 터미널도 이 테마로 열리게 하려면 아래에서 이 테마를 다시 선택하십시오."
+            "value" : "새로운 윈도우는 모두 이 테마를 사용하지만, 터미널은 ‘%@’(으)로 열립니다. 터미널도 이 테마로 열리게 하려면 이 테마를 다시 사용하십시오."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elk nieuw venster gebruikt dit thema, terwijl Terminal opent met %@. Kies het thema hieronder opnieuw om Terminal er ook mee te laten openen."
+            "value" : "Elk nieuw venster gebruikt dit thema, terwijl Terminal opent met %@. Gebruik het thema opnieuw om Terminal er ook mee te laten openen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Każde nowe okno używa tego motywu, a Terminal otwiera się z motywem %@. Wybierz ten motyw ponownie poniżej, aby Terminal otwierał się również z nim."
+            "value" : "Każde nowe okno używa tego motywu, a Terminal otwiera się z motywem %@. Użyj tego motywu ponownie, aby Terminal otwierał się również z nim."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toda nova janela usa este tema, enquanto o Terminal abre com %@. Escolha o tema de novo abaixo para abrir com ele também."
+            "value" : "Toda nova janela usa este tema, enquanto o Terminal abre com %@. Use o tema de novo para abrir com ele também."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fiecare fereastră nouă folosește această temă, în timp ce Terminal se deschide cu %@. Alegeți din nou tema mai jos pentru ca Terminal să se deschidă și cu ea."
+            "value" : "Fiecare fereastră nouă folosește această temă, în timp ce Terminal se deschide cu %@. Folosiți din nou tema pentru ca Terminal să se deschidă și cu ea."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Эта тема используется в каждом новом окне, а Терминал открывается с темой «%@». Выберите эту тему еще раз ниже, чтобы Терминал тоже открывался с ней."
+            "value" : "Эта тема используется в каждом новом окне, а Терминал открывается с темой «%@». Используйте эту тему еще раз, чтобы Терминал тоже открывался с ней."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Varje nytt fönster använder det här temat, medan Terminal öppnas med %@. Välj temat igen nedan om du vill att Terminal ska öppnas med det också."
+            "value" : "Varje nytt fönster använder det här temat, medan Terminal öppnas med %@. Använd temat igen om du vill att Terminal ska öppnas med det också."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Her yeni pencere bu temayı kullanır, Terminal ise %@ temasıyla açılır. Terminal’in de bu temayla açılması için temayı aşağıdan yeniden seçin."
+            "value" : "Her yeni pencere bu temayı kullanır, Terminal ise %@ temasıyla açılır. Terminal’in de bu temayla açılması için temayı yeniden kullanın."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Кожне нове вікно використовує цю тему, а Термінал відкривається з темою «%@». Виберіть цю тему нижче ще раз, щоб і Термінал відкривався з нею."
+            "value" : "Кожне нове вікно використовує цю тему, а Термінал відкривається з темою «%@». Використайте цю тему ще раз, щоб і Термінал відкривався з нею."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每个新窗口都会使用此主题，而“终端”打开时使用的是“%@”。在下方再次选取此主题，“终端”打开时也会使用它。"
+            "value" : "每个新窗口都会使用此主题，而“终端”打开时使用的是“%@”。再次使用此主题，“终端”打开时也会使用它。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每個新視窗都會使用此主題，而「終端機」則會以「%@」打開。在下方再次選擇此主題，「終端機」也會以它打開。"
+            "value" : "每個新視窗都會使用此主題，而「終端機」則會以「%@」打開。再次使用此主題，「終端機」也會以它打開。"
           }
         }
       }
@@ -129916,6 +129810,112 @@
         }
       }
     },
+    "New Terminal windows use %@." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nová okna Terminálu používají motiv %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Fenster in Terminal verwenden „%@“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las ventanas nuevas de Terminal usan %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les nouvelles fenêtres de Terminal utilisent %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nuove finestre di Terminale usano %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ターミナルの新規ウインドウは“%@”を使用します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "터미널의 새로운 윈도우는 ‘%@’을(를) 사용합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe vensters in Terminal gebruiken %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowe okna Terminala używają motywu %@."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As novas janelas do Terminal usam %@."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferestrele noi din Terminal folosesc %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В новых окнах Терминала используется тема «%@»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nya fönster i Terminal använder %@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni Terminal pencereleri %@ temasını kullanır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У нових вікнах Термінала використовується тема «%@»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“终端”的新窗口使用“%@”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「終端機」的新視窗使用「%@」。"
+          }
+        }
+      }
+    },
     "New connections use only what ~/.ssh/config sets." : {
       "localizations" : {
         "cs" : {
@@ -130230,6 +130230,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新視窗只會使用你自己的Shell檔案和macOS所設定的內容。"
+          }
+        }
+      }
+    },
+    "Next Theme" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Další motiv"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächstes Thema"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema siguiente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thème suivant"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema successivo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次のテーマ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 테마"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volgend thema"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Następny motyw"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próximo Tema"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema următoare"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следующая тема"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nästa tema"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonraki Tema"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Наступна тема"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一个主题"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一個主題"
           }
         }
       }
@@ -197251,6 +197357,112 @@
     "Preferences" : {
       "comment" : "The name of a folder in Library, shown in the Kind column beside an item's path. Finder shows this name in English in every language, so it stays in English.",
       "shouldTranslate" : false
+    },
+    "Previous Theme" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Předchozí motiv"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorheriges Thema"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema anterior"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thème précédent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema precedente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前のテーマ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전 테마"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorig thema"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poprzedni motyw"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema Anterior"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema anterioară"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предыдущая тема"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Föregående tema"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önceki Tema"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попередня тема"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一个主题"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一個主題"
+          }
+        }
+      }
     },
     "Print dialogs open expanded" : {
       "localizations" : {
@@ -285705,6 +285917,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用Peel的提示行"
+          }
+        }
+      }
+    },
+    "Use This Theme" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použít tento motiv"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Thema verwenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar este tema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser ce thème"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa questo tema"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このテーマを使用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 테마 사용"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruik dit thema"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Użyj tego motywu"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar Este Tema"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folosiți această temă"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Использовать эту тему"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Använd det här temat"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Temayı Kullan"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Використовувати цю тему"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用此主题"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用此主題"
           }
         }
       }

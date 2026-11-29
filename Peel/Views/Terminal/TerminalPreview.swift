@@ -14,13 +14,14 @@ extension Color {
 
 struct TerminalSession: View {
     let theme: TerminalTheme
+    var scale: CGFloat = 1
 
     private static let windowButtons: [UInt32] = [0xFF5F57, 0xFEBC2E, 0x28C840]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             titleBar
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 3 * scale) {
                 line(prompt("ls"))
                 line(run("Packages", 4) + run("  ") + run("Peel", 4) + run("  README.md  ") + run("build.sh", 2))
                 line(prompt("git log --oneline"))
@@ -29,42 +30,42 @@ struct TerminalSession: View {
                 line(prompt("swift build"))
                 line(run("Build complete!", 2) + run(" (4.21s)", 8))
                 swatches(0..<8)
-                    .padding(.top, 5)
+                    .padding(.top, 5 * scale)
                 swatches(8..<16)
                 HStack(spacing: 0) {
                     line(prompt(""))
                     Rectangle()
                         .fill(Color(terminal: theme.cursor))
-                        .frame(width: 7, height: 13)
+                        .frame(width: 7 * scale, height: 13 * scale)
                 }
-                .padding(.top, 5)
+                .padding(.top, 5 * scale)
             }
-            .padding(12)
+            .padding(12 * scale)
         }
-        .font(.system(size: 11, design: .monospaced))
+        .font(.system(size: 11 * scale, design: .monospaced))
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(terminal: theme.background))
-        .clipShape(.rect(cornerRadius: 10))
-        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.separator) }
+        .clipShape(.rect(cornerRadius: 10 * scale))
+        .overlay { RoundedRectangle(cornerRadius: 10 * scale).strokeBorder(.separator) }
         .accessibilityHidden(true)
     }
 
     private var titleBar: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 6 * scale) {
             ForEach(Self.windowButtons, id: \.self) { color in
                 Circle()
                     .fill(Color(terminal: color))
-                    .frame(width: 10, height: 10)
+                    .frame(width: 10 * scale, height: 10 * scale)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay {
             Text(AttributedString("peel"))
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 11 * scale, weight: .medium))
                 .foregroundStyle(Color(terminal: theme.text).opacity(0.6))
         }
-        .padding(.horizontal, 10)
-        .frame(height: 26)
+        .padding(.horizontal, 10 * scale)
+        .frame(height: 26 * scale)
         .background(Color(terminal: theme.text).opacity(0.06))
         .overlay(alignment: .bottom) {
             Rectangle()
@@ -90,60 +91,11 @@ struct TerminalSession: View {
     }
 
     private func swatches(_ slots: Range<Int>) -> some View {
-        HStack(spacing: 3) {
+        HStack(spacing: 3 * scale) {
             ForEach(slots, id: \.self) { slot in
-                RoundedRectangle(cornerRadius: 2)
+                RoundedRectangle(cornerRadius: 2 * scale)
                     .fill(Color(terminal: theme.ansi[slot]))
-                    .frame(width: 18, height: 9)
-            }
-        }
-    }
-}
-
-struct TerminalThemeCard: View {
-    let theme: TerminalTheme
-    let isInUse: Bool
-
-    var body: some View {
-        VStack(spacing: 7) {
-            VStack(alignment: .leading, spacing: 5) {
-                bars([(6, 34), (3, 14), (2, 8)])
-                bars([(4, 22), (nil, 40)])
-                bars([(1, 12), (8, 30)])
-                Spacer(minLength: 0)
-                HStack(spacing: 2) {
-                    ForEach([1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14], id: \.self) { slot in
-                        RoundedRectangle(cornerRadius: 1)
-                            .fill(Color(terminal: theme.ansi[slot]))
-                            .frame(width: 6, height: 6)
-                    }
-                }
-            }
-            .padding(8)
-            .frame(maxWidth: .infinity, minHeight: 64, maxHeight: 64, alignment: .topLeading)
-            .background(Color(terminal: theme.background), in: .rect(cornerRadius: 8))
-            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.separator) }
-            .overlay {
-                if isInUse {
-                    RoundedRectangle(cornerRadius: 11)
-                        .inset(by: -3)
-                        .strokeBorder(Color.accentColor, lineWidth: 2)
-                }
-            }
-            Text(verbatim: theme.name)
-                .font(.caption)
-                .lineLimit(1)
-                .truncationMode(.tail)
-        }
-        .contentShape(.rect)
-    }
-
-    private func bars(_ parts: [(slot: Int?, width: CGFloat)]) -> some View {
-        HStack(spacing: 3) {
-            ForEach(parts.indices, id: \.self) { index in
-                Capsule()
-                    .fill(Color(terminal: parts[index].slot.map { theme.ansi[$0] } ?? theme.text))
-                    .frame(width: parts[index].width, height: 4)
+                    .frame(width: 18 * scale, height: 9 * scale)
             }
         }
     }

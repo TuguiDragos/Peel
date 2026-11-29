@@ -10,7 +10,7 @@ struct MotionKindTests {
         ("Peel/Views/BackgroundItems/BackgroundItemDetailView.swift", "item.state"),
         ("Peel/Views/BackgroundItems/BackgroundItemDetailView.swift", "item.isDisabled"),
         ("Peel/Views/Tweaks/TweakDetailView.swift", "tweaks.isChangedByPeel(tweak)"),
-        ("Peel/Views/Terminal/TerminalPage.swift", "terminal.canPutBack"),
+        ("Peel/Views/Terminal/ThemeBook.swift", "terminal.canPutBack"),
         ("Peel/Views/ResetSheet.swift", "plan.didReset"),
         ("Peel/Views/RemovalBar.swift", "isShowingMove"),
         ("Peel/Views/RemovalBar.swift", "isShowingWait"),

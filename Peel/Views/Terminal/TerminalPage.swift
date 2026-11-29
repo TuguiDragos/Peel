@@ -17,15 +17,7 @@ struct TerminalPage: View {
     var body: some View {
         TabView {
             Tab("Themes", systemImage: "paintpalette") {
-                Form {
-                    Section("In Use") {
-                        TerminalThemeInUse()
-                    }
-                    Section {
-                        TerminalThemeGrid()
-                    }
-                }
-                .formStyle(.grouped)
+                ThemeBook()
             }
             Tab("Terminal", systemImage: "apple.terminal") {
                 TerminalSettingsForm()
@@ -119,111 +111,6 @@ struct TerminalPage: View {
             get: { terminal.waitingForTerminal != nil },
             set: { if !$0 { terminal.waitingForTerminal = nil } }
         )
-    }
-}
-
-private struct TerminalThemeInUse: View {
-    @Environment(TerminalLibrary.self) private var terminal
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: 18) {
-                preview
-                    .frame(width: 300)
-                words
-            }
-            VStack(alignment: .leading, spacing: 14) {
-                preview
-                words
-            }
-        }
-        .padding(.vertical, 6)
-    }
-
-    @ViewBuilder
-    private var preview: some View {
-        if let theme = terminal.themeInUse {
-            TerminalSession(theme: theme)
-        } else {
-            Image(systemName: "terminal")
-                .font(.system(size: 40))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, minHeight: 120)
-                .background(.quaternary, in: .rect(cornerRadius: 10))
-                .accessibilityHidden(true)
-        }
-    }
-
-    private var words: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: terminal.themeInUse?.name ?? terminal.profileInUse ?? String(localized: Tool.terminal.title))
-                .font(.title3.weight(.semibold))
-            Group {
-                if let startup = terminal.opensWith {
-                    Text("Every new window uses this theme, while Terminal opens with \(startup). Choose the theme again below to open with it too.")
-                } else if terminal.themeInUse == nil {
-                    Text("Choose a theme below, and Terminal opens with it.")
-                } else {
-                    Text("Terminal opens with this theme, and every new window uses it.")
-                }
-            }
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            FlowLayout(spacing: 8) {
-                Button(terminal.isTerminalOpen ? "Open a New Window" : "Open Terminal") {
-                    terminal.openTerminal()
-                }
-                if terminal.canPutBack {
-                    Button("Put Back") {
-                        terminal.perform(.putBack)
-                    }
-                    .disabled(terminal.isManaged)
-                    .transition(.opacity)
-                }
-            }
-            .buttonStyle(.bordered)
-            .disabled(terminal.isQuittingTerminal)
-            .padding(.top, 4)
-            if terminal.isManaged {
-                StatusLabel(title: Text("Locked by a profile"), systemImage: "lock", tint: .accentColor)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else if terminal.wasRefused {
-                StatusLabel(title: Text("macOS refused the change"), tint: .accentColor)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else if terminal.areProfilesUnreadable {
-                NotedStatus(
-                    title: Text(TerminalPage.profilesUnreadable), note: Text(TerminalPage.profilesUnreadableNote),
-                    tint: .accentColor
-                )
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .motion(.step, .movement, value: terminal.canPutBack)
-    }
-}
-
-private struct TerminalThemeGrid: View {
-    @Environment(TerminalLibrary.self) private var terminal
-
-    var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 116), spacing: 14)], spacing: 16) {
-            ForEach(TerminalThemeCatalog.all) { theme in
-                let isInUse = terminal.themeInUse == theme
-                Button {
-                    terminal.perform(.use(theme))
-                } label: {
-                    TerminalThemeCard(theme: theme, isInUse: isInUse)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(verbatim: theme.name))
-                .accessibilityAddTraits(isInUse ? .isSelected : [])
-            }
-        }
-        .disabled(terminal.isQuittingTerminal || terminal.isManaged)
-        .padding(.vertical, 8)
     }
 }
 
