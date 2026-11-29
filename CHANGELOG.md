@@ -14,7 +14,7 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### Tweaks
 
 - Automatically hide and show the Dock and the two switches that depend on it have a box of their own.
-- The screenshot name field stays still, with Save beside it only while the name differs.
+- The screenshot name saves when you leave its field or press Return, and Escape puts back the saved name.
 
 ### Fixed
 
