@@ -9,7 +9,8 @@ struct AppMemoryInTestsTests {
         let folder = this.deletingLastPathComponent()
         let walk = try #require(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
         var found: [String] = []
-        for case let file as URL in walk where file.pathExtension == "swift" && file != this {
+        let name = this.lastPathComponent
+        for case let file as URL in walk where file.pathExtension == "swift" && file.lastPathComponent != name {
             let text = try String(contentsOf: file, encoding: .utf8)
             for call in Self.calls(of: "AppLibrary(", in: text) where !call.text.contains("appMemory:") {
                 found.append("\(file.lastPathComponent):\(call.line)")
