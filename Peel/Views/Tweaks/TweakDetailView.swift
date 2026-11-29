@@ -152,23 +152,19 @@ struct TweakRow: View {
     private func standing(_ state: TweakState) -> some View {
         if state.isManaged {
             StatusLabel(title: Text("Locked by a profile"), systemImage: "lock", tint: .accentColor)
-                .labelStyle(.titleAndIcon)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } else if let elsewhere = state.heldElsewhere {
             StatusLabel(title: Text(elsewhere.words), systemImage: "lock", tint: .accentColor)
-                .labelStyle(.titleAndIcon)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } else if tweaks.refused.contains(tweak.id) {
             // Explains why the switch went back after macOS refused the write.
             StatusLabel(title: Text("macOS refused the change"), tint: .accentColor)
-                .labelStyle(.titleAndIcon)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } else if tweaks.foldersNotTaken.contains(tweak.id) {
             StatusLabel(title: Text("Screenshots cannot be saved in the folder you chose"), tint: .accentColor)
-                .labelStyle(.titleAndIcon)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
