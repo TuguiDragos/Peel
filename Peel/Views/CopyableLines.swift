@@ -5,7 +5,7 @@ struct CopyableLines: View {
     let lines: [String]
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 10) {
+        HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 if let caption {
                     caption

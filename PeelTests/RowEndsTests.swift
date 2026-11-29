@@ -100,6 +100,13 @@ struct RowEndsTests {
         try Self.expectTheEndOnTheMiddle(of: CommandToRunRow(command: command), width: 320, ends: 2)
     }
 
+    @Test func theCopyButtonOfLinesToCopySitsOnTheMiddleOfThem() throws {
+        let lines = CopyableLines(
+            caption: Text(verbatim: "Run this command in Terminal"), lines: ["sudo rm -f /usr/local/bin/peel"]
+        )
+        try Self.expectTheEndOnTheMiddle(of: lines, width: 420, ends: 2)
+    }
+
     @Test func theButtonsBesideFilesSelectedOutsideASearchSitOnTheMiddleOfItsWords() throws {
         let line = OutsideTheSearchLine(count: 3, isKept: false, keep: {}, deselect: {})
         try Self.expectTheEndOnTheMiddle(of: line, width: 330, ends: 2)
