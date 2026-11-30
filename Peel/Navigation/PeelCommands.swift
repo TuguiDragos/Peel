@@ -123,6 +123,7 @@ struct PeelCommands: Commands {
             Divider()
             Button("Peel on GitHub") { NSWorkspace.shared.open(Links.repository) }
             Button("Report an Issue\u{2026}") { NSWorkspace.shared.open(Links.report) }
+            Button("Write a Review\u{2026}") { NSWorkspace.shared.open(Links.review) }
         }
 
         CommandGroup(after: .newItem) {

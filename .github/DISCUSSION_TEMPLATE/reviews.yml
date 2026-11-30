@@ -1,0 +1,38 @@
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Tell others what you think of Peel, good or bad. A few honest lines are plenty. Please leave out anything
+        personal. A question about using Peel goes to
+        [Q&A](https://github.com/TuguiDragos/Peel/discussions/new?category=q-a), an idea to
+        [Ideas](https://github.com/TuguiDragos/Peel/discussions/new?category=ideas), and something that does not work
+        as it should is a [problem to report](https://github.com/TuguiDragos/Peel/issues/new?template=bug_report.yml).
+  - type: dropdown
+    id: overall
+    attributes:
+      label: Overall
+      description: Your impression of Peel as a whole.
+      options:
+        - Positive
+        - Neutral
+        - Negative
+    validations:
+      required: true
+  - type: textarea
+    id: review
+    attributes:
+      label: Your review
+      description: What you use Peel for, what works well for you, and what does not.
+    validations:
+      required: true
+  - type: textarea
+    id: home
+    attributes:
+      label: A screenshot of Home
+      description: Home shows how much Peel has moved to the Trash so far. Drag the screenshot here if you like.
+  - type: checkboxes
+    id: quote
+    attributes:
+      label: Quoting
+      options:
+        - label: This review may be quoted on the Peel website, with my GitHub name.

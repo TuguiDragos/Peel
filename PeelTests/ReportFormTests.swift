@@ -22,4 +22,16 @@ struct ReportFormTests {
             #expect(ids.contains(name), "\(name) is not an id of \(template)")
         }
     }
+
+    @Test func theReviewLinkOpensTheFormOfItsCategoryAsTheIssuePageDoes() throws {
+        let items = try #require(URLComponents(url: Links.review, resolvingAgainstBaseURL: false)?.queryItems)
+        let category = try #require(items.first { $0.name == "category" }?.value)
+        let form = repository.appending(path: ".github/DISCUSSION_TEMPLATE/\(category).yml")
+        #expect(FileManager.default.fileExists(atPath: form.path(percentEncoded: false)), "no form for \(category)")
+
+        let chooser = try String(
+            contentsOf: repository.appending(path: ".github/ISSUE_TEMPLATE/config.yml"), encoding: .utf8
+        )
+        #expect(chooser.contains(Links.review.absoluteString))
+    }
 }

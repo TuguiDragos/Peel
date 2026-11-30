@@ -9,6 +9,9 @@ contact_links:
   - name: Suggest an idea
     url: https://github.com/TuguiDragos/Peel/discussions/new?category=ideas
     about: Something Peel could do, or do better. Ideas go to Discussions.
+  - name: Write a review
+    url: https://github.com/TuguiDragos/Peel/discussions/new?category=reviews
+    about: What you think of Peel, good or bad. Reviews go to Discussions.
   - name: Report a security problem
     url: https://github.com/TuguiDragos/Peel/blob/main/SECURITY.md
     about: Please report it privately, on the Security tab or by email, and not in a public issue. SECURITY.md says how.

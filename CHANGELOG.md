@@ -12,6 +12,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - Peel Help, at the top of the Help menu, opens the guide.
 - Hide Sidebar in the View menu, or Control-Command-S, hides the sidebar, and Show Sidebar brings it back.
 - Command-0, or Peel in the Window menu, opens the main window again once it is closed.
+- Write a Review, at the end of the Help menu, opens a short form on GitHub where you can tell others what you
+  think of Peel.
 
 ### Changed
 
