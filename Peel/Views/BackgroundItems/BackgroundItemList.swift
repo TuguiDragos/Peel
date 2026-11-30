@@ -4,12 +4,17 @@ import SwiftUI
 struct BackgroundItemList: View {
     @Environment(AppLibrary.self) private var library
     @Environment(BackgroundItemLibrary.self) private var backgroundItems
+    @Environment(ExclusionsStore.self) private var exclusions
+    @Environment(RemovalHistoryStore.self) private var history
     @State private var searchText = ""
     @State private var isRescanning = false
 
     var body: some View {
         @Bindable var backgroundItems = backgroundItems
         let filtered = filteredItems
+        let agents = filtered.filter { $0.kind == .agent }
+        let nothingAbove = MovesHeld.reason(exclusions: exclusions, history: history, recordsInHistory: false) == nil
+            && (backgroundItems.missingNote == nil || filtered.isEmpty)
 
         List(selection: $backgroundItems.selection) {
             RemovalsHeldBanner(recordsInHistory: false)
@@ -18,8 +23,11 @@ struct BackgroundItemList: View {
                     .padding(.vertical, 6)
                     .listRowSeparator(.hidden)
             }
-            section(Text("Agents"), items: filtered.filter { $0.kind == .agent })
-            section(Text("Daemons"), items: filtered.filter { $0.kind == .daemon })
+            section(Text("Agents"), items: agents, opensTheList: nothingAbove)
+            section(
+                Text("Daemons"), items: filtered.filter { $0.kind == .daemon },
+                opensTheList: nothingAbove && agents.isEmpty
+            )
         }
         .accessibilityLabel(Text(Tool.backgroundItems.title))
         .scrollBarBelowSectionHeaders(backgroundItems.items?.isEmpty == false)
@@ -208,13 +216,12 @@ struct BackgroundItemList: View {
     }
 
     @ViewBuilder
-    private func section(_ title: Text, items: [BackgroundItem]) -> some View {
+    private func section(_ title: Text, items: [BackgroundItem], opensTheList: Bool) -> some View {
         if !items.isEmpty {
             Section {
-                ForEach(items) { item in
+                SectionRows(data: items, opensTheList: opensTheList) { item in
                     BackgroundItemRow(item: item, ownerName: ownerName(of: item))
                 }
-                .listRows()
             } header: {
                 title
             }

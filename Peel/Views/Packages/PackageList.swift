@@ -22,8 +22,9 @@ struct PackageList: View {
         List(selection: $packages.selection) {
             if !receiptsOnly.isEmpty {
                 Section {
-                    ForEach(receiptsOnly) { row(for: $0, sayingForAllUsers: forAllUsers.contains($0.id)) }
-                        .listRows()
+                    SectionRows(data: receiptsOnly, opensTheList: true) {
+                        row(for: $0, sayingForAllUsers: forAllUsers.contains($0.id))
+                    }
                 } header: {
                     SectionHeaderLine {
                         heading("Receipt Only", Self.receiptOnlyNote)

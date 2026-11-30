@@ -16,5 +16,6 @@ struct ListRowRoomTests {
 
         #expect(await OwnSize.of(row.listRows()).height - alone == 4)
         #expect(await OwnSize.of(row.listRows(lined: false)).height - alone == 4)
+        #expect(await OwnSize.of(row.listRows(lineAbove: false)).height - alone == 4)
     }
 }

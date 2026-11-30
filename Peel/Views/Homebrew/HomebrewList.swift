@@ -40,18 +40,21 @@ struct HomebrewList: View {
         let byKind = Dictionary(grouping: shown, by: \.kind)
         let outdated = homebrew.outdated
 
+        let asksToUpdate = searchText.isEmpty && homebrew.isInstalled
+            && Self.asksToUpdateAboveTheLists(needsDefinitions: homebrew.needsDefinitions, packages: homebrew.packages)
+        // While searching, the page lists only the matching packages and hides every other section.
+        let showsHomebrew = searchText.isEmpty && homebrew.isInstalled && !homebrew.needsDefinitions
+        let cantChangeReason = showsHomebrew ? homebrew.whyItCantChange(isAdministrator: helper.isAdministrator) : nil
+        let formulae = byKind[.formula] ?? []
         List(selection: $homebrew.selection) {
-            let needsDefinitions = homebrew.needsDefinitions
-            if searchText.isEmpty, homebrew.isInstalled,
-               Self.asksToUpdateAboveTheLists(needsDefinitions: needsDefinitions, packages: homebrew.packages) {
+            if asksToUpdate {
                 updateFirst
             }
-            // While searching, the page lists only the matching packages and hides every other section.
-            if searchText.isEmpty, homebrew.isInstalled, !homebrew.needsDefinitions {
-                if let reason = homebrew.whyItCantChange(isAdministrator: helper.isAdministrator) {
+            if showsHomebrew {
+                if let reason = cantChangeReason {
                     cantChange(reason)
                 }
-                installation
+                installation(opensTheList: !asksToUpdate && cantChangeReason == nil)
                 // On macOS 27 what Homebrew said, or didn't, comes right under its section, before maintenance.
                 if #available(macOS 27, *) {
                     empty
@@ -67,8 +70,11 @@ struct HomebrewList: View {
                     empty
                 }
             }
-            section(Text("Formulae"), packages: byKind[.formula] ?? [])
-            section(Text("Casks"), packages: byKind[.cask] ?? [])
+            section(Text("Formulae"), packages: formulae, opensTheList: !asksToUpdate && !showsHomebrew)
+            section(
+                Text("Casks"), packages: byKind[.cask] ?? [],
+                opensTheList: !asksToUpdate && !showsHomebrew && formulae.isEmpty
+            )
         }
         .accessibilityLabel(Text(Tool.homebrew.title))
         .scrollBarBelowSectionHeaders()
@@ -265,14 +271,15 @@ struct HomebrewList: View {
         return sentences.joined(separator: "\n")
     }
 
-    private var installation: some View {
+    private func installation(opensTheList: Bool) -> some View {
         Section {
+            LabeledContent("Version") {
+                Text(verbatim: homebrew.installation?.version ?? String(localized: "Unknown (Homebrew version)", defaultValue: "Unknown"))
+                    .font(.callout.monospaced())
+                    .textSelection(.enabled)
+            }
+            .listRows(lineAbove: !opensTheList)
             Group {
-                LabeledContent("Version") {
-                    Text(verbatim: homebrew.installation?.version ?? String(localized: "Unknown (Homebrew version)", defaultValue: "Unknown"))
-                        .font(.callout.monospaced())
-                        .textSelection(.enabled)
-                }
                 LabeledContent("Location") {
                     let location =
                         homebrew.installation?.prefix.fullPath
@@ -682,10 +689,10 @@ struct HomebrewList: View {
     }
 
     @ViewBuilder
-    private func section(_ title: Text, packages: [HomebrewPackage]) -> some View {
+    private func section(_ title: Text, packages: [HomebrewPackage], opensTheList: Bool) -> some View {
         if !packages.isEmpty {
             Section {
-                ForEach(packages) { package in
+                SectionRows(data: packages, opensTheList: opensTheList) { package in
                     HStack(spacing: 8) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(verbatim: package.name)
@@ -704,7 +711,6 @@ struct HomebrewList: View {
                     .padding(.vertical, 2)
                     .tag(HomebrewRow.package(package.id))
                 }
-                .listRows()
             } header: {
                 title
             }

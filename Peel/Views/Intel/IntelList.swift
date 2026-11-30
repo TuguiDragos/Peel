@@ -19,6 +19,8 @@ struct IntelList: View {
         let matching = intel.findings.filter { $0.matches(searchText) }
         let byKind = Dictionary(grouping: matching, by: \.kind)
 
+        let notesAbove = !intel.findings.isEmpty && (!HostArchitecture.isAppleSilicon || unreadParts != nil)
+        let firstKind = IntelFinding.Kind.allCases.first { byKind[$0] != nil }
         List(selection: $intel.selection) {
             if !HostArchitecture.isAppleSilicon, !intel.findings.isEmpty {
                 // On an Intel Mac the findings are still listed, because they matter on a future Apple silicon Mac.
@@ -42,11 +44,10 @@ struct IntelList: View {
             ForEach(IntelFinding.Kind.allCases, id: \.self) { kind in
                 if let findings = byKind[kind] {
                     Section {
-                        ForEach(findings) { finding in
+                        SectionRows(data: findings, opensTheList: !notesAbove && kind == firstKind) { finding in
                             IntelRow(finding: finding)
                                 .tag(finding.id)
                         }
-                        .listRows()
                     } header: {
                         Text(kind.title)
                     }

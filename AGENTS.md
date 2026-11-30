@@ -521,9 +521,11 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   `Toggle` whose label is the row; Duplicates' rows keep their `Toggle`, where the AppKit checkbox costs as much. A
   button in a row takes `RowButtonStyle` or `.borderless`, and the `ForEach` that repeats rows gives them their room
   and their line with `listRows()`, never a row its own. Every list and table draws the same faint line between its
-  rows (`RowLine`), and History none (`listRows(lined: false)`). A `Label` beside a row's title pulls the row's
-  separator under its own words, so a status or a tag sits in `LeavesRowSeparatorAlone`, as `StatusLabel` and
-  `Badge` do.
+  rows (`RowLine`), and History none (`listRows(lined: false)`). Under the heading a list opens with, macOS draws a
+  line the whole width of the column, so a section that can open its list lays its rows out with `SectionRows`, told
+  whether anything is listed above it, and its first row then leaves out its own line above. A `Label` beside a row's
+  title pulls the row's separator under its own words, so a status or a tag sits in `LeavesRowSeparatorAlone`, as
+  `StatusLabel` and `Badge` do.
 - **A mark on the corner of a row's symbol has its place cut out of the symbol**, so the row shows between the two
   whatever it stands on: `ToolRow` cuts it with `blendMode(.destinationOut)` inside one `compositingGroup()`, for a row
   that takes a mark. Never paint a ground behind such a mark in a color guessed from the row's state: a chosen row

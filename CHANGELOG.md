@@ -66,6 +66,7 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   middle of the row.
 - Every list and table draws a fainter line between its rows, Plug-ins and Homebrew included, and every list leaves
   as much room between its rows as History.
+- The line under the heading a list opens with is one line, the same from end to end.
 
 ### Fixed
 

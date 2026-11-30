@@ -26,27 +26,27 @@ struct DuplicateList: View {
                     if !folderGroups.isEmpty || !synced.isEmpty {
                         if !folderGroups.isEmpty {
                             Section {
-                                folderRows(folderGroups)
+                                folderRows(folderGroups, opensTheList: true)
                             } header: {
                                 Text("Folders")
                             }
                         }
                         if !local.isEmpty {
                             Section {
-                                fileRows(local)
+                                fileRows(local, opensTheList: folderGroups.isEmpty)
                             } header: {
                                 Text("Files")
                             }
                         }
                         if !synced.isEmpty {
                             Section {
-                                fileRows(synced)
+                                fileRows(synced, opensTheList: folderGroups.isEmpty && local.isEmpty)
                             } header: {
                                 Text("Synced to Other Devices")
                             }
                         }
                     } else {
-                        fileRows(local)
+                        fileRows(local, opensTheList: false)
                     }
                 }
                 .accessibilityLabel(Text(Tool.duplicates.title))
@@ -225,20 +225,18 @@ struct DuplicateList: View {
         }
     }
 
-    private func folderRows(_ groups: [DuplicateFolderGroup]) -> some View {
-        ForEach(groups) { group in
+    private func folderRows(_ groups: [DuplicateFolderGroup], opensTheList: Bool) -> some View {
+        SectionRows(data: groups, opensTheList: opensTheList) { group in
             DuplicateFolderGroupRow(group: group)
                 .tag(DuplicateRow.folder(group.id))
         }
-        .listRows()
     }
 
-    private func fileRows(_ groups: [DuplicateGroup]) -> some View {
-        ForEach(groups) { group in
+    private func fileRows(_ groups: [DuplicateGroup], opensTheList: Bool) -> some View {
+        SectionRows(data: groups, opensTheList: opensTheList) { group in
             DuplicateGroupRow(group: group)
                 .tag(DuplicateRow.file(group.id))
         }
-        .listRows()
     }
 }
 

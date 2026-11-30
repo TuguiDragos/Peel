@@ -14,6 +14,8 @@ struct AppList: View {
         let visible = library.visibleApps(matching: searchText)
         let excluded = library.excludedIDs(by: exclusions.exclusions)
         let row = { (app: InstalledApp) in self.row(for: app, isExcluded: excluded.contains(app.id)) }
+        let noticesAbove = library.teamRecordProblem != nil || library.listOfFoldersUnreadable
+            || !library.foldersLeftOut.isEmpty || !library.unreadable.isEmpty
 
         List(selection: $library.selection) {
             if let problem = library.teamRecordProblem {
@@ -53,8 +55,7 @@ struct AppList: View {
                     .listRows()
             } else {
                 Section {
-                    ForEach(visible.waiting, content: row)
-                        .listRows()
+                    SectionRows(data: visible.waiting, opensTheList: !noticesAbove, row: row)
                 } header: {
                     Text("Updates Available")
                 }

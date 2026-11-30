@@ -10,6 +10,8 @@ struct PluginList: View {
         @Bindable var plugins = plugins
         let filtered = filteredPlugins
         let byCategory = Dictionary(grouping: filtered, by: \.category)
+        let unreadAbove = plugins.plugins?.isEmpty == false && !plugins.unreadable.isEmpty
+        let firstCategory = Plugin.Category.allCases.first { byCategory[$0] != nil }
         let forAllUsers = Plugin.sayingForAllUsers(plugins.plugins ?? [])
 
         List(selection: $plugins.selection) {
@@ -19,7 +21,7 @@ struct PluginList: View {
             ForEach(Plugin.Category.allCases, id: \.self) { category in
                 if let items = byCategory[category] {
                     Section {
-                        ForEach(items) { plugin in
+                        SectionRows(data: items, opensTheList: !unreadAbove && category == firstCategory) { plugin in
                             HStack(spacing: 10) {
                                 AppIcon(url: plugin.url)
                                     .frame(width: 24, height: 24)
@@ -42,7 +44,6 @@ struct PluginList: View {
                                 ItemMenu(url: plugin.url)
                             }
                         }
-                        .listRows()
                     } header: {
                         Text(category.title)
                     }

@@ -2,8 +2,8 @@ import Foundation
 import Testing
 
 struct ListRowsTests {
-    /// Every tool's list sets its rows through `listRows`, so each has History's room and the same faint line, or
-    /// lists the rows of a table, which draw that line themselves.
+    /// Every tool's list sets its rows through `listRows` or `SectionRows`, so each has History's room and the same
+    /// faint line, or lists the rows of a table, which draw that line themselves.
     @Test func everyToolsListSetsItsRowsThroughOneRule() throws {
         let views = LineLengthTests.repository.appending(path: "Peel/Views/").path(percentEncoded: false)
         var other: [String] = []
@@ -11,10 +11,25 @@ struct ListRowsTests {
             let path = file.path(percentEncoded: false)
             guard path.hasPrefix(views), !path.contains("/Settings/") else { continue }
             let code = try String(contentsOf: file, encoding: .utf8)
-            if code.contains("List(selection:"), !code.contains(".listRows("), !code.contains("RemovalRow(") {
+            let rule = [".listRows(", "SectionRows(", "RemovalRow("].contains { code.contains($0) }
+            if code.contains("List(selection:"), !rule {
                 other.append(String(path.dropFirst(views.count)))
             }
         }
         #expect(other.isEmpty, "These lists set their rows another way: \(other)")
+    }
+
+    /// A list whose first section's heading can be its first row gives that section's rows to `SectionRows`, which
+    /// leaves out the first row's line under the line macOS draws below such a heading.
+    @Test func everyListThatCanOpenWithAHeadingGivesItsRowsToSectionRows() throws {
+        let views = LineLengthTests.repository.appending(path: "Peel/Views/")
+        let opening = [
+            "AppList.swift", "Intel/IntelList.swift", "Packages/PackageList.swift", "Homebrew/HomebrewList.swift",
+            "BackgroundItems/BackgroundItemList.swift", "Plugins/PluginList.swift", "Duplicates/DuplicateList.swift",
+        ]
+        let other = try opening.filter {
+            !(try String(contentsOf: views.appending(path: $0), encoding: .utf8)).contains("opensTheList: ")
+        }
+        #expect(other.isEmpty, "These lists open with a heading and lay its rows out another way: \(other)")
     }
 }

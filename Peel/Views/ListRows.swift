@@ -17,9 +17,32 @@ extension View {
     /// The rows a `ForEach` lists in a tool's list: the room History's rows have, two points above and below, and the
     /// faint line between them, which History leaves out. Set on the `ForEach`, never inside a row: a row that sets its
     /// own separator makes `List` build every row as soon as it appears.
-    func listRows(lined: Bool = true) -> some View {
+    func listRows(lined: Bool = true, lineAbove: Bool = true) -> some View {
         padding(.vertical, 2)
-            .listRowSeparator(lined ? .automatic : .hidden)
+            .listRowSeparator(lined && lineAbove ? .automatic : .hidden, edges: .top)
+            .listRowSeparator(lined ? .automatic : .hidden, edges: .bottom)
             .listRowSeparatorTint(RowLine.color)
+    }
+}
+
+/// The rows of a section in a tool's list. Under the heading a list opens with, macOS draws a line the whole width of
+/// the column, so the first row leaves out its own line above, which would lie on that one.
+struct SectionRows<Data: RandomAccessCollection, Row: View>: View
+where Data.Element: Identifiable, Data.SubSequence: RandomAccessCollection {
+    let data: Data
+    /// True when nothing is listed above this section's heading.
+    let opensTheList: Bool
+    @ViewBuilder let row: (Data.Element) -> Row
+
+    var body: some View {
+        if opensTheList, let first = data.first {
+            ForEach(CollectionOfOne(first), content: row)
+                .listRows(lineAbove: false)
+            ForEach(data.dropFirst(), content: row)
+                .listRows()
+        } else {
+            ForEach(data, content: row)
+                .listRows()
+        }
     }
 }
