@@ -68,11 +68,13 @@ struct OrphanList: View {
             if !forAnAdministrator.isEmpty {
                 AdministratorRow(items: forAnAdministrator)
                     .tag(OrphanPage.forAnAdministrator)
+                    .listRows()
             }
             ForEach(filtered) { group in
                 OrphanGroupRow(group: group, canUseHelper: helper.canAct)
                     .tag(OrphanPage.group(group.id))
             }
+            .listRows()
         }
         .accessibilityLabel(Text(Tool.orphans.title))
         .contextMenu(forSelectionType: OrphanPage.self) { pages in

@@ -59,16 +59,16 @@ struct HistoryList: View {
                     batch: batch, left: Self.leftKind(gone: gone?[batch.id] ?? 0, of: batch.records.count)
                 )
             }
-            .listRowSeparator(.hidden)
+            .listRows(lined: false)
             // No heading when the list would start with it: a list that begins with a heading and fills all at
             // once keeps its rows at the table's default height.
             if listed.isEmpty {
                 ForEach(refused) { RefusalBatchRow(batch: $0) }
-                    .listRowSeparator(.hidden)
+                    .listRows(lined: false)
             } else if !refused.isEmpty {
                 Section {
                     ForEach(refused) { RefusalBatchRow(batch: $0) }
-                        .listRowSeparator(.hidden)
+                        .listRows(lined: false)
                 } header: {
                     Text("Not Moved")
                 }
@@ -403,7 +403,6 @@ struct HistoryBatchRow: View {
             NativeCheckbox(isOn: isChecked, label: batch.title, help: String(localized: "Select to forget it in History"))
             row
         }
-        .padding(.vertical, 2)
     }
 
     private var row: some View {
@@ -474,7 +473,6 @@ private struct RefusalBatchRow: View {
             NativeCheckbox(isOn: isChecked, label: batch.title, help: String(localized: "Select to forget it in History"))
             row
         }
-        .padding(.vertical, 2)
     }
 
     private var row: some View {

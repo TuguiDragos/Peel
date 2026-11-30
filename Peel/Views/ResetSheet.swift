@@ -328,6 +328,7 @@ struct ResetSheet: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
+                    .listRows()
                 } header: {
                     Text("Not Moved")
                 }

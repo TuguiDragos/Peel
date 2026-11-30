@@ -64,6 +64,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - A notice whose buttons do not fit beside its words centers its title and its buttons.
 - What stands at the end of a row of two or more lines, such as its size, its kind, a badge, or a button, sits on the
   middle of the row.
+- Every list and table draws a fainter line between its rows, Plug-ins and Homebrew included, and every list leaves
+  as much room between its rows as History.
 
 ### Fixed
 

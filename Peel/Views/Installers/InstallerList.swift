@@ -35,6 +35,7 @@ struct InstallerList: View {
                 )
                 .tag(kind)
             }
+            .listRows()
         }
         .accessibilityLabel(Text(Tool.installers.title))
         .columnSearch(

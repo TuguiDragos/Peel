@@ -214,6 +214,7 @@ struct BackgroundItemList: View {
                 ForEach(items) { item in
                     BackgroundItemRow(item: item, ownerName: ownerName(of: item))
                 }
+                .listRows()
             } header: {
                 title
             }

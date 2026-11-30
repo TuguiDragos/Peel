@@ -392,7 +392,7 @@ extension View {
         padding(.vertical, 4)
             .overlay(alignment: .top) {
                 if !isFirst {
-                    Divider().padding(.top, -4)
+                    RowLine.divider.padding(.top, -4)
                 }
             }
     }

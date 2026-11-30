@@ -23,6 +23,7 @@ struct PackageList: View {
             if !receiptsOnly.isEmpty {
                 Section {
                     ForEach(receiptsOnly) { row(for: $0, sayingForAllUsers: forAllUsers.contains($0.id)) }
+                        .listRows()
                 } header: {
                     SectionHeaderLine {
                         heading("Receipt Only", Self.receiptOnlyNote)
@@ -51,6 +52,7 @@ struct PackageList: View {
                 ForEach(filtered.filter { !$0.nothingLeftOnDisk }) {
                     row(for: $0, sayingForAllUsers: forAllUsers.contains($0.id))
                 }
+                .listRows()
             } header: {
                 if !receiptsOnly.isEmpty {
                     Text("Installed Packages")

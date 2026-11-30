@@ -64,7 +64,7 @@ private struct UsualProjectPlaces: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 if index < folders.count - 1 {
-                    Divider()
+                    RowLine.divider
                         .padding(.leading, 36)
                 }
             }

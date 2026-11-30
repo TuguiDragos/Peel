@@ -58,6 +58,7 @@ struct SpaceList: View {
                                 SpaceRow(item: item)
                                     .tag(item.id)
                             }
+                            .listRows()
                         } header: {
                             Text(category.title)
                         }

@@ -31,6 +31,7 @@ struct ExtensionList: View {
             ForEach(filtered) { item in
                 ExtensionRow(item: item, showsVersion: versioned.contains(item.identifier))
             }
+            .listRows()
         }
         .accessibilityLabel(Text(Tool.extensions.title))
         .columnSearch(text: $searchText, prompt: "Search Extensions", when: extensions.extensions?.isEmpty == false)

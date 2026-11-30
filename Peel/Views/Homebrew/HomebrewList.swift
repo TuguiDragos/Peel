@@ -267,34 +267,37 @@ struct HomebrewList: View {
 
     private var installation: some View {
         Section {
-            LabeledContent("Version") {
-                Text(verbatim: homebrew.installation?.version ?? String(localized: "Unknown (Homebrew version)", defaultValue: "Unknown"))
-                    .font(.callout.monospaced())
-                    .textSelection(.enabled)
-            }
-            LabeledContent("Location") {
-                let location =
-                    homebrew.installation?.prefix.fullPath
-                    ?? String(localized: "Unknown (Homebrew location)", defaultValue: "Unknown")
-                Text(verbatim: location)
-                    .font(.callout.monospaced())
-                    .textSelection(.enabled)
-                    .help(Text(verbatim: location))
-            }
-            .labeledContentStyle(.oneLine)
-            if homebrew.installation?.isIntelOnAppleSilicon == true {
-                LabeledContent("Built For") {
-                    Text(Rosetta.isInstalled
-                        ? "Intel. Peel runs it through Rosetta."
-                        : "Intel. Rosetta isn’t installed, so it can’t run.")
+            Group {
+                LabeledContent("Version") {
+                    Text(verbatim: homebrew.installation?.version ?? String(localized: "Unknown (Homebrew version)", defaultValue: "Unknown"))
+                        .font(.callout.monospaced())
+                        .textSelection(.enabled)
+                }
+                LabeledContent("Location") {
+                    let location =
+                        homebrew.installation?.prefix.fullPath
+                        ?? String(localized: "Unknown (Homebrew location)", defaultValue: "Unknown")
+                    Text(verbatim: location)
+                        .font(.callout.monospaced())
+                        .textSelection(.enabled)
+                        .help(Text(verbatim: location))
+                }
+                .labeledContentStyle(.oneLine)
+                if homebrew.installation?.isIntelOnAppleSilicon == true {
+                    LabeledContent("Built For") {
+                        Text(Rosetta.isInstalled
+                            ? "Intel. Peel runs it through Rosetta."
+                            : "Intel. Rosetta isn’t installed, so it can’t run.")
+                    }
+                }
+                LabeledContent("Formulae") {
+                    count(of: .formula)
+                }
+                LabeledContent("Casks") {
+                    count(of: .cask)
                 }
             }
-            LabeledContent("Formulae") {
-                count(of: .formula)
-            }
-            LabeledContent("Casks") {
-                count(of: .cask)
-            }
+            .listRows()
         } header: {
             heading(
                 "Homebrew",
@@ -394,7 +397,7 @@ struct HomebrewList: View {
                         HomebrewFindingRow(finding: finding)
                             .selectionDisabled()
                     }
-                    .listRowSeparator(.hidden)
+                    .listRows()
                 }
             } header: {
                 HStack(spacing: 8) {
@@ -444,6 +447,7 @@ struct HomebrewList: View {
                         .padding(.vertical, 2)
                         .tag(HomebrewRow.vulnerabilities(formula: advisory.formula))
                     }
+                    .listRows()
                 }
                 if !report.skipped.isEmpty {
                     Text("Homebrew skipped ^[\(report.skipped.count) installed package](inflect: true) with no source to check against.")
@@ -573,6 +577,7 @@ struct HomebrewList: View {
                     .padding(.vertical, 2)
                     .tag(HomebrewRow.package(package.id))
                 }
+                .listRows()
             } header: {
                 SectionHeaderLine {
                     heading("Updates Available", "Homebrew has a newer version of these. A pinned package is held on purpose, so it is listed and left alone.")
@@ -614,6 +619,7 @@ struct HomebrewList: View {
                     .padding(.vertical, 2)
                     .tag(HomebrewRow.package(cask.id))
                 }
+                .listRows()
             } header: {
                 SectionHeaderLine {
                     heading(
@@ -662,6 +668,7 @@ struct HomebrewList: View {
                     .padding(.vertical, 2)
                     .tag(HomebrewRow.package(package.id))
                 }
+                .listRows()
             } header: {
                 // `SectionHeaderLine` lets the heading wrap to a second line, which some translations need.
                 SectionHeaderLine {
@@ -697,6 +704,7 @@ struct HomebrewList: View {
                     .padding(.vertical, 2)
                     .tag(HomebrewRow.package(package.id))
                 }
+                .listRows()
             } header: {
                 title
             }
@@ -731,6 +739,7 @@ struct HomebrewList: View {
                 .disabled(isBusy || !command.onlyLooks && !homebrew.mayChange)
         }
         .padding(.vertical, 1)
+        .listRows()
     }
 
     private func start(_ command: HomebrewLibrary.Command) {

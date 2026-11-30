@@ -49,6 +49,7 @@ struct ProjectList: View {
             ForEach(filtered) { group in
                 ProjectRow(group: group)
             }
+            .listRows()
         }
         .accessibilityLabel(Text(Tool.projects.title))
         .columnSearch(text: $searchText, prompt: "Search Build Artifacts", when: projects.groups?.isEmpty == false)

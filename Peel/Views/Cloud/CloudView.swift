@@ -51,6 +51,7 @@ struct CloudView: View {
                         }
                         .accessibilityElement(children: .combine)
                     }
+                    .listRows()
                     if more > 0 {
                         HStack {
                             Text(verbatim: String(inflecting: "And ^[\(more) more item](inflect: true)."))
@@ -64,6 +65,7 @@ struct CloudView: View {
                                 title: "Copy Details"
                             )
                         }
+                        .listRows()
                     }
                 } header: {
                     heading("Still Here", "These were left as they are, under the reason they stayed.")

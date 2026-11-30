@@ -13,8 +13,11 @@ struct DeveloperList: View {
     var body: some View {
         @Bindable var developer = developer
 
-        List(listed, selection: $developer.selection) { environment in
-            DeveloperRow(environment: environment)
+        List(selection: $developer.selection) {
+            ForEach(listed) { environment in
+                DeveloperRow(environment: environment)
+            }
+            .listRows()
         }
         .accessibilityLabel(Text(Tool.developer.title))
         .columnSearch(text: $searchText, prompt: "Search Developer Caches", when: developer.environments?.isEmpty == false)

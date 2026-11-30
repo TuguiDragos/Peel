@@ -50,15 +50,18 @@ struct AppList: View {
             )
             if visible.waiting.isEmpty {
                 ForEach(visible.rest, content: row)
+                    .listRows()
             } else {
                 Section {
                     ForEach(visible.waiting, content: row)
+                        .listRows()
                 } header: {
                     Text("Updates Available")
                 }
                 if !visible.rest.isEmpty {
                     Section {
                         ForEach(visible.rest, content: row)
+                            .listRows()
                     } header: {
                         Text("Everything Else")
                     }

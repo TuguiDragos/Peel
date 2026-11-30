@@ -42,7 +42,7 @@ struct PluginList: View {
                                 ItemMenu(url: plugin.url)
                             }
                         }
-                        .listRowSeparator(.hidden)
+                        .listRows()
                     } header: {
                         Text(category.title)
                     }

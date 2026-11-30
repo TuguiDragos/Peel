@@ -230,6 +230,7 @@ struct DuplicateList: View {
             DuplicateFolderGroupRow(group: group)
                 .tag(DuplicateRow.folder(group.id))
         }
+        .listRows()
     }
 
     private func fileRows(_ groups: [DuplicateGroup]) -> some View {
@@ -237,6 +238,7 @@ struct DuplicateList: View {
             DuplicateGroupRow(group: group)
                 .tag(DuplicateRow.file(group.id))
         }
+        .listRows()
     }
 }
 

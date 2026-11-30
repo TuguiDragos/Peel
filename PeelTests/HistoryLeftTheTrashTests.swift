@@ -120,25 +120,6 @@ struct HistoryLeftTheTrashTests {
         )
     }
 
-    @Test func aRemovalsRowStandsFurtherFromItsNeighborsThanAToolsRow() async throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let trash = folder.appending(path: "Trash", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
-        let history = history(in: folder)
-        await record([["One"]], into: history, trash: trash)
-        let batch = try #require(history.batches.first)
-
-        let removal = NSHostingView(rootView: HistoryBatchRow(batch: batch, left: nil).environment(history))
-        let tool = NSHostingView(rootView: ToolRow(systemImage: "clock.arrow.circlepath") {
-            Text(verbatim: batch.title)
-        } details: {
-            Text("^[\(batch.records.count) item](inflect: true)")
-        })
-
-        #expect(removal.fittingSize.height - tool.fittingSize.height == 4)
-    }
-
     @Test func aRowSaysHowMuchOfItsRemovalLeftTheTrash() {
         #expect(HistoryList.leftKind(gone: 3, of: 3) == .all)
         #expect(HistoryList.leftKind(gone: 1, of: 3) == .part)

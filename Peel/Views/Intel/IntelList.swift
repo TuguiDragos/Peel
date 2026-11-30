@@ -46,6 +46,7 @@ struct IntelList: View {
                             IntelRow(finding: finding)
                                 .tag(finding.id)
                         }
+                        .listRows()
                     } header: {
                         Text(kind.title)
                     }
