@@ -112,7 +112,157 @@ struct RowEndsTests {
         try Self.expectTheEndOnTheMiddle(of: line, width: 330, ends: 2)
     }
 
+    @Test func theCheckboxAndTheSymbolOfARemovalRowSitOnTheMiddleOfItsLines() async throws {
+        let row = RemovalRow(
+            url: URL(filePath: "/org.example/Thing"), folder: "Inside a folder listed above", icon: .symbol("folder"),
+            detail: "Why it is listed.", kind: "Application Support", size: 4_000, selection: Rows(), isSelected: false
+        )
+        try Self.expectTheStartOnTheMiddle(of: row, width: 720)
+        try await Self.expectTheCheckboxOnTheMiddle(of: row, width: 720)
+    }
+
+    @Test func theCheckboxAndTheSymbolOfAHistoryRecordSitOnTheMiddleOfItsLines() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let history = RemovalHistoryStore(
+            log: RemovalLog(url: folder.appending(path: "removals.json")),
+            refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
+            knowsTheExclusions: { true }
+        )
+        let item = TrashedItem(
+            originalURL: URL(filePath: "/org.example/Thing"), trashedURL: URL(filePath: "/org.example/.Trash/Thing"),
+            date: .now
+        )
+        let record = RemovalRecord(
+            batch: UUID(), item: item, size: 303_000, source: "Example", tool: Tool.developer.rawValue
+        )
+        let row = HistoryRecordRow(history: history, record: record, place: .inTrash, failure: nil, isSelected: false)
+        try Self.expectTheStartOnTheMiddle(of: row, width: 520)
+        try await Self.expectTheCheckboxOnTheMiddle(of: row, width: 520)
+    }
+
+    @Test func theSymbolOfARefusalSitsOnTheMiddleOfItsLines() throws {
+        let failure = TrashFailure(url: URL(filePath: "/org.example/Thing"), reason: .locked)
+        let record = RefusalRecord(failure: failure, source: "Example", tool: Tool.developer.rawValue)
+        let row = RefusalRecordRow(record: record, isExcluded: false, isStillThere: true)
+        try Self.expectTheStartOnTheMiddle(of: row, width: 300)
+    }
+
+    @Test func theSymbolOfADeviceBackupSitsOnTheMiddleOfItsLines() throws {
+        let item = InstallerItem(
+            url: URL(filePath: "/org.example/Backup"), kind: .deviceBackup, name: "Example iPhone",
+            size: 5_000_000_000, date: .now, installedApp: nil, isReadOnly: true, notes: [.encrypted]
+        )
+        try Self.expectTheStartOnTheMiddle(of: BackupRow(item: item, isFirst: true), width: 520)
+    }
+
+    @Test func theCheckboxAndTheThumbnailOfACopySitOnTheMiddleOfItsLines() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: "Copy.txt")
+        try Data("copy".utf8).write(to: url)
+        let identity = try #require(FileIdentity.of(url))
+        let defaults = try MadeUpDefaults()
+        defer { defaults.forget() }
+        let copy = DuplicateFile(
+            url: url, size: 210_000, reclaimableSize: 210_000, allocatedSize: 212_992, identity: identity
+        )
+        let other = DuplicateFile(
+            url: folder.appending(path: "Other.txt"), size: 210_000, reclaimableSize: 210_000, allocatedSize: 212_992,
+            identity: identity
+        )
+        let row = DuplicateFileRow(
+            duplicates: DuplicateLibrary(defaults: defaults.defaults), preview: QuickLookTarget(), file: copy,
+            group: DuplicateGroup(id: "org.example", files: [copy, other]), isSelected: false, canChangeSelection: true
+        )
+        try Self.expectTheStartOnTheMiddle(of: row, width: 560)
+        try await Self.expectTheCheckboxOnTheMiddle(of: row, width: 560)
+    }
+
+    @Test func theMarkOfACopyThatStaysSitsOnTheMiddleOfItsLines() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: "Copy.txt")
+        try Data("copy".utf8).write(to: url)
+        let identity = try #require(FileIdentity.of(url))
+        let defaults = try MadeUpDefaults()
+        defer { defaults.forget() }
+        let copy = DuplicateFile(
+            url: url, size: 210_000, reclaimableSize: 210_000, allocatedSize: 212_992, identity: identity,
+            heldBack: .inTheCloud
+        )
+        let other = DuplicateFile(
+            url: folder.appending(path: "Other.txt"), size: 210_000, reclaimableSize: 210_000, allocatedSize: 212_992,
+            identity: identity
+        )
+        let row = DuplicateFileRow(
+            duplicates: DuplicateLibrary(defaults: defaults.defaults), preview: QuickLookTarget(), file: copy,
+            group: DuplicateGroup(id: "org.example", files: [copy, other]), isSelected: false, canChangeSelection: true
+        )
+        try Self.expectTheStartOnTheMiddle(of: row, width: 560)
+    }
+
+    @Test func theStateOfABackgroundItemSitsOnTheMiddleOfItsLines() throws {
+        let item = BackgroundItem(
+            label: "org.example.agent", kind: .agent, source: .userLibrary,
+            plistURL: URL(filePath: "/org.example/org.example.agent.plist"), program: "/org.example/agent",
+            runsAtLoad: true, keepsAlive: false, ownerBundleIdentifier: nil, ownerName: nil, ownerURL: nil,
+            isOrphan: false, state: .loaded, isDisabled: false
+        )
+        try Self.expectTheStartOnTheMiddle(of: BackgroundItemRow(item: item, ownerName: "Example"), width: 300)
+    }
+
     private static let tolerance = 2.0
+
+    /// What stands before the words, a symbol or a mark, sits on the middle of the lines the words take.
+    private static func expectTheStartOnTheMiddle(of row: some View, width: CGFloat) throws {
+        let runs = Ink.runs(of: row, width: width)
+        let words = try #require(words(in: runs), "\(runs)")
+        try #require(words.height > 18, "the words take one line: \(runs)")
+        let starts = runs.filter { $0.maxX <= words.minX }
+        try #require(!starts.isEmpty, "\(runs)")
+        for start in starts {
+            #expect(abs(start.midY - words.midY) <= tolerance, "words \(words), start \(start)")
+        }
+    }
+
+    /// `ImageRenderer` draws AppKit's checkbox only as a placeholder, so the row is laid out in a window.
+    private static func expectTheCheckboxOnTheMiddle(of row: some View, width: CGFloat) async throws {
+        let placed = Placed()
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: width, height: 200), styleMask: [.titled], backing: .buffered,
+            defer: true
+        )
+        let host = NSHostingView(
+            rootView: row
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("host")) } action: { placed.row = $0 }
+                .frame(width: width, height: 200, alignment: .top)
+                .coordinateSpace(.named("host"))
+        )
+        window.contentView = host
+        for _ in 0..<100 where placed.row == .zero {
+            window.layoutIfNeeded()
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        let checkbox = try #require(checkbox(in: host))
+        let box = checkbox.convert(checkbox.bounds, to: host)
+        try #require(placed.row.height > 30, "the row takes one line: \(placed.row)")
+        #expect(abs(box.midY - placed.row.midY) <= 1, "row \(placed.row), checkbox \(box)")
+    }
+
+    private final class Placed {
+        var row = CGRect.zero
+    }
+
+    private static func checkbox(in view: NSView) -> NSView? {
+        for subview in view.subviews {
+            if subview is RowCheckboxButton { return subview }
+            if let found = checkbox(in: subview) { return found }
+        }
+        return nil
+    }
 
     private static func expectTheEndOnTheMiddle(of row: some View, width: CGFloat, ends count: Int) throws {
         let runs = Ink.runs(of: row, width: width)

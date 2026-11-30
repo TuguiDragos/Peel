@@ -95,7 +95,7 @@ struct RemovalRow: View {
     }
 
     private var checkboxAndItem: some View {
-        HStack(alignment: .checkboxTitleLine, spacing: 5) {
+        HStack(spacing: 5) {
             NativeCheckbox(
                 isOn: Binding(get: { isSelected }, set: { selection.setSelected($0, for: url) }),
                 label: spokenItem,
@@ -167,7 +167,7 @@ struct RemovalRow: View {
     }
 
     private var itemUnderThePath: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        HStack(spacing: 10) {
             iconView
                 .frame(width: 20)
             VStack(alignment: .leading, spacing: 2) {
@@ -191,11 +191,9 @@ struct RemovalRow: View {
 
     private var itemOnOneLine: some View {
         HStack(spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                iconView
-                    .frame(width: 20)
-                pathAndBadge
-            }
+            iconView
+                .frame(width: 20)
+            pathAndBadge
             if let kind {
                 Text(kind)
                     .font(.caption)
@@ -223,7 +221,6 @@ struct RemovalRow: View {
                 Text(name ?? url.lastPathComponent)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .checkboxTitleLine()
                 Text(verbatim: caption)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -236,7 +233,6 @@ struct RemovalRow: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .help(Text(verbatim: url.fullPath))
-                .checkboxTitleLine()
         }
     }
 
@@ -367,8 +363,6 @@ struct RemovalRow: View {
         case .file(let url):
             AppIcon(url: url)
                 .frame(width: 18, height: 18)
-                // Centers the icon on the first line of text.
-                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
         }
     }
 }

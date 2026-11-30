@@ -128,11 +128,10 @@ struct DuplicateFileRow: View {
                 // No checkbox: the copy can never be selected, and a disabled one would dim the very words the
                 // person reads here, where the copy is. The mark of why it stays stands where the other rows'
                 // checkbox stands, 16 points wide and 5 before the item, so the copies of a group line up.
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                HStack(spacing: 5) {
                     Image(systemName: file.stayingSymbol)
                         .foregroundStyle(heldBack == .inTheCloud ? AnyShapeStyle(.blue) : AnyShapeStyle(.secondary))
                         .frame(width: 16, height: 16)
-                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
                         .accessibilityHidden(true)
                     item
                 }
@@ -153,12 +152,21 @@ struct DuplicateFileRow: View {
                 .buttonStyle(.borderless)
                 .help(Text("Show in Finder"))
             } else {
-                Toggle(isOn: Binding(get: { isSelected }, set: { duplicates.setSelected($0, file, in: group) })) {
+                HStack(spacing: 5) {
+                    NativeCheckbox(
+                        isOn: Binding(get: { isSelected }, set: { duplicates.setSelected($0, file, in: group) }),
+                        label: spokenCopy,
+                        help: help
+                    )
                     item
+                        .contentShape(.rect)
+                        .onTapGesture { duplicates.setSelected(!isSelected, file, in: group) }
+                        .checkboxTitle()
+                        // The checkbox's label already reads the copy.
+                        .accessibilityHidden(true)
                 }
-                .toggleStyle(.checkbox)
                 .disabled(!canChangeSelection)
-                .help(canChangeSelection ? Text(verbatim: file.url.fullPath) : Text("Peel always keeps at least one copy."))
+                .help(Text(verbatim: help))
 
                 Button {
                     preview.url = file.url
@@ -178,23 +186,32 @@ struct DuplicateFileRow: View {
         }
     }
 
+    private var help: String {
+        canChangeSelection ? file.url.fullPath : String(localized: "Peel always keeps at least one copy.")
+    }
+
+    /// What VoiceOver hears for the checkbox: the words of the row beside it.
+    private var spokenCopy: String {
+        let modified = String(localized: "Modified \(file.modificationDate, format: .relative(presentation: .named))")
+        let kept = isSelected ? nil : String(localized: "Keep")
+        return [file.url.abbreviatedPath, modified, kept, file.size.byteCount].compactMap(\.self)
+            .joined(separator: ", ")
+    }
+
     /// The thumbnail, the path with its date, the badge and the size, which every copy's row shows.
     private var item: some View {
         HStack(spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                FileThumbnail(url: file.url)
-                    .frame(width: 20, height: 20)
-                    .clipShape(.rect(cornerRadius: 4, style: .continuous))
-                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 5 }
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(file.url.abbreviatedPath)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    Text("Modified \(file.modificationDate, format: .relative(presentation: .named))")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+            FileThumbnail(url: file.url)
+                .frame(width: 20, height: 20)
+                .clipShape(.rect(cornerRadius: 4, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(file.url.abbreviatedPath)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Text("Modified \(file.modificationDate, format: .relative(presentation: .named))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             Spacer(minLength: 12)
             if file.heldBack != nil {

@@ -315,7 +315,7 @@ struct HistoryRecordRow: View {
     var isFirst = false
 
     var body: some View {
-        HStack(alignment: .checkboxTitleLine, spacing: 5) {
+        HStack(spacing: 5) {
             NativeCheckbox(
                 isOn: Binding(get: { isSelected }, set: { history.setSelected($0, record) }),
                 label: [record.originalURL.abbreviatedPath, String(localized: place.title), record.size.byteCount]
@@ -361,29 +361,26 @@ struct HistoryRecordRow: View {
 
     private var item: some View {
         HStack(spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: place.symbolName)
+            Image(systemName: place.symbolName)
+                .foregroundStyle(.secondary)
+                .frame(width: 20)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(record.originalURL.abbreviatedPath)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(Text(verbatim: record.originalURL.fullPath))
+                Text(place.title)
+                    .font(.caption)
                     .foregroundStyle(.secondary)
-                    .frame(width: 20)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(record.originalURL.abbreviatedPath)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .help(Text(verbatim: record.originalURL.fullPath))
-                        .checkboxTitleLine()
-                    Text(place.title)
+                ForEach(notes, id: \.self) { note in
+                    Text(note.text)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    ForEach(notes, id: \.self) { note in
-                        Text(note.text)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    if let failure {
-                        StatusLabel(title: Text(verbatim: failure.explanation))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                }
+                if let failure {
+                    StatusLabel(title: Text(verbatim: failure.explanation))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 12)

@@ -244,12 +244,12 @@ struct BackgroundItemList: View {
     }
 }
 
-private struct BackgroundItemRow: View {
+struct BackgroundItemRow: View {
     let item: BackgroundItem
     let ownerName: String?
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(spacing: 8) {
             BackgroundItemStateIndicator(item: item)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.label)

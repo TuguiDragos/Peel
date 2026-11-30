@@ -502,11 +502,11 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   no symbol, the main action last, laid out by `ActionRow`, which takes a second line at the right when a language's
   words leave no room, so never lay such a row out by hand. What concerns one row sits at that row's right end in an
   `HStack`, `ShowInFinderButton` on the row that says where the item is, and a section heading with nothing under it
-  holds its button through `HeadingWithActions`. What stands at a row's end, a figure, its kind, a badge, a note, or a
-  button, sits on the middle of the row's lines, as in `ToolRow`, while the checkbox and the item's own symbol stay on
-  its first line (`RowEndsTests`). Adding to and removing from a list are `+` and `-` at its foot
-  (`ListEditingButtons`). One button a page is prominent. A sheet's footer stays on the right, and buttons under a title
-  stay in a `FlowLayout`.
+  holds its button through `HeadingWithActions`. What stands at either end of a row, its checkbox and the item's own
+  symbol, or a figure, its kind, a badge, a note, or a button, sits on the middle of the row's lines, as in `ToolRow`
+  (`RowEndsTests`), while a block that reads as a note, such as what `brew doctor` found, keeps its symbol beside its
+  first line. Adding to and removing from a list are `+` and `-` at its foot (`ListEditingButtons`). One button a page
+  is prominent. A sheet's footer stays on the right, and buttons under a title stay in a `FlowLayout`.
 - **A note says what happened in a short title, and what more there is to know goes in its circled i.** A `Notice`
   takes no line under its title but `step`, for what has to be read to act there, such as the sentence before a
   command to copy; the rest is its `detail`, which the circled i beside the title shows. Its buttons stand beside the
@@ -518,15 +518,15 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   list to read, with no checkboxes and no Select menu, and the bar at its foot shows only while something can be
   selected, there or on another page.
 - Rows of a long list stay cheap to build. A checkbox in a row is `NativeCheckbox` beside the item, with
-  `checkboxTitleLine()` on the first line of its title and `checkboxTitle()` on the title, rather than a checkbox
-  `Toggle` whose label is the row; Duplicates' rows keep their `Toggle`, where the AppKit checkbox costs as much. A
-  button in a row takes `RowButtonStyle` or `.borderless`, and the `ForEach` that repeats rows gives them their room
-  and their line with `listRows()`, never a row its own. Every list and table draws the same faint line between its
-  rows (`RowLine`), and History none (`listRows(lined: false)`). Under the heading a list opens with, macOS draws a
-  line the whole width of the column, so a section that can open its list lays its rows out with `SectionRows`, told
-  whether anything is listed above it, and its first row then leaves out its own line above. A `Label` beside a row's
-  title pulls the row's separator under its own words, so a status or a tag sits in `LeavesRowSeparatorAlone`, as
-  `StatusLabel` and `Badge` do.
+  `checkboxTitle()` on the item, rather than a checkbox `Toggle` whose label is the row, which SwiftUI measures again
+  with every row and which keeps its box on the label's first line; the rows of identical folders in Duplicates, one
+  line each, keep a `Toggle`. A button in a row takes `RowButtonStyle` or `.borderless`, and the `ForEach` that
+  repeats rows gives them their room and their line with `listRows()`, never a row its own. Every list and table draws
+  the same faint line between its rows (`RowLine`), and History none (`listRows(lined: false)`). Under the heading a
+  list opens with, macOS draws a line the whole width of the column, so a section that can open its list lays its rows
+  out with `SectionRows`, told whether anything is listed above it, and its first row then leaves out its own line
+  above. A `Label` beside a row's title pulls the row's separator under its own words, so a status or a tag sits in
+  `LeavesRowSeparatorAlone`, as `StatusLabel` and `Badge` do.
 - **A mark on the corner of a row's symbol has its place cut out of the symbol**, so the row shows between the two
   whatever it stands on: `ToolRow` cuts it with `blendMode(.destinationOut)` inside one `compositingGroup()`, for a row
   that takes a mark. Never paint a ground behind such a mark in a color guessed from the row's state: a chosen row

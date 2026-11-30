@@ -72,7 +72,7 @@ struct RefusalRecordRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
+            HStack(spacing: 10) {
                 Image(systemName: "nosign")
                     .foregroundStyle(.secondary)
                     .frame(width: 20)

@@ -194,25 +194,23 @@ struct BackupRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: "iphone.gen3")
-                    .foregroundStyle(.secondary)
-                    .frame(width: 20)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: item.name)
-                        .lineLimit(1)
-                    HStack(spacing: 6) {
-                        ForEach(item.notes, id: \.self) { note in
-                            Text(note.words)
-                        }
-                        if let date = item.date {
-                            Text(date, format: .dateTime.day().month().year())
-                        }
+            Image(systemName: "iphone.gen3")
+                .foregroundStyle(.secondary)
+                .frame(width: 20)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: item.name)
+                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    ForEach(item.notes, id: \.self) { note in
+                        Text(note.words)
                     }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    if let date = item.date {
+                        Text(date, format: .dateTime.day().month().year())
+                    }
                 }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
             Spacer(minLength: 12)
             Text(item.size.byteCount)
