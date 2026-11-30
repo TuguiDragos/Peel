@@ -82,10 +82,12 @@ and how to get it, [SAFETY.md](SAFETY.md) what it protects, [PRIVACY.md](PRIVACY
 - **Reset**, on an app's page, clears its settings without uninstalling it, and never selects your own work. Peel saves
   a copy of the settings first: put them back from the Reset sheet right away, or later from Settings > General > Saved
   Settings, which keeps each copy until you move it to the Trash, since a copy can hold a license key or an account.
-- **Privacy permissions too, if you want.** Peel can also reset the permissions macOS gave the app, such as access
-  to the camera and the microphone. History can't undo this: the app asks again for each one.
+- **Privacy permissions too.** Peel also resets the permissions macOS gave the app, such as access to the camera
+  and the microphone, unless you deselect Reset privacy permissions in the question Move to Trash asks. History can't
+  undo this: the app asks again for each one.
 - **Its Dock icon too.** Peel takes the app's icon out of the Dock, where it would stay as a question mark,
-  unless you deselect it, and History puts it back where it was when you put the app back. An app you had already
+  unless you deselect Remove from the Dock in the same question, and History puts it back where it was when you put
+  the app back. An app you had already
   moved to the Trash loses its icon once the files it left behind move, and History doesn't put that icon back. Peel
   takes an icon out only once it has saved where it was, and says so when it couldn't, and on a Mac where a profile
   sets the Dock's apps it leaves the Dock alone.

@@ -55,6 +55,13 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - The commands that put the peel command on the path and remove it again sit in a block with a Copy button.
 
+#### Applications
+
+- Move to Trash on an app's page, or on the page of several apps, asks in one alert that holds Reset privacy
+  permissions and Remove from the Dock, so the two options no longer sit on the page. Both are selected, so
+  uninstalling an app now also resets its privacy permissions unless you deselect that option.
+- The alert grows as wide as a language needs, so its title and each option stay on one line.
+
 #### Space
 
 - The note about developer tools on an area page shows the usual note symbol instead of a hammer.

@@ -175,15 +175,16 @@ the Homebrew page's uninstall and cleanups are Homebrew's own.
      from 501, read with `sysctl`), who can quit it in their own account, and `heldByAnotherAccount` for the system's
      own services, as does an item only macOS's own programs hold (`inUseByMacOS`), since nobody quits those.
      `OpenFiles.refusal(heldBy:)` is the one rule.
-   - The app's privacy permissions are reset, when that was chosen, just before the move and only once the
-     checks the move makes first (the guard, History, and the programs holding it) say it will go
+   - The app's privacy permissions are reset, unless that was deselected in the question, just before the move and
+     only once the checks the move makes first (the guard, History, and the programs holding it) say it will go
      (`PrivacyReset`). An app Launch Services knows no copy of is registered there first, since `tccutil` finds an
      app only through Launch Services.
 6. **Finish.** Only for what really moved: the launch jobs whose files went are stopped, macOS is told to
    forget the preference domains whose files went, and an uninstalled app's Dock icon comes out (`DockTiles`: the
    tile naming the app's place, or naming its identifier with a bookmark that finds the app where it went, so an app
    the person moved or had already put in the Trash loses its icon too),
-   unless Also remove from the Dock was turned off, or `peel uninstall` was given `--keep-in-dock`. On macOS 27,
+   unless Remove from the Dock was deselected in the question before the move, or `peel uninstall` was given
+   `--keep-in-dock`. On macOS 27,
    an app's page and several apps' page also say when macOS still starts the app's login items at login, now from
    the Trash, until the Trash is emptied (`TrashResult.startsFromTheTrash`). Both pages, and `peel uninstall`, also
    name the lines of the shell startup files that still point to what moved, such as a `PATH` entry into the app
@@ -256,10 +257,11 @@ A handful of ideas carry most of the weight. Each is enforced in one place and t
   putting that file back; and the key of History's seal, which Remove Peel deletes from the keychain once History is in
   the Trash (`HistorySeal.forgetTheKeychainKey`), found by its service and account, never by its name. Peel's list of
   refusals, with any copy of it set aside because it couldn't be read, goes
-  to the Trash when `peel history --refused --clear` asks. Five actions can't be undone by History, and each says so
-  where it is confirmed: Homebrew's own uninstall and cleanups, a cask's upgrade, which deletes the app version it
-  replaces (`HomebrewUpgradeWarning`), resetting an app's privacy permissions, and Force Quit for an app that is still
-  open 10 seconds after Peel asked it to quit (`QuitBeforeRemoving`). Moving Mullvad VPN,
+  to the Trash when `peel history --refused --clear` asks. Five actions can't be undone by History, and each is asked
+  about where it is confirmed: Homebrew's own uninstall and cleanups, a cask's upgrade, which deletes the app version it
+  replaces (`HomebrewUpgradeWarning`), resetting an app's privacy permissions (an option of an uninstall's question,
+  `UninstallQuestion`, selected until deselected), and Force Quit for an app that is still open 10 seconds after Peel
+  asked it to quit (`QuitBeforeRemoving`). Moving Mullvad VPN,
   Citrix Workspace, TeamViewer, BlueStacks, or NoMachine starts that app's own uninstaller, which deletes what History
   can't bring back, and moving an app a loaded launch job watches starts that job's program, which may delete too; Peel
   says so before it moves them (`UninstallsItself`). Forgetting a preference domain happens only once its file is in the

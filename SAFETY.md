@@ -246,7 +246,7 @@ finding it by the service and account Peel gave it, never by its name. Its list
 of refusals, with any copy of it set aside because it couldn't be read, goes to the Trash when
 `peel history --refused --clear` is asked to forget it, after a question.
 
-Five things Peel starts can't be undone by History, and Peel says so before you confirm each of them:
+Five things Peel starts can't be undone by History, and Peel asks before each of them:
 
 - Homebrew's own uninstall, which deletes what it removes.
 - A cask's upgrade, which deletes the version of the app it replaces. A formula's upgrade keeps its earlier versions
@@ -256,7 +256,8 @@ Five things Peel starts can't be undone by History, and Peel says so before you 
   from the Homebrew page never cleans up on its own, although Homebrew would by default; if
   one of Homebrew's own settings files (`brew.env`) turns that cleanup back on, the Homebrew page says so and Peel
   leaves upgrades to Terminal.
-- Resetting an app's privacy permissions, which is off until you choose it.
+- Resetting an app's privacy permissions: when you uninstall it, unless you deselect Reset privacy permissions in the
+  question Move to Trash asks, and from its page or the Reset sheet when you choose it.
 - Force Quit, which Peel offers when an app it has to quit is still open after 10 seconds, and which loses what that
   app had not saved.
 
@@ -322,7 +323,7 @@ Some of what Peel does is not a move to the Trash. Each is here with how it is u
 | A preference domain is forgotten (`defaults delete`) once its file is in the Trash | Putting the file back from History, as described below |
 | A launch job is stopped (`launchctl bootout`) once its file is in the Trash | Putting the file back from History, which starts the job again (`launchctl bootstrap`, a daemon through the helper) |
 | An uninstalled app's icon is taken out of the Dock, which restarts the Dock | Putting the app back from History puts its icon back where it was; the icon of an app that was already in the Trash doesn't come back |
-| An app's privacy permissions are reset, only when you choose it | Can't be undone: the app asks again for each permission |
+| An app's privacy permissions are reset, when it is uninstalled unless you deselect it, or when you choose it on its page | Can't be undone: the app asks again for each permission |
 | An app Launch Services knows no copy of is registered with it before its privacy permissions are reset, since `tccutil` finds an app only through Launch Services, and an app History puts back is registered again | Nothing to undo: it is the same record macOS makes of an app Finder shows |
 | Homebrew uninstalls a package, or cleans up its downloads, the old versions it kept, and the formulae nothing needs anymore | Can't be undone: Homebrew deletes what it removes |
 | Homebrew upgrades a package, updates itself and its taps, or repairs its taps' links (Upgrade, Upgrade All, Update, Repair Taps) | Not through History: an upgrade replaces the version that was installed, a cask's deleting the app it replaces, and the earlier versions of a formula stay until you clean up |
@@ -350,7 +351,8 @@ The first three happen after a move, and only for what really moved:
 - **A launch job is stopped** (`launchctl bootout`), or launchd would keep it running and start it again. Putting
   the file back from History starts again the job Peel stopped, as the file back in place declares it (a daemon
   through the helper), and a job that was not running stays as it was.
-- **An uninstalled app's icon leaves the Dock**, unless you deselect Also remove from the Dock, and the Dock restarts.
+- **An uninstalled app's icon leaves the Dock**, unless you deselect Remove from the Dock in the question Move to
+  Trash asks, and the Dock restarts.
   Putting the app back puts its icon back where it was. The icon of an app that was already in the Trash goes once the
   files it left behind move, and doesn't come back. An icon leaves only once Peel has saved where it was, and a Dock a
   profile sets is left as it is.

@@ -2255,6 +2255,364 @@
         }
       }
     },
+    "%@ go with their %lld files." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ go with their %lld file."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ go with their %lld files."
+                }
+              }
+            }
+          }
+        },
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ se přesunou spolu se svým %lld souborem."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ se přesunou spolu se svými %lld soubory."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ se přesunou spolu se svými %lld soubory."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ se přesunou spolu se svými %lld soubory."
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ werden mit ihrer %lld Datei verschoben."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ werden mit ihren %lld Dateien verschoben."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ se van con su %lld archivo."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ se van con sus %lld de archivos."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ se van con sus %lld archivos."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ partent avec leur %lld fichier."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ partent avec leurs %lld de fichiers."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ partent avec leurs %lld fichiers."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ vanno con il loro %lld file."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ vanno con i loro %lld di file."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ vanno con i loro %lld file."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@と、関連する%2$lld個のファイルを移動します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 및 관련 파일 %2$lld개를 이동합니다."
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ gaan mee met hun %lld bestand."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ gaan mee met hun %lld bestanden."
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ zostaną przeniesione razem ze swoim %lld plikiem."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ zostaną przeniesione razem ze swoimi %lld plikami."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ zostaną przeniesione razem ze swoimi %lld plikami."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ zostaną przeniesione razem ze swoimi %lld plikami."
+                }
+              }
+            }
+          }
+        },
+        "pt" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ vão junto com seu %lld arquivo."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ vão junto com seus %lld de arquivos."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ vão junto com seus %lld arquivos."
+                }
+              }
+            }
+          }
+        },
+        "ro" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ pleacă împreună cu %lld fișier al lor."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ pleacă împreună cu cele %lld fișiere ale lor."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ pleacă împreună cu cele %lld de fișiere ale lor."
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ переместятся вместе со своим %lld файлом."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ переместятся вместе со своими %lld файлами."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ переместятся вместе со своими %lld файлами."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ переместятся вместе со своими %lld файлами."
+                }
+              }
+            }
+          }
+        },
+        "sv" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ flyttas med sin %lld fil."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ flyttas med sina %lld filer."
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld dosyasıyla birlikte taşınır."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld dosyasıyla birlikte taşınır."
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ перемістяться разом зі своїм %lld файлом."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ перемістяться разом зі своїми %lld файлами."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ перемістяться разом зі своїми %lld файлами."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ перемістяться разом зі своїми %lld файлами."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@及其%2$lld个文件会一起移走。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@及其%2$lld個檔案會一起移走。"
+          }
+        }
+      }
+    },
     "%@ has an update" : {
       "localizations" : {
         "cs" : {
@@ -21618,112 +21976,6 @@
         }
       }
     },
-    "Also remove from the Dock" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odstranit také z Docku"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auch aus dem Dock entfernen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminar también del Dock"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer aussi du Dock"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rimuovi anche dal Dock"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dockからも削除"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock에서도 제거"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verwijder ook uit Dock"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usuń też z Docka"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remover também do Dock"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminați și din Dock"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Также удалить из Dock"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ta även bort från Dock"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock’tan da çıkar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Також вилучити з Dock"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同时从程序坞中移除"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一併從Dock中移除"
-          }
-        }
-      }
-    },
     "Also reset privacy permissions" : {
       "localizations" : {
         "cs" : {
@@ -27718,112 +27970,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已移動App"
-          }
-        }
-      }
-    },
-    "Apps that go: %@" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aplikace, které se přesunou do koše: %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apps, die entfernt werden: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apps que se van: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apps qui partent : %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App che vanno nel Cestino: %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ゴミ箱に入るアプリ: %@"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "제거되는 앱: %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apps die naar de prullenmand gaan: %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aplikacje, które trafią do Kosza: %@"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apps que vão para o Lixo: %@"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aplicații care vor fi eliminate: %@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Приложения, которые перемещаются в Корзину: %@"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appar som flyttas: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gidecek uygulamalar: %@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Програми, які буде вилучено: %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将移除的App：%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "會移除的App：%@"
           }
         }
       }
@@ -102522,6 +102668,364 @@
         }
       }
     },
+    "Its %lld files go with it." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Its %lld file goes with it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Its %lld files go with it."
+                }
+              }
+            }
+          }
+        },
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Spolu s ní se přesune i %lld její soubor."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Spolu s ní se přesunou i %lld její soubory."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Spolu s ní se přesune i %lld jejích souborů."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Spolu s ní se přesune i %lld jejích souborů."
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Die %lld zugehörige Datei kommt mit."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Die %lld zugehörigen Dateien kommen mit."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Su %lld archivo se va con ella."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sus %lld de archivos se van con ella."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sus %lld archivos se van con ella."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Son %lld fichier part avec elle."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ses %lld de fichiers partent avec elle."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ses %lld fichiers partent avec elle."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il suo %lld file la segue."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "I suoi %lld di file la seguono."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "I suoi %lld file la seguono."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "関連する%lld個のファイルも一緒に移動します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관련 파일 %lld개도 함께 이동합니다."
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Het %lld bijbehorende bestand gaat mee."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "De %lld bijbehorende bestanden gaan mee."
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Razem z nią zostanie przeniesiony %lld jej plik."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Razem z nią zostaną przeniesione %lld jej pliki."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Razem z nią zostanie przeniesionych %lld jej plików."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Razem z nią zostanie przeniesione %lld jej pliku."
+                }
+              }
+            }
+          }
+        },
+        "pt" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Seu %lld arquivo vai junto."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Seus %lld de arquivos vão junto."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Seus %lld arquivos vão junto."
+                }
+              }
+            }
+          }
+        },
+        "ro" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pleacă împreună cu %lld fișier al său."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pleacă împreună cu cele %lld fișiere ale sale."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pleacă împreună cu cele %lld de fișiere ale sale."
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Вместе с ним переместится %lld его файл."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Вместе с ним переместятся %lld его файла."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Вместе с ним переместятся %lld его файлов."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Вместе с ним переместятся %lld его файла."
+                }
+              }
+            }
+          }
+        },
+        "sv" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dess %lld fil följer med."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dess %lld filer följer med."
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dosyası da onunla birlikte taşınır."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dosyası da onunla birlikte taşınır."
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Разом із нею переміститься %lld її файл."
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Разом із нею перемістяться %lld її файли."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Разом із нею переміститься %lld її файлів."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Разом із нею переміститься %lld її файлу."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的%lld个文件也会一起移走。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的%lld個檔案也會一起移走。"
+          }
+        }
+      }
+    },
     "Its Homebrew receipt goes to the Trash with the links Homebrew made into it in its command and completion folders, so Homebrew stops listing it. History can put it back." : {
       "comment" : "On the Homebrew page, about forgetting a cask whose app is gone. Its command and completion folders are the folders Homebrew links a cask's commands and shell completions into.",
       "localizations" : {
@@ -123381,6 +123885,1366 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "先將Peel移到「應用程式」檔案夾"
+          }
+        }
+      }
+    },
+    "Move ^[%lld app](inflect: true) (%@) to the Trash?" : {
+      "localizations" : {
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přesunout %lld aplikace (%@) do koše?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přesunout %lld aplikace (%@) do koše?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přesunout %lld aplikaci (%@) do koše?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přesunout %lld aplikací (%@) do koše?"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld App (%@) in den Papierkorb legen?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Apps (%@) in den Papierkorb legen?"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "¿Trasladar %lld de apps (%@) a la papelera?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "¿Trasladar %lld app (%@) a la papelera?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "¿Trasladar %lld apps (%@) a la papelera?"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Placer %lld d’apps (%@) dans la corbeille ?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Placer %lld app (%@) dans la corbeille ?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Placer %lld apps (%@) dans la corbeille ?"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vuoi spostare %lld di app (%@) nel Cestino?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vuoi spostare %lld app (%@) nel Cestino?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vuoi spostare %lld app (%@) nel Cestino?"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld個のアプリ（%@）をゴミ箱に入れますか?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱 %lld개(%@)를 휴지통으로 이동하겠습니까?"
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app (%@) naar de prullenmand verplaatsen?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps (%@) naar de prullenmand verplaatsen?"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przenieść %lld aplikacje (%@) do Kosza?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przenieść %lld aplikacji (%@) do Kosza?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przenieść %lld aplikację (%@) do Kosza?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przenieść %lld aplikacji (%@) do Kosza?"
+                }
+              }
+            }
+          }
+        },
+        "pt" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mover %lld de apps (%@) para o Lixo?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mover %lld app (%@) para o Lixo?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mover %lld apps (%@) para o Lixo?"
+                }
+              }
+            }
+          }
+        },
+        "ro" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mutați %lld aplicații (%@) în Coș?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mutați %lld aplicație (%@) în Coș?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mutați %lld de aplicații (%@) în Coș?"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Переместить %lld приложения (%@) в Корзину?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Переместить %lld приложений (%@) в Корзину?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Переместить %lld приложение (%@) в Корзину?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Переместить %lld приложения (%@) в Корзину?"
+                }
+              }
+            }
+          }
+        },
+        "sv" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vill du flytta %lld app (%@) till papperskorgen?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vill du flytta %lld appar (%@) till papperskorgen?"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld uygulama (%@) Çöp Sepeti’ne taşınsın mı?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld uygulama (%@) Çöp Sepeti’ne taşınsın mı?"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перемістити %lld програми (%@) у Смітник?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перемістити %lld програм (%@) у Смітник?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перемістити %lld програму (%@) у Смітник?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перемістити %lld програми (%@) у Смітник?"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要将%lld个App（%@）移到废纸篓吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要將%lld個App（%@）丟到「垃圾桶」嗎？"
+          }
+        }
+      }
+    },
+    "Move ^[%lld app](inflect: true) (over %@) to the Trash?" : {
+      "localizations" : {
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přesunout %lld aplikace (přes %@) do koše?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přesunout %lld aplikace (přes %@) do koše?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přesunout %lld aplikaci (přes %@) do koše?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přesunout %lld aplikací (přes %@) do koše?"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld App (über %@) in den Papierkorb legen?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Apps (über %@) in den Papierkorb legen?"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "¿Trasladar %lld de apps (más de %@) a la papelera?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "¿Trasladar %lld app (más de %@) a la papelera?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "¿Trasladar %lld apps (más de %@) a la papelera?"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Placer %lld d’apps (plus de %@) dans la corbeille ?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Placer %lld app (plus de %@) dans la corbeille ?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Placer %lld apps (plus de %@) dans la corbeille ?"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vuoi spostare %lld di app (oltre %@) nel Cestino?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vuoi spostare %lld app (oltre %@) nel Cestino?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vuoi spostare %lld app (oltre %@) nel Cestino?"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld個のアプリ（%@以上）をゴミ箱に入れますか?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱 %lld개(%@ 이상)를 휴지통으로 이동하겠습니까?"
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app (meer dan %@) naar de prullenmand verplaatsen?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps (meer dan %@) naar de prullenmand verplaatsen?"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przenieść %lld aplikacje (ponad %@) do Kosza?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przenieść %lld aplikacji (ponad %@) do Kosza?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przenieść %lld aplikację (ponad %@) do Kosza?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przenieść %lld aplikacji (ponad %@) do Kosza?"
+                }
+              }
+            }
+          }
+        },
+        "pt" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mover %lld de apps (mais de %@) para o Lixo?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mover %lld app (mais de %@) para o Lixo?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mover %lld apps (mais de %@) para o Lixo?"
+                }
+              }
+            }
+          }
+        },
+        "ro" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mutați %lld aplicații (peste %@) în Coș?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mutați %lld aplicație (peste %@) în Coș?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mutați %lld de aplicații (peste %@) în Coș?"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Переместить %lld приложения (более %@) в Корзину?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Переместить %lld приложений (более %@) в Корзину?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Переместить %lld приложение (более %@) в Корзину?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Переместить %lld приложения (более %@) в Корзину?"
+                }
+              }
+            }
+          }
+        },
+        "sv" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vill du flytta %lld app (över %@) till papperskorgen?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vill du flytta %lld appar (över %@) till papperskorgen?"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld uygulama (%@ üzeri) Çöp Sepeti’ne taşınsın mı?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld uygulama (%@ üzeri) Çöp Sepeti’ne taşınsın mı?"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перемістити %lld програми (понад %@) у Смітник?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перемістити %lld програм (понад %@) у Смітник?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перемістити %lld програму (понад %@) у Смітник?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перемістити %lld програми (понад %@) у Смітник?"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要将%lld个App（超过%@）移到废纸篓吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要將%lld個App（超過%@）丟到「垃圾桶」嗎？"
+          }
+        }
+      }
+    },
+    "Move ^[%lld app](inflect: true) (size unknown) to the Trash?" : {
+      "localizations" : {
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přesunout %lld aplikace (velikost neznámá) do koše?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přesunout %lld aplikace (velikost neznámá) do koše?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přesunout %lld aplikaci (velikost neznámá) do koše?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přesunout %lld aplikací (velikost neznámá) do koše?"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld App (Größe unbekannt) in den Papierkorb legen?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Apps (Größe unbekannt) in den Papierkorb legen?"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "¿Trasladar %lld de apps (tamaño desconocido) a la papelera?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "¿Trasladar %lld app (tamaño desconocido) a la papelera?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "¿Trasladar %lld apps (tamaño desconocido) a la papelera?"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Placer %lld d’apps (taille inconnue) dans la corbeille ?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Placer %lld app (taille inconnue) dans la corbeille ?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Placer %lld apps (taille inconnue) dans la corbeille ?"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vuoi spostare %lld di app (dimensioni sconosciute) nel Cestino?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vuoi spostare %lld app (dimensioni sconosciute) nel Cestino?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vuoi spostare %lld app (dimensioni sconosciute) nel Cestino?"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld個のアプリ（サイズ不明）をゴミ箱に入れますか?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱 %lld개(크기 알 수 없음)를 휴지통으로 이동하겠습니까?"
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app (grootte onbekend) naar de prullenmand verplaatsen?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps (grootte onbekend) naar de prullenmand verplaatsen?"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przenieść %lld aplikacje (wielkość nieznana) do Kosza?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przenieść %lld aplikacji (wielkość nieznana) do Kosza?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przenieść %lld aplikację (wielkość nieznana) do Kosza?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przenieść %lld aplikacji (wielkość nieznana) do Kosza?"
+                }
+              }
+            }
+          }
+        },
+        "pt" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mover %lld de apps (tamanho desconhecido) para o Lixo?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mover %lld app (tamanho desconhecido) para o Lixo?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mover %lld apps (tamanho desconhecido) para o Lixo?"
+                }
+              }
+            }
+          }
+        },
+        "ro" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mutați %lld aplicații (dimensiune necunoscută) în Coș?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mutați %lld aplicație (dimensiune necunoscută) în Coș?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mutați %lld de aplicații (dimensiune necunoscută) în Coș?"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Переместить %lld приложения (размер неизвестен) в Корзину?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Переместить %lld приложений (размер неизвестен) в Корзину?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Переместить %lld приложение (размер неизвестен) в Корзину?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Переместить %lld приложения (размер неизвестен) в Корзину?"
+                }
+              }
+            }
+          }
+        },
+        "sv" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vill du flytta %lld app (okänd storlek) till papperskorgen?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vill du flytta %lld appar (okänd storlek) till papperskorgen?"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld uygulama (büyüklük bilinmiyor) Çöp Sepeti’ne taşınsın mı?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld uygulama (büyüklük bilinmiyor) Çöp Sepeti’ne taşınsın mı?"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перемістити %lld програми (розмір невідомий) у Смітник?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перемістити %lld програм (розмір невідомий) у Смітник?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перемістити %lld програму (розмір невідомий) у Смітник?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перемістити %lld програми (розмір невідомий) у Смітник?"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要将%lld个App（大小未知）移到废纸篓吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要將%lld個App（大小未知）丟到「垃圾桶」嗎？"
+          }
+        }
+      }
+    },
+    "Move ^[%lld app](inflect: true) to the Trash?" : {
+      "localizations" : {
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přesunout %lld aplikace do koše?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přesunout %lld aplikace do koše?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přesunout %lld aplikaci do koše?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Přesunout %lld aplikací do koše?"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld App in den Papierkorb legen?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Apps in den Papierkorb legen?"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "¿Trasladar %lld de apps a la papelera?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "¿Trasladar un app a la papelera?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "¿Trasladar %lld apps a la papelera?"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Placer %lld d’apps dans la corbeille ?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Placer %lld app dans la corbeille ?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Placer %lld apps dans la corbeille ?"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vuoi spostare %lld di app nel Cestino?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vuoi spostare un app nel Cestino?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vuoi spostare %lld app nel Cestino?"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld個のアプリをゴミ箱に入れますか?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱 %lld개를 휴지통으로 이동하겠습니까?"
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app naar de prullenmand verplaatsen?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps naar de prullenmand verplaatsen?"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przenieść %lld aplikacje do Kosza?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przenieść %lld aplikacji do Kosza?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przenieść %lld aplikację do Kosza?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Przenieść %lld aplikacji do Kosza?"
+                }
+              }
+            }
+          }
+        },
+        "pt" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mover %lld de apps para o Lixo?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mover %lld app para o Lixo?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mover %lld apps para o Lixo?"
+                }
+              }
+            }
+          }
+        },
+        "ro" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mutați %lld aplicații în Coș?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mutați %lld aplicație în Coș?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Mutați %lld de aplicații în Coș?"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Переместить %lld приложения в Корзину?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Переместить %lld приложений в Корзину?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Переместить %lld приложение в Корзину?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Переместить %lld приложения в Корзину?"
+                }
+              }
+            }
+          }
+        },
+        "sv" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vill du flytta %lld app till papperskorgen?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Vill du flytta %lld appar till papperskorgen?"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld uygulama Çöp Sepeti’ne taşınsın mı?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld uygulama Çöp Sepeti’ne taşınsın mı?"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перемістити %lld програми в Смітник?"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перемістити %lld програм у Смітник?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перемістити %lld програму у Смітник?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Перемістити %lld програми в Смітник?"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要将%lld个App移到废纸篓吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要將%lld個App丟到「垃圾桶」嗎？"
           }
         }
       }
@@ -244547,324 +246411,6 @@
         }
       }
     },
-    "The Dock keeps the icon of a gone app as a question mark. Peel takes it out once the app is in the Trash, and the Dock restarts. Put back from History, the app gets its icon back, unless it was already in the Trash." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Když aplikace zmizí, Dock její ikonu ponechá jako otazník. Peel ikonu odstraní, jakmile bude aplikace v koši, a Dock se restartuje. Když aplikaci vrátíte zpět z Historie, vrátí se i její ikona, pokud aplikace nebyla v koši už předtím."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ist eine App nicht mehr da, behält das Dock ihr Symbol als Fragezeichen. Peel entfernt das Symbol, sobald die App im Papierkorb ist, und das Dock startet neu. Legst du die App im Verlauf zurück, erhält sie ihr Symbol zurück, es sei denn, sie war bereits im Papierkorb."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El Dock conserva como un signo de interrogación el icono de una app que ya no está. Peel lo quita cuando la app ya está en la papelera, y el Dock se reinicia. Al restaurar la app desde Historial, recupera su icono, salvo si ya estaba en la papelera."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le Dock conserve l’icône d’une app disparue sous la forme d’un point d’interrogation. Peel la retire une fois l’app dans la corbeille, et le Dock redémarre. Si vous remettez l’app depuis l’Historique, elle retrouve son icône, sauf si elle se trouvait déjà dans la corbeille."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il Dock mantiene l’icona di un’app che non c’è più come un punto interrogativo. Peel la rimuove una volta che l’app è nel Cestino, e il Dock si riavvia. Se ripristini l’app dalla Cronologia, l’app riavrà la sua icona, a meno che non fosse già nel Cestino."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dockは、なくなったアプリのアイコンを疑問符として残します。アプリがゴミ箱に入った時点でPeelがアイコンを取り除き、Dockが再起動します。履歴からアプリを戻すと、アイコンも戻ります。ただし、アプリがすでにゴミ箱に入っていた場合は除きます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock은 사라진 앱의 아이콘을 물음표로 남겨 둡니다. 앱이 휴지통으로 이동된 후 Peel이 아이콘을 제거하고, Dock이 다시 시작됩니다. 기록에서 앱을 되돌려 놓으면 아이콘도 되돌아오지만, 앱이 이미 휴지통에 있었던 경우에는 그렇지 않습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het Dock bewaart het symbool van een app die weg is, als een vraagteken. Peel haalt het symbool weg zodra de app in de prullenmand staat, en start het Dock opnieuw. Als je de app vanuit Geschiedenis terugzet, krijgt die het symbool terug, tenzij de app al in de prullenmand stond."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock zachowuje ikonę aplikacji, której już nie ma, jako znak zapytania. Peel usuwa ją, gdy aplikacja znajdzie się w Koszu, a Dock uruchamia się ponownie. Po przywróceniu z Historii aplikacja odzyskuje swoją ikonę, chyba że była już w Koszu."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Dock mantém o ícone de um app que não existe mais na forma de um ponto de interrogação. O Peel remove o ícone assim que o app estiver no Lixo, e o Dock reinicia. Se o app for colocado de volta pelo Histórico, o ícone dele volta, a menos que o app já estivesse no Lixo."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock‑ul păstrează pictograma unei aplicații dispărute sub forma unui semn de întrebare. Peel elimină pictograma după ce aplicația a ajuns în Coș, iar Dock‑ul repornește. Dacă puneți aplicația înapoi din Istoric, aceasta își recapătă pictograma, cu excepția cazului în care era deja în Coș."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock сохраняет значок удаленного приложения в виде вопросительного знака. Peel убирает значок, как только приложение окажется в Корзине, и Dock перезапускается. При восстановлении приложения из Истории его значок вернется, кроме случая, когда приложение уже было в Корзине."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock behåller en borttagen apps symbol som ett frågetecken. Peel tar bort symbolen när appen ligger i papperskorgen, och Dock startas om. Om appen läggs tillbaka från Historik får den tillbaka sin symbol, utom om den redan låg i papperskorgen."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock, artık olmayan bir uygulamanın simgesini soru işareti olarak tutar. Uygulama Çöp Sepeti’ne taşındıktan sonra Peel simgeyi Dock’tan çıkarır ve Dock yeniden başlar. Uygulama Geçmiş’ten yerine konduğunda simgesi de geri gelir; uygulama zaten Çöp Sepeti’ndeydiyse gelmez."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock зберігає іконку програми, якої вже немає, у вигляді знака питання. Peel прибирає іконку, щойно програма опиняється в Смітнику, і Dock перезапускається. Якщо повернути програму з Історії, її іконка теж повернеться, хіба що програма вже була в Смітнику."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App移除后，程序坞会以问号的形式保留它的图标。App移到废纸篓后，Peel会移除该图标，程序坞会重新启动。从“历史记录”放回原处后，App的图标也会恢复，除非该App之前就已在废纸篓中。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App不在後，Dock仍會以問號保留它的圖像。Peel會在App丟到「垃圾桶」後移除該圖像，Dock也會重新啟動。從「歷史記錄」還原App時，其圖像也會恢復，除非該App當時已在「垃圾桶」中。"
-          }
-        }
-      }
-    },
-    "The Dock keeps the icon of a gone app as a question mark. Peel takes it out once the app is in the Trash, and the Dock restarts. Put back from History, the app gets its icon back." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Když aplikace zmizí, Dock její ikonu ponechá jako otazník. Peel ikonu odstraní, jakmile bude aplikace v koši, a Dock se restartuje. Když aplikaci vrátíte zpět z Historie, vrátí se i její ikona."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ist eine App nicht mehr da, behält das Dock ihr Symbol als Fragezeichen. Peel entfernt das Symbol, sobald die App im Papierkorb ist, und das Dock startet neu. Legst du die App im Verlauf zurück, erhält sie ihr Symbol zurück."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El Dock conserva como un signo de interrogación el icono de una app que ya no está. Peel lo quita cuando la app ya está en la papelera, y el Dock se reinicia. Al restaurar la app desde Historial, recupera su icono."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le Dock conserve l’icône d’une app disparue sous la forme d’un point d’interrogation. Peel la retire une fois l’app dans la corbeille, et le Dock redémarre. Si vous remettez l’app depuis l’Historique, elle retrouve son icône."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il Dock mantiene l’icona di un’app che non c’è più come un punto interrogativo. Peel la rimuove una volta che l’app è nel Cestino, e il Dock si riavvia. Se ripristini l’app dalla Cronologia, l’app riavrà la sua icona."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dockは、なくなったアプリのアイコンを疑問符として残します。アプリがゴミ箱に入った時点でPeelがアイコンを取り除き、Dockが再起動します。履歴からアプリを戻すと、アイコンも戻ります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock은 사라진 앱의 아이콘을 물음표로 남겨 둡니다. 앱이 휴지통으로 이동된 후 Peel이 아이콘을 제거하고, Dock이 다시 시작됩니다. 기록에서 앱을 되돌려 놓으면 아이콘도 되돌아옵니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het Dock bewaart het symbool van een app die weg is, als een vraagteken. Peel haalt het symbool weg zodra de app in de prullenmand staat, en start het Dock opnieuw. Als je de app vanuit Geschiedenis terugzet, krijgt die het symbool terug."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock zachowuje ikonę aplikacji, której już nie ma, jako znak zapytania. Peel usuwa ją, gdy aplikacja znajdzie się w Koszu, a Dock uruchamia się ponownie. Po przywróceniu z Historii aplikacja odzyskuje swoją ikonę."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Dock mantém o ícone de um app que não existe mais na forma de um ponto de interrogação. O Peel remove o ícone assim que o app estiver no Lixo, e o Dock reinicia. Se o app for colocado de volta pelo Histórico, o ícone dele volta."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock‑ul păstrează pictograma unei aplicații dispărute sub forma unui semn de întrebare. Peel elimină pictograma după ce aplicația a ajuns în Coș, iar Dock‑ul repornește. Dacă puneți aplicația înapoi din Istoric, aceasta își recapătă pictograma."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock сохраняет значок удаленного приложения в виде вопросительного знака. Peel убирает значок, как только приложение окажется в Корзине, и Dock перезапускается. При восстановлении приложения из Истории его значок вернется."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock behåller en borttagen apps symbol som ett frågetecken. Peel tar bort symbolen när appen ligger i papperskorgen, och Dock startas om. Om appen läggs tillbaka från Historik får den tillbaka sin symbol."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock, artık olmayan bir uygulamanın simgesini soru işareti olarak tutar. Uygulama Çöp Sepeti’ne taşındıktan sonra Peel simgeyi Dock’tan çıkarır ve Dock yeniden başlar. Uygulama Geçmiş’ten yerine konduğunda simgesi de geri gelir."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock зберігає іконку програми, якої вже немає, у вигляді знака питання. Peel прибирає іконку, щойно програма опиняється в Смітнику, і Dock перезапускається. Якщо повернути програму з Історії, її іконка теж повернеться."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App移除后，程序坞会以问号的形式保留它的图标。App移到废纸篓后，Peel会移除该图标，程序坞会重新启动。从“历史记录”放回原处后，App的图标也会恢复。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App不在後，Dock仍會以問號保留它的圖像。Peel會在App丟到「垃圾桶」後移除該圖像，Dock也會重新啟動。從「歷史記錄」還原App時，其圖像也會恢復。"
-          }
-        }
-      }
-    },
-    "The Dock keeps the icon of a gone app as a question mark. Peel takes it out once what the app left is in the Trash, and the Dock restarts. The app was already in the Trash, so History does not bring its icon back." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Když aplikace zmizí, Dock její ikonu ponechá jako otazník. Peel ikonu odstraní, jakmile bude v koši to, co po sobě aplikace zanechala, a Dock se restartuje. Aplikace už byla v koši, takže Historie její ikonu nevrátí."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ist eine App nicht mehr da, behält das Dock ihr Symbol als Fragezeichen. Peel entfernt das Symbol, sobald im Papierkorb ist, was die App hinterlassen hat, und das Dock startet neu. Die App war bereits im Papierkorb, daher bringt der Verlauf ihr Symbol nicht zurück."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El Dock conserva como un signo de interrogación el icono de una app que ya no está. Peel lo quita cuando lo que dejó la app ya está en la papelera, y el Dock se reinicia. La app ya estaba en la papelera, así que Historial no recupera su icono."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le Dock conserve l’icône d’une app disparue sous la forme d’un point d’interrogation. Peel la retire une fois que ce que l’app a laissé est dans la corbeille, et le Dock redémarre. L’app se trouvait déjà dans la corbeille : l’Historique ne rétablit donc pas son icône."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il Dock mantiene l’icona di un’app che non c’è più come un punto interrogativo. Peel la rimuove una volta che ciò che l’app ha lasciato è nel Cestino, e il Dock si riavvia. L’app era già nel Cestino, quindi la Cronologia non ne ripristina l’icona."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dockは、なくなったアプリのアイコンを疑問符として残します。アプリが残したものがゴミ箱に入った時点でPeelがアイコンを取り除き、Dockが再起動します。アプリはすでにゴミ箱に入っていたため、履歴からアイコンが戻ることはありません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock은 사라진 앱의 아이콘을 물음표로 남겨 둡니다. 앱이 남긴 항목이 휴지통으로 이동된 후 Peel이 아이콘을 제거하고, Dock이 다시 시작됩니다. 앱이 이미 휴지통에 있었으므로 기록에서 아이콘을 되돌려 놓지 않습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Het Dock bewaart het symbool van een app die weg is, als een vraagteken. Peel haalt het symbool weg zodra wat de app heeft achtergelaten in de prullenmand staat, en start het Dock opnieuw. De app stond al in de prullenmand, dus Geschiedenis zet het symbool niet terug."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock zachowuje ikonę aplikacji, której już nie ma, jako znak zapytania. Peel usuwa ją, gdy to, co pozostawiła aplikacja, znajdzie się w Koszu, a Dock uruchamia się ponownie. Aplikacja była już w Koszu, więc Historia nie przywraca jej ikony."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Dock mantém o ícone de um app que não existe mais na forma de um ponto de interrogação. O Peel remove o ícone assim que o que o app deixou estiver no Lixo, e o Dock reinicia. O app já estava no Lixo, então o Histórico não traz o ícone dele de volta."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock‑ul păstrează pictograma unei aplicații dispărute sub forma unui semn de întrebare. Peel elimină pictograma după ce fișierele lăsate în urmă de aplicație au ajuns în Coș, iar Dock‑ul repornește. Aplicația era deja în Coș, așa că nu îi puteți pune pictograma înapoi din Istoric."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock сохраняет значок удаленного приложения в виде вопросительного знака. Peel убирает значок, как только то, что осталось после приложения, окажется в Корзине, и Dock перезапускается. Приложение уже было в Корзине, поэтому История не вернет его значок."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock behåller en borttagen apps symbol som ett frågetecken. Peel tar bort symbolen när det som appen lämnade kvar ligger i papperskorgen, och Dock startas om. Appen låg redan i papperskorgen, så Historik lägger inte tillbaka symbolen."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock, artık olmayan bir uygulamanın simgesini soru işareti olarak tutar. Uygulamanın geride bıraktıkları Çöp Sepeti’ne taşındıktan sonra Peel simgeyi Dock’tan çıkarır ve Dock yeniden başlar. Uygulama zaten Çöp Sepeti’ndeydi, bu yüzden Geçmiş onun simgesini geri getirmez."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dock зберігає іконку програми, якої вже немає, у вигляді знака питання. Peel прибирає іконку, щойно те, що залишила програма, опиняється в Смітнику, і Dock перезапускається. Програма вже була в Смітнику, тож Історія не поверне її іконку."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App移除后，程序坞会以问号的形式保留它的图标。App留下的内容移到废纸篓后，Peel会移除该图标，程序坞会重新启动。该App之前就已在废纸篓中，因此“历史记录”不会恢复它的图标。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App不在後，Dock仍會以問號保留它的圖像。Peel會在App留下的項目丟到「垃圾桶」後移除該圖像，Dock也會重新啟動。此App當時已在「垃圾桶」中，因此「歷史記錄」不會恢復它的圖像。"
-          }
-        }
-      }
-    },
     "The Dock restarts" : {
       "localizations" : {
         "cs" : {
@@ -256326,218 +257872,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@的隱私權限已在移動前重置。"
-          }
-        }
-      }
-    },
-    "The privacy permissions of the app are reset first, and History cannot bring them back." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oprávnění aplikace pro soukromé údaje se nejprve resetují a Historie je nemůže vrátit."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Datenschutzberechtigungen der App werden zuerst zurückgesetzt, und über den Verlauf lassen sie sich nicht zurückholen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Primero se restablecen los permisos de privacidad de la app, e Historial no puede recuperarlos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les autorisations de confidentialité de l’app sont d’abord réinitialisées, et l’Historique ne peut pas les rétablir."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prima vengono reimpostate le autorizzazioni per la privacy dell’app, e la Cronologia non può ripristinarle."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アプリのプライバシー権限が先にリセットされ、履歴から元に戻すことはできません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "앱의 개인정보 보호 권한이 먼저 재설정되며, 기록에서 되살릴 수 없습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De privacytoestemmingen van de app worden eerst opnieuw ingesteld, en Geschiedenis kan ze niet terugzetten."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Najpierw zostaną wyzerowane uprawnienia prywatności aplikacji, a Historia nie może ich przywrócić."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As permissões de privacidade do app são redefinidas primeiro, e o Histórico não pode trazê-las de volta."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mai întâi se resetează permisiunile de intimitate ale aplicației, iar acestea nu pot fi readuse din Istoric."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сначала сбрасываются разрешения приложения на доступ, и История не сможет их вернуть."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appens integritetsbehörigheter nollställs först, och Historik kan inte få tillbaka dem."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Önce uygulamanın gizlilik izinleri sıfırlanır ve Geçmiş bunları geri getiremez."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Спершу буде скинуто дозволи приватності програми, і Історія не зможе їх повернути."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App的隐私权限会先被重置，“历史记录”无法将其恢复。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App的隱私權限會先被重置，而「歷史記錄」無法將其恢復。"
-          }
-        }
-      }
-    },
-    "The privacy permissions of the selected apps are reset first, and History cannot bring them back." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oprávnění vybraných aplikací pro soukromé údaje se nejprve resetují a Historie je nemůže vrátit."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Datenschutzberechtigungen der ausgewählten Apps werden zuerst zurückgesetzt, und über den Verlauf lassen sie sich nicht zurückholen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Primero se restablecen los permisos de privacidad de las apps seleccionadas, e Historial no puede recuperarlos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les autorisations de confidentialité des apps sélectionnées sont d’abord réinitialisées, et l’Historique ne peut pas les rétablir."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prima vengono reimpostate le autorizzazioni per la privacy delle app selezionate, e la Cronologia non può ripristinarle."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選択したアプリのプライバシー権限が先にリセットされ、履歴から元に戻すことはできません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "선택한 앱의 개인정보 보호 권한이 먼저 재설정되며, 기록에서 되살릴 수 없습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De privacytoestemmingen van de geselecteerde apps worden eerst opnieuw ingesteld, en Geschiedenis kan ze niet terugzetten."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Najpierw zostaną wyzerowane uprawnienia prywatności zaznaczonych aplikacji, a Historia nie może ich przywrócić."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As permissões de privacidade dos apps selecionados são redefinidas primeiro, e o Histórico não pode trazê-las de volta."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mai întâi se resetează permisiunile de intimitate ale aplicațiilor selectate, iar acestea nu pot fi readuse din Istoric."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сначала сбрасываются разрешения выбранных приложений на доступ, и История не сможет их вернуть."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De markerade apparnas integritetsbehörigheter nollställs först, och Historik kan inte få tillbaka dem."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Önce seçili uygulamaların gizlilik izinleri sıfırlanır ve Geçmiş bunları geri getiremez."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Спершу буде скинуто дозволи приватності вибраних програм, і Історія не зможе їх повернути."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所选App的隐私权限会先被重置，“历史记录”无法将其恢复。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所選App的隱私權限會先被重置，而「歷史記錄」無法將其恢復。"
           }
         }
       }
@@ -325814,112 +327148,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS為內含於另一個App中的App保留此項目，而且它目前沒有在執行，因此Peel現在可以移動該App。移動該App並不會移除它。"
-          }
-        }
-      }
-    },
-    "macOS keeps what an app was allowed to access, such as the camera, after the app is gone. Peel clears it just before the app goes to the Trash, so the app asks again if you install it later. Only when the app itself goes and no other copy stays." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Systém macOS si i poté, co aplikace zmizí, pamatuje, k čemu měla povolený přístup, například ke kameře. Peel to vymaže těsně předtím, než se aplikace přesune do koše, takže se aplikace znovu zeptá, pokud ji později nainstalujete. Jen když se přesouvá samotná aplikace a nezůstává žádná jiná kopie."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS behält, worauf eine App zugreifen durfte, etwa auf die Kamera, auch nachdem die App entfernt ist. Peel setzt dies zurück, kurz bevor die App in den Papierkorb gelegt wird, sodass die App erneut fragt, wenn du sie später installierst. Nur wenn die App selbst entfernt wird und keine andere Kopie bleibt."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS sigue recordando a qué tenía permiso para acceder una app, como la cámara, después de que la app desaparezca. Peel borra esos permisos justo antes de que la app vaya a la papelera, para que la app vuelva a preguntar si la instalas más adelante. Solo si se va la propia app y no se queda ninguna otra copia."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS conserve ce à quoi une app était autorisée à accéder, comme la caméra, après la disparition de l’app. Peel efface ces autorisations juste avant que l’app soit placée dans la corbeille : l’app redemandera donc l’accès si vous la réinstallez plus tard. Uniquement lorsque l’app elle-même part et qu’il n’en reste aucune autre copie."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS conserva ciò a cui un’app aveva il permesso di accedere, come la fotocamera, anche dopo che l’app non c’è più. Peel lo cancella subito prima che l’app vada nel Cestino, così l’app ti chiederà di nuovo il permesso se la installi in futuro. Solo quando se ne va l’app stessa e non ne resta nessun’altra copia."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOSは、カメラなど、アプリにアクセスを許可したものの記録を、アプリがなくなった後も保持します。Peelはアプリがゴミ箱に入る直前にこれを消去するため、後でアプリを再インストールすると、アプリから再び許可を求められます。これは、アプリ自体がゴミ箱に入り、ほかのコピーが残らない場合に限ります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS는 카메라처럼 앱에 접근이 허용된 항목을 앱이 사라진 후에도 보관합니다. Peel은 앱이 휴지통으로 이동하기 직전에 이를 지우므로, 나중에 앱을 다시 설치하면 앱이 다시 권한을 요청합니다. 앱 자체가 이동되고 다른 복사본이 남아 있지 않을 때만 해당됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS onthoudt waartoe een app toegang had, zoals de camera, ook nadat de app weg is. Peel wist dat vlak voordat de app naar de prullenmand gaat, zodat de app opnieuw om toestemming vraagt als je die later weer installeert. Alleen als de app zelf weggaat en er geen andere kopie blijft staan."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS pamięta, do czego aplikacja miała dostęp, na przykład do kamery, także po jej zniknięciu. Peel czyści to tuż przed przeniesieniem aplikacji do Kosza, więc gdy zainstalujesz ją później, znów zapyta o dostęp. Tylko wtedy, gdy do Kosza trafia sama aplikacja i nie zostaje żadna jej inna kopia."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O macOS mantém aquilo que um app tinha permissão para acessar, como a câmera, depois que o app deixa de existir. O Peel limpa isso logo antes de o app ir para o Lixo, então o app pede permissão de novo se você o instalar mais tarde. Só quando o próprio app vai para o Lixo e nenhuma outra cópia permanece."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS păstrează ce i s‑a permis unei aplicații să acceseze, cum ar fi camera, și după ce aplicația dispare. Peel resetează aceste permisiuni chiar înainte ca aplicația să fie mutată în Coș, astfel încât aceasta vă va întreba din nou dacă o instalați mai târziu. Doar când este mutată aplicația însăși și nu rămâne nicio altă copie a ei."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS хранит разрешения приложения на доступ, например к камере, даже после его удаления. Peel очищает их непосредственно перед перемещением приложения в Корзину, поэтому, если Вы позже установите его снова, оно спросит заново. Это происходит, только если перемещается само приложение и не остается ни одной другой его копии."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS behåller det som en app har fått komma åt, till exempel kameran, efter att appen är borta. Peel rensar det precis innan appen flyttas till papperskorgen, så att appen frågar igen om du installerar den senare. Bara när själva appen flyttas och ingen annan kopia finns kvar."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS, bir uygulamaya verilen kamera gibi erişim izinlerini uygulama gittikten sonra da tutar. Peel bunları uygulama Çöp Sepeti’ne gitmeden hemen önce temizler, böylece uygulamayı daha sonra yüklerseniz uygulama yeniden izin ister. Bu yalnızca uygulamanın kendisi gittiğinde ve başka bir kopyası kalmadığında yapılır."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS памʼятає, до чого програмі було дозволено доступ, як-от до камери, навіть коли програми вже немає. Peel очищає це безпосередньо перед тим, як програма опиниться в Смітнику, тож програма знову попросить дозволу, якщо ви згодом її інсталюєте. Лише тоді, коли вилучається сама програма й не лишається жодної іншої її копії."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App移除后，macOS仍会保留它获准访问的内容（例如摄像头）。Peel会在App移到废纸篓之前将其清除，这样你以后再安装该App时，它会重新征求你的许可。仅在App本身被移除且没有其他副本保留时才会这样做。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App不在後，macOS仍會保留它獲准取用的項目，例如相機。Peel會在App丟到「垃圾桶」前一刻清除這些項目，因此如果你之後再安裝此App，它會再次向你詢問。僅限App本身移除且沒有其他副本留下時。"
           }
         }
       }

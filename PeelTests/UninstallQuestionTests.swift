@@ -1,0 +1,76 @@
+import AppKit
+@testable import Peel
+import PeelCore
+import Testing
+
+@MainActor
+struct UninstallQuestionTests {
+    private let example = InstalledApp(
+        url: URL(filePath: "/Applications/Example.app"), bundleIdentifier: "org.example.app", name: "Example"
+    )
+
+    @Test func bothOptionsStartSelected() {
+        let one = RemovalPlan(app: example)
+        let several = BulkRemovalPlan(apps: [example])
+        #expect(one.resetsPrivacy)
+        #expect(one.removesDockTile)
+        #expect(several.resetsPrivacy)
+        #expect(several.removesDockTiles)
+    }
+
+    @Test func oneAppIsNamedWithTheSizeAndItsFilesAreCounted() {
+        let size: Int64 = 190_700_000
+        let words = UninstallQuestion.words(app: "Northwind", files: 44, total: SizeTotal([size]))
+        #expect(words.title == "Move Northwind (\(size.byteCount)) to the Trash?")
+        #expect(words.message == "Its 44 files go with it.")
+        #expect(UninstallQuestion.words(app: "Northwind", files: 1, total: SizeTotal([size])).message
+            == "Its 1 file goes with it.")
+        #expect(UninstallQuestion.words(app: "Northwind", files: 0, total: SizeTotal([size])).message.isEmpty)
+    }
+
+    @Test func filesThatGoWithoutTheirAppAreCountedAsOtherPagesCountThem() {
+        let size: Int64 = 3_000
+        let words = UninstallQuestion.words(items: 3, total: SizeTotal([size]))
+        #expect(words.title == "Move 3 items (\(size.byteCount)) to the Trash?")
+        #expect(words.message.isEmpty)
+    }
+
+    @Test func severalAppsAreCountedAndNamedWithTheirFiles() {
+        let size: Int64 = 356_400_000_000
+        let names = ["Harbor Sync", "Lantern", "Northwind"]
+        let words = UninstallQuestion.words(apps: names, files: 54, total: SizeTotal([size]))
+        #expect(words.title == "Move 3 apps (\(size.byteCount)) to the Trash?")
+        #expect(words.message == "Harbor Sync, Lantern, and Northwind go with their 54 files.")
+        #expect(UninstallQuestion.words(apps: names, files: 1, total: SizeTotal([size]))
+            .message == "Harbor Sync, Lantern, and Northwind go with their 1 file.")
+        #expect(UninstallQuestion.words(apps: Array(names.prefix(2)), files: 0, total: SizeTotal([size]))
+            .message == "Harbor Sync and Lantern")
+    }
+
+    @Test func aSizeThatIsNotAllKnownIsSaid() {
+        let partly = SizeTotal([Int64(5_000), nil])
+        #expect(UninstallQuestion.words(app: "Northwind", files: 1, total: partly).title
+            == "Move Northwind (over \(Int64(5_000).byteCount)) to the Trash?")
+        #expect(UninstallQuestion.words(app: "Northwind", files: 1, total: SizeTotal([nil])).title
+            == "Move Northwind (size unknown) to the Trash?")
+        #expect(UninstallQuestion.words(apps: ["A", "B"], files: 2, total: SizeTotal([nil]))
+            .title == "Move 2 apps (size unknown) to the Trash?")
+    }
+
+    @Test func theAlertWidensSoItsTitleAndEachOptionStayOnOneLine() {
+        #expect(UninstallQuestion.accessoryWidth(title: "Move A to the Trash?", options: ["Remove from the Dock"])
+            == UninstallQuestion.narrowest)
+        let title = "Переместить 37 приложений (412,8 ГБ) в Корзину?"
+        let bold = NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)
+        let needed = (title as NSString).size(withAttributes: [.font: bold]).width
+        let width = UninstallQuestion.accessoryWidth(title: title, options: [])
+        #expect(width - 8 >= needed + 4)
+        #expect(width < UninstallQuestion.widest)
+        let option = "Datenschutzberechtigungen zurücksetzen und noch viel mehr"
+        let regular = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        #expect(UninstallQuestion.accessoryWidth(title: "", options: [option])
+            >= (option as NSString).size(withAttributes: [.font: regular]).width + 20)
+        #expect(UninstallQuestion.accessoryWidth(title: String(repeating: "W", count: 300), options: [])
+            == UninstallQuestion.widest)
+    }
+}

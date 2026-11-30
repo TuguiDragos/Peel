@@ -94,14 +94,15 @@ fail, the rule is right and the change is wrong.
   which Remove Peel deletes from the keychain once History is in the Trash, the item Peel made, found by its service and
   account and never by its name. Peel's list of refusals, with any copy of it
   set aside because it couldn't be read, goes to the Trash when `peel history --refused --clear` asks.
-- **What History can't undo says so where the person confirms it**: Homebrew's own uninstall and its cleanups, a
-  cask's upgrade, which deletes the app version it replaces (`HomebrewUpgradeWarning`, on an app's page too),
-  resetting an app's privacy permissions, and Force Quit for an app that is still open 10 seconds after Peel asked
-  it to quit. `defaults delete` for an app's preferences runs only once their file is in the Trash, and a reset
-  exports the domain first, so putting the file back undoes it; putting saved settings back clears a domain only
-  once it has been saved as a copy of its own, and asks first. Every `brew` call runs with
-  `HOMEBREW_NO_INSTALL_CLEANUP`, so an upgrade never cleans up on its own, and when a `brew.env` file turns that back
-  on (`Homebrew.overrides()`), Peel leaves upgrades to Terminal.
+- **What History can't undo is asked about where the person confirms it**: Homebrew's own uninstall and its cleanups, a
+  cask's upgrade, which deletes the app version it replaces (`HomebrewUpgradeWarning`, on an app's page too), which each
+  say so, resetting an app's privacy permissions, an option of an uninstall's question (`UninstallQuestion`), selected
+  until deselected, and Force Quit for an app that is still open 10 seconds after Peel asked it to quit.
+  `defaults delete` for an app's preferences runs only once their file is in the Trash, and a reset exports the domain
+  first, so putting the file back undoes it; putting saved settings back clears a domain only once it has been saved as
+  a copy of its own, and asks first. Every `brew` call runs with `HOMEBREW_NO_INSTALL_CLEANUP`, so an upgrade never
+  cleans up on its own, and when a `brew.env` file turns that back on (`Homebrew.overrides()`), Peel leaves upgrades to
+  Terminal.
 - **`RemovalGuard` refuses what nothing can bring back**, in every account on the Mac: iCloud Drive and other cloud
   storage, the folders another app keeps in step with other devices (`SyncedFolders`), the home's Trash and every
   disk's, keychains, `~/.ssh`, `~/.gnupg`, and the other keys and credentials `ProtectedData.homeFolders` and
@@ -535,8 +536,9 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
 - **A binding made in a page's body reads its value there.** A SwiftUI `Binding` holds the value it was made with,
   so `Bindable(plan).option` written in a page's body makes the whole page depend on the option: every click runs
   the page's body again, and a `List` measures every visible row again. Make such a binding inside a small view of
-  its own, as `AppRemovalOptions` and `BulkRemovalOptions` do. Prove a cost like this by counting how often a body
-  runs, with a probe thrown away afterward: the time of one click changes with what the list shows.
+  its own, or outside the body, as the question before an uninstall makes its options' bindings when it appears
+  (`UninstallQuestion`). Prove a cost like this by counting how often a body runs, with a probe thrown away
+  afterward: the time of one click changes with what the list shows.
 - **A hosted AppKit view changes a value accessibility watches outside SwiftUI's update.** A button's state set in
   `updateNSView` posts a notification, and AppKit then reads the row's elements from the view graph being updated: with
   a client watching the app and the rows read once, SwiftUI goes round in a cycle, at times for good. Keep the change

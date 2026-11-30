@@ -14,8 +14,8 @@ final class BulkRemovalPlan {
     /// The question before a removal, and the removal it starts.
     let question = RemovalQuestion()
     var isRemoving: Bool { question.isRemoving }
-    /// The options of the removal, kept here rather than in the page, so a click updates only the option's own row.
-    var resetsPrivacy = false
+    /// The removal's options, which its question shows, both selected until deselected.
+    var resetsPrivacy = true
     var removesDockTiles = true
     /// Every installed app as of the last scan, to tell a chosen app's processes from another installed app's.
     private var installedApps: [InstalledApp] = []
@@ -62,11 +62,6 @@ final class BulkRemovalPlan {
     }
 
     var items: [BulkUninstallation.Item] { bulk?.items ?? [] }
-
-    /// The chosen apps already in the Trash that hold a tile in the Dock and a file of their own that can be selected.
-    var appsInTheTrashWithTiles: [InstalledApp] {
-        appsInTheTrash(withFilesAmong: selectable).filter { appsInTheDock.contains($0.url) }
-    }
 
     func appsInTheTrash(withFilesAmong urls: Set<URL>) -> [InstalledApp] {
         guard let bulk, !appsInTheTrash.isEmpty else { return [] }

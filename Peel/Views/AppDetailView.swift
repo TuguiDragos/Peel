@@ -40,19 +40,8 @@ struct AppDetailView: View {
 
     var body: some View {
         page
-        .confirmationDialog(
-            Text.movingToTrash(plan.question.request?.urls.count ?? 0, plan.question.request?.total ?? SizeTotal([])),
-            isPresented: Bindable(plan.question).isAsking
-        ) {
-            Button("Move to Trash") {
-                guard let request = plan.question.start() else { return }
-                Task { await remove(request) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            if let removalNote {
-                removalNote
-            }
+        .uninstallQuestion(plan.question, content: questionContent) { request in
+            Task { await remove(request) }
         }
         .confirmationDialog(Text("Reset privacy permissions for \(plan.app.name)?"), isPresented: $isConfirmingPrivacyReset) {
             Button("Reset", role: .destructive) {
@@ -237,7 +226,6 @@ struct AppDetailView: View {
                         recommendedSection
                         reviewSection
                     }
-                    AppRemovalOptions(plan: plan)
                     DefaultAppsSection(roles: plan.defaultRoles, app: plan.app.url, openFor: $defaultAppsOpenFor)
                     PackageReceiptSection(plan: plan)
                 }
@@ -520,13 +508,28 @@ struct AppDetailView: View {
         return PrivacyReset.apps(among: [plan.app], moving: urls) { _ in plan.otherCopies }
     }
 
-    /// The confirmation's message: what the removal does that History can't undo, and what the app leaves behind.
-    private var removalNote: Text? {
-        let urls = plan.question.request?.urls ?? []
+    /// The question's content. Each option shows only where it acts on what moves.
+    private func questionContent() -> UninstallQuestion.Content {
+        let request = plan.question.request
+        let urls = request?.urls ?? []
+        let total = request?.total ?? SizeTotal([])
+        let movesTheApp = urls.contains(plan.app.url)
+        let resets = !PrivacyReset.apps(among: [plan.app], moving: urls) { _ in plan.otherCopies }.isEmpty
+        let takesOutItsTile = plan.hasDockTile && (movesTheApp || plan.isAppInTheTrash && !urls.isEmpty)
+        return UninstallQuestion.Content(
+            words: movesTheApp
+                ? UninstallQuestion.words(app: plan.app.name, files: urls.count - 1, total: total)
+                : UninstallQuestion.words(items: urls.count, total: total),
+            icon: movesTheApp ? IconCache.icon(for: plan.app.url) : nil,
+            privacy: resets ? Bindable(plan).resetsPrivacy : nil,
+            dock: takesOutItsTile ? Bindable(plan).removesDockTile : nil,
+            notes: notes(moving: urls)
+        )
+    }
+
+    /// What the person should know before `urls` move.
+    private func notes(moving urls: Set<URL>) -> [Text] {
         var lines: [Text] = []
-        if !resetting(urls).isEmpty {
-            lines.append(Text("The privacy permissions of the app are reset first, and History cannot bring them back."))
-        }
         if let uninstallsItself = plan.uninstallation?.uninstallsItself, urls.contains(uninstallsItself.app.url) {
             lines.append(uninstallsItself.warning)
         }
@@ -547,8 +550,7 @@ struct AppDetailView: View {
         if urls.contains(plan.app.url), let cask = caskStillListing(after: urls) {
             lines.append(CommandToRun.takingOffHomebrewsList(cask, brew: homebrew.wordForTerminal).said)
         }
-        guard let first = lines.first else { return nil }
-        return lines.dropFirst().reduce(first) { Text("\($0)\n\n\($1)") }
+        return lines
     }
 
     /// The cask Homebrew keeps listing the app under once `urls` move, unless its record of the app is among them.
@@ -658,25 +660,6 @@ struct AppDetailView: View {
                 casks: homebrew.caskEvidence,
                 receipts: homebrew.receipts
             )
-        }
-    }
-}
-
-/// The options of the app's removal, in a view of their own: a binding reads its value where it is made, so one made
-/// in the page's body would build the whole page again with every click.
-private struct AppRemovalOptions: View {
-    let plan: RemovalPlan
-
-    var body: some View {
-        if !PrivacyReset.apps(among: [plan.app], moving: plan.selectable).isEmpty {
-            PrivacyResetRow(
-                isOn: Bindable(plan).resetsPrivacy, detail: PrivacyResetRow.beforeTheMove,
-                isAvailable: plan.otherCopies.isEmpty
-            )
-        }
-        if plan.hasDockTile,
-           plan.selectable.contains(plan.app.url) || plan.isAppInTheTrash && !plan.selectable.isEmpty {
-            DockTileRow(isOn: Bindable(plan).removesDockTile, apps: plan.isAppInTheTrash ? .alreadyInTheTrash : .moved)
         }
     }
 }

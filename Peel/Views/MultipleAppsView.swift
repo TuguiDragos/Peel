@@ -11,8 +11,6 @@ struct MultipleAppsView: View {
     @State private var quitting = QuitBeforeRemoving()
     @State private var progress = MoveProgress()
     @State private var isRescanning = false
-    @State private var questionTitle = Text(verbatim: "")
-    @State private var questionNote = Text(verbatim: "")
     @State private var quitTitle = Text(verbatim: "")
     @Environment(RemovalOutcome.self) private var outcome
 
@@ -95,14 +93,9 @@ struct MultipleAppsView: View {
                 }
             }
         }
-        .confirmationDialog(questionTitle, isPresented: Bindable(plan.question).isAsking) {
-            Button("Move to Trash") {
-                guard let request = plan.question.start() else { return }
-                Task { await remove(request) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            questionNote
+        // Worked out once, when the question appears: its notes compare every chosen app with every other.
+        .uninstallQuestion(plan.question, content: questionContent) { request in
+            Task { await remove(request) }
         }
         .alert(quitTitle, isPresented: Bindable(quitting).isAsking) {
             Button(quitting.namesSeveral ? "Quit Apps" : "Quit \(quitting.names)") { quitting.quit() }
@@ -156,11 +149,9 @@ struct MultipleAppsView: View {
         }
     }
 
-    /// The page while something can be selected: the options, the jumps to the files, and a list for each part.
+    /// The page while something can be selected: the jumps to the files and a list for each part.
     @ViewBuilder
     private func choices(_ proxy: ScrollViewProxy) -> some View {
-        // Here, above the lists, so they are seen before Move to Trash however long the lists run.
-        BulkRemovalOptions(plan: plan)
         ListJumps(
             toFiles: !plan.recommendedFiles.isEmpty,
             toReview: !plan.filesToReview.isEmpty,
@@ -372,20 +363,39 @@ struct MultipleAppsView: View {
         return lines.isEmpty ? nil : lines.joined(separator: "\n\n")
     }
 
-    /// Under the question: which of the chosen apps go and which stay, what the removal does that History can't undo,
-    /// and what the apps that go leave behind.
-    private func note(about urls: Set<URL>) -> Text {
+    /// The question's content. Each option shows only where it acts on what moves.
+    private func questionContent() -> UninstallQuestion.Content {
+        let request = plan.question.request
+        let urls = request?.urls ?? []
+        let total = request?.total ?? SizeTotal([])
+        let going = plan.apps.filter { urls.contains($0.url) }
+        let files = going.reduce(into: Set<URL>()) { files, app in
+            files.formUnion(plan.bulk?.files(of: app.reference) ?? [])
+        }.intersection(urls).count
+        let words = switch going.count {
+        case 0: UninstallQuestion.words(items: urls.count, total: total)
+        case 1: UninstallQuestion.words(app: names(going)[0], files: files, total: total)
+        default: UninstallQuestion.words(apps: names(going), files: files, total: total)
+        }
+        let resets = !PrivacyReset.apps(among: plan.apps, moving: urls, copies: plan.otherCopies(of:)).isEmpty
+        let takesOutTiles = !plan.appsInTheDock.isDisjoint(with: urls)
+            || plan.appsInTheTrash(withFilesAmong: urls).contains { plan.appsInTheDock.contains($0.url) }
+        return UninstallQuestion.Content(
+            words: words,
+            icon: going.count == 1 ? IconCache.icon(for: going[0].url) : nil,
+            privacy: resets ? Bindable(plan).resetsPrivacy : nil,
+            dock: takesOutTiles ? Bindable(plan).removesDockTiles : nil,
+            notes: notes(about: urls)
+        )
+    }
+
+    /// What the person should know before `urls` move: the chosen apps that stay, and what the others do or leave.
+    private func notes(about urls: Set<URL>) -> [Text] {
         let going = plan.apps.filter { urls.contains($0.url) }
         let staying = plan.apps.filter { !urls.contains($0.url) && !plan.appsInTheTrash.contains($0.url) }
         var lines: [Text] = []
-        if !going.isEmpty {
-            lines.append(Text("Apps that go: \(list(going))"))
-        }
         if !staying.isEmpty {
             lines.append(Text("Apps that stay: \(list(staying))"))
-        }
-        if !resetting(urls).isEmpty {
-            lines.append(Text("The privacy permissions of the selected apps are reset first, and History cannot bring them back."))
         }
         lines += (plan.bulk?.uninstallations ?? []).compactMap(\.uninstallsItself)
             .filter { urls.contains($0.app.url) }.map(\.warning)
@@ -417,15 +427,19 @@ struct MultipleAppsView: View {
                 lines.append(Text("\(list([app])): \(record)"))
             }
         }
-        return lines.dropFirst().reduce(lines.first ?? Text(verbatim: "")) { Text("\($0)\n\n\($1)") }
+        return lines
     }
 
-    /// These chosen apps as a list, the first ones only, as an alert lists them: each by its name, or by where it is
-    /// when another chosen app has the same name.
+    /// The first of these chosen apps, as an alert lists them.
     private func list(_ apps: [InstalledApp]) -> String {
-        RemovalFailureAlert.listed(apps.map { app in
+        RemovalFailureAlert.listed(names(apps))
+    }
+
+    /// Each app's name, or its place when another chosen app has the same name.
+    private func names(_ apps: [InstalledApp]) -> [String] {
+        apps.map { app in
             plan.apps.contains { $0.name == app.name && $0.url != app.url } ? app.url.abbreviatedPath : app.name
-        })
+        }
     }
 
     /// The commands the going of the chosen apps among `urls` leaves to the person.
@@ -451,8 +465,7 @@ struct MultipleAppsView: View {
     }
 
     /// Asks the question once the apps have quit, since none of their files moves while they run, and after scanning
-    /// again if any had to quit: what they wrote until then was not there when the page scanned. Its words are worked
-    /// out here, once, rather than with every change of the page: the note compares every chosen app with every other.
+    /// again if any had to quit: what they wrote until then was not there when the page scanned.
     private func requestRemoval() {
         let plan = plan
         Task {
@@ -466,10 +479,7 @@ struct MultipleAppsView: View {
                         await rescan()
                         guard !plan.scanRun.wasStopped else { return }
                     }
-                    let request = plan.request
-                    questionTitle = Text.movingToTrash(request.urls.count, request.total)
-                    questionNote = note(about: request.urls)
-                    plan.question.ask(request)
+                    plan.question.ask(plan.request)
                 }
             }
         }
@@ -559,36 +569,6 @@ private struct AppStack: View {
         }
         .frame(width: 86, height: 76)
         .accessibilityHidden(true)
-    }
-}
-
-/// The options of the apps' removal, in a view of their own: a binding reads its value where it is made, so one made
-/// in the page's body would build the whole page, every row of its lists, again with every click.
-private struct BulkRemovalOptions: View {
-    let plan: BulkRemovalPlan
-
-    var body: some View {
-        let resets = !PrivacyReset.apps(among: plan.apps, moving: plan.selectable, copies: plan.otherCopies(of:))
-            .isEmpty
-        let movesAppsWithTiles = !plan.appsInTheDock.isDisjoint(with: plan.selectable)
-        let tilesInTheTrash = !plan.appsInTheTrashWithTiles.isEmpty
-        let removesTiles = movesAppsWithTiles || tilesInTheTrash
-        if resets || removesTiles {
-            // Side by side while they fit, and the second on a line of its own when they don't.
-            FlowLayout(spacing: 24) {
-                if resets {
-                    PrivacyResetOption(isOn: Bindable(plan).resetsPrivacy, detail: PrivacyResetRow.beforeTheMove)
-                }
-                if removesTiles {
-                    DockTileOption(
-                        isOn: Bindable(plan).removesDockTiles,
-                        apps: movesAppsWithTiles ? (tilesInTheTrash ? .both : .moved) : .alreadyInTheTrash
-                    )
-                }
-            }
-            .padding(.vertical, 8)
-            .listRowSeparator(.hidden)
-        }
     }
 }
 
