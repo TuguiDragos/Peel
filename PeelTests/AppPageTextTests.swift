@@ -10,8 +10,8 @@ struct AppPageTextTests {
         #expect(AppDetailView.removesItselfNote.key == "Remove Peel, in Settings > General, also removes its helper and login item, which a move from here would leave behind.")
         #expect(AppDetailView.webAppNote("Safari").key == "Moving it to the Trash takes away only this shortcut, and the app stays in %@. To remove the app itself, uninstall it in %@.")
         #expect(AppPageHeader.homebrewNeedsTerminal.key == "Homebrew needs an administrator password for this, and only Terminal can ask for it. Copy the command and run it in Terminal.")
-        #expect(PackageReceiptSection.note.key == "macOS keeps a receipt of the files a package installed. The ones outside the app are listed only to show them, since other software may rely on them. Forgetting the receipt, from the More menu, moves it to the Trash and leaves the files in place.")
-        #expect(DefaultAppsSection.linksNote.key == "These links open with this app now. Once it is gone, they open with the app Peel shows; to choose another, use System Settings or that app.")
+        #expect(MoreAboutSection.receiptsNote.key == "macOS keeps a receipt of the files a package installed. The ones outside the app are listed only to show them, since other software may rely on them. Forgetting the receipt, from the More menu, moves it to the Trash and leaves the files in place.")
+        #expect(MoreAboutSection.linksNote.key == "These links open with this app now. Once it is gone, they open with the app Peel shows; to choose another, use System Settings or that app.")
     }
 
     @Test func theUpdateBadgeSaysWhyInFewerWords() {

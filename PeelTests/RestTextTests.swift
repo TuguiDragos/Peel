@@ -4,7 +4,7 @@ import Testing
 
 struct RestTextTests {
     @Test func theDefaultAppNoteForFilesIsShort() {
-        #expect(DefaultAppsSection.filesNote.key == "These kinds of files open with this app. Once it is gone, macOS opens each with the app Peel shows, and a kind under No app has nothing else to open it. Peel never changes which app opens what; you choose that in Finder, with Get Info.")
+        #expect(MoreAboutSection.filesNote.key == "These kinds of files open with this app. Once it is gone, macOS opens each with the app Peel shows, and a kind under No app has nothing else to open it. Peel never changes which app opens what; you choose that in Finder, with Get Info.")
     }
 
     @Test func aDiskWithMacOSOrABackupSaysWhichFolderToChoose() {

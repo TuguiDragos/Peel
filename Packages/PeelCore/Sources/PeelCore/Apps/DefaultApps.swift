@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 internal import AppKit
 internal import UniformTypeIdentifiers
 
@@ -20,13 +20,19 @@ public struct DefaultRole: Sendable, Hashable, Identifiable {
     public let others: [String]
     /// The extension macOS prefers for a kind of file, without its dot, or nil for a link or a kind with none.
     public let fileExtension: String?
+    /// Where the first of `others` is.
+    public let nextApp: URL?
 
-    init(kind: Kind, identifier: String, name: String, others: [String], fileExtension: String? = nil) {
+    init(
+        kind: Kind, identifier: String, name: String, others: [String], fileExtension: String? = nil,
+        nextApp: URL? = nil
+    ) {
         self.kind = kind
         self.identifier = identifier
         self.name = name
         self.others = others
         self.fileExtension = fileExtension
+        self.nextApp = nextApp
     }
 
     public var id: String { "\(kind.rawValue):\(identifier)" }
@@ -40,11 +46,14 @@ public struct DefaultHandOver: Sendable, Hashable, Identifiable {
     public let kinds: [String]
     /// How many kinds, counted before those of one name were joined.
     public let count: Int
+    /// Where `app` is.
+    public let appURL: URL?
 
-    public init(app: String?, kinds: [String], count: Int) {
+    public init(app: String?, kinds: [String], count: Int, appURL: URL? = nil) {
         self.app = app
         self.kinds = kinds
         self.count = count
+        self.appURL = appURL
     }
 
     public var id: String { app ?? "" }
@@ -63,7 +72,9 @@ public enum DefaultApps {
     /// name, and what nothing else opens last.
     public static func handOvers(_ roles: [DefaultRole], of kind: DefaultRole.Kind) -> [DefaultHandOver] {
         Dictionary(grouping: roles.filter { $0.kind == kind }) { $0.others.first }
-            .map { app, roles in DefaultHandOver(app: app, kinds: joined(roles), count: roles.count) }
+            .map { app, roles in
+                DefaultHandOver(app: app, kinds: joined(roles), count: roles.count, appURL: roles.first?.nextApp)
+            }
             .sorted { first, second in
                 guard let one = first.app else { return false }
                 guard let other = second.app else { return true }
@@ -114,12 +125,14 @@ public enum DefaultApps {
         return declaredTypes(in: info).compactMap { declared -> DefaultRole? in
             guard seen.insert(declared.identifier).inserted, let type = UTType(declared.identifier) else { return nil }
             guard isDefault(app, for: NSWorkspace.shared.urlForApplication(toOpen: type)) else { return nil }
+            let others = others(among: NSWorkspace.shared.urlsForApplications(toOpen: type), without: app)
             return DefaultRole(
                 kind: .fileKind,
                 identifier: declared.identifier,
                 name: name(of: type, calledByTheApp: declared.appName, in: bundle),
-                others: names(of: NSWorkspace.shared.urlsForApplications(toOpen: type), without: app),
-                fileExtension: type.preferredFilenameExtension
+                others: others.map(AppInspector.displayName),
+                fileExtension: type.preferredFilenameExtension,
+                nextApp: others.first
             )
         }
     }
@@ -144,11 +157,13 @@ public enum DefaultApps {
             let scheme = scheme.lowercased()
             guard seen.insert(scheme).inserted, let url = URL(string: scheme + ":") else { return nil }
             guard isDefault(app, for: NSWorkspace.shared.urlForApplication(toOpen: url)) else { return nil }
+            let others = others(among: NSWorkspace.shared.urlsForApplications(toOpen: url), without: app)
             return DefaultRole(
                 kind: .link,
                 identifier: scheme,
                 name: scheme + ":",
-                others: names(of: NSWorkspace.shared.urlsForApplications(toOpen: url), without: app)
+                others: others.map(AppInspector.displayName),
+                nextApp: others.first
             )
         }
     }
@@ -164,10 +179,9 @@ public enum DefaultApps {
         return place(of: handler) == place(of: app.url)
     }
 
-    static func names(of handlers: [URL], without app: InstalledApp) -> [String] {
+    /// The apps among `handlers` other than `app`, in the order macOS gives them.
+    static func others(among handlers: [URL], without app: InstalledApp) -> [URL] {
         let own = place(of: app.url)
-        return handlers
-            .filter { place(of: $0) != own }
-            .map(AppInspector.displayName)
+        return handlers.filter { place(of: $0) != own }
     }
 }

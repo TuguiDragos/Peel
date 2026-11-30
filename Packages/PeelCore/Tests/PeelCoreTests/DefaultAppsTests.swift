@@ -61,15 +61,28 @@ struct DefaultAppsTests {
         #expect(!DefaultApps.isDefault(subject, for: nil))
     }
 
-    @Test func namesWhoCouldTakeOverWithoutNamingItself() {
+    @Test func findsWhoCouldTakeOverWithoutItself() {
         let handlers = [
             URL(filePath: "/Applications/Example.app"),
             URL(filePath: "/Applications/Preview.app"),
             URL(filePath: "/System/Applications/TextEdit.app"),
         ]
 
-        #expect(DefaultApps.names(of: handlers, without: app()) == ["Preview", "TextEdit"])
-        #expect(DefaultApps.names(of: [], without: app()).isEmpty)
+        #expect(DefaultApps.others(among: handlers, without: app()) == Array(handlers.dropFirst()))
+        #expect(DefaultApps.others(among: [], without: app()).isEmpty)
+    }
+
+    @Test func keepsWhereTheAppThatTakesOverIs() {
+        let preview = URL(filePath: "/System/Applications/Preview.app")
+        let roles = [
+            DefaultRole(kind: .fileKind, identifier: "org.example.a", name: "A", others: ["Preview"], nextApp: preview),
+            DefaultRole(kind: .fileKind, identifier: "org.example.b", name: "B", others: []),
+        ]
+
+        let handOvers = DefaultApps.handOvers(roles, of: .fileKind)
+
+        #expect(handOvers.map(\.app) == ["Preview", nil])
+        #expect(handOvers.map(\.appURL) == [preview, nil])
     }
 
     /// macOS names an app by where it really is. `/Applications/Safari.app` is a hidden link into a cryptex, and
@@ -82,7 +95,8 @@ struct DefaultAppsTests {
         let subject = app(link.path(percentEncoded: false))
 
         #expect(DefaultApps.isDefault(subject, for: real))
-        #expect(DefaultApps.names(of: [real, URL(filePath: "/Applications/Preview.app")], without: subject) == ["Preview"])
+        let preview = URL(filePath: "/Applications/Preview.app")
+        #expect(DefaultApps.others(among: [real, preview], without: subject) == [preview])
     }
 
     /// An app that declares a URL scheme, but is not the app that opens it, has no role to report.

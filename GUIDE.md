@@ -110,8 +110,10 @@ and how to get it, [SAFETY.md](SAFETY.md) what it protects, [PRIVACY.md](PRIVACY
   (`.zshrc` and the others zsh, bash, tcsh, and fish read) and names each line that still points to what moved, such
   as a `PATH` entry or an alias into the app, so a new shell stops printing an error once you edit it. Peel changes
   none of these files.
-- **What it opens.** An app's page lists the kinds of files and links it opens by default, and what would open
-  them once it's gone. Peel never changes that itself.
+- **What it opens, and what installed it.** At the end of an app's page, More About lists the kinds of files and
+  links the app opens by default, with the app that would open each once it's gone, and the installer packages
+  that put it on your Mac, with what each left outside the app. Each row opens with its arrow and starts closed.
+  Peel never changes which app opens what.
 - **Updates for your apps.** Peel checks your apps for new versions, through the update feed each app names, the App
   Store for apps from it, iPhone and iPad apps on the Mac included, or Homebrew, for apps it installed and, through
   the catalog of casks it keeps on this Mac, for apps whose bundle a cask names, in the order Prefer updates from in

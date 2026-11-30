@@ -24,7 +24,7 @@ struct AppDetailView: View {
     @State private var isConfirmingUpgrade = false
     /// Counts the upgrades confirmed, which the header starts: the question sits on the page, not in its list.
     @State private var upgradesConfirmed = 0
-    @State private var defaultAppsOpenFor: URL?
+    @State private var moreAboutOpen: Set<MoreAboutSection.Row> = []
     /// The result of the last privacy reset started from the More menu, shown under the buttons.
     @State private var privacyReset: PrivacyReset.Result?
     @State private var upgradeOutput: HomebrewLibrary.CommandResult?
@@ -226,8 +226,14 @@ struct AppDetailView: View {
                         recommendedSection
                         reviewSection
                     }
-                    DefaultAppsSection(roles: plan.defaultRoles, app: plan.app.url, openFor: $defaultAppsOpenFor)
-                    PackageReceiptSection(plan: plan)
+                    MoreAboutSection(
+                        app: plan.app,
+                        files: DefaultApps.handOvers(plan.defaultRoles, of: .fileKind),
+                        links: DefaultApps.handOvers(plan.defaultRoles, of: .link),
+                        receipts: plan.packageReceipts,
+                        filesOutside: plan.filesOutside,
+                        open: $moreAboutOpen
+                    )
                 }
                 .dimmedWhileBusy(isAtWork)
                 .disabled(plan.isRemoving)

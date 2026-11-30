@@ -505,8 +505,10 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   holds its button through `HeadingWithActions`. What stands at either end of a row, its checkbox and the item's own
   symbol, or a figure, its kind, a badge, a note, or a button, sits on the middle of the row's lines, as in `ToolRow`
   (`RowEndsTests`), while a block that reads as a note, such as what `brew doctor` found, keeps its symbol beside its
-  first line. Adding to and removing from a list are `+` and `-` at its foot (`ListEditingButtons`). One button a page
-  is prominent. A sheet's footer stays on the right, and buttons under a title stay in a `FlowLayout`.
+  first line. A row that opens lists what it sums up as rows of the list, never inside itself: `tableRow` draws a row's
+  line in the room the list leaves between its rows, so a row drawn inside another sits on the line under it
+  (`MoreAboutSectionTests`). Adding to and removing from a list are `+` and `-` at its foot (`ListEditingButtons`). One
+  button a page is prominent. A sheet's footer stays on the right, and buttons under a title stay in a `FlowLayout`.
 - **A note says what happened in a short title, and what more there is to know goes in its circled i.** A `Notice`
   takes no line under its title but `step`, for what has to be read to act there, such as the sentence before a
   command to copy; the rest is its `detail`, which the circled i beside the title shows. Its buttons stand beside the

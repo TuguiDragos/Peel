@@ -61,6 +61,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   permissions and Remove from the Dock, so the two options no longer sit on the page. Both are selected, so
   uninstalling an app now also resets its privacy permissions unless you deselect that option.
 - The alert grows as wide as a language needs, so its title and each option stay on one line.
+- The end of an app's page is one table, More About, with a row for the kinds of files and links the app opens by
+  default and a row for the packages that installed it. Each row opens in place with its arrow, starts closed,
+  and shows the apps that would take over with their own icons.
 
 #### Space
 

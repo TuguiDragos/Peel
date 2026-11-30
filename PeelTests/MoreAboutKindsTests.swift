@@ -3,11 +3,11 @@ import AppKit
 import Testing
 
 @MainActor
-struct HandOverListTests {
+struct MoreAboutKindsTests {
     /// Unicode allows no break before a period, even after a space, so a list of extensions broke inside one.
     @Test func aKindWithManyExtensionsBreaksBetweenThem() {
         let extensions = (1...24).map { String(format: ".kd%02d", $0) }
-        let name = HandOverList.breakable("Probe Document (\(extensions.joined(separator: ", ")))")
+        let name = MoreAboutSection.breakable("Probe Document (\(extensions.joined(separator: ", ")))")
         let storage = NSTextStorage(string: name, attributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)])
         let layout = NSLayoutManager()
         let container = NSTextContainer(size: NSSize(width: 312, height: 10_000))
