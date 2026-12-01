@@ -24,26 +24,28 @@ struct SymbolsBesideWordsTests {
     }
 
     @Test(arguments: [Font.body.weight(.semibold), .body, .callout])
-    func aStatePillSitsOnTheMiddleOfTheLineBesideIt(font: Font) throws {
-        let frames = Frames()
-        _ = Self.render(
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(verbatim: "Hxg")
-                    .background(GeometryReader { geometry in
-                        Color.clear.onAppear { frames.title = geometry.frame(in: .named("row")) }
-                    })
-                StatePill(title: "Installed", symbol: "checkmark.circle", tint: .green)
-                    .background(GeometryReader { geometry in
-                        Color.clear.onAppear { frames.note = geometry.frame(in: .named("row")) }
-                    })
-            }
-            .font(font)
-            .coordinateSpace(.named("row"))
-        )
-        let lineHeight = try #require(Self.lineHeight(of: font))
-        let lineMiddle = frames.title.minY + lineHeight / 2
+    func aStatePillSitsOnTheMiddleOfTheLowercaseLettersBesideIt(font: Font) throws {
+        let pixels = try Rendered(of: HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(verbatim: "Status")
+            StatePill(title: "Installed", symbol: "checkmark.circle", tint: .green)
+        }
+        .font(font))
 
-        #expect(abs(frames.note.midY - lineMiddle) <= 0.25, "pill at \(frames.note.midY), line at \(lineMiddle)")
+        // The words are drawn in black, the pill's fill in a light gray and its own words in a middle gray.
+        let wordColumns = (0..<pixels.columns).filter { x in (0..<pixels.lines).contains { pixels.gray(x, $0) < 60 } }
+        let inked = (0..<pixels.lines).map { y in wordColumns.count { pixels.gray($0, y) < 60 } }
+        // The baseline is under the last row the letters fill, below which only the round letters reach a little.
+        let lastFull = try #require(inked.lastIndex { $0 * 10 >= (inked.max() ?? 0) * 3 })
+        let afterWords = try #require(wordColumns.max()) + 4
+        let fillRows = (0..<pixels.lines).filter { y in
+            (afterWords..<pixels.columns).contains { (200..<250).contains(pixels.gray($0, y)) }
+        }
+        let (top, bottom) = (try #require(fillRows.min()), try #require(fillRows.max()))
+        let xHeight = CTFontGetXHeight(font.resolve(in: EnvironmentValues().fontResolutionContext).ctFont)
+
+        let expected = Double(lastFull + 1) / 2 - xHeight / 2
+        let middle = Double(top + bottom + 1) / 4
+        #expect(abs(middle - expected) <= 0.75, "pill middle \(middle), lowercase middle \(expected)")
     }
 
     @Test(arguments: [Font.caption, .body])

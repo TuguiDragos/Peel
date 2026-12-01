@@ -99,6 +99,11 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - In Shell, the prompt preview no longer looks washed out in light mode.
 - In Shell, Ask zsh now shows that zsh answered, under the line that says zsh reads the settings.
 
+#### Applications
+
+- On an app's page, a badge on the line of its identifier and version, such as the one about update checks, sits
+  on the middle of their lowercase letters.
+
 #### Intel Software
 
 - In a long language, the circled i stays beside the title of the empty page.
@@ -109,7 +114,7 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - A symbol beside a few words, as in Installed, a badge, or a notice, stands close to them.
 - An empty state no longer cuts off a button.
 - The symbol at the start of a notice sits on the middle of its line when the buttons are under it.
-- A state such as On, Installed, or Not installed sits on the middle of the line of words beside it.
+- A state such as On, Installed, or Not installed sits on the middle of the lowercase letters of the words beside it.
 - The Copy button beside a command to copy sits on the middle of its lines.
 
 ## 1.4.1 (2026-11-28)

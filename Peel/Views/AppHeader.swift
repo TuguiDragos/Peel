@@ -64,6 +64,7 @@ struct AppHeader<Actions: View>: View {
             }
             .font(.subheadline.monospaced())
             .foregroundStyle(.secondary)
+            .centeredOnLowercaseLetters(of: .subheadline.monospaced())
 
             if app.isFromAppStore {
                 Badge(title: Text("App Store"), systemImage: "bag")
