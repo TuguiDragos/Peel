@@ -438,6 +438,24 @@ struct UninstallationTests {
         #expect(plan.selectable(canUseHelper: true).contains(leftover.url))
     }
 
+    @Test func knowsFromTheListAloneWhichAppsNoPageMoves() async throws {
+        let directory = try TemporaryDirectory()
+        let filtered = try appCarryingAFilter(in: directory)
+        let plain = InstalledApp(
+            url: directory.url.appending(path: "root/Applications/Plain.app"), bundleIdentifier: "org.example.plain",
+            name: "Plain"
+        )
+        let kept = InstalledApp(
+            url: directory.url.appending(path: "root/Applications/Kept.app"), bundleIdentifier: "org.example.kept",
+            name: "Kept", isSystemProtected: true
+        )
+
+        let neverMoved = await InstalledApp.neverMovedByPeel(among: [filtered, plain, kept], asking: installed(.on))
+
+        #expect(neverMoved == [filtered.id, kept.id])
+        #expect(await InstalledApp.neverMovedByPeel(among: [filtered, plain], asking: { [] }).isEmpty)
+    }
+
     @Test func leavesToFinderAnAppWhoseSystemExtensionMacOSInstalled() async throws {
         let directory = try TemporaryDirectory()
         let app = try appCarryingAFilter(in: directory)

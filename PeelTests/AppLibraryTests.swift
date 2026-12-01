@@ -300,6 +300,86 @@ private nonisolated final class TestClock: Sendable {
         #expect(await !library.hasListed(never))
     }
 
+    @Test func anAppNoPageMovesStaysOutOfTheBatch() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        let filtered = try caskApp("Filtered", in: folder)
+        _ = try caskApp("Plain", in: folder)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let filter = filtered.appending(path: "Contents/Library/SystemExtensions/org.example.filter.systemextension")
+        try FileManager.default.createDirectory(
+            at: filter.appending(path: "Contents"), withIntermediateDirectories: true
+        )
+        try PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleIdentifier": "org.example.filter", "CFBundleName": "Example Filter"],
+            format: .xml, options: 0
+        ).write(to: filter.appending(path: "Contents/Info.plist"))
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let appFolders = AppFolders(url: folder.appending(path: "app-folders.json"))
+        appFolders.add([folder])
+        let library = AppLibrary(
+            defaults: made.defaults,
+            releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "release-notes.json")),
+            appFolders: appFolders,
+            appMemory: AppMemory(url: folder.appending(path: "apps.json")),
+            systemExtensions: {
+                [AppExtension(
+                    identifier: "org.example.filter", name: "Example Filter", kind: .systemExtension, point: nil,
+                    owner: nil, url: nil, election: .on, teamIdentifier: nil, reportedState: nil, category: nil
+                )]
+            }
+        )
+        await library.load()
+        let filteredApp = try #require(library.apps.first { $0.bundleIdentifier == "org.example.filtered" })
+        let plainApp = try #require(library.apps.first { $0.bundleIdentifier == "org.example.plain" })
+        library.picked = [filteredApp.id, plainApp.id]
+
+        await library.readNeverMoved()
+
+        #expect(library.neverMoved.contains(filteredApp.id))
+        #expect(!library.neverMoved.contains(plainApp.id))
+        #expect(library.picked == [plainApp.id])
+    }
+
+    @Test func theNewestQuestionAboutAppsNoPageMovesAnswers() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        let filtered = try caskApp("Filtered", in: folder)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let filter = filtered.appending(path: "Contents/Library/SystemExtensions/org.example.filter.systemextension")
+        try FileManager.default.createDirectory(
+            at: filter.appending(path: "Contents"), withIntermediateDirectories: true
+        )
+        try PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleIdentifier": "org.example.filter", "CFBundleName": "Example Filter"],
+            format: .xml, options: 0
+        ).write(to: filter.appending(path: "Contents/Info.plist"))
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let appFolders = AppFolders(url: folder.appending(path: "app-folders.json"))
+        appFolders.add([folder])
+        let answers = HeldFirstAnswer(installed: [AppExtension(
+            identifier: "org.example.filter", name: "Example Filter", kind: .systemExtension, point: nil, owner: nil,
+            url: nil, election: .on, teamIdentifier: nil, reportedState: nil, category: nil
+        )])
+        let library = AppLibrary(
+            defaults: made.defaults,
+            releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "release-notes.json")),
+            appFolders: appFolders,
+            appMemory: AppMemory(url: folder.appending(path: "apps.json")),
+            systemExtensions: { await answers.answer() }
+        )
+        await library.load()
+        let filteredApp = try #require(library.apps.first { $0.bundleIdentifier == "org.example.filtered" })
+
+        async let older: Void = library.readNeverMoved()
+        await answers.untilTheFirstIsHeld()
+        await library.readNeverMoved()
+        await answers.letTheFirstGo()
+        await older
+
+        #expect(!library.neverMoved.contains(filteredApp.id))
+    }
+
     @Test func anAppAskedForUnderAnotherSpellingOfItsPathIsListedOnce() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         let bundle = try soldApp(in: folder)
@@ -1467,5 +1547,41 @@ private nonisolated final class TestClock: Sendable {
         _ = await reading.value
         #expect(await releasedInTime)
         #expect(stillReading)
+    }
+}
+
+/// What macOS lists of its system extensions, given to the first question only once the test lets it go, and as none
+/// to every later one.
+private actor HeldFirstAnswer {
+    let installed: [AppExtension]
+    private var calls = 0
+    private var held: CheckedContinuation<Void, Never>?
+    private var waitingForTheFirst: CheckedContinuation<Void, Never>?
+    private var isHeld = false
+
+    init(installed: [AppExtension]) {
+        self.installed = installed
+    }
+
+    func answer() async -> [AppExtension]? {
+        calls += 1
+        guard calls == 1 else { return [] }
+        await withCheckedContinuation { continuation in
+            held = continuation
+            isHeld = true
+            waitingForTheFirst?.resume()
+            waitingForTheFirst = nil
+        }
+        return installed
+    }
+
+    func untilTheFirstIsHeld() async {
+        guard !isHeld else { return }
+        await withCheckedContinuation { waitingForTheFirst = $0 }
+    }
+
+    func letTheFirstGo() {
+        held?.resume()
+        held = nil
     }
 }

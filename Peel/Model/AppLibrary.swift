@@ -168,6 +168,9 @@ final class AppLibrary {
     /// The apps selected with their checkboxes, to be removed together. Kept apart from `selection`, so
     /// choosing a row to look at never clears the batch.
     var picked: Set<InstalledApp.ID> = []
+    /// The apps no page of Peel's moves, whose checkboxes can't be selected (`InstalledApp.isNeverMovedByPeel`).
+    private(set) var neverMoved: Set<InstalledApp.ID> = []
+    @ObservationIgnored private var neverMovedAsked = 0
     private(set) var ignoredApps: Set<String> {
         didSet { updatesRevision += 1 }
     }
@@ -210,6 +213,7 @@ final class AppLibrary {
     @ObservationIgnored private var changedBuilds: [InstalledApp.ID: InstalledApp] = [:]
     private let updateChecker: UpdateChecker
     private let teamRegistry = TeamRegistry()
+    private let systemExtensions: AppExtensions.SystemExtensionsAnswer
 
     init(
         defaults: UserDefaults = .standard,
@@ -217,10 +221,12 @@ final class AppLibrary {
         releaseNotesStore: ReleaseNotesStore = ReleaseNotesStore(),
         appFolders: AppFolders = AppFolders(),
         appMemory: AppMemory = AppMemory(),
-        home: URL = .homeDirectory
+        home: URL = .homeDirectory,
+        systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS
     ) {
         self.defaults = defaults
         self.updateChecker = updateChecker
+        self.systemExtensions = systemExtensions
         self.releaseNotesStore = releaseNotesStore
         self.appFolders = appFolders
         self.appMemory = appMemory
@@ -434,6 +440,18 @@ final class AppLibrary {
             changedBuilds = [:]
             await work(changed)
         }
+    }
+
+    /// Works out again which listed apps no page of Peel's moves, and takes them out of the batch. Asked after each
+    /// reading that changed the list and when Peel comes forward, since system extensions come and go outside Peel.
+    func readNeverMoved() async {
+        neverMovedAsked += 1
+        let asked = neverMovedAsked
+        let found = await InstalledApp.neverMovedByPeel(among: apps, asking: systemExtensions)
+        // A question asked meanwhile, for a newer list or as Peel came forward again, answers in its place.
+        guard asked == neverMovedAsked else { return }
+        if neverMoved != found { neverMoved = found }
+        if !picked.isDisjoint(with: found) { picked.subtract(found) }
     }
 
     /// Checks again what a reading found at another build: whether it has an update and who signs it, since what

@@ -206,6 +206,7 @@ struct PeelApp: App {
     private func followAppList() async {
         await library.followChanges { changed in
             Task { await IconCache.warm(library.apps.map(\.url)) }
+            await library.readNeverMoved()
             await homebrew.refresh()
             // A newly installed app may match a cask Homebrew knows about, so the known casks are read again.
             await homebrew.loadKnownCasks(for: library.apps)
@@ -239,6 +240,8 @@ struct PeelApp: App {
             // badge on Home in the sidebar shows a missing one. They read the helper's status again too.
             Task { await home.refresh() }
             Task { await library.refreshUnlessRecent() }
+            // A system extension may have been removed, or approved, while another app was in front.
+            Task { await library.readNeverMoved() }
             // A watch that could not start, for want of Full Disk Access or for any other reason, is tried again.
             if watchesTrash, trashMonitor.status != .watching {
                 trashMonitor.start()
@@ -388,6 +391,7 @@ struct PeelApp: App {
         }
         await apps
         Task { await IconCache.warm(library.apps.map(\.url)) }
+        await library.readNeverMoved()
         await homebrewPackages
         await Marks.interval("Known casks") { await homebrew.loadKnownCasks(for: library.apps) }
         library.loadHomebrewCasks(homebrew.caskEvidence, knowsItsOwnApps: homebrew.knowsItsOwnApps)

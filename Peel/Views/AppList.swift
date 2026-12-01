@@ -134,6 +134,7 @@ struct AppList: View {
             sort: library.sort,
             hasUpdate: library.hasUpdate(app),
             isPicked: library.picked.contains(app.id),
+            canBePicked: !library.neverMoved.contains(app.id),
             isExcluded: isExcluded
         )
         .tag(app.id)
@@ -269,11 +270,17 @@ private struct AppRow: View {
     let sort: AppSort
     let hasUpdate: Bool
     let isPicked: Bool
+    /// False for an app no page of Peel's moves: its page says who removes it instead.
+    let canBePicked: Bool
     let isExcluded: Bool
 
     var body: some View {
         HStack(spacing: 10) {
-            NativeCheckbox(isOn: pick, label: app.name, help: String(localized: "Select this app to remove it with others"))
+            NativeCheckbox(
+                isOn: pick, label: app.name,
+                help: canBePicked ? String(localized: "Select this app to remove it with others") : nil
+            )
+            .disabled(!canBePicked)
             AppIcon(url: app.url)
                 .frame(width: 32, height: 32)
             VStack(alignment: .leading, spacing: 1) {

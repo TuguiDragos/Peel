@@ -69,7 +69,9 @@ and how to get it, [SAFETY.md](SAFETY.md) what it protects, [PRIVACY.md](PRIVACY
   Duplicates it has no Select All, since one copy of every group always stays.
 - **Several ways in.** Choose an app in the list, drop one or more on Peel's Dock icon, select several apps at once, or
   Control-click an app in Finder and choose Uninstall with Peel, once the Finder extension is on in System
-  Settings. Finder offers it anywhere on the startup disk. On another disk or a network share that can be written
+  Settings. An app no page of Peel moves, such as Peel itself or an app its maker's uninstaller removes, can't be
+  selected with others, and its page says how it goes. Finder offers it anywhere on the startup disk. On another
+  disk or a network share that can be written
   to, it offers it for an app in the Applications folder there, or in yours when your home folder is there, so the
   disk or the share keeps its own icon in the Finder sidebar. An app in macOS's own `/System` folder, or on a disk
   that can only be read, such as an installer's disk image, doesn't offer it, since nothing moves from there.

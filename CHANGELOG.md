@@ -66,6 +66,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - The end of an app's page is one table, More About, with a row for the kinds of files and links the app opens by
   default and a row for the packages that installed it. Each row opens in place with its arrow, starts closed,
   and shows the apps that would take over with their own icons.
+- In the list, an app that no page of Peel moves can no longer be selected to remove with others: Peel itself, an
+  app its maker's or your organization's uninstaller removes, an app with a system extension macOS installed, and an
+  app macOS keeps. Its own page still says how it is removed.
 
 #### Space
 
