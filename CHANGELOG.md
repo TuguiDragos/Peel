@@ -69,6 +69,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - In the list, an app that no page of Peel moves can no longer be selected to remove with others: Peel itself, an
   app its maker's or your organization's uninstaller removes, an app with a system extension macOS installed, and an
   app macOS keeps. Its own page still says how it is removed.
+- The page of several apps no longer names every app under its title, since the list beside it shows them. Under
+  the title, a badge for Files They Leave Behind and one for Review Before Removing say how many items each list
+  holds, and scroll down to it.
 
 #### Space
 
@@ -82,6 +85,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - Every list and table draws a fainter line between its rows, Plug-ins and Homebrew included, and every list leaves
   as much room between its rows as History.
 - The line under the heading a list opens with is one line, the same from end to end.
+- On the page of several apps, of a kind of installer, of a developer tool, and of a removal in History, the number
+  of items stands beside the title, or under it when the title leaves no room.
 
 ### Fixed
 

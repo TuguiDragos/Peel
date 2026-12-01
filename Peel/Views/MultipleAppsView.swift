@@ -22,7 +22,7 @@ struct MultipleAppsView: View {
         let isOnlyToRead = Self.isOnlyToRead(plan)
         return ScrollViewReader { proxy in
             List {
-                header
+                header(proxy, isOnlyToRead: isOnlyToRead)
                     .listRowSeparator(.hidden)
                 RemovalsHeldBanner()
 
@@ -149,14 +149,9 @@ struct MultipleAppsView: View {
         }
     }
 
-    /// The page while something can be selected: the jumps to the files and a list for each part.
+    /// The page while something can be selected: a list for each part.
     @ViewBuilder
     private func choices(_ proxy: ScrollViewProxy) -> some View {
-        ListJumps(
-            toFiles: !plan.recommendedFiles.isEmpty,
-            toReview: !plan.filesToReview.isEmpty,
-            proxy: proxy
-        )
         CommandsToRunSection(commands: commands(moving: plan.selectedURLs))
 
         Section {
@@ -179,7 +174,7 @@ struct MultipleAppsView: View {
         if !plan.recommendedFiles.isEmpty {
             Section {
                 RemovalColumnHeaders()
-                    .id(ListJumps.Target.files)
+                    .id(ListJump.files)
                 ForEach(Array(plan.recommendedFiles.enumerated()), id: \.element.id) { index, item in
                     row(item, isFirst: index == 0)
                 }
@@ -201,7 +196,7 @@ struct MultipleAppsView: View {
         if !plan.filesToReview.isEmpty {
             Section {
                 RemovalColumnHeaders()
-                    .id(ListJumps.Target.review)
+                    .id(ListJump.review)
                 ForEach(Array(plan.filesToReview.enumerated()), id: \.element.id) { index, item in
                     row(item, isFirst: index == 0)
                 }
@@ -240,19 +235,31 @@ struct MultipleAppsView: View {
         return plan.scanRun.wasStopped ? .stopped : .scanning(.walk)
     }
 
-    private var header: some View {
+    /// The apps' icons, how many apps and items, and the badges that scroll to the lists further down. The apps' names
+    /// are left to the list beside the page, where they are selected.
+    private func header(_ proxy: ScrollViewProxy, isOnlyToRead: Bool) -> some View {
         HStack(alignment: .center, spacing: 18) {
             AppStack(apps: plan.apps)
-            VStack(alignment: .leading, spacing: 6) {
-                Text("^[\(plan.apps.count) app](inflect: true)")
-                    .pageHeading()
-                Text(verbatim: plan.apps.map(\.name).formatted(.list(type: .and)))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                if plan.bulk != nil {
-                    Badge(title: Text("^[\(plan.items.count) item](inflect: true)"), systemImage: "doc.on.doc")
-                        .padding(.top, 2)
+            VStack(alignment: .leading, spacing: 8) {
+                TitleWithCount(count: plan.bulk.map { _ in plan.items.count }, systemImage: "doc.on.doc") {
+                    Text("^[\(plan.apps.count) app](inflect: true)")
+                        .pageHeading()
+                }
+                if plan.bulk != nil, !isOnlyToRead, !plan.recommendedFiles.isEmpty || !plan.filesToReview.isEmpty {
+                    FlowLayout(spacing: 6) {
+                        if !plan.recommendedFiles.isEmpty {
+                            ListJumpBadge(
+                                to: .files, title: "Files They Leave Behind", count: plan.recommendedFiles.count,
+                                proxy: proxy
+                            )
+                        }
+                        if !plan.filesToReview.isEmpty {
+                            ListJumpBadge(
+                                to: .review, title: "Review Before Removing", count: plan.filesToReview.count,
+                                proxy: proxy
+                            )
+                        }
+                    }
                 }
             }
             Spacer(minLength: 8)
@@ -572,37 +579,30 @@ private struct AppStack: View {
     }
 }
 
-/// Buttons that scroll to the lists further down, which with many apps chosen start far below the top of the page.
-private struct ListJumps: View {
-    enum Target { case files, review }
+/// The lists further down that a badge in the header scrolls to: with many apps chosen they start far below the top.
+private enum ListJump {
+    case files, review
+}
 
-    let toFiles: Bool
-    let toReview: Bool
+/// A badge in the header with the name of a list and how many items it holds, which scrolls to that list.
+private struct ListJumpBadge: View {
+    let to: ListJump
+    let title: LocalizedStringResource
+    let count: Int
     let proxy: ScrollViewProxy
 
     var body: some View {
-        if toFiles || toReview {
-            FlowLayout(spacing: 16) {
-                if toFiles {
-                    Button {
-                        proxy.scrollTo(Target.files, anchor: .top)
-                    } label: {
-                        Label("Files They Leave Behind", systemImage: "arrow.down")
-                            .minimumTarget()
-                    }
-                }
-                if toReview {
-                    Button {
-                        proxy.scrollTo(Target.review, anchor: .top)
-                    } label: {
-                        Label("Review Before Removing", systemImage: "arrow.down")
-                            .minimumTarget()
-                    }
-                }
-            }
-            .buttonStyle(.borderless)
-            .padding(.bottom, 4)
-            .listRowSeparator(.hidden)
+        Button {
+            proxy.scrollTo(to, anchor: .top)
+        } label: {
+            Badge(
+                title: Text(verbatim: "\(String(localized: title)) \u{00B7} \(count.formatted())"),
+                systemImage: "arrow.down"
+            )
+            .minimumTarget()
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(Text("^[\(count) item](inflect: true)"))
     }
 }

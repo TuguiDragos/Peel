@@ -38,11 +38,6 @@ struct HistoryDetailView: View {
         let trashLooks: Int
     }
 
-    /// The size of what can still be put back. Until the disk has answered, it is the batch's own total.
-    private var restorableSize: SizeTotal {
-        standing?.restorableSize ?? batch.size
-    }
-
     var body: some View {
         // A quick Put Back shows nothing, as a quick removal doesn't; the button stays off all the same.
         BusyShown(isBusy: history.isRestoring) { isShowingRestore in
@@ -52,7 +47,7 @@ struct HistoryDetailView: View {
 
     private func page(isShowingRestore: Bool) -> some View {
         List {
-            header
+            Self.header(of: batch, restorable: standing?.restorableSize)
                 .listRowSeparator(.hidden)
             RemovalsHeldBanner(isOnHistoryPage: true)
 
@@ -199,30 +194,35 @@ struct HistoryDetailView: View {
         .disabled(isShowingRestore)
     }
 
-    private var header: some View {
+    /// The head of a removal's page: its title with the count of items beside it, when it moved, and the size of what
+    /// can still be put back. Until the disk has answered, `restorable` is nil and the size is the batch's own total.
+    static func header(of batch: RemovalBatch, restorable: SizeTotal?) -> some View {
         PageHeader(systemImage: batch.tool?.systemImage ?? "clock.arrow.circlepath") {
-            Text(verbatim: batch.title)
-                .pageTitle()
-                .textSelection(.enabled)
-                .help(Text(verbatim: batch.title))
+            TitleWithCount(count: batch.records.count, systemImage: "doc.on.doc") {
+                Text(verbatim: batch.title)
+                    .pageTitle()
+                    .textSelection(.enabled)
+                    .help(Text(verbatim: batch.title))
+            }
         } details: {
             TimelineView(.everyMinute) { _ in
                 Text("Moved to the Trash \(batch.date, format: .relative(presentation: .named)), on \(batch.date, format: .dateTime.day().month(.wide).year().hour().minute()).")
             }
                 .font(.callout)
                 .foregroundStyle(.secondary)
-            FlowLayout {
-                ForEach(batch.tools, id: \.self) { tool in
-                    Badge(title: Text(tool.title), systemImage: tool.systemImage)
+            if !batch.tools.isEmpty {
+                FlowLayout {
+                    ForEach(batch.tools, id: \.self) { tool in
+                        Badge(title: Text(tool.title), systemImage: tool.systemImage)
+                    }
                 }
-                Badge(title: Text("^[\(batch.records.count) item](inflect: true)"), systemImage: "doc.on.doc")
+                .padding(.top, 2)
             }
-            .padding(.top, 2)
         } trailing: {
             // VoiceOver reads the figure and its caption as one element, since `TotalLabel` combines them.
             TotalLabel(
-                total: restorableSize,
-                caption: standing == nil ? Text("moved") : Text("to put back")
+                total: restorable ?? batch.size,
+                caption: restorable == nil ? Text("moved") : Text("to put back")
             )
         }
     }

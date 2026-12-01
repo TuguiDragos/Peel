@@ -18,7 +18,7 @@ struct DeveloperDetailView: View {
 
     var body: some View {
         List {
-            header
+            Self.header(of: environment)
                 .listRowSeparator(.hidden)
             RemovalsHeldBanner()
 
@@ -81,35 +81,37 @@ struct DeveloperDetailView: View {
         }
     }
 
-    private var header: some View {
-        PageHeader(systemImage: environment.systemImage) {
-            Text(verbatim: environment.name)
-                .pageTitle()
+    /// The head of an environment's page: its name with the count of folders beside it, and what they hold.
+    static func header(of environment: DeveloperEnvironment) -> some View {
+        let keptByDefault = environment.locations.count { !$0.isRecommended }
+        return PageHeader(systemImage: environment.systemImage) {
+            TitleWithCount(
+                count: environment.locations.isEmpty ? nil : environment.locations.count, systemImage: "folder"
+            ) {
+                Text(verbatim: environment.name)
+                    .pageTitle()
+            }
         } details: {
-            FlowLayout {
-                if !environment.locations.isEmpty {
-                    Badge(
-                        title: Text("^[\(environment.locations.count) item](inflect: true)"),
-                        systemImage: "folder"
-                    )
-                }
-                if !environment.keptElsewhere.isEmpty {
-                    NoteBadge(
-                        title: Text("Kept elsewhere"), systemImage: "link",
-                        name: String(localized: "Kept elsewhere"),
-                        detail: Text(
-                            Self.keptElsewhereNote(
-                                RemovalFailureAlert.listedFolders(environment.keptElsewhere.map(\.abbreviatedPath))
+            if !environment.keptElsewhere.isEmpty || keptByDefault > 0 {
+                FlowLayout {
+                    if !environment.keptElsewhere.isEmpty {
+                        NoteBadge(
+                            title: Text("Kept elsewhere"), systemImage: "link",
+                            name: String(localized: "Kept elsewhere"),
+                            detail: Text(
+                                Self.keptElsewhereNote(
+                                    RemovalFailureAlert.listedFolders(environment.keptElsewhere.map(\.abbreviatedPath))
+                                )
                             )
                         )
-                    )
-                }
-                if keptByDefault > 0 {
-                    NoteBadge(
-                        title: Text("\(keptByDefault) kept"), systemImage: "hand.raised",
-                        name: String(localized: "\(keptByDefault) kept"),
-                        detail: Text(Self.keptNote)
-                    )
+                    }
+                    if keptByDefault > 0 {
+                        NoteBadge(
+                            title: Text("\(keptByDefault) kept"), systemImage: "hand.raised",
+                            name: String(localized: "\(keptByDefault) kept"),
+                            detail: Text(Self.keptNote)
+                        )
+                    }
                 }
             }
         } trailing: {
@@ -140,10 +142,6 @@ struct DeveloperDetailView: View {
                 ? String(localized: "Not selected: Xcode didn’t record when \(name) was last opened, so its build data may still be needed.")
                 : String(localized: "Not selected: \(name) was opened in the last week, so its build data may be needed again soon.")
         }
-    }
-
-    private var keptByDefault: Int {
-        environment.locations.count { !$0.isRecommended }
     }
 }
 
