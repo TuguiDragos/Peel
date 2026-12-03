@@ -6,7 +6,19 @@ import Testing
 
 /// A program the account can rewrite runs as its own responsible process, or it doesn't run at all.
 struct OnItsOwnTests {
+    private typealias Ending = Result<Subprocess.Output, Subprocess.Failure>
+
     private let environment = ["PATH": "/usr/bin:/bin"]
+
+    /// Waits until `happened` while the run goes on, and answers how the run ended when it ends first: what a
+    /// program has not done by then never comes.
+    private func wait(until happened: () -> Bool, unless ended: () -> Ending?) async throws -> Ending? {
+        while !happened() {
+            if let ending = ended() { return ending }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        return nil
+    }
 
     @Test func readsBothStreamsAndTheStatus() async throws {
         let output = try await Subprocess.runOnItsOwn(
@@ -133,7 +145,8 @@ struct OnItsOwnTests {
         for await _ in started { break }
         run.cancel()
 
-        #expect(await run.value == .failure(.canceled))
+        let ending = await run.value
+        #expect(ending == .failure(.canceled))
         let pid = try #require(child.withLock { $0 })
         let isGone = kill(pid, 0) == -1 && errno == ESRCH
         if !isGone { kill(pid, SIGKILL) }
@@ -144,19 +157,24 @@ struct OnItsOwnTests {
         let directory = try TemporaryDirectory()
         let mark = directory.url.appending(path: "started")
         let environment = environment
+        let ended = Mutex<Ending?>(nil)
         let task = Task {
-            await Subprocess.runOnItsOwn(
+            let ending = await Subprocess.runOnItsOwn(
                 "/bin/sh", ["-c", #"touch "$0"; exec /bin/sleep 600"#, mark.path(percentEncoded: false)],
                 environment: environment, timeout: 3_600
             )
+            ended.withLock { $0 = ending }
+            return ending
         }
-        while mark.isMissing {
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        // However the test ends, its program ends with it.
+        defer { task.cancel() }
+        let early = try await wait(until: { !mark.isMissing }, unless: { ended.withLock { $0 } })
+        try #require(early == nil, "the run ended before the program started")
 
         task.cancel()
 
-        #expect(await task.value == .failure(.canceled))
+        let ending = await task.value
+        #expect(ending == .failure(.canceled))
     }
 
     @Test func aProgramThatStopsIsNotTakenForOneThatEnded() async throws {
@@ -164,34 +182,43 @@ struct OnItsOwnTests {
         let started = directory.url.appending(path: "started")
         let resumed = directory.url.appending(path: "resumed")
         let environment = environment
+        let ended = Mutex<Ending?>(nil)
         let task = Task {
-            await Subprocess.runOnItsOwn(
+            let ending = await Subprocess.runOnItsOwn(
                 "/bin/sh", ["-c", #"echo $$ > "$0"; kill -STOP $$; touch "$1"; exec /bin/sleep 600"#,
                             started.path(percentEncoded: false), resumed.path(percentEncoded: false)],
                 environment: environment, timeout: 3_600
             )
+            ended.withLock { $0 = ending }
+            return ending
         }
+        defer { task.cancel() }
+        let hasEnded = { ended.withLock { $0 } }
         var program: pid_t?
-        while program == nil {
-            try await Task.sleep(for: .milliseconds(20))
+        var early = try await wait(until: {
             program = (try? String(contentsOf: started, encoding: .utf8)).flatMap {
                 pid_t($0.trimmingCharacters(in: .whitespacesAndNewlines))
             }
-        }
+            return program != nil
+        }, unless: hasEnded)
+        try #require(early == nil, "the run ended before the program said its number")
         let stopped = try #require(program)
-        for _ in 0..<500 where !Self.isStopped(stopped) {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        #expect(Self.isStopped(stopped), "the program never stopped, so nothing was asked of the wait")
+        var wasStopped = false
+        early = try await wait(until: {
+            wasStopped = Self.isStopped(stopped)
+            return wasStopped || !resumed.isMissing
+        }, unless: hasEnded)
+        try #require(early == nil, "the run ended before the program stopped, so nothing was asked of the wait")
+        try #require(wasStopped, "the program went on without stopping, so nothing was asked of the wait")
         try await Task.sleep(for: .milliseconds(200))
         kill(stopped, SIGCONT)
-        while resumed.isMissing {
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        early = try await wait(until: { !resumed.isMissing }, unless: hasEnded)
+        try #require(early == nil, "the run ended before the program went on")
 
         task.cancel()
 
-        #expect(await task.value == .failure(.canceled))
+        let ending = await task.value
+        #expect(ending == .failure(.canceled))
     }
 
     @Test func aProgramThatOutlivesItsStopIsReapedOnceItEnds() async throws {
@@ -233,6 +260,7 @@ struct OnItsOwnTests {
             return await Subprocess.runOnItsOwn("/no/such/tool", [], environment: environment, timeout: 30)
         }
 
-        #expect(await task.value == .failure(.canceled))
+        let ending = await task.value
+        #expect(ending == .failure(.canceled))
     }
 }
