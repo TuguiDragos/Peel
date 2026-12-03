@@ -103,8 +103,17 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - On an app's page, a badge on the line of its identifier and version, such as the one about update checks, sits
   on the middle of their lowercase letters.
+- An app whose record of being opened is dated later than now, as when the clock was set ahead, no longer reads
+  Opened in 10 months: it shows its version and never counts as unused.
 - The badges that scroll to Files They Leave Behind and Review Before Removing bring the list's heading to the top
   with its first rows under it, where the first row stayed hidden under the heading.
+- An update check, a check by Homebrew, or a look for release notes dated later than now, as when the clock was set
+  ahead, no longer keeps Peel from asking again or makes an old answer read as up to date, and an app that loses
+  its signature then is still reported.
+
+#### Orphaned Files
+
+- Seeing an app go with the clock set ahead no longer makes Peel sure its files are orphans.
 
 #### Intel Software
 
@@ -118,6 +127,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - The symbol at the start of a notice sits on the middle of its line when the buttons are under it.
 - A state such as On, Installed, or Not installed sits on the middle of the lowercase letters of the words beside it.
 - The Copy button beside a command to copy sits on the middle of its lines.
+- A date later than now, as on a file written while the clock was set ahead, is said as its day, never as in 10
+  months, and History says only the day of a removal dated so.
 
 ## 1.4.1 (2026-11-28)
 

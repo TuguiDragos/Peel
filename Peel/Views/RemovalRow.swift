@@ -323,7 +323,7 @@ struct RemovalRow: View {
             text += AttributedString(text.characters.isEmpty ? goesWith : "\n\n\(goesWith)")
         }
         if let lastWritten {
-            let written = String(localized: "Last changed \(lastWritten, format: .relative(presentation: .named))")
+            let written = String(localized: "Last changed \(lastWritten, format: .sinceNow)")
             text += AttributedString(text.characters.isEmpty ? written : "\n\n\(written)")
         }
         return text

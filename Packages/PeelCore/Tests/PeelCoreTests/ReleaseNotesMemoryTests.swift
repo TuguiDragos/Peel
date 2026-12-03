@@ -5,6 +5,17 @@ import Testing
 struct ReleaseNotesMemoryTests {
     private let notes = ReleaseNotes(plainText: "New search")!
 
+    @Test func notesNobodyAnsweredWithTheClockAheadAreAskedForAgain() {
+        var memory = ReleaseNotesMemory()
+        let ahead = Date(timeIntervalSince1970: 1_830_000_000)
+        let now = ahead.addingTimeInterval(-300 * 24 * 60 * 60)
+        memory.record(.unanswered, of: "org.example.editor", version: "2.0", at: ahead)
+
+        #expect(memory.asks("org.example.editor", version: "2.0", at: now))
+        memory.record(.unanswered, of: "org.example.editor", version: "2.0", at: now)
+        #expect(!memory.asks("org.example.editor", version: "2.0", at: now.addingTimeInterval(60)), "waits from now")
+    }
+
     @Test func asksOnceForTheNotesOfEachVersion() {
         var memory = ReleaseNotesMemory()
         #expect(memory.asks("org.example.editor", version: "2.0"))

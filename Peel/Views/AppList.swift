@@ -350,8 +350,8 @@ private struct AppRow: View {
             }
         } else if let caption = AppRowCaption(app: app, sort: sort) {
             switch caption {
-            case .opened(let lastUsedDate): Text("Opened \(lastUsedDate, format: .relative(presentation: .named))")
-            case .added(let dateAdded): Text("Added \(dateAdded, format: .relative(presentation: .named))")
+            case .opened(let lastUsedDate): Text("Opened \(lastUsedDate, format: .sinceNow)")
+            case .added(let dateAdded): Text("Added \(dateAdded, format: .sinceNow)")
             case .version(let version): Text(verbatim: version)
             case .neverOpened: Text("Never opened")
             }

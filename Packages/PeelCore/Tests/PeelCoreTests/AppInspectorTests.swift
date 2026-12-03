@@ -6,6 +6,21 @@ import Testing
 import UniformTypeIdentifiers
 
 struct AppInspectorTests {
+    @Test func aLastUseOrAnArrivalLaterThanNowSaysNothingOfWhen() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let later = now.addingTimeInterval(300 * 24 * 60 * 60)
+        let earlier = now.addingTimeInterval(-3 * 24 * 60 * 60)
+
+        let ahead = AppInspector.believed(lastUsedDate: later, isRecorded: true, now: now)
+        #expect(ahead.lastUsedDate == nil && !ahead.isRecorded, "opened while the clock was set ahead")
+        let before = AppInspector.believed(lastUsedDate: earlier, isRecorded: true, now: now)
+        #expect(before.lastUsedDate == earlier && before.isRecorded)
+        let never = AppInspector.believed(lastUsedDate: nil, isRecorded: true, now: now)
+        #expect(never.lastUsedDate == nil && never.isRecorded)
+        #expect(AppInspector.notLater(later, than: now) == nil)
+        #expect(AppInspector.notLater(earlier, than: now) == earlier)
+    }
+
     private static let thinX86_64: [UInt8] = [0xCF, 0xFA, 0xED, 0xFE, 0x07, 0x00, 0x00, 0x01]
 
     private static let universal: [UInt8] = [0xCA, 0xFE, 0xBA, 0xBE, 0x00, 0x00, 0x00, 0x02]

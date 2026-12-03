@@ -235,7 +235,7 @@ struct FileSearchList: View {
                 RemovalRow(
                     url: file.url,
                     icon: .file(file.url),
-                    detail: "Modified \(file.modificationDate, format: .relative(presentation: .named))",
+                    detail: "Modified \(file.modificationDate, format: .sinceNow)",
                     warning: warning(for: file),
                     size: file.size,
                     isLeftAlone: file.isLeftAlone,

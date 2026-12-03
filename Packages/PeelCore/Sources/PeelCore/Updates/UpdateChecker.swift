@@ -213,7 +213,7 @@ public struct UpdateChecker: Sendable {
     /// Whether Homebrew last checked for new versions at `checked`, less than `Homebrew.autoUpdateInterval` before
     /// `now`.
     private static func isRecent(_ checked: Date?, at now: Date) -> Bool {
-        checked.map { now.timeIntervalSince($0) < Homebrew.autoUpdateInterval } ?? false
+        checked.map { $0 <= now && now.timeIntervalSince($0) < Homebrew.autoUpdateInterval } ?? false
     }
 
     /// The status Homebrew reports at `now` for `cask`, known to be the app's at `appVersion`, or nil when it can't
@@ -258,9 +258,11 @@ public struct UpdateChecker: Sendable {
     }
 
     /// Whether an answer that came at `checked` may still be shown as true while nothing asks again: for
-    /// `UpdateSchedule.longest`, the longest wait between two checks. An answer of unknown date doesn't hold.
+    /// `UpdateSchedule.longest`, the longest wait between two checks. An answer of unknown date doesn't hold, nor one
+    /// dated later than now.
     public func stillHolds(answeredAt checked: Date?) -> Bool {
-        checked.map { clock().timeIntervalSince($0) <= UpdateSchedule.longest } ?? false
+        let now = clock()
+        return checked.map { $0 <= now && now.timeIntervalSince($0) <= UpdateSchedule.longest } ?? false
     }
 
     /// The cask `app` came from or its catalog lists, and why Homebrew can't tell, when only Homebrew could say whether

@@ -205,8 +205,12 @@ struct HistoryDetailView: View {
                     .help(Text(verbatim: batch.title))
             }
         } details: {
-            TimelineView(.everyMinute) { _ in
-                Text("Moved to the Trash \(batch.date, format: .relative(presentation: .named)), on \(batch.date, format: .dateTime.day().month(.wide).year().hour().minute()).")
+            TimelineView(.everyMinute) { context in
+                if SinceNow.isLater(batch.date, than: context.date) {
+                    Text("Moved to the Trash on \(batch.date, format: .dateTime.day().month(.wide).year().hour().minute()).")
+                } else {
+                    Text("Moved to the Trash \(batch.date, format: .sinceNow), on \(batch.date, format: .dateTime.day().month(.wide).year().hour().minute()).")
+                }
             }
                 .font(.callout)
                 .foregroundStyle(.secondary)

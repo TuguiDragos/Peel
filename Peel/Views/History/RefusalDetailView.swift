@@ -22,8 +22,12 @@ struct RefusalDetailView: View {
                     .textSelection(.enabled)
                     .help(Text(verbatim: batch.title))
             } details: {
-                TimelineView(.everyMinute) { _ in
-                    Text("You asked to move these \(batch.date, format: .relative(presentation: .named)), on \(batch.date, format: .dateTime.day().month(.wide).year().hour().minute()).")
+                TimelineView(.everyMinute) { context in
+                    if SinceNow.isLater(batch.date, than: context.date) {
+                        Text("You asked to move these on \(batch.date, format: .dateTime.day().month(.wide).year().hour().minute()).")
+                    } else {
+                        Text("You asked to move these \(batch.date, format: .sinceNow), on \(batch.date, format: .dateTime.day().month(.wide).year().hour().minute()).")
+                    }
                 }
                     .font(.callout)
                     .foregroundStyle(.secondary)

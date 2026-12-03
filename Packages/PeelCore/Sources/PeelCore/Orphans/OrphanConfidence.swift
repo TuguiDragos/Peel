@@ -109,7 +109,9 @@ public struct OrphanConfidence: Sendable, Hashable {
         // A folder's own date changes when files are taken out of it, so the last write on a leftover is often
         // the uninstall itself. If nothing was written later than `settling` after Peel saw the app go, or else after
         // it last saw the app, a recent date is the removal, not a sign that something still uses the folder.
+        // A sighting later than `now` came with the clock set ahead and tells nothing.
         if !makerIsStillHere, let app = group.rememberedApp, let written = lastWrite(in: group),
+           (app.goneSince ?? app.lastSeen) <= now,
            written <= (app.goneSince ?? app.lastSeen).addingTimeInterval(settling) {
             return OrphanConfidence(
                 level: datesTell ? .certain : .likely, reasons: [.appLeft(name: app.name, lastSeen: app.lastSeen)]

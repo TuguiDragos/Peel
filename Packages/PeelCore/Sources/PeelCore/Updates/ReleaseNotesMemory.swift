@@ -19,6 +19,11 @@ public struct ReleaseNotesMemory: Sendable, Equatable, Codable {
         var asksAgain: Date {
             at + min(UpdateSchedule.afterFailure * pow(2, Double(times - 1)), UpdateSchedule.longestAfterFailure)
         }
+
+        /// A time to ask again further off than the longest wait comes only from a clock set back since: it is over.
+        func isOver(at now: Date) -> Bool {
+            now >= asksAgain || asksAgain.timeIntervalSince(now) > UpdateSchedule.longestAfterFailure
+        }
     }
 
     private var entries: [String: Entry] = [:]
@@ -50,7 +55,7 @@ public struct ReleaseNotesMemory: Sendable, Equatable, Codable {
     public func asks(_ identifier: String, version: String, at now: Date = .now, force: Bool = false) -> Bool {
         guard let entry = entries[identifier], entry.version == version else { return true }
         guard let unanswered = entry.unanswered else { return false }
-        return force || now >= unanswered.asksAgain
+        return force || unanswered.isOver(at: now)
     }
 
     /// Whether the notes of the update `status` names are to be asked for: only an update that waits for the person,
@@ -78,7 +83,7 @@ public struct ReleaseNotesMemory: Sendable, Equatable, Codable {
             entries[identifier] = Entry(version: version, notes: nil, unanswered: nil)
         case .unanswered:
             // Notes already found stay, and a try made before the wait was over keeps the wait it had.
-            if let before, before.unanswered.map({ now < $0.asksAgain }) ?? true { return }
+            if let before, before.unanswered.map({ !$0.isOver(at: now) }) ?? true { return }
             let times = (before?.unanswered?.times ?? 0) + 1
             entries[identifier] = Entry(version: version, notes: nil, unanswered: Unanswered(at: now, times: times))
         case .offline:

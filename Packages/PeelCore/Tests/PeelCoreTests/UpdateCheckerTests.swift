@@ -493,6 +493,15 @@ private final class DroppedProtocol: URLProtocol, @unchecked Sendable {
         #expect(checking(at: homebrewChecked + 6 * day).stillHolds(answeredAt: homebrewChecked))
         #expect(!checking(at: homebrewChecked + 8 * day).stillHolds(answeredAt: homebrewChecked))
         #expect(!checking(at: homebrewChecked).stillHolds(answeredAt: nil))
+        #expect(!checking(at: homebrewChecked - 300 * day).stillHolds(answeredAt: homebrewChecked), "clock set ahead")
+    }
+
+    @Test func aHomebrewCheckDatedLaterThanNowIsNotRecent() {
+        let earlier = checking(at: homebrewChecked - 300 * 24 * 60 * 60)
+        let current = cask(checked: homebrewChecked)
+        let reason = earlier.whyItCannotCheck(feedlessApp, preference: .automatic, casks: [current])
+
+        #expect(reason == .homebrewCannotTell(HomebrewCannotTell(cask: current, reason: .notCheckedRecently)))
     }
 
     @Test func takesNoUpToDateFromHomebrewWhereItComparesNoVersion() {

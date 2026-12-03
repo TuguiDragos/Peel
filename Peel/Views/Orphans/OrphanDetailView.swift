@@ -75,7 +75,7 @@ struct OrphanDetailView: View {
             RemovalRow(
                 url: item.url,
                 icon: .symbol(item.kind.symbolName),
-                detail: item.modificationDate.map { "Modified \($0, format: .relative(presentation: .named))" },
+                detail: item.modificationDate.map { "Modified \($0, format: .sinceNow)" },
                 kind: item.kind.title,
                 warning: warning(for: item),
                 size: item.size ?? 0,

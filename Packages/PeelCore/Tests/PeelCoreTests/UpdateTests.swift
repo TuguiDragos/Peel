@@ -708,6 +708,20 @@ struct TeamRegistryTests {
         #expect(await TeamRegistry(url: url).check([app("com.example.app", team: "BBBB222222")]).changes.isEmpty)
     }
 
+    @Test func anAppFirstSeenUnsignedWithTheClockAheadIsReportedAfterTheSettlingTime() async throws {
+        let directory = try TemporaryDirectory()
+        let url = directory.url.appending(path: "teams.json")
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let ahead = now.addingTimeInterval(300 * 24 * 60 * 60)
+        _ = await TeamRegistry(url: url).check([app("com.example.app", team: "AAAA111111")], now: ahead)
+        _ = await TeamRegistry(url: url).check([app("com.example.app", team: nil)], now: ahead)
+        _ = await TeamRegistry(url: url).check([app("com.example.app", team: nil)], now: now)
+
+        let settled = now.addingTimeInterval(TeamRegistry.settlingTime + 60)
+        let changes = await TeamRegistry(url: url).check([app("com.example.app", team: nil)], now: settled).changes
+        #expect(changes.map(\.current) == [""])
+    }
+
     /// An app signed again by the team it had has no change left to report.
     @Test func forgetsAChangeThatWasUndone() async throws {
         let directory = try TemporaryDirectory()
@@ -951,7 +965,7 @@ struct UpdateSourceTests {
         #expect(status(current, checked + day - 1) == .upToDate)
         #expect(status(current, checked + day) == nil, "Homebrew's own `find -newermt` wants it newer than a day")
         #expect(status(current, checked + 4 * day) == nil)
-        #expect(status(unknown.noting(lastUpdateCheck: checked + day), checked) == .upToDate, "as for Homebrew")
+        #expect(status(unknown.noting(lastUpdateCheck: checked + day), checked) == nil, "a check dated later than now")
         #expect(status(unknown, checked) == nil, "no check known")
         #expect(status(behind.noting(lastUpdateCheck: checked), checked + 4 * day) == update)
         #expect(status(behind, checked) == update)

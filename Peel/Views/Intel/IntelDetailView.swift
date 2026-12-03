@@ -99,7 +99,7 @@ struct IntelDetailView: View {
                 }
                 if let lastOpened = lastOpened(of: app) {
                     LabeledContent {
-                        Text(lastOpened, format: .relative(presentation: .named))
+                        Text(lastOpened, format: .sinceNow)
                     } label: {
                         finding.kind == .insideApp ? Text("App last opened") : Text("Last opened")
                     }

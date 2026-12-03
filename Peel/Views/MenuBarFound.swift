@@ -94,7 +94,7 @@ struct MenuBarFound: View {
         .help(Text("Open \(String(localized: line.tool.title))"))
         .accessibilityLabel(Text(line.tool.title))
         .accessibilityValue(Text(
-            "\(line.sentence) Found \(line.date, format: .relative(presentation: .named)).",
+            "\(line.sentence) Found \(line.date, format: .sinceNow).",
             comment: "What VoiceOver reads for a line of the menu bar panel's Found list. The first %@ is the tool's own sentence, such as \"3.2 GB in 5 groups.\", with its own full stop; the second is when the tool found it, as macOS words a relative time, such as \"2 hours ago\" or \"yesterday\"."
         ))
     }
@@ -103,7 +103,7 @@ struct MenuBarFound: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(line.tool.title)
                 .font(.system(size: 13, weight: .semibold, design: .rounded))
-            Text(line.date, format: .relative(presentation: .named))
+            Text(line.date, format: .sinceNow)
                 .font(.system(size: 10.5, weight: .medium, design: .rounded))
                 .foregroundStyle(.secondary)
         }

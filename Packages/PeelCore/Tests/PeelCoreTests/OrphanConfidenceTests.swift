@@ -243,6 +243,19 @@ struct OrphanConfidenceTests {
         #expect(judged.reasons == [.appLeft(name: "Numi", lastSeen: numi.lastSeen)])
     }
 
+    @Test("An app Peel last saw with the clock set ahead makes nothing sure by that date")
+    func aGoneAppSeenLaterThanNow() {
+        let ahead = RememberedApp(
+            bundleIdentifier: "com.example.app",
+            name: "Numi",
+            teamIdentifier: nil,
+            lastSeen: now.addingTimeInterval(300 * 24 * 60 * 60),
+            lastPath: "/Applications/Numi.app"
+        )
+        let judged = OrphanConfidence.judge(group(written: 10 * 24 * 60 * 60, remembered: ahead), now: now)
+        #expect(!judged.reasons.contains(.appLeft(name: "Numi", lastSeen: ahead.lastSeen)), "\(judged.reasons)")
+    }
+
     @Test("Months of nothing touching it is enough on its own")
     func longUntouched() {
         let judged = OrphanConfidence.judge(group(written: 400 * 24 * 60 * 60), now: now)

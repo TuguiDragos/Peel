@@ -33,7 +33,7 @@ struct FileSearchFileView: View {
                     Text(file.size.byteCount).monospacedDigit()
                 }
                 LabeledContent("Modified") {
-                    Text(file.modificationDate, format: .relative(presentation: .named))
+                    Text(file.modificationDate, format: .sinceNow)
                 }
                 if file.isOnAReadOnlyDisk {
                     Text("This disk cannot be changed, so nothing on it can be moved.")

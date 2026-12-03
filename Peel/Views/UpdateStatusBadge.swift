@@ -46,7 +46,7 @@ struct UpdateStatusBadge: View {
                         tint: .green
                     )
                 } else if let lastCheck {
-                    upToDate.help(Text("Peel last checked \(lastCheck, format: .relative(presentation: .named))."))
+                    upToDate.help(Text("Peel last checked \(lastCheck, format: .sinceNow)."))
                 } else {
                     upToDate
                 }
@@ -89,7 +89,7 @@ struct UpdateStatusBadge: View {
             switch silence.reason {
             case .notCheckedRecently:
                 if let checked = silence.cask.lastUpdateCheck {
-                    "Only Homebrew can say whether \(name) is up to date, and it last checked \(checked, format: .relative(presentation: .named)). Peel trusts that answer for a day. Update Homebrew on the Homebrew page, or run `\("\(brew) update")` in Terminal."
+                    "Only Homebrew can say whether \(name) is up to date, and it last checked \(checked, format: .sinceNow). Peel trusts that answer for a day. Update Homebrew on the Homebrew page, or run `\("\(brew) update")` in Terminal."
                 } else {
                     "Only Homebrew can say whether \(name) is up to date, but Peel cannot tell when it last checked. Update Homebrew on the Homebrew page, or run `\("\(brew) update")` in Terminal."
                 }
@@ -118,7 +118,7 @@ struct UpdateStatusBadge: View {
             failure?.explanation(about: app.name)
                 ?? String(localized: "Peel asked whether \(app.name) has an update and got no answer it could read."),
             lastCheck.map { checked in
-                String(localized: "The last answer Peel could read came \(checked.formatted(.relative(presentation: .named))).")
+                String(localized: "The last answer Peel could read came \(checked.formatted(.sinceNow)).")
             },
             String(localized: "Peel asks again at the next check."),
         ].compactMap(\.self).joined(separator: " "))

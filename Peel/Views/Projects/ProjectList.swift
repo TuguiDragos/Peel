@@ -215,7 +215,7 @@ private struct ProjectRow: View {
             case .recently:
                 StatusLabel(title: Text("Changed in the last 7 days"), systemImage: "hand.raised", tint: .accentColor)
             case .at(let last):
-                Text("Last changed \(last, format: .relative(presentation: .named))")
+                Text("Last changed \(last, format: .sinceNow)")
                     .lineLimit(1)
             case .notKnown:
                 Text("Too large to tell when it last changed")

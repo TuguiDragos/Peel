@@ -416,7 +416,7 @@ struct HistoryBatchRow: View {
                 Text(verbatim: batch.size.text)
                     .monospacedDigit()
                 TimelineView(.everyMinute) { _ in
-                    Text(batch.date, format: .relative(presentation: .named))
+                    Text(batch.date, format: .sinceNow)
                 }
                     .help(Text(batch.date, format: .dateTime.day().month(.wide).year().hour().minute()))
             }
@@ -484,7 +484,7 @@ private struct RefusalBatchRow: View {
             HStack(spacing: 6) {
                 Text("^[\(batch.records.count) item](inflect: true) not moved")
                 TimelineView(.everyMinute) { _ in
-                    Text(batch.date, format: .relative(presentation: .named))
+                    Text(batch.date, format: .sinceNow)
                 }
                     .help(Text(batch.date, format: .dateTime.day().month(.wide).year().hour().minute()))
             }

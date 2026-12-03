@@ -52,10 +52,10 @@ public struct UpdateMemory: Codable, Equatable, Sendable {
         version == app.versionItRuns && buildVersion == app.buildVersion
     }
 
-    /// Whether the answer came a day or more before `now`, or when isn't known. Opening Peel asks again about such an
-    /// app, whatever its schedule says.
+    /// Whether the answer came a day or more before `now`, or when isn't known, as for one dated later than `now`.
+    /// Opening Peel asks again about such an app, whatever its schedule says.
     public func isADayOld(at now: Date) -> Bool {
-        checked.map { now.timeIntervalSince($0) >= UpdateSchedule.base } ?? true
+        checked.map { $0 > now || now.timeIntervalSince($0) >= UpdateSchedule.base } ?? true
     }
 
     /// How long past its due date an entry is kept for an app that is not installed, such as one on a disk that

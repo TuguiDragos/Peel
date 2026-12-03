@@ -44,6 +44,14 @@ struct UpdateMemoryTests {
         #expect(undated.isADayOld(at: checked))
     }
 
+    @Test func anAnswerDatedLaterThanNowCountsAsOld() {
+        let checked = Date(timeIntervalSince1970: 1_800_000_000)
+        let answer = UpdateMemory(status: .upToDate, schedule: schedule, checked: checked, describing: app("1.0"))
+        let earlier = checked.addingTimeInterval(-300 * 24 * 60 * 60)
+
+        #expect(answer.isADayOld(at: earlier), "it came with the clock set ahead")
+    }
+
     /// An answer is about the build it was given for. If the app updates itself while Peel is closed, the
     /// answer about 1.0 is dropped; kept, it would read "2.0 → 2.0" under Updates Available.
     @Test func forgetsAnAnswerAboutAnotherBuild() {

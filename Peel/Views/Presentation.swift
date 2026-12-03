@@ -1149,7 +1149,7 @@ extension OrphanConfidence {
     }
 
     private func modified(_ date: Date) -> Text {
-        Text("Modified \(date, format: .relative(presentation: .named)), so something may still use these files")
+        Text("Modified \(date, format: .sinceNow), so something may still use these files")
     }
 
     private func text(for reason: Reason?) -> Text {
@@ -1164,11 +1164,11 @@ extension OrphanConfidence {
         case .writtenRecently(let date):
             modified(date)
         case .writtenAfterItLeft(let name, let written):
-            Text("Modified \(written, format: .relative(presentation: .named)), after Peel last saw \(name) installed, so something may still use these files")
+            Text("Modified \(written, format: .sinceNow), after Peel last saw \(name) installed, so something may still use these files")
         case .sameMakerStillInstalled:
             Text("An app from the same maker is still installed")
         case .appLeft(let name, let lastSeen):
-            Text("Peel last saw \(name) installed \(lastSeen, format: .relative(presentation: .named))")
+            Text("Peel last saw \(name) installed \(lastSeen, format: .sinceNow)")
         case .untouched(let months):
             Text("Not modified in ^[\(months) month](inflect: true)")
         case .nothingClaimsIt:

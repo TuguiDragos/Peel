@@ -69,7 +69,8 @@ public struct TeamRegistry: Sendable {
                     if let first = teams.sorted().first { entries[identifier] = Entry(team: first) }
                     continue
                 }
-                entry.unsignedSince = teams.isEmpty ? entry.unsignedSince ?? now : nil
+                // A time later than now was kept while the clock was set ahead; the settling time counts from now.
+                entry.unsignedSince = teams.isEmpty ? min(entry.unsignedSince ?? now, now) : nil
                 let hasSettled = entry.unsignedSince.map { now.timeIntervalSince($0) > Self.settlingTime } ?? false
                 let unknown = teams.isEmpty ? (hasSettled ? [""] : []) : teams.subtracting(entry.known).sorted()
                 if let current = unknown.first(where: { !entry.known.contains($0) }) {

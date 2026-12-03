@@ -192,7 +192,7 @@ struct DuplicateFileRow: View {
 
     /// What VoiceOver hears for the checkbox: the words of the row beside it.
     private var spokenCopy: String {
-        let modified = String(localized: "Modified \(file.modificationDate, format: .relative(presentation: .named))")
+        let modified = String(localized: "Modified \(file.modificationDate, format: .sinceNow)")
         let kept = isSelected ? nil : String(localized: "Keep")
         return [file.url.abbreviatedPath, modified, kept, file.size.byteCount].compactMap(\.self)
             .joined(separator: ", ")
@@ -209,7 +209,7 @@ struct DuplicateFileRow: View {
                 Text(file.url.abbreviatedPath)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                Text("Modified \(file.modificationDate, format: .relative(presentation: .named))")
+                Text("Modified \(file.modificationDate, format: .sinceNow)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

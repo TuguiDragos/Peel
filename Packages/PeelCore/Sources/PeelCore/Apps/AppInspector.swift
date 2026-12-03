@@ -432,7 +432,7 @@ public enum AppInspector {
     /// only what the file system says (`kMDItemFS…`), yet asked for its last used date it answers with its
     /// modification date. So the date is read only when the item holds it, and the index holds the item when it holds
     /// a content type.
-    static func use(of url: URL) -> (lastUsedDate: Date?, isRecorded: Bool) {
+    static func use(of url: URL, now: Date = .now) -> (lastUsedDate: Date?, isRecorded: Bool) {
         guard
             let item = MDItemCreateWithURL(kCFAllocatorDefault, url as CFURL),
             let names = MDItemCopyAttributeNames(item) as? [String]
@@ -440,11 +440,22 @@ public enum AppInspector {
         let lastUsedDate = names.contains(kMDItemLastUsedDate as String)
             ? MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date
             : nil
-        return (lastUsedDate, names.contains(kMDItemContentType as String))
+        return believed(lastUsedDate: lastUsedDate, isRecorded: names.contains(kMDItemContentType as String), now: now)
+    }
+
+    /// A date later than `now` was written with the clock set ahead and says nothing of when.
+    static func notLater(_ date: Date?, than now: Date) -> Date? {
+        date.flatMap { $0 <= now ? $0 : nil }
+    }
+
+    /// A last use later than `now` counts as no record: the app shows no date and never counts as unused.
+    static func believed(lastUsedDate: Date?, isRecorded: Bool, now: Date) -> (lastUsedDate: Date?, isRecorded: Bool) {
+        guard lastUsedDate != nil, notLater(lastUsedDate, than: now) == nil else { return (lastUsedDate, isRecorded) }
+        return (nil, false)
     }
 
     /// When the app appeared in its folder, which is the closest thing to an install date.
-    private static func dateAdded(of url: URL) -> Date? {
-        (try? url.resourceValues(forKeys: [.addedToDirectoryDateKey]))?.addedToDirectoryDate
+    private static func dateAdded(of url: URL, now: Date = .now) -> Date? {
+        notLater((try? url.resourceValues(forKeys: [.addedToDirectoryDateKey]))?.addedToDirectoryDate, than: now)
     }
 }
