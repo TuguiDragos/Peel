@@ -302,7 +302,7 @@ If you are unsure whether something belongs in the helper, it doesn't.
     `CommandLineTests` in `Support/peel.1` for every command of `peel`, and `DesktopWalletTests` checks SAFETY.md's
     count of wallet places. Anything `peel --help` says that changes has its manual page written again with
     `python3 Scripts/generate_manual.py` after a Debug build: the Checks workflow compares the whole page.
-- The Checks workflow and `release.sh` compare how many tests ran with `.github/test-floor.txt`, so a suite that stops
+- The Checks workflow and `release.sh` hold the number of tests to `.github/test-floor.txt`, so a suite that stops
   running fails: raise its number when you add tests, and lower it only in the commit that removes them, saying why.
 - Slower checks run only when asked for, and both are worth running before a release. `PEEL_TEST_THIS_MAC=1` runs
   the tests that read this Mac rather than a fixture: with

@@ -656,10 +656,13 @@ place (`SettingsView`), whose zap takes Peel's whole folder, `Terminal/` include
   before a release; the Checks workflow only builds it.
 - `Scripts/sync_localizations.py --check` fails when a string catalog is behind the code, and
   `Scripts/generate_manual.py --check` when the manual page of `peel` is behind the tool.
-- The Checks workflow (`.github/workflows/checks.yml`) runs on every push and pull request: the suite, Sparkle's
-  build, the app in Debug and its own tests, the app in Release with every binary's three slices and its class data
-  signed, the accessibility audit's build, and both `--check` scripts. It passes over a push that changes only
-  `.github/downloads.json`.
+- The Checks workflow (`.github/workflows/checks.yml`) runs on every push to main, on the tag of a release, and on
+  every pull request, as four jobs side by side, so a failure in one hides nothing in another: the suites of
+  PeelCore that make disk images, the rest of its suite, the app in Debug with its own tests, the accessibility
+  audit's build, and both `--check` scripts, and the app in Release with every binary's three slices and its class
+  data signed. A fifth job, `test`, passes only when those four did. `Scripts/test_package.sh` runs PeelCore's tests
+  for it, whole or one part, stops them when they hang, and with `Scripts/test_report.py` says which test failed
+  and what it recorded. The workflow passes over a push that changes only `.github/downloads.json`.
 - The Downloads workflow (`.github/workflows/downloads.yml`) writes that file, which the README's badge shows, on the
   16th of each month. It counts only disk images and zips: every installed copy reads `appcast.xml` each day, which
   downloads nothing, and Homebrew's installs are already in the zips, which its cask downloads from the release.

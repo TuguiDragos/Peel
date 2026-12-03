@@ -1,9 +1,11 @@
 name: Checks
 
-# Runs on every push and pull request while the repository is public, where GitHub's standard runners are free.
-# While it is private, only a run started by hand does anything.
+# Runs on every push to main, on the tag of a release and on every pull request, while the repository is public,
+# where GitHub's standard runners are free. While it is private, only a run started by hand does anything.
 on:
   push:
+    branches: [main]
+    tags: ["v*"]
     paths-ignore:
       - .github/downloads.json
   pull_request:
@@ -16,25 +18,43 @@ concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true
 
+# Four jobs run side by side, so each kind of check has a result of its own and a failure in one hides nothing in
+# another. Peel needs Swift 6.4, which comes with Xcode 27. GitHub offers Xcode 27 only on the preview image
+# `xcode-27`, on Apple silicon, so the Release build is what compiles Peel for Intel Macs.
 jobs:
-  test:
+  # PeelCore's tests, as two jobs: the suites that make disk images, and the rest.
+  package:
+    name: ${{ matrix.name }}
     if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
-    # Peel needs Swift 6.4, which comes with Xcode 27. GitHub offers Xcode 27 only on this preview image, on Apple
-    # silicon, so the Release build below is what compiles Peel for Intel Macs.
     runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: rest
+            name: PeelCore tests
+          - part: disks
+            name: PeelCore tests with disk images
     steps:
       # Pinned to a commit, so a tag moved by someone else changes nothing here.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Show the toolchain
+      # On this image a simulator runtime is registered twice, and the service that tidies that up ejects disks by
+      # a name it guesses, the tests' own disks among them (actions/runner-images#14946). These tests use no
+      # simulator, so the service is kept from starting.
+      - name: Keep the Simulator's disk service off
+        if: matrix.part == 'disks'
         run: |
-          xcodebuild -version
-          swift --version
+          sudo launchctl disable system/com.apple.CoreSimulator.simdiskimaged
+          sudo launchctl bootout system/com.apple.CoreSimulator.simdiskimaged 2> /dev/null || true
+          sudo pkill -x simdiskimaged || true
 
       # An older toolchain cannot read a manifest with a newer `swift-tools-version`, so this step fails first,
       # with an error that names both versions.
       - name: Require the toolchain the package asks for
         run: |
+          swift --version
           needed=$(sed -n 's|^// swift-tools-version: *||p' Packages/PeelCore/Package.swift)
           have=$(swift --version | sed -n 's/.*Swift version \([0-9.]*\).*/\1/p' | head -1)
           if [ "$(printf '%s\n%s\n' "$needed" "$have" | sort -V | tail -1)" != "$have" ]; then
@@ -42,50 +62,24 @@ jobs:
             exit 1
           fi
 
-      # The app's targets treat warnings as errors in the project, and the package in its manifest, for every build;
-      # the flag here names it on the command line too. The tests write to a file, since a test that writes a line
-      # waits for whoever reads it, and the log is read late here. A green run takes minutes, so tests still running
-      # after 20 have hung: the step shows the programs they started, every issue recorded so far, and where each of
-      # their threads stands, which the log can't, since its last lines are still in the process when it is stopped.
+      # The script names what failed and stops tests that hang. The package treats warnings as errors in its
+      # manifest, and the script passes the flag on the command line too.
       - name: Test PeelCore
-        timeout-minutes: 30
+        run: zsh Scripts/test_package.sh ${{ matrix.part }}
+
+  # The app in Debug, its own tests, and what is checked against that build.
+  app:
+    name: App tests
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Show the toolchain
         run: |
-          log="$RUNNER_TEMP/test.log"
-          swift test --package-path Packages/PeelCore -Xswiftc -warnings-as-errors > "$log" 2>&1 &
-          tests=$!
-          for _ in $(seq 240); do kill -0 "$tests" 2>/dev/null || break; sleep 5; done
-          if kill -0 "$tests" 2>/dev/null; then
-            descendants() { for child in $(pgrep -P "$1"); do echo "$child"; descendants "$child"; done; }
-            started=$(descendants "$tests")
-            echo "Still running after 20 minutes, the tests and every program they started:"
-            ps -o pid,ppid,etime,command -p "$(echo "$tests" $started | tr ' ' ',')" || true
-            echo "The last lines the tests wrote:"
-            tail -n 60 "$log" || true
-            echo "Every issue the tests recorded:"
-            grep -E -A 12 "recorded an issue" "$log" | head -n 400 || true
-            for helper in $(pgrep -P "$tests" -f swiftpm-testing-helper); do
-              sample "$helper" 5 -file "$RUNNER_TEMP/sample-$helper.txt" > /dev/null 2>&1 \
-                || sudo -n sample "$helper" 5 -file "$RUNNER_TEMP/sample-$helper.txt" > /dev/null 2>&1 || true
-              cat "$RUNNER_TEMP/sample-$helper.txt" || true
-            done
-            # `peel`'s removals ignore SIGTERM while they run, in its tests too, so the tests are stopped with SIGKILL.
-            kill -KILL $started "$tests" || true
-            exit 1
-          fi
-          if wait "$tests"; then
-            grep -E "Test run with" "$log"
-          else
-            cat "$log"
-            exit 1
-          fi
-          # A suite that stops running would pass as quietly as a whole run, so the count has a floor.
-          grep -E " skipped" "$log" || true
-          ran=$(grep -oE "Test run with [0-9]+ tests" "$log" | tail -1 | grep -oE "[0-9]+")
-          least=$(awk '$1 == "PeelCore" { print $2 }' .github/test-floor.txt)
-          if [ "${ran:-0}" -lt "$least" ]; then
-            echo "::error::$ran tests ran, fewer than the $least .github/test-floor.txt names."
-            exit 1
-          fi
+          xcodebuild -version
+          swift --version
 
       # Sparkle, which updates Peel, is built from its source at the commit the script names, with arm64e.
       - name: Build Sparkle
@@ -94,6 +88,7 @@ jobs:
       # A build with a warning fails here: the compiler refuses one in Peel's own code, and the log is read for the
       # rest, such as the linker's.
       - name: Build the app
+        id: debug
         run: |
           log="$RUNNER_TEMP/debug.log"
           if ! xcodebuild -project Peel.xcodeproj -scheme Peel -configuration Debug \
@@ -109,14 +104,45 @@ jobs:
           fi
 
       # The app's own tests run inside Peel, which the scheme launches with `PEEL_HOSTS_TESTS` set, so it starts nothing
-      # and shows nothing. Their build is held to warnings as the Debug build is.
+      # and shows nothing. Their build is held to warnings as the Debug build is. A test that waits has a limit of
+      # its own, and tests still running five minutes past it have hung. xcodebuild keeps much of what the tests
+      # wrote until it ends, so it is interrupted, not killed: it then writes that and ends Peel, and the report
+      # can name the tests that never ended. The steps after this one need only the Debug build, so they run even
+      # when a test fails.
       - name: Test the app's models in Peel
         run: |
           log="$RUNNER_TEMP/app-tests.log"
-          if ! xcodebuild -project Peel.xcodeproj -scheme PeelTests -configuration Debug \
+          limit=$(sed -n 's/.*\.timeLimit(\.minutes(\([0-9]*\))).*/\1/p' PeelTests/HangLimit.swift)
+          if [ -z "$limit" ]; then
+            echo "::error::PeelTests/HangLimit.swift no longer gives its limit as .timeLimit(.minutes(N))."
+            exit 1
+          fi
+          xcodebuild -project Peel.xcodeproj -scheme PeelTests -configuration Debug \
             -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO test > "$log" 2>&1; then
+            CODE_SIGNING_ALLOWED=NO test > "$log" 2>&1 &
+          tests=$!
+          for _ in $(seq $(( (limit + 5) * 12 ))); do kill -0 "$tests" 2>/dev/null || break; sleep 5; done
+          hung=
+          if kill -0 "$tests" 2>/dev/null; then
+            hung=yes
+            echo "::error::The app's tests were still running after $(( limit + 5 )) minutes."
+            host=$(pgrep -x Peel | head -1 || true)
+            if [ -n "$host" ]; then sample "$host" 5 -file "$log.sample" > /dev/null 2>&1 || true; fi
+            kill -INT "$tests"
+            for _ in $(seq 60); do kill -0 "$tests" 2>/dev/null || break; sleep 1; done
+            kill -KILL "$tests" 2>/dev/null || true
+            pkill -KILL -x Peel || true
+          fi
+          if [ -n "$hung" ] || ! wait "$tests"; then
+            python3 Scripts/test_report.py "$log" || true
+            echo "::group::Everything xcodebuild wrote"
             cat "$log"
+            echo "::endgroup::"
+            if [ -s "$log.sample" ]; then
+              echo "::group::Where each thread of Peel stood"
+              cat "$log.sample"
+              echo "::endgroup::"
+            fi
             exit 1
           fi
           if grep -q "warning:" "$log"; then
@@ -126,12 +152,54 @@ jobs:
           fi
           grep -E "Test run with" "$log"
           grep -E " skipped" "$log" || true
-          ran=$(grep -oE "Test run with [0-9]+ tests" "$log" | tail -1 | grep -oE "[0-9]+")
+          ran=$(grep -oE "Test run with [0-9]+ tests" "$log" | tail -1 | grep -oE "[0-9]+" || true)
           least=$(awk '$1 == "Peel" { print $2 }' .github/test-floor.txt)
           if [ "${ran:-0}" -lt "$least" ]; then
-            echo "::error::$ran tests ran, fewer than the $least .github/test-floor.txt names."
+            echo "::error::${ran:-0} tests ran, fewer than the $least .github/test-floor.txt names."
             exit 1
           fi
+          # The limit counts a test's wait for every other test, so it must stay far above what the suite takes.
+          took=$(grep -oE "Test run with .* after [0-9]+" "$log" | tail -1 | grep -oE "[0-9]+$" || true)
+          if [ $(( ${took:-0} * 2 )) -gt $(( limit * 60 )) ]; then
+            echo "::warning::The app's tests took $took seconds, over half the $limit minutes a test that waits has."
+          fi
+
+      # The accessibility audit drives the pointer, so it runs by hand before a release. Here it is only built.
+      - name: Build the accessibility audit
+        if: ${{ !cancelled() && steps.debug.outcome == 'success' }}
+        run: |
+          xcodebuild -project Peel.xcodeproj -scheme PeelUITests -configuration Debug \
+            -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO build-for-testing
+
+      # The string catalogs are synced by running `Scripts/sync_localizations.py` by hand. This step fails when a
+      # catalog is out of date. It reads the strings from the Debug build above, in `build/DerivedData`.
+      - name: The string catalogs are in step with the code
+        if: ${{ !cancelled() && steps.debug.outcome == 'success' }}
+        run: python3 Scripts/sync_localizations.py --check
+
+      # The manual page of `peel` is written by `Scripts/generate_manual.py` from the tool the build above made.
+      - name: The manual page is in step with the tool
+        if: ${{ !cancelled() && steps.debug.outcome == 'success' }}
+        run: python3 Scripts/generate_manual.py --check
+
+  # The app as it is released.
+  release:
+    name: Release build
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Show the toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      # Sparkle, which updates Peel, is built from its source at the commit the script names, with arm64e.
+      - name: Build Sparkle
+        run: zsh Scripts/build_sparkle.sh
 
       # Release builds every binary for Apple silicon, with pointer authentication (arm64e) and without, and for Intel,
       # with the optimizer a Debug build leaves off. The settings are given here too, since only the command line
@@ -190,18 +258,20 @@ jobs:
             fi
           done
 
-      # The accessibility audit drives the pointer, so it runs by hand before a release. Here it is only built.
-      - name: Build the accessibility audit
+  # The one check the rule for pull requests asks for. It passes only when every job above passed, and it runs
+  # whatever became of them, since a job that is skipped counts as one that passed.
+  test:
+    needs: [package, app, release]
+    if: always() && (github.event_name == 'workflow_dispatch' || !github.event.repository.private)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        env:
+          PACKAGE: ${{ needs.package.result }}
+          APP: ${{ needs.app.result }}
+          RELEASE: ${{ needs.release.result }}
         run: |
-          xcodebuild -project Peel.xcodeproj -scheme PeelUITests -configuration Debug \
-            -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO build-for-testing
-
-      # The string catalogs are synced by running `Scripts/sync_localizations.py` by hand. This step fails when a
-      # catalog is out of date. It reads the strings from the Debug build above, in `build/DerivedData`.
-      - name: The string catalogs are in step with the code
-        run: python3 Scripts/sync_localizations.py --check
-
-      # The manual page of `peel` is written by `Scripts/generate_manual.py` from the tool the build above made.
-      - name: The manual page is in step with the tool
-        run: python3 Scripts/generate_manual.py --check
+          echo "PeelCore tests: $PACKAGE"
+          echo "App tests: $APP"
+          echo "Release build: $RELEASE"
+          [ "$PACKAGE" = success ] && [ "$APP" = success ] && [ "$RELEASE" = success ]
