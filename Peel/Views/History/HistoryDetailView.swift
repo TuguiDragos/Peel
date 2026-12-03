@@ -354,7 +354,6 @@ struct HistoryRecordRow: View {
         }
     }
 
-    /// VoiceOver hears the checkbox and not the lines under it, so its hint says them too.
     /// Why the checkbox cannot select the record: only what is still in the Trash can be put back.
     private var whyNot: ExplainingCheckbox.WhyNot? {
         guard place != .inTrash else { return nil }
@@ -362,6 +361,7 @@ struct HistoryRecordRow: View {
         return ExplainingCheckbox.WhyNot(heading: String(localized: place.title), detail: detail)
     }
 
+    /// VoiceOver hears the checkbox and not the lines under it, so its hint says them too.
     private var hint: String? {
         let lines = notes.map { String(localized: $0.text) } + [failure?.explanation].compactMap { $0 }
         return lines.isEmpty ? nil : lines.joined(separator: " ")
