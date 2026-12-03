@@ -125435,7 +125435,7 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "¿Trasladar un app a la papelera?"
+                  "value" : "¿Trasladar una app a la papelera?"
                 }
               },
               "other" : {
@@ -125483,7 +125483,7 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Vuoi spostare un app nel Cestino?"
+                  "value" : "Vuoi spostare un’app nel Cestino?"
                 }
               },
               "other" : {
