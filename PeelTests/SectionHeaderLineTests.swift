@@ -1,32 +1,10 @@
 import AppKit
 @testable import Peel
 import SwiftUI
-import Synchronization
 import Testing
 
 @MainActor
 struct SectionHeaderLineTests {
-    private nonisolated final class Counter: Sendable {
-        private let count = Mutex(0)
-        var value: Int { count.withLock { $0 } }
-        func add() { count.withLock { $0 += 1 } }
-        func reset() { count.withLock { $0 = 0 } }
-    }
-
-    /// Counts how often SwiftUI asks the view inside for its size.
-    private struct Counting: Layout {
-        let counter: Counter
-
-        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-            counter.add()
-            return subviews.first?.sizeThatFits(proposal) ?? .zero
-        }
-
-        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-            subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
-        }
-    }
-
     private struct Measured {
         let heading = Counter(), buttons = Counter()
 
@@ -76,5 +54,34 @@ struct SectionHeaderLineTests {
         )
         #expect(inHeader.heading <= inRow.heading)
         #expect(inHeader.buttons <= inRow.buttons)
+    }
+
+    @Test(arguments: [false, true])
+    func theCountSitsOnTheBaselineOfTheHeading(withNote: Bool) throws {
+        let pixels = try Rendered(of: SectionHeaderLine {
+            if withNote {
+                heading("Hxe Heading", "What more there is to know.")
+            } else {
+                Text(verbatim: "Hxe Heading")
+            }
+        } count: {
+            Text(verbatim: "5 items · 127 kB").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+        } actions: {
+            EmptyView()
+        }
+        .font(.subheadline.weight(.semibold)), width: 520, scale: 4)
+
+        let isHeading = { (gray: Int) in gray < 60 }
+        let isCount = { (gray: Int) in (60..<200).contains(gray) }
+        let headingColumns = (0..<pixels.columns).filter { x in
+            (0..<pixels.lines).contains { isHeading(pixels.gray(x, $0)) }
+        }
+        let countColumns = (pixels.columns / 2..<pixels.columns).filter { x in
+            (0..<pixels.lines).contains { isCount(pixels.gray(x, $0)) }
+        }
+        let headingBaseline = try #require(pixels.baseline(of: headingColumns, in: 0..<pixels.lines, isInk: isHeading))
+        let countBaseline = try #require(pixels.baseline(of: countColumns, in: 0..<pixels.lines, isInk: isCount))
+
+        #expect(abs(countBaseline - headingBaseline) <= 0.25, "count at \(countBaseline), heading at \(headingBaseline)")
     }
 }

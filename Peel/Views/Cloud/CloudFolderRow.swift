@@ -41,9 +41,11 @@ struct CloudFolderRow: View {
                         .rotationEffect(.degrees(isOpen ? 90 : 0))
                         .animation(reduceMotion ? nil : Motion.step.animation, value: isOpen)
                         .frame(width: Self.chevronWidth)
+                        .besideWords(in: .body)
+                        .accessibilityHidden(true)
                     AppIcon(url: folder.url)
                         .frame(width: 18, height: 18)
-                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
+                        .besideWords(in: .body)
                         .frame(width: 20)
                     // Finder's path separator, the same in every language Peel speaks.
                     Text(verbatim: folder.names.joined(separator: " ▸ "))

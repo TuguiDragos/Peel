@@ -64,50 +64,52 @@ struct AppHeader<Actions: View>: View {
             }
             .font(.subheadline.monospaced())
             .foregroundStyle(.secondary)
-            .centeredOnLowercaseLetters(of: .subheadline.monospaced())
+            .middleOfCapitals(in: .subheadline.monospaced())
 
-            if app.isFromAppStore {
-                Badge(title: Text("App Store"), systemImage: "bag")
-            }
-            if let running = app.runningVersion, let installed = app.version {
-                NoteBadge(
-                    title: Text("Updated itself"), systemImage: "arrow.down.circle",
-                    name: String(localized: "Updated itself"),
-                    detail: Text("It runs version \(running), which it downloaded itself. The copy you installed is version \(installed), and the app says when it needs a newer one.")
-                )
-            }
-            if app.isIntelOnly {
-                NoteBadge(
-                    title: Text("Intel only"), systemImage: "cpu",
-                    name: String(localized: "Intel only"),
-                    detail: Text("Built for Intel processors only. On Apple silicon it needs Rosetta.")
-                )
-            }
-            if sharesStorage {
-                NoteBadge(
-                    title: Text("Shares storage"), systemImage: "link",
-                    name: String(localized: "Shares storage"),
-                    detail: Text("Most of this app’s files share their space on disk with another copy of it, such as one in the Trash, so moving it frees much less than its size.")
-                )
-            }
-            if app.isSystemProtected {
-                NoteBadge(
-                    title: Text("Protected by macOS"), systemImage: "lock",
-                    name: String(localized: "Protected by macOS"),
-                    detail: Text("macOS keeps this app, so it stays where it is.")
-                )
-            }
-            if !hasWaitingUpdate {
-                UpdateStatusBadge(
-                    app: app,
-                    status: updateStatus,
-                    isChecking: isCheckingForUpdates,
-                    lastCheck: lastCheck,
-                    failure: updateFailure,
-                    keptSince: keptSince,
-                    cannotCheck: cannotCheck,
-                    brew: brew
-                )
+            Group {
+                if app.isFromAppStore {
+                    Badge(title: Text("App Store"), systemImage: "bag")
+                }
+                if let running = app.runningVersion, let installed = app.version {
+                    NoteBadge(
+                        title: Text("Updated itself"), systemImage: "arrow.down.circle",
+                        name: String(localized: "Updated itself"),
+                        detail: Text("It runs version \(running), which it downloaded itself. The copy you installed is version \(installed), and the app says when it needs a newer one.")
+                    )
+                }
+                if app.isIntelOnly {
+                    NoteBadge(
+                        title: Text("Intel only"), systemImage: "cpu",
+                        name: String(localized: "Intel only"),
+                        detail: Text("Built for Intel processors only. On Apple silicon it needs Rosetta.")
+                    )
+                }
+                if sharesStorage {
+                    NoteBadge(
+                        title: Text("Shares storage"), systemImage: "link",
+                        name: String(localized: "Shares storage"),
+                        detail: Text("Most of this app’s files share their space on disk with another copy of it, such as one in the Trash, so moving it frees much less than its size.")
+                    )
+                }
+                if app.isSystemProtected {
+                    NoteBadge(
+                        title: Text("Protected by macOS"), systemImage: "lock",
+                        name: String(localized: "Protected by macOS"),
+                        detail: Text("macOS keeps this app, so it stays where it is.")
+                    )
+                }
+                if !hasWaitingUpdate {
+                    UpdateStatusBadge(
+                        app: app,
+                        status: updateStatus,
+                        isChecking: isCheckingForUpdates,
+                        lastCheck: lastCheck,
+                        failure: updateFailure,
+                        keptSince: keptSince,
+                        cannotCheck: cannotCheck,
+                        brew: brew
+                    )
+                }
             }
         }
         .motion(.step, .movement, value: hasWaitingUpdate)

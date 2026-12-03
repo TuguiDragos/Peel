@@ -254,12 +254,15 @@ private struct RestoreBar: View {
                 Text("Putting back…")
                     .foregroundStyle(.secondary)
             } else {
-                Text("^[\(count) item](inflect: true)")
-                    .font(.barFigure)
-                    .monospacedDigit()
-                    .numberTransition(value: Double(count))
-                Text("Selected", comment: "A label after a figure at the foot of a page: a size, such as 303 kB, or a count, such as 3 items. Write it so it reads right after any figure, as \"en la selección\" does, never as a form that agrees with the number or adds (s).")
-                    .foregroundStyle(.secondary)
+                FigureAndWords {
+                    Text("^[\(count) item](inflect: true)")
+                        .font(.barFigure)
+                        .monospacedDigit()
+                        .numberTransition(value: Double(count))
+                } words: {
+                    Text("Selected", comment: "A label after a figure at the foot of a page: a size, such as 303 kB, or a count, such as 3 items. Write it so it reads right after any figure, as \"en la selección\" does, never as a form that agrees with the number or adds (s).")
+                        .foregroundStyle(.secondary)
+                }
             }
         } action: {
             // No Command-Z shortcut: the Edit menu's Undo already uses that key, and someone undoing a typo in

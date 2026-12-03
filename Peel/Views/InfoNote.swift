@@ -24,6 +24,7 @@ struct InfoNote: View {
     var opening: Binding<Bool>?
     /// The font of the text beside it, when that is not the font around both (`beside(_:)`).
     private var besideFont: Font?
+    private var isBesideFigures = false
 
     @State private var isOpenHere = false
 
@@ -73,10 +74,17 @@ struct InfoNote: View {
         self.isInRow = isInRow
     }
 
-    /// Centers it on the first line of a text in `font`, for a text whose font is set on it alone.
+    /// Puts it on the first line of a text in `font`, for a text whose font is set on it alone.
     func beside(_ font: Font) -> InfoNote {
         var note = self
         note.besideFont = font
+        return note
+    }
+
+    func besideFigures(_ font: Font? = nil) -> InfoNote {
+        var note = self
+        note.besideFont = font
+        note.isBesideFigures = true
         return note
     }
 
@@ -107,7 +115,7 @@ struct InfoNote: View {
                 linkTitle: linkTitle, caution: caution, isAlbum: isAlbum
             )
         }
-        .centeredOnALine(of: besideFont)
+        .centeredOnALine(of: besideFont, besideFigures: isBesideFigures)
     }
 }
 

@@ -60,6 +60,7 @@ struct RemovalRow: View {
 
     @State private var isCompact = false
     @State private var isNoteOpen = false
+    @Environment(\.font) private var font
 
     private var hasNote: Bool {
         hasNoteColumn && hasExplanation
@@ -193,14 +194,18 @@ struct RemovalRow: View {
         HStack(spacing: 10) {
             iconView
                 .frame(width: 20)
-            pathAndBadge
             if let kind {
-                Text(kind)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .frame(width: RowColumns.kind, alignment: .leading)
-                    .help(Text(kind))
+                PathAndKind {
+                    pathAndBadge
+                    Text(kind)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .frame(width: RowColumns.kind, alignment: .leading)
+                        .help(Text(kind))
+                }
+            } else {
+                pathAndBadge
             }
             sizeText
                 .foregroundStyle(.secondary)
@@ -245,6 +250,7 @@ struct RemovalRow: View {
                     path
                         .frame(minWidth: 0, idealWidth: Self.pathFloor, maxWidth: .infinity, alignment: .leading)
                     badge
+                        .besideWords(in: font ?? .body)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     path
@@ -302,6 +308,7 @@ struct RemovalRow: View {
                 isInRow: true,
                 opening: $isNoteOpen
             )
+            .besideFigures()
         } else {
             blank
         }
@@ -364,6 +371,54 @@ struct RemovalRow: View {
             AppIcon(url: url)
                 .frame(width: 18, height: 18)
         }
+    }
+}
+
+/// The kind on the path's baseline while the path is one line, else on its middle.
+struct PathAndKind: Layout {
+    private static let spacing: CGFloat = 10
+
+    private struct Parts {
+        var pathProposal: ProposedViewSize
+        var path: ViewDimensions
+        var kind: ViewDimensions
+        var height: CGFloat
+        var pathTop: CGFloat
+        var kindTop: CGFloat
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let parts = parts(subviews, in: proposal.width)
+        return CGSize(width: parts.path.width + Self.spacing + parts.kind.width, height: parts.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let parts = parts(subviews, in: bounds.width)
+        let top = bounds.midY - parts.height / 2
+        subviews[0].place(at: CGPoint(x: bounds.minX, y: top + parts.pathTop), proposal: parts.pathProposal)
+        subviews[1].place(
+            at: CGPoint(x: bounds.minX + parts.path.width + Self.spacing, y: top + parts.kindTop),
+            proposal: .unspecified
+        )
+    }
+
+    private func parts(_ subviews: Subviews, in width: CGFloat?) -> Parts {
+        let kind = subviews[1].dimensions(in: .unspecified)
+        let pathProposal = ProposedViewSize(width: width.map { max($0 - Self.spacing - kind.width, 0) }, height: nil)
+        let path = subviews[0].dimensions(in: pathProposal)
+        guard abs(path[.lastTextBaseline] - path[.firstTextBaseline]) < 1 else {
+            let height = max(path.height, kind.height)
+            return Parts(
+                pathProposal: pathProposal, path: path, kind: kind, height: height,
+                pathTop: (height - path.height) / 2, kindTop: (height - kind.height) / 2
+            )
+        }
+        let above = max(path[.firstTextBaseline], kind[.firstTextBaseline])
+        let below = max(path.height - path[.firstTextBaseline], kind.height - kind[.firstTextBaseline])
+        return Parts(
+            pathProposal: pathProposal, path: path, kind: kind, height: above + below,
+            pathTop: above - path[.firstTextBaseline], kindTop: above - kind[.firstTextBaseline]
+        )
     }
 }
 

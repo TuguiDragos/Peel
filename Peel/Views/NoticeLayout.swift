@@ -9,6 +9,7 @@ struct NoticeLayout: Layout {
     var detailGap: CGFloat = 1
     var actionsGap: CGFloat = 10
     var actionsTop: CGFloat = 8
+    var wordsMiddle: WordsMiddle?
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         plan(subviews, width: proposal.width, height: proposal.height).size
@@ -39,11 +40,18 @@ struct NoticeLayout: Layout {
         }
         let actions = part(.actions)
         let oneLine = actions?.sizeThatFits(.unspecified) ?? .zero
+        let mark = part(.mark)?.sizeThatFits(.unspecified) ?? .zero
+        let markMiddle = wordsMiddle.flatMap { middle in
+            part(.words).map {
+                $0.dimensions(in: .unspecified)[.firstTextBaseline] - middle.topOfAMark(mark.height) + mark.height / 2
+            }
+        }
         return NoticePlan(
-            width: width, mark: part(.mark)?.sizeThatFits(.unspecified) ?? .zero, actions: oneLine,
+            width: width, mark: mark, actions: oneLine,
             actionsUnder: width.flatMap { width in actions.map { size(of: $0)(width) } } ?? oneLine,
             markGap: markGap, detailGap: detailGap, actionsGap: actionsGap, actionsTop: actionsTop,
-            words: part(.words).map(size(of:)) ?? { _ in .zero }, detail: part(.detail).map(size(of:))
+            words: part(.words).map(size(of:)) ?? { _ in .zero }, detail: part(.detail).map(size(of:)),
+            markMiddle: markMiddle
         )
     }
 }

@@ -42,4 +42,23 @@ struct RowSwitchTests {
         #expect(width.value > 0)
         #expect(width.value + 1 >= needed)
     }
+
+    @Test func aSwitchRowsTitleKeepsItsSizeOverTheLineUnderIt() throws {
+        let title = "A switch with a line under it"
+        let font = NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: title, attributes: [.font: font]))
+        let needed = CTLineGetImageBounds(line, nil).width
+        let row = TerminalSwitchRow(
+            title: LocalizedStringResource(stringLiteral: title), detail: "What the switch does.", footnote: nil,
+            caption: "Takes effect in new windows", isOn: .constant(false), isDisabled: false
+        )
+
+        let pixels = try Rendered(of: row, width: 640, scale: 4)
+
+        let words = 0..<Int((20 + needed + 2) * pixels.scale)
+        let inked = words.filter { x in (0..<pixels.lines).contains { pixels.gray(x, $0) < 90 } }
+        let first = try #require(inked.first), last = try #require(inked.last)
+        let drawn = CGFloat(last - first + 1) / pixels.scale
+        #expect(drawn >= needed - 1, "the title is drawn \(drawn) points wide, \(needed) at its own size")
+    }
 }

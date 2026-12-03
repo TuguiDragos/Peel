@@ -43,7 +43,7 @@ struct AppHeaderTests {
         return offered.value
     }
 
-    @Test func theBadgeBesideTheIdentifierSitsOnTheMiddleOfItsLowercaseLetters() throws {
+    @Test func aBadgeSitsOnTheMiddleOfTheCapitalsOfTheIdentifier() throws {
         let app = InstalledApp(
             url: URL(filePath: "/Applications/Tide.app"), bundleIdentifier: "org.example.tide", name: "Tide",
             version: "3.2.1"
@@ -53,31 +53,27 @@ struct AppHeaderTests {
         ) {
             EmptyView()
         }
-        let pixels = try Rendered(of: header, width: 600)
+        let pixels = try Rendered(of: header, width: 600, scale: 4)
 
         // Right of the icon: the name in black, under it the identifier and the version in a middle gray, then the
-        // badge, filled with a light gray.
-        let start = 180
+        // badge, filled with a light gray, with its symbol and then its words in a middle gray.
+        let isWord = { (gray: Int) in (60..<170).contains(gray) }
+        let start = 360
         let nameRows = (0..<pixels.lines).filter { y in (start..<pixels.columns).contains { pixels.gray($0, y) < 60 } }
-        let under = try #require(nameRows.max()) + 4
+        let under = try #require(nameRows.max()) + 8
         let badgeStart = try #require((start..<pixels.columns).first { x in
             (under..<pixels.lines).contains { pixels.isFill(x: x, y: $0) }
         })
-        let inked = (under..<pixels.lines).map { y in
-            (start..<badgeStart - 4).count { (60..<170).contains(pixels.gray($0, y)) }
-        }
-        // The baseline is under the last row the letters fill, below which only g and p reach.
-        let lastFull = try #require(inked.lastIndex { $0 * 10 >= (inked.max() ?? 0) * 3 })
         let fillRows = (under..<pixels.lines).filter { y in
             (badgeStart..<pixels.columns).contains { (200..<250).contains(pixels.gray($0, y)) }
         }
         let (top, bottom) = (try #require(fillRows.min()), try #require(fillRows.max()))
-        let baseline = Double(under + lastFull + 1) / 2
-        let middle = Double(top + bottom + 1) / 4
-        let font = Font.subheadline.monospaced().resolve(in: EnvironmentValues().fontResolutionContext)
+        let identifier = Array(start..<badgeStart - 8)
+        let identifierBaseline = try #require(pixels.baseline(of: identifier, in: under..<pixels.lines, isInk: isWord))
 
-        let expected = baseline - CTFontGetXHeight(font.ctFont) / 2
-        #expect(abs(middle - expected) <= 0.75, "badge middle \(middle), lowercase middle \(expected)")
+        let capitals = identifierBaseline - Font.subheadline.monospaced().capHeight / 2
+        let middle = Double(top + bottom + 1) / 2 / pixels.scale
+        #expect(abs(middle - capitals) <= 0.25, "the badge at \(middle), the identifier's capitals at \(capitals)")
     }
 
     @Test func theTextTakesAllTheRoomButTheRowsSpacingBeforeTheSize() throws {

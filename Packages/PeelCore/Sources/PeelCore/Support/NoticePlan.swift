@@ -6,7 +6,7 @@ public import CoreGraphics
 /// notice reads as text with its buttons under it. Without buttons the words stand beside the mark while each fits on
 /// one line. Otherwise the buttons stand under the words: the words with their mark and the detail each stand in the
 /// middle while every line stays whole, and take the whole width when they wrap. The mark is centered on the row while
-/// every line stays whole, else on the words' first line.
+/// every line stays whole and the words and detail take more than one line, else on the words' first line.
 public struct NoticePlan: Equatable, Sendable {
     public let isBeside: Bool
     public let mark: CGRect
@@ -21,9 +21,11 @@ public struct NoticePlan: Equatable, Sendable {
     ///   - actionsUnder: The buttons under the words, laid out across the whole width.
     ///   - words: The words' size at a width, or on one line for nil: a title, or a block that keeps its lines.
     ///   - detail: The detail's size likewise, under the words.
+    ///   - markMiddle: Where the mark's middle goes beside the words' first line, from the words' top.
     public init(
         width: CGFloat?, mark: CGSize, actions: CGSize, actionsUnder: CGSize, markGap: CGFloat, detailGap: CGFloat,
-        actionsGap: CGFloat, actionsTop: CGFloat, words: (CGFloat?) -> CGSize, detail: ((CGFloat?) -> CGSize)?
+        actionsGap: CGFloat, actionsTop: CGFloat, words: (CGFloat?) -> CGSize, detail: ((CGFloat?) -> CGSize)?,
+        markMiddle: CGFloat? = nil
     ) {
         let markRoom = mark.width > 0 ? mark.width + markGap : 0
         let hasActions = actions.width > 0
@@ -34,7 +36,7 @@ public struct NoticePlan: Equatable, Sendable {
             self.init(
                 arranged: oneLine, beside: true, centered: false, room: room, width: markRoom + room + actionsRoom,
                 mark: mark, markRoom: markRoom, actions: hasActions ? actions : .zero, gaps: (detailGap, actionsTop),
-                linesKept: true, firstLine: oneLine.words.height
+                linesKept: true, firstLine: oneLine.words.height, markMiddle: markMiddle
             )
             return
         }
@@ -56,7 +58,7 @@ public struct NoticePlan: Equatable, Sendable {
             gaps: (detailGap, actionsTop),
             linesKept: parts.words.height <= oneLine.words.height
                 && (parts.detail?.height ?? 0) <= (oneLine.detail?.height ?? 0),
-            firstLine: oneLine.words.height
+            firstLine: oneLine.words.height, markMiddle: markMiddle
         )
     }
 
@@ -76,20 +78,22 @@ public struct NoticePlan: Equatable, Sendable {
     private init(
         arranged parts: Parts, beside: Bool, centered: Bool, room: CGFloat, width: CGFloat, mark: CGSize,
         markRoom: CGFloat, actions: CGSize, gaps: (detail: CGFloat, actionsTop: CGFloat), linesKept: Bool,
-        firstLine: CGFloat
+        firstLine: CGFloat, markMiddle: CGFloat?
     ) {
         let block = parts.height(gaps.detail)
-        let onTheRow = beside && linesKept
-        let lineDrop = onTheRow ? 0 : max(mark.height - firstLine, 0) / 2
-        let height = beside
-            ? max(mark.height, block + lineDrop, actions.height) : max(mark.height, block + lineDrop)
-        let blockY = (beside ? (height - block - lineDrop) / 2 : 0) + lineDrop
+        let byTheFirstLine = !(beside && linesKept) || parts.detail == nil && parts.words.height <= firstLine
+        let middle = markMiddle ?? firstLine / 2
+        let above = byTheFirstLine ? max(mark.height / 2 - middle, 0) : 0
+        let below = byTheFirstLine ? max(middle + mark.height / 2 - block, 0) : 0
+        let stack = byTheFirstLine ? above + block + below : max(mark.height, block)
+        let height = beside ? max(stack, actions.height) : stack
+        let blockY = (beside ? (height - stack) / 2 : 0) + (byTheFirstLine ? above : (stack - block) / 2)
         let wordsX = centered ? (width - markRoom - parts.words.width) / 2 + markRoom : markRoom
         isBeside = beside
         self.mark = CGRect(
             origin: CGPoint(
                 x: wordsX - markRoom,
-                y: onTheRow ? (height - mark.height) / 2 : blockY + (firstLine - mark.height) / 2
+                y: byTheFirstLine ? blockY + middle - mark.height / 2 : (height - mark.height) / 2
             ),
             size: mark
         )

@@ -318,7 +318,7 @@ private struct SpaceRow: View {
                         isAlbum: false,
                         isInRow: true
                     )
-                    .beside(.subheadline)
+                    .besideFigures(.subheadline)
                 }
             case nil:
                 Text(item.size.text)

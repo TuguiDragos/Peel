@@ -23,7 +23,7 @@ struct FlowLayout: Layout {
 
     /// Each view at its own width, or the whole width when it is wider than that, within the height proposed as
     /// `NoticeLayout` measures, and each line's views centered on one another: on the middle of each view's frame, or
-    /// on the middle it names with `VerticalAlignment.center`, as words do with `centeredOnLowercaseLetters(of:)`.
+    /// on the middle it names with `VerticalAlignment.center`, as words do with `middleOfCapitals(in:)`.
     private func arrange(
         _ subviews: Subviews, in width: CGFloat, height: CGFloat?
     ) -> (frames: [CGRect], size: CGSize) {
@@ -33,8 +33,13 @@ struct FlowLayout: Layout {
         var x: CGFloat = 0, y: CGFloat = 0, above: CGFloat = 0, below: CGFloat = 0, widest: CGFloat = 0
 
         func closeLine() {
-            for index in lineStart..<frames.count {
-                frames[index].origin.y = y + above - middles[index]
+            let line = lineStart..<frames.count
+            let words = line.lazy.compactMap { index in
+                subviews[index][MiddleOfWords.self].map { (top: y + above - middles[index], middle: $0) }
+            }.first
+            for index in line {
+                let top = y + above - middles[index]
+                frames[index].origin.y = words.map { $0.top + $0.middle.onPixels(top - $0.top) } ?? top
             }
             lineStart = frames.count
         }
@@ -60,24 +65,5 @@ struct FlowLayout: Layout {
         }
         closeLine()
         return (frames, CGSize(width: widest, height: frames.isEmpty ? 0 : y + above + below))
-    }
-}
-
-extension View {
-    /// Names the middle of the lowercase letters of the view's first line in `font` as its middle, so a `FlowLayout`
-    /// sets the badges beside these words where the eye puts the middle of words of mostly lowercase letters: the
-    /// middle of their frame reads high.
-    func centeredOnLowercaseLetters(of font: Font) -> some View {
-        modifier(LowercaseMiddle(font: font))
-    }
-}
-
-private struct LowercaseMiddle: ViewModifier {
-    @Environment(\.fontResolutionContext) private var fontContext
-    let font: Font
-
-    func body(content: Content) -> some View {
-        let middle = CTFontGetXHeight(font.resolve(in: fontContext).ctFont) / 2
-        content.alignmentGuide(VerticalAlignment.center) { $0[.firstTextBaseline] - middle }
     }
 }

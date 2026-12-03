@@ -15,13 +15,36 @@ struct NoticePlanTests {
 
     private func plan(
         width: CGFloat?, mark: CGSize? = nil, actions: CGSize, markGap: CGFloat = 10,
-        title: @escaping (CGFloat?) -> CGSize, detail: ((CGFloat?) -> CGSize)? = nil
+        title: @escaping (CGFloat?) -> CGSize, detail: ((CGFloat?) -> CGSize)? = nil, markMiddle: CGFloat? = nil
     ) -> NoticePlan {
         let under = actions.width > 0 ? CGSize(width: width ?? actions.width, height: actions.height) : .zero
         return NoticePlan(
             width: width, mark: mark ?? self.mark, actions: actions, actionsUnder: under, markGap: markGap,
-            detailGap: 1, actionsGap: 10, actionsTop: 8, words: title, detail: detail
+            detailGap: 1, actionsGap: 10, actionsTop: 8, words: title, detail: detail, markMiddle: markMiddle
         )
+    }
+
+    @Test func aMarkBesideWordsOfOneLineSitsWhereItIsToldOnThatLine() {
+        let plan = plan(width: 400, actions: .zero, title: text(200), markMiddle: 8.25)
+        #expect(plan.mark.midY - plan.words.minY == 8.25)
+        #expect(plan.mark.minY == 0)
+        #expect(plan.size.height == 26)
+    }
+
+    @Test func aMarkBesideAWrappedTitleSitsWhereItIsToldOnItsFirstLine() {
+        let plan = plan(width: 300, actions: .zero, title: text(400), markMiddle: 8.25)
+        #expect(plan.words.height == 30)
+        #expect(plan.mark.midY - plan.words.minY == 8.25)
+        #expect(plan.mark.minY == 0)
+        #expect(plan.size.height == 34.75)
+    }
+
+    @Test func aMarkBesideTwoLinesOfWordsStaysOnTheirMiddle() {
+        let plan = plan(
+            width: 520, actions: CGSize(width: 150, height: 28), title: text(200), detail: text(200), markMiddle: 8.25
+        )
+        #expect(plan.isBeside)
+        #expect(plan.mark.midY == plan.size.height / 2)
     }
 
     @Test func aDetailThatWrapsBesideALongButtonStaysBesideItWhileThatIsShorter() {

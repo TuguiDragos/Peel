@@ -505,22 +505,33 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   holds its button through `HeadingWithActions`. What stands at either end of a row, its checkbox and the item's own
   symbol, or a figure, its kind, a badge, a note, or a button, sits on the middle of the row's lines, as in `ToolRow`
   (`RowEndsTests`), while a block that reads as a note, such as what `brew doctor` found, keeps its symbol beside its
-  first line. A row that opens lists what it sums up as rows of the list, never inside itself: `tableRow` draws a row's
-  line in the room the list leaves between its rows, so a row drawn inside another sits on the line under it
-  (`MoreAboutSectionTests`). Adding to and removing from a list are `+` and `-` at its foot (`ListEditingButtons`). One
-  button a page is prominent. A sheet's footer stays on the right, and buttons under a title stay in a `FlowLayout`.
+  first line. On a row of one line the kind stands on the baseline of the path instead (`PathAndKind`). A row that
+  opens lists what it sums up as rows of the list, never inside itself: `tableRow` draws a row's line in the room the
+  list leaves between its rows, so a row drawn inside another sits on the line under it (`MoreAboutSectionTests`).
+  Adding to and removing from a list are `+` and `-` at its foot (`ListEditingButtons`). One button a page is
+  prominent. A sheet's footer stays on the right, and buttons under a title stay in a `FlowLayout`.
 - **A note says what happened in a short title, and what more there is to know goes in its circled i.** A `Notice`
   takes no line under its title but `step`, for what has to be read to act there, such as the sentence before a
   command to copy; the rest is its `detail`, which the circled i beside the title shows. Its buttons stand beside the
   title while they fit and go under it otherwise, the title's line and the buttons then in the middle (`NoticePlan`),
   and every button Peel draws fits alone in a note on the narrowest page, in every language (`StringCatalogTests`). An
   empty state's buttons go in `EmptyStateActions`, which never cuts one. A state in a row is a few words in
-  `NotedStatus`, with why in its circled i; a state beside a title, such as Installed, is a `StatePill`. A capsule
-  beside words, such as a state, the count beside a page's title (`TitleWithCount`), or a badge beside an app's
-  identifier (`centeredOnLowercaseLetters(of:)` in a `FlowLayout`), sits on the middle of their lowercase letters,
-  where the eye puts the middle of a word, while a symbol such as the circled i sits on the middle of the line
-  (`centeredOnALine`). A page where nothing can be selected is a list to read, with no checkboxes and no Select menu,
-  and the bar at its foot shows only while something can be selected, there or on another page.
+  `NotedStatus`, with why in its circled i; a state beside a title, such as Installed, is a `StatePill`. A mark
+  beside words puts its middle on the middle of their capitals, where macOS draws a symbol inside text and centers a
+  checkbox beside its title: the circled i, a capsule such as a state, the count beside a page's title
+  (`TitleWithCount`) or a badge beside an app's identifier or a path, a notice's symbol, and an icon or a chevron on
+  the words' line (`besideWords(in:)` in a stack aligned on the first baseline, `middleOfCapitals(in:)` on the words
+  in a `FlowLayout`, `centeredOnALine`, and the `markMiddle` a `Notice` gives `NoticePlan`). A mark shorter than those
+  capitals, such as the circled i beside a page's title, goes on the middle of their lowercase letters, since on
+  theirs it would float above the line (`WordsMiddle`). Beside a figure at the end of a row, the circled i sits on
+  the middle of the line, as all that ends a row does (`besideFigures`). Each mark stands a whole number of
+  pixels from the words' baseline (`WordsMiddle.topOfAMark`, in a `FlowLayout` from the words that name their
+  middle): SwiftUI draws the words and the mark each from the pixel nearest its place, so a mark a fraction of a
+  pixel off lands a pixel off on some rows (`MarksKeepTheirPixelTests`). Words of another size beside words stand on
+  their baseline: the count in a list's heading (`SectionHeaderLine`), a bar's figure and the words after it
+  (`FigureAndWords`), and a figure of the menu bar panel and its label. A page where nothing can be selected is a list
+  to read, with no checkboxes and no Select menu, and the bar at its foot shows only while something can be selected,
+  there or on another page.
 - Rows of a long list stay cheap to build. A checkbox in a row is `NativeCheckbox` beside the item, with
   `checkboxTitle()` on the item, rather than a checkbox `Toggle` whose label is the row, which SwiftUI measures again
   with every row and which keeps its box on the label's first line; the rows of identical folders in Duplicates, one
@@ -530,7 +541,9 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   list opens with, macOS draws a line the whole width of the column, so a section that can open its list lays its rows
   out with `SectionRows`, told whether anything is listed above it, and its first row then leaves out its own line
   above. A `Label` beside a row's title pulls the row's separator under its own words, so a status or a tag sits in
-  `LeavesRowSeparatorAlone`, as `StatusLabel` and `Badge` do.
+  `LeavesRowSeparatorAlone`, as `StatusLabel` and `Badge` do. A `Layout` in a row places each part with the proposal
+  it measured it with, since any other proposal makes SwiftUI measure that part again (`PathAndKind`,
+  `WordsBesideWordsTests`).
 - **A mark on the corner of a row's symbol has its place cut out of the symbol**, so the row shows between the two
   whatever it stands on: `ToolRow` cuts it with `blendMode(.destinationOut)` inside one `compositingGroup()`, for a row
   that takes a mark. Never paint a ground behind such a mark in a color guessed from the row's state: a chosen row

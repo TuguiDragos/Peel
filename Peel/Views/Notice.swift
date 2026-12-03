@@ -30,9 +30,14 @@ struct Notice<Actions: View>: View {
     /// A page the circled i leads to, with the words it goes by, already localized.
     var link: (url: URL, title: String)?
     @ViewBuilder let actions: Actions
+    @Environment(\.fontResolutionContext) private var fontContext
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        NoticeLayout(markGap: isAlbum ? 10 : 6) {
+        NoticeLayout(
+            markGap: isAlbum ? 10 : 6,
+            wordsMiddle: WordsMiddle(of: titleFont, in: fontContext, onPixelsOf: displayScale)
+        ) {
             mark
                 .noticePart(.mark)
             HStack(alignment: .firstTextBaseline, spacing: 4) {

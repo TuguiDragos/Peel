@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 /// A page's title with the count of what the page lists beside it, or under it when the title leaves no room there.
@@ -9,15 +8,10 @@ struct TitleWithCount<Title: View>: View {
     @ViewBuilder let title: Title
 
     var body: some View {
-        let lowercaseMiddle = Self.titleFont.xHeight / 2
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 title
-                // On the middle of the title's lowercase letters, where the eye puts the middle of a word: the middle
-                // of its capitals reads high beside a title of mostly lowercase letters.
-                badge.alignmentGuide(.firstTextBaseline) { badge in
-                    badge[VerticalAlignment.center] + lowercaseMiddle
-                }
+                badge.besideWords(in: Self.titleFont)
             }
             VStack(alignment: .leading, spacing: 6) {
                 title
@@ -34,7 +28,7 @@ struct TitleWithCount<Title: View>: View {
     }
 
     /// The font `pageTitle()` and `pageHeading()` draw a title in.
-    static var titleFont: NSFont {
-        NSFont.systemFont(ofSize: NSFont.preferredFont(forTextStyle: .title1).pointSize, weight: .bold)
+    static var titleFont: Font {
+        .title.bold()
     }
 }

@@ -80,7 +80,8 @@ struct DuplicateFolderGroupBadges: View {
     }
 }
 
-private struct DuplicateFolderRow: View {
+struct DuplicateFolderRow: View {
+    @Environment(\.font) private var font
     let duplicates: DuplicateLibrary
     let folder: DuplicateFolder
     let group: DuplicateFolderGroup
@@ -94,7 +95,7 @@ private struct DuplicateFolderRow: View {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Image(systemName: "folder.fill")
                         .foregroundStyle(Color.accentColor)
-                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                        .besideWords(in: font ?? .body)
                         .accessibilityHidden(true)
                     Text(folder.url.abbreviatedPath)
                         .lineLimit(1)
@@ -102,6 +103,7 @@ private struct DuplicateFolderRow: View {
                     Spacer(minLength: 12)
                     if !isSelected {
                         Badge(title: Text("Keep"), systemImage: "checkmark", tint: .green)
+                            .besideWords(in: font ?? .body)
                     }
                     Text(folder.size.byteCount)
                         .monospacedDigit()

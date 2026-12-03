@@ -155,22 +155,9 @@ struct ExclusionsSettingsView: View {
                 } else {
                     List(selection: $selectedApps) {
                         ForEach(apps, id: \.self) { identifier in
-                            HStack(spacing: 8) {
-                                if let app = library.apps.first(where: { $0.bundleIdentifier == identifier }) {
-                                    AppIcon(url: app.url)
-                                        .frame(width: 16, height: 16)
-                                    Text(verbatim: app.name)
-                                } else {
-                                    Image(systemName: "questionmark.app")
-                                        .foregroundStyle(.secondary)
-                                        .accessibilityRepresentation { Text("Not installed") }
-                                }
-                                Text(verbatim: identifier)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
-                            }
+                            ExcludedAppRow(
+                                app: library.apps.first { $0.bundleIdentifier == identifier }, identifier: identifier
+                            )
                             .tag(identifier)
                         }
                     }
@@ -331,6 +318,34 @@ extension ExclusionsSettingsView {
         Task {
             let change = await orphans.forget(forgotten, from: library)
             if change != .saved { notForgotten = change }
+        }
+    }
+}
+
+struct ExcludedAppRow: View {
+    let app: InstalledApp?
+    let identifier: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if let app {
+                AppIcon(url: app.url)
+                    .frame(width: 16, height: 16)
+            } else {
+                Image(systemName: "questionmark.app")
+                    .foregroundStyle(.secondary)
+                    .accessibilityRepresentation { Text("Not installed") }
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if let app {
+                    Text(verbatim: app.name)
+                }
+                Text(verbatim: identifier)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
         }
     }
 }

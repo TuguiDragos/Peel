@@ -172,19 +172,25 @@ struct RemovalBar: View {
                     BusyShown(isBusy: isWorking) { isShowingWork in
                         FloatingBar(actionHelp: Text(title)) {
                             if let notice {
-                                Text(verbatim: notice.figure)
-                                    .font(.barFigure)
-                                    .monospacedDigit()
-                                Text(notice.words)
-                                    .foregroundStyle(.secondary)
+                                FigureAndWords {
+                                    Text(verbatim: notice.figure)
+                                        .font(.barFigure)
+                                        .monospacedDigit()
+                                } words: {
+                                    Text(notice.words)
+                                        .foregroundStyle(.secondary)
+                                }
                             } else if let moved {
-                                Text(moved.size.known > 0
-                                    ? moved.size.text
-                                    : String(inflecting: "^[\(moved.records.count) item](inflect: true)"))
-                                    .font(.barFigure)
-                                    .monospacedDigit()
-                                Text("Moved", comment: "A label after a figure at the foot of a page, for a moment after a removal: a size, such as 303 kB, or a count, such as 3 items. Write it so it reads right after any figure, never as a form that agrees with the number or adds (s).")
-                                    .foregroundStyle(.secondary)
+                                FigureAndWords {
+                                    Text(moved.size.known > 0
+                                        ? moved.size.text
+                                        : String(inflecting: "^[\(moved.records.count) item](inflect: true)"))
+                                        .font(.barFigure)
+                                        .monospacedDigit()
+                                } words: {
+                                    Text("Moved", comment: "A label after a figure at the foot of a page, for a moment after a removal: a size, such as 303 kB, or a count, such as 3 items. Write it so it reads right after any figure, never as a form that agrees with the number or adds (s).")
+                                        .foregroundStyle(.secondary)
+                                }
                             } else if isShowingScan || isShowingWork {
                                 ProgressView()
                                     .controlSize(.small)
@@ -224,14 +230,8 @@ struct RemovalBar: View {
                                 } label: {
                                     VStack(alignment: .leading, spacing: 0) {
                                         figure(reading.total)
-                                        HStack(spacing: 4) {
-                                            Text("Selected on ^[\(pages) page](inflect: true)", comment: "Under the figure in the bar at the foot of a page, when the selection is on several pages: the figure is a size, such as 426 kB. Word Selected as the bar's own \"Selected\" is worded, agreeing with no number but the pages'.")
-                                            Image(systemName: "chevron.up")
-                                                .font(.caption2.weight(.semibold))
-                                                .accessibilityHidden(true)
-                                        }
-                                        .font(.subheadline)
-                                        .foregroundStyle(.secondary)
+                                        SelectedOnPages(pages: pages)
+                                            .foregroundStyle(.secondary)
                                     }
                                     .contentShape(.rect)
                                 }
@@ -243,9 +243,12 @@ struct RemovalBar: View {
                                 Text("Nothing selected")
                                     .foregroundStyle(.secondary)
                             } else {
-                                figure(reading.total)
-                                Text("Selected", comment: "A label after a figure at the foot of a page: a size, such as 303 kB, or a count, such as 3 items. Write it so it reads right after any figure, as \"en la selección\" does, never as a form that agrees with the number or adds (s).")
-                                    .foregroundStyle(.secondary)
+                                FigureAndWords {
+                                    figure(reading.total)
+                                } words: {
+                                    Text("Selected", comment: "A label after a figure at the foot of a page: a size, such as 303 kB, or a count, such as 3 items. Write it so it reads right after any figure, as \"en la selección\" does, never as a form that agrees with the number or adds (s).")
+                                        .foregroundStyle(.secondary)
+                                }
                             }
                         } action: {
                             if isShowingWork, let removal, removal.progress.isMoving {
@@ -401,6 +404,21 @@ struct RemovalBar: View {
         case .unknown:
             String(inflecting: "\(part.title): ^[\(part.count) item](inflect: true), size unknown")
         }
+    }
+}
+
+struct SelectedOnPages: View {
+    let pages: Int
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text("Selected on ^[\(pages) page](inflect: true)", comment: "Under the figure in the bar at the foot of a page, when the selection is on several pages: the figure is a size, such as 426 kB. Word Selected as the bar's own \"Selected\" is worded, agreeing with no number but the pages'.")
+            Image(systemName: "chevron.up")
+                .font(.caption2.weight(.semibold))
+                .besideWords(in: .subheadline)
+                .accessibilityHidden(true)
+        }
+        .font(.subheadline)
     }
 }
 

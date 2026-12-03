@@ -9,14 +9,15 @@ struct HomebrewFindingRow: View {
     let finding: HomebrewFinding
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(.orange)
                 .frame(width: 20)
+                .besideWords(in: Self.summaryFont)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 Text(verbatim: summary)
-                    .font(.callout.weight(.medium))
+                    .font(Self.summaryFont)
                     .textSelection(.enabled)
                 ForEach(Array(details.enumerated()), id: \.offset) { _, line in
                     HomebrewFindingLine(line: line)
@@ -47,6 +48,8 @@ struct HomebrewFindingRow: View {
         }
         .padding(.vertical, 4)
     }
+
+    private static let summaryFont = Font.callout.weight(.medium)
 
     private var lines: [String] {
         finding.text

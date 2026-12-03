@@ -59,6 +59,52 @@ struct MenuBarPanelTests {
         }
     }
 
+    @Test func eachFigureSitsOnTheBaselineOfItsLabel() throws {
+        try panel(hasMoved: true) { panel in
+            let pixels = try Rendered(of: panel, scale: 4)
+
+            let isText = { (gray: Int) in gray < 60 }
+            var totals = 0
+            for band in Self.bands(of: pixels, where: isText) {
+                let parts = Self.parts(of: band, in: pixels, where: isText)
+                guard parts.count == 2 else { continue }
+                let label = try #require(pixels.baseline(of: parts[0], in: band, isInk: isText))
+                let figure = try #require(pixels.baseline(of: parts[1], in: band, isInk: isText))
+                #expect(abs(figure - label) <= 0.25, "figure at \(figure), label at \(label)")
+                totals += 1
+            }
+            #expect(totals == 3, "the three totals")
+        }
+    }
+
+    private static func bands(of pixels: Rendered, where isText: (Int) -> Bool) -> [Range<Int>] {
+        var bands: [Range<Int>] = []
+        var start: Int?
+        for y in 0..<pixels.lines {
+            let takes = (0..<pixels.columns).contains { isText(pixels.gray($0, y)) }
+            if takes, start == nil {
+                start = y
+            } else if !takes, let begun = start {
+                bands.append(begun..<y)
+                start = nil
+            }
+        }
+        if let begun = start { bands.append(begun..<pixels.lines) }
+        return bands
+    }
+
+    private static func parts(of band: Range<Int>, in pixels: Rendered, where isText: (Int) -> Bool) -> [[Int]] {
+        var parts: [[Int]] = []
+        for x in 0..<pixels.columns where band.contains(where: { isText(pixels.gray(x, $0)) }) {
+            if let last = parts.last?.last, CGFloat(x - last - 1) < 20 * pixels.scale {
+                parts[parts.count - 1].append(x)
+            } else {
+                parts.append([x])
+            }
+        }
+        return parts
+    }
+
     @Test func aNewVersionOfPeelHasARowOfItsOwn() throws {
         let plain = try panel(updater: PeelUpdater()) { NSHostingView(rootView: $0).fittingSize.height }
         let withIt = try panel(updater: PeelUpdater(found: "9.9")) { NSHostingView(rootView: $0).fittingSize.height }

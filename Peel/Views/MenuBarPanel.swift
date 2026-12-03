@@ -236,17 +236,19 @@ struct MenuBarPanel: View {
                 .font(.system(size: 15))
                 .foregroundStyle(Album.orangeInk)
                 .frame(width: Self.iconWidth)
-            label
-                .font(.system(size: 13.5, weight: .semibold, design: .rounded))
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer()
-            Text(verbatim: value)
-                .font(.system(size: 16, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .numberTransition(value: Double(amount))
-                .motion(value: value)
-                .foregroundStyle(isAccented ? Album.orangeInk : .primary)
-                .fixedSize()
+            HStack(alignment: .firstTextBaseline, spacing: Self.iconSpacing) {
+                label
+                    .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Text(verbatim: value)
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .numberTransition(value: Double(amount))
+                    .motion(value: value)
+                    .foregroundStyle(isAccented ? Album.orangeInk : .primary)
+                    .fixedSize()
+            }
             if leadsSomewhere {
                 Image(systemName: "chevron.right")
                     .font(.subheadline.weight(.semibold))

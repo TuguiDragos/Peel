@@ -2,18 +2,20 @@ import AppKit
 import SwiftUI
 import Testing
 
-/// A view drawn on white at twice its size in the light appearance, read pixel by pixel.
+/// A view drawn on white at twice its size, or `scale` times, in the light appearance, read pixel by pixel.
 @MainActor
 struct Rendered {
     let columns: Int
     let lines: Int
+    let scale: CGFloat
     private let bytes: [UInt8]
 
-    init(of view: some View, width: CGFloat? = nil) throws {
+    init(of view: some View, width: CGFloat? = nil, scale: CGFloat = 2) throws {
         let renderer = ImageRenderer(
             content: view.frame(width: width).padding(20).background(.white).environment(\.colorScheme, .light)
         )
-        renderer.scale = 2
+        renderer.scale = scale
+        self.scale = scale
         let image = try #require(renderer.cgImage)
         (columns, lines) = (image.width, image.height)
         var bytes = [UInt8](repeating: 255, count: columns * lines * 4)
@@ -31,6 +33,40 @@ struct Rendered {
         return (Int(bytes[index]) + Int(bytes[index + 1]) + Int(bytes[index + 2])) / 3
     }
 
+    func isRed(_ x: Int, _ y: Int) -> Bool {
+        let index = (y * columns + x) * 4
+        return Int(bytes[index]) - max(Int(bytes[index + 1]), Int(bytes[index + 2])) > 40
+    }
+
+    func isColored(_ x: Int, _ y: Int) -> Bool {
+        let index = (y * columns + x) * 4
+        let channels = [Int(bytes[index]), Int(bytes[index + 1]), Int(bytes[index + 2])]
+        return channels.max()! - channels.min()! > 40
+    }
+
+    /// The baseline in points: under the last row the letters fill, past which only round letters and descenders reach.
+    func baseline(of columns: [Int], in rows: Range<Int>, isInk: (Int) -> Bool) -> Double? {
+        let inked = rows.map { y in columns.count { isInk(gray($0, y)) } }
+        guard let most = inked.max(), most > 0, let last = inked.lastIndex(where: { $0 * 10 >= most * 3 }) else {
+            return nil
+        }
+        return Double(rows.lowerBound + last + 1) / scale
+    }
+
+    /// The inked columns in runs, apart where a point and a half takes nothing, as a capsule's symbol from its words.
+    func runs(in columns: Range<Int>, _ rows: Range<Int>, isInk: (Int) -> Bool) -> [[Int]] {
+        let inked = columns.filter { x in rows.contains { isInk(gray(x, $0)) } }
+        var runs: [[Int]] = []
+        for x in inked {
+            if let last = runs.last?.last, CGFloat(x - last - 1) < 1.5 * scale {
+                runs[runs.count - 1].append(x)
+            } else {
+                runs.append([x])
+            }
+        }
+        return runs
+    }
+
     /// True when the 6 by 6 pixels from (x, y) are all the light gray a badge is filled with, within a few levels of
     /// one another: the edge of a letter is never that wide and that tall at once.
     func isFill(x: Int, y: Int) -> Bool {
@@ -44,5 +80,15 @@ struct Rendered {
             }
         }
         return most - least <= 4
+    }
+}
+
+extension Font {
+    var xHeight: CGFloat {
+        CTFontGetXHeight(resolve(in: EnvironmentValues().fontResolutionContext).ctFont)
+    }
+
+    var capHeight: CGFloat {
+        CTFontGetCapHeight(resolve(in: EnvironmentValues().fontResolutionContext).ctFont)
     }
 }

@@ -32,9 +32,9 @@ extension SectionHeaderLine where Count == EmptyView {
     }
 }
 
-/// The heading, then the count and the buttons at the far end, centered on one line, with the room an eight point
-/// spacer leaves between them. The buttons keep their whole width: with too little room the count is left out, and
-/// then the heading wraps.
+/// The heading, then the count and the buttons at the far end, with the room an eight point spacer leaves between
+/// them: the heading and the buttons centered on the line, the count on the heading's baseline. The buttons keep their
+/// whole width: with too little room the count is left out, and then the heading wraps.
 private struct SectionHeaderLayout: Layout {
     static let spacing: CGFloat = 8
 
@@ -43,26 +43,48 @@ private struct SectionHeaderLayout: Layout {
         var showsCount: Bool
     }
 
+    private struct Words {
+        var height: CGFloat
+        var headingTop: CGFloat = 0
+        var countTop: CGFloat = 0
+    }
+
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? lineWidth(
             heading: subviews[0].sizeThatFits(.unspecified).width, trailing: trailing(subviews, showingCount: true)
         )
         let line = line(in: width, subviews: subviews)
-        let count = line.showsCount ? subviews[1].sizeThatFits(.unspecified).height : 0
         let actions = subviews[2].sizeThatFits(.unspecified).height
-        return CGSize(width: width, height: max(line.heading.height, count, actions))
+        return CGSize(width: width, height: max(words(on: line, subviews: subviews).height, actions))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let line = line(in: bounds.width, subviews: subviews)
         let count = line.showsCount ? subviews[1].sizeThatFits(.unspecified) : .zero
         let actions = subviews[2].sizeThatFits(.unspecified)
-        func place(_ index: Int, at x: CGFloat, _ size: CGSize) {
-            subviews[index].place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(size))
-        }
-        place(0, at: bounds.minX, line.heading)
-        place(2, at: bounds.maxX - actions.width, actions)
-        place(1, at: bounds.maxX - actions.width - (actions.width > 0 ? Self.spacing : 0) - count.width, count)
+        let words = words(on: line, subviews: subviews)
+        let top = bounds.midY - words.height / 2
+        subviews[0].place(
+            at: CGPoint(x: bounds.minX, y: top + words.headingTop), proposal: ProposedViewSize(line.heading)
+        )
+        subviews[2].place(
+            at: CGPoint(x: bounds.maxX - actions.width, y: bounds.midY), anchor: .leading,
+            proposal: ProposedViewSize(actions)
+        )
+        let countX = bounds.maxX - actions.width - (actions.width > 0 ? Self.spacing : 0) - count.width
+        subviews[1].place(at: CGPoint(x: countX, y: top + words.countTop), proposal: ProposedViewSize(count))
+    }
+
+    private func words(on line: Line, subviews: Subviews) -> Words {
+        guard line.showsCount else { return Words(height: line.heading.height) }
+        let heading = subviews[0].dimensions(in: .unspecified)
+        let count = subviews[1].dimensions(in: .unspecified)
+        let above = max(heading[.firstTextBaseline], count[.firstTextBaseline])
+        let below = max(heading.height - heading[.firstTextBaseline], count.height - count[.firstTextBaseline])
+        return Words(
+            height: above + below, headingTop: above - heading[.firstTextBaseline],
+            countTop: above - count[.firstTextBaseline]
+        )
     }
 
     /// What the line shows in `width`: everything, everything but the count, or the heading wrapped to the room left.

@@ -86,7 +86,7 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   as much room between its rows as History.
 - The line under the heading a list opens with is one line, the same from end to end.
 - On the page of several apps, of a kind of installer, of a developer tool, and of a removal in History, the number
-  of items stands beside the title, or under it when the title leaves no room.
+  of items stands beside the title, on the middle of its capitals, or under it when the title leaves no room.
 
 ### Fixed
 
@@ -94,15 +94,23 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - The name of a permission no longer grows under the pointer.
 
+#### Menu bar
+
+- In the panel, each total stands on the baseline of its label.
+
 #### Terminal
 
 - In Shell, the prompt preview no longer looks washed out in light mode.
 - In Shell, Ask zsh now shows that zsh answered, under the line that says zsh reads the settings.
 
+#### Settings
+
+- In Exclusions, an app's identifier stands on the baseline of its name.
+
 #### Applications
 
-- On an app's page, a badge on the line of its identifier and version, such as the one about update checks, sits
-  on the middle of their lowercase letters.
+- On an app's page, a badge on the line of its identifier and version, such as the one about update checks, sits on
+  the middle of their capitals.
 - An app whose record of being opened is dated later than now, as when the clock was set ahead, no longer reads
   Opened in 10 months: it shows its version and never counts as unused.
 - The badges that scroll to Files They Leave Behind and Review Before Removing bring the list's heading to the top
@@ -118,17 +126,40 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### Intel Software
 
 - In a long language, the circled i stays beside the title of the empty page.
+- On an app's page, the Updates badge sits on the middle of the capitals of its label.
+
+#### Homebrew
+
+- The symbol beside what brew doctor found sits on the middle of the capitals of its first line.
+
+#### Duplicates
+
+- In a group of identical folders, the folder's symbol and Keep sit on the middle of the capitals of its path.
+
+#### iCloud Drive
+
+- A folder's arrow and icon sit on the middle of the capitals of its path.
 
 #### Every page
 
-- The circled i sits on the middle of the line of words beside it, as in Settings.
+- The circled i sits on the middle of the capitals of the words beside it, where macOS puts a symbol in text, on the
+  middle of their lowercase letters beside a page's title, and on the middle of the size it follows at the end of a
+  row.
+- A badge beside a path, such as Left alone or Needs administrator access, sits on the middle of the path's
+  capitals.
+- In a table, an item's kind stands on the baseline of its path when the row is one line, and the count beside a
+  list's heading stands on the baseline of the heading.
+- In the bar at the foot of a page, Selected and Moved stand on the baseline of the figure before them, and the arrow
+  after Selected on N pages sits on the middle of their lowercase letters.
 - A symbol beside a few words, as in Installed, a badge, or a notice, stands close to them.
 - An empty state no longer cuts off a button.
-- The symbol at the start of a notice sits on the middle of its line when the buttons are under it.
-- A state such as On, Installed, or Not installed sits on the middle of the lowercase letters of the words beside it.
+- The symbol at the start of a notice sits on the middle of the capitals of its title.
+- A state such as On, Installed, or Not installed sits on the middle of the capitals of the words beside it.
 - The Copy button beside a command to copy sits on the middle of its lines.
 - A date later than now, as on a file written while the clock was set ahead, is said as its day, never as in 10
   months, and History says only the day of a removal dated so.
+- The circled i, a badge, a state, and the symbol of a notice sit at the same place beside their words on every row
+  and in every notice, where some stood a pixel lower or higher.
 
 ## 1.4.1 (2026-11-28)
 

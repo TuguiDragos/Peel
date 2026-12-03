@@ -105,17 +105,15 @@ struct IntelDetailView: View {
                     }
                 }
                 if let app, let status = library.shownUpdateStatus(of: app) {
-                    LabeledContent("Updates") {
-                        UpdateStatusBadge(
-                            app: app,
-                            status: status,
-                            isChecking: library.appsCheckingForUpdates.contains(app.id),
-                            failure: library.updateFailures[app.id],
-                            keptSince: library.keptUpToDate(of: app),
-                            cannotCheck: library.whyItCannotCheck(app),
-                            brew: homebrew.wordForTerminal
-                        )
-                    }
+                    Self.updates(UpdateStatusBadge(
+                        app: app,
+                        status: status,
+                        isChecking: library.appsCheckingForUpdates.contains(app.id),
+                        failure: library.updateFailures[app.id],
+                        keptSince: library.keptUpToDate(of: app),
+                        cannotCheck: library.whyItCannotCheck(app),
+                        brew: homebrew.wordForTerminal
+                    ))
                 }
             } header: {
                 Text("Details")
@@ -145,6 +143,12 @@ struct IntelDetailView: View {
         }
         .navigationTitle(Text(verbatim: finding.name))
         .toolbar(removing: .title)
+    }
+
+    static func updates(_ badge: some View) -> some View {
+        LabeledContent("Updates") {
+            badge.besideWords(in: .body)
+        }
     }
 
     /// The formula or cask that installed it, when the Homebrew page lists it: that page reads one Homebrew, which

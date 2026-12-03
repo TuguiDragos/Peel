@@ -28,7 +28,7 @@ struct FloatingBar<Reading: View, Action: View>: View {
 
     private func row(symbolOnly: Bool) -> some View {
         HStack(spacing: 12) {
-            HStack(spacing: 8) {
+            HStack(spacing: readingSpacing) {
                 reading
             }
             // The capsule is one line tall. Without this a narrow column wraps the words inside it,
@@ -54,6 +54,20 @@ struct FloatingBar<Reading: View, Action: View>: View {
             .buttonStyle(.glassProminent)
             .controlSize(.extraLarge)
             .glassEffectID("action", in: glass)
+        }
+    }
+}
+
+private let readingSpacing: CGFloat = 8
+
+struct FigureAndWords<Figure: View, Words: View>: View {
+    @ViewBuilder let figure: Figure
+    @ViewBuilder let words: Words
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: readingSpacing) {
+            figure
+            words
         }
     }
 }

@@ -57,14 +57,14 @@ private struct GreetingTitle: View {
     }
 }
 
-private struct BirthdayGreeting: View {
+struct BirthdayGreeting: View {
     let years: Int
     @State private var isNoteOpen = false
     @State private var isPointing = false
 
     var body: some View {
         Button { isNoteOpen.toggle() } label: {
-            HStack(spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(Greeting.birthday.title)
                     .greeting()
                     .foregroundStyle(isPointing ? Album.orangeInk : Album.ink)
@@ -74,6 +74,7 @@ private struct BirthdayGreeting: View {
                     .frame(width: 38, height: 38)
                     .sticker(radius: 19, fill: Album.cream, edge: 3)
                     .rotationEffect(.degrees(8))
+                    .besideWords(in: Text.greetingFont)
                     .accessibilityHidden(true)
             }
             .contentShape(.rect)
@@ -102,9 +103,13 @@ struct BirthdayNote: View {
     }
 }
 
+extension Text {
+    static let greetingFont = Font.system(size: 26, weight: .bold, design: .rounded)
+}
+
 private extension Text {
     func greeting() -> some View {
-        font(.system(size: 26, weight: .bold, design: .rounded))
+        font(Self.greetingFont)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
     }

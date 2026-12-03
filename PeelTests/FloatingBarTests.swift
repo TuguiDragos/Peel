@@ -19,18 +19,19 @@ struct FloatingBarTests {
     @ViewBuilder private func words(_ reading: Reading) -> some View {
         let figure = Text(verbatim: "888.8 MB").font(.barFigure).monospacedDigit()
         switch reading {
-        case .selected: figure; Text("Selected").foregroundStyle(.secondary)
-        case .count: Text("^[\(888) item](inflect: true)").font(.barFigure); Text("Selected").foregroundStyle(.secondary)
+        case .selected: FigureAndWords { figure } words: { Text("Selected").foregroundStyle(.secondary) }
+        case .count:
+            FigureAndWords {
+                Text("^[\(888) item](inflect: true)").font(.barFigure)
+            } words: {
+                Text("Selected").foregroundStyle(.secondary)
+            }
         case .onPages:
             VStack(alignment: .leading, spacing: 0) {
                 figure
-                HStack(spacing: 4) {
-                    Text("Selected on ^[\(12) page](inflect: true)")
-                    Image(systemName: "chevron.up").font(.caption2.weight(.semibold))
-                }
-                .font(.subheadline)
+                SelectedOnPages(pages: 12)
             }
-        case .moved: figure; Text("Moved").foregroundStyle(.secondary)
+        case .moved: FigureAndWords { figure } words: { Text("Moved").foregroundStyle(.secondary) }
         case .lookedAt: ProgressView().controlSize(.small); Text("Looked at ^[\(1_234_567) item](inflect: true)")
         case .moving:
             ProgressView().controlSize(.small)
@@ -117,6 +118,28 @@ struct FloatingBarTests {
 
         #expect(needs.count > 1, "every language measured alike, so the locale never reached the words")
         #expect(cut.isEmpty, "\(cut)")
+    }
+
+    @Test func aFigureAndTheWordsAfterItSitOnOneBaseline() throws {
+        let pixels = try Rendered(of: FigureAndWords {
+            Text(verbatim: "127 kB").font(.barFigure).monospacedDigit()
+        } words: {
+            Text(verbatim: "Selected").foregroundStyle(.secondary)
+        }, scale: 4)
+
+        let isFigure = { (gray: Int) in gray < 60 }
+        let isWord = { (gray: Int) in (60..<200).contains(gray) }
+        let figureColumns = (0..<pixels.columns).filter { x in
+            (0..<pixels.lines).contains { isFigure(pixels.gray(x, $0)) }
+        }
+        let afterFigure = try #require(figureColumns.max()) + 1
+        let wordColumns = (afterFigure..<pixels.columns).filter { x in
+            (0..<pixels.lines).contains { isWord(pixels.gray(x, $0)) }
+        }
+        let figure = try #require(pixels.baseline(of: figureColumns, in: 0..<pixels.lines, isInk: isFigure))
+        let words = try #require(pixels.baseline(of: wordColumns, in: 0..<pixels.lines, isInk: isWord))
+
+        #expect(abs(words - figure) <= 0.25, "words at \(words), figure at \(figure)")
     }
 
     @Test func aBarKeepsItsButtonsTitleWhereItFits() async {

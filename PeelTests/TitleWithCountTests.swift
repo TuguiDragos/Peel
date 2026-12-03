@@ -6,26 +6,26 @@ import Testing
 
 @MainActor
 struct TitleWithCountTests {
-    @Test func theCountSitsOnTheMiddleOfTheTitlesLowercaseLetters() throws {
+    @Test func theCountSitsOnTheMiddleOfTheCapitalsOfTheTitle() throws {
         let pixels = try Rendered(of: TitleWithCount(count: 4, systemImage: "doc.on.doc") {
             Text(verbatim: "Mixed Title").pageHeading()
-        })
+        }, scale: 4)
 
-        // The title is drawn in black, the badge's fill in a light gray and its words in a middle gray.
-        let titleColumns = (0..<pixels.columns).filter { x in (0..<pixels.lines).contains { pixels.gray(x, $0) < 60 } }
-        let titleRows = (0..<pixels.lines).filter { y in titleColumns.contains { pixels.gray($0, y) < 60 } }
-        let afterTitle = try #require(titleColumns.max()) + 4
+        // The title is drawn in black and the badge's fill in a light gray.
+        let isTitle = { (gray: Int) in gray < 60 }
+        let titleColumns = (0..<pixels.columns).filter { x in
+            (0..<pixels.lines).contains { isTitle(pixels.gray(x, $0)) }
+        }
+        let afterTitle = try #require(titleColumns.max()) + 8
         let fillRows = (0..<pixels.lines).filter { y in
             (afterTitle..<pixels.columns).contains { (200..<250).contains(pixels.gray($0, y)) }
         }
-        // "Mixed Title" has no letter that goes below the baseline.
-        let lastTitleRow = try #require(titleRows.max())
-        let (fillTop, fillBottom) = (try #require(fillRows.min()), try #require(fillRows.max()))
-        let baseline = Double(lastTitleRow + 1) / 2
-        let fillMiddle = Double(fillTop + fillBottom + 1) / 4
+        let (top, bottom) = (try #require(fillRows.min()), try #require(fillRows.max()))
+        let titleBaseline = try #require(pixels.baseline(of: titleColumns, in: 0..<pixels.lines, isInk: isTitle))
 
-        let expected = baseline - TitleWithCount<Text>.titleFont.xHeight / 2
-        #expect(abs(fillMiddle - expected) <= 0.75, "badge middle \(fillMiddle), lowercase middle \(expected)")
+        let capitals = titleBaseline - Font.title.bold().capHeight / 2
+        let count = Double(top + bottom + 1) / 2 / pixels.scale
+        #expect(abs(count - capitals) <= 0.25, "the count at \(count), the title's capitals at \(capitals)")
     }
 
     @Test func theCountGoesUnderATitleThatLeavesItNoRoom() throws {

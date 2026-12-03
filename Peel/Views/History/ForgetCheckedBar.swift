@@ -25,12 +25,15 @@ struct ForgetCheckedBar: View {
     var body: some View {
         let count = removals.count + entries.count
         FloatingBar {
-            Text("^[\(count) entry](inflect: true)")
-                .font(.barFigure)
-                .monospacedDigit()
-                .numberTransition(value: Double(count))
-            Text("Selected", comment: "A label after a figure at the foot of a page: a size, such as 303 kB, or a count, such as 3 items. Write it so it reads right after any figure, as \"en la selección\" does, never as a form that agrees with the number or adds (s).")
-                .foregroundStyle(.secondary)
+            FigureAndWords {
+                Text("^[\(count) entry](inflect: true)")
+                    .font(.barFigure)
+                    .monospacedDigit()
+                    .numberTransition(value: Double(count))
+            } words: {
+                Text("Selected", comment: "A label after a figure at the foot of a page: a size, such as 303 kB, or a count, such as 3 items. Write it so it reads right after any figure, as \"en la selección\" does, never as a form that agrees with the number or adds (s).")
+                    .foregroundStyle(.secondary)
+            }
         } action: {
             BusyShown(isBusy: isLooking) { isShown in
                 Button("Forget…", systemImage: "eraser") { looks += 1 }
