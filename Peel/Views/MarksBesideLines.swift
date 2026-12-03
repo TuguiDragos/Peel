@@ -23,7 +23,22 @@ struct MarksBesideLines: Layout {
     var baseline = VerticalAlignment.firstTextBaseline
     var middle = VerticalAlignment.middleOfTheLines
 
-    private struct Parts {
+    /// What each size offered came to, so a row is worked out once for it however often SwiftUI asks: a row asks its
+    /// lines for their guides each time, and so does every row around it.
+    struct Cache {
+        fileprivate var parts: [Offer: Parts?] = [:]
+    }
+
+    fileprivate struct Offer: Hashable {
+        var width: CGFloat?
+        var height: CGFloat?
+    }
+
+    func makeCache(subviews: Subviews) -> Cache {
+        Cache()
+    }
+
+    fileprivate struct Parts {
         var lines: ViewDimensions
         var linesProposal: ProposedViewSize
         var linesTop: CGFloat
@@ -32,16 +47,16 @@ struct MarksBesideLines: Layout {
         var height: CGFloat
     }
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let parts = parts(of: subviews, width: proposal.width, height: proposal.height) else {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
+        guard let parts = parts(of: subviews, width: proposal.width, height: proposal.height, cache: &cache) else {
             return subviews.first?.sizeThatFits(proposal) ?? .zero
         }
         return CGSize(width: parts.lines.width + parts.marksWidth, height: parts.height)
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
         guard case let (marks, lines)? = split(subviews),
-              let parts = parts(of: subviews, width: bounds.width, height: proposal.height) else {
+              let parts = parts(of: subviews, width: bounds.width, height: proposal.height, cache: &cache) else {
             subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
             return
         }
@@ -60,9 +75,9 @@ struct MarksBesideLines: Layout {
         in bounds: CGRect,
         proposal: ProposedViewSize,
         subviews: Subviews,
-        cache: inout ()
+        cache: inout Cache
     ) -> CGFloat? {
-        guard let parts = parts(of: subviews, width: bounds.width, height: proposal.height) else {
+        guard let parts = parts(of: subviews, width: bounds.width, height: proposal.height, cache: &cache) else {
             return subviews.first?.dimensions(in: ProposedViewSize(bounds.size))[explicit: guide].map {
                 bounds.minY + $0
             }
@@ -85,9 +100,9 @@ struct MarksBesideLines: Layout {
         in bounds: CGRect,
         proposal: ProposedViewSize,
         subviews: Subviews,
-        cache: inout ()
+        cache: inout Cache
     ) -> CGFloat? {
-        guard let parts = parts(of: subviews, width: bounds.width, height: proposal.height) else {
+        guard let parts = parts(of: subviews, width: bounds.width, height: proposal.height, cache: &cache) else {
             return subviews.first?.dimensions(in: ProposedViewSize(bounds.size))[explicit: guide].map {
                 bounds.minX + $0
             }
@@ -106,7 +121,17 @@ struct MarksBesideLines: Layout {
         }
     }
 
-    private func parts(of subviews: Subviews, width: CGFloat?, height: CGFloat?) -> Parts? {
+    private func parts(of subviews: Subviews, width: CGFloat?, height: CGFloat?, cache: inout Cache) -> Parts? {
+        let offer = Offer(width: width, height: height)
+        if let known = cache.parts[offer] { return known }
+        // A window being resized offers a new width with every frame.
+        if cache.parts.count >= 8 { cache.parts.removeAll(keepingCapacity: true) }
+        let made = made(of: subviews, width: width, height: height)
+        cache.parts[offer] = made
+        return made
+    }
+
+    private func made(of subviews: Subviews, width: CGFloat?, height: CGFloat?) -> Parts? {
         guard case let (markViews, linesView)? = split(subviews) else { return nil }
         let marks = markViews.map { $0.dimensions(in: .unspecified) }
         let marksWidth = marks.reduce(0) { $0 + $1.width + spacing }
