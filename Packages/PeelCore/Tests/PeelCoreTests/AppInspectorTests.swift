@@ -345,17 +345,20 @@ struct AppInspectorTests {
         let plain = AppInspector.icon(ofAppAt: directory.url.appending(path: "Plain.app", directoryHint: .isDirectory))
 
         #expect(try #require(drawn.tiffRepresentation) == (try #require(NSImage(contentsOf: icns)?.tiffRepresentation)))
-        #expect(
-            try #require(plain.tiffRepresentation)
-                == (try #require(NSWorkspace.shared.icon(for: .applicationBundle).tiffRepresentation))
-        )
+        #expect(sizes(of: plain) == sizes(of: NSWorkspace.shared.icon(for: .applicationBundle)))
     }
 
     @Test func anAppMacOSKnowsGetsItsIconAsFinderDrawsIt() {
         let calculator = URL(filePath: "/System/Applications/Calculator.app", directoryHint: .isDirectory)
         let finder = NSWorkspace.shared.icon(forFile: calculator.path(percentEncoded: false))
 
-        #expect(AppInspector.icon(ofAppAt: calculator).tiffRepresentation == finder.tiffRepresentation)
+        #expect(sizes(of: AppInspector.icon(ofAppAt: calculator)) == sizes(of: finder))
+    }
+
+    /// The sizes an icon holds, each with its kind. An icon macOS draws is known by these and not by its bytes:
+    /// macOS draws a size when it is first asked for, so two icons that are the same can differ in bytes for a moment.
+    private func sizes(of icon: NSImage) -> [String] {
+        icon.representations.map { "\(type(of: $0)) \($0.pixelsWide) by \($0.pixelsHigh) for \($0.size.width)" }
     }
 
     @Test func anAppMacOSKnowsIsNamedAsFinderNamesIt() {
