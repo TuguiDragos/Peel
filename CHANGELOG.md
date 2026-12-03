@@ -152,6 +152,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - An update check, a check by Homebrew, or a look for release notes dated later than now, as when the clock was set
   ahead, no longer keeps Peel from asking again or makes an old answer read as up to date, and an app that loses
   its signature then is still reported.
+- Moving two copies of an app together no longer resets the privacy permissions they share when one of the
+  copies stays, such as a locked one. Copies that go together are reset once.
 
 #### Orphaned Files
 

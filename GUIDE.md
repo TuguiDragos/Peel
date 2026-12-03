@@ -88,7 +88,8 @@ and how to get it, [SAFETY.md](SAFETY.md) what it protects, [PRIVACY.md](PRIVACY
   Settings, which keeps each copy until you move it to the Trash, since a copy can hold a license key or an account.
 - **Privacy permissions too.** Peel also resets the permissions macOS gave the app, such as access to the camera
   and the microphone, unless you deselect Reset privacy permissions in the question Move to Trash asks. History can't
-  undo this: the app asks again for each one.
+  undo this: the app asks again for each one. An app keeps them while another copy of it stays on this Mac, since
+  macOS keeps one set for every copy.
 - **Its Dock icon too.** Peel takes the app's icon out of the Dock, where it would stay as a question mark,
   unless you deselect Remove from the Dock in the same question, and History puts it back where it was when you put
   the app back. An app you had already

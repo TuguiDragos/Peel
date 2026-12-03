@@ -950,6 +950,49 @@ struct PrivacyResetTests {
         #expect(await service(in: directory).refusalsNow(ofApps: [url], lettingTheirProgramsRun: []) == [url: .locked])
     }
 
+    /// macOS keeps one set of permissions for every copy of an app, so no copy is reset while one that was to go stays.
+    @Test func resetsNoCopyWhileAnotherCopyOfItStays() async throws {
+        let directory = try TemporaryDirectory()
+        let url = try directory.directory("Applications/Editor.app")
+        let locked = InstalledApp(url: url, bundleIdentifier: "org.example.editor", name: "Editor")
+        let free = InstalledApp(
+            url: try directory.directory("Tools/Editor.app"), bundleIdentifier: "org.example.Editor", name: "Editor"
+        )
+        let other = InstalledApp(
+            url: try directory.directory("Applications/Notes.app"), bundleIdentifier: "org.example.notes", name: "Notes"
+        )
+        #expect(chflags(url.path(percentEncoded: false), UInt32(UF_IMMUTABLE)) == 0)
+        defer { chflags(url.path(percentEncoded: false), 0) }
+
+        let going = await PrivacyReset.goingNow([locked, free, other], with: service(in: directory))
+        #expect(going.map(\.name) == ["Notes"])
+    }
+
+    /// The copies of an app that go together are reset by one question to macOS, and each is given its answer, so a
+    /// copy that then stays is still told.
+    @Test func asksOnceForTheCopiesOfAnAppAndAnswersForEach() async throws {
+        let directory = try TemporaryDirectory()
+        let first = InstalledApp(
+            url: try directory.directory("Applications/Editor.app"), bundleIdentifier: "org.example.editor", name: "Editor"
+        )
+        let second = InstalledApp(
+            url: try directory.directory("Tools/Editor.app"), bundleIdentifier: "org.example.editor", name: "Editor"
+        )
+        let other = InstalledApp(
+            url: try directory.directory("Applications/Notes.app"), bundleIdentifier: "org.example.notes", name: "Notes"
+        )
+        let asked = Mutex<[URL]>([])
+
+        let resets = await PrivacyReset.reset([first, second, other], beforeMovingWith: service(in: directory)) { app in
+            asked.withLock { $0.append(app.url) }
+            return app.name == "Notes" ? .notKnownToTheSystem : .reset
+        }
+
+        #expect(asked.withLock { $0 } == [first.url, other.url])
+        #expect(resets.map(\.app.url) == [first.url, second.url, other.url])
+        #expect(resets.map(\.result) == [.reset, .reset, .notKnownToTheSystem])
+    }
+
     private func service(in directory: borrowing TemporaryDirectory) -> TrashService {
         TrashService(environment: SearchEnvironment(
             homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),

@@ -57,9 +57,23 @@ public enum PrivacyReset {
         _ apps: [InstalledApp],
         beforeMovingWith service: TrashService
     ) async -> [(app: InstalledApp, result: Result)] {
+        await reset(apps, beforeMovingWith: service) { await reset($0) }
+    }
+
+    /// Copies of one app are reset by one question to macOS, and each is given its answer.
+    @concurrent
+    static func reset(
+        _ apps: [InstalledApp],
+        beforeMovingWith service: TrashService,
+        resetting: @Sendable (InstalledApp) async -> Result
+    ) async -> [(app: InstalledApp, result: Result)] {
+        var answers: [String: Result] = [:]
         var results: [(app: InstalledApp, result: Result)] = []
         for app in await goingNow(apps, with: service) {
-            results.append((app, await reset(app)))
+            let known = app.bundleIdentifier.flatMap { answers[$0] }
+            let result = if let known { known } else { await resetting(app) }
+            if let identifier = app.bundleIdentifier { answers[identifier] = result }
+            results.append((app, result))
         }
         return results
     }
@@ -72,7 +86,11 @@ public enum PrivacyReset {
             }
         }
         let refused = await service.refusalsNow(ofApps: apps.map(\.url), lettingTheirProgramsRun: running)
-        return apps.filter { refused[$0.url] == nil }
+        // Every copy of an app shares its permissions, so none is reset while one of them stays.
+        let staying = Set(apps.filter { refused[$0.url] != nil }.compactMap { $0.bundleIdentifier?.lowercased() })
+        return apps.filter { app in
+            refused[app.url] == nil && app.bundleIdentifier.map { staying.contains($0.lowercased()) } != true
+        }
     }
 
     /// Returns the resets worth reporting once the removal is over: those that did not happen, and those that did
