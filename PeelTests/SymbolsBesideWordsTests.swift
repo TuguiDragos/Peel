@@ -51,17 +51,29 @@ struct SymbolsBesideWordsTests {
     }
 
     @Test(arguments: [Font.body, .subheadline, .callout])
-    func besideFiguresTheCircleStaysOnTheMiddleOfTheirLine(font: Font) throws {
+    func besideASizeTheCircleSitsOnTheMiddleOfItsFigures(font: Font) throws {
         let pixels = try Rendered(of: HStack(alignment: .firstTextBaseline, spacing: 5) {
-            Text(verbatim: "471 kB").background(.red)
-            InfoNote(name: "471 kB", detail: nil).besideFigures()
-        }
-        .font(font), scale: 4)
-        let (line, circle) = try #require(Self.wordsAndCircle(in: pixels))
+            Text(verbatim: "471").font(font)
+            InfoNote(name: "471", detail: nil).beside(font)
+        }, scale: 4)
+        let (figures, circle) = try #require(Self.wordsAndCircle(in: pixels))
 
-        let lineMiddle = try #require(Self.middle(of: line, in: pixels, isInk: { _ in false }, isRed: true))
+        let middleOfTheFigures = try #require(Self.middle(of: figures, in: pixels))
         let middle = try #require(Self.middle(of: circle, in: pixels))
-        #expect(abs(middle - lineMiddle) <= 0.25, "circle at \(middle), the line's middle at \(lineMiddle)")
+        #expect(abs(middle - middleOfTheFigures) <= 0.25, "circle at \(middle), the figures at \(middleOfTheFigures)")
+    }
+
+    @Test(arguments: [false, true])
+    func aRemovalRowsNoteSitsOnTheMiddleOfItsSizesFigures(onTwoLines: Bool) throws {
+        try Self.expectTheNoteOnTheFigures(width: 720, onTwoLines: onTwoLines, figures: .body)
+    }
+
+    // On macOS 26 a row learns that it is too narrow only after it is drawn once, so a single picture shows it wide.
+    @available(macOS 27, *)
+    @Test func aNarrowRemovalRowsNoteSitsOnTheMiddleOfItsSizesFigures() throws {
+        try Self.expectTheNoteOnTheFigures(
+            width: RemovalRow.compactBelow(hasKind: false) - 20, onTwoLines: false, figures: .caption
+        )
     }
 
     @Test(arguments: [Font.body.weight(.semibold), .body, .callout])
@@ -178,6 +190,31 @@ struct SymbolsBesideWordsTests {
         var title = CGRect.zero
         var note = CGRect.zero
         var line = 0.0
+    }
+
+    private final class Rows: RowSelection {
+        var selectedURLs: Set<URL> = []
+    }
+
+    /// The last mark after the path is the note, and the gray ink between them the size.
+    private static func expectTheNoteOnTheFigures(width: CGFloat, onTwoLines: Bool, figures: Font) throws {
+        let row = RemovalRow(
+            url: URL(filePath: "/org.example/Something.app/Contents"), folder: onTwoLines ? "Folder" : nil,
+            icon: .symbol("folder"), detail: "Why it is listed.", size: 4_000, selection: Rows(), isSelected: false
+        )
+        let pixels = try Rendered(of: row, width: width, scale: 4)
+        let path = (0..<pixels.columns).filter { x in
+            (0..<pixels.lines).contains { !pixels.isColored(x, $0) && pixels.gray(x, $0) < 60 }
+        }
+        let after = pixels.runs(in: (try #require(path.last) + 1)..<pixels.columns, 0..<pixels.lines, isInk: isInk)
+        let note = try #require(after.last)
+        let size = after.dropLast().flatMap(\.self)
+        try #require(!size.isEmpty, "no size before the note: \(after.count) marks after the path")
+        let baseline = try #require(pixels.baseline(of: size, in: 0..<pixels.lines, isInk: isInk))
+
+        let middleOfTheFigures = baseline - Double(figures.capHeight) / 2
+        let middle = try #require(Self.middle(of: note, in: pixels))
+        #expect(abs(middle - middleOfTheFigures) <= 0.25, "note at \(middle), the figures at \(middleOfTheFigures)")
     }
 
     private static func row(_ row: Row, font: Font, frames: Frames, words: String = "Hxg") -> some View {

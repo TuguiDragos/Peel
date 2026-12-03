@@ -61,6 +61,7 @@ struct RemovalRow: View {
     @State private var isCompact = false
     @State private var isNoteOpen = false
     @Environment(\.font) private var font
+    @Environment(\.displayScale) private var displayScale
 
     private var hasNote: Bool {
         hasNoteColumn && hasExplanation
@@ -71,7 +72,9 @@ struct RemovalRow: View {
     }
 
     var body: some View {
-        HStack(alignment: .sizeMiddle, spacing: 6) {
+        MarkBesideLines(
+            side: .after, spacing: 6, scale: displayScale, baseline: .figuresBaseline, middle: .middleOfTheFigures
+        ) {
             if isReadOnly {
                 readOnlyItem
             } else {
@@ -168,9 +171,10 @@ struct RemovalRow: View {
     }
 
     private var itemUnderThePath: some View {
-        HStack(spacing: 10) {
+        SymbolBeforeLines {
             iconView
                 .frame(width: 20)
+        } lines: {
             VStack(alignment: .leading, spacing: 2) {
                 pathAndBadge
                 HStack(spacing: 8) {
@@ -184,7 +188,7 @@ struct RemovalRow: View {
                     sizeText
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .alignmentGuide(.sizeMiddle) { $0[VerticalAlignment.center] }
+                        .figuresOfTheRow(in: .caption)
                 }
             }
         }
@@ -192,25 +196,28 @@ struct RemovalRow: View {
 
     private var itemOnOneLine: some View {
         HStack(spacing: 10) {
-            iconView
-                .frame(width: 20)
-            if let kind {
-                PathAndKind {
+            SymbolBeforeLines {
+                iconView
+                    .frame(width: 20)
+            } lines: {
+                if let kind {
+                    PathAndKind {
+                        pathAndBadge
+                        Text(kind)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .frame(width: RowColumns.kind, alignment: .leading)
+                            .help(Text(kind))
+                    }
+                } else {
                     pathAndBadge
-                    Text(kind)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .frame(width: RowColumns.kind, alignment: .leading)
-                        .help(Text(kind))
                 }
-            } else {
-                pathAndBadge
             }
             sizeText
                 .foregroundStyle(.secondary)
                 .frame(width: RowColumns.size, alignment: .trailing)
-                .alignmentGuide(.sizeMiddle) { $0[VerticalAlignment.center] }
+                .figuresOfTheRow(in: font ?? .body)
         }
     }
 
@@ -308,7 +315,7 @@ struct RemovalRow: View {
                 isInRow: true,
                 opening: $isNoteOpen
             )
-            .besideFigures()
+            .placedByItsRow()
         } else {
             blank
         }
@@ -423,12 +430,39 @@ struct PathAndKind: Layout {
 }
 
 private extension VerticalAlignment {
-    nonisolated static let sizeMiddle = VerticalAlignment(SizeMiddle.self)
+    nonisolated static let figuresBaseline = VerticalAlignment(FiguresBaseline.self)
+    nonisolated static let middleOfTheFigures = VerticalAlignment(MiddleOfTheFigures.self)
 
-    nonisolated enum SizeMiddle: AlignmentID {
+    nonisolated enum FiguresBaseline: AlignmentID {
         static func defaultValue(in dimensions: ViewDimensions) -> CGFloat {
-            dimensions[VerticalAlignment.center]
+            dimensions[.firstTextBaseline]
         }
+    }
+
+    nonisolated enum MiddleOfTheFigures: AlignmentID {
+        static func defaultValue(in dimensions: ViewDimensions) -> CGFloat {
+            dimensions.height / 2
+        }
+    }
+}
+
+private extension View {
+    func figuresOfTheRow(in font: Font) -> some View {
+        modifier(FiguresOfTheRow(font: font))
+    }
+}
+
+private struct FiguresOfTheRow: ViewModifier {
+    @Environment(\.fontResolutionContext) private var fontContext
+    @Environment(\.displayScale) private var displayScale
+    let font: Font
+
+    func body(content: Content) -> some View {
+        let figures = WordsMiddle(of: font, in: fontContext, onPixelsOf: displayScale)
+        content
+            .alignmentGuide(.figuresBaseline) { $0[.firstTextBaseline] }
+            // Figures are as tall as capitals.
+            .alignmentGuide(.middleOfTheFigures) { $0[.firstTextBaseline] - figures.capitals / 2 }
     }
 }
 

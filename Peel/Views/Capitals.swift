@@ -21,7 +21,13 @@ nonisolated struct WordsMiddle {
     }
 
     func onPixels(_ length: CGFloat) -> CGFloat {
-        scale > 0 ? (length * scale).rounded() / scale : length
+        length.onPixels(of: scale)
+    }
+}
+
+extension CGFloat {
+    nonisolated func onPixels(of scale: CGFloat) -> CGFloat {
+        scale > 0 ? (self * scale).rounded() / scale : self
     }
 }
 

@@ -76,11 +76,12 @@ struct RefusalRecordRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            HStack(spacing: 10) {
+            SymbolBeforeLines {
                 Image(systemName: "nosign")
                     .foregroundStyle(.secondary)
                     .frame(width: 20)
                     .accessibilityHidden(true)
+            } lines: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(record.url.abbreviatedPath)
                         .lineLimit(1)

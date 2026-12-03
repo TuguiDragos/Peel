@@ -201,17 +201,20 @@ struct DuplicateFileRow: View {
     /// The thumbnail, the path with its date, the badge and the size, which every copy's row shows.
     private var item: some View {
         HStack(spacing: 10) {
-            FileThumbnail(url: file.url)
-                .frame(width: 20, height: 20)
-                .clipShape(.rect(cornerRadius: 4, style: .continuous))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(file.url.abbreviatedPath)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Text("Modified \(file.modificationDate, format: .sinceNow)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            SymbolBeforeLines {
+                FileThumbnail(url: file.url)
+                    .frame(width: 20, height: 20)
+                    .clipShape(.rect(cornerRadius: 4, style: .continuous))
+                    .accessibilityHidden(true)
+            } lines: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(file.url.abbreviatedPath)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Text("Modified \(file.modificationDate, format: .sinceNow)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer(minLength: 12)
             if file.heldBack != nil {

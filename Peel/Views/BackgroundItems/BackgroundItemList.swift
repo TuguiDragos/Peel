@@ -249,8 +249,9 @@ struct BackgroundItemRow: View {
     let ownerName: String?
 
     var body: some View {
-        HStack(spacing: 8) {
+        SymbolBeforeLines(spacing: 8) {
             BackgroundItemStateIndicator(item: item)
+        } lines: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.label)
                     .lineLimit(1)

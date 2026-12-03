@@ -504,8 +504,9 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   `HStack`, `ShowInFinderButton` on the row that says where the item is, and a section heading with nothing under it
   holds its button through `HeadingWithActions`. What stands at either end of a row, its checkbox and the item's own
   symbol, or a figure, its kind, a badge, a note, or a button, sits on the middle of the row's lines, as in `ToolRow`
-  (`RowEndsTests`), while a block that reads as a note, such as what `brew doctor` found, keeps its symbol beside its
-  first line. On a row of one line the kind stands on the baseline of the path instead (`PathAndKind`). A row that
+  (`RowEndsTests`), the item's symbol a whole number of pixels from their first baseline (`SymbolBeforeLines`), while
+  a block that reads as a note, such as what `brew doctor` found, keeps its symbol beside its first line. On a row of
+  one line the kind stands on the baseline of the path instead (`PathAndKind`). A row that
   opens lists what it sums up as rows of the list, never inside itself: `tableRow` draws a row's line in the room the
   list leaves between its rows, so a row drawn inside another sits on the line under it (`MoreAboutSectionTests`).
   Adding to and removing from a list are `+` and `-` at its foot (`ListEditingButtons`). One button a page is
@@ -523,11 +524,12 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   the words' line (`besideWords(in:)` in a stack aligned on the first baseline, `middleOfCapitals(in:)` on the words
   in a `FlowLayout`, `centeredOnALine`, and the `markMiddle` a `Notice` gives `NoticePlan`). A mark shorter than those
   capitals, such as the circled i beside a page's title, goes on the middle of their lowercase letters, since on
-  theirs it would float above the line (`WordsMiddle`). Beside a figure at the end of a row, the circled i sits on
-  the middle of the line, as all that ends a row does (`besideFigures`). Each mark stands a whole number of
-  pixels from the words' baseline (`WordsMiddle.topOfAMark`, in a `FlowLayout` from the words that name their
-  middle): SwiftUI draws the words and the mark each from the pixel nearest its place, so a mark a fraction of a
-  pixel off lands a pixel off on some rows (`MarksKeepTheirPixelTests`). Words of another size beside words stand on
+  theirs it would float above the line (`WordsMiddle`). Beside a size, as at the end of a row, the circled i sits on
+  the middle of its figures, which are as tall as capitals (`MarkBesideLines`). Each mark stands a whole number of
+  pixels from the words' baseline (`WordsMiddle.topOfAMark`, in a `FlowLayout` from the words that name their middle,
+  and beside lines from the baseline `MarkBesideLines` is given): SwiftUI draws the words and the mark each from the
+  pixel nearest its place, so a mark a fraction of a pixel off lands a pixel off on some rows
+  (`MarksKeepTheirPixelTests`). Words of another size beside words stand on
   their baseline: the count in a list's heading (`SectionHeaderLine`), a bar's figure and the words after it
   (`FigureAndWords`), and a figure of the menu bar panel and its label. A page where nothing can be selected is a list
   to read, with no checkboxes and no Select menu, and the bar at its foot shows only while something can be selected,

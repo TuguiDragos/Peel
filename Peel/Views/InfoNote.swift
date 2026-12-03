@@ -24,7 +24,7 @@ struct InfoNote: View {
     var opening: Binding<Bool>?
     /// The font of the text beside it, when that is not the font around both (`beside(_:)`).
     private var besideFont: Font?
-    private var isBesideFigures = false
+    private var isPlacedByItsRow = false
 
     @State private var isOpenHere = false
 
@@ -81,10 +81,9 @@ struct InfoNote: View {
         return note
     }
 
-    func besideFigures(_ font: Font? = nil) -> InfoNote {
+    func placedByItsRow() -> InfoNote {
         var note = self
-        note.besideFont = font
-        note.isBesideFigures = true
+        note.isPlacedByItsRow = true
         return note
     }
 
@@ -98,6 +97,14 @@ struct InfoNote: View {
     }
 
     var body: some View {
+        if isPlacedByItsRow {
+            button
+        } else {
+            button.centeredOnALine(of: besideFont)
+        }
+    }
+
+    private var button: some View {
         Button { isOpen.wrappedValue = true } label: {
             Image(systemName: mark)
                 .font(.callout.weight(.semibold))
@@ -115,7 +122,6 @@ struct InfoNote: View {
                 linkTitle: linkTitle, caution: caution, isAlbum: isAlbum
             )
         }
-        .centeredOnALine(of: besideFont, besideFigures: isBesideFigures)
     }
 }
 

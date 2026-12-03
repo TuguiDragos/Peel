@@ -143,8 +143,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### Every page
 
 - The circled i sits on the middle of the capitals of the words beside it, where macOS puts a symbol in text, on the
-  middle of their lowercase letters beside a page's title, and on the middle of the size it follows at the end of a
-  row.
+  middle of their lowercase letters beside a page's title, and on the middle of the figures of the size it follows at
+  the end of a row.
 - A badge beside a path, such as Left alone or Needs administrator access, sits on the middle of the path's
   capitals.
 - In a table, an item's kind stands on the baseline of its path when the row is one line, and the count beside a
@@ -155,11 +155,14 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - An empty state no longer cuts off a button.
 - The symbol at the start of a notice sits on the middle of the capitals of its title.
 - A state such as On, Installed, or Not installed sits on the middle of the capitals of the words beside it.
+- The circled i, a badge, a state, and the symbol of a notice sit at the same place beside their words on every row
+  and in every notice, where some stood a pixel lower or higher.
+- The symbol before a row's lines sits at the same place on every row, where some stood a pixel lower or higher: in
+  History and its Not Moved list, the device backups in Installers and Backups, Background Items, Duplicates, and
+  the lists of what goes to the Trash.
 - The Copy button beside a command to copy sits on the middle of its lines.
 - A date later than now, as on a file written while the clock was set ahead, is said as its day, never as in 10
   months, and History says only the day of a removal dated so.
-- The circled i, a badge, a state, and the symbol of a notice sit at the same place beside their words on every row
-  and in every notice, where some stood a pixel lower or higher.
 
 ## 1.4.1 (2026-11-28)
 

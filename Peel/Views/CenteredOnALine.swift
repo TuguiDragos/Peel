@@ -1,8 +1,8 @@
 import SwiftUI
 
 extension View {
-    func centeredOnALine(of font: Font? = nil, besideFigures: Bool = false) -> some View {
-        modifier(CenteredOnALine(font: font, besideFigures: besideFigures))
+    func centeredOnALine(of font: Font? = nil) -> some View {
+        modifier(CenteredOnALine(font: font))
     }
 }
 
@@ -11,11 +11,10 @@ private struct CenteredOnALine: ViewModifier {
     @Environment(\.fontResolutionContext) private var fontContext
     @Environment(\.displayScale) private var displayScale
     let font: Font?
-    let besideFigures: Bool
 
     func body(content: Content) -> some View {
         let words = WordsMiddle(of: font ?? environmentFont ?? .body, in: fontContext, onPixelsOf: displayScale)
-        OnALine(words: words, besideFigures: besideFigures) {
+        OnALine(words: words) {
             line
                 .hidden()
                 .frame(width: 0)
@@ -37,7 +36,6 @@ private struct CenteredOnALine: ViewModifier {
 
 private struct OnALine: Layout {
     let words: WordsMiddle
-    let besideFigures: Bool
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         // Each part is measured at the size offered, as in a ZStack. At its own size the line could not change height,
@@ -54,8 +52,9 @@ private struct OnALine: Layout {
         let baseline = bounds.midY - line.height / 2 + line[.firstTextBaseline]
         subviews[0].place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: .unspecified)
         let mark = subviews[1].dimensions(in: .unspecified).height
-        let above = besideFigures ? words.onPixels(baseline - bounds.midY + mark / 2) : words.topOfAMark(mark)
-        subviews[1].place(at: CGPoint(x: bounds.midX, y: baseline - above), anchor: .top, proposal: .unspecified)
+        subviews[1].place(
+            at: CGPoint(x: bounds.midX, y: baseline - words.topOfAMark(mark)), anchor: .top, proposal: .unspecified
+        )
     }
 
     func explicitAlignment(
