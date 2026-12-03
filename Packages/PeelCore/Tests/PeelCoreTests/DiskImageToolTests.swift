@@ -69,6 +69,25 @@ struct DiskImageToolTests {
         _ = try? disk.eject()
     }
 
+    @Test func aDiskMountedElsewhereBehindItsTestSaysWhere() async throws {
+        let directory = try TemporaryDirectory()
+        let disk = try await ScratchVolume(fileSystem: "APFS", mountedAt: directory.url.appending(path: "Disk"))
+        let elsewhere = directory.url.appending(path: "Elsewhere", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+        let answer = try await DiskImageTool.diskutil("info", "-plist", disk.url.path)
+        let info = try PropertyListSerialization.propertyList(from: answer, format: nil) as? [String: Any]
+        let device = try #require(info?["DeviceIdentifier"] as? String)
+
+        try await DiskImageTool.diskutil("unmount", disk.url.path)
+        try await DiskImageTool.diskutil("mount", "nobrowse", "-mountPoint", elsewhere.path, device)
+
+        #expect(disk.leftUnderItsTest)
+        #expect(disk.whereabouts.contains(elsewhere.path), "\(disk.whereabouts)")
+        try DiskImageTool.eject(elsewhere.path)
+        // Said here, so the disk's own end has nothing left to report.
+        _ = try? disk.eject()
+    }
+
     @Test func disksMadeTogetherHaveVolumesOfTheirOwn() async throws {
         let directory = try TemporaryDirectory()
         let places = ["First", "Second"].map { directory.url.appending(path: $0, directoryHint: .isDirectory) }

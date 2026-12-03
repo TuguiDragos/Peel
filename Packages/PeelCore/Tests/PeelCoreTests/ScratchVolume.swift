@@ -12,6 +12,8 @@ final class ScratchVolume {
     /// True from when the disk is mounted for its test until the test takes it away itself, or leaves it to the
     /// cleanup of leftovers.
     private var isMeantToBeMounted = false
+    /// The UUID of its volume, kept from when it was last seen mounted, to say where it is once it is not there.
+    private var volume: String?
 
     /// FAT and exFAT take their serial from the clock, so disks made in the same second would share it, and with it
     /// the volume's UUID.
@@ -46,9 +48,26 @@ final class ScratchVolume {
     private func requireMounted() throws {
         guard isAttached else {
             throw DiskImageTool.Failure(
-                command: "hdiutil attach", status: 0, said: "the disk is not mounted at \(url.path)"
+                command: "hdiutil attach", status: 0, said: "the disk is not mounted at \(url.path)\(whereabouts)"
             )
         }
+        volume = Self.volumeUUID(at: url)
+    }
+
+    /// A URL keeps what it first read, so each ask is of a new one.
+    private static func volumeUUID(at place: URL) -> String? {
+        try? URL(filePath: place.path).resourceValues(forKeys: [.volumeUUIDStringKey]).volumeUUIDString
+    }
+
+    /// Where the disk's volume is mounted now, to end what is said of a disk that is not where its test put it:
+    /// whatever unmounted it may have mounted it at a place of its own. Nothing for a disk never seen mounted.
+    var whereabouts: String {
+        guard let volume else { return "" }
+        let mounted = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil) ?? []
+        let places = mounted.filter { Self.volumeUUID(at: $0) == volume }.map(\.path)
+        return places.isEmpty
+            ? ": its volume is mounted nowhere"
+            : ": its volume is mounted at \(places.joined(separator: ", "))"
     }
 
     private static func serial(for fileSystem: String, given: UInt32?) -> [String] {
@@ -66,7 +85,7 @@ final class ScratchVolume {
     deinit {
         // What a test found on a disk that went away under it means nothing, so the test says the disk left.
         if leftUnderItsTest {
-            Issue.record("the disk at \(url.path) was no longer mounted when its test ended")
+            Issue.record("the disk at \(url.path) was no longer mounted when its test ended\(whereabouts)")
         }
         _ = try? DiskImageTool.eject(url.path)
     }
@@ -159,11 +178,12 @@ final class ScratchVolume {
     }
 
     private func volumeDevice() async throws -> String {
-        let answer = try await DiskImageTool.diskutil("info", "-plist", url.path)
-        let info = try PropertyListSerialization.propertyList(from: answer, format: nil) as? [String: Any]
-        guard let device = info?["DeviceIdentifier"] as? String else {
+        guard let answer = try? await DiskImageTool.diskutil("info", "-plist", url.path),
+              let info = try? PropertyListSerialization.propertyList(from: answer, format: nil) as? [String: Any],
+              let device = info["DeviceIdentifier"] as? String
+        else {
             throw DiskImageTool.Failure(
-                command: "diskutil info", status: 0, said: "no volume is mounted at \(url.path)"
+                command: "diskutil info", status: 0, said: "no volume is mounted at \(url.path)\(whereabouts)"
             )
         }
         return device
