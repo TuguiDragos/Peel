@@ -146,6 +146,7 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### Orphaned Files
 
 - Seeing an app go with the clock set ahead no longer makes Peel sure its files are orphans.
+- On the page of a group, Show in Finder and This Belongs To sit side by side instead of one under the other.
 
 #### Intel Software
 

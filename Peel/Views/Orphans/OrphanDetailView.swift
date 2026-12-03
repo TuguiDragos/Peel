@@ -147,19 +147,18 @@ struct OrphanDetailView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
-            if let why = Self.whyNothingMoves(in: group) {
+            let why = Self.whyNothingMoves(in: group)
+            if let why {
                 Text(verbatim: why)
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                let documents = group.items.filter { $0.leftAlone == .holdsDocuments }.map(\.url)
-                if !documents.isEmpty {
-                    Button("Show in Finder") {
-                        NSWorkspace.shared.activateFileViewerSelecting(documents)
-                    }
-                }
             }
-            Button("This Belongs To…") { orphans.groupToGive = group }
+            OrphanGroupActions(
+                documents: why == nil ? [] : group.items.filter { $0.leftAlone == .holdsDocuments }.map(\.url)
+            ) {
+                orphans.groupToGive = group
+            }
         } trailing: {
             let movable = group.movable(canUseHelper: helper.canAct)
             if !movable.isNothing {
@@ -203,6 +202,23 @@ private struct WhereSeenNote: View {
                 .padding([.horizontal, .bottom], 14)
             }
             .frame(width: NoteCard.width)
+        }
+    }
+}
+
+/// What a group's page offers under its words: Show in Finder for the documents it leaves alone, and This Belongs To….
+struct OrphanGroupActions: View {
+    let documents: [URL]
+    let give: () -> Void
+
+    var body: some View {
+        FlowLayout {
+            if !documents.isEmpty {
+                Button("Show in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting(documents)
+                }
+            }
+            Button("This Belongs To…", action: give)
         }
     }
 }
