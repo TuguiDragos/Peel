@@ -249,7 +249,7 @@ struct BackgroundItemRow: View {
     let ownerName: String?
 
     var body: some View {
-        SymbolBeforeLines(spacing: 8) {
+        MarkBeforeLines(spacing: 8) {
             BackgroundItemStateIndicator(item: item)
         } lines: {
             VStack(alignment: .leading, spacing: 2) {

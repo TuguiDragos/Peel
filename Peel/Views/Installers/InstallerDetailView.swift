@@ -192,29 +192,32 @@ struct BackupRow: View {
     let isFirst: Bool
 
     var body: some View {
-        HStack(spacing: 10) {
-            SymbolBeforeLines {
-                Image(systemName: "iphone.gen3")
-                    .foregroundStyle(.secondary)
-                    .frame(width: 20)
-                    .accessibilityHidden(true)
-            } lines: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: item.name)
-                        .lineLimit(1)
-                    HStack(spacing: 6) {
-                        ForEach(item.notes, id: \.self) { note in
-                            Text(note.words)
+        MarksAfterLines(spacing: 10) {
+            HStack(spacing: 10) {
+                MarkBeforeLines {
+                    Image(systemName: "iphone.gen3")
+                        .foregroundStyle(.secondary)
+                        .frame(width: 20)
+                        .accessibilityHidden(true)
+                } lines: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: item.name)
+                            .lineLimit(1)
+                        HStack(spacing: 6) {
+                            ForEach(item.notes, id: \.self) { note in
+                                Text(note.words)
+                            }
+                            if let date = item.date {
+                                Text(date, format: .dateTime.day().month().year())
+                            }
                         }
-                        if let date = item.date {
-                            Text(date, format: .dateTime.day().month().year())
-                        }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
                 }
+                Spacer(minLength: 12)
             }
-            Spacer(minLength: 12)
+        } marks: {
             Text(item.size.byteCount)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)

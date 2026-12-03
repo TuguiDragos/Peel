@@ -58,7 +58,7 @@ struct SpaceDetailView: View {
 
             Section {
                 ForEach(item.listedPlaces, id: \.self) { url in
-                    place(url, size: item.placeSizes[url]) {
+                    Self.place(url, size: item.placeSizes[url]) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(url.abbreviatedPath)
                                 .lineLimit(1)
@@ -73,7 +73,7 @@ struct SpaceDetailView: View {
                 }
                 .listRowSeparator(.hidden)
                 ForEach(item.inContainers, id: \.self) { folders in
-                    place(folders.parent) {
+                    Self.place(folders.parent) {
                         Text(verbatim: Self.sentence(for: folders))
                     }
                 }
@@ -111,13 +111,19 @@ struct SpaceDetailView: View {
         .toolbar(removing: .title)
     }
 
-    private func place(_ url: URL, size: SizeTotal? = nil, @ViewBuilder named name: () -> some View) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "folder")
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            name()
-            Spacer(minLength: 8)
+    static func place(_ url: URL, size: SizeTotal? = nil, @ViewBuilder named name: () -> some View) -> some View {
+        MarksAfterLines(spacing: 8) {
+            HStack(spacing: 8) {
+                MarkBeforeLines(spacing: 8) {
+                    Image(systemName: "folder")
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                } lines: {
+                    name()
+                }
+                Spacer(minLength: 8)
+            }
+        } marks: {
             if let size {
                 Text(size.text)
                     .rowFigure()

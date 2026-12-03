@@ -123,66 +123,80 @@ struct DuplicateFileRow: View {
     var isFirst = false
 
     var body: some View {
-        HStack(spacing: 10) {
-            if let heldBack = file.heldBack {
-                // No checkbox: the copy can never be selected, and a disabled one would dim the very words the
-                // person reads here, where the copy is. The mark of why it stays stands where the other rows'
-                // checkbox stands, 16 points wide and 5 before the item, so the copies of a group line up.
-                HStack(spacing: 5) {
-                    Image(systemName: file.stayingSymbol)
-                        .foregroundStyle(heldBack == .inTheCloud ? AnyShapeStyle(.blue) : AnyShapeStyle(.secondary))
-                        .frame(width: 16, height: 16)
-                        .accessibilityHidden(true)
-                    item
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityHint(Text(heldBack.explanation(keptInStepBy: file.syncedBy, keptBy: file.keptBy)))
-                .help(Text(heldBack.explanation(keptInStepBy: file.syncedBy, keptBy: file.keptBy)))
-
-                // Where the copy is matters more than a look at it: what is done with it is done in Finder or on
-                // another device. Finder's symbol is close to the eye's width, so
-                // the two buttons read as one column.
-                Button {
-                    NSWorkspace.shared.activateFileViewerSelecting([file.url])
-                } label: {
-                    Label("Show in Finder", systemImage: "finder")
-                        .minimumTarget()
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .help(Text("Show in Finder"))
-            } else {
-                HStack(spacing: 5) {
-                    NativeCheckbox(
-                        isOn: Binding(get: { isSelected }, set: { duplicates.setSelected($0, file, in: group) }),
-                        label: spokenCopy,
-                        help: help
-                    )
-                    item
-                        .contentShape(.rect)
-                        .onTapGesture { duplicates.setSelected(!isSelected, file, in: group) }
-                        .checkboxTitle()
-                        // The checkbox's label already reads the copy.
-                        .accessibilityHidden(true)
-                }
-                .disabled(!canChangeSelection)
-                .help(Text(verbatim: help))
-
-                Button {
-                    preview.url = file.url
-                } label: {
-                    Label("Quick Look", systemImage: "eye")
-                        .minimumTarget()
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .help(Text("Quick Look"))
-            }
+        MarksAfterLines(spacing: 10) {
+            copy
+        } marks: {
+            button
         }
         .tableRow(isFirst: isFirst)
         .contextMenu {
             Button("Quick Look", systemImage: "eye") { preview.url = file.url }
             ItemMenu(url: file.url)
+        }
+    }
+
+    @ViewBuilder
+    private var copy: some View {
+        if let heldBack = file.heldBack {
+            // No checkbox: the copy can never be selected, and a disabled one would dim the very words the
+            // person reads here, where the copy is. The mark of why it stays stands where the other rows'
+            // checkbox stands, 16 points wide and 5 before the item, so the copies of a group line up.
+            MarkBeforeLines(spacing: 5) {
+                Image(systemName: file.stayingSymbol)
+                    .foregroundStyle(heldBack == .inTheCloud ? AnyShapeStyle(.blue) : AnyShapeStyle(.secondary))
+                    .frame(width: 16)
+                    .centeredOnPixels(minHeight: 16)
+                    .accessibilityHidden(true)
+            } lines: {
+                item
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(Text(heldBack.explanation(keptInStepBy: file.syncedBy, keptBy: file.keptBy)))
+            .help(Text(heldBack.explanation(keptInStepBy: file.syncedBy, keptBy: file.keptBy)))
+        } else {
+            MarkBeforeLines(spacing: 5) {
+                NativeCheckbox(
+                    isOn: Binding(get: { isSelected }, set: { duplicates.setSelected($0, file, in: group) }),
+                    label: spokenCopy,
+                    help: help
+                )
+            } lines: {
+                item
+                    .contentShape(.rect)
+                    .onTapGesture { duplicates.setSelected(!isSelected, file, in: group) }
+                    .checkboxTitle()
+                    // The checkbox's label already reads the copy.
+                    .accessibilityHidden(true)
+            }
+            .disabled(!canChangeSelection)
+            .help(Text(verbatim: help))
+        }
+    }
+
+    @ViewBuilder
+    private var button: some View {
+        if file.heldBack != nil {
+            // Where the copy is matters more than a look at it: what is done with it is done in Finder or on
+            // another device. Finder's symbol is close to the eye's width, so the two buttons read as one column.
+            Button {
+                NSWorkspace.shared.activateFileViewerSelecting([file.url])
+            } label: {
+                Label("Show in Finder", systemImage: "finder")
+                    .minimumTarget()
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .help(Text("Show in Finder"))
+        } else {
+            Button {
+                preview.url = file.url
+            } label: {
+                Label("Quick Look", systemImage: "eye")
+                    .minimumTarget()
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .help(Text("Quick Look"))
         }
     }
 
@@ -200,23 +214,26 @@ struct DuplicateFileRow: View {
 
     /// The thumbnail, the path with its date, the badge and the size, which every copy's row shows.
     private var item: some View {
-        HStack(spacing: 10) {
-            SymbolBeforeLines {
-                FileThumbnail(url: file.url)
-                    .frame(width: 20, height: 20)
-                    .clipShape(.rect(cornerRadius: 4, style: .continuous))
-                    .accessibilityHidden(true)
-            } lines: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(file.url.abbreviatedPath)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    Text("Modified \(file.modificationDate, format: .sinceNow)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+        MarksAfterLines(spacing: 10) {
+            HStack(spacing: 10) {
+                MarkBeforeLines {
+                    FileThumbnail(url: file.url)
+                        .frame(width: 20, height: 20)
+                        .clipShape(.rect(cornerRadius: 4, style: .continuous))
+                        .accessibilityHidden(true)
+                } lines: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(file.url.abbreviatedPath)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Text("Modified \(file.modificationDate, format: .sinceNow)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
+                Spacer(minLength: 12)
             }
-            Spacer(minLength: 12)
+        } marks: {
             if file.heldBack != nil {
                 Badge(title: Text("Stays"), systemImage: "hand.raised")
             } else if !isSelected {

@@ -12,15 +12,21 @@ struct ToolRow<Title: View, Details: View, Trailing: View, IconMark: View>: View
     @ViewBuilder let iconMark: IconMark
 
     var body: some View {
-        HStack(spacing: 10) {
-            symbol
-            VStack(alignment: .leading, spacing: 1) {
-                title
-                details
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        MarksAfterLines(spacing: 10) {
+            HStack(spacing: 10) {
+                MarkBeforeLines {
+                    symbol
+                } lines: {
+                    VStack(alignment: .leading, spacing: 1) {
+                        title
+                        details
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 6)
             }
-            Spacer(minLength: 6)
+        } marks: {
             trailing
         }
         .padding(.vertical, 2)
@@ -31,7 +37,7 @@ struct ToolRow<Title: View, Details: View, Trailing: View, IconMark: View>: View
         let symbol = Image(systemName: systemImage)
             .font(.body)
             .foregroundStyle(.secondary)
-            .frame(width: 28, height: 28)
+            .centeredOnPixels(minWidth: 28, minHeight: 28)
             .background(.quaternary, in: .circle)
             .accessibilityLabel(symbolName.map { Text($0) } ?? Text(verbatim: ""))
             .accessibilityHidden(symbolName == nil)

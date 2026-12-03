@@ -500,12 +500,13 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   no longer be selected, or was suggested and no longer is.
 - **A page's buttons follow one rule:** they go in `PageActions`, under its last group at the right, with no box and
   no symbol, the main action last, laid out by `ActionRow`, which takes a second line at the right when a language's
-  words leave no room, so never lay such a row out by hand. What concerns one row sits at that row's right end in an
-  `HStack`, `ShowInFinderButton` on the row that says where the item is, and a section heading with nothing under it
-  holds its button through `HeadingWithActions`. What stands at either end of a row, its checkbox and the item's own
-  symbol, or a figure, its kind, a badge, a note, or a button, sits on the middle of the row's lines, as in `ToolRow`
-  (`RowEndsTests`), the item's symbol a whole number of pixels from their first baseline (`SymbolBeforeLines`), while
-  a block that reads as a note, such as what `brew doctor` found, keeps its symbol beside its first line. On a row of
+  words leave no room, so never lay such a row out by hand. What concerns one row sits at that row's right end, after
+  its lines (`MarksAfterLines`), `ShowInFinderButton` on the row that says where the item is, and a section heading
+  with nothing under it holds its button through `HeadingWithActions`. What stands at either end of a row, its
+  checkbox and the item's own symbol, or a figure, its kind, a badge, a note, or a button, sits on the middle of the
+  row's lines, as in `ToolRow` (`RowEndsTests`), each a whole number of pixels from their first baseline, the one
+  before them through `MarkBeforeLines` and those after them through `MarksAfterLines`, while a block that reads as a
+  note, such as what `brew doctor` found, keeps its symbol beside its first line. On a row of
   one line the kind stands on the baseline of the path instead (`PathAndKind`). A row that
   opens lists what it sums up as rows of the list, never inside itself: `tableRow` draws a row's line in the room the
   list leaves between its rows, so a row drawn inside another sits on the line under it (`MoreAboutSectionTests`).
@@ -525,11 +526,13 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   in a `FlowLayout`, `centeredOnALine`, and the `markMiddle` a `Notice` gives `NoticePlan`). A mark shorter than those
   capitals, such as the circled i beside a page's title, goes on the middle of their lowercase letters, since on
   theirs it would float above the line (`WordsMiddle`). Beside a size, as at the end of a row, the circled i sits on
-  the middle of its figures, which are as tall as capitals (`MarkBesideLines`). Each mark stands a whole number of
+  the middle of its figures, which are as tall as capitals (`MarksBesideLines`). Each mark stands a whole number of
   pixels from the words' baseline (`WordsMiddle.topOfAMark`, in a `FlowLayout` from the words that name their middle,
-  and beside lines from the baseline `MarkBesideLines` is given): SwiftUI draws the words and the mark each from the
+  and beside lines from the baseline `MarksBesideLines` is given): SwiftUI draws the words and the mark each from the
   pixel nearest its place, so a mark a fraction of a pixel off lands a pixel off on some rows
-  (`MarksKeepTheirPixelTests`). Words of another size beside words stand on
+  (`MarksKeepTheirPixelTests`). AppKit draws its checkbox the same way, so it follows the same rule, and a symbol
+  centered in a circle or in a button's target stands a whole number of pixels below their top (`centeredOnPixels`,
+  which `minimumTarget()` uses). Words of another size beside words stand on
   their baseline: the count in a list's heading (`SectionHeaderLine`), a bar's figure and the words after it
   (`FigureAndWords`), and a figure of the menu bar panel and its label. A page where nothing can be selected is a list
   to read, with no checkboxes and no Select menu, and the bar at its foot shows only while something can be selected,

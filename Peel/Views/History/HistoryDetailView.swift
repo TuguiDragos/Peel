@@ -322,13 +322,14 @@ struct HistoryRecordRow: View {
     var isFirst = false
 
     var body: some View {
-        HStack(spacing: 5) {
+        MarkBeforeLines(spacing: 5) {
             NativeCheckbox(
                 isOn: Binding(get: { isSelected }, set: { history.setSelected($0, record) }),
                 label: [record.originalURL.abbreviatedPath, String(localized: place.title), record.size.byteCount]
                     .joined(separator: ", "),
                 hint: hint
             )
+        } lines: {
             item
                 .contentShape(.rect)
                 .onTapGesture { history.setSelected(!isSelected, record) }
@@ -367,33 +368,36 @@ struct HistoryRecordRow: View {
     }
 
     private var item: some View {
-        HStack(spacing: 10) {
-            SymbolBeforeLines {
-                Image(systemName: place.symbolName)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 20)
-            } lines: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(record.originalURL.abbreviatedPath)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .help(Text(verbatim: record.originalURL.fullPath))
-                    Text(place.title)
-                        .font(.caption)
+        MarksAfterLines(spacing: 10) {
+            HStack(spacing: 10) {
+                MarkBeforeLines {
+                    Image(systemName: place.symbolName)
                         .foregroundStyle(.secondary)
-                    ForEach(notes, id: \.self) { note in
-                        Text(note.text)
+                        .frame(width: 20)
+                } lines: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(record.originalURL.abbreviatedPath)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .help(Text(verbatim: record.originalURL.fullPath))
+                        Text(place.title)
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                    }
-                    if let failure {
-                        StatusLabel(title: Text(verbatim: failure.explanation))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        ForEach(notes, id: \.self) { note in
+                            Text(note.text)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        if let failure {
+                            StatusLabel(title: Text(verbatim: failure.explanation))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
+                Spacer(minLength: 12)
             }
-            Spacer(minLength: 12)
+        } marks: {
             Text(record.size.byteCount)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)

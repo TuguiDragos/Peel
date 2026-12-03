@@ -78,16 +78,20 @@ struct ProjectDetailView: View {
             get: { projects.isExcludedFromBackups(group) },
             set: { isExcluded in Task { await projects.setExcludedFromBackups(isExcluded, in: group) } }
         )
-        let canMark = projects.canMarkForBackups(group)
-        let explanation = String(localized: Self.backupsNote)
         let others = projects.markedByOthers(in: group).map(\.lastPathComponent)
         let othersNote = others.isEmpty ? nil : String(localized: "Time Machine already leaves out \(others.formatted(.list(type: .and))), which something other than Peel marked.")
+        return Self.backupsCheckbox(isOn: isOn, canMark: projects.canMarkForBackups(group), othersNote: othersNote)
+    }
+
+    static func backupsCheckbox(isOn: Binding<Bool>, canMark: Bool, othersNote: String?) -> some View {
+        let explanation = String(localized: Self.backupsNote)
         return HStack(alignment: .checkboxTitleLine, spacing: 5) {
             NativeCheckbox(
                 isOn: isOn,
                 label: String(localized: "Leave these out of Time Machine"),
                 hint: [explanation, othersNote].compactMap(\.self).joined(separator: " ")
             )
+            .centeredOnALine()
             .disabled(!canMark)
             VStack(alignment: .leading, spacing: 2) {
                 // The note stays open to read while the checkbox can't be used.

@@ -29,6 +29,56 @@ struct MarksKeepTheirPixelTests {
         }
     }
 
+    enum RowWithAnEnd: CaseIterable, Sendable {
+        case copyThatStays, copy, refusal, savedSettings, savedSettingsUnreadable, placeOnOneLine, placeOnTwoLines
+        case folderInAList, app, backup, historyRecord, removal
+
+        nonisolated static let symbolsBeforeTheWords: [Self] = [.placeOnOneLine, .placeOnTwoLines]
+    }
+
+    enum RowWithACheckbox: CaseIterable, Sendable {
+        case removal, copy, historyRecord, cloudFolder, timeMachine
+    }
+
+    /// Columns in points from the row's leading edge, or from its trailing edge when negative.
+    struct Columns: Sendable {
+        let from: CGFloat
+        let to: CGFloat
+
+        init(_ from: CGFloat, _ to: CGFloat) {
+            (self.from, self.to) = (from, to)
+        }
+
+        func range(width: CGFloat, scale: CGFloat) -> Range<Int> {
+            let from = from < 0 ? width + from : from
+            let to = to <= 0 ? width + to : to
+            return Int(((20 + from) * scale).rounded())..<Int(((20 + to) * scale).rounded())
+        }
+    }
+
+    private enum Paint {
+        case words
+        case symbol
+        case any
+
+        func takes(_ pixels: Rendered, _ x: Int, _ y: Int) -> Bool {
+            switch self {
+            case .words: !pixels.isColored(x, y) && pixels.gray(x, y) < 60
+            case .symbol: pixels.isColored(x, y) || pixels.gray(x, y) < 190
+            case .any: pixels.isColored(x, y) || pixels.gray(x, y) < 250
+            }
+        }
+    }
+
+    private struct Ends {
+        let view: AnyView
+        let width: CGFloat
+        let words: Columns
+        /// Where the marks begin, in points from the row's leading edge.
+        let after: CGFloat
+        var inAWindow = false
+    }
+
     private final class Rows: RowSelection {
         var selectedURLs: Set<URL> = []
     }
@@ -191,6 +241,122 @@ struct MarksKeepTheirPixelTests {
         #expect(Set(note).count == 1, "the note's top \(note) pixels above the first baseline")
     }
 
+    @Test(arguments: ["trash", "globe", "puzzlepiece.extension"], [CGFloat(2), 1])
+    func aToolRowsSymbolKeepsItsPixelInItsCircle(symbol: String, scale: CGFloat) throws {
+        let row = { (offset: CGFloat) in
+            ToolRow(systemImage: symbol) {
+                Text(verbatim: "Hxe title")
+            } details: {
+                EmptyView()
+            } trailing: {
+                Text(verbatim: "4 KB").rowFigure()
+            }
+            .padding(.top, offset)
+        }
+        let circle = try Self.gaps(
+            ofInkIn: Columns(12, 16), .any, beside: Columns(40, 200), width: 360, scale: scale, row
+        )
+        let inside = try Self.gaps(
+            ofInkIn: Columns(0, 28), .symbol, beside: Columns(40, 200), width: 360, scale: scale, row
+        )
+
+        #expect(Set(circle).count == 1, "the circle's top \(circle) pixels above the baseline")
+        #expect(Set(inside).count == 1, "the symbol's top \(inside) pixels above the baseline")
+    }
+
+    @Test(arguments: [CGFloat(2), 1])
+    func aToolRowsCircleAndFigureKeepTheirPixelsBesideDetailsOnTwoLines(scale: CGFloat) throws {
+        let row = { (offset: CGFloat) in
+            ToolRow(systemImage: "folder") {
+                Text(verbatim: "Hxe title")
+            } details: {
+                Text(verbatim: "A detail\nsecond detail")
+            } trailing: {
+                Text(verbatim: "4 KB").rowFigure()
+            }
+            .padding(.top, offset)
+        }
+        let circle = try Self.gaps(
+            ofInkIn: Columns(12, 16), .any, beside: Columns(40, 200), width: 360, scale: scale, row
+        )
+        let figure = try Self.gaps(
+            ofInkIn: Columns(-40, 0), .symbol, beside: Columns(40, 200), width: 360, scale: scale, row
+        )
+
+        #expect(Set(circle).count == 1, "the circle's top \(circle) pixels above the baseline")
+        #expect(Set(figure).count == 1, "the figure's top \(figure) pixels above the baseline")
+    }
+
+    @Test(arguments: [CGFloat(2), 1])
+    func theMarkOnARowsSymbolKeepsItsPixelInItsCircle(scale: CGFloat) throws {
+        let row = { (offset: CGFloat) in
+            ToolRow(systemImage: "folder") {
+                Text(verbatim: "Hxe title")
+            } details: {
+                Text(verbatim: "A detail line")
+            } iconMark: {
+                LeftTheTrashMark(kind: .all)
+            }
+            .padding(.top, offset)
+        }
+        // Lower than the row's own symbol, the mark's symbol ends lowest in these columns.
+        let mark = try Self.gaps(
+            ofInkIn: Columns(19, 31), .symbol, fromItsBottom: true, beside: Columns(40, 200), width: 360, scale: scale,
+            row
+        )
+
+        #expect(Set(mark).count == 1, "the mark's symbol ends \(mark) pixels above the baseline")
+    }
+
+    @Test(arguments: RowWithAnEnd.allCases, [CGFloat(2), 1])
+    func whatEndsARowKeepsItsPixelBesideItsWords(row: RowWithAnEnd, scale: CGFloat) throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let ends = try Self.ends(of: row, keepingFilesIn: folder, defaults: made.defaults)
+        let gaps = try Self.gapsOfEachMark(
+            after: ends.after, beside: ends.words, width: ends.width, scale: scale, inAWindow: ends.inAWindow
+        ) { ends.view.padding(.top, $0) }
+        try #require(Set(gaps.map(\.count)).count == 1, "the marks after the words \(gaps)")
+
+        for mark in 0..<(gaps.first?.count ?? 0) {
+            let tops = gaps.map { $0[mark] }
+            #expect(Set(tops).count == 1, "mark \(mark) after the words, its top \(tops) pixels above the baseline")
+        }
+    }
+
+    @Test(arguments: RowWithAnEnd.symbolsBeforeTheWords, [CGFloat(2), 1])
+    func theSymbolBeforeARowsWordsKeepsItsPixel(row: RowWithAnEnd, scale: CGFloat) throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let ends = try Self.ends(of: row, keepingFilesIn: folder, defaults: made.defaults)
+        let gaps = try Self.gaps(
+            ofInkIn: Columns(0, ends.words.from - 4), .symbol, beside: ends.words, width: ends.width, scale: scale
+        ) { ends.view.padding(.top, $0) }
+
+        #expect(Set(gaps).count == 1, "the symbol's top \(gaps) pixels above the baseline")
+    }
+
+    @Test(arguments: RowWithACheckbox.allCases, [CGFloat(2), 1])
+    func aCheckboxKeepsItsPixelBesideItsWords(row: RowWithACheckbox, scale: CGFloat) throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let (view, width, words) = try Self.checkboxRow(row, keepingFilesIn: folder, defaults: made.defaults)
+        let gaps = try Self.gaps(
+            ofInkIn: Columns(0, 16), .any, beside: words, width: width, scale: scale, inAWindow: true
+        ) { view.padding(.top, $0) }
+
+        #expect(Set(gaps).count == 1, "the checkbox's top \(gaps) pixels above the baseline")
+    }
+
     private static func removalRow(symbol: String, onTwoLines: Bool) -> RemovalRow {
         RemovalRow(
             url: URL(filePath: "/org.example/Something.app/Contents"), folder: onTwoLines ? "Folder" : nil,
@@ -201,27 +367,9 @@ struct MarksKeepTheirPixelTests {
     private static func view(of row: RowWithASymbol, keepingHistoryIn folder: URL) -> AnyView {
         switch row {
         case .history:
-            let history = RemovalHistoryStore(
-                log: RemovalLog(url: folder.appending(path: "removals.json")),
-                refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
-                knowsTheExclusions: { true }
-            )
-            let item = TrashedItem(
-                originalURL: URL(filePath: "/org.example/Thing"), trashedURL: URL(filePath: "/org.example/.Trash/Thing"),
-                date: .now
-            )
-            let record = RemovalRecord(
-                batch: UUID(), item: item, size: 303_000, source: "Example", tool: Tool.developer.rawValue
-            )
-            return AnyView(
-                HistoryRecordRow(history: history, record: record, place: .inTrash, failure: nil, isSelected: false)
-            )
+            return AnyView(historyRecordRow(keepingHistoryIn: folder))
         case .backup:
-            let item = InstallerItem(
-                url: URL(filePath: "/org.example/Backup"), kind: .deviceBackup, name: "Example iPhone",
-                size: 5_000_000_000, date: .now, installedApp: nil, isReadOnly: true, notes: [.encrypted]
-            )
-            return AnyView(BackupRow(item: item, isFirst: true))
+            return AnyView(backupRow)
         case .refusal:
             let failure = TrashFailure(url: URL(filePath: "/org.example/Thing"), reason: .locked)
             let record = RefusalRecord(failure: failure, source: "Example", tool: Tool.developer.rawValue)
@@ -264,6 +412,212 @@ struct MarksKeepTheirPixelTests {
             }
             let top = try #require((0..<pixels.lines).first { y in (0..<pixels.columns).contains { isMark($0, y) } })
             return Int((baseline * pixels.scale).rounded()) - top
+        }
+    }
+
+    private static func ends(of row: RowWithAnEnd, keepingFilesIn folder: URL, defaults: UserDefaults) throws -> Ends {
+        switch row {
+        case .copyThatStays, .copy:
+            let (file, other) = try copies(in: folder, staying: row == .copyThatStays)
+            let view = DuplicateFileRow(
+                duplicates: DuplicateLibrary(defaults: defaults), preview: QuickLookTarget(), file: file,
+                group: DuplicateGroup(id: "org.example", files: [file, other]), isSelected: false,
+                canChangeSelection: true, isFirst: true
+            )
+            return Ends(view: AnyView(view), width: 560, words: Columns(53, 300), after: 300)
+        case .refusal:
+            let failure = TrashFailure(url: URL(filePath: "/org.example/Thing"), reason: .locked)
+            let record = RefusalRecord(failure: failure, source: "Example", tool: Tool.developer.rawValue)
+            let view = RefusalRecordRow(record: record, isExcluded: false, isStillThere: true, isFirst: true)
+            return Ends(view: AnyView(view), width: 420, words: Columns(30, 150), after: 150)
+        case .savedSettings:
+            let view = SavedSettingsSection.row(name: "Hxe", date: Date(timeIntervalSince1970: 0)) {
+                ShowInFinderButton(url: URL(filePath: "/org.example"))
+                RowSymbolButton("Move to Trash", systemImage: "trash") {}
+                Button("Put Back") {}
+            }
+            return Ends(view: AnyView(view), width: 420, words: Columns(0, 30), after: 160, inAWindow: true)
+        case .savedSettingsUnreadable:
+            let view = SavedSettingsSection.unreadableRow
+            return Ends(view: AnyView(view), width: 420, words: Columns(22, 80), after: 80)
+        case .placeOnOneLine, .placeOnTwoLines:
+            let url = URL(filePath: "/org.example/Caches")
+            let view = SpaceDetailView.place(url, size: SizeTotal(known: 4_000, isComplete: true)) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: url.abbreviatedPath)
+                    if row == .placeOnTwoLines {
+                        Text(verbatim: "Kept by Hxe").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            return Ends(view: AnyView(view), width: 420, words: Columns(30, 100), after: 160)
+        case .folderInAList:
+            let view = FolderListPopover.row(of: URL(filePath: "/org.example/Folder"), size: 4_000)
+            return Ends(view: AnyView(view), width: 372, words: Columns(0, 100), after: 160)
+        case .app:
+            let library = AppLibrary(
+                defaults: defaults, releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "notes.json")),
+                appMemory: AppMemory(url: folder.appending(path: "apps.json"))
+            )
+            let app = InstalledApp(
+                url: URL(filePath: "/org.example/Hxe.app", directoryHint: .isDirectory),
+                bundleIdentifier: "org.example.hxe", name: "Hxe"
+            )
+            let view = AppRow(
+                library: library, app: app, updateStatus: nil, size: 4_000, isUnmeasured: false, sharesStorage: true,
+                teamChange: TeamRegistry.Change(
+                    bundleIdentifier: "org.example.hxe", previous: "AAAAAAAAAA", current: "BBBBBBBBBB"
+                ),
+                sort: .name, hasUpdate: false, isPicked: false, canBePicked: true, isExcluded: true
+            )
+            return Ends(view: AnyView(view), width: 520, words: Columns(70, 100), after: 200)
+        case .backup:
+            return Ends(view: AnyView(backupRow), width: 520, words: Columns(30, 150), after: 300)
+        case .historyRecord:
+            let view = historyRecordRow(keepingHistoryIn: folder, isFirst: true)
+            return Ends(view: AnyView(view), width: 520, words: Columns(53, 150), after: 300)
+        case .removal:
+            let view = RemovalRow(
+                url: URL(filePath: "/org.example/Something.app/Contents"), icon: .symbol("shippingbox"),
+                detail: "Why it is listed.", size: 4_000, isFirst: true, selection: Rows(), isSelected: false
+            )
+            return Ends(view: AnyView(view), width: 720, words: Columns(53, 150), after: 400)
+        }
+    }
+
+    private static func historyRecordRow(keepingHistoryIn folder: URL, isFirst: Bool = false) -> HistoryRecordRow {
+        let history = RemovalHistoryStore(
+            log: RemovalLog(url: folder.appending(path: "removals.json")),
+            refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
+            knowsTheExclusions: { true }
+        )
+        let item = TrashedItem(
+            originalURL: URL(filePath: "/org.example/Thing"), trashedURL: URL(filePath: "/org.example/.Trash/Thing"),
+            date: .now
+        )
+        let record = RemovalRecord(
+            batch: UUID(), item: item, size: 303_000, source: "Example", tool: Tool.developer.rawValue
+        )
+        return HistoryRecordRow(
+            history: history, record: record, place: .inTrash, failure: nil, isSelected: false, isFirst: isFirst
+        )
+    }
+
+    private static var backupRow: BackupRow {
+        let item = InstallerItem(
+            url: URL(filePath: "/org.example/Backup"), kind: .deviceBackup, name: "Example iPhone",
+            size: 5_000_000_000, date: .now, installedApp: nil, isReadOnly: true, notes: [.encrypted]
+        )
+        return BackupRow(item: item, isFirst: true)
+    }
+
+    private static func checkboxRow(
+        _ row: RowWithACheckbox, keepingFilesIn folder: URL, defaults: UserDefaults
+    ) throws -> (view: AnyView, width: CGFloat, words: Columns) {
+        switch row {
+        case .removal:
+            let view = RemovalRow(
+                url: URL(filePath: "/org.example/Something.app/Contents"), icon: .symbol("shippingbox"),
+                detail: "Why it is listed.", size: 4_000, isFirst: true, selection: Rows(), isSelected: false
+            )
+            return (AnyView(view), 720, Columns(53, 150))
+        case .copy:
+            let (file, other) = try copies(in: folder, staying: false)
+            let view = DuplicateFileRow(
+                duplicates: DuplicateLibrary(defaults: defaults), preview: QuickLookTarget(), file: file,
+                group: DuplicateGroup(id: "org.example", files: [file, other]), isSelected: false,
+                canChangeSelection: true, isFirst: true
+            )
+            return (AnyView(view), 560, Columns(53, 300))
+        case .historyRecord:
+            return (AnyView(historyRecordRow(keepingHistoryIn: folder, isFirst: true)), 520, Columns(53, 150))
+        case .cloudFolder:
+            let view = CloudFolderRow(
+                folder: CloudFolder(url: URL(filePath: "/org.example/Hxe"), names: ["Hxe", "Docs"], files: []),
+                rows: SelectableRows(rows: [], selectable: [], recommended: []), isOpen: false, isFirst: true,
+                selection: Rows(), toggleOpen: {}
+            )
+            return (AnyView(view), 560, Columns(77, 150))
+        case .timeMachine:
+            let view = ProjectDetailView.backupsCheckbox(isOn: .constant(false), canMark: true, othersNote: nil)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            return (AnyView(view), 420, Columns(23, 150))
+        }
+    }
+
+    private static func copies(in folder: URL, staying: Bool) throws -> (DuplicateFile, DuplicateFile) {
+        let url = folder.appending(path: "Copy.txt")
+        try Data("copy".utf8).write(to: url)
+        let identity = try #require(FileIdentity.of(url))
+        let copy = DuplicateFile(
+            url: url, size: 210_000, reclaimableSize: 210_000, allocatedSize: 212_992, identity: identity,
+            heldBack: staying ? .inTheCloud : nil
+        )
+        let other = DuplicateFile(
+            url: folder.appending(path: "Other.txt"), size: 210_000, reclaimableSize: 210_000, allocatedSize: 212_992,
+            identity: identity
+        )
+        return (copy, other)
+    }
+
+    private static func rendered(
+        _ view: some View, width: CGFloat, scale: CGFloat, inAWindow: Bool
+    ) throws -> Rendered {
+        inAWindow
+            ? try Rendered(inAWindowOf: view, width: width, scale: scale)
+            : try Rendered(of: view, width: width, scale: scale)
+    }
+
+    private static func baseline(of words: Columns, in pixels: Rendered, width: CGFloat) throws -> Int {
+        let columns = Array(words.range(width: width, scale: pixels.scale)).filter { x in
+            (0..<pixels.lines).contains { Paint.words.takes(pixels, x, $0) }
+        }
+        let baseline = try #require(pixels.baseline(of: columns, in: 0..<pixels.lines, isInk: { $0 < 60 }), "no words")
+        return Int((baseline * pixels.scale).rounded())
+    }
+
+    private static func gaps(
+        ofInkIn columns: Columns, _ paint: Paint, fromItsBottom: Bool = false, beside words: Columns, width: CGFloat,
+        scale: CGFloat, inAWindow: Bool = false, _ view: (CGFloat) -> some View
+    ) throws -> [Int] {
+        try (0..<16).map { step in
+            let pixels = try rendered(
+                view(CGFloat(step) / (16 * scale)), width: width, scale: scale, inAWindow: inAWindow
+            )
+            let range = columns.range(width: width, scale: scale)
+            let rows = (0..<pixels.lines).filter { y in range.contains { paint.takes(pixels, $0, y) } }
+            let edge = try #require(fromItsBottom ? rows.last.map { $0 + 1 } : rows.first, "nothing drawn there")
+            return try baseline(of: words, in: pixels, width: width) - edge
+        }
+    }
+
+    private static func gapsOfEachMark(
+        after: CGFloat, beside words: Columns, width: CGFloat, scale: CGFloat, inAWindow: Bool,
+        _ view: (CGFloat) -> some View
+    ) throws -> [[Int]] {
+        try (0..<16).map { step in
+            let pixels = try rendered(
+                view(CGFloat(step) / (16 * scale)), width: width, scale: scale, inAWindow: inAWindow
+            )
+            let baseline = try baseline(of: words, in: pixels, width: width)
+            let start = Int(((20 + after) * scale).rounded())
+            let inked = (start..<pixels.columns).filter { x in
+                (0..<pixels.lines).contains { Paint.any.takes(pixels, x, $0) }
+            }
+            var marks: [ClosedRange<Int>] = []
+            for x in inked {
+                if let last = marks.last, CGFloat(x - last.upperBound - 1) < 3 * scale {
+                    marks[marks.count - 1] = last.lowerBound...x
+                } else {
+                    marks.append(x...x)
+                }
+            }
+            return try marks.map { mark in
+                let top = try #require(
+                    (0..<pixels.lines).first { y in mark.contains { Paint.any.takes(pixels, $0, y) } }
+                )
+                return baseline - top
+            }
         }
     }
 

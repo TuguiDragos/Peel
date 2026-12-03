@@ -30,11 +30,7 @@ struct SavedSettingsSection: View {
                             row(for: copy)
                         }
                     } else {
-                        HStack(spacing: 8) {
-                            NotedStatus(title: Text(Self.unreadable), note: Text(Self.unreadableNote))
-                            Spacer(minLength: 8)
-                            ShowInFinderButton(url: PreferenceBackup.defaultDirectory)
-                        }
+                        Self.unreadableRow
                     }
                 } header: {
                     heading(
@@ -79,16 +75,8 @@ struct SavedSettingsSection: View {
         let refusal = PreferenceBackup.refusal(
             ofPuttingBack: copy.bundleIdentifier, installedAt: places(of: copy), exclusions: exclusions.exclusions
         )
-        // An `HStack` centers the buttons on the row's two lines, where `LabeledContent` would set them on the first.
-        return HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: name)
-                Text(copy.date, format: .dateTime.day().month().year().hour().minute())
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 8)
-            HStack(spacing: 8) {
+        return Self.row(name: name, date: copy.date) {
+            Group {
                 ShowInFinderButton(url: copy.folder)
                     .accessibilityLabel(Text("Show the saved settings of \(name) in Finder"))
                 RowSymbolButton("Move to Trash", systemImage: "trash") {
@@ -108,6 +96,34 @@ struct SavedSettingsSection: View {
                 )))
             }
             .disabled(workingOn != nil)
+        }
+    }
+
+    static func row(name: String, date: Date, @ViewBuilder buttons: () -> some View) -> some View {
+        // The buttons stand on the middle of the row's two lines, where `LabeledContent` would set them on the first.
+        MarksAfterLines(spacing: 8) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: name)
+                    Text(date, format: .dateTime.day().month().year().hour().minute())
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 8)
+            }
+        } marks: {
+            buttons()
+        }
+    }
+
+    static var unreadableRow: some View {
+        MarksAfterLines(spacing: 8) {
+            HStack(spacing: 8) {
+                NotedStatus(title: Text(Self.unreadable), note: Text(Self.unreadableNote))
+                Spacer(minLength: 8)
+            }
+        } marks: {
+            ShowInFinderButton(url: PreferenceBackup.defaultDirectory)
         }
     }
 

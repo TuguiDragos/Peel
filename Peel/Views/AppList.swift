@@ -249,7 +249,7 @@ struct AppListMenuContent: View {
     }
 }
 
-private struct AppRow: View {
+struct AppRow: View {
     /// The size's minimum width, so the marks in front of it line up from row to row. 56 points fits the widest
     /// size the list prints, such as "245,5 MB", and a wider one still shows in full rather than cut.
     private static let sizeColumn: CGFloat = 56
@@ -275,25 +275,28 @@ private struct AppRow: View {
     let isExcluded: Bool
 
     var body: some View {
-        HStack(spacing: 10) {
-            NativeCheckbox(
-                isOn: pick, label: app.name,
-                help: canBePicked ? String(localized: "Select this app to remove it with others") : nil
-            )
-            .disabled(!canBePicked)
-            AppIcon(url: app.url)
-                .frame(width: 32, height: 32)
-            VStack(alignment: .leading, spacing: 1) {
-                // The checkbox beside it already says the name.
-                Text(app.name)
-                    .lineLimit(1)
-                    .accessibilityHidden(true)
-                captionLine
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+        MarksAfterLines(spacing: 10) {
+            HStack(spacing: 10) {
+                NativeCheckbox(
+                    isOn: pick, label: app.name,
+                    help: canBePicked ? String(localized: "Select this app to remove it with others") : nil
+                )
+                .disabled(!canBePicked)
+                AppIcon(url: app.url)
+                    .frame(width: 32, height: 32)
+                VStack(alignment: .leading, spacing: 1) {
+                    // The checkbox beside it already says the name.
+                    Text(app.name)
+                        .lineLimit(1)
+                        .accessibilityHidden(true)
+                    captionLine
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
             }
-            Spacer(minLength: 8)
+        } marks: {
             if let change = teamChange {
                 let words = change.current.isEmpty ? Text("No developer signs it anymore") : Text("Signed by someone else now")
                 Image(systemName: "exclamationmark.shield.fill")

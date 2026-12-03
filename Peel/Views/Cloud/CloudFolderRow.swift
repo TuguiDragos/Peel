@@ -30,6 +30,7 @@ struct CloudFolderRow: View {
                 label: spoken,
                 isMixed: group == .some
             )
+            .centeredOnALine()
             .disabled(rows.clickingGroup(in: selected) == selected)
             // Only the chevron is animated: rows a list inserts in an animation that shows or hides the scroll bar
             // leave AppKit's table wider than the list, and the section header with it.

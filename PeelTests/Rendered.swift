@@ -15,8 +15,30 @@ struct Rendered {
             content: view.frame(width: width).padding(20).background(.white).environment(\.colorScheme, .light)
         )
         renderer.scale = scale
+        try self.init(try #require(renderer.cgImage), scale: scale)
+    }
+
+    /// The view drawn in a window, since `ImageRenderer` draws a control of AppKit's, a checkbox, as a placeholder. It
+    /// keeps to the top: the window rounds its height and would center it in what is left.
+    init(inAWindowOf view: some View, width: CGFloat? = nil, scale: CGFloat = 2) throws {
+        let host = NSHostingView(
+            rootView: view.frame(width: width).padding(20).background(.white).environment(\.colorScheme, .light)
+                .frame(maxHeight: .infinity, alignment: .top)
+        )
+        host.frame = CGRect(origin: .zero, size: host.fittingSize)
+        let window = ScaledWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: true)
+        window.scale = scale
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        let rep = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: rep)
+        window.contentView = nil
+        try #require(CGFloat(rep.pixelsWide) == host.bounds.width * scale, "the window drew at another scale")
+        try self.init(try #require(rep.cgImage), scale: scale)
+    }
+
+    private init(_ image: CGImage, scale: CGFloat) throws {
         self.scale = scale
-        let image = try #require(renderer.cgImage)
         (columns, lines) = (image.width, image.height)
         var bytes = [UInt8](repeating: 255, count: columns * lines * 4)
         let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
@@ -80,6 +102,14 @@ struct Rendered {
             }
         }
         return most - least <= 4
+    }
+}
+
+private final class ScaledWindow: NSWindow {
+    var scale: CGFloat = 2
+
+    override var backingScaleFactor: CGFloat {
+        scale
     }
 }
 

@@ -160,6 +160,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - The symbol before a row's lines sits at the same place on every row, where some stood a pixel lower or higher: in
   History and its Not Moved list, the device backups in Installers and Backups, Background Items, Duplicates, and
   the lists of what goes to the Trash.
+- The symbol in a row's circle, a row's checkbox, and what ends a row, such as a size, a badge, or a button, sit at
+  the same place on every row, where some stood a pixel lower or higher.
 - The Copy button beside a command to copy sits on the middle of its lines.
 - A date later than now, as on a file written while the clock was set ahead, is said as its day, never as in 10
   months, and History says only the day of a removal dated so.

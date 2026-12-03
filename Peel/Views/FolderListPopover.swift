@@ -12,20 +12,7 @@ struct FolderListPopover: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(folders, id: \.self) { folder in
-                        HStack(spacing: 8) {
-                            Text(verbatim: folder.abbreviatedPath)
-                                .font(.callout)
-                                .lineLimit(2)
-                                .truncationMode(.middle)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            if let size = sizes[folder] {
-                                Text(size.byteCount)
-                                    .font(.callout)
-                                    .monospacedDigit()
-                                    .foregroundStyle(.secondary)
-                            }
-                            ShowInFinderButton(url: folder)
-                        }
+                        Self.row(of: folder, size: sizes[folder])
                     }
                 }
             }
@@ -44,6 +31,24 @@ struct FolderListPopover: View {
         }
         .padding(14)
         .frame(width: 400)
+    }
+
+    static func row(of folder: URL, size: Int64?) -> some View {
+        MarksAfterLines(spacing: 8) {
+            Text(verbatim: folder.abbreviatedPath)
+                .font(.callout)
+                .lineLimit(2)
+                .truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } marks: {
+            if let size {
+                Text(size.byteCount)
+                    .font(.callout)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            ShowInFinderButton(url: folder)
+        }
     }
 
     /// Each folder on a line of its own, with its size when Peel knows it.

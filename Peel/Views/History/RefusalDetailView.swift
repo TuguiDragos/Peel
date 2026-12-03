@@ -75,25 +75,28 @@ struct RefusalRecordRow: View {
     var isFirst = false
 
     var body: some View {
-        HStack(spacing: 10) {
-            SymbolBeforeLines {
-                Image(systemName: "nosign")
-                    .foregroundStyle(.secondary)
-                    .frame(width: 20)
-                    .accessibilityHidden(true)
-            } lines: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(record.url.abbreviatedPath)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    Text(explanation)
-                        .font(.caption)
+        MarksAfterLines(spacing: 10) {
+            HStack(spacing: 10) {
+                MarkBeforeLines {
+                    Image(systemName: "nosign")
                         .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(width: 20)
+                        .accessibilityHidden(true)
+                } lines: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(record.url.abbreviatedPath)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Text(explanation)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: 0)
             }
-            .accessibilityElement(children: .combine)
-            Spacer(minLength: 0)
+        } marks: {
             if isStillThere {
                 ShowInFinderButton(url: record.url)
             }

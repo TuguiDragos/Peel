@@ -447,7 +447,7 @@ struct LeftTheTrashMark: View {
         Image(systemName: "trash.slash.fill")
             .font(.system(size: 10, weight: .semibold))
             .foregroundStyle(prominence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-            .frame(width: 18, height: 18)
+            .centeredOnPixels(minWidth: 18, minHeight: 18)
             .background { Circle().inset(by: 1.5).fill(.quaternary) }
             .accessibilityLabel(words)
             .help(words)

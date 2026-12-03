@@ -72,7 +72,7 @@ struct RemovalRow: View {
     }
 
     var body: some View {
-        MarkBesideLines(
+        MarksBesideLines(
             side: .after, spacing: 6, scale: displayScale, baseline: .figuresBaseline, middle: .middleOfTheFigures
         ) {
             if isReadOnly {
@@ -99,13 +99,14 @@ struct RemovalRow: View {
     }
 
     private var checkboxAndItem: some View {
-        HStack(spacing: 5) {
+        MarkBeforeLines(spacing: 5) {
             NativeCheckbox(
                 isOn: Binding(get: { isSelected }, set: { selection.setSelected($0, for: url) }),
                 label: spokenItem,
                 // What the note says, since its button takes no keyboard focus.
                 hint: hasExplanation ? spokenNote : nil
             )
+        } lines: {
             clickableItem
                 .checkboxTitle()
                 // The checkbox's label already reads the item.
@@ -171,7 +172,7 @@ struct RemovalRow: View {
     }
 
     private var itemUnderThePath: some View {
-        SymbolBeforeLines {
+        MarkBeforeLines {
             iconView
                 .frame(width: 20)
         } lines: {
@@ -195,8 +196,8 @@ struct RemovalRow: View {
     }
 
     private var itemOnOneLine: some View {
-        HStack(spacing: 10) {
-            SymbolBeforeLines {
+        MarksAfterLines(spacing: 10) {
+            MarkBeforeLines {
                 iconView
                     .frame(width: 20)
             } lines: {
@@ -214,6 +215,7 @@ struct RemovalRow: View {
                     pathAndBadge
                 }
             }
+        } marks: {
             sizeText
                 .foregroundStyle(.secondary)
                 .frame(width: RowColumns.size, alignment: .trailing)
