@@ -57,7 +57,7 @@ enum UninstallQuestion {
 }
 
 extension View {
-    /// Asks before an uninstall while `question` asks, and closes when the question closes under it.
+    /// Asks before an uninstall while `question` asks, and closes when the question closes under it or the page goes.
     func uninstallQuestion(
         _ question: RemovalQuestion,
         content: @escaping () -> UninstallQuestion.Content,
@@ -79,13 +79,20 @@ private struct UninstallQuestionAlert: ViewModifier {
         view
             .background(PageWindow.Reader(page: page))
             .onChange(of: question.isAsking) { _, isAsking in
-                if isAsking {
-                    ask()
-                } else if let shown {
-                    self.shown = nil
-                    shown.window.sheetParent?.endSheet(shown.window, returnCode: .cancel)
-                }
+                if isAsking { ask() } else { close() }
             }
+            // The question goes with its page, as a dialog of the page would.
+            .onDisappear {
+                close()
+                question.isAsking = false
+            }
+    }
+
+    /// Ends the alert, which then answers nothing.
+    private func close() {
+        guard let shown else { return }
+        self.shown = nil
+        shown.window.sheetParent?.endSheet(shown.window, returnCode: .cancel)
     }
 
     private func ask() {

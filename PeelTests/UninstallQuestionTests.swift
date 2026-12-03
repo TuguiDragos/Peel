@@ -1,6 +1,7 @@
 import AppKit
 @testable import Peel
 import PeelCore
+import SwiftUI
 import Testing
 
 @MainActor
@@ -8,6 +9,24 @@ struct UninstallQuestionTests {
     private let example = InstalledApp(
         url: URL(filePath: "/Applications/Example.app"), bundleIdentifier: "org.example.app", name: "Example"
     )
+
+    @Observable
+    final class Page {
+        var isShown = true
+    }
+
+    private struct PageHost: View {
+        let page: Page
+        let question: RemovalQuestion
+
+        var body: some View {
+            if page.isShown {
+                Color.clear.uninstallQuestion(question) {
+                    UninstallQuestion.Content(words: UninstallQuestion.words(items: 1, total: SizeTotal([nil])))
+                } move: { _ in }
+            }
+        }
+    }
 
     @Test func bothOptionsStartSelected() {
         let one = RemovalPlan(app: example)
@@ -72,5 +91,27 @@ struct UninstallQuestionTests {
             >= (option as NSString).size(withAttributes: [.font: regular]).width + 20)
         #expect(UninstallQuestion.accessoryWidth(title: String(repeating: "W", count: 300), options: [])
             == UninstallQuestion.widest)
+    }
+
+    @Test func theQuestionClosesWhenItsPageGoes() async {
+        let question = RemovalQuestion()
+        // Asked before the page appears, so no alert is ever shown.
+        question.ask(RemovalRequest(urls: [example.url], sizes: [:]))
+        let page = Page()
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 200, height: 100), styleMask: [.titled], backing: .buffered,
+            defer: true
+        )
+        window.contentView = NSHostingView(rootView: PageHost(page: page, question: question))
+        window.layoutIfNeeded()
+        #expect(question.isAsking)
+
+        page.isShown = false
+        for _ in 0..<100 where question.isAsking {
+            window.layoutIfNeeded()
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+
+        #expect(!question.isAsking)
     }
 }
