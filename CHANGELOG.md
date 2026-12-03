@@ -9,6 +9,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 #### Menus
 
+- Sponsor Peel, after Check for Updates in the Peel menu and in the menu of the gear button, opens the page on
+  GitHub where you can sponsor Peel.
 - Peel Help, at the top of the Help menu, opens the guide.
 - Hide Sidebar in the View menu, or Control-Command-S, hides the sidebar, and Show Sidebar brings it back.
 - Command-0, or Peel in the Window menu, opens the main window again once it is closed.

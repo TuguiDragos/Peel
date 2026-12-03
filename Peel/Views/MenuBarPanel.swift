@@ -104,6 +104,10 @@ struct MenuBarPanel: View {
                 }
                 Button("Check for Updates…", action: checkForUpdates)
                     .disabled(!updater.canCheckForUpdates)
+                Button("Sponsor Peel…") {
+                    NSWorkspace.shared.open(Links.sponsor)
+                    dismiss()
+                }
                 Divider()
                 Button("Quit Peel") { QuitGuard.quit() }
                     .keyboardShortcut("q")

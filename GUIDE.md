@@ -671,7 +671,8 @@ see everything an app leaves behind. [PRIVACY.md](PRIVACY.md) lists the only tim
 ### Is Peel really free?
 
 Yes. Peel is free and open source under the GNU General Public License, with no paid edition, no ads, and no
-account.
+account. If you want to help, Sponsor Peel in the Peel menu, or in the menu of the panel in the menu bar, opens the
+page where you can sponsor Peel on GitHub. Peel works the same either way.
 
 ### How does Peel update itself?
 

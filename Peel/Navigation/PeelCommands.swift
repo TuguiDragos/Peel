@@ -103,6 +103,7 @@ struct PeelCommands: Commands {
         CommandGroup(before: .systemServices) {
             Button("Check for Updates\u{2026}", action: updater.checkForUpdates)
                 .disabled(!updater.canCheckForUpdates)
+            Button("Sponsor Peel\u{2026}") { NSWorkspace.shared.open(Links.sponsor) }
             Divider()
         }
 
