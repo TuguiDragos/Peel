@@ -105,7 +105,7 @@ struct AppPageHeader: View {
                 if let upgrade = library.upgrade(of: plan.app) {
                     outcome(of: upgrade)
                 } else {
-                    Text(updateExplanation(for: source))
+                    SentenceLines(updateExplanation(for: source))
                 }
             } action: {
                 updateAction(for: source, version: version)
@@ -184,7 +184,7 @@ struct AppPageHeader: View {
         switch source {
         case .appStore: "The App Store has it. Update from the App Store."
         case .homebrew where library.cask(for: plan.app) == nil:
-            "Homebrew’s catalog has it, but Homebrew didn’t install this copy. Update from inside the app or from its homepage."
+            "Homebrew has it, but did not install this copy. Update from the app or its homepage."
         case .homebrew where upgradeRefusal != nil:
             upgradeRefusal ?? .excludedApp
         case .homebrew where library.cask(for: plan.app)?.upgradeNeedsAnAdministrator == true:

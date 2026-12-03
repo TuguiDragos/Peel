@@ -1,8 +1,8 @@
 import PeelCore
 import SwiftUI
 
-/// The update an app waits for, in a panel of its own under the app: the version it brings, how to get it, and what
-/// is new in it or where the app says so.
+/// The update an app waits for, in a panel of its own under the app: the version it brings, with its notes and where
+/// the app tells of it on the same line, and how to get it.
 struct UpdatePanel<Detail: View, Action: View>: View {
     let version: String
     let notes: ReleaseNotesMemory.Standing
@@ -13,24 +13,10 @@ struct UpdatePanel<Detail: View, Action: View>: View {
     var body: some View {
         HStack(alignment: .words, spacing: 12) {
             mark
-            VStack(alignment: .leading, spacing: 12) {
-                NoticeLayout(actionsGap: 12, actionsTop: 10) {
-                    words
-                    ActionRow { action }
-                        .noticePart(.actions)
-                }
-                switch notes {
-                case .found(let notes):
-                    Divider()
-                    ReleaseNotesView(notes: notes, version: version, link: link)
-                case .notGiven, .unanswered, .notAskedYet:
-                    if let sentence = notes.sentence(beside: link) {
-                        saying(sentence)
-                    } else if let link {
-                        HStack { Spacer(minLength: 8); link }
-                            .font(.callout)
-                    }
-                }
+            NoticeLayout(actionsGap: 12, actionsTop: 10, wrapping: .besideTheButtons) {
+                words
+                ActionRow { action }
+                    .noticePart(.actions)
             }
         }
         .padding(12)
@@ -47,9 +33,12 @@ struct UpdatePanel<Detail: View, Action: View>: View {
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text("Update to \(version)")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
+            FlowLayout(alignment: .firstTextBaseline, spacing: 10, lineSpacing: 2) {
+                Text("Update to \(version)")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                aboutTheNotes
+            }
             detail
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -57,26 +46,54 @@ struct UpdatePanel<Detail: View, Action: View>: View {
         .alignmentGuide(.words) { $0[VerticalAlignment.center] }
     }
 
-    /// A line on what is known of the notes, with the link to where the app tells of the update, when there is one.
-    private func saying(_ sentence: LocalizedStringResource) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(sentence)
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 8)
-            link
+    @ViewBuilder
+    private var aboutTheNotes: some View {
+        let line = notes.line(beside: link)
+        if line.mention != nil || line.link != nil {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                switch line.mention {
+                case .notes(let notes):
+                    ReleaseNotesButton(notes: notes, version: version)
+                case .noneCame:
+                    Text("No release notes")
+                        .foregroundStyle(.secondary)
+                case .unanswered:
+                    Text("Release notes unavailable")
+                        .foregroundStyle(.secondary)
+                        .help(Text("Peel could not get the notes for this update. It asks again later."))
+                case nil:
+                    EmptyView()
+                }
+                if line.mention != nil, line.link != nil {
+                    Text(verbatim: "·")
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+                line.link
+            }
+            .font(.callout)
         }
-        .font(.callout)
     }
 }
 
+/// What the line of a waiting update says of its notes, before its link.
+enum NotesMention: Equatable {
+    case notes(ReleaseNotes)
+    case noneCame
+    /// No server answered when Peel asked for them.
+    case unanswered
+}
+
 extension ReleaseNotesMemory.Standing {
-    /// What the panel says of notes it has none of to show. That none came is said only beside a link that leads
-    /// elsewhere: one that leads to the notes holds them, though Peel found nothing in the page to show.
-    func sentence(beside link: ReleaseNotesLink?) -> LocalizedStringResource? {
-        switch self {
-        case .notGiven: link?.leadsToTheNotes == false ? "This update came with no notes." : nil
-        case .unanswered: "Peel could not get the notes for this update. It asks again later."
-        case .found, .notAskedYet: nil
+    /// What the line of a waiting update says of its notes, and the link it keeps. A link to the notes stands for them
+    /// while Peel has none to show, and gives way to Release Notes once it has, their page staying in the More menu.
+    func line(beside link: ReleaseNotesLink?) -> (mention: NotesMention?, link: ReleaseNotesLink?) {
+        let toTheNotes = link?.leadsToTheNotes == true
+        return switch self {
+        case .found(let notes): (.notes(notes), toTheNotes ? nil : link)
+        case .notGiven: (toTheNotes ? nil : .noneCame, link)
+        case .unanswered: (toTheNotes ? nil : .unanswered, link)
+        case .notAskedYet: (nil, link)
         }
     }
 }

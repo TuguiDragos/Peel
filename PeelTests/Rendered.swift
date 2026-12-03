@@ -105,7 +105,7 @@ struct Rendered {
     }
 }
 
-private final class ScaledWindow: NSWindow {
+final class ScaledWindow: NSWindow {
     var scale: CGFloat = 2
 
     override var backingScaleFactor: CGFloat {

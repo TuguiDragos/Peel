@@ -7,11 +7,8 @@ struct ReleaseNotesView: View {
     let notes: ReleaseNotes
     /// The version the notes are for, which the popover is titled with.
     let version: String
-    /// Shown at the end of the notes, beside Show More when they are cut.
-    var link: ReleaseNotesLink?
     @State private var blocks: [ReleaseNotes.Block] = []
     @State private var isTall = false
-    @State private var isShowingAll = false
 
     nonisolated private static let shortHeight: CGFloat = 132
     /// More blocks than the cut ever shows, since each is at least a line: only these are built on the page, so a long
@@ -40,31 +37,49 @@ struct ReleaseNotesView: View {
                         Color.black
                     }
                 }
-            if isLong || link != nil {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    if isLong {
-                        Button {
-                            isShowingAll = true
-                        } label: {
-                            Text("Show More\u{2026}")
-                                .minimumTarget()
-                        }
-                        .buttonStyle(.link)
-                        // A popover, not a sheet: a sheet dims the window, which makes SwiftUI measure every row on
-                        // screen again as it opens and again as it closes.
-                        .popover(isPresented: $isShowingAll, arrowEdge: .bottom) {
-                            AllReleaseNotes(version: version, blocks: blocks)
-                        }
-                    }
-                    Spacer(minLength: 8)
-                    link
-                }
+            if isLong {
+                AllReleaseNotesButton(title: "Show More\u{2026}", version: version, blocks: blocks)
             }
         }
         .font(.callout)
         // Reading HTML takes a moment, so it is read away from the page and only again when the notes change.
         .task(id: notes) {
             blocks = await notes.blocks()
+        }
+    }
+}
+
+struct ReleaseNotesButton: View {
+    let notes: ReleaseNotes
+    let version: String
+    @State private var blocks: [ReleaseNotes.Block] = []
+
+    var body: some View {
+        AllReleaseNotesButton(title: "Release Notes", version: version, blocks: blocks)
+            .task(id: notes) {
+                blocks = await notes.blocks()
+            }
+    }
+}
+
+private struct AllReleaseNotesButton: View {
+    let title: LocalizedStringResource
+    let version: String
+    let blocks: [ReleaseNotes.Block]
+    @State private var isShowing = false
+
+    var body: some View {
+        Button {
+            isShowing = true
+        } label: {
+            Text(title)
+                .minimumTarget()
+        }
+        .buttonStyle(.link)
+        // A popover, not a sheet: a sheet dims the window, which makes SwiftUI measure every row on screen again as it
+        // opens and again as it closes.
+        .popover(isPresented: $isShowing, arrowEdge: .bottom) {
+            AllReleaseNotes(version: version, blocks: blocks)
         }
     }
 }
@@ -107,8 +122,7 @@ private struct ReleaseNotesBlocks: View {
     }
 }
 
-/// All of an update's notes, in a popover as tall as they are up to a limit, past which they scroll. The link to
-/// them stays beside Show More, under the notes the page shows.
+/// All of an update's notes, in a popover as tall as they are up to a limit, past which they scroll.
 private struct AllReleaseNotes: View {
     let version: String
     let blocks: [ReleaseNotes.Block]

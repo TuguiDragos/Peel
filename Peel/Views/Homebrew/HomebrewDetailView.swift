@@ -196,13 +196,12 @@ struct HomebrewDetailView: View {
                     if homebrew.leavesChangesToTerminal,
                        package.waitsForAnUpgrade && !package.isPeelItself && upgradeRefusal == nil
                         || isUninstalledInTerminal {
-                        Text(HomebrewLibrary.homebrewElsewhere)
+                        SentenceLines(HomebrewLibrary.homebrewElsewhere)
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     } else if (package.waitsForAnUpgrade && package.upgradeNeedsAnAdministrator && !package.isPeelItself
                         && upgradeRefusal == nil) || isUninstalledInTerminal {
-                        let lines = Self.needsTerminal(isAdministrator: helper.isAdministrator).map { Text($0) }
-                        lines.dropFirst().reduce(lines[0]) { Text("\($0)\n\n\($1)") }
+                        SentenceLines(paragraphs: Self.needsTerminal(isAdministrator: helper.isAdministrator))
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }

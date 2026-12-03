@@ -5,18 +5,26 @@ import Testing
 
 @MainActor
 struct UpdatePanelTests {
-    @Test func saysNoNotesCameOnlyBesideALinkThatLeadsElsewhere() throws {
+    @Test func releaseNotesStandsForNotesPeelHasAndALinkToTheNotesForNotesItHasNot() throws {
         let page = try #require(URL(string: "https://example.com/notes"))
-        let notes = ReleaseNotesLink(url: page, title: "Release Notes", leadsToTheNotes: true)
-        let site = ReleaseNotesLink(url: page, title: "Website", leadsToTheNotes: false)
-        func said(_ standing: ReleaseNotesMemory.Standing, beside link: ReleaseNotesLink?) -> String? {
-            standing.sentence(beside: link).map { String(localized: $0) }
+        let toTheNotes = ReleaseNotesLink(url: page, title: "Release Notes", leadsToTheNotes: true)
+        let elsewhere = ReleaseNotesLink(url: page, title: "Website", leadsToTheNotes: false)
+        let notes = try #require(ReleaseNotes(plainText: "Fixes a crash."))
+        func line(_ standing: ReleaseNotesMemory.Standing, _ link: ReleaseNotesLink?) -> (NotesMention?, Bool?) {
+            let line = standing.line(beside: link)
+            return (line.mention, line.link?.leadsToTheNotes)
         }
 
-        #expect(said(.notGiven, beside: notes) == nil)
-        #expect(said(.notGiven, beside: site) == "This update came with no notes.")
-        #expect(said(.notGiven, beside: nil) == nil)
-        #expect(said(.unanswered, beside: notes) == "Peel could not get the notes for this update. It asks again later.")
-        #expect(said(.notAskedYet, beside: notes) == nil)
+        #expect(line(.found(notes), toTheNotes) == (.notes(notes), nil))
+        #expect(line(.found(notes), elsewhere) == (.notes(notes), false))
+        #expect(line(.found(notes), nil) == (.notes(notes), nil))
+        #expect(line(.notGiven, toTheNotes) == (nil, true))
+        #expect(line(.notGiven, elsewhere) == (.noneCame, false))
+        #expect(line(.notGiven, nil) == (.noneCame, nil))
+        #expect(line(.unanswered, toTheNotes) == (nil, true))
+        #expect(line(.unanswered, elsewhere) == (.unanswered, false))
+        #expect(line(.unanswered, nil) == (.unanswered, nil))
+        #expect(line(.notAskedYet, elsewhere) == (nil, false))
+        #expect(line(.notAskedYet, nil) == (nil, nil))
     }
 }

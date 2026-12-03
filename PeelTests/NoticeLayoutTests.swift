@@ -8,6 +8,7 @@ import Testing
 private final class Frames {
     var panel = CGRect.zero
     var buttons: [String: CGRect] = [:]
+    var detail: CGRect?
 }
 
 private extension View {
@@ -24,13 +25,15 @@ private func button(_ title: String, into frames: Frames) -> some View {
 }
 
 @MainActor
-private func laidOut(_ view: some View, width: CGFloat, frames: Frames, buttons: Int) async -> Frames {
+private func laidOut(
+    _ view: some View, width: CGFloat, frames: Frames, buttons: Int, detail: Bool = false
+) async -> Frames {
     let window = NSWindow(
         contentRect: NSRect(x: 0, y: 0, width: width, height: 600), styleMask: [.titled],
         backing: .buffered, defer: true
     )
     window.contentView = NSHostingView(rootView: view.frame(width: width))
-    for _ in 0..<200 where frames.buttons.count < buttons || frames.panel.isEmpty {
+    for _ in 0..<200 where frames.buttons.count < buttons || frames.panel.isEmpty || detail && frames.detail == nil {
         window.layoutIfNeeded()
         try? await Task.sleep(for: .milliseconds(5))
     }
@@ -144,7 +147,7 @@ struct UpdatePanelLayoutTests {
     @Test func homebrewsUpgradeKeepsItsButtonBesideItsWords() async throws {
         let frames = Frames()
         let view = UpdatePanel(version: "2.0", notes: .notAskedYet, link: nil) {
-            Text("Homebrew has it. Peel can run the upgrade for you.")
+            SentenceLines("Homebrew has it. Peel can run the upgrade for you.")
         } action: {
             Button(String(localized: AppPageHeader.homebrewUpgrade)) {}
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("page")) } action: {
@@ -163,5 +166,91 @@ struct UpdatePanelLayoutTests {
 
         #expect(abs(open.maxY - (frames.panel.maxY - 12)) < 1)
         #expect(abs(open.maxX - (frames.panel.maxX - 12)) < 1)
+    }
+
+    @Test func theNotesAndTheLinkTakeNoLineOfTheirOwn() async throws {
+        let site = ReleaseNotesLink(
+            url: try #require(URL(string: "https://example.com")), title: "Website", leadsToTheNotes: false
+        )
+        let notes = try #require(ReleaseNotes(plainText: "Fixes a crash when the window closes.\n\nAdds a setting."))
+        func height(_ standing: ReleaseNotesMemory.Standing, link: ReleaseNotesLink?) async -> CGFloat {
+            let frames = Frames()
+            let view = UpdatePanel(version: "2.0", notes: standing, link: link) {
+                Text(verbatim: "The maker has it. Update from inside the app.")
+            } action: {
+                button("Open Tidewater", into: frames)
+            }
+            .measured(into: frames)
+            return await laidOut(view, width: 700, frames: frames, buttons: 1).panel.height
+        }
+        let alone = await height(.notAskedYet, link: nil)
+
+        for standing in [ReleaseNotesMemory.Standing.found(notes), .notGiven, .unanswered, .notAskedYet] {
+            let withLink = await height(standing, link: site)
+            #expect(withLink < alone + 10, "\(standing) took a line of its own")
+        }
+    }
+
+    @Test(arguments: [1.0, 2.0]) func theTitleItsNotesAndItsLinkAreDrawnOnOneBaseline(scale: CGFloat) throws {
+        let site = ReleaseNotesLink(
+            url: try #require(URL(string: "https://example.com")), title: "Homepage", leadsToTheNotes: false
+        )
+        let notes = try #require(ReleaseNotes(plainText: "Fixes a crash."))
+        let isInk: (Int) -> Bool = { $0 < 200 }
+        for standing in [ReleaseNotesMemory.Standing.found(notes), .notGiven, .unanswered] {
+            let panel = UpdatePanel(version: "2.0", notes: standing, link: site) {
+                Text(verbatim: "The maker has it. Update from inside the app.")
+            } action: {
+                Button("Open Tidewater") {}
+            }
+            let image = try Rendered(inAWindowOf: panel, width: 760, scale: scale)
+            let words = Int(60 * scale)..<Int(600 * scale)
+            let top = try #require((0..<image.lines).first { y in words.contains { isInk(image.gray($0, y)) } })
+            let line = top..<top + Int(15 * scale)
+            let phrases = image.runs(in: words, line, isInk: isInk).reduce(into: [[Int]]()) { phrases, run in
+                if let last = phrases.last?.last, let first = run.first, CGFloat(first - last) < 6 * scale {
+                    phrases[phrases.count - 1] += run
+                } else {
+                    phrases.append(run)
+                }
+            }
+            let baselines = phrases.filter { CGFloat($0.count) > 4 * scale }
+                .map { image.baseline(of: $0, in: line, isInk: isInk) }
+
+            #expect(baselines.count >= 3 && Set(baselines).count == 1, "\(standing): \(baselines)")
+        }
+    }
+
+    @Test func theWordsStayBesideTheMarkAtEveryWidth() async throws {
+        func wordsEdge(at width: CGFloat) async throws -> CGFloat {
+            let frames = Frames()
+            let view = UpdatePanel(version: "2.0", notes: .notAskedYet, link: nil) {
+                Text(verbatim: "Homebrew has it in its catalog, but this copy came from elsewhere. Open Tidewater to update.")
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("page")) } action: { frames.detail = $0 }
+            } action: {
+                button("Open Tidewater", into: frames)
+            }
+            .measured(into: frames)
+            _ = await laidOut(view, width: width, frames: frames, buttons: 1, detail: true)
+            let detail = try #require(frames.detail)
+            return detail.minX - frames.panel.minX
+        }
+        let beside = try await wordsEdge(at: 1400)
+
+        for width in stride(from: 400, through: 1000, by: 20) {
+            let edge = try await wordsEdge(at: CGFloat(width))
+            #expect(abs(edge - beside) < 0.5, "at \(width) the words stood \(edge - beside) points off the mark")
+        }
+    }
+
+    @Test func wordsThatWouldFitAloneWrapBesideTheButtonRatherThanSendItUnder() async throws {
+        for width in stride(from: 600, through: 720, by: 20) {
+            let frames = await panel(
+                "Homebrew has it in its catalog, but this copy came from elsewhere. Open Tidewater to update.",
+                width: CGFloat(width)
+            )
+            let open = try #require(frames.buttons["Open Tidewater"])
+            #expect(abs(open.midY - frames.panel.midY) < 1, "at \(width) the button went under the words")
+        }
     }
 }

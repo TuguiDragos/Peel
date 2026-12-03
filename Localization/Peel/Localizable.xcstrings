@@ -77387,6 +77387,112 @@
         }
       }
     },
+    "Homebrew has it, but did not install this copy. Update from the app or its homepage." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualizaci nabízí Homebrew, ale tuto kopii nenainstaloval. Aktualizujte v aplikaci nebo z její domovské stránky."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew hat das Update, hat diese Kopie aber nicht installiert. Aktualisiere in der App oder über ihre Homepage."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew tiene la actualización, pero no instaló esta copia. Actualízala desde la app o desde su página web."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew la propose, mais n’a pas installé cette copie. Mettez à jour depuis l’app ou sa page d’accueil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew ha l’aggiornamento, ma non ha installato questa copia. Aggiorna dall’app o dal suo sito web."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アップデートはHomebrewにありますが、このコピーはHomebrewでインストールされていません。アプリ内またはホームページからアップデートしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew에 업데이트가 있지만, 이 복사본은 Homebrew가 설치하지 않았습니다. 앱이나 홈페이지에서 업데이트하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew biedt deze update aan, maar heeft deze kopie niet geïnstalleerd. Werk bij vanuit de app of via de homepage ervan."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew ma uaktualnienie, ale nie zainstalował tej kopii. Uaktualnij aplikację z jej poziomu lub ze strony domowej."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Homebrew tem a atualização, mas não instalou esta cópia. Atualize pelo app ou pelo site dele."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew o oferă, dar nu a instalat această copie. Actualizați din aplicație sau de pe site‑ul ei web."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновление есть в Homebrew, но эту копию установил не Homebrew. Установите его из приложения или с домашней страницы."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew har den, men har inte installerat den här kopian. Uppdatera från appen eller dess hemsida."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güncellemeyi Homebrew sunuyor, ancak bu kopyayı Homebrew yüklemedi. Uygulamadan veya web sitesinden güncelleyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оновлення є в Homebrew, але цю копію Homebrew не інсталював. Оновіть її через саму програму або з домашньої сторінки."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew提供了此更新，但此副本并非由Homebrew安装。请在App内或通过其主页更新。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew有此更新，但這份副本並非由Homebrew安裝。請從App內或從其首頁更新。"
+          }
+        }
+      }
+    },
     "Homebrew has it. Peel can run the upgrade for you." : {
       "localizations" : {
         "cs" : {
@@ -81864,112 +81970,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Homebrew的`brew`位於%@，Peel不會執行它。"
-          }
-        }
-      }
-    },
-    "Homebrew’s catalog has it, but Homebrew didn’t install this copy. Update from inside the app or from its homepage." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktualizaci nabízí katalog Homebrew, ale tuto kopii Homebrew nenainstaloval. Aktualizujte přímo v aplikaci nebo z její domovské stránky."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Update steht im Katalog von Homebrew, aber Homebrew hat diese Kopie nicht installiert. Aktualisiere direkt in der App oder über ihre Homepage."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El catálogo de Homebrew incluye esta versión, pero esta copia no se instaló con Homebrew. Actualízala desde la propia app o desde su página web."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le catalogue de Homebrew la propose, mais Homebrew n’a pas installé cette copie. Mettez à jour depuis l’app elle-même ou depuis sa page d’accueil."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’aggiornamento è disponibile nel catalogo di Homebrew, ma Homebrew non ha installato questa copia. Aggiorna dall’interno dell’app o dal suo sito web."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アップデートはHomebrewのカタログにありますが、このコピーはHomebrewでインストールされたものではありません。アプリ内から、またはアプリのホームページからアップデートしてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Homebrew 카탈로그에 업데이트가 있지만, 이 복사본은 Homebrew가 설치하지 않았습니다. 앱 안에서 또는 앱의 홈페이지에서 업데이트하십시오."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deze update staat in de catalogus van Homebrew, maar Homebrew heeft deze kopie niet geïnstalleerd. Werk bij vanuit de app zelf of via de homepage ervan."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uaktualnienie jest dostępne w katalogu Homebrew, ale Homebrew nie zainstalował tej kopii. Uaktualnij aplikację z jej poziomu lub z jej strony domowej."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O catálogo do Homebrew tem a atualização, mas não foi o Homebrew que instalou esta cópia. Atualize pelo próprio app ou pelo site dele."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Catalogul Homebrew o oferă, dar Homebrew nu a instalat această copie. Actualizați chiar din aplicație sau de pe site‑ul ei web."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Обновление есть в каталоге Homebrew, но эту копию установил не Homebrew. Установите его из самого приложения или с домашней страницы приложения."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Homebrews katalog har den, men Homebrew har inte installerat den här kopian. Uppdatera inifrån appen eller från dess hemsida."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Homebrew’un kataloğunda bu sürüm var, ancak bu kopyayı Homebrew yüklemedi. Uygulamanın içinden veya web sitesinden güncelleyin."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оновлення є в каталозі Homebrew, але цю копію Homebrew не інсталював. Оновіть програму засобами самої програми або з її домашньої сторінки."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Homebrew的软件目录中有此更新，但此副本并非由Homebrew安装。请在App内或通过其主页更新。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Homebrew的目錄中有此更新，但這份副本並非由Homebrew安裝。請從App內或從其首頁更新。"
           }
         }
       }
@@ -139219,6 +139219,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dock中不顯示最近使用的App"
+          }
+        }
+      }
+    },
+    "No release notes" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Žádné poznámky k vydání"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Versionshinweise"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin notas de la versión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune note de mise à jour"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna nota della versione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リリースノートなし"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "릴리즈 노트 없음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen versienotities"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak informacji o wersji"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem notas de lançamento"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fără note de publicare"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет заметок к выпуску"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inga versionsanmärkningar"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çıkış notu yok"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Немає приміток до випуску"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无发布说明"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無版本附註"
           }
         }
       }
@@ -206550,6 +206656,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "版本附註"
+          }
+        }
+      }
+    },
+    "Release notes unavailable" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poznámky k vydání nejsou k dispozici"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versionshinweise nicht verfügbar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas de la versión no disponibles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes de mise à jour indisponibles"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note della versione non disponibili"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リリースノートは利用できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "릴리즈 노트를 사용할 수 없음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versienotities niet beschikbaar"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informacje o wersji niedostępne"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas de lançamento indisponíveis"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note de publicare indisponibile"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заметки к выпуску недоступны"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versionsanmärkningar inte tillgängliga"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çıkış notları kullanılamıyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Примітки до випуску недоступні"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发布说明不可用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本附註無法使用"
           }
         }
       }
@@ -277650,112 +277862,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的個人專屬檔案夾中的此工具僅支援Intel。在這部Intel Mac上，它以原生方式執行。"
-          }
-        }
-      }
-    },
-    "This update came with no notes." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tato aktualizace přišla bez poznámek."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zu diesem Update wurden keine Versionshinweise mitgeliefert."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta actualización ha llegado sin notas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cette mise à jour n’est accompagnée d’aucune note."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo aggiornamento non è accompagnato da note."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このアップデートにはリリースノートが付いていません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 업데이트에는 릴리즈 노트가 함께 제공되지 않았습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deze update heeft geen versienotities."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Do tego uaktualnienia nie dołączono informacji o wersji."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta atualização veio sem notas."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Această actualizare a venit fără note de publicare."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Это обновление пришло без заметок к выпуску."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Den här uppdateringen kom utan versionsanmärkningar."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu güncellemeyle birlikte hiçbir not gelmedi."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "До цього оновлення не додано приміток."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此更新没有附带说明。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此更新沒有附帶任何附註。"
           }
         }
       }

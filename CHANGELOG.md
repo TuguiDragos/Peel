@@ -74,6 +74,17 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - The page of several apps no longer names every app under its title, since the list beside it shows them. Under
   the title, a badge for Files They Leave Behind and one for Review Before Removing say how many items each list
   holds, and scroll down to it.
+- On an app's page, the panel of an update that waits keeps all of it on the line of the version: Release Notes,
+  which opens the notes in a popover, and the link to the app's homepage or website. An update that came with no
+  notes says so on that line, and the panel no longer shows the first lines of the notes. A message under the
+  version that is too long for one line puts each sentence on a line of its own, and a sentence too long for its line
+  breaks at a comma. The button stays beside the words whenever that makes the panel shorter, and when it goes under
+  them the words stay beside the arrow.
+
+#### Homebrew
+
+- On a package's page, the words that say why an upgrade or an uninstall goes to Terminal put each sentence on a
+  line of its own when they are too long for one line, and a sentence too long for its line breaks at a comma.
 
 #### Space
 

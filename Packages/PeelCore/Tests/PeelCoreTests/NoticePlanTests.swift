@@ -15,12 +15,14 @@ struct NoticePlanTests {
 
     private func plan(
         width: CGFloat?, mark: CGSize? = nil, actions: CGSize, markGap: CGFloat = 10,
-        title: @escaping (CGFloat?) -> CGSize, detail: ((CGFloat?) -> CGSize)? = nil, markMiddle: CGFloat? = nil
+        title: @escaping (CGFloat?) -> CGSize, detail: ((CGFloat?) -> CGSize)? = nil, markMiddle: CGFloat? = nil,
+        wrapping: NoticePlan.Wrapping = .keepsTheLines
     ) -> NoticePlan {
         let under = actions.width > 0 ? CGSize(width: width ?? actions.width, height: actions.height) : .zero
         return NoticePlan(
             width: width, mark: mark ?? self.mark, actions: actions, actionsUnder: under, markGap: markGap,
-            detailGap: 1, actionsGap: 10, actionsTop: 8, words: title, detail: detail, markMiddle: markMiddle
+            detailGap: 1, actionsGap: 10, actionsTop: 8, words: title, detail: detail, markMiddle: markMiddle,
+            wrapping: wrapping
         )
     }
 
@@ -77,6 +79,32 @@ struct NoticePlanTests {
         #expect(plan.detail == CGRect(x: 90, y: 17, width: 300, height: 15))
         #expect(plan.actions == CGRect(x: 0, y: 40, width: 480, height: 24))
         #expect(plan.size == CGSize(width: 480, height: 64))
+    }
+
+    @Test func wordsToldToWrapBesideTheButtonsDoWhileTheNoticeComesOutShorter() {
+        let plan = plan(
+            width: 480, mark: CGSize(width: 24, height: 17), actions: CGSize(width: 100, height: 24), markGap: 8,
+            title: text(400), detail: text(300), wrapping: .besideTheButtons
+        )
+        #expect(plan.isBeside)
+        #expect(plan.mark == CGRect(x: 0, y: 0, width: 24, height: 17))
+        #expect(plan.words == CGRect(x: 32, y: 1, width: 338, height: 30))
+        #expect(plan.detail == CGRect(x: 32, y: 32, width: 338, height: 15))
+        #expect(plan.actions == CGRect(x: 380, y: 11.5, width: 100, height: 24))
+        #expect(plan.size == CGSize(width: 480, height: 47))
+    }
+
+    @Test func wordsToldToWrapBesideTheButtonsKeepToTheLeadingEdgeOverButtonsUnderThem() {
+        let plan = plan(
+            width: 480, mark: CGSize(width: 24, height: 17), actions: CGSize(width: 100, height: 12), markGap: 8,
+            title: text(400), detail: text(300), wrapping: .besideTheButtons
+        )
+        #expect(!plan.isBeside)
+        #expect(plan.mark == CGRect(x: 0, y: 0, width: 24, height: 17))
+        #expect(plan.words == CGRect(x: 32, y: 1, width: 448, height: 15))
+        #expect(plan.detail == CGRect(x: 32, y: 17, width: 448, height: 15))
+        #expect(plan.actions == CGRect(x: 0, y: 40, width: 480, height: 12))
+        #expect(plan.size == CGSize(width: 480, height: 52))
     }
 
     @Test func theButtonsStandBesideOnlyWhereTheNoticeComesOutShorter() {

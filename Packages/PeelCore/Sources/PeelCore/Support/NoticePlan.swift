@@ -22,10 +22,11 @@ public struct NoticePlan: Equatable, Sendable {
     ///   - words: The words' size at a width, or on one line for nil: a title, or a block that keeps its lines.
     ///   - detail: The detail's size likewise, under the words.
     ///   - markMiddle: Where the mark's middle goes beside the words' first line, from the words' top.
+    ///   - wrapping: How words that would wrap beside the buttons give way to them.
     public init(
         width: CGFloat?, mark: CGSize, actions: CGSize, actionsUnder: CGSize, markGap: CGFloat, detailGap: CGFloat,
         actionsGap: CGFloat, actionsTop: CGFloat, words: (CGFloat?) -> CGSize, detail: ((CGFloat?) -> CGSize)?,
-        markMiddle: CGFloat? = nil
+        markMiddle: CGFloat? = nil, wrapping: Wrapping = .keepsTheLines
     ) {
         let markRoom = mark.width > 0 ? mark.width + markGap : 0
         let hasActions = actions.width > 0
@@ -44,13 +45,14 @@ public struct NoticePlan: Equatable, Sendable {
         let wholeRoom = max(width - markRoom, 0)
         let beside = Parts(words: words(room), detail: detail?(room))
         let under = Parts(words: words(wholeRoom), detail: detail?(wholeRoom))
+        let wrapsBeside = wrapping == .besideTheButtons
         let isBeside = hasActions
-            ? beside.fit(in: room) && beside.words.height <= under.words.height
+            ? beside.fit(in: room) && (wrapsBeside || beside.words.height <= under.words.height)
                 && beside.height(detailGap) <= 3 * actions.height
                 && max(mark.height, beside.height(detailGap), actions.height)
                 < max(mark.height, under.height(detailGap)) + actionsTop + actionsUnder.height
             : oneLine.fit(in: wholeRoom)
-        let centered = hasActions && !isBeside && oneLine.fit(in: wholeRoom)
+        let centered = !wrapsBeside && hasActions && !isBeside && oneLine.fit(in: wholeRoom)
         let parts = centered ? oneLine : isBeside ? beside : under
         self.init(
             arranged: parts, beside: isBeside, centered: centered, room: isBeside ? room : wholeRoom, width: width,
@@ -60,6 +62,13 @@ public struct NoticePlan: Equatable, Sendable {
                 && (parts.detail?.height ?? 0) <= (oneLine.detail?.height ?? 0),
             firstLine: oneLine.words.height, markMiddle: markMiddle
         )
+    }
+
+    public enum Wrapping: Sendable {
+        /// The words keep their lines, and the buttons go under them rather than make them wrap.
+        case keepsTheLines
+        /// The words wrap beside the buttons while the notice comes out shorter so, and keep to the leading edge.
+        case besideTheButtons
     }
 
     private struct Parts {
