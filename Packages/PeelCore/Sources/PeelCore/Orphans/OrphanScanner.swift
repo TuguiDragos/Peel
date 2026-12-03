@@ -577,12 +577,13 @@ public struct OrphanScanner: Sendable {
             group.confidence = OrphanConfidence.judge(group, installedTeams: installedTeams, running: running, now: now)
             return group
         }
-        // The groups Peel is surest about come first, the largest first within each level. A big group that the
-        // user cannot act on with confidence does not belong at the top of the list.
-        .sorted {
-            if $0.confidence.level != $1.confidence.level { return $0.confidence.level > $1.confidence.level }
-            if $0.total != $1.total { return $0.total > $1.total }
-            return $0.identifier < $1.identifier
+        // What Peel is unsure of comes last, and the largest first before it and after it: a big group the person
+        // cannot act on with confidence does not belong at the top of the list.
+        .sorted { first, second in
+            let firstIsUnsure = first.confidence.level == .unsure
+            if firstIsUnsure != (second.confidence.level == .unsure) { return !firstIsUnsure }
+            if first.total != second.total { return first.total > second.total }
+            return first.identifier < second.identifier
         }
     }
 

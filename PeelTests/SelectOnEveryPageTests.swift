@@ -31,4 +31,22 @@ struct SelectOnEveryPageTests {
         seeing.select([])
         #expect(opened == [pages[1]], "a selection of nothing opens nothing")
     }
+
+    @Test func aListThatOpensNoPageStillCountsThePagesItSelectedOnAsSeen() {
+        let items = ["a", "b"].map { URL(filePath: "/Users/me/Library/Caches/org.example.\($0)") }
+        let pages = ["a", "b"].map { CarriedSelection.Page(tool: "orphans", scope: "org.example.\($0)") }
+        let selectable = SelectablePages(zip(pages, items).map { page, item in
+            (page, SelectableRows(rows: [item], selectable: [item], recommended: [item]))
+        })
+        let rows = Rows()
+        var seen: Set<CarriedSelection.Page> = []
+        let seeing = SeeingPages(
+            selection: rows, pages: selectable, hasSeen: { seen.contains($0) }, saw: { seen.insert($0) }
+        )
+
+        seeing.select([items[1]])
+        #expect(rows.selectedURLs == [items[1]])
+        #expect(seen == [pages[1]])
+        #expect(seeing.selectedURLs == [items[1]])
+    }
 }

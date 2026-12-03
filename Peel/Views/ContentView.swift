@@ -572,11 +572,13 @@ struct ContentView: View {
     private var orphanDetail: some View {
         if orphans.selection == .forAnAdministrator, let items = orphans.scan?.forAnAdministrator, !items.isEmpty {
             AdministratorItemsView(items: items)
+                .edgeBar(.bottom) { OrphanSelectionBar() }
         } else if let group = orphans.selectedGroup {
             OrphanDetailView(group: group)
                 .id(group.id)
         } else {
             DetailPlaceholder(tool: .orphans, summary: orphans.summary(canUseHelper: helper.canAct), instruction: "Choose a group to see the files it contains.")
+                .edgeBar(.bottom) { OrphanSelectionBar() }
         }
     }
 

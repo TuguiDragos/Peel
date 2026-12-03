@@ -161,8 +161,11 @@ Space shows what fills your disk, area by area, and what each area is.
   that job. In your account's temporary folder,
   where every program writes files named as it likes, it lists only what came with an app it saw go, as it does for
   plug-ins. A folder the Developer page knows as a tool's, such as Carthage's cache, is left to that page, unless Peel
-  saw the app it's named for go. Nothing is selected for you. A system extension's copy can't be selected, since only
-  macOS removes it, and its row says how. Peel doesn't list what only a guess could tie to an app, so look for it
+  saw the app it's named for go. Nothing is selected for you. The checkbox of a group selects what Peel recommends of
+  it, or deselects the group once all of that is selected. A group Peel is unsure of has a warning sign before its
+  name, which says why under the pointer, and its checkbox asks first, as Select All does. Groups are listed from the
+  largest down, those Peel is unsure of last. A system extension's copy can't be selected, since only macOS removes
+  it, and its row says how. Peel doesn't list what only a guess could tie to an app, so look for it
   yourself: a folder named only for a maker, such as `Google` in Application Support, a data folder only the app's
   documentation names, such as Tor Browser's `TorBrowser-Data`, a folder named like a gone app while another installed
   app's name holds that name, such as one called Epic beside Epic Games Launcher, and a hidden folder in your home named
@@ -337,9 +340,10 @@ What you select on Orphaned Files, Space, Developer, Build Artifacts, Installers
 Search stays selected while you look at the others, and Move to Trash on any of them moves it all at once, as one
 entry in History. These pages select nothing for you, but for the copies Duplicates selects after a scan you start. A
 page counts once you have opened it, or once the Select menu in a tool's toolbar, which selects on every page the
-tool lists, has selected something there, and opens the first of those pages when none is open. The bar at the
-foot of the page says how many pages that is, and lists them. Move to Trash asks first, naming the first few pages
-and how many items the others hold.
+tool lists, has selected something there, and opens the first of those pages when none is open. On Orphaned Files
+the checkbox of a group counts its page too, and the bar shows before you choose a group, so neither opens a page.
+The bar at the foot of the page says how many pages that is, and lists them. Move to Trash asks first, naming the
+first few pages and how many items the others hold.
 
 ## See what else is installed
 

@@ -81,6 +81,17 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   breaks at a comma. The button stays beside the words whenever that makes the panel shorter, and when it goes under
   them the words stay beside the arrow.
 
+#### Orphaned Files
+
+- Each group in the list has a checkbox, which selects what Peel recommends of the group, or deselects the group
+  once all of that is selected. The checkbox of a group Peel is unsure of asks first, as Select All does.
+- The line under each group that said why Peel lists it is gone. A group Peel is unsure of has a warning sign
+  before its name instead, which says why under the pointer, and the page of every group still says it in full.
+- Groups are listed from the largest down, those Peel is unsure of last, and `peel orphans` lists them in the same
+  order.
+- The bar at the foot of the page counts what the checkboxes selected before you choose a group, so neither a
+  checkbox nor the Select menu in the toolbar opens a group anymore.
+
 #### Homebrew
 
 - On a package's page, the words that say why an upgrade or an uninstall goes to Terminal put each sentence on a

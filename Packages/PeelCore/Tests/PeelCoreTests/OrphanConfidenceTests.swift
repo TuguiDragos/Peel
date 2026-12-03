@@ -319,16 +319,20 @@ struct OrphanConfidenceTests {
         #expect(afterTheApp.level == .likely)
     }
 
-    @Test("What Peel is sure about is listed first, and the largest of those first again")
+    @Test("What Peel is unsure of is listed last, and the largest first before it and after it")
     func theOrder() {
+        let month: TimeInterval = 30 * 24 * 60 * 60
         let found: [(identifier: String, item: OrphanItem)] = [
             ("com.example.unsure", group(identifier: "com.example.unsure", written: 0, size: 900_000).items[0]),
-            ("com.example.small", group(identifier: "com.example.small", written: 400 * 24 * 60 * 60, size: 10).items[0]),
-            ("com.example.large", group(identifier: "com.example.large", written: 400 * 24 * 60 * 60, size: 500).items[0]),
+            ("com.example.small", group(identifier: "com.example.small", written: 14 * month, size: 10).items[0]),
+            ("com.example.large", group(identifier: "com.example.large", written: 14 * month, size: 500).items[0]),
+            ("com.example.unclaimed", group(identifier: "com.example.unclaimed", written: month, size: 300).items[0]),
+            ("com.example.running", group(identifier: "com.example.running", written: 0, size: 900_000).items[0]),
         ]
         let groups = OrphanScanner.group(found, now: now)
-        #expect(groups.map(\.identifier) == ["com.example.large", "com.example.small", "com.example.unsure"])
-        #expect(groups.first?.confidence.level == .certain)
-        #expect(groups.last?.confidence.level == .unsure)
+        #expect(groups.map(\.identifier) == [
+            "com.example.large", "com.example.unclaimed", "com.example.small", "com.example.running", "com.example.unsure",
+        ])
+        #expect(groups.map(\.confidence.level) == [.certain, .likely, .certain, .unsure, .unsure])
     }
 }

@@ -138,6 +138,18 @@ struct SelectableRowsTests {
         #expect(nothingRecommended.clickingGroup(in: []) == [])
     }
 
+    @Test func aGroupsBoxAsksFirstWherePeelRecommendsNothingAndNothingIsSelected() {
+        let nothingRecommended = SelectableRows(rows: [repository], selectable: [repository], recommended: [])
+        #expect(nothingRecommended.asksBeforeClickingGroup(in: [elsewhere]))
+        #expect(!nothingRecommended.asksBeforeClickingGroup(in: [repository]))
+        let recommended = SelectableRows(
+            rows: [cache, repository], selectable: [cache, repository], recommended: [cache]
+        )
+        #expect(!recommended.asksBeforeClickingGroup(in: []))
+        let nothingToSelect = SelectableRows(rows: [repository], selectable: [], recommended: [])
+        #expect(!nothingToSelect.asksBeforeClickingGroup(in: []))
+    }
+
     @Test func everyPageSelectsAsOneList() {
         let first = SelectableRows(
             rows: [repository, cache], selectable: [repository, cache], recommended: [cache]

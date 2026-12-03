@@ -53,6 +53,12 @@ public struct SelectableRows<ID: Hashable> {
     public func clickingGroup(in selection: Set<ID>) -> Set<ID> {
         recommended.allSatisfy(selection.contains) ? deselectingAll(in: selection) : selection.union(recommended)
     }
+
+    /// Whether a click on a group's box asks Select All's question first: Peel recommends none of what a click can
+    /// select and none of it is selected, so the click would otherwise change nothing.
+    public func asksBeforeClickingGroup(in selection: Set<ID>) -> Bool {
+        !selectable.isEmpty && clickingGroup(in: selection) == selection
+    }
 }
 
 public enum GroupSelection: Sendable {

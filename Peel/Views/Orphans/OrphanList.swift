@@ -6,10 +6,13 @@ struct OrphanList: View {
     @Environment(OrphanLibrary.self) private var orphans
     @Environment(HelperModel.self) private var helper
     @Environment(HomebrewLibrary.self) private var homebrew
+    @Environment(SelectionCarrier.self) private var carrier
     @Environment(\.openSettings) private var openSettings
     @State private var searchText = ""
     @State private var isRescanning = false
     @State private var notGiven: (name: String, why: FileProblem?)?
+    /// The group whose checkbox asks before it selects files Peel recommends none of.
+    @State private var askingAbout: OrphanGroup.ID?
 
     static let nothingYet: LocalizedStringResource = "What removed apps left behind appears here: files named for an app that is not installed, and files of apps Peel saw removed."
 
@@ -38,6 +41,12 @@ struct OrphanList: View {
         @Bindable var orphans = orphans
         let filtered = filteredGroups
         let forAnAdministrator = filteredForAnAdministrator
+        let pages = SelectablePages(filtered.map { ($0.page, $0.selectableRows(canUseHelper: helper.canAct)) })
+        let picked = SeeingPages(selection: orphans, pages: pages, hasSeen: carrier.hasSeen, saw: carrier.saw)
+        let keepsAMarksPlace = filtered.contains { $0.confidence.tint != nil }
+        let asked = askingAbout.flatMap { id in filtered.first { $0.id == id } }
+        let askedRows = asked?.selectableRows(canUseHelper: helper.canAct)
+            ?? SelectableRows(rows: [], selectable: [], recommended: [])
 
         List(selection: $orphans.selection) {
             if Self.saysOwnersCannotBeRead(owners: orphans.owners) {
@@ -66,13 +75,15 @@ struct OrphanList: View {
                 .padding(.vertical, 6)
             }
             if !forAnAdministrator.isEmpty {
-                AdministratorRow(items: forAnAdministrator)
+                AdministratorRow(items: forAnAdministrator, keepsAMarksPlace: keepsAMarksPlace)
                     .tag(OrphanPage.forAnAdministrator)
                     .listRows()
             }
             ForEach(filtered) { group in
-                OrphanGroupRow(group: group, canUseHelper: helper.canAct)
-                    .tag(OrphanPage.group(group.id))
+                OrphanGroupRow(
+                    group: group, selection: picked, keepsAMarksPlace: keepsAMarksPlace, canUseHelper: helper.canAct
+                ) { askingAbout = group.id }
+                .tag(OrphanPage.group(group.id))
             }
             .listRows()
         }
@@ -162,16 +173,7 @@ struct OrphanList: View {
         )
         .toolbar {
             ToolbarItem {
-                SelectOnEveryPage(
-                    pages: SelectablePages(filtered.map { ($0.page, $0.selectableRows(canUseHelper: helper.canAct)) }),
-                    selection: orphans
-                ) { page in
-                    // Needs an Administrator lists what can't move, so it has no bar either.
-                    guard orphans.selection == nil || orphans.selection == .forAnAdministrator,
-                          let group = filtered.first(where: { $0.page == page })
-                    else { return }
-                    orphans.selection = .group(group.id)
-                }
+                SelectOnEveryPage(pages: pages, selection: orphans, open: nil)
             }
             ToolbarItem {
                 RescanButton(
@@ -235,6 +237,16 @@ struct OrphanList: View {
         } message: {
             Text(verbatim: orphans.ownersNotSaved(notGiven?.why))
         }
+        .selectAllQuestion(
+            Text("Select everything in “\(asked?.title ?? "")”?"),
+            notRecommended: Binding(
+                get: { asked.map { _ in askedRows.notRecommendedAdded(by: picked.selectedURLs).count } },
+                set: { if $0 == nil { askingAbout = nil } }
+            ),
+            list: askedRows,
+            selection: picked,
+            removesDownloads: false
+        )
     }
 
     private func phase(_ filtered: [OrphanGroup], _ forAnAdministrator: [AdministratorItem]) -> ScanPhase {
@@ -272,38 +284,110 @@ struct OrphanList: View {
     }
 }
 
-/// The row of what only an administrator can move, first in the list.
-private struct AdministratorRow: View {
-    static let title: LocalizedStringResource = "Needs an Administrator"
-    let items: [AdministratorItem]
+/// A row of the list: a checkbox, the mark of a group Peel is unsure of, the names and the size. The mark keeps its
+/// place on every row while one group listed has it, so every name starts at the same place.
+private struct OrphanListRow<Box: View, Mark: View, Names: View, Figure: View>: View {
+    let keepsAMarksPlace: Bool
+    @ViewBuilder let box: Box
+    @ViewBuilder let mark: Mark
+    @ViewBuilder let names: Names
+    @ViewBuilder let figure: Figure
 
     var body: some View {
-        HStack(spacing: 6) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Self.title)
-                    .lineLimit(1)
-                Text("Only an administrator can move these")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        MarkBeforeLines(spacing: 5) {
+            box
+        } lines: {
+            MarksAfterLines(spacing: 10) {
+                HStack(spacing: 6) {
+                    if keepsAMarksPlace {
+                        MarkBeforeLines(spacing: 5) { mark } lines: { names }
+                    } else {
+                        names
+                    }
+                    Spacer(minLength: 6)
+                }
+            } marks: {
+                figure
             }
-            Spacer(minLength: 6)
-            Text(SizeTotal(items.map(\.item.size)).text)
-                .rowFigure()
         }
         .padding(.vertical, 2)
     }
 }
 
-private struct OrphanGroupRow: View {
-    let group: OrphanGroup
-    let canUseHelper: Bool
+/// The row of what only an administrator can move, first in the list. It has no checkbox, since only an
+/// administrator can move these, in Finder; its title starts where the groups' names do.
+private struct AdministratorRow: View {
+    static let title: LocalizedStringResource = "Needs an Administrator"
+    let items: [AdministratorItem]
+    let keepsAMarksPlace: Bool
 
     var body: some View {
-        HStack(spacing: 6) {
+        OrphanListRow(keepsAMarksPlace: keepsAMarksPlace) {
+            NativeCheckbox(isOn: .constant(false), label: "")
+                .hidden()
+                .accessibilityHidden(true)
+        } mark: {
+            Image(systemName: "exclamationmark.triangle")
+                .hidden()
+                .accessibilityHidden(true)
+        } names: {
+            Text(Self.title)
+                .lineLimit(1)
+        } figure: {
+            Text(SizeTotal(items.map(\.item.size)).text)
+                .rowFigure()
+        }
+    }
+}
+
+struct OrphanGroupRow: View {
+    let group: OrphanGroup
+    /// Every group listed, so a click counts this group's page as seen, and the bar counts what it selected.
+    let selection: any RowSelection
+    let keepsAMarksPlace: Bool
+    let canUseHelper: Bool
+    /// Asks before a click selects the files of a group Peel recommends none of.
+    let ask: () -> Void
+
+    var body: some View {
+        let rows = group.selectableRows(canUseHelper: canUseHelper)
+        let chosen = rows.groupSelection(in: selection.selectedURLs)
+        OrphanListRow(keepsAMarksPlace: keepsAMarksPlace) {
+            NativeCheckbox(
+                // A click follows the group's rule, whatever state AppKit moved the box to.
+                isOn: Binding(
+                    get: { chosen == .all },
+                    set: { _ in
+                        let selected = selection.selectedURLs
+                        if rows.asksBeforeClickingGroup(in: selected) {
+                            ask()
+                        } else {
+                            selection.select(rows.clickingGroup(in: selected))
+                        }
+                    }
+                ),
+                label: group.title,
+                isMixed: chosen == .some
+            )
+            .disabled(rows.selectable.isEmpty)
+        } mark: {
+            if group.confidence.tint != nil {
+                Image(systemName: "exclamationmark.triangle")
+                    .rowTint(.orange)
+                    .help(group.confidence.summary)
+                    .accessibilityLabel(group.confidence.summary)
+            } else {
+                Image(systemName: "exclamationmark.triangle")
+                    .hidden()
+                    .accessibilityHidden(true)
+            }
+        } names: {
             VStack(alignment: .leading, spacing: 2) {
+                // The checkbox beside it already says the name.
                 Text(verbatim: group.title)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                    .accessibilityHidden(true)
                 if group.rememberedApp != nil {
                     Text(verbatim: group.identifier)
                         .font(.caption)
@@ -311,26 +395,12 @@ private struct OrphanGroupRow: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
-                // Shows why Peel thinks nothing uses these files, not a date the user would have to interpret. It is
-                // shown whole, since the app's name can come last.
-                Group {
-                    if let tint = group.confidence.tint {
-                        StatusLabel(
-                            title: group.confidence.summary, systemImage: group.confidence.systemImage, tint: tint
-                        )
-                    } else {
-                        group.confidence.summary
-                    }
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
             }
-            Spacer(minLength: 6)
+        } figure: {
             if let figure = group.figure(canUseHelper: canUseHelper) {
                 Text(figure.text)
                     .rowFigure()
             }
         }
-        .padding(.vertical, 2)
     }
 }
