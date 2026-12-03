@@ -403,6 +403,9 @@ struct ContentView: View {
 
     private func applyPendingRequest() {
         guard navigator.mayApplyRequests(windowHasASheet: hostWindow.value?.attachedSheet != nil) else { return }
+        if navigator.takeNoChosenApp() {
+            library.selection = []
+        }
         if let requested = navigator.requestedTool {
             show(requested)
             navigator.requestedTool = nil

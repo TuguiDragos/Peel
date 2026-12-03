@@ -7,6 +7,27 @@ import Testing
 
 @MainActor
 struct MenuBarPanelTests {
+    @Test func updatesWaitingAskTheWindowAndChangeNoPageThemselves() {
+        defer {
+            Navigator.shared.requestedApp = nil
+            _ = Navigator.shared.takeNoChosenApp()
+        }
+        let apps = ["Editor", "Viewer"].map { name in
+            InstalledApp(
+                url: URL(filePath: "/Applications/\(name).app", directoryHint: .isDirectory),
+                bundleIdentifier: "org.example.\(name.lowercased())", name: name
+            )
+        }
+
+        MenuBarPanel.askForUpdates(waiting: [apps[0]])
+        #expect(Navigator.shared.requestedApp == apps[0].url)
+        #expect(!Navigator.shared.takeNoChosenApp())
+
+        MenuBarPanel.askForUpdates(waiting: apps)
+        #expect(Navigator.shared.requestedApp == nil)
+        #expect(Navigator.shared.takeNoChosenApp())
+    }
+
     private static let lookedAround: [(Tool, Looked)] = [
         (.orphans, Looked(count: 1, size: SizeTotal(known: 4_000, isComplete: true))),
         (.space, Looked(count: 8, size: nil)),

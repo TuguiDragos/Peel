@@ -27,4 +27,16 @@ struct NavigatorTests {
         #expect(navigator.takeOpenedApps() == [editor, viewer])
         #expect(navigator.takeOpenedApps().isEmpty)
     }
+
+    @Test func theListWithNoAppChosenIsAskedForOnceAndInPlaceOfOneApp() {
+        let navigator = Navigator.shared
+        defer { navigator.requestedApp = nil }
+        navigator.requestedApp = URL(filePath: "/Applications/Editor.app", directoryHint: .isDirectory)
+
+        navigator.requestNoChosenApp()
+
+        #expect(navigator.requestedApp == nil)
+        #expect(navigator.takeNoChosenApp())
+        #expect(!navigator.takeNoChosenApp())
+    }
 }

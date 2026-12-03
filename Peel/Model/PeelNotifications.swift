@@ -8,9 +8,6 @@ final class PeelNotifications: NSObject, UNUserNotificationCenterDelegate {
     nonisolated static let pathKey = "path"
     nonisolated static let toolKey = "tool"
 
-    /// The list of apps, whose chosen row a click that opens the whole list clears.
-    var appList: AppLibrary?
-
     func activate() {
         UNUserNotificationCenter.current().delegate = self
     }
@@ -89,7 +86,7 @@ final class PeelNotifications: NSObject, UNUserNotificationCenterDelegate {
             Navigator.shared.requestedApp = URL(filePath: path, directoryHint: .isDirectory)
             Navigator.shared.show(.applications)
         } else if let tool = tool.flatMap(Tool.init(rawValue:)) {
-            if tool == .applications { appList?.selection = [] }
+            if tool == .applications { Navigator.shared.requestNoChosenApp() }
             Navigator.shared.show(tool)
         }
     }

@@ -16,6 +16,7 @@ final class Navigator {
     /// Apps a `peel://open` link or Peel's Dock icon named, opened together in Applications once Peel could read them,
     /// as several apps dropped on the list are.
     private var openedApps: [URL] = []
+    private var asksForNoChosenApp = false
 
     func open(_ app: URL) {
         openedApps.append(app)
@@ -24,6 +25,18 @@ final class Navigator {
     func takeOpenedApps() -> [URL] {
         defer { openedApps = [] }
         return openedApps
+    }
+
+    /// Asks for the Applications list with no app chosen, as several waiting updates do, since the list leads with
+    /// them. It takes the place of a request for one app, and waits as every request does.
+    func requestNoChosenApp() {
+        requestedApp = nil
+        asksForNoChosenApp = true
+    }
+
+    func takeNoChosenApp() -> Bool {
+        defer { asksForNoChosenApp = false }
+        return asksForNoChosenApp
     }
     /// What waits for an app to quit before moving it. A request from outside Peel waits for it too, since the page it
     /// would replace gives that move up when it goes.

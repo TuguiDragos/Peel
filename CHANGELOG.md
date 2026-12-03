@@ -128,6 +128,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### Menu bar
 
 - In the panel, each total stands on the baseline of its label.
+- With a sheet open in the main window, such as Reset, Updates waiting in the panel no longer changes the page under
+  it, which closed the sheet. Applications opens once the sheet is closed, and so does a click on the notification of
+  several updates.
 
 #### Terminal
 

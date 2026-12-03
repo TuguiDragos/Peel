@@ -1,6 +1,5 @@
 import Foundation
 @testable import Peel
-import PeelCore
 import Testing
 import UserNotifications
 
@@ -25,30 +24,20 @@ import UserNotifications
         #expect(Navigator.shared.requestedTool == .applications)
     }
 
-    @Test func severalUpdatesOpenTheListWithNoAppChosen() throws {
+    @Test func severalUpdatesAskForTheListWithNoAppChosen() {
         defer {
             Navigator.shared.requestedApp = nil
             Navigator.shared.requestedTool = nil
+            _ = Navigator.shared.takeNoChosenApp()
         }
-        let madeUp = try MadeUpDefaults()
-        defer { madeUp.forget() }
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "NotificationClickTests-\(UUID().uuidString)", directoryHint: .isDirectory
-        )
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let library = AppLibrary(defaults: madeUp.defaults, appMemory: AppMemory(url: folder.appending(path: "apps.json")))
-        let app = InstalledApp(
-            url: URL(filePath: "/Applications/Example.app", directoryHint: .isDirectory),
-            bundleIdentifier: "org.example.app", name: "Example"
-        )
-        library.selection = [app.id]
-        let notifications = PeelNotifications()
-        notifications.appList = library
+        let app = URL(filePath: "/Applications/Example.app", directoryHint: .isDirectory)
+        Navigator.shared.requestedApp = app
 
-        click(PeelNotifications.updatesContent(count: 3, firstName: "Example", firstApp: app.url), on: notifications)
+        click(PeelNotifications.updatesContent(count: 3, firstName: "Example", firstApp: app), on: PeelNotifications())
 
+        // The click only asks: the window lets go of the chosen app once no sheet is in the way.
         #expect(Navigator.shared.requestedApp == nil)
         #expect(Navigator.shared.requestedTool == .applications)
-        #expect(library.selection.isEmpty)
+        #expect(Navigator.shared.takeNoChosenApp())
     }
 }

@@ -183,14 +183,12 @@ struct MenuBarPanel: View {
             )
             .disabled(!updater.canCheckForUpdates)
         }
-        if let first = waiting.first {
+        if !waiting.isEmpty {
             updateRow(
                 "arrow.down.app", Text("Updates waiting"), value: waiting.count.formatted(), amount: waiting.count,
                 isPointing: $isPointingAtUpdates
             ) {
-                // One update opens that app's page, where it is updated. Several open the list, which leads with
-                // them, rather than one app's page with its files selected for removal.
-                library.selection = waiting.count == 1 ? [first.id] : []
+                Self.askForUpdates(waiting: waiting)
                 open(at: .applications)
             }
         }
@@ -279,6 +277,16 @@ struct MenuBarPanel: View {
     }
 
     /// Closes the panel too, which otherwise stays open over what it brought forward until a click elsewhere.
+    /// One update opens that app's page, where it is updated. Several open the list, which leads with them, rather
+    /// than one app's page with its files selected for removal. Both ask the window, which waits for a sheet to close.
+    static func askForUpdates(waiting: [InstalledApp]) {
+        if waiting.count == 1, let only = waiting.first {
+            Navigator.shared.requestedApp = only.url
+        } else {
+            Navigator.shared.requestNoChosenApp()
+        }
+    }
+
     private func open(at tool: Tool? = nil) {
         if let tool { Navigator.shared.requestedTool = tool }
         openWindow(id: PeelApp.mainWindowID)
