@@ -172,9 +172,8 @@ struct MultipleAppsView: View {
         }
 
         if !plan.recommendedFiles.isEmpty {
-            Section {
+            JumpSection(jump: ListJump.files) {
                 RemovalColumnHeaders()
-                    .id(ListJump.files)
                 ForEach(Array(plan.recommendedFiles.enumerated()), id: \.element.id) { index, item in
                     row(item, isFirst: index == 0)
                 }
@@ -194,9 +193,8 @@ struct MultipleAppsView: View {
         }
 
         if !plan.filesToReview.isEmpty {
-            Section {
+            JumpSection(jump: ListJump.review) {
                 RemovalColumnHeaders()
-                    .id(ListJump.review)
                 ForEach(Array(plan.filesToReview.enumerated()), id: \.element.id) { index, item in
                     row(item, isFirst: index == 0)
                 }
@@ -582,6 +580,23 @@ private struct AppStack: View {
 /// The lists further down that a badge in the header scrolls to: with many apps chosen they start far below the top.
 private enum ListJump {
     case files, review
+}
+
+/// A list the header's badges scroll to. A jump lands on its heading, which stays at the top while the rows scroll
+/// under it: a jump to the first row would leave that row hidden under the heading.
+struct JumpSection<Jump: Hashable, Content: View, Header: View>: View {
+    let jump: Jump
+    @ViewBuilder let content: Content
+    @ViewBuilder let header: Header
+
+    var body: some View {
+        Section {
+            content
+        } header: {
+            header
+                .id(jump)
+        }
+    }
 }
 
 /// A badge in the header with the name of a list and how many items it holds, which scrolls to that list.

@@ -103,6 +103,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - On an app's page, a badge on the line of its identifier and version, such as the one about update checks, sits
   on the middle of their lowercase letters.
+- The badges that scroll to Files They Leave Behind and Review Before Removing bring the list's heading to the top
+  with its first rows under it, where the first row stayed hidden under the heading.
 
 #### Intel Software
 
