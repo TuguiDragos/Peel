@@ -21,6 +21,11 @@ enum UninstallQuestion {
     /// The alert's own width, less its margins of 16 points.
     static let narrowest: CGFloat = 228
     static let widest: CGFloat = 600
+    /// About how much of a line the message's last line may be for the alert to widen and take it up.
+    private static let shortLastLine: CGFloat = 0.5
+    /// What a text field of the alert needs beyond its words: it is laid out 8 points narrower than the accessory
+    /// view and its words 4 narrower than it, and 2 are to spare.
+    private static let fieldPadding: CGFloat = 14
 
     /// One app goes: its name and size, then how many of its files go with it.
     static func words(app: String, files: Int, total: SizeTotal) -> Words {
@@ -44,15 +49,56 @@ enum UninstallQuestion {
         )
     }
 
-    /// So wide that the title, laid out 8 points narrower than this view, and each option stay on one line.
-    static func accessoryWidth(title: String, options: [String]) -> CGFloat {
+    /// So wide that the title and each option stay on one line, then wider by as little as takes a short last line of
+    /// the message up into the lines above it, which leaves no word alone there.
+    static func accessoryWidth(title: String, message: String, options: [String]) -> CGFloat {
         let bold = NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)
         let regular = NSFont.systemFont(ofSize: NSFont.systemFontSize)
-        // The title field's padding.
-        let titleWidth = (title as NSString).size(withAttributes: [.font: bold]).width + 8 + 6
+        let titleWidth = (title as NSString).size(withAttributes: [.font: bold]).width + fieldPadding
         // The checkbox and its gap.
         let optionWidth = options.map { ($0 as NSString).size(withAttributes: [.font: regular]).width + 24 }.max() ?? 0
-        return min(max(narrowest, titleWidth.rounded(.up), optionWidth.rounded(.up)), widest)
+        let unwidened = min(max(narrowest, titleWidth.rounded(.up), optionWidth.rounded(.up)), widest)
+
+        func height(at width: CGFloat) -> CGFloat {
+            let room = NSSize(width: width - fieldPadding, height: .greatestFiniteMagnitude)
+            return (message as NSString)
+                .boundingRect(with: room, options: .usesLineFragmentOrigin, attributes: [.font: regular]).height
+        }
+        let oneLine = height(at: .greatestFiniteMagnitude)
+        let lines = oneLine > 0 ? (height(at: unwidened) / oneLine).rounded() : 1
+        guard lines > 1 else { return unwidened }
+        // The lines above the last share the room a short last line needs.
+        let room = (unwidened - fieldPadding) * shortLastLine / (lines - 1)
+        var narrow = unwidened
+        var wide = min((unwidened + room).rounded(.down), widest)
+        let lower = height(at: wide)
+        guard lower < height(at: narrow) else { return unwidened }
+        while wide - narrow > 1 {
+            let middle = ((narrow + wide) / 2).rounded(.down)
+            if height(at: middle) > lower { narrow = middle } else { wide = middle }
+        }
+        return wide
+    }
+
+    /// The alert that asks, with its notes and options above its buttons.
+    static func alert(_ content: Content) -> NSAlert {
+        let alert = NSAlert()
+        alert.messageText = content.words.title
+        alert.informativeText = content.words.message
+        if let icon = content.icon { alert.icon = icon }
+        alert.addButton(withTitle: String(localized: "Move to Trash"))
+        alert.addCancelButton(withTitle: String(localized: "Cancel"))
+        var options: [String] = []
+        if content.privacy != nil { options.append(String(localized: "Reset privacy permissions")) }
+        if content.dock != nil { options.append(String(localized: "Remove from the Dock")) }
+        let width = accessoryWidth(title: content.words.title, message: content.words.message, options: options)
+        let details = NSHostingView(
+            rootView: UninstallQuestionDetails(privacy: content.privacy, dock: content.dock, notes: content.notes)
+                .frame(width: width, alignment: .leading)
+        )
+        details.frame.size = details.fittingSize
+        alert.accessoryView = details
+        return alert
     }
 }
 
@@ -96,23 +142,7 @@ private struct UninstallQuestionAlert: ViewModifier {
     }
 
     private func ask() {
-        let made = content()
-        let alert = NSAlert()
-        alert.messageText = made.words.title
-        alert.informativeText = made.words.message
-        if let icon = made.icon { alert.icon = icon }
-        alert.addButton(withTitle: String(localized: "Move to Trash"))
-        alert.addCancelButton(withTitle: String(localized: "Cancel"))
-        var options: [String] = []
-        if made.privacy != nil { options.append(String(localized: "Reset privacy permissions")) }
-        if made.dock != nil { options.append(String(localized: "Remove from the Dock")) }
-        let width = UninstallQuestion.accessoryWidth(title: made.words.title, options: options)
-        let details = NSHostingView(
-            rootView: UninstallQuestionDetails(privacy: made.privacy, dock: made.dock, notes: made.notes)
-                .frame(width: width, alignment: .leading)
-        )
-        details.frame.size = details.fittingSize
-        alert.accessoryView = details
+        let alert = UninstallQuestion.alert(content())
         shown = alert
         Task {
             let answer = if let window = page.window ?? NSApp.keyWindow {

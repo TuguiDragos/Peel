@@ -77,20 +77,76 @@ struct UninstallQuestionTests {
     }
 
     @Test func theAlertWidensSoItsTitleAndEachOptionStayOnOneLine() {
-        #expect(UninstallQuestion.accessoryWidth(title: "Move A to the Trash?", options: ["Remove from the Dock"])
-            == UninstallQuestion.narrowest)
+        let short = UninstallQuestion.accessoryWidth(
+            title: "Move A to the Trash?", message: "", options: ["Remove from the Dock"]
+        )
+        #expect(short == UninstallQuestion.narrowest)
         let title = "Переместить 37 приложений (412,8 ГБ) в Корзину?"
         let bold = NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)
         let needed = (title as NSString).size(withAttributes: [.font: bold]).width
-        let width = UninstallQuestion.accessoryWidth(title: title, options: [])
+        let width = UninstallQuestion.accessoryWidth(title: title, message: "", options: [])
         #expect(width - 8 >= needed + 4)
         #expect(width < UninstallQuestion.widest)
         let option = "Datenschutzberechtigungen zurücksetzen und noch viel mehr"
         let regular = NSFont.systemFont(ofSize: NSFont.systemFontSize)
-        #expect(UninstallQuestion.accessoryWidth(title: "", options: [option])
+        #expect(UninstallQuestion.accessoryWidth(title: "", message: "", options: [option])
             >= (option as NSString).size(withAttributes: [.font: regular]).width + 20)
-        #expect(UninstallQuestion.accessoryWidth(title: String(repeating: "W", count: 300), options: [])
+        #expect(UninstallQuestion.accessoryWidth(title: String(repeating: "W", count: 300), message: "", options: [])
             == UninstallQuestion.widest)
+    }
+
+    /// How many lines the field of a laid out alert that shows `text` takes.
+    private func lines(of text: String, in alert: NSAlert) throws -> Int {
+        func find(_ view: NSView) -> NSTextField? {
+            if let field = view as? NSTextField, field.stringValue == text { return field }
+            return view.subviews.lazy.compactMap(find).first
+        }
+        let field = try #require(alert.window.contentView.flatMap(find))
+        let line = ("X" as NSString).size(withAttributes: [.font: try #require(field.font)]).height
+        return Int((field.frame.height / line).rounded())
+    }
+
+    @Test func aLastLineOfAWordOrTwoIsTakenUpByAWiderAlert() throws {
+        let words = UninstallQuestion.Words(
+            title: "Mutați Harbor (127 kB) în Coș?", message: "Pleacă împreună cu cele 4 fișiere ale sale."
+        )
+        let alert = UninstallQuestion.alert(UninstallQuestion.Content(words: words))
+        alert.layout()
+        #expect(try lines(of: words.title, in: alert) == 1)
+        #expect(try lines(of: words.message, in: alert) == 1)
+    }
+
+    @Test func aShortLastLineOfALongMessageIsTakenUpByAnAlertHardlyWider() throws {
+        let words = UninstallQuestion.Words(
+            title: "Move 12 apps (3.4 GB) to the Trash?",
+            message: "Harbor Sync, Lantern, Northwind, Old Synth, and 8 more go with their 540 files."
+        )
+        let alert = UninstallQuestion.alert(UninstallQuestion.Content(words: words))
+        alert.layout()
+        let width = try #require(alert.accessoryView).frame.width
+        let unwidened = UninstallQuestion.accessoryWidth(title: words.title, message: "", options: [])
+        #expect(try lines(of: words.message, in: alert) == 2)
+        #expect(width > unwidened)
+        #expect(width <= unwidened * 1.25)
+
+        // Three points narrower, the same words take a line more: neither line could give the other a word.
+        let narrower = NSAlert()
+        narrower.informativeText = words.message
+        narrower.accessoryView = NSView(frame: NSRect(x: 0, y: 0, width: width - 3, height: 1))
+        narrower.layout()
+        #expect(try lines(of: words.message, in: narrower) == 3)
+    }
+
+    @Test func aMessageWhoseLastLineIsHalfFullLeavesTheAlertAsWideAsItWas() throws {
+        let words = UninstallQuestion.Words(
+            title: "Mutați 6 aplicații (393 kB) în Coș?",
+            message: "Harbor, Lantern, Northwind, Old Synth și încă 2 aplicații pleacă împreună cu cele 5 fișiere ale lor."
+        )
+        let alert = UninstallQuestion.alert(UninstallQuestion.Content(words: words))
+        alert.layout()
+        #expect(try lines(of: words.message, in: alert) == 3)
+        #expect(try #require(alert.accessoryView).frame.width
+            == UninstallQuestion.accessoryWidth(title: words.title, message: "", options: []))
     }
 
     @Test func cancelAnswersEscapeWhateverALanguageCallsIt() {

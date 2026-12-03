@@ -64,7 +64,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - Move to Trash on an app's page, or on the page of several apps, asks in one alert that holds Reset privacy
   permissions and Remove from the Dock, so the two options no longer sit on the page. Both are selected, so
   uninstalling an app now also resets its privacy permissions unless you deselect that option.
-- The alert grows as wide as a language needs, so its title and each option stay on one line.
+- The alert grows as wide as a language needs, so its title and each option stay on one line. It grows a little
+  more when that takes up a last line of a word or two of its message, so the message no longer ends in a word
+  left alone.
 - The end of an app's page is one table, More About, with a row for the kinds of files and links the app opens by
   default and a row for the packages that installed it. Each row opens in place with its arrow, starts closed,
   and shows the apps that would take over with their own icons.
