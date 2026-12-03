@@ -180323,6 +180323,112 @@
         }
       }
     },
+    "Peel does not remove this app with others. Its page says how it is removed." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel tuto aplikaci neodstraňuje spolu s dalšími. Její stránka uvádí, jak se odstraňuje."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel entfernt diese App nicht zusammen mit anderen. Ihre Seite sagt, wie sie entfernt wird."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel no elimina esta app junto con otras. Su página indica cómo se elimina."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel ne supprime pas cette app avec d’autres. Sa page indique comment la supprimer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel non rimuove questa app insieme ad altre. La sua pagina spiega come rimuoverla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peelはこのアプリをほかのアプリと一緒にゴミ箱に入れません。削除の方法はこのアプリのページで確認できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel은 이 앱을 다른 앱과 함께 제거하지 않습니다. 제거하는 방법은 이 앱의 페이지에서 알려 줍니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel verwijdert deze app niet samen met andere. De pagina van de app vertelt hoe die wordt verwijderd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel nie odinstalowuje tej aplikacji razem z innymi. Jej strona mówi, jak się ją usuwa."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Peel não remove este app junto com outros. A página dele mostra como removê-lo."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel nu elimină această aplicație împreună cu altele. Pagina ei spune cum se elimină."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel не удаляет это приложение вместе с другими. На его странице сказано, как оно удаляется."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel tar inte bort den här appen tillsammans med andra. Appens sida berättar hur den tas bort."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel bu uygulamayı diğerleriyle birlikte kaldırmaz. Nasıl kaldırıldığını uygulamanın sayfası söyler."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel не вилучає цю програму разом з іншими. На її сторінці сказано, як її вилучити."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel不会将此App与其他App一起移除。此App的页面会说明如何移除它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel不會將此App和其他App一起移除。此App的頁面會說明如何移除它。"
+          }
+        }
+      }
+    },
     "Peel does not run this Homebrew" : {
       "localizations" : {
         "cs" : {

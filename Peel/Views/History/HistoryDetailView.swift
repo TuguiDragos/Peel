@@ -323,21 +323,23 @@ struct HistoryRecordRow: View {
 
     var body: some View {
         MarkBeforeLines(spacing: 5) {
-            NativeCheckbox(
+            ExplainingCheckbox(
                 isOn: Binding(get: { isSelected }, set: { history.setSelected($0, record) }),
                 label: [record.originalURL.abbreviatedPath, String(localized: place.title), record.size.byteCount]
                     .joined(separator: ", "),
-                hint: hint
+                hint: hint,
+                whyNot: whyNot
             )
         } lines: {
             item
                 .contentShape(.rect)
-                .onTapGesture { history.setSelected(!isSelected, record) }
+                .onTapGesture {
+                    if whyNot == nil { history.setSelected(!isSelected, record) }
+                }
                 .checkboxTitle()
                 // The checkbox's label already reads the record.
                 .accessibilityHidden(true)
         }
-        .disabled(place != .inTrash)
         .tableRow(isFirst: isFirst)
         .contextMenu {
             if place == .inTrash {
@@ -353,6 +355,13 @@ struct HistoryRecordRow: View {
     }
 
     /// VoiceOver hears the checkbox and not the lines under it, so its hint says them too.
+    /// Why the checkbox cannot select the record: only what is still in the Trash can be put back.
+    private var whyNot: ExplainingCheckbox.WhyNot? {
+        guard place != .inTrash else { return nil }
+        let detail = place == .gone ? String(localized: "It is no longer in the Trash, so there is nothing to put back.") : ""
+        return ExplainingCheckbox.WhyNot(heading: String(localized: place.title), detail: detail)
+    }
+
     private var hint: String? {
         let lines = notes.map { String(localized: $0.text) } + [failure?.explanation].compactMap { $0 }
         return lines.isEmpty ? nil : lines.joined(separator: " ")

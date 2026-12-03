@@ -50,16 +50,20 @@ struct OrphanGroupRowTests {
         #expect(rows.selectedURLs.isEmpty)
     }
 
-    @Test func aGroupWithNothingAClickCanSelectHasItsBoxOff() async throws {
+    @Test func aGroupWithNothingAClickCanSelectKeepsItsBoxLitAndSaysWhy() async throws {
         let daemon = OrphanItem(
             url: URL(filePath: "/Library/LaunchDaemons/org.example.tide.helper.plist"), kind: .launchDaemons,
             size: 10, modificationDate: nil, requiresPrivileges: true
         )
-        let shown = try await Self.show(
-            OrphanGroup(identifier: "org.example.tide", items: [daemon]), Rows(), canUseHelper: false
-        ) {}
+        let group = OrphanGroup(identifier: "org.example.tide", items: [daemon])
+        let shown = try await Self.show(group, Rows(), canUseHelper: false) {}
+        let why = OrphanGroupRow.whyNothingCanBeSelected(in: group)
 
-        #expect(!shown.box.isEnabled)
+        #expect(shown.box.isEnabled)
+        #expect(shown.box.accessibilityHelp() == why.spoken)
+        #expect(why.detail == String(
+            localized: "It needs administrator access, which the Peel helper provides. Home says what the helper needs."
+        ))
     }
 
     /// `ImageRenderer` draws AppKit's checkbox only as a placeholder, so the row is laid out in a window.

@@ -17,10 +17,14 @@ struct CloudView: View {
     /// Opened while browsing; during a search every folder with a match is open unless closed.
     @State private var opened: Set<URL> = []
     @State private var closedInSearch: Set<URL> = []
+    /// The folder whose checkbox asks before it selects downloads Peel recommends none of.
+    @State private var askingAbout: CloudFolder.ID?
 
     var body: some View {
         let listed = cloud.files(matching: searchText)
         let folders = cloud.folders(matching: searchText)
+        let asked = askingAbout.flatMap { id in folders.first { $0.id == id } }
+        let askedRows = selectableRows(asked?.files ?? [])
         List {
             header
                 .listRowSeparator(.hidden)
@@ -84,6 +88,7 @@ struct CloudView: View {
                             hasNoteColumn: hasNoteColumn,
                             isFirst: index == 0,
                             selection: cloud,
+                            ask: { askingAbout = folder.id },
                             toggleOpen: { toggle(folder) }
                         )
                         if open {
@@ -136,6 +141,16 @@ struct CloudView: View {
         .accessibilityLabel(Text(Tool.cloud.title))
         .scrollBarBelowSectionHeaders()
         .dimmedWhileBusy(cloud.isScanning)
+        .selectAllQuestion(
+            Text("Select everything in “\(asked?.names.last ?? "")”?"),
+            notRecommended: Binding(
+                get: { asked.map { _ in askedRows.notRecommendedAdded(by: cloud.selectedURLs).count } },
+                set: { if $0 == nil { askingAbout = nil } }
+            ),
+            list: askedRows,
+            selection: cloud,
+            removesDownloads: true
+        )
         .columnSearch(text: $searchText, prompt: "Search iCloud Drive", when: cloud.files?.isEmpty == false)
         .scanState(phase(listed: listed), scan: cloud.scanRun) {
             if !searchText.isEmpty, cloud.files?.isEmpty == false, listed.isEmpty {

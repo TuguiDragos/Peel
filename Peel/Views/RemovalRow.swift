@@ -100,11 +100,12 @@ struct RemovalRow: View {
 
     private var checkboxAndItem: some View {
         MarkBeforeLines(spacing: 5) {
-            NativeCheckbox(
+            ExplainingCheckbox(
                 isOn: Binding(get: { isSelected }, set: { selection.setSelected($0, for: url) }),
                 label: spokenItem,
                 // What the note says, since its button takes no keyboard focus.
-                hint: hasExplanation ? spokenNote : nil
+                hint: hasExplanation ? spokenNote : nil,
+                whyNot: whyNot
             )
         } lines: {
             clickableItem
@@ -112,7 +113,15 @@ struct RemovalRow: View {
                 // The checkbox's label already reads the item.
                 .accessibilityHidden(true)
         }
-        .disabled(isLocked || isExcluded || isLeftAlone)
+    }
+
+    /// Why the checkbox cannot select the row: its badge, then its note, or what the helper would do for it.
+    private var whyNot: ExplainingCheckbox.WhyNot? {
+        guard let badgeKind else { return nil }
+        let detail = isLocked && !isExcluded && !isLeftAlone
+            ? String(localized: "It needs administrator access, which the Peel helper provides. Home says what the helper needs.")
+            : String(explanation.characters)
+        return ExplainingCheckbox.WhyNot(heading: String(localized: badgeKind.title), detail: detail)
     }
 
     /// The item alone, which VoiceOver reads as it reads a checkbox's label, with the note as its hint.
@@ -135,7 +144,9 @@ struct RemovalRow: View {
         } else {
             item
                 .contentShape(.rect)
-                .onTapGesture { selection.setSelected(!isSelected, for: url) }
+                .onTapGesture {
+                    if whyNot == nil { selection.setSelected(!isSelected, for: url) }
+                }
         }
     }
 

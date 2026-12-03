@@ -80,19 +80,27 @@ struct ProjectDetailView: View {
         )
         let others = projects.markedByOthers(in: group).map(\.lastPathComponent)
         let othersNote = others.isEmpty ? nil : String(localized: "Time Machine already leaves out \(others.formatted(.list(type: .and))), which something other than Peel marked.")
-        return Self.backupsCheckbox(isOn: isOn, canMark: projects.canMarkForBackups(group), othersNote: othersNote)
+        return Self.backupsCheckbox(
+            isOn: isOn, canMark: projects.canMarkForBackups(group), isChanging: projects.isChangingBackups(of: group),
+            othersNote: othersNote
+        )
     }
 
-    static func backupsCheckbox(isOn: Binding<Bool>, canMark: Bool, othersNote: String?) -> some View {
+    /// Off only while a change runs. Where Peel may mark none of these, a click says why instead.
+    static func backupsCheckbox(
+        isOn: Binding<Bool>, canMark: Bool, isChanging: Bool = false, othersNote: String?
+    ) -> some View {
+        let title = String(localized: "Leave these out of Time Machine")
         let explanation = String(localized: Self.backupsNote)
         return HStack(alignment: .checkboxTitleLine, spacing: 5) {
-            NativeCheckbox(
+            ExplainingCheckbox(
                 isOn: isOn,
-                label: String(localized: "Leave these out of Time Machine"),
-                hint: [explanation, othersNote].compactMap(\.self).joined(separator: " ")
+                label: title,
+                hint: [explanation, othersNote].compactMap(\.self).joined(separator: " "),
+                whyNot: canMark || isChanging ? nil : ExplainingCheckbox.WhyNot(heading: title, detail: explanation)
             )
             .centeredOnALine()
-            .disabled(!canMark)
+            .disabled(isChanging)
             VStack(alignment: .leading, spacing: 2) {
                 // The note stays open to read while the checkbox can't be used.
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -100,8 +108,8 @@ struct ProjectDetailView: View {
                         .checkboxTitleLine()
                         .checkboxTitle()
                         .contentShape(.rect)
-                        .onTapGesture { isOn.wrappedValue.toggle() }
-                        .disabled(!canMark)
+                        .onTapGesture { if canMark { isOn.wrappedValue.toggle() } }
+                        .disabled(isChanging)
                         // The checkbox's label and hint already read the title and the note.
                         .accessibilityHidden(true)
                     InfoNote(about: Text("Leave these out of Time Machine"), detail: Text(Self.backupsNote), isAlbum: false)

@@ -277,11 +277,14 @@ struct AppRow: View {
     var body: some View {
         MarksAfterLines(spacing: 10) {
             HStack(spacing: 10) {
-                NativeCheckbox(
+                ExplainingCheckbox(
                     isOn: pick, label: app.name,
-                    help: canBePicked ? String(localized: "Select this app to remove it with others") : nil
+                    help: canBePicked ? String(localized: "Select this app to remove it with others") : nil,
+                    whyNot: canBePicked ? nil : ExplainingCheckbox.WhyNot(
+                        heading: app.name,
+                        detail: String(localized: "Peel does not remove this app with others. Its page says how it is removed.")
+                    )
                 )
-                .disabled(!canBePicked)
                 AppIcon(url: app.url)
                     .frame(width: 32, height: 32)
                 VStack(alignment: .leading, spacing: 1) {

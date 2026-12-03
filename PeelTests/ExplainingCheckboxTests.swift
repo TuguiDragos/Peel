@@ -1,0 +1,264 @@
+import AppKit
+import Foundation
+@testable import Peel
+@testable import PeelCore
+import SwiftUI
+import Testing
+
+/// Every list checkbox is drawn like the others: one that cannot select its row stays lit and says why. A click on
+/// it opens a popover, which a test never opens, since a popover is a window on the screen.
+@MainActor
+struct ExplainingCheckboxTests {
+    private final class Rows: RowSelection {
+        var selectedURLs: Set<URL> = []
+        func select(_ selection: Set<URL>) { selectedURLs = selection }
+    }
+
+    private final class Count {
+        var value = 0
+    }
+
+    private final class Flag {
+        var isOn = false
+    }
+
+    private struct Shown {
+        let window: NSWindow
+        let box: NSButton
+    }
+
+    private static let whyNot = ExplainingCheckbox.WhyNot(heading: "Left alone", detail: "Peel never removes that.")
+
+    @Test func aClickOnABoxThatCannotChangeExplainsAndChangesNothing() {
+        let flag = Flag()
+        let explained = Count()
+        let clicked = ExplainingCheckbox.clicked(
+            Binding(get: { flag.isOn }, set: { flag.isOn = $0 }), whyNot: Self.whyNot
+        ) { explained.value += 1 }
+
+        clicked.wrappedValue = true
+
+        #expect(!flag.isOn)
+        #expect(explained.value == 1)
+    }
+
+    @Test func aClickOnABoxThatCanChangeChangesIt() {
+        let flag = Flag()
+        let explained = Count()
+        let clicked = ExplainingCheckbox.clicked(Binding(get: { flag.isOn }, set: { flag.isOn = $0 }), whyNot: nil) {
+            explained.value += 1
+        }
+
+        clicked.wrappedValue = true
+
+        #expect(flag.isOn)
+        #expect(explained.value == 0)
+    }
+
+    @Test func voiceOverHearsTheNote() async throws {
+        let shown = try await Self.show(ExplainingCheckbox(isOn: .constant(false), label: "Thing", whyNot: Self.whyNot))
+
+        #expect(shown.box.isEnabled)
+        #expect(shown.box.accessibilityHelp() == "Left alone. Peel never removes that.")
+        #expect(ExplainingCheckbox.WhyNot(heading: "Left alone", detail: "").spoken == "Left alone")
+    }
+
+    @Test func anOrphanGroupWholeLeftAloneSaysWhatItsPageSays() {
+        var container = OrphanItem(
+            url: URL(filePath: "/Users/me/Library/Containers/org.example.tide"), kind: .containers, size: 10,
+            modificationDate: nil, requiresPrivileges: false
+        )
+        container.heldBack = .holdsDocuments
+        let group = OrphanGroup(identifier: "org.example.tide", items: [container])
+
+        let why = OrphanGroupRow.whyNothingCanBeSelected(in: group)
+
+        #expect(why.heading == group.title)
+        #expect(why.detail == OrphanDetailView.whyNothingMoves(in: group))
+    }
+
+    @Test func anAppNoPageMovesHasItsBoxLitAndSaysWhy() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = try MadeUpDefaults()
+        defer { defaults.forget() }
+        let library = AppLibrary(
+            defaults: defaults.defaults,
+            releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "notes.json")),
+            appMemory: AppMemory(url: folder.appending(path: "apps.json"))
+        )
+        let app = InstalledApp(
+            url: URL(filePath: "/org.example/Hxe.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.hxe", name: "Hxe"
+        )
+        let row = AppRow(
+            library: library, app: app, updateStatus: nil, size: 4_000, isUnmeasured: false, sharesStorage: false,
+            teamChange: nil, sort: .name, hasUpdate: false, isPicked: false, canBePicked: false, isExcluded: false
+        )
+        let shown = try await Self.show(row)
+
+        #expect(shown.box.isEnabled)
+        #expect(shown.box.accessibilityHelp() == "Hxe. " + String(
+            localized: "Peel does not remove this app with others. Its page says how it is removed."
+        ))
+    }
+
+    @Test(arguments: [RowThatStays.needsTheHelper, .excluded, .leftAlone])
+    func aRemovalRowThatStaysHasItsBoxLitAndSaysWhy(row kind: RowThatStays) async throws {
+        let row = RemovalRow(
+            url: URL(filePath: "/Library/Logs/org.example.tide"), icon: .symbol("doc"),
+            detail: kind == .leftAlone ? "Why it stays." : nil, size: 4_000,
+            isLocked: kind == .needsTheHelper, isExcluded: kind == .excluded, isLeftAlone: kind == .leftAlone,
+            selection: Rows(), isSelected: false
+        )
+        let shown = try await Self.show(row, width: 720)
+
+        #expect(shown.box.isEnabled)
+        let spoken = switch kind {
+        case .needsTheHelper:
+            String(localized: "Needs administrator access") + ". " + String(
+                localized: "It needs administrator access, which the Peel helper provides. Home says what the helper needs."
+            )
+        case .excluded: String(localized: "Excluded in Settings")
+        case .leftAlone: String(localized: "Left alone") + ". Why it stays."
+        }
+        #expect(shown.box.accessibilityHelp() == spoken)
+    }
+
+    enum RowThatStays: CaseIterable, Sendable {
+        case needsTheHelper
+        case excluded
+        case leftAlone
+    }
+
+    @Test func aHistoryRecordNoLongerInTheTrashHasItsBoxLitAndSaysWhy() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let history = RemovalHistoryStore(
+            log: RemovalLog(url: folder.appending(path: "removals.json")),
+            refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
+            knowsTheExclusions: { true }
+        )
+        let item = TrashedItem(
+            originalURL: URL(filePath: "/org.example/Thing"), trashedURL: URL(filePath: "/org.example/.Trash/Thing"),
+            date: .now
+        )
+        let record = RemovalRecord(
+            batch: UUID(), item: item, size: 303_000, source: "Example", tool: Tool.developer.rawValue
+        )
+        let gone = try await Self.show(
+            HistoryRecordRow(history: history, record: record, place: .gone, failure: nil, isSelected: false)
+        )
+        let away = try await Self.show(HistoryRecordRow(
+            history: history, record: record, place: .onADiskThatIsAway, failure: nil, isSelected: false
+        ))
+
+        #expect(gone.box.isEnabled)
+        #expect(gone.box.accessibilityHelp() == String(localized: "No longer in the Trash") + ". " + String(
+            localized: "It is no longer in the Trash, so there is nothing to put back."
+        ))
+        #expect(away.box.isEnabled)
+        #expect(away.box.accessibilityHelp() == String(localized: "On a disk that isn’t connected"))
+    }
+
+    @Test func theCopyDuplicatesKeepsHasItsBoxLitAndSaysWhy() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: "Copy.txt")
+        try Data("copy".utf8).write(to: url)
+        let identity = try #require(FileIdentity.of(url))
+        let defaults = try MadeUpDefaults()
+        defer { defaults.forget() }
+        let copy = DuplicateFile(
+            url: url, size: 210_000, reclaimableSize: 210_000, allocatedSize: 212_992, identity: identity
+        )
+        let other = DuplicateFile(
+            url: folder.appending(path: "Other.txt"), size: 210_000, reclaimableSize: 210_000, allocatedSize: 212_992,
+            identity: identity
+        )
+        let row = DuplicateFileRow(
+            duplicates: DuplicateLibrary(defaults: defaults.defaults), preview: QuickLookTarget(), file: copy,
+            group: DuplicateGroup(id: "org.example", files: [copy, other]), isSelected: false,
+            canChangeSelection: false
+        )
+        let shown = try await Self.show(row, width: 560)
+
+        #expect(shown.box.isEnabled)
+        #expect(shown.box.accessibilityHelp() == "Copy.txt. " + String(localized: "Peel always keeps at least one copy."))
+    }
+
+    @Test func theFolderDuplicatesKeepsHasItsBoxLitAndSaysWhy() async throws {
+        let defaults = try MadeUpDefaults()
+        defer { defaults.forget() }
+        let folders = ["Hxe", "Hxf"].map { name in
+            DuplicateFolder(
+                url: URL(filePath: "/org.example/\(name)"), fileCount: 2, size: 4_000, reclaimableSize: 4_000,
+                contents: "", neverProjects: []
+            )
+        }
+        let row = DuplicateFolderRow(
+            duplicates: DuplicateLibrary(defaults: defaults.defaults), folder: folders[0],
+            group: DuplicateFolderGroup(id: "org.example", folders: folders), isSelected: false,
+            canChangeSelection: false
+        )
+        let shown = try await Self.show(row, width: 560)
+
+        #expect(shown.box.isEnabled)
+        #expect(shown.box.accessibilityHelp() == "Hxe. " + String(localized: "Peel always keeps at least one copy."))
+    }
+
+    @Test func anICloudFolderPeelRecommendsNothingOfAsksBeforeItSelects() async throws {
+        let file = URL(filePath: "/Users/me/Library/Mobile Documents/com~apple~CloudDocs/Hxe/Docs/Notes.txt")
+        let rows = Rows()
+        let asked = Count()
+        let row = CloudFolderRow(
+            folder: CloudFolder(url: URL(filePath: "/org.example/Hxe"), names: ["Hxe", "Docs"], files: []),
+            rows: SelectableRows(rows: [file], selectable: [file], recommended: []), isOpen: false, isFirst: true,
+            selection: rows, ask: { asked.value += 1 }, toggleOpen: {}
+        )
+        let shown = try await Self.show(row, width: 560)
+
+        #expect(shown.box.isEnabled)
+        shown.box.performClick(nil)
+        #expect(asked.value == 1)
+        #expect(rows.selectedURLs.isEmpty)
+    }
+
+    @Test func theTimeMachineCheckboxIsOffOnlyWhileAChangeRuns() async throws {
+        let cannotMark = try await Self.show(
+            ProjectDetailView.backupsCheckbox(isOn: .constant(false), canMark: false, othersNote: nil)
+        )
+        let changing = try await Self.show(
+            ProjectDetailView.backupsCheckbox(isOn: .constant(false), canMark: false, isChanging: true, othersNote: nil)
+        )
+
+        #expect(cannotMark.box.isEnabled)
+        #expect(cannotMark.box.accessibilityHelp() == String(localized: "Leave these out of Time Machine") + ". "
+            + String(localized: ProjectDetailView.backupsNote))
+        #expect(!changing.box.isEnabled)
+    }
+
+    /// `ImageRenderer` draws AppKit's checkbox only as a placeholder, so the row is laid out in a window, never shown.
+    private static func show(_ view: some View, width: CGFloat = 480) async throws -> Shown {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: width, height: 120), styleMask: [.titled], backing: .buffered,
+            defer: true
+        )
+        let host = NSHostingView(rootView: view.frame(width: width, height: 120, alignment: .top))
+        window.contentView = host
+        for _ in 0..<100 where checkbox(in: host) == nil {
+            window.layoutIfNeeded()
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        return Shown(window: window, box: try #require(checkbox(in: host)))
+    }
+
+    private static func checkbox(in view: NSView) -> NSButton? {
+        for subview in view.subviews {
+            if let button = subview as? RowCheckboxButton { return button }
+            if let found = checkbox(in: subview) { return found }
+        }
+        return nil
+    }
+}

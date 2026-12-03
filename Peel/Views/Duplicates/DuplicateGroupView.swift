@@ -155,10 +155,14 @@ struct DuplicateFileRow: View {
             .help(Text(heldBack.explanation(keptInStepBy: file.syncedBy, keptBy: file.keptBy)))
         } else {
             MarkBeforeLines(spacing: 5) {
-                NativeCheckbox(
+                ExplainingCheckbox(
                     isOn: Binding(get: { isSelected }, set: { duplicates.setSelected($0, file, in: group) }),
                     label: spokenCopy,
-                    help: help
+                    help: help,
+                    whyNot: canChangeSelection ? nil : ExplainingCheckbox.WhyNot(
+                        heading: file.url.lastPathComponent,
+                        detail: String(localized: "Peel always keeps at least one copy.")
+                    )
                 )
             } lines: {
                 item
@@ -168,7 +172,6 @@ struct DuplicateFileRow: View {
                     // The checkbox's label already reads the copy.
                     .accessibilityHidden(true)
             }
-            .disabled(!canChangeSelection)
             .help(Text(verbatim: help))
         }
     }

@@ -23,19 +23,18 @@ struct WordsBesideWordsTests {
         }
     }
 
-    private struct FaintRow {
+    private struct BadgedRow {
         let path: [Int]
         let badge: Range<Int>
         let badgeRows: Range<Int>
-        let badgeWords: [Int]
     }
 
     @Test func aBadgeBesideAPathSitsOnTheMiddleOfItsCapitals() throws {
         let pixels = try Rendered(of: Self.row(kind: nil, isLocked: true), width: 640, scale: 4)
-        let row = try #require(Self.faintRow(in: pixels))
-        let path = try #require(pixels.baseline(of: row.path, in: 0..<pixels.lines, isInk: Self.isFaintInk))
+        let row = try #require(Self.badgedRow(in: pixels))
+        let path = try #require(pixels.baseline(of: row.path, in: 0..<pixels.lines, isInk: Self.isPathInk))
         let capsule = Self.capsuleRows(
-            in: row.badge, around: row.badgeRows.lowerBound, of: pixels, isFill: { (236..<254).contains($0) }
+            in: row.badge, around: row.badgeRows.lowerBound, of: pixels, isFill: Self.isBadgeFill
         )
 
         let capitals = path - Font.body.capHeight / 2
@@ -60,13 +59,13 @@ struct WordsBesideWordsTests {
 
     @Test func theKindOfARowWithABadgeBesideItsPathSitsOnTheBaselineOfThePath() throws {
         let pixels = try Rendered(of: Self.row(kind: "Caches", isLocked: true), width: 900, scale: 4)
-        let row = try #require(Self.faintRow(in: pixels))
+        let row = try #require(Self.badgedRow(in: pixels))
         let after = Self.groups(
-            Self.columns(of: pixels, from: row.badge.upperBound, where: Self.isFaintInk), apart: 6, in: pixels
+            Self.columns(of: pixels, from: row.badge.upperBound, where: Self.isGrayInk), apart: 6, in: pixels
         )
         try #require(after.count == 2, "kind and size expected: \(Self.spans(after, in: pixels))")
-        let path = try #require(pixels.baseline(of: row.path, in: 0..<pixels.lines, isInk: Self.isFaintInk))
-        let kind = try #require(pixels.baseline(of: after[0], in: 0..<pixels.lines, isInk: Self.isFaintInk))
+        let path = try #require(pixels.baseline(of: row.path, in: 0..<pixels.lines, isInk: Self.isPathInk))
+        let kind = try #require(pixels.baseline(of: after[0], in: 0..<pixels.lines, isInk: Self.isGrayInk))
 
         #expect(abs(kind - path) <= 0.25, "kind at \(kind), path at \(path)")
     }
@@ -229,38 +228,51 @@ struct WordsBesideWordsTests {
         }
     }
 
-    // A row that can't be selected is drawn faint, and its badge's fill fainter than its words.
+    /// Any ink on the white the row is drawn on.
     private static func isFaintInk(_ gray: Int) -> Bool {
         gray < 235
     }
 
-    private static func isFaintFill(_ pixels: Rendered, x: Int, y: Int) -> Bool {
+    /// The path, in the text's own color.
+    private static func isPathInk(_ gray: Int) -> Bool {
+        gray < 60
+    }
+
+    /// The kind and the size, in the secondary color.
+    private static func isGrayInk(_ gray: Int) -> Bool {
+        (60..<200).contains(gray)
+    }
+
+    private static func isBadgeFill(_ gray: Int) -> Bool {
+        (200..<245).contains(gray)
+    }
+
+    /// A badge's capsule: a block of its light fill, even within a few levels.
+    private static func isBadgeFill(_ pixels: Rendered, x: Int, y: Int) -> Bool {
         guard x >= 0, y >= 0, x + 6 <= pixels.columns, y + 6 <= pixels.lines else { return false }
         var (least, most) = (255, 0)
         for row in y..<y + 6 {
             for column in x..<x + 6 {
                 let value = pixels.gray(column, row)
-                guard (236..<255).contains(value) else { return false }
+                guard isBadgeFill(value) else { return false }
                 (least, most) = (min(least, value), max(most, value))
             }
         }
         return most - least <= 4
     }
 
-    private static func faintRow(in pixels: Rendered) -> FaintRow? {
+    private static func badgedRow(in pixels: Rendered) -> BadgedRow? {
         let fill = groups(
-            (0..<pixels.columns).filter { x in (0..<pixels.lines).contains { isFaintFill(pixels, x: x, y: $0) } },
+            (0..<pixels.columns).filter { x in (0..<pixels.lines).contains { isBadgeFill(pixels, x: x, y: $0) } },
             apart: 4, in: pixels
         )
         guard let capsule = fill.last, let first = capsule.first, let last = capsule.last else { return nil }
         let badge = first..<(last + 1)
-        let fillRows = (0..<pixels.lines).filter { y in badge.contains { isFaintFill(pixels, x: $0, y: y) } }
+        let fillRows = (0..<pixels.lines).filter { y in badge.contains { isBadgeFill(pixels, x: $0, y: y) } }
         guard let top = fillRows.min(), let bottom = fillRows.max(),
-              let path = groups(columns(of: pixels, to: badge.lowerBound, where: isFaintInk), apart: 6, in: pixels).last
+              let path = groups(columns(of: pixels, to: badge.lowerBound, where: isPathInk), apart: 6, in: pixels).last
         else { return nil }
-        let badgeRows = top..<(bottom + 1)
-        let afterTheSymbol = pixels.runs(in: badge, badgeRows, isInk: isFaintInk).dropFirst().flatMap { $0 }
-        return FaintRow(path: path, badge: badge, badgeRows: badgeRows, badgeWords: afterTheSymbol)
+        return BadgedRow(path: path, badge: badge, badgeRows: top..<(bottom + 1))
     }
 
     /// The fill's rows, edges included, walked out from `inside`, since the line above a row crosses the same columns.

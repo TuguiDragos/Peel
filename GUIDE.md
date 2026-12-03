@@ -34,7 +34,8 @@ and how to get it, [SAFETY.md](SAFETY.md) what it protects, [PRIVACY.md](PRIVACY
 - **Nothing shared or guessed is selected.** A file another installed app also uses is shown but never selected, and a
   folder holding another installed app's own data, such as Xcode's in `~/Library/Developer`, can't be selected at
   all, and neither can anything that syncs to your other devices, an app's container holding your documents, or a
-  folder around a photo or music library. What Peel only guesses at, from the start of a name or an identifier the
+  folder around a photo or music library. Such a row keeps a checkbox like any other, and a click on it says why it
+  stays. What Peel only guesses at, from the start of a name or an identifier the
   app's maker or signing team also uses, waits under Review Before Removing, with what is shared and what Peel held
   back. What is named for another app of the same maker that macOS knows, such as a build Xcode keeps, is that app's
   and isn't listed, and an identifier a tool gives apps whose makers set none, such as Electron's `com.electron.`
@@ -70,7 +71,8 @@ and how to get it, [SAFETY.md](SAFETY.md) what it protects, [PRIVACY.md](PRIVACY
 - **Several ways in.** Choose an app in the list, drop one or more on Peel's Dock icon, select several apps at once, or
   Control-click an app in Finder and choose Uninstall with Peel, once the Finder extension is on in System
   Settings. An app no page of Peel moves, such as Peel itself or an app its maker's uninstaller removes, can't be
-  selected with others, and its page says how it goes. Finder offers it anywhere on the startup disk. On another
+  selected with others: a click on its checkbox says so, and its page says how it goes. Finder offers it anywhere on
+  the startup disk. On another
   disk or a network share that can be written
   to, it offers it for an app in the Applications folder there, or in yours when your home folder is there, so the
   disk or the share keeps its own icon in the Finder sidebar. An app in macOS's own `/System` folder, or on a disk
@@ -225,7 +227,8 @@ Space shows what fills your disk, area by area, and what each area is.
   own data. An app's documents are listed and not selected,
   since Finder may not show them and the app may expect them on this Mac. Downloads are listed in the folders Finder
   shows them in, named as Finder names them, the biggest first, and a folder's checkbox selects every file in it that
-  Peel recommends; a file that would free less than 1 MB isn't listed. Remove Downloads, as in Finder, takes away only
+  Peel recommends, or asks first, as Select All does, where Peel recommends none; a file that would free less than
+  1 MB isn't listed. Remove Downloads, as in Finder, takes away only
   the copy on this Mac: each file stays in iCloud and downloads again when you open it, which takes an internet
   connection. A file Keep Downloaded is on for in Finder is listed and not selected, since iCloud would download it
   again at once, and so is a password database or a wallet's keys, which would open again only with an internet

@@ -62,7 +62,7 @@ struct MarksBesideWordsTests {
         let folder = CloudFolder(url: URL(filePath: "/org.example/Hxe"), names: ["Hxe", "Docs"], files: [])
         let row = CloudFolderRow(
             folder: folder, rows: SelectableRows(rows: [], selectable: [], recommended: []), isOpen: false,
-            isFirst: true, selection: Picks(), toggleOpen: {}
+            isFirst: true, selection: Picks(), ask: {}, toggleOpen: {}
         )
         let pixels = try Rendered(of: row, width: 560, scale: 4)
         let path = Self.columns(of: pixels) { !pixels.isColored($0, $1) && pixels.gray($0, $1) < 60 }

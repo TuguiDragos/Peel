@@ -10,6 +10,8 @@ struct CloudFolderRow: View {
     var hasNoteColumn = false
     let isFirst: Bool
     let selection: any RowSelection
+    /// Asks before a click selects the downloads of a folder Peel recommends none of.
+    let ask: () -> Void
     let toggleOpen: () -> Void
 
     private static let chevronWidth: CGFloat = 12
@@ -25,13 +27,19 @@ struct CloudFolderRow: View {
                 // A click follows the folder's rule, whatever state AppKit moved the box to.
                 isOn: Binding(
                     get: { group == .all },
-                    set: { _ in selection.select(rows.clickingGroup(in: selection.selectedURLs)) }
+                    set: { _ in
+                        let selected = selection.selectedURLs
+                        if rows.asksBeforeClickingGroup(in: selected) {
+                            ask()
+                        } else {
+                            selection.select(rows.clickingGroup(in: selected))
+                        }
+                    }
                 ),
                 label: spoken,
                 isMixed: group == .some
             )
             .centeredOnALine()
-            .disabled(rows.clickingGroup(in: selected) == selected)
             // Only the chevron is animated: rows a list inserts in an animation that shows or hides the scroll bar
             // leave AppKit's table wider than the list, and the section header with it.
             Button(action: toggleOpen) {

@@ -90,33 +90,49 @@ struct DuplicateFolderRow: View {
     var isFirst = false
 
     var body: some View {
-        HStack(spacing: 0) {
-            Toggle(isOn: Binding(get: { isSelected }, set: { duplicates.setSelected($0, folder, in: group) })) {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Image(systemName: "folder.fill")
-                        .foregroundStyle(Color.accentColor)
+        HStack(alignment: .checkboxTitleLine, spacing: 5) {
+            ExplainingCheckbox(
+                isOn: Binding(get: { isSelected }, set: { duplicates.setSelected($0, folder, in: group) }),
+                label: spoken,
+                help: canChangeSelection ? folder.url.fullPath : String(localized: "Peel always keeps at least one copy."),
+                whyNot: canChangeSelection ? nil : ExplainingCheckbox.WhyNot(
+                    heading: folder.url.lastPathComponent,
+                    detail: String(localized: "Peel always keeps at least one copy.")
+                )
+            )
+            .centeredOnALine()
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Image(systemName: "folder.fill")
+                    .foregroundStyle(Color.accentColor)
+                    .besideWords(in: font ?? .body)
+                    .accessibilityHidden(true)
+                Text(folder.url.abbreviatedPath)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .checkboxTitleLine()
+                Spacer(minLength: 12)
+                if !isSelected {
+                    Badge(title: Text("Keep"), systemImage: "checkmark", tint: .green)
                         .besideWords(in: font ?? .body)
-                        .accessibilityHidden(true)
-                    Text(folder.url.abbreviatedPath)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    Spacer(minLength: 12)
-                    if !isSelected {
-                        Badge(title: Text("Keep"), systemImage: "checkmark", tint: .green)
-                            .besideWords(in: font ?? .body)
-                    }
-                    Text(folder.size.byteCount)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
                 }
+                Text(folder.size.byteCount)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
             }
-            .toggleStyle(.checkbox)
-            .disabled(!canChangeSelection)
-            .help(canChangeSelection ? Text(verbatim: folder.url.fullPath) : Text("Peel always keeps at least one copy."))
+            .contentShape(.rect)
+            .onTapGesture { duplicates.setSelected(!isSelected, folder, in: group) }
+            // The checkbox's label already reads the folder.
+            .accessibilityHidden(true)
         }
         .tableRow(isFirst: isFirst)
         .contextMenu {
             ItemMenu(url: folder.url)
         }
+    }
+
+    /// What VoiceOver hears for the checkbox: the words of the row beside it.
+    private var spoken: String {
+        let kept = isSelected ? nil : String(localized: "Keep")
+        return [folder.url.abbreviatedPath, kept, folder.size.byteCount].compactMap(\.self).joined(separator: ", ")
     }
 }

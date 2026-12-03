@@ -353,7 +353,7 @@ struct OrphanGroupRow: View {
         let rows = group.selectableRows(canUseHelper: canUseHelper)
         let chosen = rows.groupSelection(in: selection.selectedURLs)
         OrphanListRow(keepsAMarksPlace: keepsAMarksPlace) {
-            NativeCheckbox(
+            ExplainingCheckbox(
                 // A click follows the group's rule, whatever state AppKit moved the box to.
                 isOn: Binding(
                     get: { chosen == .all },
@@ -367,9 +367,9 @@ struct OrphanGroupRow: View {
                     }
                 ),
                 label: group.title,
-                isMixed: chosen == .some
+                isMixed: chosen == .some,
+                whyNot: rows.selectable.isEmpty ? Self.whyNothingCanBeSelected(in: group) : nil
             )
-            .disabled(rows.selectable.isEmpty)
         } mark: {
             if group.confidence.tint != nil {
                 Image(systemName: "exclamationmark.triangle")
@@ -402,5 +402,13 @@ struct OrphanGroupRow: View {
                     .rowFigure()
             }
         }
+    }
+
+    /// Why a click cannot select anything in a group: Peel leaves every file alone, or they need the helper.
+    static func whyNothingCanBeSelected(in group: OrphanGroup) -> ExplainingCheckbox.WhyNot {
+        let detail = OrphanDetailView.whyNothingMoves(in: group) ?? (group.items.count == 1
+            ? String(localized: "It needs administrator access, which the Peel helper provides. Home says what the helper needs.")
+            : String(localized: "They need administrator access, which the Peel helper provides. Home says what the helper needs."))
+        return ExplainingCheckbox.WhyNot(heading: group.title, detail: detail)
     }
 }

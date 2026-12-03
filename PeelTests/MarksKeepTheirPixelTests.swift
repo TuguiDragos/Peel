@@ -535,7 +535,7 @@ struct MarksKeepTheirPixelTests {
             let view = CloudFolderRow(
                 folder: CloudFolder(url: URL(filePath: "/org.example/Hxe"), names: ["Hxe", "Docs"], files: []),
                 rows: SelectableRows(rows: [], selectable: [], recommended: []), isOpen: false, isFirst: true,
-                selection: Rows(), toggleOpen: {}
+                selection: Rows(), ask: {}, toggleOpen: {}
             )
             return (AnyView(view), 560, Columns(77, 150))
         case .timeMachine:

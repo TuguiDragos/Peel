@@ -101,8 +101,15 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - The note about developer tools on an area page shows the usual note symbol instead of a hammer.
 
+#### iCloud Drive
+
+- The checkbox of a folder Peel recommends none of asks first, as Select All does, instead of being dimmed.
+
 #### Every page
 
+- A checkbox that cannot select its row is no longer dimmed. It looks like every other one, and a click on it says
+  why in a note under it: an app that no page of Peel moves, a file only the Peel helper can move, what Peel leaves
+  alone, the copy Duplicates keeps, or what has left the Trash in History.
 - A notice whose buttons do not fit beside its words centers its title and its buttons.
 - What stands at either end of a row of two or more lines, such as its checkbox, its symbol, its size, its kind, a
   badge, or a button, sits on the middle of the row.
