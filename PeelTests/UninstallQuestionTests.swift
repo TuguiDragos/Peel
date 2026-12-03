@@ -93,6 +93,17 @@ struct UninstallQuestionTests {
             == UninstallQuestion.widest)
     }
 
+    @Test func cancelAnswersEscapeWhateverALanguageCallsIt() {
+        // AppKit gives Escape only to a button titled with its own word for Cancel, and Return to the first button.
+        let plain = NSAlert()
+        plain.addButton(withTitle: "Move to Trash")
+        #expect(plain.addButton(withTitle: "Zzyzx").keyEquivalent.isEmpty)
+
+        let question = NSAlert()
+        question.addButton(withTitle: "Move to Trash")
+        #expect(question.addCancelButton(withTitle: "Zzyzx").keyEquivalent == "\u{1b}")
+    }
+
     @Test func theQuestionClosesWhenItsPageGoes() async {
         let question = RemovalQuestion()
         // Asked before the page appears, so no alert is ever shown.

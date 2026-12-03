@@ -102,7 +102,7 @@ private struct UninstallQuestionAlert: ViewModifier {
         alert.informativeText = made.words.message
         if let icon = made.icon { alert.icon = icon }
         alert.addButton(withTitle: String(localized: "Move to Trash"))
-        alert.addButton(withTitle: String(localized: "Cancel"))
+        alert.addCancelButton(withTitle: String(localized: "Cancel"))
         var options: [String] = []
         if made.privacy != nil { options.append(String(localized: "Reset privacy permissions")) }
         if made.dock != nil { options.append(String(localized: "Remove from the Dock")) }
@@ -130,6 +130,17 @@ private struct UninstallQuestionAlert: ViewModifier {
                 question.isAsking = false
             }
         }
+    }
+}
+
+extension NSAlert {
+    /// Adds the button that cancels, which answers Escape whatever a language calls it: AppKit gives Escape only to
+    /// a button titled with its own word for Cancel.
+    @discardableResult
+    func addCancelButton(withTitle title: String) -> NSButton {
+        let button = addButton(withTitle: title)
+        button.keyEquivalent = "\u{1b}"
+        return button
     }
 }
 
