@@ -1467,7 +1467,7 @@ private nonisolated final class TestClock: Sendable {
         #expect(!library.isReadingAsAsked)
     }
 
-    @Test(.timeLimit(.minutes(1))) func whatDependsOnTheListFollowsEachChangeWhicheverReadingFoundIt() async throws {
+    @Test(.untilItIsAHang) func whatDependsOnTheListFollowsEachChangeWhicheverReadingFoundIt() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         let chosen = folder.appending(path: "Chosen", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)

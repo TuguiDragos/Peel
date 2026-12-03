@@ -111,7 +111,7 @@ struct BackgroundItemLibraryTests {
         #expect(!LaunchAgentEditor.asksBeforeClosing("", editing: nil))
     }
 
-    @Test(.timeLimit(.minutes(1))) func aJobStillStoppingIsReadAgainOnceItsProcessEnds() async throws {
+    @Test(.untilItIsAHang) func aJobStillStoppingIsReadAgainOnceItsProcessEnds() async throws {
         let sleeper = Process()
         sleeper.executableURL = URL(filePath: "/bin/sleep")
         sleeper.arguments = ["600"]
@@ -143,7 +143,7 @@ struct BackgroundItemLibraryTests {
         #expect(!ProcessEnds.isRunning(pid))
     }
 
-    @Test(.timeLimit(.minutes(1))) func aFailedRestartReadsTheListAgainForAProcessPeelCannotAskAfter() async throws {
+    @Test(.untilItIsAHang) func aFailedRestartReadsTheListAgainForAProcessPeelCannotAskAfter() async throws {
         // A process that has ended answers as root's do to a question only this account's processes answer.
         let ended = Process()
         ended.executableURL = URL(filePath: "/usr/bin/true")

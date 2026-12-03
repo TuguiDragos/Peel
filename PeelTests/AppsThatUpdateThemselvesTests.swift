@@ -96,7 +96,7 @@ import Testing
         #expect(ContentView.page(of: app(opened: .now)) == page)
     }
 
-    @Test(.timeLimit(.minutes(1))) func anAppThatUpdatedItselfIsSeenWhenPeelComesForward() async throws {
+    @Test(.untilItIsAHang) func anAppThatUpdatedItselfIsSeenWhenPeelComesForward() async throws {
         let madeUp = try MadeUp()
         defer { madeUp.forget() }
         await madeUp.library.load()
@@ -109,7 +109,7 @@ import Testing
         #expect(madeUp.jotter?.runningVersion == "1.15.1")
     }
 
-    @Test(.timeLimit(.minutes(1))) func aRecentReadingIsEnoughWhileNoAppUpdatedItself() async throws {
+    @Test(.untilItIsAHang) func aRecentReadingIsEnoughWhileNoAppUpdatedItself() async throws {
         let madeUp = try MadeUp()
         defer { madeUp.forget() }
         await madeUp.library.load()
@@ -121,7 +121,7 @@ import Testing
         #expect(!madeUp.library.apps.contains { $0.bundleIdentifier == "org.example.later" })
     }
 
-    @Test(.timeLimit(.minutes(1))) func theRoundOfTheHourLearnsFirstOfAnAppThatUpdatedItself() async throws {
+    @Test(.untilItIsAHang) func theRoundOfTheHourLearnsFirstOfAnAppThatUpdatedItself() async throws {
         let madeUp = try MadeUp()
         defer { madeUp.forget() }
         let (heard, tell) = AsyncStream.makeStream(of: [String].self)

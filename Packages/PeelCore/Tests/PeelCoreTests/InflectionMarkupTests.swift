@@ -44,6 +44,18 @@ struct InflectionMarkupTests {
         #expect(found.isEmpty, "A date later than now would read as a promise; use .sinceNow: \(found)")
     }
 
+    /// A hosted test's time limit counts its wait for the main thread, which every hosted test shares, so a short one
+    /// fails a test that is only waiting its turn. Each takes the one limit that outlasts the suite.
+    @Test func aHostedTestThatWaitsTakesTheLimitThatOutlastsTheSuite() throws {
+        let call = ".time" + "Limit("
+        var found: [String] = []
+        for file in try LineLengthTests.swiftFiles()
+        where file.path(percentEncoded: false).contains("/PeelTests/") && file.lastPathComponent != "HangLimit.swift" {
+            if try String(contentsOf: file, encoding: .utf8).contains(call) { found.append(file.lastPathComponent) }
+        }
+        #expect(found.isEmpty, "Use .untilItIsAHang: \(found.sorted())")
+    }
+
     @Test func aPathThePersonSeesOrCopiesEndsWithoutASlash() throws {
         let raw = ".path(percentEncoded: false)"
         let shown = ["Text(verbatim:", "setString(", "explanation)\""]

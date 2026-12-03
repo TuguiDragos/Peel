@@ -201,7 +201,7 @@ private struct StandInBrew {
         #expect(homebrew.settingsFolders == Homebrew.settingsFolders(prefix: prefix))
     }
 
-    @Test(.timeLimit(.minutes(1))) func anUpgradeThePersonStopsEndsAsStopped() async throws {
+    @Test(.untilItIsAHang) func anUpgradeThePersonStopsEndsAsStopped() async throws {
         let waiting = FileManager.default.temporaryDirectory.appending(path: "PeelTests-wait-\(UUID().uuidString)")
         let path = waiting.path(percentEncoded: false)
         #expect(mkfifo(path, 0o600) == 0)
