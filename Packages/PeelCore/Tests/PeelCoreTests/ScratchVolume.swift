@@ -113,12 +113,9 @@ final class ScratchVolume {
     /// Detaches the disks whose process no longer runs, and no other: those of a process still running, another
     /// suite's included, stay.
     static func detachTheLeftovers() async {
-        guard let answer = try? await DiskImageTool.hdiutil("info", "-plist"),
-              let info = try? PropertyListSerialization.propertyList(from: answer, format: nil) as? [String: Any],
-              let images = info["images"] as? [[String: Any]]
-        else { return }
         let left = mountPointsOfLeftovers(
-            among: images, owner: { try? String(contentsOf: $0, encoding: .utf8) }, identity: identity(of:)
+            among: await DiskImageTool.attachedImages(), owner: { try? String(contentsOf: $0, encoding: .utf8) },
+            identity: identity(of:)
         )
         for place in left {
             _ = try? DiskImageTool.eject(place)

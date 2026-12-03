@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 
 struct DiskImageToolTests {
@@ -45,6 +46,28 @@ struct DiskImageToolTests {
         )
 
         #expect(places == ["/tmp/left/Disk"])
+    }
+
+    @Test func aListHdiutilCouldNotFinishIsAskedForAgain() async throws {
+        func answer(_ image: [String: Any], complaint: String) throws -> (output: Data, errors: Data) {
+            let list = try PropertyListSerialization.data(
+                fromPropertyList: ["images": [image]], format: .xml, options: 0
+            )
+            return (list, Data(complaint.utf8))
+        }
+        let mounted: [String: Any] = [
+            "image-path": "/tmp/left/disk.dmg",
+            "system-entities": [["dev-entry": "/dev/disk15s1", "mount-point": "/tmp/left/Disk"]],
+        ]
+        let answers = Mutex([
+            try answer(["image-path": "/tmp/left/disk.dmg"], complaint: "hdiutil: info: cannot find IO media\n"),
+            try answer(mounted, complaint: ""),
+        ])
+
+        let images = await DiskImageTool.attachedImages { answers.withLock { $0.removeFirst() } }
+
+        #expect(images.count == 1)
+        #expect((images.first?["system-entities"] as? [[String: Any]])?.count == 1, "the list cut short was believed")
     }
 
     @Test func aDiskIsTakenAwayByACommandMacOSDoesNotCallDeprecated() async throws {

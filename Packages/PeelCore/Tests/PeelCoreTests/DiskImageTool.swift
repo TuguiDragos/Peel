@@ -41,6 +41,28 @@ enum DiskImageTool {
         return String(decoding: said.output + said.errors, as: UTF8.self)
     }
 
+    /// The images attached now, as `hdiutil info` lists them.
+    static func attachedImages() async -> [[String: Any]] {
+        await attachedImages { try await onAThreadOfItsOwn("/usr/bin/hdiutil", ["info", "-plist"], input: Data()) }
+    }
+
+    /// `hdiutil` lists an image that comes or goes while it looks without its disks, and says so only on its
+    /// errors, which are empty otherwise. Such a list is asked for again, a few times at most.
+    static func attachedImages(
+        asking hdiutil: () async throws -> (output: Data, errors: Data)
+    ) async -> [[String: Any]] {
+        var images: [[String: Any]] = []
+        for _ in 0..<10 {
+            guard let answer = try? await hdiutil(),
+                  let info = try? PropertyListSerialization.propertyList(from: answer.output, format: nil)
+                    as? [String: Any]
+            else { break }
+            images = info["images"] as? [[String: Any]] ?? []
+            if answer.errors.isEmpty { break }
+        }
+        return images
+    }
+
     /// At most one tool per processor.
     private static let turns = Turns(ProcessInfo.processInfo.activeProcessorCount)
 
