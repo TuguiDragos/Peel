@@ -32,6 +32,18 @@ struct InflectionMarkupTests {
         #expect(found.isEmpty, "SwiftUI rolls digits under Reduce Motion too; use numberTransition(value:)")
     }
 
+    @Test func aDateIsSaidFromNowOnlyThroughTheRuleThatKnowsALaterOne() throws {
+        let call = ".relative" + "(presentation"
+        let root = LineLengthTests.repository.path(percentEncoded: false)
+        var found: [String] = []
+        let rule = ["SinceNow.swift", "SinceNowTests.swift"]
+        for file in try LineLengthTests.swiftFiles() where !rule.contains(file.lastPathComponent) {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            if text.contains(call) { found.append(String(file.path(percentEncoded: false).dropFirst(root.count))) }
+        }
+        #expect(found.isEmpty, "A date later than now would read as a promise; use .sinceNow: \(found)")
+    }
+
     @Test func aPathThePersonSeesOrCopiesEndsWithoutASlash() throws {
         let raw = ".path(percentEncoded: false)"
         let shown = ["Text(verbatim:", "setString(", "explanation)\""]
