@@ -48,6 +48,11 @@ struct DiskImageToolTests {
         #expect(places == ["/tmp/left/Disk"])
     }
 
+    @Test func thePartOfTheTestsSaidToMakeNoDisksRefusesOne() {
+        #expect(DiskImageTool.refusal(in: [:]) == nil)
+        #expect(DiskImageTool.refusal(in: ["PEEL_TESTS_WITHOUT_DISKS": "1"]) != nil)
+    }
+
     @Test func aListHdiutilCouldNotFinishIsAskedForAgain() async throws {
         func answer(_ image: [String: Any], complaint: String) throws -> (output: Data, errors: Data) {
             let list = try PropertyListSerialization.data(

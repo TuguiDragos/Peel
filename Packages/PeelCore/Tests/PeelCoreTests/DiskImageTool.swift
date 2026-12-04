@@ -19,7 +19,22 @@ enum DiskImageTool {
 
     @discardableResult
     static func hdiutil(_ arguments: [String], input: Data = Data()) async throws -> Data {
-        try await onAThreadOfItsOwn("/usr/bin/hdiutil", arguments, input: input).output
+        if let refusal = refusal(in: ProcessInfo.processInfo.environment) { throw refusal }
+        return try await onAThreadOfItsOwn("/usr/bin/hdiutil", arguments, input: input).output
+    }
+
+    /// What a test that makes a disk image throws in the part of the tests that makes none.
+    struct NoDisksHere: Error, CustomStringConvertible {
+        let description = """
+            This test makes a disk image in the part of the tests that makes none. Scripts/test_package.sh finds the \
+            suites that make them by what their files name: ScratchVolume(, AttachedImage( or DiskImageTool.
+            """
+    }
+
+    /// `Scripts/test_package.sh` runs the suites that make disk images as a part of their own, and sets this
+    /// variable for the other part, so a suite it did not find fails there and says so.
+    static func refusal(in environment: [String: String]) -> NoDisksHere? {
+        environment["PEEL_TESTS_WITHOUT_DISKS"] == nil ? nil : NoDisksHere()
     }
 
     @discardableResult

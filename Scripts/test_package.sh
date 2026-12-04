@@ -14,14 +14,15 @@ package=Packages/PeelCore
 log=${RUNNER_TEMP:-$(mktemp -d)}/package-tests.log
 
 # The suites that make disk images are found in the tests, so one written later is never left out.
-suites=(${(f)"$(grep -lE 'ScratchVolume\(|AttachedImage\(' $package/Tests/PeelCoreTests/*.swift \
+suites=(${(f)"$(grep -lE 'ScratchVolume\(|AttachedImage\(|DiskImageTool\.' $package/Tests/PeelCoreTests/*.swift \
     | xargs sed -nE 's/^(@Suite[^)]*\) *)?(struct|final class|extension|actor|enum) +([A-Za-z0-9_]+).*/\3/p' \
     | sort -u || true)"})
 (( ${#suites} > 0 )) || { echo "::error::No suite that makes disk images was found."; exit 1 }
 making_disks="^PeelCoreTests\\.(${(j:|:)suites})/"
 case $part in
     disks) chosen=(--filter $making_disks) ;;
-    rest) chosen=(--skip $making_disks) ;;
+    # The rest is told it makes no disks, so a suite the search above missed fails there and says so.
+    rest) chosen=(--skip $making_disks); export PEEL_TESTS_WITHOUT_DISKS=1 ;;
     "") chosen=() ;;
     *) echo "usage: zsh Scripts/test_package.sh [disks | rest]"; exit 64 ;;
 esac
