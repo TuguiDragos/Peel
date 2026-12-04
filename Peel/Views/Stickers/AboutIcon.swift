@@ -116,11 +116,37 @@ final class AboutIconView: NSView {
         nil
     }
 
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        super.viewWillMove(toWindow: newWindow)
+        let center = NotificationCenter.default
+        if let window { center.removeObserver(self, name: NSWindow.willCloseNotification, object: window) }
+        if let newWindow {
+            center.addObserver(
+                self, selector: #selector(windowWillClose), name: NSWindow.willCloseNotification, object: newWindow
+            )
+        }
+    }
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         guard window == nil else { return redraw() }
         link?.invalidate()
         link = nil
+        endScene()
+    }
+
+    /// SwiftUI keeps About's window to show it again, so closing it leaves the icon in it.
+    @objc private func windowWillClose() {
+        endScene()
+    }
+
+    /// A scene cut short by About closing ends there, so About opens again on the icon at rest. It is said after this
+    /// turn, which may be SwiftUI's own update taking the view away.
+    private func endScene() {
+        guard reaction != nil else { return }
+        reaction = nil
+        rest()
+        DispatchQueue.main.async { [finished] in finished() }
     }
 
     override func viewDidChangeBackingProperties() {

@@ -221,6 +221,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   ready to paste. Read off the alert, a long command could break after a hyphen.
 - In the list for choosing an app, such as Add App in Settings > Exclusions, the row the arrow keys or the pointer
   chose is drawn as macOS draws a chosen row, and VoiceOver says which one it is. It was a faint gray.
+- About closed while the face on its icon was awake opens again on the icon at rest, and five clicks wake the face
+  again. The face went on where it had been.
 - A date later than now, as on a file written while the clock was set ahead, is said as its day, never as in 10
   months, and History says only the day of a removal dated so.
 - Peel can no longer be closed by macOS, without a word, in a rare moment while it asks zsh, Git, or Homebrew a
