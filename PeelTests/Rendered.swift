@@ -55,6 +55,11 @@ struct Rendered {
         return (Int(bytes[index]) + Int(bytes[index + 1]) + Int(bytes[index + 2])) / 3
     }
 
+    func color(_ x: Int, _ y: Int) -> (red: Int, green: Int, blue: Int) {
+        let index = (y * columns + x) * 4
+        return (Int(bytes[index]), Int(bytes[index + 1]), Int(bytes[index + 2]))
+    }
+
     func isRed(_ x: Int, _ y: Int) -> Bool {
         let index = (y * columns + x) * 4
         return Int(bytes[index]) - max(Int(bytes[index + 1]), Int(bytes[index + 2])) > 40

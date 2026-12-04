@@ -131,6 +131,10 @@ struct AppChooser: View {
                 SearchBox(text: $search, prompt: prompt) { step in
                     highlighted = ListHighlight.moved(from: highlighted, by: step, among: shown.map(\.id))
                     if let highlighted { proxy.scrollTo(highlighted) }
+                    // The search field keeps the focus, so VoiceOver hears which row Return would choose.
+                    if let chosen = shown.first(where: { $0.id == highlighted }) {
+                        AccessibilityNotification.Announcement(chosen.name).post()
+                    }
                 } onReturn: {
                     if let choice = shown.first(where: { $0.id == highlighted }) { choose(choice) }
                 }
@@ -174,9 +178,28 @@ struct AppChooser: View {
     }
 
     private func row(_ choice: OwnerChoice, place: String?) -> some View {
-        Button {
+        ChooserRow(choice: choice, place: place, isHighlighted: highlighted == choice.id, height: Self.rowHeight) {
             choose(choice)
-        } label: {
+        } hover: {
+            highlighted = choice.id
+        }
+    }
+}
+
+/// One choice of an `AppChooser`: its icon or symbol, and its name with the place that tells it apart. The row the
+/// arrows or the pointer chose is drawn as macOS draws a chosen row, and VoiceOver hears it as selected.
+struct ChooserRow: View {
+    private static let onTheSelection = Color(nsColor: .alternateSelectedControlTextColor)
+
+    let choice: OwnerChoice
+    let place: String?
+    let isHighlighted: Bool
+    let height: CGFloat
+    let choose: () -> Void
+    let hover: () -> Void
+
+    var body: some View {
+        Button(action: choose) {
             HStack(spacing: 8) {
                 switch choice {
                 case .app(let app):
@@ -186,34 +209,38 @@ struct AppChooser: View {
                     Image(systemName: "terminal")
                         .frame(width: 20, height: 20)
                 }
-                title(choice, place: place)
+                title
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 6)
-            .frame(height: Self.rowHeight)
+            .frame(height: height)
             .contentShape(.rect)
+            .foregroundStyle(isHighlighted ? AnyShapeStyle(Self.onTheSelection) : AnyShapeStyle(.primary))
         }
         .buttonStyle(.plain)
-        .background(.quaternary.opacity(highlighted == choice.id ? 1 : 0), in: .rect(cornerRadius: 6))
-        .onHover { if $0 { highlighted = choice.id } }
-        .help(Text(verbatim: help(for: choice)))
+        .background(
+            Color(nsColor: .selectedContentBackgroundColor).opacity(isHighlighted ? 1 : 0), in: .rect(cornerRadius: 6)
+        )
+        .accessibilityAddTraits(isHighlighted ? .isSelected : [])
+        .onHover { if $0 { hover() } }
+        .help(Text(verbatim: help))
     }
 
-    /// The name and, in brackets after it and secondary, the place that tells it apart.
-    private func title(_ choice: OwnerChoice, place: String?) -> Text {
+    /// The name and, in brackets after it and dimmer than the name, the place that tells it apart.
+    private var title: Text {
         var title = AttributedString(choice.name)
         if let place {
             var suffix = AttributedString(" (\(place))")
-            suffix.foregroundColor = .secondary
+            suffix.foregroundColor = isHighlighted ? Self.onTheSelection.opacity(0.8) : .secondary
             title.append(suffix)
         }
         return Text(title)
     }
 
     /// Where an app or a command is, or what a tool does, as Homebrew says it.
-    private func help(for choice: OwnerChoice) -> String {
+    private var help: String {
         switch choice {
         case .app(let app): app.url.abbreviatedPath
         case .tool(let tool): tool.summary ?? tool.name

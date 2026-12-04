@@ -219,6 +219,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   It kept its width and ran off the screen.
 - When a removal leaves a command to run in Terminal, its alert offers Copy Command, which copies just the command,
   ready to paste. Read off the alert, a long command could break after a hyphen.
+- In the list for choosing an app, such as Add App in Settings > Exclusions, the row the arrow keys or the pointer
+  chose is drawn as macOS draws a chosen row, and VoiceOver says which one it is. It was a faint gray.
 - A date later than now, as on a file written while the clock was set ahead, is said as its day, never as in 10
   months, and History says only the day of a removal dated so.
 - Peel can no longer be closed by macOS, without a word, in a rare moment while it asks zsh, Git, or Homebrew a
