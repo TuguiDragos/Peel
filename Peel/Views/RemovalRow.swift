@@ -47,7 +47,7 @@ struct RemovalRow: View {
     let isSelected: Bool
 
     static let controlWidth: CGFloat = 20
-    /// The least width a path keeps. With less, the kind and size move under the path, and so does the badge.
+    /// The least width a path keeps. With less, the kind and size move under the path.
     private static let pathFloor: CGFloat = 160
     /// The width of a row's fixed parts: the checkbox, the icon, the note, and the gaps between them.
     private static let fixedParts: CGFloat = 86
@@ -261,14 +261,15 @@ struct RemovalRow: View {
         }
     }
 
-    /// The path with its badge beside it, or under it when the path would get less than `pathFloor`.
+    /// The path with its badge beside it when the whole path fits there, and under it otherwise, so a badge never cuts
+    /// a path short.
     @ViewBuilder
     private var pathAndBadge: some View {
         if badgeKind != nil {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     path
-                        .frame(minWidth: 0, idealWidth: Self.pathFloor, maxWidth: .infinity, alignment: .leading)
+                        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                     badge
                         .besideWords(in: font ?? .body)
                 }

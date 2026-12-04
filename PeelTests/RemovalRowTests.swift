@@ -21,4 +21,18 @@ struct RemovalRowTests {
     @Test func aRowTooNarrowForItsColumnsIsAsTallAsItsSecondLineFromItsFirstLayout() {
         #expect(height(atWidth: 300) > height(atWidth: 900))
     }
+
+    @Test func aBadgeGoesUnderAPathItWouldCutShort() {
+        let long = "/private/var/folders/xl/ts3ckjjj0xgfv2c3l2b6hg7r0000gn/T/com.apple.WebKit.GPU+org.example.app"
+        #expect(badgedHeight(of: long, atWidth: 600) > badgedHeight(of: long, atWidth: 2_000))
+        #expect(badgedHeight(of: "/org.example/a.plist", atWidth: 600) == badgedHeight(of: "/org.example/a.plist", atWidth: 2_000))
+    }
+
+    private func badgedHeight(of path: String, atWidth width: CGFloat) -> CGFloat {
+        let row = RemovalRow(
+            url: URL(filePath: path), icon: .symbol("folder"), detail: nil, size: 1_000, isLeftAlone: true,
+            selection: Rows(), isSelected: false
+        )
+        return NSHostingView(rootView: row.frame(width: width)).fittingSize.height
+    }
 }
