@@ -71,6 +71,20 @@ public struct OrphanGroup: Sendable, Hashable, Identifiable {
         return SizeTotal(items.filter { selectable.contains($0.url) }.map(\.size))
     }
 
+    /// `groups` as a list shows them: those Peel is unsure of last, and before them and after them the largest first,
+    /// by the size the list shows for each. A big group the person cannot act on with confidence does not belong at
+    /// the top of the list.
+    public static func listed(_ groups: [OrphanGroup], bySize size: (OrphanGroup) -> SizeTotal) -> [OrphanGroup] {
+        groups.map { (group: $0, size: size($0)) }
+            .sorted { first, second in
+                let firstIsUnsure = first.group.confidence.level == .unsure
+                if firstIsUnsure != (second.group.confidence.level == .unsure) { return !firstIsUnsure }
+                if first.size != second.size { return first.size > second.size }
+                return first.group.identifier < second.group.identifier
+            }
+            .map(\.group)
+    }
+
     /// The size a row of the list shows, as the page's total does: none while nothing could move now.
     public func figure(canUseHelper: Bool) -> SizeTotal? {
         let movable = movable(canUseHelper: canUseHelper)

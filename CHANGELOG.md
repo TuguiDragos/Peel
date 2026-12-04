@@ -183,6 +183,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - Seeing an app go with the clock set ahead no longer makes Peel sure its files are orphans.
 - On the page of a group, Show in Finder and This Belongs To sit side by side instead of one under the other.
+- Groups are listed by the size their rows show, what can be moved now, so the sizes go from the largest down, and
+  `peel orphans` lists them by what `--remove` moves, as its headings say. A group holding what only the helper
+  moves stood above larger figures while the helper could not act.
 
 #### Intel Software
 

@@ -335,4 +335,21 @@ struct OrphanConfidenceTests {
         ])
         #expect(groups.map(\.confidence.level) == [.certain, .likely, .certain, .unsure, .unsure])
     }
+
+    @Test func aGroupIsListedByWhatItCanFreeNow() {
+        let library = URL(filePath: "/Library/Application Support/com.example.waiting", directoryHint: .isDirectory)
+        let waiting = OrphanGroup(identifier: "com.example.waiting", items: [
+            group(identifier: "com.example.waiting", size: 100).items[0],
+            OrphanItem(
+                url: library, kind: .applicationSupport, size: 900, modificationDate: nil, requiresPrivileges: true
+            ),
+        ])
+        let other = group(identifier: "com.example.other", size: 500)
+
+        let withoutTheHelper = OrphanGroup.listed([waiting, other]) { $0.movable(canUseHelper: false) }
+        let withTheHelper = OrphanGroup.listed([waiting, other]) { $0.movable(canUseHelper: true) }
+
+        #expect(withoutTheHelper.map(\.identifier) == ["com.example.other", "com.example.waiting"])
+        #expect(withTheHelper.map(\.identifier) == ["com.example.waiting", "com.example.other"])
+    }
 }

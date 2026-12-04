@@ -52,7 +52,7 @@ final class OrphanLibrary {
         return scan.group(holding: id).map { .group($0.id) }
     }
 
-    /// The pages the list shows, in its order.
+    /// The pages the list shows, in the order the scan found them.
     var pages: [OrphanPage] {
         guard let scan else { return [] }
         return (scan.forAnAdministrator.isEmpty ? [] : [.forAnAdministrator]) + scan.groups.map { .group($0.id) }

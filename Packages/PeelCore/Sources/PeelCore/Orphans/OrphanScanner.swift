@@ -566,7 +566,7 @@ public struct OrphanScanner: Sendable {
             return roots.first { key == $0 || key.hasPrefix($0 + ".") } ?? key
         }
 
-        return grouped.map { root, entries in
+        let groups = grouped.map { root, entries in
             let identifier = entries.map { groupingKey(for: $0.identifier) }.first { $0.lowercased() == root } ?? root
             let items = entries.map(\.item).sorted(by: comesBefore)
             var group = OrphanGroup(
@@ -577,14 +577,7 @@ public struct OrphanScanner: Sendable {
             group.confidence = OrphanConfidence.judge(group, installedTeams: installedTeams, running: running, now: now)
             return group
         }
-        // What Peel is unsure of comes last, and the largest first before it and after it: a big group the person
-        // cannot act on with confidence does not belong at the top of the list.
-        .sorted { first, second in
-            let firstIsUnsure = first.confidence.level == .unsure
-            if firstIsUnsure != (second.confidence.level == .unsure) { return !firstIsUnsure }
-            if first.total != second.total { return first.total > second.total }
-            return first.identifier < second.identifier
-        }
+        return OrphanGroup.listed(groups, bySize: \.total)
     }
 
     /// Whether `identifier` falls in one of `groups`, as `group` gathers them: by its grouping key, the group's own or

@@ -193,7 +193,7 @@ struct OrphansCommand: AsyncParsableCommand {
         } else if scan.groups.isEmpty, scan.forAnAdministrator.isEmpty {
             Output.line("No orphaned files found.")
         } else {
-            for group in scan.groups {
+            for group in Self.listed(scan) {
                 Output.line(Self.heading(for: group))
                 Output.table(Self.rows(for: group), indent: "  ")
                 if let step = Self.makersStep(for: group) {
@@ -351,6 +351,11 @@ struct OrphansCommand: AsyncParsableCommand {
             ""
         }
         return "The uninstaller from \(uninstaller.maker) also takes what the app kept in the system: \(step). See \(uninstaller.instructions.absoluteString)\(who)"
+    }
+
+    /// The groups in the order the list prints them, by what their headings say `--remove` moves.
+    static func listed(_ scan: OrphanScan) -> [OrphanGroup] {
+        OrphanGroup.listed(scan.groups) { SizeTotal(moving($0).map(\.size)) }
     }
 
     static func heading(for group: OrphanGroup) -> String {

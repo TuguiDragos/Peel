@@ -744,6 +744,21 @@ struct FileCommandTests {
         #expect(OrphansCommand.whyItStays(group.items[1])?.name == "needsAdministrator")
     }
 
+    @Test func listsTheOrphanGroupsByWhatTheirHeadingsSayTheyMove() throws {
+        let directory = try TemporaryDirectory()
+        let waiting = OrphanGroup(identifier: "com.example.waiting", items: [
+            try orphan("com.example.waiting", in: directory),
+            try orphan("com.example.waiting.system", in: directory, requiresPrivileges: true),
+            try orphan("com.example.waiting.daemon", in: directory, requiresPrivileges: true),
+        ])
+        let other = OrphanGroup(identifier: "com.example.other", items: [
+            try orphan("com.example.other", in: directory), try orphan("com.example.other.cache", in: directory),
+        ])
+        let scan = OrphanScan(groups: [waiting, other], unreadableLocations: [], forAnAdministrator: [])
+
+        #expect(OrphansCommand.listed(scan).map(\.identifier) == ["com.example.other", "com.example.waiting"])
+    }
+
     /// `peel orphans --json` says why `--remove` leaves each file it leaves, and which folders macOS kept Peel out of.
     @Test func theOrphansListSaysWhatStaysAndWhereItCouldNotLook() throws {
         let directory = try TemporaryDirectory()

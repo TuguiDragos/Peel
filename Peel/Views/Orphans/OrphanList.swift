@@ -263,7 +263,7 @@ struct OrphanList: View {
     }
 
     private var filteredGroups: [OrphanGroup] {
-        let groups = orphans.scan?.groups ?? []
+        let groups = OrphanGroup.listed(orphans.scan?.groups ?? []) { $0.movable(canUseHelper: helper.canAct) }
         guard !searchText.isEmpty else { return groups }
         return groups.filter {
             SearchText.matches($0.identifier, searchText) || SearchText.matches($0.title, searchText)
