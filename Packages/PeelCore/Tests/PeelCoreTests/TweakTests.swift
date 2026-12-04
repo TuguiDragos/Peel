@@ -287,6 +287,24 @@ struct TweakTests {
         #expect(store.storedValue(of: tweak) == nil)
     }
 
+    @Test func aTweakWhoseFileIsLockedIsRefused() throws {
+        let directory = try TemporaryDirectory()
+        let domain = directory.url.appending(path: "org.example.locked").path(percentEncoded: false)
+        let file = domain + ".plist"
+        try PropertyListSerialization.data(fromPropertyList: ["org-example-other": true], format: .binary, options: 0)
+            .write(to: URL(filePath: file))
+        #expect(chflags(file, UInt32(UF_IMMUTABLE)) == 0)
+        let tweak = Tweak(
+            id: "test", domain: domain, key: "org-example-hide", kind: .aSwitch(.boolean(true)), restart: .none,
+            group: .dock, hasASystemControl: false, documentation: .undocumented
+        )
+
+        let wrote = TweakStore().turnOn(tweak)
+        chflags(file, 0)
+
+        #expect(!wrote)
+    }
+
     @Test func aTweakOnThroughAnotherLayerIsOnWithNothingStoredForThisUser() {
         let layers = TweakStore.Layers(everyAccount: kCFBooleanTrue)
         let elsewhere = TweakStore.heldElsewhere(of: .aSwitch(.boolean(true)), isOn: true, in: layers)

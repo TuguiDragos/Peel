@@ -138,6 +138,11 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   it, which closed the sheet. Applications opens once the sheet is closed, and so does a click on the notification of
   several updates.
 
+#### Tweaks
+
+- A tweak whose settings file is locked says that macOS refused the change, and its switch goes back. It showed on,
+  while nothing reached the disk.
+
 #### Terminal
 
 - In Shell, the prompt preview no longer looks washed out in light mode.

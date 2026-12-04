@@ -167,9 +167,19 @@ public struct TweakStore: Sendable, TweakStoring {
 
     private func write(_ value: CFPropertyList?, for tweak: Tweak) -> Bool {
         let key = self.key(of: tweak) as CFString
-        guard !Self.isForced(key, in: tweak.domain) else { return false }
+        guard !Self.isForced(key, in: tweak.domain), !FileAccess.isLocked(Self.file(of: tweak.domain)) else {
+            return false
+        }
         Self.set(key, to: value, in: tweak.domain)
         return Self.synchronize(tweak.domain)
+    }
+
+    /// The file this user's settings of `name` are kept in, a domain given as a path being that path's file. cfprefsd
+    /// can't write it while it is locked (`chflags uchg`), and still answers that it did.
+    static func file(of name: String) -> URL {
+        if name.hasPrefix("/") { return URL(filePath: name + ".plist") }
+        let file = name == globalDomain ? ".GlobalPreferences" : name
+        return URL.homeDirectory.appending(path: "Library/Preferences/\(file).plist")
     }
 
     static func domain(_ name: String) -> CFString {
