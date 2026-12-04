@@ -190,7 +190,11 @@ fail, the rule is right and the change is wrong.
 - **A program the account can rewrite never runs as Peel's.** macOS judges what a program may reach by the app that
   started it, so `brew`, Git, and a shell that reads the account's startup files would reach what was given to Peel.
   Each starts through `Subprocess.runOnItsOwn`: stopped, as its own responsible process, and let run only once macOS
-  says it answers for itself; when macOS offers no way to start it so, it doesn't run (`OnItsOwnTests`). The one
+  says it answers for itself; when macOS offers no way to start it so, it doesn't run (`OnItsOwnTests`). It leads a
+  session of its own, so it has no terminal and is in no process group of Peel's: macOS hangs up every member of a
+  group it takes for orphaned while one of them is stopped, and in the session of launchd, where every app runs, it
+  takes a group for orphaned the first time a member that lost its parent ends. A stopped program in Peel's own
+  group would let that end Peel, and a process group alone leaves an interactive zsh stopped by a terminal. The one
   exception is a cask's upgrade or uninstall the person asks for, which needs Peel's App Management to replace or
   remove an app (`Homebrew.execute`, `HomebrewPackage.Kind.changesApps`); a formula stays in Homebrew's own folders,
   so its upgrade and uninstall run on their own. `Subprocess.run` is for macOS's own tools.

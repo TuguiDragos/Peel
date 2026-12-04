@@ -246,6 +246,24 @@ struct OnItsOwnTests {
         #expect(reaped, "the program stays a zombie")
     }
 
+    /// macOS hangs up every member of a group of processes it takes for orphaned while one of them is stopped, and a
+    /// program starts stopped here. In a session of its own, so in a group of its own, that never reaches whoever
+    /// started it, and the program has no terminal to take from them.
+    @Test func aProgramStartsStoppedInASessionOfItsOwn() throws {
+        let system = try #require(Subprocess.Responsibility.system)
+        let held = try Subprocess.Held.start("/bin/sleep", ["600"], environment: environment, asking: system).get()
+        defer {
+            kill(held.pid, SIGKILL)
+            waitpid(held.pid, nil, 0)
+            close(held.output)
+            if let errors = held.errors { close(errors) }
+        }
+
+        #expect(Self.isStopped(held.pid))
+        #expect(getsid(held.pid) == held.pid)
+        #expect(getpgid(held.pid) == held.pid)
+    }
+
     private static func isStopped(_ pid: pid_t) -> Bool {
         var info = kinfo_proc()
         var size = MemoryLayout<kinfo_proc>.stride

@@ -29,9 +29,9 @@ extension Subprocess {
     /// Runs a program the account can rewrite, or one that runs the account's files as code, such as Homebrew or a
     /// login shell: macOS judges what a program may reach by the app that started it, and this one must not reach
     /// what was given to Peel. So it starts as its own responsible process, and runs only once macOS says it answers
-    /// for itself. It gets no input, no open file of Peel's and only `environment`, and is stopped after `timeout`
-    /// seconds, when there is one, or when the task is canceled. `errorsIntoOutput`, `interruptsFirst` and `onOutput`
-    /// are `run`'s.
+    /// for itself. It gets no input, no terminal, no open file of Peel's, only `environment` and a session of its
+    /// own, and is stopped after `timeout` seconds, when there is one, or when the task is canceled.
+    /// `errorsIntoOutput`, `interruptsFirst` and `onOutput` are `run`'s.
     @concurrent
     public static func runOnItsOwn(
         _ executable: String, _ arguments: [String], environment: [String: String], timeout: TimeInterval?,
@@ -118,8 +118,11 @@ extension Subprocess {
             sigemptyset(&none)
             posix_spawnattr_setsigdefault(&attributes, &every)
             posix_spawnattr_setsigmask(&attributes, &none)
+            // It leads a session of its own, so it has no terminal and is in no process group of Peel's. macOS hangs
+            // up every member of a group it takes for orphaned while one of them is stopped, and this program
+            // starts stopped: in Peel's group, that would end Peel.
             let flags = POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_START_SUSPENDED | POSIX_SPAWN_SETSIGDEF
-                | POSIX_SPAWN_SETSIGMASK
+                | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSID
             posix_spawnattr_setflags(&attributes, Int16(flags))
             let isMarked = responsibility.disclaim(&attributes) == 0
 
