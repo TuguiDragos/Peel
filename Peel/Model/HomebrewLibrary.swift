@@ -264,11 +264,15 @@ final class HomebrewLibrary {
     /// again when it does, so a page opened before the evidence arrived picks it up, and a page the user is working
     /// on isn't scanned again for nothing.
     private(set) var evidenceRevision = 0
+    /// False until the evidence was looked for once, as Peel starts: an app's page waits for it, so a page opened
+    /// with Peel does not say one total and then another.
+    private(set) var hasLookedForEvidence = false
 
     func loadKnownCasks(for apps: [InstalledApp]) async {
         appsOfKnownCasks = apps
         let found = await PackageReceipts.identifiers()
         let known = await CaskEvidence.knownCasks(for: apps, receipts: found)
+        if !hasLookedForEvidence { hasLookedForEvidence = true }
         guard known != knownCasks || found != receipts else { return }
         (receipts, knownCasks) = (found, known)
         evidenceRevision += 1

@@ -61,6 +61,15 @@ private struct StandInBrew {
 }
 
 @Suite(.serialized) struct HomebrewLibraryTests {
+    @Test func theEvidenceIsLookedForOnce() async {
+        let homebrew = HomebrewLibrary()
+        #expect(!homebrew.hasLookedForEvidence)
+
+        await homebrew.loadKnownCasks(for: [])
+
+        #expect(homebrew.hasLookedForEvidence)
+    }
+
     @Test func aReadingAsksOnceWhatBrewShAnswersOnItsOwn() async throws {
         let brew = try StandInBrew()
         defer { brew.goAway() }

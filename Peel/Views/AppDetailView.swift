@@ -86,7 +86,10 @@ struct AppDetailView: View {
         // On the page, never in the List: a question attached to rows the List hasn't built yet doesn't show.
         .forgetReceiptDialog(for: $receiptToForget, forget: forgetReceipt)
         // Keyed to what Homebrew knows: evidence that arrives after the page opened is a reason to look again.
-        .task(id: homebrew.evidenceRevision) {
+        .task(id: [homebrew.evidenceRevision, homebrew.hasLookedForEvidence ? 1 : 0]) {
+            // As Peel starts, the page waits until Homebrew was asked what it installed, or it would say one total
+            // and then another.
+            guard homebrew.hasLookedForEvidence else { return }
             // Arrowing down the list puts a page on screen for every row passed. The wait means a row left
             // this quickly never starts its scan.
             try? await Task.sleep(for: .milliseconds(150))

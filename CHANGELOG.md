@@ -171,6 +171,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - On a Mac too busy to read the apps that come with macOS in time, Peel went on with only some of them until it
   quit, so a folder Apple names after one of its apps, such as `Application Support/Music`, could be selected for
   another maker's app of the same name. Peel now reads them all, however long that takes.
+- Opened from Finder or a link before Peel has read Homebrew, the page of an app Homebrew installed waits for what
+  Homebrew says of the app and lists its files once. It showed a total without them, then another once Homebrew
+  answered.
 
 #### Orphaned Files
 

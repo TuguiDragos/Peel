@@ -7,7 +7,9 @@ struct PageBindingTests {
     }
 
     @Test func severalAppsScanAgainWhenWhatHomebrewKnowsArrives() throws {
-        #expect(try source("Peel/Views/MultipleAppsView.swift").contains(".task(id: homebrew.evidenceRevision)"))
+        #expect(try source("Peel/Views/MultipleAppsView.swift").contains(
+            ".task(id: [homebrew.evidenceRevision, homebrew.hasLookedForEvidence ? 1 : 0])"
+        ))
     }
 
     @Test func packageReceiptsLooksAgainWhenPeelComesForwardAndAfterHistory() throws {
