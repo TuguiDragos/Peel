@@ -31,7 +31,10 @@ struct BackgroundItemList: View {
         }
         .accessibilityLabel(Text(Tool.backgroundItems.title))
         .scrollBarBelowSectionHeaders(backgroundItems.items?.isEmpty == false)
-        .scanState(phase(filtered), isRescanning: isRescanning, scan: backgroundItems.scanRun) {
+        .scanState(
+            phase(filtered), isRescanning: isRescanning, scan: backgroundItems.scanRun,
+            rows: backgroundItems.items?.map { AnyHashable($0.id) }
+        ) {
             if backgroundItems.items?.isEmpty == true,
                let note = backgroundItems.missingNote, let title = couldNotLook {
                 ContentUnavailableView {
@@ -52,9 +55,17 @@ struct BackgroundItemList: View {
             } else {
                 ContentUnavailableView.search(text: searchText)
             }
+        } skeleton: {
+            BackgroundItemSkeleton(
+                isHeld: MovesHeld.reason(exclusions: exclusions, history: history, recordsInHistory: false) != nil
+            )
         }
-        .columnSearch(text: $searchText, prompt: "Search Background Items", when: backgroundItems.items?.isEmpty == false)
-        .fadesInColumn(whenRowsChange: backgroundItems.items?.map(\.id))
+        .remembersSkeletonShape(of: .backgroundItems) { backgroundItems.items.map(shape) }
+        .columnSearch(
+            text: $searchText, prompt: "Search Background Items",
+            when: backgroundItems.items?.isEmpty == false
+                || isFirstScan && SkeletonShapes.listed(0..<2, of: .backgroundItems)
+        )
         .navigationTitle(Text(Tool.backgroundItems.title))
         .announcesScan(
             backgroundItems.isScanningAsAsked,
@@ -113,6 +124,23 @@ struct BackgroundItemList: View {
         if !backgroundItems.unanswered.isEmpty { return "macOS Didn’t Answer" }
         return backgroundItems.unreadableFolders.isEmpty ? nil : "Not Everything Could Be Read"
     }
+
+    /// While the page's first scan runs and hasn't been stopped.
+    private var isFirstScan: Bool {
+        backgroundItems.items == nil && !backgroundItems.scanRun.wasStopped
+    }
+
+    /// The page's shape: its agents, then its daemons, each with the number of lines under its label.
+    /// The page's shape: for agents and daemons, how many lines each row has under its label, and the note over them.
+    private func shape(of items: [BackgroundItem]) -> [[Int]] {
+        [BackgroundItem.Kind.agent, .daemon].map { kind in
+            items.filter { $0.kind == kind }.map { item in
+                BackgroundItemRow.linesUnderTheLabel(of: item, ownerName: ownerName(of: item))
+            }
+        } + [backgroundItems.missingNote == nil || items.isEmpty ? [] : [Self.missingNote]]
+    }
+
+    private static let missingNote = SkeletonNotice.kind(buttons: 0, isPadded: true)
 
     private func phase(_ filtered: [BackgroundItem]) -> ScanPhase {
         if backgroundItems.items == nil { return backgroundItems.scanRun.wasStopped ? .stopped : .scanning(.walk) }
@@ -248,73 +276,77 @@ struct BackgroundItemRow: View {
     let item: BackgroundItem
     let ownerName: String?
 
+    /// How many lines its row has under the label.
+    static func linesUnderTheLabel(of item: BackgroundItem, ownerName: String?) -> Int {
+        let saysWhatItIs = item.isUnreadable || (item.isClosedToPeel && item.isNamedByItsFile) || item.isFileGone
+            || item.anotherFileIsLoaded || item.runsFromTheTrash || item.isOrphan || ownerName != nil
+        return [saysWhatItIs, item.isExcluded, item.unusualCommand != nil].count { $0 }
+    }
+
     var body: some View {
-        MarkBeforeLines(spacing: 8) {
+        BackgroundItemRowLayout {
             BackgroundItemStateIndicator(item: item)
         } lines: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.label)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                if item.isUnreadable {
-                    StatusLabel(title: Text("macOS can’t load this file"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                } else if item.isClosedToPeel, item.isNamedByItsFile {
-                    StatusLabel(title: Text("Peel can’t read its file"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                } else if item.isFileGone {
-                    StatusLabel(title: Text("Its file is gone"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                } else if item.anotherFileIsLoaded {
-                    StatusLabel(title: Text("Another file with this name is loaded"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                } else if item.runsFromTheTrash {
-                    StatusLabel(title: Text("Runs from the Trash"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                } else if item.isOrphan {
-                    StatusLabel(title: Text("Nothing left to run"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                } else if let ownerName {
-                    Group {
-                        if item.isOwnerOnlyItsMaker {
-                            Text("From the same maker as \(ownerName)")
-                        } else if item.isOwnerConfirmed {
-                            Text(ownerName)
-                        } else {
-                            Text("Named like \(ownerName)")
-                        }
-                    }
+            Text(item.label)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            if item.isUnreadable {
+                StatusLabel(title: Text("macOS can’t load this file"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+            } else if item.isClosedToPeel, item.isNamedByItsFile {
+                StatusLabel(title: Text("Peel can’t read its file"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            } else if item.isFileGone {
+                StatusLabel(title: Text("Its file is gone"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            } else if item.anotherFileIsLoaded {
+                StatusLabel(title: Text("Another file with this name is loaded"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            } else if item.runsFromTheTrash {
+                StatusLabel(title: Text("Runs from the Trash"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            } else if item.isOrphan {
+                StatusLabel(title: Text("Nothing left to run"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            } else if let ownerName {
+                Group {
+                    if item.isOwnerOnlyItsMaker {
+                        Text("From the same maker as \(ownerName)")
+                    } else if item.isOwnerConfirmed {
+                        Text(ownerName)
+                    } else {
+                        Text("Named like \(ownerName)")
+                    }
                 }
-                if item.isExcluded {
-                    Text("Excluded in Settings")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                if item.unusualCommand != nil {
-                    StatusLabel(title: Text("Unusual command"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            }
+            if item.isExcluded {
+                Text("Excluded in Settings")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            if item.unusualCommand != nil {
+                StatusLabel(title: Text("Unusual command"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
         }
-        .padding(.vertical, 2)
         .contextMenu {
             // Only for a file Peel can move to the Trash. A job an app registered goes with the app, and a job
             // with an Apple label is left alone.
@@ -387,4 +419,66 @@ extension LocalizedStringResource {
     )
 
     static let keptOffBySystemSettings: LocalizedStringResource = "It needs approval in System Settings > General > Login Items & Extensions, or was turned off there, so macOS doesn’t run it, and Peel doesn’t start it either."
+}
+
+/// How a job's row is laid out, for a job and for its skeleton alike: the mark of its state, then its lines.
+private struct BackgroundItemRowLayout<Mark: View, Lines: View>: View {
+    @ViewBuilder let mark: Mark
+    @ViewBuilder let lines: Lines
+
+    var body: some View {
+        MarkBeforeLines(spacing: 8) {
+            mark
+        } lines: {
+            VStack(alignment: .leading, spacing: 2) {
+                lines
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+/// Background Items while its first scan runs: its agents, then its daemons, as many as last time, each with as many
+/// lines under its label as it had.
+private struct BackgroundItemSkeleton: View {
+    /// Whether moves are held, which a notice over the list says, as Peel knows before the scan.
+    let isHeld: Bool
+
+    var body: some View {
+        let agents = SkeletonShapes.part(0, of: .backgroundItems, fresh: Array(repeating: 1, count: 8))
+        let daemons = SkeletonShapes.part(1, of: .backgroundItems, fresh: Array(repeating: 1, count: 6))
+        let notices = SkeletonShapes.part(2, of: .backgroundItems, fresh: [])
+        let nothingAbove = !isHeld && notices.isEmpty
+        SkeletonList {
+            RemovalsHeldBanner(recordsInHistory: false)
+            SkeletonNotices(rows: notices)
+            section("Agents", agents, opensTheList: nothingAbove)
+            section("Daemons", daemons, opensTheList: nothingAbove && agents.isEmpty)
+        }
+        .scrollBarBelowSectionHeaders(true)
+    }
+
+    @ViewBuilder
+    private func section(_ title: LocalizedStringResource, _ rows: [SkeletonRow], opensTheList: Bool) -> some View {
+        if !rows.isEmpty {
+            Section {
+                SectionRows(data: rows, opensTheList: opensTheList) { row in
+                    BackgroundItemRowLayout {
+                        Image(systemName: "circle.fill")
+                            .imageScale(.small)
+                            .drawnInSkeleton(cornerRadius: .infinity)
+                    } lines: {
+                        SkeletonText(SkeletonWords.identifier(row.id))
+                            .lineLimit(1)
+                        ForEach(0..<row.kind, id: \.self) { line in
+                            SkeletonText(SkeletonWords.caption(row.id + line))
+                                .font(.caption)
+                        }
+                    }
+                }
+            } header: {
+                SkeletonText(String(localized: title))
+            }
+        }
+    }
 }

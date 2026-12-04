@@ -39,6 +39,7 @@ struct ToolRow<Title: View, Details: View, Trailing: View, IconMark: View>: View
             .foregroundStyle(.secondary)
             .centeredOnPixels(minWidth: 28, minHeight: 28)
             .background(.quaternary, in: .circle)
+            .drawnInSkeleton(cornerRadius: 14)
             .accessibilityLabel(symbolName.map { Text($0) } ?? Text(verbatim: ""))
             .accessibilityHidden(symbolName == nil)
         if IconMark.self == EmptyView.self {

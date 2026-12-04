@@ -14,8 +14,8 @@ struct CloudFolderRow: View {
     let ask: () -> Void
     let toggleOpen: () -> Void
 
-    private static let chevronWidth: CGFloat = 12
-    private static let spacing: CGFloat = 10
+    static let chevronWidth: CGFloat = 12
+    static let spacing: CGFloat = 10
     /// How far a file sits in from its folder, so its icon lines up under the folder's.
     static let indent = chevronWidth + spacing
 
@@ -43,36 +43,20 @@ struct CloudFolderRow: View {
             // Only the chevron is animated: rows a list inserts in an animation that shows or hides the scroll bar
             // leave AppKit's table wider than the list, and the section header with it.
             Button(action: toggleOpen) {
-                HStack(alignment: .firstTextBaseline, spacing: Self.spacing) {
+                CloudFolderLine(hasNoteColumn: hasNoteColumn) {
                     Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.secondary)
                         .rotationEffect(.degrees(isOpen ? 90 : 0))
                         .animation(reduceMotion ? nil : Motion.step.animation, value: isOpen)
-                        .frame(width: Self.chevronWidth)
-                        .besideWords(in: .body)
-                        .accessibilityHidden(true)
+                } icon: {
                     AppIcon(url: folder.url)
-                        .frame(width: 18, height: 18)
-                        .besideWords(in: .body)
-                        .frame(width: 20)
+                } name: {
                     // Finder's path separator, the same in every language Peel speaks.
                     Text(verbatim: folder.names.joined(separator: " ▸ "))
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .checkboxTitleLine()
+                } count: {
                     Text("^[\(folder.files.count) file](inflect: true)")
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .fixedSize()
+                } size: {
                     Text(folder.size.byteCount)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                        .frame(width: RowColumns.size, alignment: .trailing)
                 }
-                .padding(.trailing, hasNoteColumn ? RemovalRow.controlWidth + 6 : 0)
-                .contentShape(.rect)
             }
             .buttonStyle(RowButtonStyle())
             .accessibilityLabel(Text(verbatim: spoken))
@@ -85,5 +69,46 @@ struct CloudFolderRow: View {
     private var spoken: String {
         let count = String(inflecting: "^[\(folder.files.count) file](inflect: true)")
         return (folder.names + [count, folder.size.byteCount]).joined(separator: ", ")
+    }
+}
+
+/// The line of a folder's row after its checkbox, for a folder and for its skeleton alike.
+struct CloudFolderLine<Chevron: View, Icon: View, Name: View, Count: View, Size: View>: View {
+    /// True while the files' rows have a note column, whose place the folder's row keeps, so the sizes line up.
+    let hasNoteColumn: Bool
+    @ViewBuilder let chevron: Chevron
+    @ViewBuilder let icon: Icon
+    @ViewBuilder let name: Name
+    @ViewBuilder let count: Count
+    @ViewBuilder let size: Size
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: CloudFolderRow.spacing) {
+            chevron
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.secondary)
+                .frame(width: CloudFolderRow.chevronWidth)
+                .besideWords(in: .body)
+                .accessibilityHidden(true)
+            icon
+                .frame(width: 18, height: 18)
+                .besideWords(in: .body)
+                .frame(width: 20)
+            name
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .checkboxTitleLine()
+            count
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
+            size
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(width: RowColumns.size, alignment: .trailing)
+        }
+        .padding(.trailing, hasNoteColumn ? RemovalRow.controlWidth + 6 : 0)
+        .contentShape(.rect)
     }
 }

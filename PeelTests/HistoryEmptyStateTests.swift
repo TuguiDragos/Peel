@@ -26,13 +26,4 @@ struct HistoryEmptyStateTests {
         #expect(state(hasLoaded: false) == .loading)
         #expect(state(hasLoaded: false, isKnownEmpty: true, isSearching: true) == .loading)
     }
-
-    @Test func theSpinnerOfTheFirstReadFollowsTheBusyTiming() {
-        #expect(HistoryList.drawn(.loading, loadShows: false) == nil)
-        #expect(HistoryList.drawn(.loading, loadShows: true) == .loading)
-        #expect(HistoryList.drawn(nil, loadShows: true) == .loading)
-        #expect(HistoryList.drawn(.nothingFound, loadShows: true) == .loading)
-        #expect(HistoryList.drawn(.noRemovals, loadShows: false) == .noRemovals)
-        #expect(HistoryList.drawn(nil, loadShows: false) == nil)
-    }
 }

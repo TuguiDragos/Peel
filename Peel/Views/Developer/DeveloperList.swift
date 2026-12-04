@@ -20,8 +20,10 @@ struct DeveloperList: View {
             .listRows()
         }
         .accessibilityLabel(Text(Tool.developer.title))
-        .columnSearch(text: $searchText, prompt: "Search Developer Caches", when: developer.environments?.isEmpty == false)
-        .scanState(phase, isRescanning: isRescanning, scan: developer.scanRun) {
+        .scanState(
+            phase, isRescanning: isRescanning, scan: developer.scanRun,
+            rows: developer.environments?.map { AnyHashable($0.id) }
+        ) {
             if developer.environments?.isEmpty == true {
                 ContentUnavailableView(
                     "No Developer Caches",
@@ -31,8 +33,23 @@ struct DeveloperList: View {
             } else if listed.isEmpty {
                 ContentUnavailableView.search(text: searchText)
             }
+        } skeleton: {
+            SkeletonList {
+                ForEach(SkeletonShapes.part(0, of: .developer, fresh: Array(repeating: 1, count: 12))) { row in
+                    SkeletonToolRow(row: row, hasFigure: row.kind == 1)
+                }
+                .listRows()
+            }
         }
-        .fadesInColumn(whenRowsChange: developer.environments?.map(\.id))
+        // A row with no figure is a tool whose caches are kept elsewhere.
+        .remembersSkeletonShape(of: .developer) {
+            developer.environments.map { [$0.prefix(SkeletonShapes.most).map { $0.locations.isEmpty ? 0 : 1 }] }
+        }
+        .columnSearch(
+            text: $searchText, prompt: "Search Developer Caches",
+            when: developer.environments?.isEmpty == false
+                || isFirstScan && SkeletonShapes.listed(0..<1, of: .developer)
+        )
         .navigationTitle(Text(Tool.developer.title))
         .announcesScan(developer.isScanning, found: developer.summary, wasStopped: developer.scanRun.wasStopped)
         .toolbar {
@@ -61,6 +78,11 @@ struct DeveloperList: View {
         }
         .rescanOnExclusionChange("DeveloperList") { await developer.refresh() }
         .rescanAfterPutBack(.developer) { await developer.refresh() }
+    }
+
+    /// While the page's first scan runs and hasn't been stopped.
+    private var isFirstScan: Bool {
+        developer.environments == nil && !developer.scanRun.wasStopped
     }
 
     private var phase: ScanPhase {

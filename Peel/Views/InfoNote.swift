@@ -109,6 +109,7 @@ struct InfoNote: View {
             Image(systemName: mark)
                 .font(.callout.weight(.semibold))
                 .foregroundStyle(isOpen.wrappedValue || isMarked ? noteTint(isAlbum: isAlbum) : Color.secondary)
+                .drawnInSkeleton(cornerRadius: .infinity)
                 .padding(4)
                 .contentShape(.rect)
         }
@@ -237,6 +238,7 @@ func heading(_ title: LocalizedStringResource, _ detail: LocalizedStringResource
 func titled(_ title: LocalizedStringResource, _ detail: LocalizedStringResource, isHeading: Bool = false) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: 5) {
         Text(title)
+            .barInSkeleton()
             .accessibilityAddTraits(isHeading ? .isHeader : [])
             .accessibilityHeading(isHeading ? .h2 : .unspecified)
         InfoNote(name: String(localized: title), detail: Text(detail))

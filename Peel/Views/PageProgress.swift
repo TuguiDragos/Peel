@@ -8,17 +8,20 @@ struct PageProgress<Words: View>: View {
     @ViewBuilder var words: Words
 
     var body: some View {
-        VStack(spacing: 12) {
-            // The words also name the bar for VoiceOver, which then reads them once, with the bar.
-            ProgressView(value: value) { words }
-                .progressViewStyle(.linear)
-                .labelsHidden()
-            words
-                .multilineTextAlignment(.center)
-                .accessibilityHidden(true)
-        }
-        .frame(maxWidth: 320)
-        .padding()
+        // The words also name the bar for VoiceOver, which then reads them once, with the bar.
+        ProgressView(value: value) { words }
+            .progressViewStyle(.linear)
+            .labelsHidden()
+            // The words hang under the bar, so the bar keeps its place whatever they say.
+            .overlay(alignment: .bottom) {
+                VStack(spacing: 12) { words }
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .alignmentGuide(.bottom) { $0[.top] - 12 }
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: 320)
+            .padding()
     }
 }
 

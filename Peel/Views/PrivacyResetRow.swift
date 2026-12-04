@@ -3,6 +3,7 @@ import SwiftUI
 /// A checkbox that also resets the app's privacy permissions during a reset, with its circled i. It is off until the
 /// user selects it, because History can't bring the permissions back.
 struct PrivacyResetRow: View {
+    @Environment(\.redactionReasons) private var redaction
     @Binding var isOn: Bool
     let detail: Text
 
@@ -12,6 +13,17 @@ struct PrivacyResetRow: View {
                 Text("Also reset privacy permissions")
             }
             .toggleStyle(.checkbox)
+            // In a skeleton, the checkbox and its words as a box and a bar, where they stand.
+            .opacity(redaction.contains(.placeholder) ? 0 : 1)
+            .overlay(alignment: .leading) {
+                if redaction.contains(.placeholder) {
+                    HStack(spacing: 6) {
+                        NativeCheckbox(isOn: .constant(false), label: "")
+                            .drawnInSkeleton(cornerRadius: 3.5)
+                        SkeletonText(String(localized: "Also reset privacy permissions"))
+                    }
+                }
+            }
             InfoNote(name: String(localized: "Reset privacy permissions"), detail: detail)
             Spacer(minLength: 0)
         }

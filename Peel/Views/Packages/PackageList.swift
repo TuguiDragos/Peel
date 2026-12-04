@@ -62,7 +62,10 @@ struct PackageList: View {
         }
         .accessibilityLabel(Text(Tool.packages.title))
         .forgetReceiptsDialog(for: $receiptsToForget)
-        .scanState(phase(filtered), isRescanning: isRescanning, scan: packages.scanRun) {
+        .scanState(
+            phase(filtered), isRescanning: isRescanning, scan: packages.scanRun,
+            rows: packages.receipts?.map { AnyHashable($0.id) }
+        ) {
             if packages.couldNotAsk {
                 ContentUnavailableView(
                     "macOS Didn’t Answer",
@@ -78,9 +81,16 @@ struct PackageList: View {
             } else if filtered.isEmpty, !searchText.isEmpty {
                 ContentUnavailableView.search(text: searchText)
             }
+        } skeleton: {
+            PackageSkeleton()
         }
-        .columnSearch(text: $searchText, prompt: "Search Package Receipts", when: packages.receipts?.isEmpty == false)
-        .fadesInColumn(whenRowsChange: packages.receipts?.map(\.id))
+        .remembersSkeletonShape(of: .packages) {
+            packages.receipts.map { PackageSkeleton.shape(of: $0, canUseHelper: helper.canAct) }
+        }
+        .columnSearch(
+            text: $searchText, prompt: "Search Package Receipts", when: packages.receipts?.isEmpty == false
+                || isFirstScan && SkeletonShapes.listed(0..<2, of: .packages)
+        )
         .navigationTitle(Text(Tool.packages.title))
         .announcesScan(
             packages.isScanning,
@@ -113,6 +123,11 @@ struct PackageList: View {
         .rescanAfterPutBack(.packages) { await packages.refresh() }
     }
 
+    /// While the page's first scan runs and hasn't been stopped.
+    private var isFirstScan: Bool {
+        packages.receipts == nil && !packages.scanRun.wasStopped
+    }
+
     private func phase(_ filtered: [PackageReceipt]) -> ScanPhase {
         if packages.receipts == nil { return packages.scanRun.wasStopped ? .stopped : .scanning(.walk) }
         if packages.couldNotAsk { return .message }
@@ -122,40 +137,31 @@ struct PackageList: View {
     }
 
     private func row(for receipt: PackageReceipt, sayingForAllUsers: Bool) -> some View {
-        HStack(spacing: 6) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(receipt.identifier)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                HStack(spacing: 6) {
-                    if let name = receipt.name {
-                        Text(verbatim: name)
-                    }
-                    if receipt.nothingLeftOnDisk {
-                        Text("Receipt only")
-                    } else if !receipt.installedApps.isEmpty {
-                        Text("Still installed")
-                    } else if receipt.holdsNothingToRemove {
-                        Text("Nothing Peel moves")
-                    }
-                    if let version = receipt.shownVersion {
-                        Text("Version \(version)")
-                    }
-                    if sayingForAllUsers {
-                        Text("All users")
-                    }
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        PackageRowLayout {
+            Text(receipt.identifier)
+        } details: {
+            if let name = receipt.name {
+                Text(verbatim: name)
             }
-            Spacer(minLength: 6)
-            if !receipt.nothingLeftOnDisk, !receipt.holdsNothingToRemove,
-               let figure = receipt.figure(canUseHelper: helper.canAct) {
+            if receipt.nothingLeftOnDisk {
+                Text("Receipt only")
+            } else if !receipt.installedApps.isEmpty {
+                Text("Still installed")
+            } else if receipt.holdsNothingToRemove {
+                Text("Nothing Peel moves")
+            }
+            if let version = receipt.shownVersion {
+                Text("Version \(version)")
+            }
+            if sayingForAllUsers {
+                Text("All users")
+            }
+        } figure: {
+            if let figure = PackageSkeleton.figure(of: receipt, canUseHelper: helper.canAct) {
                 Text(figure.text)
                     .rowFigure()
             }
         }
-        .padding(.vertical, 2)
         .tag(receipt.id)
     }
 
@@ -163,5 +169,95 @@ struct PackageList: View {
         let receipts = packages.receipts ?? []
         guard !searchText.isEmpty else { return receipts }
         return receipts.filter { $0.matches(searchText) }
+    }
+}
+
+/// How a receipt's row is laid out, for a receipt and for its skeleton alike.
+private struct PackageRowLayout<Identifier: View, Details: View, Figure: View>: View {
+    @ViewBuilder let identifier: Identifier
+    @ViewBuilder let details: Details
+    @ViewBuilder let figure: Figure
+
+    var body: some View {
+        HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 2) {
+                identifier
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                HStack(spacing: 6) {
+                    details
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 6)
+            figure
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+/// Package Receipts while its first scan runs: the receipts that are all that is left, then the packages installed,
+/// as many as last time, each with its figure where it had one.
+private struct PackageSkeleton: View {
+    var body: some View {
+        let receiptsOnly = SkeletonShapes.part(0, of: .packages, fresh: Array(repeating: 0, count: 6))
+        let installed = SkeletonShapes.part(1, of: .packages, fresh: Array(repeating: 1, count: 8))
+        SkeletonList {
+            if !receiptsOnly.isEmpty {
+                Section {
+                    SectionRows(data: receiptsOnly, opensTheList: true, row: row)
+                } header: {
+                    SectionHeaderLine {
+                        heading("Receipt Only", PackageList.receiptOnlyNote)
+                    } count: {
+                        SkeletonText(String(inflecting: "^[\(receiptsOnly.count) package](inflect: true)"))
+                            .font(.caption)
+                    } actions: {
+                        Button {} label: {
+                            SkeletonText(String(localized: "Forget All"))
+                                .minimumTarget()
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                }
+            }
+            Section {
+                ForEach(installed, content: row)
+                    .listRows()
+            } header: {
+                if !receiptsOnly.isEmpty {
+                    SkeletonText(String(localized: "Installed Packages"))
+                }
+            }
+        }
+    }
+
+    private func row(_ row: SkeletonRow) -> some View {
+        PackageRowLayout {
+            SkeletonText(SkeletonWords.identifier(row.id))
+        } details: {
+            SkeletonText(SkeletonWords.caption(row.id))
+        } figure: {
+            if row.kind == 1 {
+                SkeletonText(SkeletonWords.size(row.id))
+                    .rowFigure()
+            }
+        }
+    }
+
+    /// What a receipt's row shows at its end: what forgetting or removing it would free, when that is anything.
+    static func figure(of receipt: PackageReceipt, canUseHelper: Bool) -> SizeTotal? {
+        guard !receipt.nothingLeftOnDisk, !receipt.holdsNothingToRemove else { return nil }
+        return receipt.figure(canUseHelper: canUseHelper)
+    }
+
+    /// The page's shape: the receipts that are all that is left, then the packages installed, each whether its row
+    /// has a figure.
+    static func shape(of receipts: [PackageReceipt], canUseHelper: Bool) -> [[Int]] {
+        [
+            receipts.filter(\.nothingLeftOnDisk).map { _ in 0 },
+            receipts.filter { !$0.nothingLeftOnDisk }.map { figure(of: $0, canUseHelper: canUseHelper) == nil ? 0 : 1 },
+        ]
     }
 }

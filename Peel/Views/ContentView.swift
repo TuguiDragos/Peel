@@ -304,7 +304,11 @@ struct ContentView: View {
                 EmptyView()
             case .applications:
                 AppList(searchText: searchText)
-                    .columnSearch(text: $searchText, prompt: "Search Applications", when: library.hasLoaded && !library.apps.isEmpty)
+                    .columnSearch(
+                        text: $searchText, prompt: "Search Applications",
+                        when: !library.apps.isEmpty || !library.hasLoaded && !library.scanRun.wasStopped
+                            && SkeletonShapes.listed(0..<2, of: .applications)
+                    )
                     .listColumn()
             case .orphans:
                 OrphanList()

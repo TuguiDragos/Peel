@@ -32,6 +32,7 @@ struct Notice<Actions: View>: View {
     @ViewBuilder let actions: Actions
     @Environment(\.fontResolutionContext) private var fontContext
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.redactionReasons) private var redaction
 
     var body: some View {
         NoticeLayout(
@@ -44,6 +45,7 @@ struct Notice<Actions: View>: View {
                 title
                     .font(titleFont)
                     .foregroundStyle(titleColor)
+                    .barInSkeleton(titleFont)
                 if let detail {
                     InfoNote(about: title, detail: detail, link: link?.url, linkTitle: link?.title, isAlbum: isAlbum)
                         .beside(titleFont)
@@ -52,8 +54,9 @@ struct Notice<Actions: View>: View {
             .noticePart(.words)
             if let step {
                 step
-                    .font(isAlbum ? .system(size: 11) : .caption)
+                    .font(stepFont)
                     .foregroundStyle(.secondary)
+                    .barInSkeleton(stepFont)
                     .noticePart(.detail)
             }
             ActionRow(alignment: .center) { buttons }
@@ -64,14 +67,23 @@ struct Notice<Actions: View>: View {
         .modifier(NoticeBackground(isAlbum: isAlbum))
     }
 
-    /// Bordered buttons outside the album, so a page's one prominent button stays its main action.
+    /// Bordered buttons outside the album, so a page's one prominent button stays its main action. In a skeleton each
+    /// is a shape of its own frame.
     @ViewBuilder
     private var buttons: some View {
         if isAlbum {
             actions
+        } else if redaction.contains(.placeholder) {
+            Group(subviews: actions.buttonStyle(.bordered)) { buttons in
+                ForEach(buttons) { $0.drawnInSkeleton(cornerRadius: .infinity) }
+            }
         } else {
             actions.buttonStyle(.bordered)
         }
+    }
+
+    private var stepFont: Font {
+        isAlbum ? .system(size: 11) : .caption
     }
 
     private var titleFont: Font {
@@ -118,6 +130,7 @@ struct Notice<Actions: View>: View {
                 .font(.system(size: 16))
                 .foregroundStyle(tint)
                 .frame(width: 18)
+                .drawnInSkeleton(cornerRadius: .infinity)
                 .accessibilityRepresentation { Image(systemName: kindSymbol) }
         }
     }

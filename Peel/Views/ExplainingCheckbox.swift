@@ -30,6 +30,7 @@ struct ExplainingCheckbox: View {
             hint: whyNot?.spoken ?? hint,
             isMixed: isMixed
         )
+        .drawnInSkeleton(cornerRadius: 3.5)
         .popover(isPresented: $isExplaining, arrowEdge: .bottom) {
             if let whyNot {
                 NoteCard(

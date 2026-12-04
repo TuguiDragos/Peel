@@ -4,8 +4,8 @@ import SwiftUI
 extension View {
     /// Fades the column in again when `value` changes while the column is on screen. The first value never
     /// fades, and a change while a fade is running does not start another.
-    func fadesInColumn(on value: some Hashable) -> some View {
-        background(ColumnFade(value: AnyHashable(value)))
+    func fadesInColumn(on value: some Hashable, quietly: Bool = false) -> some View {
+        background(ColumnFade(value: AnyHashable(value), quietly: quietly))
     }
 
     /// Fades the column in again when its rows change, such as after a Move to Trash or a rescan that finds
@@ -19,6 +19,7 @@ extension View {
 
 private struct ColumnFade: NSViewRepresentable {
     let value: AnyHashable
+    let quietly: Bool
 
     func makeNSView(context: Context) -> Anchor {
         Anchor()
@@ -26,7 +27,7 @@ private struct ColumnFade: NSViewRepresentable {
 
     func updateNSView(_ anchor: Anchor, context: Context) {
         guard anchor.value != value else { return }
-        if anchor.value != nil, anchor.window != nil, !anchor.isFading {
+        if !quietly, anchor.value != nil, anchor.window != nil, !anchor.isFading {
             anchor.fadeIn()
         }
         anchor.value = value

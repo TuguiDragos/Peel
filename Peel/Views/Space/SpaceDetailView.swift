@@ -22,15 +22,18 @@ struct SpaceDetailView: View {
             header
                 .listRowSeparator(.hidden)
             RemovalsHeldBanner()
-            if let plan {
-                let locked = plan.removable.count { plan.isLocked($0, canUseHelper: helper.canAct) }
-                if locked > 0 {
-                    HelperRequiredBanner(need: .moving(locked))
+            // What the plan says over the area's steps keeps its place, unseen, while the plan is made.
+            ScanResults(skeleton: { SpaceAreaSkeleton.Notices(area: item.id) }) {
+                if let plan {
+                    let locked = plan.removable.count { plan.isLocked($0, canUseHelper: helper.canAct) }
+                    if locked > 0 {
+                        HelperRequiredBanner(need: .moving(locked))
+                    }
                 }
-            }
-            if !item.isReadOnly, let plan, Self.showsDeveloperNotice(for: plan) {
-                developerNotice(plan, sizes: plan.developerSizes ?? [:])
-                    .listRowSeparator(.hidden)
+                if !item.isReadOnly, let plan, Self.showsDeveloperNotice(for: plan) {
+                    developerNotice(plan, sizes: plan.developerSizes ?? [:])
+                        .listRowSeparator(.hidden)
+                }
             }
 
             if item.howToFreeIt != nil || !item.commands.isEmpty {
@@ -52,8 +55,10 @@ struct SpaceDetailView: View {
                 .listRowSeparator(.hidden)
             }
 
-            if !item.isReadOnly, let plan {
-                contents(of: plan)
+            ScanResults(skeleton: { SpaceAreaSkeleton.Rows(area: item.id) }) {
+                if !item.isReadOnly, let plan {
+                    contents(of: plan)
+                }
             }
 
             Section {
@@ -83,6 +88,15 @@ struct SpaceDetailView: View {
             }
         }
         .scrollBarBelowSectionHeaders()
+        .scanState(
+            keepingHeader: item.isReadOnly || plan != nil ? .content : .scanning(.walk),
+            rows: rows.map(AnyHashable.init)
+        ) {
+            EmptyView()
+        } skeleton: {
+            SpaceAreaSkeleton(area: item.id)
+        }
+        .remembersSkeletonShape(of: SpaceAreaSkeleton.page(item.id)) { skeletonShape }
         .dimmedWhileBusy(space.isScanning)
         .edgeBar(.bottom) {
             if !item.isReadOnly,
@@ -106,7 +120,6 @@ struct SpaceDetailView: View {
         .onReceive(NSWorkspace.shared.publisher(for: \.runningApplications)) { _ in
             space.followQuits(in: item)
         }
-        .fadesInColumn(whenRowsChange: rows)
         .navigationTitle(Text(item.words.title))
         .toolbar(removing: .title)
     }
@@ -137,6 +150,22 @@ struct SpaceDetailView: View {
         return place.areGroups
             ? String(inflecting: "\(folders) inside ^[\(place.containers) group container](inflect: true)")
             : String(inflecting: "\(folders) inside ^[\(place.containers) app container](inflect: true)")
+    }
+
+    /// The page's shape, as its skeleton keeps it: the notices over the area's steps, the one over what is inside it,
+    /// how many rows that has, whether it was a list to read, and whether its rows had notes.
+    private var skeletonShape: [[Int]]? {
+        guard !item.isReadOnly, let plan else { return nil }
+        let isOnlyToRead = Self.isOnlyToRead(plan, canUseHelper: helper.canAct)
+        let locked = plan.removable.count { plan.isLocked($0, canUseHelper: helper.canAct) }
+        let over: [Int] = (locked > 0 ? [SkeletonNotice.kind(buttons: 1, isPadded: true)] : [])
+            + (Self.showsDeveloperNotice(for: plan) ? [SkeletonNotice.kind(buttons: 2, isPadded: false)] : [])
+        let unread: [Int] = isOnlyToRead || plan.unreadable.isEmpty
+            ? [] : [SkeletonNotice.kind(buttons: plan.needsFullDiskAccess ? 2 : 1, isPadded: true)]
+        let listed = [Int](repeating: 0, count: min(rows.count, SkeletonShapes.most))
+        let readsOnly: [Int] = isOnlyToRead ? [1] : []
+        let notes: [Int] = plan.heldBack.isEmpty ? [] : [1]
+        return [over, unread, listed, readsOnly, notes]
     }
 
     /// True when the area lists folders and a click can select none of them: the page is then a list to read.
@@ -365,5 +394,55 @@ private struct DeveloperFoldersButton: View {
             .popover(isPresented: $isShowingFolders, arrowEdge: .bottom) {
                 FolderListPopover(folders: folders, sizes: sizes)
             }
+    }
+}
+
+/// An area's page while its plan is made: what the plan said there last time, in its place.
+private struct SpaceAreaSkeleton: View {
+    static func page(_ area: String) -> String { "spaceArea." + area }
+
+    let area: String
+
+    var body: some View {
+        SkeletonList {
+            Notices(area: area)
+            Rows(area: area)
+        }
+        .scrollBarBelowSectionHeaders(true)
+    }
+
+    /// The notices over the area's steps.
+    struct Notices: View {
+        let area: String
+
+        var body: some View {
+            SkeletonNotices(rows: SkeletonShapes.part(0, of: SpaceAreaSkeleton.page(area), fresh: []), begins: true)
+        }
+    }
+
+    /// What is inside the area, and the notice over it.
+    struct Rows: View {
+        let area: String
+
+        var body: some View {
+            let page = SpaceAreaSkeleton.page(area)
+            let begins = SkeletonShapes.part(0, of: page, fresh: []).isEmpty
+            let unread = SkeletonShapes.part(1, of: page, fresh: [])
+            let rows = SkeletonShapes.part(2, of: page, fresh: Array(repeating: 0, count: 6))
+            let readsOnly = !SkeletonShapes.part(3, of: page, fresh: []).isEmpty
+            let notes = !SkeletonShapes.part(4, of: page, fresh: []).isEmpty
+            if readsOnly {
+                SkeletonTable(rows: rows, selects: false, hasColumns: false, hasNotes: notes, begins: begins) {
+                    SkeletonText(String(localized: "Found on This Mac"))
+                }
+            } else {
+                SkeletonNotices(rows: unread, begins: begins)
+                SkeletonTable(
+                    rows: rows, counts: false, hasColumns: false, hasNotes: notes, begins: begins && unread.isEmpty
+                ) {
+                    heading("Inside", "What is selected goes to the Trash, and History can put it back. The folders it sits in stay, since macOS expects to find them.")
+                }
+            }
+        }
     }
 }

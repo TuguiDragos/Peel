@@ -52,8 +52,10 @@ struct ProjectList: View {
             .listRows()
         }
         .accessibilityLabel(Text(Tool.projects.title))
-        .columnSearch(text: $searchText, prompt: "Search Build Artifacts", when: projects.groups?.isEmpty == false)
-        .scanState(phase(filtered), isRescanning: isRescanning, scan: projects.scanRun) {
+        .scanState(
+            phase(filtered), isRescanning: isRescanning, scan: projects.scanRun,
+            rows: projects.groups?.map { AnyHashable($0.id) }
+        ) {
             if projects.folders.isEmpty {
                 NoProjectFolders(suggested: projects.suggestedFolders) {
                     Task { await projects.addFolder() }
@@ -91,7 +93,23 @@ struct ProjectList: View {
                     description: Text("No build output was found in the folders you chose.")
                 )
             }
+        } skeleton: {
+            SkeletonList {
+                SkeletonNotices(rows: SkeletonShapes.part(1, of: .projects, fresh: []))
+                ForEach(SkeletonShapes.part(0, of: .projects, fresh: Array(repeating: 1, count: 12))) { row in
+                    SkeletonToolRow(row: row, hasDetails: row.kind == 1)
+                }
+                .listRows()
+            }
         }
+        .remembersSkeletonShape(of: .projects) {
+            projects.groups.map { [$0.prefix(SkeletonShapes.most).map(Self.skeletonKind), skeletonNotices] }
+        }
+        .columnSearch(
+            text: $searchText, prompt: "Search Build Artifacts",
+            when: projects.groups?.isEmpty == false || projects.groups == nil && !projects.scanRun.wasStopped
+                && !projects.folders.isEmpty && SkeletonShapes.listed(0..<1, of: .projects)
+        )
         .edgeBar(.bottom, holdsWords: true) {
             Group {
                 if projects.wasCutShort {
@@ -117,7 +135,6 @@ struct ProjectList: View {
         } message: {
             Text(verbatim: Self.reasons(projects.refused))
         }
-        .fadesInColumn(whenRowsChange: projects.groups?.map(\.id))
         .navigationTitle(Text(Tool.projects.title))
         .announcesScan(
             projects.isScanning,
@@ -192,6 +209,25 @@ struct ProjectList: View {
     static func reasons(_ folders: [(url: URL, reason: ProjectArtifacts.Refusal)]) -> String {
         RemovalFailureAlert.underTheirReasons(folders.map { ($0.url.abbreviatedPath, $0.reason.explanation(for:)) })
             .joined(separator: "\n\n")
+    }
+
+    /// The notices over the projects, as the page's skeleton keeps them.
+    private var skeletonNotices: [Int] {
+        guard projects.groups?.isEmpty == false else { return [] }
+        var notices: [Int] = []
+        if !projects.unreadable.isEmpty {
+            notices.append(SkeletonNotice.kind(buttons: projects.needsFullDiskAccess ? 2 : 1, isPadded: true))
+        }
+        notices += Array(repeating: SkeletonNotice.kind(buttons: 1, isPadded: false), count: projects.crowded.count)
+        if !projects.unsearchable.isEmpty {
+            notices.append(SkeletonNotice.kind(buttons: 0, isPadded: true))
+        }
+        return notices
+    }
+
+    /// What a project's row is like, for the page's skeleton: whether it has a line of details.
+    private static func skeletonKind(of group: ProjectGroup) -> Int {
+        group.lastChange == ProjectArtifacts.LastChange.none ? 0 : 1
     }
 
     private func phase(_ filtered: [ProjectGroup]) -> ScanPhase {

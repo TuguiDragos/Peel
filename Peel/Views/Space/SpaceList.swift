@@ -10,6 +10,8 @@ struct SpaceList: View {
     @Environment(HelperModel.self) private var helper
     @State private var isRescanning = false
     @State private var searchText = ""
+    /// How tall the disk's strip at the top of the page is, for the page's skeleton.
+    @State private var stripHeight = 0.0
 
     private func listed(in category: SpaceItem.Category, of report: SpaceReport) -> [SpaceItem] {
         let items = report.items(in: category)
@@ -33,6 +35,7 @@ struct SpaceList: View {
         List(selection: $space.selection) {
             if let report = space.report {
                 storage(report)
+                    .onGeometryChange(for: Double.self) { $0.size.height } action: { stripHeight = $0 }
                     .listRowSeparator(.hidden)
                 if report.needsFullDiskAccess {
                     FullDiskAccessOffNotice()
@@ -68,13 +71,21 @@ struct SpaceList: View {
         }
         .accessibilityLabel(Text(Tool.space.title))
         .scrollBarBelowSectionHeaders(space.report?.items.isEmpty == false)
-        .columnSearch(text: $searchText, prompt: "Search Space", when: space.report?.items.isEmpty == false)
         .scanState(
             space.report != nil ? .content : space.scanRun.wasStopped ? .stopped : .scanning(.walk),
             isRescanning: isRescanning,
-            scan: space.scanRun
+            scan: space.scanRun, rows: space.report?.items.map { AnyHashable($0.id) }
+        ) {
+            EmptyView()
+        } skeleton: {
+            SpaceSkeleton()
+        }
+        .remembersSkeletonShape(of: .space) { space.report.map { SpaceSkeleton.shape(of: $0, strip: stripShape) } }
+        .columnSearch(
+            text: $searchText, prompt: "Search Space",
+            when: space.report?.items.isEmpty == false || space.report == nil && !space.scanRun.wasStopped
+                && SkeletonShapes.listed(2..<(2 + SpaceItem.Category.allCases.count), of: .space)
         )
-        .fadesInColumn(whenRowsChange: space.report?.items.map(\.id))
         .navigationTitle(Text(Tool.space.title))
         .announcesScan(space.isScanning, found: space.summary, wasStopped: space.scanRun.wasStopped)
         .toolbar {
@@ -111,6 +122,29 @@ struct SpaceList: View {
         }
         .rescanOnExclusionChange("SpaceList") { await space.refresh() }
         .rescanAfterPutBack(.space) { await space.refresh() }
+    }
+
+    /// The disk's strip as its skeleton keeps it: how tall it was, then each note under it.
+    private var stripShape: [Int] {
+        var notes = [Int(stripHeight.rounded())]
+        if let disk = space.disks.first {
+            if let purgeable = disk.purgeable, purgeable > 0 {
+                notes.append(SpaceSkeleton.purgeable)
+            } else if disk.purgeable == nil {
+                notes.append(SpaceSkeleton.purgeableUnknown)
+            }
+            let kept = space.report?.snapshots.first { $0.volume == disk.snapshotVolume }
+            if let list = kept?.snapshots, !list.isEmpty {
+                notes.append(SpaceSkeleton.snapshots)
+            } else if let kept, kept.snapshots == nil {
+                notes.append(SpaceSkeleton.snapshotsUnknown)
+            }
+        }
+        if #available(macOS 27, *), space.appleIntelligenceIsOn, AppleIntelligence.onThisMac != nil {
+            notes.append(SpaceSkeleton.appleIntelligence)
+        }
+        if space.models != nil { notes.append(SpaceSkeleton.models) }
+        return notes
     }
 
     private func storage(_ report: SpaceReport) -> some View {
@@ -339,5 +373,161 @@ private extension View {
         } else {
             self
         }
+    }
+}
+
+/// Space while its first scan runs: the disk's strip, as tall as it was, the note about Full Disk Access where it
+/// showed, then a section for each kind of area it listed last time, each row with its line of details where it had
+/// one.
+private struct SpaceSkeleton: View {
+    var body: some View {
+        let strip = SkeletonShapes.part(0, of: .space, fresh: [180])
+        let needsFullDiskAccess = !SkeletonShapes.part(1, of: .space, fresh: []).isEmpty
+        let categories = SpaceItem.Category.allCases
+        let parts = categories.indices.map {
+            SkeletonShapes.part($0 + 2, of: .space, fresh: $0 == 0 ? Array(repeating: 0, count: 8) : [])
+        }
+        SkeletonList {
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline) {
+                        SkeletonText("115.6 GB available")
+                            .font(.title3.weight(.semibold))
+                        Spacer()
+                        SkeletonText("of 245.1 GB")
+                            .font(.callout)
+                    }
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(SkeletonInk())
+                        .frame(height: 24)
+                    SkeletonText("129.5 GB used")
+                        .font(.subheadline)
+                }
+                ForEach(strip.dropFirst()) { note in
+                    StripNote(kind: note.kind)
+                }
+            }
+            .frame(height: max(0, Double(strip.first?.kind ?? 180) - 12), alignment: .top)
+            .padding(.vertical, 6)
+            .listRowSeparator(.hidden)
+            if needsFullDiskAccess {
+                FullDiskAccessOffNotice()
+            }
+            ForEach(categories.indices, id: \.self) { index in
+                if !parts[index].isEmpty {
+                    Section {
+                        ForEach(parts[index], content: row)
+                            .listRows()
+                    } header: {
+                        SkeletonText(String(localized: categories[index].title))
+                    }
+                }
+            }
+        }
+        .scrollBarBelowSectionHeaders(true)
+    }
+
+    static let purgeable = 1
+    static let purgeableUnknown = 2
+    static let snapshots = 3
+    static let snapshotsUnknown = 4
+    static let appleIntelligence = 5
+    static let models = 6
+
+    /// A note under the disk's strip, in the words it has, so its lines wrap where they did.
+    private struct StripNote: View {
+        let kind: Int
+
+        var body: some View {
+            switch kind {
+            case SpaceSkeleton.purgeable:
+                caption(String(localized: "The available space includes \(SkeletonWords.size(1)) that macOS clears when something needs the room."))
+            case SpaceSkeleton.purgeableUnknown:
+                caption(String(localized: "Peel couldn’t find out how much of the available space macOS clears by itself."))
+            case SpaceSkeleton.snapshots:
+                SkeletonText(String(inflecting: "^[\(2) snapshot](inflect: true) of this disk, kept on this disk"))
+                    .font(.callout.weight(.semibold))
+                    .padding(.top, 4)
+            case SpaceSkeleton.snapshotsUnknown:
+                caption(String(localized: "Peel couldn’t list the snapshots kept on this disk, which may hold some of its space."))
+            case SpaceSkeleton.appleIntelligence:
+                VStack(alignment: .leading, spacing: 2) {
+                    caption(String(localized: "Apple Intelligence can keep up to \(SkeletonWords.size(1)) on this Mac, by Apple’s figure."))
+                    link(String(localized: "How to Turn Off Apple Intelligence Features, in the Mac User Guide"))
+                }
+            case SpaceSkeleton.models:
+                VStack(alignment: .leading, spacing: 2) {
+                    caption(String(localized: SpaceList.modelsSentence(.exactly(2_280_000_000))))
+                    link(String(localized: "Open Developer"))
+                }
+            default:
+                EmptyView()
+            }
+        }
+
+        private func caption(_ words: String) -> some View {
+            SkeletonText(words)
+                .font(.caption)
+                .wrapsInARow()
+        }
+
+        private func link(_ words: String) -> some View {
+            SkeletonText(words)
+                .minimumTarget()
+                .font(.caption)
+        }
+    }
+
+    private static let managed = 1
+    private static let removedByHand = 2
+    private static let needsFullDiskAccess = 4
+    private static let unknown = 8
+
+    /// An area's row, with the words its row had where they make it wrap: what manages the area and why its size
+    /// isn't known.
+    private func row(_ row: SkeletonRow) -> some View {
+        ToolRow(systemImage: "circle") {
+            SkeletonText(SkeletonWords.name(row.id))
+                .lineLimit(2)
+        } details: {
+            if row.kind & Self.managed != 0 {
+                SkeletonText(String(localized: "Managed by its own app or tool"))
+            } else if row.kind & Self.removedByHand != 0 {
+                SkeletonText(String(localized: "Removed by hand in Finder"))
+            }
+        } trailing: {
+            if row.kind & Self.needsFullDiskAccess != 0 {
+                SkeletonText(String(localized: "Needs Full Disk Access"))
+                    .rowFigure()
+            } else if row.kind & Self.unknown != 0 {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    SkeletonText(String(localized: "Unknown"))
+                        .rowFigure()
+                    InfoNote(about: Text(verbatim: ""), detail: Text(verbatim: ""), isAlbum: false, isInRow: true)
+                        .beside(.subheadline)
+                }
+            } else {
+                SkeletonText(SkeletonWords.size(row.id))
+                    .rowFigure()
+            }
+        }
+    }
+
+    /// The page's shape: the disk's strip, whether the note about Full Disk Access showed, then for each kind of area,
+    /// what each area's row says beside its title and under it.
+    static func shape(of report: SpaceReport, strip: [Int]) -> [[Int]] {
+        [strip, report.needsFullDiskAccess ? [0] : []]
+            + SpaceItem.Category.allCases.map { category in
+                report.items(in: category).map { item in
+                    let details = !item.isReadOnly || item.words.isFreedByPeel ? 0
+                        : item.isRemovedByHand ? removedByHand : managed
+                    let trailing = switch item.whyUnknown {
+                    case .needsFullDiskAccess: needsFullDiskAccess
+                    case .ranOutOfTime, .couldNotBeRead: unknown
+                    case nil: 0
+                    }
+                    return details | trailing
+                }
+            }
     }
 }

@@ -25,17 +25,17 @@ struct ExtensionList: View {
                     .padding(.vertical, 6)
                     .listRowSeparator(.hidden)
             }
-            let versioned = Set(Dictionary(grouping: extensions.extensions ?? [], by: \.identifier).filter {
-                $0.value.count > 1
-            }.keys)
+            let versioned = Self.versioned(extensions.extensions ?? [])
             ForEach(filtered) { item in
                 ExtensionRow(item: item, showsVersion: versioned.contains(item.identifier))
             }
             .listRows()
         }
         .accessibilityLabel(Text(Tool.extensions.title))
-        .columnSearch(text: $searchText, prompt: "Search Extensions", when: extensions.extensions?.isEmpty == false)
-        .scanState(phase(filtered), isRescanning: isRescanning, scan: extensions.scanRun) {
+        .scanState(
+            phase(filtered), isRescanning: isRescanning, scan: extensions.scanRun,
+            rows: extensions.extensions?.map { AnyHashable($0.id) }
+        ) {
             if !extensions.unanswered.isEmpty, extensions.extensions?.isEmpty == true {
                 ContentUnavailableView(
                     "macOS Didn’t Answer",
@@ -51,8 +51,25 @@ struct ExtensionList: View {
             } else if filtered.isEmpty {
                 ContentUnavailableView.search(text: searchText)
             }
+        } skeleton: {
+            SkeletonList {
+                SkeletonNotices(rows: SkeletonShapes.part(1, of: .extensions, fresh: []))
+                ForEach(SkeletonShapes.part(0, of: .extensions, fresh: Array(repeating: 1, count: 12))) { row in
+                    SkeletonToolRow(row: row, hasDetails: row.kind & 1 != 0, hasFigure: row.kind & 2 != 0)
+                }
+                .listRows()
+            }
         }
-        .fadesInColumn(whenRowsChange: extensions.extensions?.map(\.id))
+        .remembersSkeletonShape(of: .extensions) {
+            extensions.extensions.map { items in
+                Self.shape(of: items) + [extensions.unanswered.isEmpty || items.isEmpty ? [] : [Self.missingNote]]
+            }
+        }
+        .columnSearch(
+            text: $searchText, prompt: "Search Extensions",
+            when: extensions.extensions?.isEmpty == false
+                || isFirstScan && SkeletonShapes.listed(0..<1, of: .extensions)
+        )
         .navigationTitle(Text(Tool.extensions.title))
         .announcesScan(
             extensions.isScanning,
@@ -98,6 +115,27 @@ struct ExtensionList: View {
         return Text(Self.noAnswer)
     }
 
+    /// While the page's first scan runs and hasn't been stopped.
+    private var isFirstScan: Bool {
+        extensions.extensions == nil && !extensions.scanRun.wasStopped
+    }
+
+    /// The identifiers two rows share, as the old and the new version of an extension during an update.
+    private static func versioned(_ items: [AppExtension]) -> Set<String> {
+        Set(Dictionary(grouping: items, by: \.identifier).filter { $0.value.count > 1 }.keys)
+    }
+
+    /// The page's shape: for each extension, whether its row has a line of details and a state at its end.
+    private static let missingNote = SkeletonNotice.kind(buttons: 0, isPadded: true)
+
+    private static func shape(of items: [AppExtension]) -> [[Int]] {
+        let versioned = versioned(items)
+        return [items.map { item in
+            (item.rowDetail(showingVersion: versioned.contains(item.identifier)) == nil ? 0 : 1)
+                | (ExtensionRow.showsAState(item) ? 2 : 0)
+        }]
+    }
+
     private func phase(_ filtered: [AppExtension]) -> ScanPhase {
         if extensions.extensions == nil { return extensions.scanRun.wasStopped ? .stopped : .scanning(.walk) }
         return filtered.isEmpty ? .message : .content
@@ -109,6 +147,10 @@ private struct ExtensionRow: View {
     /// True when another row has the same identifier, as the old and the new version during an update.
     let showsVersion: Bool
 
+    static func showsAState(_ item: AppExtension) -> Bool {
+        item.showsItsState && item.shownElection != .asItCame
+    }
+
     var body: some View {
         ToolRow(systemImage: item.kind.systemImage, symbolName: item.kind.title) {
             Text(verbatim: item.name)
@@ -119,7 +161,7 @@ private struct ExtensionRow: View {
                     .lineLimit(1)
             }
         } trailing: {
-            if item.showsItsState, item.shownElection != .asItCame {
+            if Self.showsAState(item) {
                 Group {
                     if let mark = item.shownElection.mark {
                         StatusLabel(title: Text(item.shownElection.title), systemImage: mark, tint: .accentColor)

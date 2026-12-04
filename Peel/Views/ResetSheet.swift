@@ -137,87 +137,73 @@ struct ResetSheet: View {
 
             RemovalsHeldBanner()
 
-            if plan.needsFullDiskAccess {
-                FullDiskAccessOffNotice()
-            }
+            ScanResults(skeleton: { ResetSkeleton.Rows(knowing: skeletonFacts) }) {
+                if plan.needsFullDiskAccess {
+                    FullDiskAccessOffNotice()
+                }
 
-            if let why = plan.whySettingsNotSaved {
-                Notice(
-                    title: Text("Nothing was reset"),
-                    detail: Text(verbatim: [String(localized: "Peel couldn’t save a copy of the settings first, so it moved nothing."), why.sentence].joined(separator: " "))
-                ) { EmptyView() }
-                .listRowSeparator(.hidden)
-            }
-
-            if plan.isAppRunning {
-                Section {
-                    HStack(spacing: 10) {
-                        Text("\(plan.app.name) is open. Quit it first, or it can write its settings again.")
-                            .font(.callout)
-                        Spacer(minLength: 8)
-                        Button("Quit \(plan.app.name)") { plan.quitApp() }
-                            .buttonStyle(.bordered)
-                    }
+                if let why = plan.whySettingsNotSaved {
+                    Notice(
+                        title: Text("Nothing was reset"),
+                        detail: Text(verbatim: [String(localized: "Peel couldn’t save a copy of the settings first, so it moved nothing."), why.sentence].joined(separator: " "))
+                    ) { EmptyView() }
                     .listRowSeparator(.hidden)
                 }
-            }
 
-            ForEach(AppReset.Group.allCases, id: \.self) { group in
-                let items = plan.items(in: group)
-                if !items.isEmpty {
-                    Section {
-                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                            RemovalRow(
-                                url: item.url,
-                                icon: .symbol(item.kind.symbolName),
-                                detail: nil,
-                                size: item.size,
-                                isFirst: index == 0,
-                                hasNoteColumn: false,
-                                selection: plan, isSelected: plan.isSelected(item.url)
-                            )
-                        }
-                        .listRowSeparator(.hidden)
-                    } header: {
-                        SectionHeaderLine {
-                            heading(group.title, group.explanation)
-                        } actions: {
-                            SelectMenu(
-                                list: SelectableRows(
-                                    rows: items.map(\.url),
-                                    selectable: items.map(\.url),
-                                    recommended: items.map(\.url).filter(plan.suggested.contains)
-                                ),
-                                place: Text(group.title),
-                                selection: plan
-                            )
+                if plan.isAppRunning {
+                    AppIsOpenSection(app: plan.app.name) { plan.quitApp() }
+                }
+
+                ForEach(AppReset.Group.allCases, id: \.self) { group in
+                    let items = plan.items(in: group)
+                    if !items.isEmpty {
+                        Section {
+                            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                                RemovalRow(
+                                    url: item.url,
+                                    icon: .symbol(item.kind.symbolName),
+                                    detail: nil,
+                                    size: item.size,
+                                    isFirst: index == 0,
+                                    hasNoteColumn: false,
+                                    selection: plan, isSelected: plan.isSelected(item.url)
+                                )
+                            }
+                            .listRowSeparator(.hidden)
+                        } header: {
+                            SectionHeaderLine {
+                                heading(group.title, group.explanation)
+                            } actions: {
+                                SelectMenu(
+                                    list: SelectableRows(
+                                        rows: items.map(\.url),
+                                        selectable: items.map(\.url),
+                                        recommended: items.map(\.url).filter(plan.suggested.contains)
+                                    ),
+                                    place: Text(group.title),
+                                    selection: plan
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            if plan.canResetPrivacy {
-                PrivacyResetRow(
-                    isOn: $plan.resetsPrivacy,
-                    detail: Text(Self.privacyNote(plan.app.name))
-                )
-            }
+                if plan.canResetPrivacy {
+                    PrivacyResetRow(
+                        isOn: $plan.resetsPrivacy,
+                        detail: Text(Self.privacyNote(plan.app.name))
+                    )
+                }
 
-            if plan.keepsAppData {
-                Section {
-                    Text("Peel never offers to remove what \(plan.app.name) keeps for you, whether that is mail, messages, notes, or photos.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .listRowSeparator(.hidden)
-                } header: {
-                    Text("What Stays")
+                if plan.keepsAppData {
+                    WhatStaysSection(app: plan.app.name)
                 }
             }
         }
         .dimmedWhileBusy(plan.isResetting)
         .disabled(plan.isResetting)
         .scrollBarBelowSectionHeaders()
-        .scanState(phase, scan: plan.scanRun) {
+        .scanState(keepingHeader: phase, scan: plan.scanRun) {
             if plan.isExcluded {
                 ContentUnavailableView(
                     "This app is excluded",
@@ -231,6 +217,15 @@ struct ResetSheet: View {
                     description: Text("Peel found no settings on this Mac that are certainly \(plan.app.name)’s own.")
                 )
             }
+        } skeleton: {
+            ResetSkeleton(knowing: skeletonFacts)
+        }
+        // The rows of each group, then whether Full Disk Access is off and whether the app keeps data for its person.
+        .remembersSkeletonShape(
+            of: SkeletonShapes.page(ResetSkeleton.page, ofApp: plan.app.reference), kind: ResetSkeleton.page
+        ) {
+            plan.reset == nil ? nil : SkeletonShapes.counted(AppReset.Group.allCases.map { plan.items(in: $0).count })
+                + [plan.needsFullDiskAccess ? [0] : [], plan.keepsAppData ? [0] : []]
         }
         .announcesScan(
             plan.scanRun.isRunning,
@@ -239,6 +234,14 @@ struct ResetSheet: View {
             wasStopped: plan.scanRun.wasStopped
         )
         .edgeBar(.bottom, holdsWords: true) { bar }
+    }
+
+    /// What the sheet's skeleton knows before the scan, from the app itself.
+    private var skeletonFacts: ResetSkeleton.Facts {
+        ResetSkeleton.Facts(
+            pages: [SkeletonShapes.page(ResetSkeleton.page, ofApp: plan.app.reference), ResetSkeleton.page],
+            app: plan.app.name, isOpen: plan.isAppRunning, resetsPrivacy: plan.canResetPrivacy
+        )
     }
 
     private var header: some View {
@@ -463,5 +466,112 @@ struct ResetSheet: View {
 
     private var sizes: [URL: Int64] {
         Dictionary(plan.items.map { ($0.url, $0.size) }, uniquingKeysWith: { first, _ in first })
+    }
+}
+
+/// The Reset sheet while it looks for an app's settings: a section for each group it found last time, each with as
+/// many rows.
+/// What a reset asks of the app while it is open: to quit it first.
+private struct AppIsOpenSection: View {
+    let app: String
+    let quit: () -> Void
+
+    var body: some View {
+        Section {
+            HStack(spacing: 10) {
+                Text("\(app) is open. Quit it first, or it can write its settings again.")
+                    .barInSkeleton()
+                    .font(.callout)
+                Spacer(minLength: 8)
+                Button("Quit \(app)", action: quit)
+                    .buttonStyle(.bordered)
+                    .drawnInSkeleton(cornerRadius: .infinity)
+            }
+            .listRowSeparator(.hidden)
+        }
+    }
+}
+
+/// What Peel never offers to remove of what the app keeps for its person.
+private struct WhatStaysSection: View {
+    let app: String
+
+    var body: some View {
+        Section {
+            Text("Peel never offers to remove what \(app) keeps for you, whether that is mail, messages, notes, or photos.")
+                .barInSkeleton()
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .listRowSeparator(.hidden)
+        } header: {
+            Text("What Stays")
+                .barInSkeleton()
+        }
+    }
+}
+
+private struct ResetSkeleton: View {
+    static let page = "reset"
+
+    /// What the skeleton knows before the scan: whose shape it takes, the app's name, whether it is open, and whether
+    /// its privacy permissions can be reset.
+    struct Facts {
+        /// The app's own sheet, then the last app's.
+        let pages: [String]
+        let app: String
+        let isOpen: Bool
+        let resetsPrivacy: Bool
+    }
+
+    let knowing: Facts
+
+    var body: some View {
+        SkeletonList { Rows(knowing: knowing) }
+            .scrollBarBelowSectionHeaders(true)
+    }
+
+    struct Rows: View {
+        let knowing: Facts
+
+        var body: some View {
+            let groups = AppReset.Group.allCases
+            let parts = groups.indices.map {
+                SkeletonShapes.part($0, of: knowing.pages, fresh: $0 == 0 ? Array(repeating: 0, count: 4) : [])
+            }
+            let needsFullDiskAccess = !SkeletonShapes.part(groups.count, of: knowing.pages, fresh: []).isEmpty
+            let keepsData = !SkeletonShapes.part(groups.count + 1, of: knowing.pages, fresh: []).isEmpty
+            let first = parts.firstIndex { !$0.isEmpty }
+            if needsFullDiskAccess {
+                FullDiskAccessOffNotice()
+                    .beginsSkeleton()
+            }
+            if knowing.isOpen {
+                AppIsOpenSection(app: knowing.app) {}
+                    .beginsSkeleton(!needsFullDiskAccess)
+            }
+            ForEach(groups.indices, id: \.self) { index in
+                if !parts[index].isEmpty {
+                    Section {
+                        ForEach(parts[index]) { row in
+                            SkeletonRemovalRow(row: row, isFirst: row.id == 0, hasKind: false)
+                        }
+                        .listRowSeparator(.hidden)
+                    } header: {
+                        SectionHeaderLine {
+                            heading(groups[index].title, groups[index].explanation)
+                        } actions: {
+                            SkeletonSelectMenu()
+                        }
+                        .beginsSkeleton(!needsFullDiskAccess && !knowing.isOpen && index == first)
+                    }
+                }
+            }
+            if knowing.resetsPrivacy {
+                PrivacyResetRow(isOn: .constant(true), detail: Text(verbatim: ""))
+            }
+            if keepsData {
+                WhatStaysSection(app: knowing.app)
+            }
+        }
     }
 }

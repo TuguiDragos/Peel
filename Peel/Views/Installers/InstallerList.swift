@@ -18,14 +18,17 @@ struct InstallerList: View {
         let filtered = listed
 
         List(selection: $installers.selection) {
-            UnreadableFoldersNotice(
-                folders: installers.unreadable, needsFullDiskAccess: installers.needsFullDiskAccess
-            )
-            SkippedFolderNotices(crowded: installers.crowded, cutShort: [], subject: .files)
-            if !installers.keptElsewhere.isEmpty {
-                Notice(title: Text("Kept elsewhere"), detail: Text(keptElsewhere), kind: .note, systemImage: "link") {}
-                    .padding(.vertical, 6)
-                    .listRowSeparator(.hidden)
+            // With nothing listed, the page's own message says what these would.
+            if !filtered.isEmpty {
+                UnreadableFoldersNotice(
+                    folders: installers.unreadable, needsFullDiskAccess: installers.needsFullDiskAccess
+                )
+                SkippedFolderNotices(crowded: installers.crowded, cutShort: [], subject: .files)
+                if !installers.keptElsewhere.isEmpty {
+                    Notice(title: Text("Kept elsewhere"), detail: Text(keptElsewhere), kind: .note, systemImage: "link") {}
+                        .padding(.vertical, 6)
+                        .listRowSeparator(.hidden)
+                }
             }
             ForEach(filtered, id: \.self) { kind in
                 let items = installers.shownItems(in: kind)
@@ -38,10 +41,10 @@ struct InstallerList: View {
             .listRows()
         }
         .accessibilityLabel(Text(Tool.installers.title))
-        .columnSearch(
-            text: $installers.searchText, prompt: "Search Installers and Backups", when: !installers.sections.isEmpty
-        )
-        .scanState(phase(filtered), isRescanning: isRescanning, scan: installers.scanRun) {
+        .scanState(
+            phase(filtered), isRescanning: isRescanning, scan: installers.scanRun,
+            rows: installers.scan?.items.map { AnyHashable($0.id) }
+        ) {
             if installers.sections.isEmpty, !installers.unreadable.isEmpty {
                 ContentUnavailableView {
                     Label("Not Everything Could Be Read", systemImage: "exclamationmark.triangle")
@@ -68,8 +71,23 @@ struct InstallerList: View {
             } else if filtered.isEmpty {
                 ContentUnavailableView.search(text: installers.searchText)
             }
+        } skeleton: {
+            SkeletonList {
+                SkeletonNotices(rows: SkeletonShapes.part(1, of: .installers, fresh: []))
+                ForEach(SkeletonShapes.part(0, of: .installers, fresh: Array(repeating: 0, count: 5))) { row in
+                    SkeletonToolRow(row: row)
+                }
+                .listRows()
+            }
         }
-        .fadesInColumn(whenRowsChange: installers.scan?.items.map(\.id))
+        .remembersSkeletonShape(of: .installers) {
+            installers.scan.map { _ in SkeletonShapes.counted([installers.sections.count]) + [skeletonNotices] }
+        }
+        .columnSearch(
+            text: $installers.searchText, prompt: "Search Installers and Backups",
+            when: !installers.sections.isEmpty || installers.scan == nil && !installers.scanRun.wasStopped
+                && SkeletonShapes.listed(0..<1, of: .installers)
+        )
         .navigationTitle(Text(Tool.installers.title))
         .announcesScan(
             installers.isScanning,
@@ -123,6 +141,20 @@ struct InstallerList: View {
     private var keptElsewhere: String {
         let folders = RemovalFailureAlert.listedFolders(installers.keptElsewhere.map(\.abbreviatedPath))
         return String(localized: "Peel does not follow a link to a folder kept elsewhere, so it leaves out what is in \(folders).")
+    }
+
+    /// The notices over the kinds, as the page's skeleton keeps them.
+    private var skeletonNotices: [Int] {
+        guard !installers.sections.isEmpty else { return [] }
+        var notices: [Int] = []
+        if !installers.unreadable.isEmpty {
+            notices.append(SkeletonNotice.kind(buttons: installers.needsFullDiskAccess ? 2 : 1, isPadded: true))
+        }
+        notices += Array(repeating: SkeletonNotice.kind(buttons: 1, isPadded: false), count: installers.crowded.count)
+        if !installers.keptElsewhere.isEmpty {
+            notices.append(SkeletonNotice.kind(buttons: 0, isPadded: true))
+        }
+        return notices
     }
 
     private func phase(_ filtered: [InstallerItem.Kind]) -> ScanPhase {

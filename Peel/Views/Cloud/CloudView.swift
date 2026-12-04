@@ -29,118 +29,121 @@ struct CloudView: View {
             header
                 .listRowSeparator(.hidden)
             RemovalsHeldBanner(recordsInHistory: false)
-            UnreadableFoldersNotice(folders: cloud.notRead)
-            if cloud.files?.isEmpty == false, !whyPartlyRead.isEmpty {
-                Notice(title: Text(Self.partlyReadTitle), detail: partlyReadNote) {
-                    UnreadableFoldersActions(folders: [], needsFullDiskAccess: true)
-                }
-                .padding(.vertical, 6)
-                .listRowSeparator(.hidden)
-            }
-
-            if !cloud.refusals.isEmpty {
-                Section {
-                    let (groups, more) = RemovalFailureAlert.grouped(cloud.refusals, reason: \.explanation)
-                    ForEach(groups, id: \.reason) { group in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(group.items[0].explanation(for: group.items.count))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                            ForEach(group.items) { refusal in
-                                Text(refusal.url.abbreviatedPath)
-                                    .font(.callout)
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
-                            }
-                        }
-                        .accessibilityElement(children: .combine)
+            ScanResults(skeleton: { CloudSkeleton.Rows() }) {
+                UnreadableFoldersNotice(folders: cloud.notRead)
+                if cloud.files?.isEmpty == false, !whyPartlyRead.isEmpty {
+                    Notice(title: Text(Self.partlyReadTitle), detail: partlyReadNote) {
+                        UnreadableFoldersActions(folders: [], needsFullDiskAccess: true)
                     }
-                    .listRows()
-                    if more > 0 {
-                        HStack {
-                            Text(verbatim: String(inflecting: "And ^[\(more) more item](inflect: true)."))
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                            CopyButton(
-                                text: RemovalFailureAlert.underTheirReasons(
-                                    cloud.refusals.map { ($0.url.fullPath, $0.explanation(for:)) }, limit: nil
-                                ).joined(separator: "\n\n"),
-                                title: "Copy Details"
-                            )
+                    .padding(.vertical, 6)
+                    .listRowSeparator(.hidden)
+                }
+
+                if !cloud.refusals.isEmpty {
+                    Section {
+                        let (groups, more) = RemovalFailureAlert.grouped(cloud.refusals, reason: \.explanation)
+                        ForEach(groups, id: \.reason) { group in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(group.items[0].explanation(for: group.items.count))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                ForEach(group.items) { refusal in
+                                    Text(refusal.url.abbreviatedPath)
+                                        .font(.callout)
+                                        .lineLimit(1)
+                                        .truncationMode(.middle)
+                                }
+                            }
+                            .accessibilityElement(children: .combine)
                         }
                         .listRows()
-                    }
-                } header: {
-                    heading("Still Here", "These were left as they are, under the reason they stayed.")
-                }
-            }
-
-            if !listed.isEmpty {
-                let hasNoteColumn = Self.hasNoteColumn(listed)
-                Section {
-                    ForEach(Array(folders.enumerated()), id: \.element.id) { index, folder in
-                        let open = isOpen(folder)
-                        CloudFolderRow(
-                            folder: folder,
-                            rows: selectableRows(folder.files),
-                            isOpen: open,
-                            hasNoteColumn: hasNoteColumn,
-                            isFirst: index == 0,
-                            selection: cloud,
-                            ask: { askingAbout = folder.id },
-                            toggleOpen: { toggle(folder) }
-                        )
-                        if open {
-                            ForEach(folder.files) { file in
-                                RemovalRow(
-                                    url: file.url,
-                                    name: file.name,
-                                    icon: .file(file.url),
-                                    detail: file.note,
-                                    size: file.size,
-                                    hasNoteColumn: hasNoteColumn,
-                                    selection: cloud, isSelected: cloud.isSelected(file.url)
+                        if more > 0 {
+                            HStack {
+                                Text(verbatim: String(inflecting: "And ^[\(more) more item](inflect: true)."))
+                                    .font(.callout)
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                CopyButton(
+                                    text: RemovalFailureAlert.underTheirReasons(
+                                        cloud.refusals.map { ($0.url.fullPath, $0.explanation(for:)) }, limit: nil
+                                    ).joined(separator: "\n\n"),
+                                    title: "Copy Details"
                                 )
-                                .padding(.leading, CloudFolderRow.indent)
                             }
-                            .listRowSeparator(.hidden)
+                            .listRows()
                         }
+                    } header: {
+                        heading("Still Here", "These were left as they are, under the reason they stayed.")
                     }
-                    .listRowSeparator(.hidden)
-                    if cloud.cutShort != nil || cloud.sharedDownloads > 0 {
-                        ListNotes {
-                            switch cloud.cutShort {
-                            case .listIsFull:
-                                Text("Peel lists the biggest downloads, up to \(CloudStorage.maximumFiles.formatted()). The next ones show once you remove some of these.")
-                            case .ranOutOfTime:
-                                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                                    Text(Self.tooBigTitle)
-                                    InfoNote(
-                                        about: Text(Self.tooBigTitle), detail: Text(Self.tooBigNote), isAlbum: false
+                }
+
+                if !listed.isEmpty {
+                    let hasNoteColumn = Self.hasNoteColumn(listed)
+                    Section {
+                        ForEach(Array(folders.enumerated()), id: \.element.id) { index, folder in
+                            let open = isOpen(folder)
+                            CloudFolderRow(
+                                folder: folder,
+                                rows: selectableRows(folder.files),
+                                isOpen: open,
+                                hasNoteColumn: hasNoteColumn,
+                                isFirst: index == 0,
+                                selection: cloud,
+                                ask: { askingAbout = folder.id },
+                                toggleOpen: { toggle(folder) }
+                            )
+                            if open {
+                                ForEach(folder.files) { file in
+                                    RemovalRow(
+                                        url: file.url,
+                                        name: file.name,
+                                        icon: .file(file.url),
+                                        detail: file.note,
+                                        size: file.size,
+                                        hasNoteColumn: hasNoteColumn,
+                                        selection: cloud, isSelected: cloud.isSelected(file.url)
                                     )
+                                    .padding(.leading, CloudFolderRow.indent)
                                 }
-                            case nil:
-                                EmptyView()
+                                .listRowSeparator(.hidden)
                             }
-                            sharedDownloadsNote
                         }
-                    }
-                } header: {
-                    SectionHeaderLine {
-                        heading("On This Mac and in iCloud", Self.onThisMacNote)
-                    } actions: {
-                        SelectMenu(
-                            list: selectableRows(listed), place: Text(Tool.cloud.title), selection: cloud,
-                            removesDownloads: true
-                        )
+                        .listRowSeparator(.hidden)
+                        if cloud.cutShort != nil || cloud.sharedDownloads > 0 {
+                            ListNotes {
+                                switch cloud.cutShort {
+                                case .listIsFull:
+                                    Text("Peel lists the biggest downloads, up to \(CloudStorage.maximumFiles.formatted()). The next ones show once you remove some of these.")
+                                case .ranOutOfTime:
+                                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                                        Text(Self.tooBigTitle)
+                                        InfoNote(
+                                            about: Text(Self.tooBigTitle), detail: Text(Self.tooBigNote), isAlbum: false
+                                        )
+                                    }
+                                case nil:
+                                    EmptyView()
+                                }
+                                sharedDownloadsNote
+                            }
+                        }
+                    } header: {
+                        SectionHeaderLine {
+                            heading("On This Mac and in iCloud", Self.onThisMacNote)
+                        } actions: {
+                            SelectMenu(
+                                list: selectableRows(listed), place: Text(Tool.cloud.title), selection: cloud,
+                                removesDownloads: true
+                            )
+                        }
                     }
                 }
             }
         }
         .accessibilityLabel(Text(Tool.cloud.title))
         .scrollBarBelowSectionHeaders()
-        .dimmedWhileBusy(cloud.isScanning)
+        // A first scan has its skeleton under the page's header.
+        .dimmedWhileBusy(cloud.isScanning && cloud.files != nil)
         .selectAllQuestion(
             Text("Select everything in “\(asked?.names.last ?? "")”?"),
             notRecommended: Binding(
@@ -151,8 +154,9 @@ struct CloudView: View {
             selection: cloud,
             removesDownloads: true
         )
-        .columnSearch(text: $searchText, prompt: "Search iCloud Drive", when: cloud.files?.isEmpty == false)
-        .scanState(phase(listed: listed), scan: cloud.scanRun) {
+        .scanState(
+            keepingHeader: phase(listed: listed), scan: cloud.scanRun, rows: cloud.files?.map { AnyHashable($0.id) }
+        ) {
             if !searchText.isEmpty, cloud.files?.isEmpty == false, listed.isEmpty {
                 ContentUnavailableView.search(text: searchText)
             } else if cloud.couldNotRead {
@@ -204,7 +208,17 @@ struct CloudView: View {
                     }
                 }
             }
+        } skeleton: {
+            CloudSkeleton()
         }
+        .remembersSkeletonShape(of: .cloud) {
+            cloud.files.map { _ in SkeletonShapes.counted([cloud.folders.count]) + [skeletonNotices] }
+        }
+        .columnSearch(
+            text: $searchText, prompt: "Search iCloud Drive",
+            when: cloud.files?.isEmpty == false || cloud.files == nil && !cloud.scanRun.wasStopped
+                && SkeletonShapes.listed(0..<1, of: .cloud)
+        )
         .edgeBar(.bottom) {
             if cloud.files?.isEmpty == false {
                 RemovalBar(
@@ -223,7 +237,6 @@ struct CloudView: View {
                 )
             }
         }
-        .fadesInColumn(whenRowsChange: cloud.files?.map(\.id))
         .announcesScan(
             cloud.isScanning,
             found: cloud.summary,
@@ -349,6 +362,18 @@ struct CloudView: View {
         return .content
     }
 
+    /// The notices over the downloads, as the page's skeleton keeps them.
+    private var skeletonNotices: [Int] {
+        var notices: [Int] = []
+        if !cloud.notRead.isEmpty {
+            notices.append(SkeletonNotice.kind(buttons: 1, isPadded: true))
+        }
+        if cloud.files?.isEmpty == false, !whyPartlyRead.isEmpty {
+            notices.append(SkeletonNotice.kind(buttons: 1, isPadded: true))
+        }
+        return notices
+    }
+
     private var header: some View {
         PageHeader(systemImage: "icloud") {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -360,8 +385,10 @@ struct CloudView: View {
         } details: {
             EmptyView()
         } trailing: {
-            if let total = cloud.total {
-                TotalLabel(total: total, caption: Text("on this Mac"))
+            ScanResults {
+                if let total = cloud.total {
+                    TotalLabel(total: total, caption: Text("on this Mac"))
+                }
             }
         }
     }
@@ -386,5 +413,50 @@ extension CloudFile {
         isDesktopPicture
             ? "Not selected: it is the wallpaper, which macOS keeps open while it is shown, so its download can’t be removed now."
             : heldBack?.explanation
+    }
+}
+
+/// iCloud Drive while its first scan runs: its folders, as many as last time, each closed.
+private struct CloudSkeleton: View {
+    var body: some View {
+        SkeletonList { Rows() }
+            .scrollBarBelowSectionHeaders(true)
+    }
+
+    struct Rows: View {
+        var body: some View {
+            let notices = SkeletonShapes.part(1, of: .cloud, fresh: [])
+            SkeletonNotices(rows: notices, begins: true)
+            Section {
+                ForEach(SkeletonShapes.part(0, of: .cloud, fresh: Array(repeating: 0, count: 10))) { row in
+                    HStack(alignment: .checkboxTitleLine, spacing: 5) {
+                        NativeCheckbox(isOn: .constant(false), label: "")
+                            .centeredOnALine()
+                            .drawnInSkeleton(cornerRadius: 3.5)
+                        CloudFolderLine(hasNoteColumn: false) {
+                            Image(systemName: "chevron.right")
+                                .drawnInSkeleton(cornerRadius: 2)
+                        } icon: {
+                            SkeletonIcon(size: 18)
+                        } name: {
+                            SkeletonText(SkeletonWords.name(row.id))
+                        } count: {
+                            SkeletonText(SkeletonWords.detail(row.id))
+                        } size: {
+                            SkeletonText(SkeletonWords.size(row.id))
+                        }
+                    }
+                    .tableRow(isFirst: row.id == 0)
+                }
+                .listRowSeparator(.hidden)
+            } header: {
+                SectionHeaderLine {
+                    heading("On This Mac and in iCloud", CloudView.onThisMacNote)
+                } actions: {
+                    SkeletonSelectMenu()
+                }
+                .beginsSkeleton(notices.isEmpty)
+            }
+        }
     }
 }

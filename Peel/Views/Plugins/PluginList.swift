@@ -22,24 +22,18 @@ struct PluginList: View {
                 if let items = byCategory[category] {
                     Section {
                         SectionRows(data: items, opensTheList: !unreadAbove && category == firstCategory) { plugin in
-                            HStack(spacing: 10) {
+                            PluginRowLayout {
                                 AppIcon(url: plugin.url)
-                                    .frame(width: 24, height: 24)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(verbatim: plugin.name)
-                                        .lineLimit(1)
-                                    let details = plugin.details(forAllUsers: forAllUsers)
-                                    if !details.isEmpty {
-                                        Text(verbatim: details.joined(separator: " · "))
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                    }
+                            } name: {
+                                Text(verbatim: plugin.name)
+                            } details: {
+                                let details = plugin.details(forAllUsers: forAllUsers)
+                                if !details.isEmpty {
+                                    Text(verbatim: details.joined(separator: " · "))
                                 }
-                                Spacer(minLength: 6)
+                            } size: {
                                 Text(plugin.size.byteCount)
-                                    .rowFigure()
                             }
-                            .padding(.vertical, 2)
                             .contextMenu {
                                 ItemMenu(url: plugin.url)
                             }
@@ -52,7 +46,10 @@ struct PluginList: View {
         }
         .accessibilityLabel(Text(Tool.plugins.title))
         .scrollBarBelowSectionHeaders(plugins.plugins?.isEmpty == false)
-        .scanState(phase(filtered), isRescanning: isRescanning, scan: plugins.scanRun) {
+        .scanState(
+            phase(filtered), isRescanning: isRescanning, scan: plugins.scanRun,
+            rows: plugins.plugins?.map { AnyHashable($0.id) }
+        ) {
             if plugins.plugins?.isEmpty == true, !plugins.unreadable.isEmpty {
                 ContentUnavailableView {
                     Label("Not Everything Could Be Read", systemImage: "exclamationmark.triangle")
@@ -79,9 +76,21 @@ struct PluginList: View {
             } else {
                 ContentUnavailableView.search(text: searchText)
             }
+        } skeleton: {
+            PluginSkeleton()
         }
-        .columnSearch(text: $searchText, prompt: "Search Plug-ins", when: plugins.plugins?.isEmpty == false)
-        .fadesInColumn(whenRowsChange: plugins.plugins?.map(\.id))
+        .remembersSkeletonShape(of: .plugins) {
+            plugins.plugins.map {
+                PluginSkeleton.shape(
+                    of: $0, unread: plugins.unreadable, needsFullDiskAccess: plugins.needsFullDiskAccess
+                )
+            }
+        }
+        .columnSearch(
+            text: $searchText, prompt: "Search Plug-ins",
+            when: plugins.plugins?.isEmpty == false || plugins.plugins == nil && !plugins.scanRun.wasStopped
+                && SkeletonShapes.listed(0..<Plugin.Category.allCases.count, of: .plugins)
+        )
         .navigationTitle(Text(Tool.plugins.title))
         .announcesScan(
             plugins.isScanning,
@@ -173,5 +182,80 @@ extension Plugin.Category {
         case .automatorActions: "Automator Actions"
         case .contactsPlugIns: "Contacts Plug-ins"
         }
+    }
+}
+
+/// How a plug-in's row is laid out, for a plug-in and for its skeleton alike.
+private struct PluginRowLayout<Icon: View, Name: View, Details: View, Size: View>: View {
+    @ViewBuilder let icon: Icon
+    @ViewBuilder let name: Name
+    @ViewBuilder let details: Details
+    @ViewBuilder let size: Size
+
+    var body: some View {
+        HStack(spacing: 10) {
+            icon
+                .frame(width: 24, height: 24)
+            VStack(alignment: .leading, spacing: 1) {
+                name
+                    .lineLimit(1)
+                details
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 6)
+            size
+                .rowFigure()
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+/// Plug-ins while its first scan runs: a section for each kind it listed last time, each row with its details where
+/// it had them.
+private struct PluginSkeleton: View {
+    var body: some View {
+        let categories = Plugin.Category.allCases
+        let parts = categories.indices.map {
+            SkeletonShapes.part($0, of: .plugins, fresh: $0 == 0 ? Array(repeating: 1, count: 12) : [])
+        }
+        let first = parts.firstIndex { !$0.isEmpty }
+        let notices = SkeletonShapes.part(categories.count, of: .plugins, fresh: [])
+        SkeletonList {
+            SkeletonNotices(rows: notices)
+            ForEach(categories.indices, id: \.self) { index in
+                if !parts[index].isEmpty {
+                    Section {
+                        SectionRows(data: parts[index], opensTheList: index == first && notices.isEmpty) { row in
+                            PluginRowLayout {
+                                SkeletonIcon(size: 24)
+                            } name: {
+                                SkeletonText(SkeletonWords.name(row.id))
+                            } details: {
+                                if row.kind == 1 {
+                                    SkeletonText(SkeletonWords.caption(row.id))
+                                }
+                            } size: {
+                                SkeletonText(SkeletonWords.size(row.id))
+                            }
+                        }
+                    } header: {
+                        SkeletonText(String(localized: categories[index].title))
+                    }
+                }
+            }
+        }
+        .scrollBarBelowSectionHeaders(true)
+    }
+
+    /// The page's shape: for each kind, whether each of its plug-ins has details under its name, and the notice about
+    /// the folders Peel did not read over them.
+    static func shape(of plugins: [Plugin], unread: [URL], needsFullDiskAccess: Bool) -> [[Int]] {
+        let forAllUsers = Plugin.sayingForAllUsers(plugins)
+        let notices = plugins.isEmpty || unread.isEmpty
+            ? [] : [SkeletonNotice.kind(buttons: needsFullDiskAccess ? 2 : 1, isPadded: true)]
+        return Plugin.Category.allCases.map { category in
+            plugins.filter { $0.category == category }.map { $0.details(forAllUsers: forAllUsers).isEmpty ? 0 : 1 }
+        } + [notices]
     }
 }

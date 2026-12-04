@@ -76,7 +76,36 @@ struct HistoryList: View {
         }
         .accessibilityLabel(Text(Tool.history.title))
         .scrollBarBelowSectionHeaders(!history.batches.isEmpty && !history.refusalBatches.isEmpty)
-        .columnSearch(text: $searchText, prompt: "Search History", when: !history.batches.isEmpty || !history.refusalBatches.isEmpty)
+        .edgeBar(.bottom) {
+            let removals = listed.filter { history.checkedRemovals.contains($0.id) }
+            let entries = refused.filter { history.checkedRefusals.contains($0.id) }
+            if !removals.isEmpty || !entries.isEmpty {
+                ForgetCheckedBar(removals: removals, entries: entries)
+            }
+        }
+        .focusedSceneValue(\.selectRows, listed.isEmpty && refused.isEmpty ? nil : selectCommands(listed, refused))
+        .overlay {
+            emptyView(Self.emptyState(
+                hasLoaded: history.hasLoaded, isKnownEmpty: history.isKnownEmpty,
+                listsNothing: listed.isEmpty && refused.isEmpty, isSearching: !searchText.isEmpty
+            ))
+        }
+        .scanState(
+            history.hasLoaded ? .content : .scanning(.walk),
+            rows: (history.batches.map(\.id) + history.refusalBatches.map(\.id)).map(AnyHashable.init)
+        ) {
+            EmptyView()
+        } skeleton: {
+            HistorySkeleton()
+        }
+        .remembersSkeletonShape(of: .history) {
+            history.hasLoaded ? SkeletonShapes.counted([history.batches.count, history.refusalBatches.count]) : nil
+        }
+        .columnSearch(
+            text: $searchText, prompt: "Search History",
+            when: !history.batches.isEmpty || !history.refusalBatches.isEmpty
+                || !history.hasLoaded && SkeletonShapes.listed(0..<2, of: .history)
+        )
         .edgeBar(.top) {
             VStack(spacing: 8) {
                 if let problem = history.shownProblem {
@@ -125,24 +154,6 @@ struct HistoryList: View {
             .motion(.settle, .movement, value: history.untoldNoLongerListed != nil)
             .motion(.settle, .movement, value: history.untoldSetAsideCopies.isEmpty)
         }
-        .edgeBar(.bottom) {
-            let removals = listed.filter { history.checkedRemovals.contains($0.id) }
-            let entries = refused.filter { history.checkedRefusals.contains($0.id) }
-            if !removals.isEmpty || !entries.isEmpty {
-                ForgetCheckedBar(removals: removals, entries: entries)
-            }
-        }
-        .focusedSceneValue(\.selectRows, listed.isEmpty && refused.isEmpty ? nil : selectCommands(listed, refused))
-        .overlay {
-            let state = Self.emptyState(
-                hasLoaded: history.hasLoaded, isKnownEmpty: history.isKnownEmpty,
-                listsNothing: listed.isEmpty && refused.isEmpty, isSearching: !searchText.isEmpty
-            )
-            BusyShown(isBusy: state == .loading) { loadShows in
-                emptyView(Self.drawn(state, loadShows: loadShows))
-            }
-        }
-        .fadesInColumn(whenRowsChange: history.batches.map(\.id) + history.refusalBatches.map(\.id))
         .navigationTitle(Text(Tool.history.title))
         // Every tool has a button in the toolbar, so the window keeps one height from page to page.
         .toolbar {
@@ -191,8 +202,6 @@ struct HistoryList: View {
 
     @ViewBuilder private func emptyView(_ state: EmptyState?) -> some View {
         switch state {
-        case .loading:
-            PageProgress()
         case .noRemovals:
             // Put Back and Forget can empty a History Peel did write to.
             ContentUnavailableView(
@@ -202,7 +211,7 @@ struct HistoryList: View {
             )
         case .nothingFound:
             ContentUnavailableView.search(text: searchText)
-        case nil:
+        case .loading, nil:
             EmptyView()
         }
     }
@@ -225,13 +234,6 @@ extension HistoryList {
         if !hasLoaded { return .loading }
         if isKnownEmpty { return .noRemovals }
         return listsNothing && isSearching ? .nothingFound : nil
-    }
-
-    /// What the page draws for `state`: the spinner of History's first read only on the `Busy` timing, held while
-    /// `loadShows`.
-    static func drawn(_ state: EmptyState?, loadShows: Bool) -> EmptyState? {
-        if loadShows { return .loading }
-        return state == .loading ? nil : state
     }
 
     /// What starts the look at what left the Trash again: other lists, or the Trash looked at again, as when Peel
@@ -489,6 +491,38 @@ private struct RefusalBatchRow: View {
                     .help(Text(batch.date, format: .dateTime.day().month(.wide).year().hour().minute()))
             }
             .lineLimit(1)
+        }
+    }
+}
+
+/// History while it is read for the first time: its removals, then what was not moved, as many as last time.
+private struct HistorySkeleton: View {
+    var body: some View {
+        let removals = SkeletonShapes.part(0, of: .history, fresh: Array(repeating: 0, count: 12))
+        let refusals = SkeletonShapes.part(1, of: .history, fresh: [])
+        SkeletonList {
+            ForEach(removals, content: row)
+                .listRows(lined: false)
+            if removals.isEmpty {
+                ForEach(refusals, content: row)
+                    .listRows(lined: false)
+            } else if !refusals.isEmpty {
+                Section {
+                    ForEach(refusals, content: row)
+                        .listRows(lined: false)
+                } header: {
+                    SkeletonText(String(localized: "Not Moved"))
+                }
+            }
+        }
+        .scrollBarBelowSectionHeaders(!removals.isEmpty && !refusals.isEmpty)
+    }
+
+    private func row(_ row: SkeletonRow) -> some View {
+        HStack(spacing: 10) {
+            NativeCheckbox(isOn: .constant(false), label: "")
+                .drawnInSkeleton(cornerRadius: 3.5)
+            SkeletonToolRow(row: row, hasFigure: false)
         }
     }
 }

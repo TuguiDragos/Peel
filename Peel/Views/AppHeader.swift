@@ -36,9 +36,12 @@ struct AppHeader<Actions: View>: View {
                 actions
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let total, !total.isNothing {
-                TotalLabel(total: total, caption: Text("to remove"))
-                    .accessibilityLabel(Text("\(total.text) can be moved to the Trash"))
+            // What the scan found: it comes in with what the page lists.
+            ScanResults {
+                if let total, !total.isNothing {
+                    TotalLabel(total: total, caption: Text("to remove"))
+                        .accessibilityLabel(Text("\(total.text) can be moved to the Trash"))
+                }
             }
         }
     }

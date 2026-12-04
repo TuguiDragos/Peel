@@ -26,23 +26,25 @@ struct MultipleAppsView: View {
                     .listRowSeparator(.hidden)
                 RemovalsHeldBanner()
 
-                if plan.bulk != nil {
-                    if !isOnlyToRead {
-                        UnreadableFoldersNotice(
-                            folders: plan.unreadableLocations.map(\.url),
-                            needsFullDiskAccess: plan.bulk?.needsFullDiskAccess == true
+                ScanResults(skeleton: { skeletonRows }) {
+                    if plan.bulk != nil {
+                        if !isOnlyToRead {
+                            UnreadableFoldersNotice(
+                                folders: plan.unreadableLocations.map(\.url),
+                                needsFullDiskAccess: plan.bulk?.needsFullDiskAccess == true
+                            )
+                        }
+                        SkippedFolderNotices(
+                            crowded: plan.crowdedFolders, cutShort: plan.cutShortLocations.map(\.url), subject: .apps
                         )
-                    }
-                    SkippedFolderNotices(
-                        crowded: plan.crowdedFolders, cutShort: plan.cutShortLocations.map(\.url), subject: .apps
-                    )
-                    if plan.rowsWaitingForTheHelper > 0, !helper.canAct {
-                        HelperRequiredBanner(need: .moving(plan.rowsWaitingForTheHelper))
-                    }
-                    if isOnlyToRead {
-                        foundSection
-                    } else {
-                        choices(proxy)
+                        if plan.rowsWaitingForTheHelper > 0, !helper.canAct {
+                            HelperRequiredBanner(need: .moving(plan.rowsWaitingForTheHelper))
+                        }
+                        if isOnlyToRead {
+                            foundSection
+                        } else {
+                            choices(proxy)
+                        }
                     }
                 }
             }
@@ -54,7 +56,13 @@ struct MultipleAppsView: View {
         )
         .dimmedWhileBusy(plan.isRemoving)
         .disabled(plan.isRemoving)
-        .scanState(phase, isRescanning: isRescanning, fadesInResults: false, scan: plan.scanRun)
+        .scanState(keepingHeader: phase, isRescanning: isRescanning, scan: plan.scanRun) {
+            EmptyView()
+        } skeleton: {
+            SeveralAppsSkeleton(needsHelper: skeletonNeedsHelper, commands: skeletonCommands)
+        }
+        // The apps, the files they leave behind, and what to review.
+        .remembersSkeletonShape(of: SeveralAppsSkeleton.page) { skeletonShape }
         .announcesScan(
             plan.isScanning,
             found: plan.total.spoken,
@@ -133,6 +141,45 @@ struct MultipleAppsView: View {
                 Task { await rescan() }
             }
         }
+    }
+
+    /// Whether moving one of the apps needs the helper while it can't act, which the skeleton knows before the scan.
+    private var skeletonNeedsHelper: Bool {
+        !helper.canAct && plan.apps.contains { FileAccess.requiresPrivilegesToRemove($0.url) }
+    }
+
+    private var skeletonRows: SeveralAppsSkeleton.Rows {
+        SeveralAppsSkeleton.Rows(needsHelper: skeletonNeedsHelper, commands: skeletonCommands)
+    }
+
+    /// The commands the apps' own files name, which the skeleton knows before the scan.
+    private var skeletonCommands: [CommandToRun] {
+        plan.apps.flatMap { app in
+            CommandToRun.of(
+                app, first: CommandToRunFirst.of(app), leftInTheSystem: LeftInTheSystem.of(app), cask: nil,
+                brew: homebrew.wordForTerminal, isAdministrator: helper.isAdministrator, naming: list([app])
+            )
+        }
+    }
+
+    /// The page's shape, as its skeleton keeps it: the notices over its tables that come from its scan, the rows of
+    /// its apps, of the files they leave behind and of what to review, and whether the page was a list to read.
+    private var skeletonShape: [[Int]]? {
+        guard plan.bulk != nil else { return nil }
+        let isOnlyToRead = Self.isOnlyToRead(plan)
+        var notices: [Int] = []
+        if !isOnlyToRead, !plan.unreadableLocations.isEmpty {
+            notices.append(
+                SkeletonNotice.kind(buttons: plan.bulk?.needsFullDiskAccess == true ? 2 : 1, isPadded: true)
+            )
+        }
+        notices += Array(
+            repeating: SkeletonNotice.kind(buttons: 1, isPadded: false),
+            count: plan.crowdedFolders.count + plan.cutShortLocations.count
+        )
+        return [notices]
+            + SkeletonShapes.counted([plan.applications.count, plan.recommendedFiles.count, plan.filesToReview.count])
+            + [isOnlyToRead ? [1] : []]
     }
 
     /// True once the scan is in and a click can select none of its rows: the page is then a list to read.
@@ -264,9 +311,11 @@ struct MultipleAppsView: View {
                 }
             }
             Spacer(minLength: 8)
-            if !plan.total.isNothing {
-                TotalLabel(total: plan.total, caption: Text("to remove"))
-                    .accessibilityLabel(Text("\(plan.total.text) can be moved to the Trash"))
+            ScanResults {
+                if !plan.total.isNothing {
+                    TotalLabel(total: plan.total, caption: Text("to remove"))
+                        .accessibilityLabel(Text("\(plan.total.text) can be moved to the Trash"))
+                }
             }
         }
         .padding(.vertical, 8)
@@ -622,5 +671,58 @@ private struct ListJumpBadge: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(title))
         .accessibilityValue(Text("^[\(count) item](inflect: true)"))
+    }
+}
+
+/// Several apps' page while it looks for what they left: under the page's header, the tables of the apps, of the files
+/// they leave behind and of what to review, as long as they were on the last such page.
+private struct SeveralAppsSkeleton: View {
+    static let page = "severalApps"
+    /// Whether moving one of the apps needs the helper while it can't act.
+    let needsHelper: Bool
+    let commands: [CommandToRun]
+
+    var body: some View {
+        SkeletonList { Rows(needsHelper: needsHelper, commands: commands) }
+            .scrollBarBelowSectionHeaders(true)
+    }
+
+    struct Rows: View {
+        let needsHelper: Bool
+        let commands: [CommandToRun]
+
+        var body: some View {
+            let helper = needsHelper ? [SkeletonNotice.kind(buttons: 1, isPadded: true)] : []
+            let kept = SkeletonShapes.part(0, of: SeveralAppsSkeleton.page, fresh: []).map(\.kind)
+            let notices = SkeletonRow.rows(kept + helper)
+            let apps = SkeletonShapes.part(1, of: SeveralAppsSkeleton.page, fresh: Array(repeating: 0, count: 2))
+            let files = SkeletonShapes.part(2, of: SeveralAppsSkeleton.page, fresh: Array(repeating: 0, count: 8))
+            let review = SkeletonShapes.part(3, of: SeveralAppsSkeleton.page, fresh: [])
+            let readsOnly = !SkeletonShapes.part(4, of: SeveralAppsSkeleton.page, fresh: []).isEmpty
+            SkeletonNotices(rows: notices, begins: true)
+            if !readsOnly {
+                CommandsToRunSection(commands: commands)
+            }
+            if readsOnly {
+                let found = SkeletonRow.rows(Array(repeating: 0, count: apps.count + files.count + review.count))
+                SkeletonTable(rows: found, selects: false, begins: notices.isEmpty) {
+                    SkeletonText(String(localized: "Found on This Mac"))
+                }
+            } else {
+                SkeletonTable(rows: apps, counts: false, begins: notices.isEmpty) {
+                    SkeletonText(String(localized: "Apps"))
+                }
+                if !files.isEmpty {
+                    SkeletonTable(rows: files, counts: false) {
+                        SkeletonText(String(localized: "Files They Leave Behind"))
+                    }
+                }
+                if !review.isEmpty {
+                    SkeletonTable(rows: review, counts: false) {
+                        heading("Review Before Removing", AppDetailView.reviewNote)
+                    }
+                }
+            }
+        }
     }
 }

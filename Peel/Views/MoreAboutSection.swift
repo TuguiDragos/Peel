@@ -84,6 +84,11 @@ struct MoreAboutSection: View {
         }
     }
 
+    /// How many summary rows the section has, which its skeleton keeps.
+    static func rows(files: [DefaultHandOver], links: [DefaultHandOver], receipts: [PackageReceipt]) -> Int {
+        (files.isEmpty && links.isEmpty ? 0 : 1) + (receipts.isEmpty ? 0 : 1)
+    }
+
     private func toggle(_ row: Row) {
         withAnimation(reduceMotion ? nil : Motion.step.animation) {
             open.formSymmetricDifference([row])
@@ -171,14 +176,17 @@ private struct OpeningRow: View {
             Image(systemName: symbol)
                 .foregroundStyle(.secondary)
                 .frame(width: 20)
+                .drawnInSkeleton(cornerRadius: 5)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Text(verbatim: title)
+                        .barInSkeleton()
                         .fixedSize(horizontal: false, vertical: true)
                     InfoNote(name: title, detail: Text(verbatim: note), isInRow: true)
                 }
                 Text(verbatim: detail)
+                    .barInSkeleton()
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -189,6 +197,7 @@ private struct OpeningRow: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.secondary)
                     .rotationEffect(.degrees(isOpen ? 90 : 0))
+                    .drawnInSkeleton(cornerRadius: 3)
                     .minimumTarget()
             }
             .buttonStyle(RowButtonStyle())
@@ -321,5 +330,28 @@ private struct MoreFilesRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .tableRow(isFirst: false)
             .padding(.leading, 60)
+    }
+}
+
+/// More About in a page's skeleton: its heading and its summary rows, closed.
+struct MoreAboutSkeleton: View {
+    let rows: [SkeletonRow]
+
+    var body: some View {
+        Section {
+            ForEach(rows) { row in
+                OpeningRow(
+                    symbol: "circle", title: MoreAboutSection.title(files: 2, links: 0), note: "",
+                    detail: SkeletonWords.name(row.id), isFirst: row.id == 0, isOpen: false
+                ) {}
+                .listRowSeparator(.hidden)
+            }
+        } header: {
+            SectionHeaderLine {
+                SkeletonText(String(localized: "More About \(SkeletonWords.name(0))"))
+            } actions: {
+                EmptyView()
+            }
+        }
     }
 }

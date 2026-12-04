@@ -11,10 +11,74 @@ struct DuplicateList: View {
     @State private var isStartingScan = false
 
     var body: some View {
+        BusyStage(isBusy: duplicates.isScanning, fade: .seconds(Motion.step.duration)) { stage, _ in
+            page(at: stage)
+                .fadesInColumn(
+                    whenRowsChange: stage == .idle
+                        ? duplicates.scan.map { $0.groups.map(\.id) + $0.folderGroups.map(\.id) } ?? []
+                        : nil
+                )
+        }
+        .task(id: exclusions.revision) {
+            await duplicates.leaveOut(exclusions.exclusions)
+        }
+        // Attached outside the `if`, so the column has a toolbar item before a scan as well. Without one, the
+        // column gets no title bar section of its own, and the dividers between columns stop below the title bar.
+        .toolbar {
+            ToolbarItem {
+                selectMenu
+            }
+            ToolbarItem {
+                Button("Scan Settings", systemImage: "slider.horizontal.3") { isShowingSettings = true }
+                    .help(Text("Scan Settings"))
+                    .popover(isPresented: $isShowingSettings, arrowEdge: .bottom) {
+                        DuplicateScanForm {
+                            isShowingSettings = false
+                            requestScan()
+                        }
+                    }
+            }
+            ToolbarItem {
+                RescanButton(
+                    isRunning: $isStartingScan,
+                    isDisabled: !duplicates.canScan,
+                    title: "Scan",
+                    scan: duplicates
+                ) {
+                    requestScan()
+                }
+            }
+        }
+        .confirmationDialog("Start a new scan?", isPresented: $isConfirmingNewScan) {
+            Button("New Scan") { duplicates.startScan() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The list of duplicates and your selection are cleared. No files are moved.")
+        }
+        // A scan ends without a result only when it was stopped.
+        .announcesScan(
+            duplicates.isScanning,
+            found: summary,
+            couldNotLook: duplicates.scan?.exclusionsNotKnown == true ? "Peel Could Not Read Your Exclusions"
+                : duplicates.scan?.readNothing != true ? nil
+                : duplicates.scan?.unreadableLocations.isEmpty == true ? "Not Everything Could Be Searched"
+                : "Not Everything Could Be Read",
+            wasStopped: duplicates.scan == nil
+        )
+        .navigationTitle(Text(Tool.duplicates.title))
+    }
+
+    /// The page at a stage of a scan: what the scan found waits for the bar to go.
+    @ViewBuilder private func page(at stage: BusyTimeline.Stage) -> some View {
         @Bindable var duplicates = duplicates
 
         Group {
-            if let scan = duplicates.scan {
+            if stage.saysBusy {
+                DuplicateScanProgressView()
+                    .centeredOnColumn()
+            } else if stage != .idle {
+                Color.clear
+            } else if let scan = duplicates.scan {
                 let folderGroups = scan.folderGroups.filter { $0.matches(searchText) }
                 let groups = scan.groups.filter { $0.matches(searchText) }
                 let local = groups.filter { !$0.everyCopySyncs }
@@ -99,9 +163,6 @@ struct DuplicateList: View {
                         )
                     }
                 }
-            } else if duplicates.isScanning {
-                DuplicateScanProgressView()
-                    .centeredOnColumn()
             } else if duplicates.wasStopped {
                 StoppedScan()
                     .centeredOnColumn()
@@ -116,55 +177,7 @@ struct DuplicateList: View {
                 .centeredOnColumn()
             }
         }
-        .fadesInColumn(on: duplicates.scan == nil)
-        .task(id: exclusions.revision) {
-            await duplicates.leaveOut(exclusions.exclusions)
-        }
-        // Attached outside the `if`, so the column has a toolbar item before a scan as well. Without one, the
-        // column gets no title bar section of its own, and the dividers between columns stop below the title bar.
-        .toolbar {
-            ToolbarItem {
-                selectMenu
-            }
-            ToolbarItem {
-                Button("Scan Settings", systemImage: "slider.horizontal.3") { isShowingSettings = true }
-                    .help(Text("Scan Settings"))
-                    .popover(isPresented: $isShowingSettings, arrowEdge: .bottom) {
-                        DuplicateScanForm {
-                            isShowingSettings = false
-                            requestScan()
-                        }
-                    }
-            }
-            ToolbarItem {
-                RescanButton(
-                    isRunning: $isStartingScan,
-                    isDisabled: !duplicates.canScan,
-                    title: "Scan",
-                    scan: duplicates
-                ) {
-                    requestScan()
-                }
-            }
-        }
-        .confirmationDialog("Start a new scan?", isPresented: $isConfirmingNewScan) {
-            Button("New Scan") { duplicates.startScan() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("The list of duplicates and your selection are cleared. No files are moved.")
-        }
-        .fadesInColumn(whenRowsChange: duplicates.scan.map { $0.groups.map(\.id) + $0.folderGroups.map(\.id) })
-        // A scan ends without a result only when it was stopped.
-        .announcesScan(
-            duplicates.isScanning,
-            found: summary,
-            couldNotLook: duplicates.scan?.exclusionsNotKnown == true ? "Peel Could Not Read Your Exclusions"
-                : duplicates.scan?.readNothing != true ? nil
-                : duplicates.scan?.unreadableLocations.isEmpty == true ? "Not Everything Could Be Searched"
-                : "Not Everything Could Be Read",
-            wasStopped: duplicates.scan == nil
-        )
-        .navigationTitle(Text(Tool.duplicates.title))
+        .motion(.step, value: stage.saysBusy)
     }
 
     /// What VoiceOver hears when the copies a scan found would all stay.

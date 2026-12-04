@@ -56,8 +56,10 @@ struct IntelList: View {
         }
         .accessibilityLabel(Text(Tool.intel.title))
         .scrollBarBelowSectionHeaders(!intel.findings.isEmpty)
-        .columnSearch(text: $searchText, prompt: "Search Intel Software", when: !intel.findings.isEmpty)
-        .scanState(phase(matching), isRescanning: isRescanning, scan: intel.scanRun) {
+        .scanState(
+            phase(matching), isRescanning: isRescanning, scan: intel.scanRun,
+            rows: intel.scan?.findings.map { AnyHashable($0.id) }
+        ) {
             if !searchText.isEmpty, matching.isEmpty {
                 ContentUnavailableView.search(text: searchText)
             } else if intel.findings.isEmpty, let unread = unreadParts {
@@ -96,8 +98,17 @@ struct IntelList: View {
                     }
                 }
             }
+        } skeleton: {
+            IntelSkeleton()
         }
-        .fadesInColumn(whenRowsChange: intel.scan?.findings.map(\.id))
+        .remembersSkeletonShape(of: .intel) {
+            IntelSkeleton.shape(of: intel.scan?.findings).map { $0 + [skeletonNotices] }
+        }
+        .columnSearch(
+            text: $searchText, prompt: "Search Intel Software",
+            when: !intel.findings.isEmpty
+                || isFirstScan && SkeletonShapes.listed(0..<IntelFinding.Kind.allCases.count, of: .intel)
+        )
         .navigationTitle(Text(Tool.intel.title))
         .announcesScan(
             intel.isScanning,
@@ -134,6 +145,11 @@ struct IntelList: View {
         .rescanAfterPutBack(.intel) { await scan() }
     }
 
+    /// While the page's first scan runs and hasn't been stopped.
+    private var isFirstScan: Bool {
+        intel.scan == nil && !intel.scanRun.wasStopped
+    }
+
     private func phase(_ matching: [IntelFinding]) -> ScanPhase {
         if intel.scan == nil { return intel.scanRun.wasStopped ? .stopped : .scanning(.walk) }
         if !searchText.isEmpty, matching.isEmpty { return .message }
@@ -152,6 +168,14 @@ struct IntelList: View {
 
     private var closedJobFiles: [URL] {
         intel.scan?.closedJobs.compactMap(\.plistURL) ?? []
+    }
+
+    /// The notice about what Peel could not read, as the page's skeleton keeps it.
+    private var skeletonNotices: [Int] {
+        guard !intel.findings.isEmpty, unreadParts != nil else { return [] }
+        let buttons = (library.listOfFoldersUnreadable ? 1 : 0) + (unread.isEmpty && closedJobFiles.isEmpty ? 0 : 1)
+            + (needsFullDiskAccess ? 1 : 0) + (intel.scan?.closedJobs.isEmpty == false ? 1 : 0)
+        return [SkeletonNotice.kind(buttons: buttons, isPadded: true)]
     }
 
     private var needsFullDiskAccess: Bool {
@@ -239,26 +263,100 @@ private struct IntelRow: View {
     let finding: IntelFinding
 
     var body: some View {
-        HStack(spacing: 10) {
+        IntelRowLayout {
             AppIcon(url: finding.url)
+        } name: {
+            Text(verbatim: finding.name)
+        } caption: {
+            if let caption = finding.rowCaption {
+                Text(verbatim: caption)
+            }
+        } size: {
+            Text(finding.size.byteCount)
+        }
+    }
+}
+
+/// How a row of Intel Software is laid out, for a finding and for its skeleton alike.
+private struct IntelRowLayout<Icon: View, Name: View, Caption: View, Size: View>: View {
+    @ViewBuilder let icon: Icon
+    @ViewBuilder let name: Name
+    @ViewBuilder let caption: Caption
+    @ViewBuilder let size: Size
+
+    var body: some View {
+        HStack(spacing: 10) {
+            icon
                 .frame(width: 28, height: 28)
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: finding.name)
+                name
                     .lineLimit(1)
                     .truncationMode(.middle)
-                if let caption = finding.rowCaption {
-                    Text(verbatim: caption)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                caption
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
             Spacer(minLength: 6)
-            Text(finding.size.byteCount)
+            size
                 .font(.subheadline)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// Intel Software while its first scan runs: a section for each kind it listed last time, each row with a second line
+/// where it had one.
+private struct IntelSkeleton: View {
+    var body: some View {
+        let kinds = IntelFinding.Kind.allCases
+        let parts = kinds.indices.map {
+            SkeletonShapes.part($0, of: .intel, fresh: $0 == 0 ? Array(repeating: 0, count: 12) : [])
+        }
+        let first = parts.firstIndex { !$0.isEmpty }
+        // On an Intel Mac a note says nothing listed needs Rosetta, over whatever is listed.
+        let intelMac = first != nil && !HostArchitecture.isAppleSilicon
+        let notices = SkeletonShapes.part(kinds.count, of: .intel, fresh: [])
+        SkeletonList {
+            if intelMac {
+                SkeletonNotice(kind: SkeletonNotice.kind(buttons: 0, isPadded: false))
+            }
+            SkeletonNotices(rows: notices)
+            ForEach(kinds.indices, id: \.self) { index in
+                if !parts[index].isEmpty {
+                    Section {
+                        SectionRows(
+                            data: parts[index], opensTheList: index == first && !intelMac && notices.isEmpty
+                        ) { row in
+                            IntelRowLayout {
+                                SkeletonIcon(size: 28)
+                            } name: {
+                                SkeletonText(SkeletonWords.name(row.id))
+                            } caption: {
+                                if row.kind == 1 {
+                                    SkeletonText(SkeletonWords.caption(row.id))
+                                }
+                            } size: {
+                                SkeletonText(SkeletonWords.size(row.id))
+                            }
+                        }
+                    } header: {
+                        SkeletonText(String(localized: kinds[index].title))
+                    }
+                }
+            }
+        }
+        .scrollBarBelowSectionHeaders(true)
+    }
+
+    /// The page's shape: for each kind, whether each of its findings has a second line.
+    static func shape(of findings: [IntelFinding]?) -> [[Int]]? {
+        findings.map { findings in
+            IntelFinding.Kind.allCases.map { kind in
+                findings.filter { $0.kind == kind }.map { $0.rowCaption == nil ? 0 : 1 }
+            }
+        }
     }
 }

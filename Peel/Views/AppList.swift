@@ -72,9 +72,7 @@ struct AppList: View {
         .accessibilityLabel(Text(Tool.applications.title))
         .scrollBarBelowSectionHeaders(!library.apps.isEmpty)
         .overlay {
-            if library.isLoading, library.apps.isEmpty {
-                PageProgress()
-            } else if visible.isEmpty, !library.apps.isEmpty, !searchText.isEmpty {
+            if visible.isEmpty, !library.apps.isEmpty, !searchText.isEmpty {
                 ContentUnavailableView.search(text: searchText)
             } else if visible.isEmpty, !library.apps.isEmpty {
                 ContentUnavailableView(
@@ -82,7 +80,7 @@ struct AppList: View {
                     systemImage: "line.3.horizontal.decrease.circle",
                     description: Text("Change the filters to see more apps.")
                 )
-            } else if library.hasLoaded, library.apps.isEmpty {
+            } else if library.hasLoaded, !library.isLoading, library.apps.isEmpty {
                 ContentUnavailableView(
                     "No Apps Found",
                     systemImage: "app.dashed",
@@ -96,7 +94,16 @@ struct AppList: View {
             Task { await library.revealRequested(applicationURLs) }
             return true
         }
-        .fadesInColumn(whenRowsChange: library.apps.map(\.id))
+        .scanState(
+            library.isLoading && library.apps.isEmpty
+                ? library.scanRun.wasStopped ? .stopped : .scanning(.walk) : .content,
+            scan: library.scanRun, rows: library.apps.map { AnyHashable($0.id) }
+        ) {
+            EmptyView()
+        } skeleton: {
+            AppListSkeleton()
+        }
+        .remembersSkeletonShape(of: .applications) { library.hasLoaded && !library.isLoading ? skeletonShape : nil }
         .navigationTitle(Text(Tool.applications.title))
         .announcesScan(library.isReadingAsAsked, found: library.summary, wasStopped: library.scanRun.wasStopped)
         .announcesScan(
@@ -120,6 +127,37 @@ struct AppList: View {
         .task(id: library.revision) {
             await library.loadSizes()
         }
+    }
+
+    /// The page's shape: the apps waiting for an update, then the rest, each whether its row has a line under its name,
+    /// and the notices over them.
+    private var skeletonShape: [[Int]] {
+        let visible = library.visibleApps(matching: "")
+        let kind = { (app: InstalledApp) in
+            AppRow.hasCaption(
+                app, sort: library.sort, hasUpdate: library.hasUpdate(app), updateStatus: library.updateStatuses[app.id]
+            ) ? 1 : 0
+        }
+        var notices: [Int] = []
+        if let problem = library.teamRecordProblem {
+            if case .unreadable = problem {
+                notices.append(SkeletonNotice.kind(buttons: 1, isPadded: true))
+            } else {
+                notices.append(SkeletonNotice.kind(buttons: 0, isPadded: true))
+            }
+        }
+        if library.listOfFoldersUnreadable {
+            notices.append(SkeletonNotice.kind(buttons: 1, isPadded: true))
+        }
+        if !library.foldersLeftOut.isEmpty {
+            notices.append(SkeletonNotice.kind(buttons: 1, isPadded: true))
+        }
+        if !library.unreadable.isEmpty {
+            notices.append(
+                SkeletonNotice.kind(buttons: library.unreadableNeedsFullDiskAccess ? 2 : 1, isPadded: true)
+            )
+        }
+        return [visible.waiting.map(kind), visible.rest.map(kind), notices]
     }
 
     private func row(for app: InstalledApp, isExcluded: Bool) -> some View {
@@ -252,7 +290,7 @@ struct AppListMenuContent: View {
 struct AppRow: View {
     /// The size's minimum width, so the marks in front of it line up from row to row. 56 points fits the widest
     /// size the list prints, such as "245,5 MB", and a wider one still shows in full rather than cut.
-    private static let sizeColumn: CGFloat = 56
+    static let sizeColumn: CGFloat = 56
 
     /// Only written to, by the checkbox: everything the row draws is passed in. Observation tracks a whole
     /// stored property, not one key, so a row that read `library.sizes[app.id]` would be redrawn every time any
@@ -274,31 +312,29 @@ struct AppRow: View {
     let canBePicked: Bool
     let isExcluded: Bool
 
+    /// Whether its row has a line under the app's name.
+    static func hasCaption(_ app: InstalledApp, sort: AppSort, hasUpdate: Bool, updateStatus: UpdateStatus?) -> Bool {
+        hasUpdate && updateStatus?.displayVersion != nil || AppRowCaption(app: app, sort: sort) != nil
+    }
+
     var body: some View {
-        MarksAfterLines(spacing: 10) {
-            HStack(spacing: 10) {
-                ExplainingCheckbox(
-                    isOn: pick, label: app.name,
-                    help: canBePicked ? String(localized: "Select this app to remove it with others") : nil,
-                    whyNot: canBePicked ? nil : ExplainingCheckbox.WhyNot(
-                        heading: app.name,
-                        detail: String(localized: "Peel does not remove this app with others. Its page says how it is removed.")
-                    )
+        AppRowLayout {
+            ExplainingCheckbox(
+                isOn: pick, label: app.name,
+                help: canBePicked ? String(localized: "Select this app to remove it with others") : nil,
+                whyNot: canBePicked ? nil : ExplainingCheckbox.WhyNot(
+                    heading: app.name,
+                    detail: String(localized: "Peel does not remove this app with others. Its page says how it is removed.")
                 )
-                AppIcon(url: app.url)
-                    .frame(width: 32, height: 32)
-                VStack(alignment: .leading, spacing: 1) {
-                    // The checkbox beside it already says the name.
-                    Text(app.name)
-                        .lineLimit(1)
-                        .accessibilityHidden(true)
-                    captionLine
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-            }
+            )
+        } icon: {
+            AppIcon(url: app.url)
+        } name: {
+            // The checkbox beside it already says the name.
+            Text(app.name)
+                .accessibilityHidden(true)
+        } caption: {
+            captionLine
         } marks: {
             if let change = teamChange {
                 let words = change.current.isEmpty ? Text("No developer signs it anymore") : Text("Signed by someone else now")
@@ -327,7 +363,6 @@ struct AppRow: View {
                 .foregroundStyle(.secondary)
                 .frame(minWidth: Self.sizeColumn, alignment: .trailing)
         }
-        .padding(.vertical, 2)
     }
 
     /// The versions this row sits between, when it is waiting for an update.
@@ -377,5 +412,88 @@ struct AppRow: View {
                 library.selection = []
             }
         )
+    }
+}
+
+/// How an app's row is laid out, for an app and for its skeleton alike: its checkbox, icon, name and the line under
+/// it, then its marks and its size at the end.
+private struct AppRowLayout<Box: View, Icon: View, Name: View, Caption: View, Marks: View>: View {
+    @ViewBuilder let box: Box
+    @ViewBuilder let icon: Icon
+    @ViewBuilder let name: Name
+    @ViewBuilder let caption: Caption
+    @ViewBuilder let marks: Marks
+
+    var body: some View {
+        MarksAfterLines(spacing: 10) {
+            HStack(spacing: 10) {
+                box
+                icon
+                    .frame(width: 32, height: 32)
+                VStack(alignment: .leading, spacing: 1) {
+                    name
+                        .lineLimit(1)
+                    caption
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+            }
+        } marks: {
+            marks
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+/// Applications while it reads the apps for the first time: the apps waiting for an update, then the rest, as many as
+/// last time, each with its line under the name where it had one.
+private struct AppListSkeleton: View {
+    var body: some View {
+        let waiting = SkeletonShapes.part(0, of: .applications, fresh: [])
+        let rest = SkeletonShapes.part(1, of: .applications, fresh: Array(repeating: 1, count: 14))
+        let notices = SkeletonShapes.part(2, of: .applications, fresh: [])
+        SkeletonList {
+            SkeletonNotices(rows: notices)
+            if waiting.isEmpty {
+                ForEach(rest, content: row)
+                    .listRows()
+            } else {
+                Section {
+                    SectionRows(data: waiting, opensTheList: notices.isEmpty, row: row)
+                } header: {
+                    SkeletonText(String(localized: "Updates Available"))
+                }
+                if !rest.isEmpty {
+                    Section {
+                        ForEach(rest, content: row)
+                            .listRows()
+                    } header: {
+                        SkeletonText(String(localized: "Everything Else"))
+                    }
+                }
+            }
+        }
+        .scrollBarBelowSectionHeaders(true)
+    }
+
+    private func row(_ row: SkeletonRow) -> some View {
+        AppRowLayout {
+            ExplainingCheckbox(isOn: .constant(false), label: "")
+        } icon: {
+            SkeletonIcon(size: 32)
+        } name: {
+            SkeletonText(SkeletonWords.name(row.id))
+        } caption: {
+            if row.kind == 1 {
+                SkeletonText(SkeletonWords.detail(row.id))
+            }
+        } marks: {
+            SkeletonText(SkeletonWords.size(row.id))
+                .font(.subheadline)
+                .monospacedDigit()
+                .frame(minWidth: AppRow.sizeColumn, alignment: .trailing)
+        }
     }
 }

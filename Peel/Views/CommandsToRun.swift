@@ -98,6 +98,7 @@ struct CommandToRunRow: View {
         MarksAfterLines(spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 command.said
+                    .barInSkeleton()
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 if let more = command.more {
@@ -107,6 +108,7 @@ struct CommandToRunRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         } marks: {
             CopyButton(text: command.command)
+                .drawnInSkeleton(cornerRadius: .infinity)
         }
     }
 }

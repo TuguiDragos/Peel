@@ -192,12 +192,14 @@ struct RemovalRow: View {
                 HStack(spacing: 8) {
                     if let kind {
                         Text(kind)
+                            .barInSkeleton()
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 8)
                     sizeText
+                        .barInSkeleton()
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .figuresOfTheRow(in: .caption)
@@ -216,6 +218,7 @@ struct RemovalRow: View {
                     PathAndKind {
                         pathAndBadge
                         Text(kind)
+                            .barInSkeleton()
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -228,6 +231,7 @@ struct RemovalRow: View {
             }
         } marks: {
             sizeText
+                .barInSkeleton()
                 .foregroundStyle(.secondary)
                 .frame(width: RowColumns.size, alignment: .trailing)
                 .figuresOfTheRow(in: font ?? .body)
@@ -244,9 +248,11 @@ struct RemovalRow: View {
         if let caption {
             VStack(alignment: .leading, spacing: 1) {
                 Text(name ?? url.lastPathComponent)
+                    .barInSkeleton()
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Text(verbatim: caption)
+                    .barInSkeleton()
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -255,6 +261,7 @@ struct RemovalRow: View {
             .help(Text(verbatim: url.fullPath))
         } else {
             Text(name ?? url.abbreviatedPath)
+                .barInSkeleton()
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .help(Text(verbatim: url.fullPath))
@@ -302,6 +309,7 @@ struct RemovalRow: View {
         Group {
             if let badgeKind {
                 Badge(title: Text(badgeKind.title), systemImage: badgeKind.symbol)
+                    .drawnInSkeleton(cornerRadius: .infinity)
             }
         }
         .fixedSize()
@@ -391,9 +399,11 @@ struct RemovalRow: View {
         case .symbol(let name):
             Image(systemName: name)
                 .foregroundStyle(.secondary)
+                .drawnInSkeleton(cornerRadius: .infinity)
         case .file(let url):
             AppIcon(url: url)
                 .frame(width: 18, height: 18)
+                .drawnInSkeleton(cornerRadius: 4)
         }
     }
 }
@@ -509,14 +519,17 @@ struct RemovalColumnHeaders: View {
     var body: some View {
         HStack(spacing: 0) {
             Text("Item")
+                .barInSkeleton()
             Spacer(minLength: 12)
             if !isCompact {
                 // The same gaps as the row (10 points between kind and size, 6 before the note), so each header
                 // lines up with its column.
                 HStack(spacing: 10) {
                     Text("Kind")
+                        .barInSkeleton()
                         .frame(width: RowColumns.kind, alignment: .leading)
                     Text("Size")
+                        .barInSkeleton()
                         .frame(width: RowColumns.size, alignment: .trailing)
                 }
                 if hasNoteColumn {

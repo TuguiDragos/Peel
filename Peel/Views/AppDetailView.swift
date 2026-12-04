@@ -205,45 +205,52 @@ struct AppDetailView: View {
                 }
                 .listRowSeparator(.hidden)
             }
-            if let scan = plan.scan {
-                if !isOnlyToRead {
-                    UnreadableFoldersNotice(
-                        folders: scan.unreadableLocations.map(\.url), needsFullDiskAccess: scan.needsFullDiskAccess
-                    )
-                }
-                SkippedFolderNotices(
-                    crowded: scan.crowdedFoldersOfTheApp, cutShort: scan.cutShortLocations.map(\.url), subject: .app
-                )
-                if !helper.canAct, let use = plan.helperUse {
-                    switch use {
-                    case .moving(let rows): HelperRequiredBanner(need: .moving(rows))
-                    case .forgettingAReceipt: HelperRequiredBanner(need: .forgettingThisReceipt)
+            ScanResults(skeleton: { AppPageSkeleton.Rows(knowing: skeletonFacts) }) {
+                if let scan = plan.scan {
+                    if !isOnlyToRead {
+                        UnreadableFoldersNotice(
+                            folders: scan.unreadableLocations.map(\.url), needsFullDiskAccess: scan.needsFullDiskAccess
+                        )
                     }
-                }
+                    SkippedFolderNotices(
+                        crowded: scan.crowdedFoldersOfTheApp, cutShort: scan.cutShortLocations.map(\.url), subject: .app
+                    )
+                    if !helper.canAct, let use = plan.helperUse {
+                        switch use {
+                        case .moving(let rows): HelperRequiredBanner(need: .moving(rows))
+                        case .forgettingAReceipt: HelperRequiredBanner(need: .forgettingThisReceipt)
+                        }
+                    }
 
-                Group {
-                    CommandsToRunSection(commands: commands(moving: plan.selectedURLs))
-                    if isOnlyToRead {
-                        foundSection
-                    } else {
-                        recommendedSection
-                        reviewSection
+                    Group {
+                        CommandsToRunSection(commands: commands(moving: plan.selectedURLs))
+                        if isOnlyToRead {
+                            foundSection
+                        } else {
+                            recommendedSection
+                            reviewSection
+                        }
+                        MoreAboutSection(
+                            app: plan.app,
+                            files: DefaultApps.handOvers(plan.defaultRoles, of: .fileKind),
+                            links: DefaultApps.handOvers(plan.defaultRoles, of: .link),
+                            receipts: plan.packageReceipts,
+                            filesOutside: plan.filesOutside,
+                            open: $moreAboutOpen
+                        )
                     }
-                    MoreAboutSection(
-                        app: plan.app,
-                        files: DefaultApps.handOvers(plan.defaultRoles, of: .fileKind),
-                        links: DefaultApps.handOvers(plan.defaultRoles, of: .link),
-                        receipts: plan.packageReceipts,
-                        filesOutside: plan.filesOutside,
-                        open: $moreAboutOpen
-                    )
+                    .dimmedWhileBusy(isAtWork)
+                    .disabled(plan.isRemoving)
                 }
-                .dimmedWhileBusy(isAtWork)
-                .disabled(plan.isRemoving)
             }
         }
         .scrollBarBelowSectionHeaders()
-        .scanState(phase, fadesInResults: false, scan: plan.scanRun)
+        .scanState(keepingHeader: phase, scan: plan.scanRun) {
+            EmptyView()
+        } skeleton: {
+            AppPageSkeleton(knowing: skeletonFacts)
+        }
+        .remembersSkeletonShape(of: AppPageSkeleton.page(of: plan.app), kind: AppPageSkeleton.page) { skeletonShape }
         .announcesScan(
             plan.isScanning,
             found: plan.total.spoken,
@@ -284,6 +291,44 @@ struct AppDetailView: View {
                 }
             }
         }
+    }
+
+    /// The page's shape, as its skeleton keeps it: the notices over its tables that come from its scan, the rows of
+    /// its first table and of Review Before Removing, and the rows of More About.
+    private var skeletonShape: [[Int]]? {
+        guard let scan = plan.scan else { return nil }
+        let isOnlyToRead = Self.isOnlyToRead(plan)
+        var notices: [Int] = []
+        if !isOnlyToRead, !scan.unreadableLocations.isEmpty {
+            notices.append(SkeletonNotice.kind(buttons: scan.needsFullDiskAccess ? 2 : 1, isPadded: true))
+        }
+        notices += Array(
+            repeating: SkeletonNotice.kind(buttons: 1, isPadded: false),
+            count: scan.crowdedFoldersOfTheApp.count + scan.cutShortLocations.count
+        )
+        let review = isOnlyToRead ? 0 : plan.needsReview.count
+        let firstTable = 1 + plan.recommended.count + (isOnlyToRead ? plan.needsReview.count : 0)
+        let moreAbout = MoreAboutSection.rows(
+            files: DefaultApps.handOvers(plan.defaultRoles, of: .fileKind),
+            links: DefaultApps.handOvers(plan.defaultRoles, of: .link),
+            receipts: plan.packageReceipts
+        )
+        return [notices] + SkeletonShapes.counted([firstTable, review, moreAbout])
+    }
+
+    /// What the page's skeleton knows before the scan, from the app itself.
+    private var skeletonFacts: AppPageSkeleton.Facts {
+        let readsOnly = plan.isExcluded || plan.removedElsewhere != nil
+        return AppPageSkeleton.Facts(
+            pages: [AppPageSkeleton.page(of: plan.app), AppPageSkeleton.page],
+            readsOnly: readsOnly,
+            needsHelper: !readsOnly && !helper.canAct && FileAccess.requiresPrivilegesToRemove(plan.app.url),
+            // The commands the app's own files name; Homebrew's record of the app usually goes with it.
+            commands: readsOnly ? [] : CommandToRun.of(
+                plan.app, first: CommandToRunFirst.of(plan.app), leftInTheSystem: LeftInTheSystem.of(plan.app),
+                cask: nil, brew: homebrew.wordForTerminal, isAdministrator: helper.isAdministrator
+            )
+        )
     }
 
     /// True once the scan is in and a click can select none of the page's rows: the page is then a list to read.
@@ -669,6 +714,69 @@ struct AppDetailView: View {
                 casks: homebrew.caskEvidence,
                 receipts: homebrew.receipts
             )
+        }
+    }
+}
+
+/// An app's page while it looks for what the app left: under the page's header, the table of what Peel recommends
+/// and the table to review, as long as they were on the last app's page.
+private struct AppPageSkeleton: View {
+    static let page = "appPage"
+
+    static func page(of app: InstalledApp) -> String {
+        SkeletonShapes.page(page, ofApp: app.reference)
+    }
+
+    /// What the skeleton knows before the scan: whether the page will be a list to read, with Found on This Mac in
+    /// place of its two tables, whether moving the app needs the helper while it can't act, and the commands its going
+    /// leaves to the person.
+    struct Facts {
+        /// The app's own page, then the last app's, whose shape the skeleton takes.
+        let pages: [String]
+        let readsOnly: Bool
+        let needsHelper: Bool
+        let commands: [CommandToRun]
+    }
+
+    let knowing: Facts
+
+    var body: some View {
+        SkeletonList { Rows(knowing: knowing) }
+            .scrollBarBelowSectionHeaders(true)
+    }
+
+    struct Rows: View {
+        let knowing: Facts
+
+        var body: some View {
+            let helper = knowing.needsHelper ? [SkeletonNotice.kind(buttons: 1, isPadded: true)] : []
+            // A page that is only a list to read says nothing of the folders Peel couldn't read, the one padded notice.
+            let kept = SkeletonShapes.part(0, of: knowing.pages, fresh: []).map(\.kind).filter {
+                !knowing.readsOnly || !SkeletonNotice.isPadded($0)
+            }
+            let notices = SkeletonRow.rows(kept + helper)
+            let first = SkeletonShapes.part(1, of: knowing.pages, fresh: Array(repeating: 0, count: 6))
+            let review = SkeletonShapes.part(2, of: knowing.pages, fresh: Array(repeating: 0, count: 2))
+            let moreAbout = SkeletonShapes.part(3, of: knowing.pages, fresh: [0])
+            SkeletonNotices(rows: notices, begins: true)
+            CommandsToRunSection(commands: knowing.commands)
+            if knowing.readsOnly {
+                SkeletonTable(rows: first, selects: false, begins: notices.isEmpty) {
+                    SkeletonText(String(localized: "Found on This Mac"))
+                }
+            } else {
+                SkeletonTable(rows: first, begins: notices.isEmpty) {
+                    heading("Recommended", AppDetailView.recommendedNote)
+                }
+                if !review.isEmpty {
+                    SkeletonTable(rows: review) {
+                        heading("Review Before Removing", AppDetailView.reviewNote)
+                    }
+                }
+            }
+            if !moreAbout.isEmpty {
+                MoreAboutSkeleton(rows: moreAbout)
+            }
         }
     }
 }

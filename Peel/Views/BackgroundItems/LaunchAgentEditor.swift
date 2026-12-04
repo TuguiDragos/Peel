@@ -27,15 +27,20 @@ struct LaunchAgentEditor: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                if file != nil {
-                    PlainTextEditor(text: $text, label: String(localized: "Contents of \(fileName)"))
-                } else {
-                    ZStack {
-                        if openingProblem == nil {
-                            PageProgress()
+                BusyStage(
+                    isBusy: file == nil && openingProblem == nil, fade: .seconds(Motion.step.duration)
+                ) { stage, _ in
+                    if file != nil, stage == .idle {
+                        PlainTextEditor(text: $text, label: String(localized: "Contents of \(fileName)"))
+                    } else {
+                        ZStack {
+                            if stage.saysBusy {
+                                PageProgress()
+                            }
                         }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .motion(.step, value: stage.saysBusy)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 if let problem = shownProblem {
                     StatusLabel(title: Text(verbatim: problem))
