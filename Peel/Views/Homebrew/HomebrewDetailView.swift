@@ -228,7 +228,7 @@ struct HomebrewDetailView: View {
                             title: "Copy Uninstall Command"
                         )
                     } else {
-                        Button("Uninstall", role: .destructive) {
+                        DestructiveButton("Uninstall") {
                             Task {
                                 await readWhatUsesIt()
                                 readWhatItLeaves()

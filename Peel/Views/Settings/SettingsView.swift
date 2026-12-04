@@ -840,7 +840,7 @@ struct HelperSettingsView: View {
     }
 
     private var uninstallButton: some View {
-        Button("Uninstall Helper", role: .destructive) {
+        DestructiveButton("Uninstall Helper") {
             isConfirmingUninstall = true
         }
         .disabled(helper.isChanging)

@@ -209,6 +209,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - The Copy button beside a command to copy sits on the middle of its lines.
 - On macOS 27, the words at the foot of the Reset sheet, of Tweaks, of Terminal's Shell, Git, and SSH tabs, and of
   Build Artifacts' list no longer stand over the rows that scroll under them: the rows blur there, as on macOS 26.
+- A button that removes something, such as Uninstall on a Homebrew package's page and Uninstall Helper in Settings,
+  looks off when it can't be pressed, like every other button. It stayed red, as if it could.
 - A date later than now, as on a file written while the clock was set ahead, is said as its day, never as in 10
   months, and History says only the day of a removal dated so.
 - Peel can no longer be closed by macOS, without a word, in a rare moment while it asks zsh, Git, or Homebrew a
