@@ -156,6 +156,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   its signature then is still reported.
 - Moving two copies of an app together no longer resets the privacy permissions they share when one of the
   copies stays, such as a locked one. Copies that go together are reset once.
+- On a Mac too busy to read the apps that come with macOS in time, Peel went on with only some of them until it
+  quit, so a folder Apple names after one of its apps, such as `Application Support/Music`, could be selected for
+  another maker's app of the same name. Peel now reads them all, however long that takes.
 
 #### Orphaned Files
 

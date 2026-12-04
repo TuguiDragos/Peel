@@ -76,7 +76,16 @@ public enum AppCatalog {
 
     /// The apps that ship with macOS. They are not in the list of installed apps, but every scan needs them as
     /// rivals when it decides which app a file belongs to. The system volume is sealed, so they are read once.
-    static let systemApps = Task { await installedApps(in: systemDirectories) }
+    static let systemApps = Task { await shippedApps(in: systemDirectories) }
+
+    /// The apps in `directories` of the sealed system, read with no budget: that disk is this Mac's own and always
+    /// answers, and a list a busy Mac cut short would stand for the whole one until Peel quits.
+    static func shippedApps(
+        in directories: [URL], walking walk: @escaping Walk = { appBundles(in: $0, unless: $1) },
+        reading readApp: @escaping @Sendable (URL) -> InstalledApp? = { Reading.of($0, home: .homeDirectory) }
+    ) async -> [InstalledApp] {
+        await scan(in: directories, within: nil, walking: walk, reading: readApp).apps
+    }
 
     /// Returns the app in `apps` that `url` leads to, even when `url` is written in another case or goes
     /// through a link. The result is always the listed bundle, never the link.
@@ -131,10 +140,10 @@ public enum AppCatalog {
 
     /// Each folder is walked on a thread of its own and waited for within `budget`: a folder on a disk that sleeps, or
     /// one a file provider holds, can keep a directory read in the kernel for minutes. One that doesn't answer is
-    /// among what could not be read, and the others are listed meanwhile.
+    /// among what could not be read, and the others are listed meanwhile. With no budget, each is waited for.
     @concurrent
     static func scan(
-        in directories: [URL], within budget: TimeInterval, walking walk: @escaping Walk,
+        in directories: [URL], within budget: TimeInterval?, walking walk: @escaping Walk,
         reading readApp: @escaping @Sendable (URL) -> InstalledApp? = { Reading.of($0, home: .homeDirectory) }
     ) async -> AppScan {
         let walks = await withTaskGroup(of: (index: Int, walk: (bundles: [URL], unreadable: [URL])?).self) { group in

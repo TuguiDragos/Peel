@@ -31,10 +31,11 @@ enum SlowRead {
     }
 
     /// Runs `read` on a thread of its own and returns its answer, or nil when it does not come within `budget`
-    /// or the task is canceled. A read that works in steps can check `isGivenUp` and stop once nobody waits, and an
-    /// answer that comes once nobody waits goes to `discarding`, for one that holds something to close.
+    /// or the task is canceled. With no budget only the cancellation ends the wait. A read that works in steps can
+    /// check `isGivenUp` and stop once nobody waits, and an answer that comes once nobody waits goes to `discarding`,
+    /// for one that holds something to close.
     static func answer<T: Sendable>(
-        within budget: TimeInterval,
+        within budget: TimeInterval?,
         while isAsked: @escaping @Sendable () -> Bool = AppDataQuestion.isOnScreen,
         discarding: @escaping @Sendable (T) -> Void = { _ in },
         _ read: @escaping @Sendable (_ isGivenUp: @escaping @Sendable () -> Bool) -> T

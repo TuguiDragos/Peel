@@ -167,6 +167,29 @@ struct AppCatalogTests {
         #expect(returned - stopped < Unanswered.returnsForTheCancel)
     }
 
+    /// A busy Mac can keep a read of the sealed system past any budget, and a list without what that read held
+    /// would stand for the whole one until Peel quits.
+    @Test(arguments: [true, false])
+    func whatMacOSShipsIsWaitedForPastTheBudgetOfAScan(folderAnswersLate: Bool) async throws {
+        let directory = try TemporaryDirectory()
+        let folder = try directory.directory("System/Applications")
+        let late = FileSize.budget + 1
+
+        let apps = await AppCatalog.shippedApps(
+            in: [folder],
+            walking: { folder, _ in
+                if folderAnswersLate { Thread.sleep(forTimeInterval: late) }
+                return ([folder.appending(path: "Tunewell.app", directoryHint: .isDirectory)], [])
+            },
+            reading: { bundle in
+                if !folderAnswersLate { Thread.sleep(forTimeInterval: late) }
+                return InstalledApp(url: bundle, bundleIdentifier: "org.example.tunewell", name: "Tunewell")
+            }
+        )
+
+        #expect(apps.map(\.name) == ["Tunewell"])
+    }
+
     /// Opening an app changes when it was last opened and nothing about what is installed, so the pages that scan
     /// again whenever the apps change are not told they did.
     @Test func anAppOpenedAgainListsTheSameApps() {
