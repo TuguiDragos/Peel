@@ -109,6 +109,12 @@ struct RemovalFailureAlert: ViewModifier {
                     Navigator.shared.requestedTool = .orphans
                 }
             }
+            if !outcome.commandsLeft.isEmpty {
+                Button(outcome.commandsLeft.count == 1 ? "Copy Command" : "Copy Commands") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(Self.commandsToCopy(for: outcome), forType: .string)
+                }
+            }
             if Self.offersDetails(for: outcome) {
                 Button("Copy Details") { Self.copyDetails(of: outcome) }
             }
@@ -282,9 +288,17 @@ struct RemovalFailureAlert: ViewModifier {
 
     /// Offered for a failure, whose full path the alert shortens, for a command left to run, and wherever the alert
     /// names only the first entries of a list, so every name it leaves out can still be read.
+    /// Copy Command copies what the alert says when the commands to run are all it has to tell.
     static func offersDetails(for outcome: RemovalOutcome) -> Bool {
-        !outcome.failures.isEmpty || !outcome.putBackFailures.isEmpty || !outcome.commandsLeft.isEmpty
+        guard !hasOnlyCommandsLeft(outcome) else { return false }
+        return !outcome.failures.isEmpty || !outcome.putBackFailures.isEmpty
             || message(for: outcome) != details(for: outcome)
+    }
+
+    /// What Copy Command copies: each command as it is run, one to a line, ready to paste into Terminal. The alert
+    /// breaks a long command where AppKit breaks lines, after a hyphen too, so a command read off it can be mistyped.
+    static func commandsToCopy(for outcome: RemovalOutcome) -> String {
+        outcome.commandsLeft.map(\.command).joined(separator: "\n")
     }
 
     /// Copies every item with its full path, since the alert lists only the first few and its text can't be

@@ -278,4 +278,18 @@ struct RemovalFailureAlertTests {
         #expect(details.contains("Example 6") && details.contains("60"))
         #expect(RemovalFailureAlert.offersDetails(for: outcome))
     }
+
+    @Test func copiesTheCommandsLeftAsTheyAreRun() {
+        let one = RemovalOutcome()
+        one.report(TrashResult(), commandsLeft: [.init(app: "ZProbe", command: "brew uninstall --cask zprobe")])
+        let two = RemovalOutcome()
+        two.report(TrashResult(), commandsLeft: [
+            .init(app: "ZProbe", command: "brew uninstall --cask zprobe"),
+            .init(app: "Other", command: "brew uninstall --cask other"),
+        ])
+
+        #expect(RemovalFailureAlert.commandsToCopy(for: one) == "brew uninstall --cask zprobe")
+        #expect(RemovalFailureAlert.commandsToCopy(for: two) == "brew uninstall --cask zprobe\nbrew uninstall --cask other")
+        #expect(!RemovalFailureAlert.offersDetails(for: one))
+    }
 }

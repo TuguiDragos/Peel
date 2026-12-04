@@ -217,6 +217,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   looks off when it can't be pressed, like every other button. It stayed red, as if it could.
 - When the screen shows less while Peel is open, as after a change of resolution, Peel's window comes back inside it.
   It kept its width and ran off the screen.
+- When a removal leaves a command to run in Terminal, its alert offers Copy Command, which copies just the command,
+  ready to paste. Read off the alert, a long command could break after a hyphen.
 - A date later than now, as on a file written while the clock was set ahead, is said as its day, never as in 10
   months, and History says only the day of a removal dated so.
 - Peel can no longer be closed by macOS, without a word, in a rare moment while it asks zsh, Git, or Homebrew a

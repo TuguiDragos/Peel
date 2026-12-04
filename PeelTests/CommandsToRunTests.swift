@@ -47,7 +47,8 @@ struct CommandsToRunTests {
         )
         #expect(!outcome.isEmpty)
         #expect(RemovalFailureAlert.message(for: outcome) == "battery: \(left.command)\n\nbattery: brew uninstall --cask battery")
-        #expect(RemovalFailureAlert.offersDetails(for: outcome))
+        #expect(!RemovalFailureAlert.offersDetails(for: outcome))
+        #expect(RemovalFailureAlert.commandsToCopy(for: outcome) == "\(left.command)\nbrew uninstall --cask battery")
         #expect(RemovalFailureAlert.details(for: outcome).hasPrefix(String(localized: "Run these commands in Terminal to finish.")))
     }
 
