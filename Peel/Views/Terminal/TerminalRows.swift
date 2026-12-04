@@ -8,35 +8,35 @@ struct TerminalSwitchRow: View {
     var caption: LocalizedStringResource?
     let isOn: Binding<Bool>
     let isDisabled: Bool
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        MarksAfterLines(spacing: 10) {
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        Text(title)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(isDisabled ? .tertiary : .primary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                        InfoNote(
-                            name: String(localized: title),
-                            detail: Text(detail),
-                            footnote: footnote.map { Text(verbatim: $0) }
-                        )
-                    }
-                    if let caption {
-                        Text(caption)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
+        HStack(alignment: .middleOnPixels, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(isDisabled ? .tertiary : .primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    InfoNote(
+                        name: String(localized: title),
+                        detail: Text(detail),
+                        footnote: footnote.map { Text(verbatim: $0) }
+                    )
                 }
-                Spacer(minLength: 8)
+                if let caption {
+                    Text(caption)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
-        } marks: {
+            .linesMiddleOnPixels(displayScale)
+            Spacer(minLength: 8)
             RowSwitch(title: Text(title), isOn: isOn)
                 .disabled(isDisabled)
+                .markMiddleOnPixels(displayScale)
         }
         .padding(.vertical, 4)
     }

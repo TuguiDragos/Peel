@@ -3,10 +3,34 @@ import SwiftUI
 extension VerticalAlignment {
     nonisolated static let middleOfTheLines = VerticalAlignment(MiddleOfTheLines.self)
 
+    /// What an `HStack` aligns on to keep a control at its end whole pixels from its lines' first baseline, as
+    /// `MarksAfterLines` does, while the stack gives out the room: a switch takes less than it asks for there.
+    nonisolated static let middleOnPixels = VerticalAlignment(MiddleOnPixels.self)
+
     private nonisolated enum MiddleOfTheLines: AlignmentID {
         static func defaultValue(in dimensions: ViewDimensions) -> CGFloat {
             dimensions.height / 2
         }
+    }
+
+    private nonisolated enum MiddleOnPixels: AlignmentID {
+        static func defaultValue(in dimensions: ViewDimensions) -> CGFloat {
+            dimensions.height / 2
+        }
+    }
+}
+
+extension View {
+    /// Names, for `middleOnPixels`, the middle of these lines whole pixels from their first baseline.
+    func linesMiddleOnPixels(_ scale: CGFloat) -> some View {
+        alignmentGuide(.middleOnPixels) { lines in
+            lines[.firstTextBaseline] - (lines[.firstTextBaseline] - lines.height / 2).onPixels(of: scale)
+        }
+    }
+
+    /// Names, for `middleOnPixels`, the middle of a control beside lines whole pixels from its top.
+    func markMiddleOnPixels(_ scale: CGFloat) -> some View {
+        alignmentGuide(.middleOnPixels) { mark in (mark.height / 2).onPixels(of: scale) }
     }
 }
 
