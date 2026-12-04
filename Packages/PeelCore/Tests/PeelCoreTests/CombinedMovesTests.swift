@@ -23,40 +23,103 @@ struct CombinedMovesTests {
         }
     }
 
-    /// Writes into the disk at `disk` until it has no room left, then once more after closing the file, which can give
-    /// back room it held, and records an issue when a write stops for any other reason, since the test would then prove
-    /// nothing.
-    private static func fill(_ disk: URL) {
-        let path = disk.appending(path: "filler").path(percentEncoded: false)
-        for flags in [O_WRONLY | O_CREAT, O_WRONLY | O_APPEND] {
-            let descriptor = open(path, flags, 0o600)
-            guard descriptor >= 0 else {
-                Issue.record("the filler couldn't be opened: \(String(cString: strerror(errno)))")
-                return
+    /// Fills the disk at `disk` until a journal's first line has no room on it, and answers why when it could not,
+    /// since the test would then prove nothing. A disk that refuses a megabyte can refuse the bytes after it while
+    /// new files still take theirs, and it gives blocks back each time its changes are written out. So after the
+    /// bytes come files of one line, and both again once the disk has written them out, until a pass adds nothing.
+    private static func fill(_ disk: URL) -> String? {
+        let filler = disk.appending(path: "filler").path(percentEncoded: false)
+        let passes = 20
+        var files = 0
+        var added: [String] = []
+        for pass in 1...passes {
+            var bytes = 0
+            if let failure = append(to: filler, on: disk, startingIt: pass == 1, adding: &bytes) { return failure }
+            let before = files
+            while takesALine(disk, inAFileNamed: "filler \(files)") {
+                files += 1
             }
-            defer { close(descriptor) }
-            for size in [1 << 20, 1 << 12, 1 << 9] {
-                let chunk = [UInt8](repeating: 1, count: size)
-                while true {
-                    let written = chunk.withUnsafeBytes { write(descriptor, $0.baseAddress, $0.count) }
-                    if written > 0 || written < 0 && errno == EINTR { continue }
-                    if written < 0, errno == ENOSPC { break }
-                    Issue.record("filling stopped: \(written < 0 ? String(cString: strerror(errno)) : "0 bytes")")
-                    return
+            let lines = files - before
+            // The file that took no line keeps its name.
+            files += 1
+            guard bytes > 0 || lines > 0 else { return nil }
+            added.append("\(bytes) bytes and \(lines) lines")
+            if let failure = writeOut(filler) { return failure }
+        }
+        return "the disk still took more after it was filled \(passes) times: \(added.joined(separator: ", "))"
+    }
+
+    /// One pass of bytes at the end of the file at `path`, until the disk refuses them: a megabyte at a time only in
+    /// the pass that starts the file. Answers why when it stopped for any other reason.
+    private static func append(to path: String, on disk: URL, startingIt: Bool, adding bytes: inout Int) -> String? {
+        let descriptor = open(path, startingIt ? O_WRONLY | O_CREAT : O_WRONLY | O_APPEND, 0o600)
+        guard descriptor >= 0 else { return "the filler couldn't be opened: \(String(cString: strerror(errno)))" }
+        defer { close(descriptor) }
+        guard isOnItsOwnDisk(descriptor, mountedAt: disk) else {
+            return "no disk is mounted at \(disk.path), so nothing was written there"
+        }
+        for size in startingIt ? [1 << 20, 1 << 12, 1 << 9] : [1 << 12, 1 << 9] {
+            let chunk = [UInt8](repeating: 1, count: size)
+            while true {
+                let written = chunk.withUnsafeBytes { write(descriptor, $0.baseAddress, $0.count) }
+                if written > 0 {
+                    bytes += written
+                    continue
                 }
+                if written < 0, errno == EINTR { continue }
+                if written < 0, errno == ENOSPC { break }
+                return "filling stopped: \(written < 0 ? String(cString: strerror(errno)) : "0 bytes")"
             }
         }
+        return nil
     }
 
-    /// Whether a new file can still be made on the disk at `disk`, as a journal's first line makes one.
-    private static func takesANewFile(_ disk: URL) -> Bool {
-        let descriptor = open(disk.appending(path: "probe").path(percentEncoded: false), O_WRONLY | O_CREAT | O_EXCL, 0o600)
+    /// Has the disk of the file at `path` write its changes out, and answers why when it could not.
+    private static func writeOut(_ path: String) -> String? {
+        let descriptor = open(path, O_RDONLY)
+        guard descriptor >= 0 else { return "the filler couldn't be opened: \(String(cString: strerror(errno)))" }
+        defer { close(descriptor) }
+        guard fcntl(descriptor, F_FULLFSYNC) == 0 else {
+            return "the disk's changes couldn't be written out: \(String(cString: strerror(errno)))"
+        }
+        return nil
+    }
+
+    /// Whether the open file is on another disk than the folder `place` sits in. A folder its disk went away from is
+    /// on the startup disk, and a filler would fill that to its last block.
+    private static func isOnItsOwnDisk(_ descriptor: Int32, mountedAt place: URL) -> Bool {
+        var file = stat()
+        var above = stat()
+        guard fstat(descriptor, &file) == 0,
+              stat(place.deletingLastPathComponent().path(percentEncoded: false), &above) == 0
+        else { return false }
+        return file.st_dev != above.st_dev
+    }
+
+    /// Whether a new file on the disk mounted at `disk` takes a line and has it written out, as a journal's first
+    /// line is.
+    private static func takesALine(_ disk: URL, inAFileNamed name: String = "probe") -> Bool {
+        let path = disk.appending(path: name).path(percentEncoded: false)
+        let descriptor = open(path, O_WRONLY | O_CREAT | O_EXCL, 0o600)
         guard descriptor >= 0 else { return false }
-        close(descriptor)
-        return true
+        defer { close(descriptor) }
+        guard isOnItsOwnDisk(descriptor, mountedAt: disk) else { return false }
+        let line = [UInt8](repeating: 1, count: 512)
+        guard line.withUnsafeBytes({ write(descriptor, $0.baseAddress, $0.count) }) == line.count else { return false }
+        return fcntl(descriptor, F_FULLFSYNC) == 0
     }
 
-    @Test(.fillsADiskToItsLastBlock) func aDiskWithNoRoomForHistoryMovesNothingAndSaysSo() async throws {
+    @Test func aFolderWithNoDiskMountedOnItIsNotFilled() throws {
+        let directory = try TemporaryDirectory()
+        let folder = try directory.directory("Disk")
+
+        #expect(Self.fill(folder)?.hasPrefix("no disk is mounted") == true)
+
+        let filler = folder.appending(path: "filler")
+        #expect(try filler.resourceValues(forKeys: [.fileSizeKey]).fileSize == 0)
+    }
+
+    @Test func aDiskWithNoRoomForHistoryMovesNothingAndSaysSo() async throws {
         let directory = try TemporaryDirectory()
         let disk = try await ScratchVolume(
             fileSystem: "APFS", mountedAt: directory.url.appending(path: "Disk"), size: "256m"
@@ -65,8 +128,8 @@ struct CombinedMovesTests {
         try FileManager.default.createDirectory(
             at: history.deletingLastPathComponent(), withIntermediateDirectories: true
         )
-        Self.fill(disk.url)
-        try #require(!Self.takesANewFile(disk.url), "the disk took a new file after it was filled")
+        try #require(Self.fill(disk.url) == nil)
+        try #require(!Self.takesALine(disk.url), "the disk took a line after it was filled")
         let files = try (1...2).map { try directory.file("home/Library/Caches/org.example.full/\($0).txt") }
         let service = try service(in: directory, history: history)
         let folder = RemovalJournal(beside: history).url.deletingLastPathComponent()
@@ -93,7 +156,7 @@ struct CombinedMovesTests {
         let asked = Mutex(0)
 
         let result = await service.trash(files, refusing: { _ in
-            if asked.withLock({ $0 += 1; return $0 }) == 2 { Self.fill(place) }
+            if asked.withLock({ $0 += 1; return $0 }) == 2 { #expect(Self.fill(place) == nil) }
             return nil
         })
 
