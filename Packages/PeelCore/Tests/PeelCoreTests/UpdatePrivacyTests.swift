@@ -18,8 +18,8 @@ private final class RecordingProtocol: URLProtocol, @unchecked Sendable {
     }
 }
 
-/// A server on this Mac's loopback that answers one request and keeps the request's headers. One never asked stops
-/// listening after ten seconds.
+/// A server on this Mac's loopback that answers one request and keeps the request's headers. It listens until its
+/// test lets go of it, however late the request comes.
 private final class OneRequestServer: Sendable {
     enum Answer {
         case feed
@@ -36,11 +36,22 @@ private final class OneRequestServer: Sendable {
         }
     }
 
+    /// What the thread that serves shares with the server, which it must not keep alive.
+    private final class Received: Sendable {
+        let headers = Mutex<[String: String]?>(nil)
+        let answered = DispatchSemaphore(value: 0)
+    }
+
     let port: UInt16
-    private let headers = Mutex<[String: String]?>(nil)
-    private let answered = DispatchSemaphore(value: 0)
+    private let received = Received()
+    /// The end of a pipe the serving thread watches: closing it tells the thread to stop listening.
+    private let letGo: Int32
 
     init(answering answer: Answer = .feed) throws {
+        var ends: [Int32] = [0, 0]
+        guard pipe(&ends) == 0 else { throw POSIXError(.EMFILE) }
+        letGo = ends[1]
+        let watched = ends[0]
         let listening = socket(AF_INET, SOCK_STREAM, 0)
         var address = sockaddr_in()
         address.sin_family = sa_family_t(AF_INET)
@@ -53,26 +64,39 @@ private final class OneRequestServer: Sendable {
         }
         guard bound, listen(listening, 1) == 0 else {
             close(listening)
+            close(watched)
+            close(letGo)
             throw POSIXError(.EADDRNOTAVAIL)
         }
         port = UInt16(bigEndian: address.sin_port)
         let reply = answer.reply
-        Thread { [self] in serve(listening, reply: reply) }.start()
+        Thread { [received] in Self.serve(listening, until: watched, reply: reply, keeping: received) }.start()
+    }
+
+    deinit {
+        close(letGo)
     }
 
     var url: URL { URL(string: "http://127.0.0.1:\(port)/appcast.xml")! }
 
-    var wasAsked: Bool { headers.withLock { $0 != nil } }
+    var wasAsked: Bool { received.headers.withLock { $0 != nil } }
 
     func receivedHeaders() -> [String: String]? {
-        guard answered.wait(timeout: .now() + 10) == .success else { return nil }
-        return headers.withLock { $0 }
+        guard received.answered.wait(timeout: .now() + 10) == .success else { return nil }
+        return received.headers.withLock { $0 }
     }
 
-    private func serve(_ listening: Int32, reply: String) {
-        defer { close(listening) }
-        var waiting = pollfd(fd: listening, events: Int16(POLLIN), revents: 0)
-        guard poll(&waiting, 1, 10_000) == 1 else { return }
+    private static func serve(_ listening: Int32, until letGo: Int32, reply: String, keeping received: Received) {
+        defer {
+            close(listening)
+            close(letGo)
+        }
+        var waiting = [
+            pollfd(fd: listening, events: Int16(POLLIN), revents: 0),
+            pollfd(fd: letGo, events: Int16(POLLIN), revents: 0),
+        ]
+        while poll(&waiting, 2, -1) < 0, errno == EINTR {}
+        guard waiting[0].revents & Int16(POLLIN) != 0 else { return }
         let connection = accept(listening, nil, nil)
         guard connection >= 0 else { return }
         defer { close(connection) }
@@ -84,7 +108,7 @@ private final class OneRequestServer: Sendable {
             request += buffer[..<count]
         }
         let lines = String(decoding: request, as: UTF8.self).components(separatedBy: "\r\n").dropFirst()
-        headers.withLock { found in
+        received.headers.withLock { found in
             found = Dictionary(lines.compactMap { line in
                 line.firstIndex(of: ":").map {
                     (String(line[..<$0]), line[line.index(after: $0)...].trimmingCharacters(in: .whitespaces))
@@ -92,7 +116,7 @@ private final class OneRequestServer: Sendable {
             }, uniquingKeysWith: { first, _ in first })
         }
         _ = Array(reply.utf8).withUnsafeBytes { write(connection, $0.baseAddress, $0.count) }
-        answered.signal()
+        received.answered.signal()
     }
 }
 
