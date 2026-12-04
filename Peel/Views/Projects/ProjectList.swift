@@ -92,7 +92,7 @@ struct ProjectList: View {
                 )
             }
         }
-        .edgeBar(.bottom) {
+        .edgeBar(.bottom, holdsWords: true) {
             Group {
                 if projects.wasCutShort {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {

@@ -74,7 +74,7 @@ struct ShellTab: View {
             }
         }
         .formStyle(.grouped)
-        .edgeBar(.bottom) {
+        .edgeBar(.bottom, holdsWords: true) {
             TurnAllOffBar(
                 explanation: Self.whereTheyAreKept,
                 hasSomethingOn: shell.hasSomethingOn

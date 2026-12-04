@@ -60,7 +60,7 @@ struct GitTab: View {
             }
         }
         .formStyle(.grouped)
-        .edgeBar(.bottom) {
+        .edgeBar(.bottom, holdsWords: true) {
             TurnAllOffBar(
                 explanation: Self.turningOneOff,
                 hasSomethingOn: git.hasSomethingOn

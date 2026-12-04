@@ -2,14 +2,22 @@ import SwiftUI
 
 extension View {
     /// A bar across the top or the foot of a scrolling page, such as a search field or a button with its note.
-    /// What scrolls under a bar at the top blurs, as macOS draws it. At the foot, macOS 27 draws a background across
-    /// the page behind a bar even when nothing is under it, so there a bar at the foot takes room as an inset
-    /// instead, with nothing drawn behind it.
+    /// What scrolls under a bar at the top blurs, as macOS draws it. At the foot, a glass capsule needs nothing behind
+    /// it, so on macOS 27 it takes room as an inset with nothing drawn there: the first releases of macOS 27 drew a
+    /// background across the page behind a bar at the foot even when nothing was under it. Words that stand on no
+    /// capsule (`holdsWords`) keep macOS's blur on every macOS, so what scrolls under them never crosses them.
     @ViewBuilder
-    func edgeBar(_ edge: VerticalEdge, spacing: CGFloat? = nil, @ViewBuilder content: () -> some View) -> some View {
+    func edgeBar(
+        _ edge: VerticalEdge,
+        spacing: CGFloat? = nil,
+        holdsWords: Bool = false,
+        @ViewBuilder content: () -> some View
+    ) -> some View {
         if #available(macOS 27, *) {
             if edge == .top {
                 TopBar(page: self, spacing: spacing, bar: content())
+            } else if holdsWords {
+                safeAreaBar(edge: edge, spacing: spacing, content: content)
             } else {
                 safeAreaInset(edge: edge, spacing: spacing ?? 0, content: content)
             }

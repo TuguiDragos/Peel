@@ -31,7 +31,7 @@ struct TweakPage: View {
             .motion(.settle, .movement, value: tweaks.isSleepDisabled)
         }
         // Shown once for every tab, at the foot of the page, rather than under each group's section.
-        .edgeBar(.bottom) {
+        .edgeBar(.bottom, holdsWords: true) {
             TurnAllOffBar(
                 explanation: Self.explanation(changed: tweaks.peelsChanges.count),
                 hasSomethingOn: !tweaks.peelsChanges.isEmpty,

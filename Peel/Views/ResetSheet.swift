@@ -238,7 +238,7 @@ struct ResetSheet: View {
             couldNotLook: phase != .message ? nil : plan.isExcluded ? "This app is excluded" : "Nothing to Reset",
             wasStopped: plan.scanRun.wasStopped
         )
-        .edgeBar(.bottom) { bar }
+        .edgeBar(.bottom, holdsWords: true) { bar }
     }
 
     private var header: some View {
@@ -380,7 +380,7 @@ struct ResetSheet: View {
             }
         }
         .scrollBarBelowSectionHeaders()
-        .edgeBar(.bottom) {
+        .edgeBar(.bottom, holdsWords: true) {
             HStack {
                 Spacer()
                 // Closed while the settings go back, the sheet would let the page scan again before they are back.
