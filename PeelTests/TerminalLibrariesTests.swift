@@ -440,6 +440,25 @@ struct TerminalLibrariesTests {
         #expect(!library.wasRefused)
     }
 
+    @Test func aSettingTheOtherGlobalFileSetsShowsAsGitAppliesIt() async throws {
+        let home = try madeUpHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        try Data().write(to: home.appending(path: ".gitconfig"))
+        let other = home.appending(path: ".config/git/config")
+        try FileManager.default.createDirectory(
+            at: other.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        try Data("[pull]\n\trebase = true\n".utf8).write(to: other)
+        let library = GitLibrary(home: home, defaults: made.defaults)
+
+        await library.refresh()
+
+        #expect(library.setElsewhere(.rebaseOnPull) == .otherGlobalFile)
+        #expect(library.showsOn(.rebaseOnPull))
+    }
+
     @Test func aGitChangeSavesTheLedgerInTheStoreItWasGiven() async throws {
         let home = try madeUpHome()
         defer { try? FileManager.default.removeItem(at: home) }

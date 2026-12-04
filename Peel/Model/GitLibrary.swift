@@ -10,6 +10,8 @@ final class GitLibrary {
         var known: Set<String>?
         var signingKey: String?
         var setElsewhere: [String: GitConfig.SetElsewhere] = [:]
+        /// What Git applies, which differs from `settings` for a key set outside the file Peel writes.
+        var applied: [String: String?]?
     }
 
     static let ledgerKey = "terminalGit"
@@ -63,12 +65,20 @@ final class GitLibrary {
             settings: settings,
             known: known,
             signingKey: GitSetting.signingKey(in: settings ?? [:], home: home),
-            setElsewhere: await git?.keysSetElsewhere() ?? [:]
+            setElsewhere: await git?.keysSetElsewhere() ?? [:],
+            applied: await git?.appliedSettings()
         )
     }
 
     func isOn(_ setting: GitSetting) -> Bool {
         asked[setting] ?? state?.settings.map(setting.isOn(in:)) ?? false
+    }
+
+    /// What the setting's switch shows: Git's own answer for one set outside the file Peel writes, which Peel leaves
+    /// to the person.
+    func showsOn(_ setting: GitSetting) -> Bool {
+        guard setElsewhere(setting) != nil, let applied = state?.applied else { return isOn(setting) }
+        return setting.isOn(in: applied)
     }
 
     func isOffered(_ setting: GitSetting) -> Bool {

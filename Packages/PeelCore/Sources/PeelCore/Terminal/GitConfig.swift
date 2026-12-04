@@ -33,7 +33,18 @@ public struct GitConfig: Sendable {
     public func settings() async -> [String: String?]? {
         let files = [home.appending(path: ".gitconfig"), home.appending(path: ".config/git/config")]
         guard files.contains(where: { !$0.isMissing }) else { return [:] }
-        guard case .success(let output) = await run(["config", "--global", "--list", "-z"]), output.status == 0 else { return nil }
+        return await list(["config", "--global", "--list", "-z"])
+    }
+
+    /// What Git applies outside a repository: every file it reads, its own and both global ones, with what they
+    /// include, the last value of a key winning. `--global` reads only `~/.gitconfig` while it is there. Run from `/`,
+    /// so no repository's own settings come in.
+    public func appliedSettings() async -> [String: String?]? {
+        await list(["-C", "/", "config", "--list", "-z"])
+    }
+
+    private func list(_ arguments: [String]) async -> [String: String?]? {
+        guard case .success(let output) = await run(arguments), output.status == 0 else { return nil }
         var settings: [String: String?] = [:]
         for entry in output.standardOutput.split(separator: 0) {
             let text = String(decoding: entry, as: UTF8.self)

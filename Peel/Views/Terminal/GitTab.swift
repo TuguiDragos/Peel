@@ -89,7 +89,7 @@ private struct GitSettingRow: View {
                 .joined(separator: "\n"),
             caption: caption,
             isOn: Binding(
-                get: { git.isOn(setting) },
+                get: { git.showsOn(setting) },
                 set: { git.set(setting, to: $0) }
             ),
             isDisabled: !git.isOffered(setting)
