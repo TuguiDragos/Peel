@@ -101,7 +101,8 @@ struct SubprocessTests {
         for await _ in started { break }
         run.cancel()
 
-        #expect(await run.value == .failure(.canceled))
+        let ending = await run.value
+        #expect(ending == .failure(.canceled))
         let pid = try #require(child.withLock { $0 })
         let isGone = kill(pid, 0) == -1 && errno == ESRCH
         if !isGone { kill(pid, SIGKILL) }
@@ -109,14 +110,14 @@ struct SubprocessTests {
     }
 
     /// As Homebrew runs a command: in a group of its own, stopped only on an interrupt, and waited for otherwise.
+    /// The command says its own number, so it is a program of its own by then. Until it is, it is a copy of this
+    /// shell, which catches an interrupt as the shell does and becomes the command all the same.
     static let stopsItsChildOnlyWhenInterrupted = """
         set -m
-        trap 'kill -INT -$child; wait $child; exit 130' INT
-        trap 'wait $child' TERM
-        /bin/sleep 600 &
-        child=$!
-        echo $child
-        wait $child
+        trap 'kill -INT -$!; wait $!; exit 130' INT
+        trap 'wait $!' TERM
+        /bin/sh -c 'echo $$; exec /bin/sleep 600' &
+        wait $!
         """
 
     @Test func theTimersThatStopAToolRunAtUserInitiatedQuality() async {
@@ -147,13 +148,15 @@ struct SubprocessTests {
     @Test func aRunWithNoTimeLimitStopsWhenAsked() async throws {
         let task = try await sleeping(timeout: nil)
         task.cancel()
-        #expect(await task.value == .failure(.canceled))
+        let ending = await task.value
+        #expect(ending == .failure(.canceled))
     }
 
     @Test func aToolIsStoppedWhenWhoeverAskedGoesAway() async throws {
         let task = try await sleeping(timeout: 3_600)
         task.cancel()
-        #expect(await task.value == .failure(.canceled))
+        let ending = await task.value
+        #expect(ending == .failure(.canceled))
     }
 
     private func sleeping(
@@ -186,7 +189,8 @@ struct SubprocessTests {
             return await Subprocess.run("/no/such/tool", [], timeout: 30)
         }
 
-        #expect(await task.value == .failure(.canceled))
+        let ending = await task.value
+        #expect(ending == .failure(.canceled))
     }
 
     /// A process the tool starts can outlive it and keep its pipe open. `run` returns while that child still runs: a
