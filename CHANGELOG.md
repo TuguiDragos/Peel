@@ -149,6 +149,10 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - In Shell, Ask zsh now shows that zsh answered, under the line that says zsh reads the settings.
 - In Git, a setting kept only in `~/.config/git/config` shows on, as Git applies it. Its switch showed off.
 
+#### History
+
+- In Not Moved, every item that is still there has Show in Finder on its row. It was missing at times.
+
 #### Settings
 
 - In Exclusions, an app's identifier stands on the baseline of its name.

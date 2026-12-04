@@ -15,6 +15,10 @@ struct RefusalDetailView: View {
     }
 
     var body: some View {
+        // Read here rather than in the rows: a value only the list's rows read is read when the list builds them, so
+        // the page doesn't follow it, and a look that answers after they were built never reaches them.
+        let there = stillThere
+        let excluded = exclusions.exclusions
         List {
             PageHeader(systemImage: "nosign") {
                 Text(verbatim: batch.title)
@@ -38,8 +42,8 @@ struct RefusalDetailView: View {
                 ForEach(Array(batch.records.enumerated()), id: \.element.id) { index, record in
                     RefusalRecordRow(
                         record: record,
-                        isExcluded: exclusions.exclusions.excludes(record.url),
-                        isStillThere: stillThere.contains(record.id),
+                        isExcluded: excluded.excludes(record.url),
+                        isStillThere: there.contains(record.id),
                         isFirst: index == 0
                     )
                 }
