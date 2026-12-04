@@ -59,59 +59,62 @@ struct TweakRow: View {
         let state = tweaks.state(of: tweak)
         let parent = tweak.onlyWhile.flatMap { id in TweakCatalog.all.first { $0.id == id } }
         let works = parent.map { tweaks.isOn($0, state: tweaks.state(of: $0)) } ?? true
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Text(tweak.words.title)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(works ? .primary : .tertiary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    InfoNote(
-                        name: String(localized: tweak.words.title),
-                        detail: Text(verbatim: note(for: state)),
-                        footnote: Text(verbatim: "\(tweak.domain) \(state.movedKey ?? tweak.key)"),
-                        caution: tweak.words.caution.map { Text($0) }
-                    )
+        MarksAfterLines(spacing: 10) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Text(tweak.words.title)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(works ? .primary : .tertiary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        InfoNote(
+                            name: String(localized: tweak.words.title),
+                            detail: Text(verbatim: note(for: state)),
+                            footnote: Text(verbatim: "\(tweak.domain) \(state.movedKey ?? tweak.key)"),
+                            caution: tweak.words.caution.map { Text($0) }
+                        )
+                    }
+                    // A folder tweak holds a path rather than on or off, so the path is the row's second line, unless
+                    // screenshots go somewhere else and no folder is used.
+                    if tweak.kind == .folder, let destination = state.savedElsewhere {
+                        Text(destination.instead)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if tweak.kind == .folder, let path = state.text {
+                        Text(verbatim: path)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    } else if tweaks.foldersLeftToMacOS.contains(tweak.id) {
+                        StatusLabel(title: Text(Self.leftToMacOS), tint: .accentColor)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if !works, let whileOff = parent?.words.whileOff {
+                        Text(whileOff)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    } else if let nameProblem {
+                        StatusLabel(title: Text(nameProblem.message), tint: .accentColor)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if let restart = tweak.restart.note {
+                        // Shown on the row, not only in the note: some switches restart Finder or the Dock at once,
+                        // and the user should know that before using one.
+                        Text(restart)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                 }
-                // A folder tweak holds a path rather than on or off, so the path is the row's second line, unless
-                // screenshots go somewhere else and no folder is used.
-                if tweak.kind == .folder, let destination = state.savedElsewhere {
-                    Text(destination.instead)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else if tweak.kind == .folder, let path = state.text {
-                    Text(verbatim: path)
-                        .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                } else if tweaks.foldersLeftToMacOS.contains(tweak.id) {
-                    StatusLabel(title: Text(Self.leftToMacOS), tint: .accentColor)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                } else if !works, let whileOff = parent?.words.whileOff {
-                    Text(whileOff)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                } else if let nameProblem {
-                    StatusLabel(title: Text(nameProblem.message), tint: .accentColor)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else if let restart = tweak.restart.note {
-                    // Shown on the row, not only in the note: some switches restart Finder or the Dock at once,
-                    // and the user should know that before using one.
-                    Text(restart)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                Spacer(minLength: 8)
             }
-            Spacer(minLength: 8)
+        } marks: {
             standing(state)
             control(state, works: works)
         }

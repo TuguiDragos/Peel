@@ -19,25 +19,28 @@ struct AppleIntelligenceSection: View {
 }
 
 @available(macOS 27, *)
-private struct AppleIntelligenceRow: View {
+struct AppleIntelligenceRow: View {
     let feature: AppleIntelligenceSwitch
 
     var body: some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(feature.words.title)
-                        .font(.body.weight(.semibold))
-                    if let note = feature.words.note {
-                        InfoNote(about: Text(feature.words.title), detail: Text(note), isAlbum: false)
+        MarksAfterLines(spacing: 10) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(feature.words.title)
+                            .font(.body.weight(.semibold))
+                        if let note = feature.words.note {
+                            InfoNote(about: Text(feature.words.title), detail: Text(note), isAlbum: false)
+                        }
                     }
+                    Text(feature.words.place)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Text(feature.words.place)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
             }
-            Spacer(minLength: 8)
+        } marks: {
             button
         }
         .padding(.vertical, 4)

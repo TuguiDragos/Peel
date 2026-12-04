@@ -210,6 +210,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   the lists of what goes to the Trash.
 - The symbol in a row's circle, a row's checkbox, and what ends a row, such as a size, a badge, or a button, sit at
   the same place on every row, where some stood a pixel lower or higher.
+- The switch or button at the end of a row in Tweaks and in Terminal, and the Copy button beside a command, sit at the
+  same place on every row, where some stood a pixel lower or higher.
 - The Copy button beside a command to copy sits on the middle of its lines.
 - On macOS 27, the words at the foot of the Reset sheet, of Tweaks, of Terminal's Shell, Git, and SSH tabs, and of
   Build Artifacts' list no longer stand over the rows that scroll under them: the rows blur there, as on macOS 26.

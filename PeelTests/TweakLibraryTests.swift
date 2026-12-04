@@ -3,7 +3,7 @@ import Foundation
 import PeelCore
 import Testing
 
-private final class FakeTweakStore: TweakStoring {
+final class FakeTweakStore: TweakStoring {
     var values: [String: Any] = [:]
     var refuses: Set<Tweak.ID> = []
 

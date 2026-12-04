@@ -95,7 +95,7 @@ struct CommandToRunRow: View {
     let command: CommandToRun
 
     var body: some View {
-        HStack(spacing: 12) {
+        MarksAfterLines(spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 command.said
                     .font(.callout)
@@ -105,6 +105,7 @@ struct CommandToRunRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        } marks: {
             CopyButton(text: command.command)
         }
     }

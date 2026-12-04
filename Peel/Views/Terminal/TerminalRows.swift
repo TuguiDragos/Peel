@@ -10,28 +10,31 @@ struct TerminalSwitchRow: View {
     let isDisabled: Bool
 
     var body: some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Text(title)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(isDisabled ? .tertiary : .primary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    InfoNote(
-                        name: String(localized: title),
-                        detail: Text(detail),
-                        footnote: footnote.map { Text(verbatim: $0) }
-                    )
+        MarksAfterLines(spacing: 10) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Text(title)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(isDisabled ? .tertiary : .primary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        InfoNote(
+                            name: String(localized: title),
+                            detail: Text(detail),
+                            footnote: footnote.map { Text(verbatim: $0) }
+                        )
+                    }
+                    if let caption {
+                        Text(caption)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                 }
-                if let caption {
-                    Text(caption)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                Spacer(minLength: 8)
             }
-            Spacer(minLength: 8)
+        } marks: {
             RowSwitch(title: Text(title), isOn: isOn)
                 .disabled(isDisabled)
         }

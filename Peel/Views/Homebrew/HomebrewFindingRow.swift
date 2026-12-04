@@ -29,7 +29,7 @@ struct HomebrewFindingRow: View {
                         .padding(.top, 1)
                 }
                 ForEach(Array(finding.commands.enumerated()), id: \.offset) { _, command in
-                    HStack(spacing: 8) {
+                    MarksAfterLines(spacing: 8) {
                         Text(verbatim: command)
                             .font(.caption.monospaced())
                             .lineLimit(1)
@@ -38,6 +38,7 @@ struct HomebrewFindingRow: View {
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
                             .background(.quaternary, in: .rect(cornerRadius: 6))
+                    } marks: {
                         CopyButton(text: command)
                             .buttonStyle(.bordered)
                             .controlSize(.small)

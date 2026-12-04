@@ -91,7 +91,7 @@ struct ShellTab: View {
     }
 }
 
-private struct ShellLineRow: View {
+struct ShellLineRow: View {
     @Environment(ShellLibrary.self) private var shell
     let state: ShellLibrary.State
 

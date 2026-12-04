@@ -32,6 +32,7 @@ struct MarksKeepTheirPixelTests {
     enum RowWithAnEnd: CaseIterable, Sendable {
         case copyThatStays, copy, refusal, savedSettings, savedSettingsUnreadable, placeOnOneLine, placeOnTwoLines
         case folderInAList, app, backup, historyRecord, removal
+        case commandToRun, copyableLines, switchWithACaption, tweakWithACaption, askZsh, homebrewFindingCommand
 
         nonisolated static let symbolsBeforeTheWords: [Self] = [.placeOnOneLine, .placeOnTwoLines]
     }
@@ -57,13 +58,11 @@ struct MarksKeepTheirPixelTests {
     }
 
     private enum Paint {
-        case words
         case symbol
         case any
 
         func takes(_ pixels: Rendered, _ x: Int, _ y: Int) -> Bool {
             switch self {
-            case .words: !pixels.isColored(x, y) && pixels.gray(x, y) < 60
             case .symbol: pixels.isColored(x, y) || pixels.gray(x, y) < 190
             case .any: pixels.isColored(x, y) || pixels.gray(x, y) < 250
             }
@@ -77,6 +76,8 @@ struct MarksKeepTheirPixelTests {
         /// Where the marks begin, in points from the row's leading edge.
         let after: CGFloat
         var inAWindow = false
+        /// How dark the words are drawn: secondary words are lighter than the primary ones.
+        var wordsInk = 60
     }
 
     private final class Rows: RowSelection {
@@ -316,8 +317,23 @@ struct MarksKeepTheirPixelTests {
         let made = try MadeUpDefaults()
         defer { made.forget() }
         let ends = try Self.ends(of: row, keepingFilesIn: folder, defaults: made.defaults)
-        let gaps = try Self.gapsOfEachMark(
-            after: ends.after, beside: ends.words, width: ends.width, scale: scale, inAWindow: ends.inAWindow
+        try Self.expectMarksAfterTheWordsKeepTheirPixel(ends, scale: scale)
+    }
+
+    @available(macOS 27, *)
+    @Test(arguments: [CGFloat(2), 1])
+    func anAppleIntelligenceRowsButtonKeepsItsPixelBesideItsWords(scale: CGFloat) throws {
+        let ends = Ends(
+            view: AnyView(AppleIntelligenceRow(feature: .siri)), width: 560, words: Columns(0, 60), after: 400,
+            inAWindow: true
+        )
+        try Self.expectMarksAfterTheWordsKeepTheirPixel(ends, scale: scale)
+    }
+
+    private static func expectMarksAfterTheWordsKeepTheirPixel(_ ends: Ends, scale: CGFloat) throws {
+        let gaps = try gapsOfEachMark(
+            after: ends.after, beside: ends.words, ink: ends.wordsInk, width: ends.width, scale: scale,
+            inAWindow: ends.inAWindow
         ) { ends.view.padding(.top, $0) }
         try #require(Set(gaps.map(\.count)).count == 1, "the marks after the words \(gaps)")
 
@@ -482,6 +498,47 @@ struct MarksKeepTheirPixelTests {
                 detail: "Why it is listed.", size: 4_000, isFirst: true, selection: Rows(), isSelected: false
             )
             return Ends(view: AnyView(view), width: 720, words: Columns(53, 150), after: 400)
+        case .commandToRun:
+            let command = CommandToRun(
+                app: "Hxe", said: Text(verbatim: "Hxe keeps a helper running after it goes."),
+                command: "hxe --uninstall", isForAfterwards: false
+            )
+            return Ends(
+                view: AnyView(CommandToRunRow(command: command)), width: 420, words: Columns(0, 200), after: 300,
+                inAWindow: true, wordsInk: 160
+            )
+        case .copyableLines:
+            let view = CopyableLines(caption: Text(verbatim: "Run this once in Terminal to add it"), lines: ["hxe --a"])
+            return Ends(
+                view: AnyView(view), width: 480, words: Columns(80, 160), after: 300, inAWindow: true, wordsInk: 160
+            )
+        case .switchWithACaption:
+            let view = TerminalSwitchRow(
+                title: "Hxe setting", detail: "Detail.", footnote: nil,
+                caption: "Set in a file your Git settings include", isOn: .constant(true), isDisabled: false
+            )
+            return Ends(view: AnyView(view), width: 480, words: Columns(0, 80), after: 300, inAWindow: true)
+        case .tweakWithACaption:
+            let tweak = try #require(TweakCatalog.all.first { tweak in
+                guard case .aSwitch = tweak.kind else { return false }
+                return tweak.restart == .dock && tweak.onlyWhile == nil
+            })
+            let library = TweakLibrary(store: FakeTweakStore(), defaults: defaults, restart: { _ in })
+            let view = TweakRow(tweak: tweak).environment(library)
+            return Ends(view: AnyView(view), width: 560, words: Columns(0, 60), after: 440, inAWindow: true)
+        case .askZsh:
+            let state = ShellLibrary.State(
+                startupFile: folder.appending(path: ".zshrc"), isZshsAnswer: true, isSourced: true,
+                setsItsOwnPrompt: false
+            )
+            let view = ShellLineRow(state: state).environment(ShellLibrary(folder: folder, home: folder))
+            return Ends(view: AnyView(view), width: 520, words: Columns(30, 150), after: 400, inAWindow: true)
+        case .homebrewFindingCommand:
+            let finding = HomebrewFinding(text: "Hxe", remedy: nil, commands: ["brew doctor"])
+            return Ends(
+                view: AnyView(HomebrewFindingRow(finding: finding)), width: 480, words: Columns(65, 105), after: 122,
+                inAWindow: true
+            )
         }
     }
 
@@ -568,11 +625,13 @@ struct MarksKeepTheirPixelTests {
             : try Rendered(of: view, width: width, scale: scale)
     }
 
-    private static func baseline(of words: Columns, in pixels: Rendered, width: CGFloat) throws -> Int {
+    private static func baseline(
+        of words: Columns, in pixels: Rendered, width: CGFloat, ink: Int = 60
+    ) throws -> Int {
         let columns = Array(words.range(width: width, scale: pixels.scale)).filter { x in
-            (0..<pixels.lines).contains { Paint.words.takes(pixels, x, $0) }
+            (0..<pixels.lines).contains { !pixels.isColored(x, $0) && pixels.gray(x, $0) < ink }
         }
-        let baseline = try #require(pixels.baseline(of: columns, in: 0..<pixels.lines, isInk: { $0 < 60 }), "no words")
+        let baseline = try #require(pixels.baseline(of: columns, in: 0..<pixels.lines, isInk: { $0 < ink }), "no words")
         return Int((baseline * pixels.scale).rounded())
     }
 
@@ -592,14 +651,14 @@ struct MarksKeepTheirPixelTests {
     }
 
     private static func gapsOfEachMark(
-        after: CGFloat, beside words: Columns, width: CGFloat, scale: CGFloat, inAWindow: Bool,
+        after: CGFloat, beside words: Columns, ink: Int, width: CGFloat, scale: CGFloat, inAWindow: Bool,
         _ view: (CGFloat) -> some View
     ) throws -> [[Int]] {
         try (0..<16).map { step in
             let pixels = try rendered(
                 view(CGFloat(step) / (16 * scale)), width: width, scale: scale, inAWindow: inAWindow
             )
-            let baseline = try baseline(of: words, in: pixels, width: width)
+            let baseline = try baseline(of: words, in: pixels, width: width, ink: ink)
             let start = Int(((20 + after) * scale).rounded())
             let inked = (start..<pixels.columns).filter { x in
                 (0..<pixels.lines).contains { Paint.any.takes(pixels, x, $0) }
