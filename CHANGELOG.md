@@ -204,6 +204,11 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - On a disk that keeps no marks of its own, such as exFAT or FAT, Leave these out of Time Machine says why it marks
   nothing: macOS would keep each mark in a `._` file beside its folder. It marked them and left those files.
 
+#### Installers and Backups
+
+- A device backup whose `Info.plist` is too big to read is named from its manifest, with its model, system, and the
+  date of the backup. It showed its folder's name and the day the folder was made.
+
 #### Duplicates
 
 - In a group of identical folders, the folder's symbol and Keep sit on the middle of the capitals of its path.

@@ -1439,6 +1439,44 @@ struct InstallersTests {
         #expect(item.kind == .deviceBackup)
     }
 
+    @Test func aBackupWhoseInfoIsTooBigToReadIsNamedFromItsManifest() async throws {
+        let directory = try TemporaryDirectory()
+        let backup = try directory.directory("Backup/00008140-000A1B2C3D4E5F60")
+        let icon = Data(repeating: 0x89, count: 60_000)
+        let applications = Dictionary(uniqueKeysWithValues: (0..<160).map { index in
+            ("org.example.app\(index)", ["PlaceholderIcon": icon, "iTunesMetadata": icon] as [String: Any])
+        })
+        let info: [String: Any] = [
+            "Applications": applications,
+            "Device Name": "Ana’s iPhone",
+            "Product Name": "iPhone 16 Pro",
+            "Product Type": "iPhone17,1",
+            "Product Version": "26.1",
+            "Last Backup Date": Date(timeIntervalSince1970: 1_800_000_000),
+        ]
+        let infoData = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+        try #require(infoData.count > BoundedRead.maximumBytes)
+        try infoData.write(to: backup.appending(path: "Info.plist"))
+        let manifest: [String: Any] = [
+            "Lockdown": ["DeviceName": "Ana’s iPhone", "ProductType": "iPhone17,1", "ProductVersion": "26.1"],
+            "Date": Date(timeIntervalSince1970: 1_800_000_000),
+            "IsEncrypted": false,
+        ]
+        try (PropertyListSerialization.data(fromPropertyList: manifest, format: .binary, options: 0))
+            .write(to: backup.appending(path: "Manifest.plist"))
+
+        var crowded: [CrowdedFolder] = []
+        let items = await Installers.backups(
+            in: directory.url.appending(path: "Backup", directoryHint: .isDirectory),
+            measure: LeftoverScanner.walk, crowded: &crowded
+        )
+        let item = try #require(items.first)
+
+        #expect(item.name == "Ana’s iPhone")
+        #expect(item.notes == [.name("iPhone17,1"), .name("iOS 26.1")])
+        #expect(item.date == Date(timeIntervalSince1970: 1_800_000_000))
+    }
+
     @Test func honorsExclusionsAndTheSizeFloor() async throws {
         let directory = try TemporaryDirectory()
         let installer = try directory.file("Downloads/Thing-1.dmg", bytes: 400_000)

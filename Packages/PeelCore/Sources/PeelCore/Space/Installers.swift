@@ -914,13 +914,17 @@ public enum Installers {
             guard url.isRealFolder, !Task.isCancelled else { continue }
             let info = plist(at: url.appending(path: "Info.plist"))
             let manifest = plist(at: url.appending(path: "Manifest.plist"))
+            // `Info.plist` keeps an icon and a store record for each app, so it can be too big to read. The manifest's
+            // `Lockdown` names the device too.
+            let lockdown = manifest?["Lockdown"] as? [String: Any]
+            let type = info?["Product Type"] as? String ?? lockdown?["ProductType"] as? String
             var notes: [InstallerItem.Note] = []
-            if let product = info?["Product Name"] as? String ?? info?["Product Type"] as? String {
+            if let product = info?["Product Name"] as? String ?? type {
                 notes.append(.name(product))
             }
-            if let version = info?["Product Version"] as? String {
+            if let version = info?["Product Version"] as? String ?? lockdown?["ProductVersion"] as? String {
                 // The product type is a model code, such as `iPad13,4`, which tells iPadOS apart from iOS.
-                let system = (info?["Product Type"] as? String)?.hasPrefix("iPad") == true ? "iPadOS" : "iOS"
+                let system = type?.hasPrefix("iPad") == true ? "iPadOS" : "iOS"
                 notes.append(.name("\(system) \(version)"))
             }
             if manifest?["IsEncrypted"] as? Bool == true {
@@ -929,9 +933,9 @@ public enum Installers {
             items.append(InstallerItem(
                 url: url,
                 kind: .deviceBackup,
-                name: info?["Device Name"] as? String ?? url.lastPathComponent,
+                name: info?["Device Name"] as? String ?? lockdown?["DeviceName"] as? String ?? url.lastPathComponent,
                 size: await measured(url, by: measure).size,
-                date: info?["Last Backup Date"] as? Date ?? creationDate(of: url),
+                date: info?["Last Backup Date"] as? Date ?? manifest?["Date"] as? Date ?? creationDate(of: url),
                 installedApp: nil,
                 isReadOnly: true,
                 notes: notes
