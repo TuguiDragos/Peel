@@ -115,12 +115,12 @@ struct ContentView: View {
             fitFloor()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didChangeScreenNotification)) { notice in
-            if notice.object as? NSWindow === hostWindow.value { fitFloor() }
+            if notice.object as? NSWindow === hostWindow.value { fitScreen() }
         }
         .onReceive(
             NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
         ) { _ in
-            fitFloor()
+            fitScreen()
         }
         .onChange(of: sidebarWidth) { fitWidth() }
         .onChange(of: drawn) { fitWidth(pageChanged: true) }
@@ -226,6 +226,18 @@ struct ContentView: View {
         let titleBar = window.frame.height - window.contentLayoutRect.height
         let fitting = CGSize(width: frame.width, height: frame.height - titleBar)
         if fitting != floor { floor = fitting }
+    }
+
+    /// Follows a screen that changed under the window: the floor first, then the window itself, brought inside the
+    /// screen when it no longer fits there, since macOS keeps only its height on the screen. The floor reaches the
+    /// window only once SwiftUI lays it out again on macOS 26, so the window waits for the next turn of the main loop.
+    private func fitScreen() {
+        fitFloor()
+        DispatchQueue.main.async {
+            guard let window = hostWindow.value, let visible = window.screen?.visibleFrame,
+                  let fitted = WindowFit.fitted(window.frame, within: visible) else { return }
+            window.setFrame(fitted, display: true)
+        }
     }
 
     private func fitWidth(pageChanged: Bool = false) {
