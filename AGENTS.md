@@ -486,7 +486,9 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   named by its row's title: a row's switch is `RowSwitch`, whose label on macOS 27 is empty rather than hidden,
   since a hidden label leaves AppKit's own switch outside the accessibility tree, and which on macOS 26 hides its
   label and carries an `accessibilityRepresentation`; it gives its row's title the room first. Every control is at
-  least 20 by 20 points, and text takes the system's styles by role, so it follows the system's text size.
+  least 20 by 20 points, and text takes the system's styles by role. The size chosen in System Settings >
+  Accessibility > Display > Text size reaches the sidebar, as it reaches any app's sidebar, and macOS gives it to the
+  rest only of the apps it lists there.
 - **Words take no color of their own** outside Home, the menu bar panel, and About: orange, green, red, blue, or the
   accent color read under the 4.5:1 text needs on a light background. The color goes on a symbol beside the words,
   which keep the style of the text around them: `StatusLabel` for a warning or a state, a `Badge`'s `tint`, and a
