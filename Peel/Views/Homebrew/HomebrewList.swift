@@ -204,23 +204,32 @@ struct HomebrewList: View {
         String(localized: "It also deletes the broken links and empty folders it finds in \(prefix.abbreviatedPath).")
     }
 
-    /// The formulae Clean Up uninstalls, the first ones named as an alert names them. The row's note has them all.
+    /// The formulae Clean Up uninstalls, the first ones named as an alert names them.
     static func uninstalls(_ formulae: [String]) -> String {
         String(inflecting: "Right now that is ^[\(formulae.count) formula](inflect: true): \(RemovalFailureAlert.listedFormulae(formulae)).")
     }
 
-    /// What the Clean Up row's note says: what Clean Up deletes, and every formula it would uninstall now.
     private var cleanUpDetail: Text {
-        var removes = homebrew.overrides.contains(.keepsDependencies)
-            ? Text("Deletes what Homebrew kept after installing and upgrading: cached downloads and old versions. What you installed yourself stays.")
-            : Text("Deletes what Homebrew kept after installing and upgrading: cached downloads, old versions, and the formulae nothing needs anymore. What you installed yourself stays.")
-        if let prefix = homebrew.installation?.prefix {
-            removes = Text("\(removes)\n\n\(Self.prunes(prefix))")
+        Text(verbatim: Self.cleanUpNote(
+            keepsDependencies: homebrew.overrides.contains(.keepsDependencies),
+            prefix: homebrew.installation?.prefix,
+            formulae: homebrew.autoremovable
+        ))
+    }
+
+    /// What the Clean Up row's note says: what Clean Up deletes, and the formulae it would uninstall now, named as its
+    /// question names them, so a note about many formulae still fits on the screen.
+    static func cleanUpNote(keepsDependencies: Bool, prefix: URL?, formulae: [String]) -> String {
+        var sentences = [keepsDependencies
+            ? String(localized: "Deletes what Homebrew kept after installing and upgrading: cached downloads and old versions. What you installed yourself stays.")
+            : String(localized: "Deletes what Homebrew kept after installing and upgrading: cached downloads, old versions, and the formulae nothing needs anymore. What you installed yourself stays.")]
+        if let prefix {
+            sentences.append(prunes(prefix))
         }
-        let formulae = homebrew.autoremovable
-        guard !formulae.isEmpty else { return removes }
-        let listed = Text("Formulae it would uninstall now: \(formulae.formatted(.list(type: .and))).")
-        return Text("\(removes)\n\n\(listed)")
+        if !formulae.isEmpty {
+            sentences.append(uninstalls(formulae))
+        }
+        return sentences.joined(separator: "\n\n")
     }
 
     // MARK: - Homebrew itself

@@ -16,4 +16,13 @@ struct CleanUpQuestionTests {
             String(inflecting: "Right now that is ^[\(formulae.count) formula](inflect: true): \(RemovalFailureAlert.listedFormulae(formulae))."),
         ].joined(separator: "\n\n"))
     }
+
+    @Test func theNoteNamesTheFirstFormulaeAndCountsTheOthers() {
+        let formulae = (1...200).map { "formula\($0)x" }
+
+        let note = HomebrewList.cleanUpNote(keepsDependencies: false, prefix: nil, formulae: formulae)
+
+        #expect(note.contains(HomebrewList.uninstalls(formulae)))
+        #expect(note.contains("formula4x") && !note.contains("formula5x") && !note.contains("formula200x"))
+    }
 }

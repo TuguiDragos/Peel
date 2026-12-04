@@ -175,6 +175,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### Homebrew
 
 - The symbol beside what brew doctor found sits on the middle of the capitals of its first line.
+- The note of Clean Up names the first formulae it would uninstall and counts the others, as its question does, so with
+  many of them it no longer runs off the screen.
 
 #### Duplicates
 
