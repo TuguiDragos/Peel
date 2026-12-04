@@ -38,13 +38,11 @@ struct PrivacySettingsView: View {
                 }
                 // Not an address, so unlike the host names above, this name is translated.
                 hostRow(Text("Each app’s own update feed"), "The address written inside the app, and wherever it redirects. For an update that waits, also the page of release notes the feed names, once per version, and again hours later when its server didn’t answer. When the feed names a page for each language, Peel asks for the one in yours, so that server can tell which language you read.")
-                LabeledContent {
-                    Toggle(isOn: $checksForAppUpdates) { EmptyView() }
-                        .labelsHidden()
-                        .accessibilityLabel(Text("Check for app updates"))
-                } label: {
-                    titled("Check for app updates", Self.homebrewGoesOnlineWhenAsked)
-                }
+                SettingSwitchRow(
+                    title: "Check for app updates", isOn: $checksForAppUpdates,
+                    detail: Self.homebrewGoesOnlineWhenAsked,
+                    isForced: SettingsKey.isForced(SettingsKey.checksForAppUpdates)
+                )
             } header: {
                 Text("Hosts Peel Can Contact")
             }

@@ -134,6 +134,11 @@ enum SettingsKey {
     static let updatesBeingChecked = "updates.beingChecked"
     static let announcedUpdates = "updates.announced"
 
+    /// Whether a configuration profile sets `key` on this Mac, so Peel's own control can't change it.
+    static func isForced(_ key: String) -> Bool {
+        CFPreferencesAppValueIsForced(key as CFString, kCFPreferencesCurrentApplication)
+    }
+
     /// Nil once the link leads to this copy's tool, and while something that may not be Peel's is where it goes.
     static func commandLineInstallCommand(
         for standing: CommandLineTool.Standing = HomeModel.commandLineStanding
@@ -247,11 +252,17 @@ struct GeneralSettingsView: View {
             Section {
                 // An `HStack` centers the button on a summary that takes two lines, as Saved Settings' rows do.
                 HStack(spacing: 8) {
-                    Text(sidebarToolsSummary)
-                    Spacer(minLength: 8)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(sidebarToolsSummary)
+                        Spacer(minLength: 8)
+                        if SettingsKey.isForced(SettingsKey.sidebarTools) {
+                            LockedByAProfile()
+                        }
+                    }
                     Button("Choose Tools…") {
                         isChoosingSidebarTools = true
                     }
+                    .disabled(SettingsKey.isForced(SettingsKey.sidebarTools))
                     .popover(isPresented: $isChoosingSidebarTools, arrowEdge: .bottom) {
                         sidebarToolsChoice
                     }
@@ -261,7 +272,10 @@ struct GeneralSettingsView: View {
             }
 
             Section("Updates") {
-                toggle("Check for app updates", isOn: $checksForAppUpdates, Self.checkForUpdatesNote)
+                toggle(
+                    "Check for app updates", isOn: $checksForAppUpdates, Self.checkForUpdatesNote,
+                    key: SettingsKey.checksForAppUpdates
+                )
                 // The choices stay short, because a pop-up button that doesn't fit truncates its title. The note
                 // explains what Automatic does.
                 LabeledContent {
@@ -275,9 +289,12 @@ struct GeneralSettingsView: View {
                     }
                     .labelsHidden()
                     .accessibilityLabel(Text("Prefer updates from"))
-                    .disabled(!checksForAppUpdates)
+                    .disabled(!checksForAppUpdates || SettingsKey.isForced(SettingsKey.updateSource))
                 } label: {
-                    titled("Prefer updates from", Self.preferUpdatesNote)
+                    SettingTitle(
+                        title: "Prefer updates from", detail: Self.preferUpdatesNote,
+                        isForced: SettingsKey.isForced(SettingsKey.updateSource)
+                    )
                 }
                 .onChange(of: updateSource) { _, _ in
                     Task { await library.updateSourceChanged() }
@@ -301,11 +318,13 @@ struct GeneralSettingsView: View {
 
             Section("While Peel Runs") {
                 toggle("Show in Menu Bar", isOn: $showsInMenuBar,
-                       "Peel stays in the menu bar after you close its window, with what each tool found and the updates waiting. Without it, Peel quits when you close its window.")
+                       "Peel stays in the menu bar after you close its window, with what each tool found and the updates waiting. Without it, Peel quits when you close its window.",
+                       key: SettingsKey.showsInMenuBar)
                 toggle("Hide from the Dock while no window is open", isOn: $hidesFromDock, Self.hidesFromDockNote,
-                       isDisabled: !showsInMenuBar)
+                       isDisabled: !showsInMenuBar, key: SettingsKey.hidesFromDock)
                 toggle("Watch the Trash", isOn: $watchesTrash,
-                       "When you move an app to the Trash yourself, Peel offers to remove the files it left behind. Peel watches the Trash while it is open, or while it is in the menu bar.")
+                       "When you move an app to the Trash yourself, Peel offers to remove the files it left behind. Peel watches the Trash while it is open, or while it is in the menu bar.",
+                       key: SettingsKey.watchesTrash)
                 if watchesTrash, trashMonitor.status == .needsFullDiskAccess {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
@@ -334,7 +353,10 @@ struct GeneralSettingsView: View {
                 if watchesTrash, PeelNotifications.areTurnedOff(home.notificationStatus) {
                     notificationsOff(Text(Self.cannotOfferLeftovers))
                 }
-                toggle("Warn when the disk is almost full", isOn: $warnsWhenDiskIsNearlyFull, Self.diskAlmostFullNote)
+                toggle(
+                    "Warn when the disk is almost full", isOn: $warnsWhenDiskIsNearlyFull, Self.diskAlmostFullNote,
+                    key: SettingsKey.warnsWhenDiskIsNearlyFull
+                )
                 if warnsWhenDiskIsNearlyFull, PeelNotifications.areTurnedOff(home.notificationStatus) {
                     notificationsOff(Text(Self.cannotWarnDiskFull))
                 }
@@ -644,16 +666,13 @@ extension GeneralSettingsView {
         _ title: LocalizedStringResource,
         isOn: Binding<Bool>,
         _ detail: LocalizedStringResource,
-        isDisabled: Bool = false
+        isDisabled: Bool = false,
+        key: String? = nil
     ) -> some View {
-        LabeledContent {
-            Toggle(isOn: isOn) { EmptyView() }
-                .labelsHidden()
-                .accessibilityLabel(Text(title))
-                .disabled(isDisabled)
-        } label: {
-            titled(title, detail)
-        }
+        SettingSwitchRow(
+            title: title, isOn: isOn, detail: detail, isDisabled: isDisabled,
+            isForced: key.map(SettingsKey.isForced) ?? false
+        )
     }
 
     /// Why Remove Peel waits for Homebrew, in a few words, with why that matters in a circled i.

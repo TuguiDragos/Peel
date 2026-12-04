@@ -146,6 +146,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### Settings
 
 - In Exclusions, an app's identifier stands on the baseline of its name.
+- A setting a configuration profile sets, such as Check for app updates, says Locked by a profile and can no longer be
+  changed there. It looked as if it could.
 
 #### Applications
 
