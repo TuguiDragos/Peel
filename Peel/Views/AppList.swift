@@ -73,7 +73,7 @@ struct AppList: View {
         .scrollBarBelowSectionHeaders(!library.apps.isEmpty)
         .overlay {
             if library.isLoading, library.apps.isEmpty {
-                ProgressView()
+                PageProgress()
             } else if visible.isEmpty, !library.apps.isEmpty, !searchText.isEmpty {
                 ContentUnavailableView.search(text: searchText)
             } else if visible.isEmpty, !library.apps.isEmpty {

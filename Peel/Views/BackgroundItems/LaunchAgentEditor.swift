@@ -32,7 +32,7 @@ struct LaunchAgentEditor: View {
                 } else {
                     ZStack {
                         if openingProblem == nil {
-                            ProgressView()
+                            PageProgress()
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

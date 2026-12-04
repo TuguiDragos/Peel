@@ -120,6 +120,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - The line under the heading a list opens with is one line, the same from end to end.
 - On the page of several apps, of a kind of installer, of a developer tool, and of a removal in History, the number
   of items stands beside the title, on the middle of its capitals, or under it when the title leaves no room.
+- A page that scans shows a bar across its middle in place of the big spinner, as Duplicates does, with what it is
+  doing under it. So do Applications and History while they read, and a launch agent's editor while it opens.
 
 ### Fixed
 

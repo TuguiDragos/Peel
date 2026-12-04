@@ -11,7 +11,7 @@ enum ScanPhase: Equatable {
     case content
 }
 
-/// What a scan is doing, which sets the spinner's label: walking the disk, running a Spotlight query, or
+/// What a scan is doing, which sets the words under the page's bar: walking the disk, running a Spotlight query, or
 /// updating Homebrew.
 enum ScanWork: Equatable {
     case walk
@@ -20,7 +20,7 @@ enum ScanWork: Equatable {
 }
 
 extension View {
-    /// Shows a column's scan state: dims the list while a rescan runs, and fades between the spinner, a message,
+    /// Shows a column's scan state: dims the list while a rescan runs, and fades between the bar, a message,
     /// and the list. Pass `fadesInResults: false` where a header or a search field stays on screen through the scan:
     /// the fade covers the whole column, and the list rebuilt under it takes the field's focus. `scan` provides the
     /// count of items read.
@@ -72,14 +72,13 @@ private struct ScanStateModifier<Message: View>: ViewModifier {
                 Group {
                     switch phase {
                     case .scanning(let work):
-                        ProgressView {
+                        PageProgress {
                             switch work {
                             case .walk: WalkLabel(scan: scan)
-                            case .spotlight: Text("Searching…")
-                            case .homebrewUpdate: Text("Updating Homebrew…")
+                            case .spotlight: Text("Searching…").font(.headline)
+                            case .homebrewUpdate: Text("Updating Homebrew…").font(.headline)
                             }
                         }
-                        .multilineTextAlignment(.center)
                     case .stopped:
                         StoppedScan()
                     case .message:
@@ -99,26 +98,29 @@ private struct ScanStateModifier<Message: View>: ViewModifier {
     }
 }
 
-/// The spinner's label for a walk of the disk: how many items it has read or, while macOS asks the user whether Peel
+/// What the bar says during a walk of the disk: how many items it has read or, while macOS asks the user whether Peel
 /// may access files, such as other apps' data or a folder macOS protects, that the scan waits for the answer.
 private struct WalkLabel: View {
     @Environment(HomeModel.self) private var home
     let scan: ScanRun?
 
     var body: some View {
-        if AppDataQuestion.isAsked(
-            frontmost: FrontmostApp.shared.bundleIdentifier,
-            hasFullDiskAccess: home.states[.fullDiskAccess] == .on
-        ) {
-            Text("macOS is asking whether Peel may access some of your files. The scan continues once you answer.")
-        } else {
-            ReadSoFar(scan: scan)
+        Group {
+            if AppDataQuestion.isAsked(
+                frontmost: FrontmostApp.shared.bundleIdentifier,
+                hasFullDiskAccess: home.states[.fullDiskAccess] == .on
+            ) {
+                Text("macOS is asking whether Peel may access some of your files. The scan continues once you answer.")
+            } else {
+                ReadSoFar(scan: scan)
+            }
         }
+        .foregroundStyle(.secondary)
     }
 }
 
 /// How many items a scan has read. It is a view of its own because the count changes ten times a second, and
-/// only this view is redrawn for it. It shows nothing until an item is read, since the spinner already says a
+/// only this view is redrawn for it. It shows nothing until an item is read, since the bar already says a
 /// scan is running.
 struct ReadSoFar: View {
     let scan: ScanRun?

@@ -192,7 +192,7 @@ struct HistoryList: View {
     @ViewBuilder private func emptyView(_ state: EmptyState?) -> some View {
         switch state {
         case .loading:
-            ProgressView()
+            PageProgress()
         case .noRemovals:
             // Put Back and Forget can empty a History Peel did write to.
             ContentUnavailableView(

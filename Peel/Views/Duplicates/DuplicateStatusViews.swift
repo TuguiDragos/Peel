@@ -13,9 +13,7 @@ struct DuplicateScanProgressView: View {
     /// Shows one linear bar for the whole scan, indeterminate while no total is known. The Human Interface Guidelines
     /// advise against switching from a spinner to a progress bar.
     var body: some View {
-        VStack(spacing: 12) {
-            ProgressView(value: fraction)
-                .progressViewStyle(.linear)
+        PageProgress(value: fraction) {
             Text(headline)
                 .font(.headline)
             if AppDataQuestion.isAsked(
@@ -24,7 +22,6 @@ struct DuplicateScanProgressView: View {
             ) {
                 Text("macOS is asking whether Peel may access some of your files. The scan continues once you answer.")
                     .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
             } else {
                 count
                     .foregroundStyle(.secondary)
@@ -36,8 +33,6 @@ struct DuplicateScanProgressView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .frame(maxWidth: 320)
-        .padding()
     }
 
     private var fraction: Double? {
