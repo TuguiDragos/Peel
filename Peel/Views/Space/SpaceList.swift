@@ -309,21 +309,23 @@ private struct SpaceRow: View {
                 Text("Needs Full Disk Access")
                     .rowFigure()
             case .ranOutOfTime:
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(item.size.text)
-                        .rowFigure()
-                    InfoNote(
-                        about: Text(item.words.title),
-                        detail: Text("Peel stopped measuring after ^[\(Int(FileSize.budget)) second](inflect: true)."),
-                        isAlbum: false,
-                        isInRow: true
-                    )
-                    .beside(.subheadline)
-                }
+                unknown(why: Text("Peel stopped measuring after ^[\(Int(FileSize.budget)) second](inflect: true)."))
+            case .couldNotBeRead:
+                unknown(why: Text("Peel could not read all of it."))
             case nil:
                 Text(item.size.text)
                     .rowFigure()
             }
+        }
+    }
+
+    /// The area's size, which reads Unknown, with why in its circled i.
+    private func unknown(why: Text) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(item.size.text)
+                .rowFigure()
+            InfoNote(about: Text(item.words.title), detail: why, isAlbum: false, isInRow: true)
+                .beside(.subheadline)
         }
     }
 }

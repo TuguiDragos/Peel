@@ -62,14 +62,16 @@ public struct SpaceItem: Sendable, Hashable, Identifiable {
     public enum Unmeasured: Sendable, Hashable {
         case needsFullDiskAccess
         case ranOutOfTime
+        /// macOS could not read a folder of the area for another reason, such as a disk that stopped answering.
+        case couldNotBeRead
     }
 
-    /// Why nothing of the area's size is known, when that is so and Peel can say. Time comes first: Full Disk Access
-    /// would not have measured a folder that did not answer.
+    /// Why nothing of the area's size is known, when that is so. Time comes first: Full Disk Access would not have
+    /// measured a folder that did not answer.
     public var whyUnknown: Unmeasured? {
         guard size.reading == .unknown else { return nil }
         if ranOutOfTime { return .ranOutOfTime }
-        return needsFullDiskAccess ? .needsFullDiskAccess : nil
+        return needsFullDiskAccess ? .needsFullDiskAccess : .couldNotBeRead
     }
 
     public enum PlaceNote: Sendable, Hashable {

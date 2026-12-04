@@ -178,6 +178,10 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - The note of Clean Up names the first formulae it would uninstall and counts the others, as its question does, so with
   many of them it no longer runs off the screen.
 
+#### Space
+
+- An area whose size is Unknown because Peel could not read all of it says so in its circled i. Unknown stood alone.
+
 #### Duplicates
 
 - In a group of identical folders, the folder's symbol and Keep sit on the middle of the capitals of its path.

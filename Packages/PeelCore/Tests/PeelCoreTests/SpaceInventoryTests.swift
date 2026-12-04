@@ -42,7 +42,7 @@ struct SpaceInventoryTests {
 
         #expect(report.items.first { $0.id == "messages" }?.whyUnknown == .needsFullDiskAccess)
         #expect(report.items.first { $0.id == "tv" }?.whyUnknown == .ranOutOfTime)
-        #expect(report.items.first { $0.id == "podcasts" }.map { $0.whyUnknown == nil } == true)
+        #expect(report.items.first { $0.id == "podcasts" }?.whyUnknown == .couldNotBeRead)
         #expect(report.needsFullDiskAccess)
     }
 
