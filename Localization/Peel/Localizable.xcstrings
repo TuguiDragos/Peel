@@ -156071,6 +156071,112 @@
         }
       }
     },
+    "On this disk, macOS would keep each mark in a ._ file beside its folder, so Peel does not mark them." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na tomto disku by macOS uložil každé označení do souboru ._ vedle jeho složky, proto je Peel neoznačí."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Datenträger würde macOS jede Markierung in einer ._-Datei neben ihrem Ordner speichern, daher markiert Peel sie nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En este disco, macOS guardaría cada marca en un archivo ._ junto a su carpeta, así que Peel no las marca."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur ce disque, macOS enregistrerait chaque marque dans un fichier ._ à côté de son dossier : Peel ne les marque donc pas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su questo disco, macOS salverebbe ogni contrassegno in un file ._ accanto alla sua cartella, quindi Peel non li contrassegna."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このディスクでは、macOSが各フォルダの印をその横の._ファイルに保存するため、Peelは印を付けません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 디스크에서는 macOS가 각 표시를 폴더 옆의 ._ 파일에 저장하므로 Peel은 표시하지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op deze schijf zou macOS elke markering in een ._-bestand naast de map bewaren, dus Peel markeert ze niet."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na tym dysku macOS zapisałby każde oznaczenie w pliku ._ obok jego folderu, więc Peel ich nie oznacza."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neste disco, o macOS guardaria cada marca em um arquivo ._ ao lado da pasta, então o Peel não as marca."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe acest disc, macOS ar păstra fiecare marcaj într‑un fișier ._ lângă dosarul lui, așa că Peel nu le marchează."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На этом диске macOS сохраняла бы каждую отметку в файле ._ рядом с папкой, поэтому Peel их не отмечает."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "På den här skivan skulle macOS spara varje märkning i en ._-fil bredvid mappen, så Peel märker dem inte."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu diskte macOS her işareti klasörünün yanındaki bir ._ dosyasında saklardı, bu yüzden Peel onları işaretlemez."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На цьому диску macOS зберігала б кожну позначку у файлі ._ поруч із папкою, тож Peel їх не позначає."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在此磁盘上，macOS 会将每个标记存储在其文件夹旁的 ._ 文件中，因此 Peel 不会标记它们。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在此磁碟上，macOS 會將每個標記儲存在其檔案夾旁的 ._ 檔案中，因此 Peel 不會標記它們。"
+          }
+        }
+      }
+    },
     "Once %@ leaves the Applications folder, its own service uninstalls it as an administrator, without asking: it deletes its system files and can delete the app from the Trash too, which History cannot bring back. Then NoMachine Uninstall opens and asks for an administrator password to delete the accounts NoMachine made." : {
       "localizations" : {
         "cs" : {

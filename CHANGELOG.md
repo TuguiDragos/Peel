@@ -192,6 +192,11 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - An area whose size is Unknown because Peel could not read all of it says so in its circled i. Unknown stood alone.
 
+#### Build Artifacts
+
+- On a disk that keeps no marks of its own, such as exFAT or FAT, Leave these out of Time Machine says why it marks
+  nothing: macOS would keep each mark in a `._` file beside its folder. It marked them and left those files.
+
 #### Duplicates
 
 - In a group of identical folders, the folder's symbol and Keep sit on the middle of the capitals of its path.

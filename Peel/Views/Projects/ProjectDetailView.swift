@@ -4,6 +4,7 @@ import SwiftUI
 struct ProjectDetailView: View {
     static let buildLeftNote: LocalizedStringResource = "What a build makes again, and what it installed. Nothing is selected for you; Select Recommended selects what Peel is sure about."
     static let backupsNote: LocalizedStringResource = "Backups skip the folders listed here, such as node_modules and Pods, and keep the project. Installed packages, folders with a generic name, and folders Peel does not select stay in backups. A folder a build makes again comes back without the mark."
+    static let noMarksOnThisDisk: LocalizedStringResource = "On this disk, macOS would keep each mark in a ._ file beside its folder, so Peel does not mark them."
 
     @Environment(ProjectLibrary.self) private var projects
     let group: ProjectGroup
@@ -82,22 +83,24 @@ struct ProjectDetailView: View {
         let othersNote = others.isEmpty ? nil : String(localized: "Time Machine already leaves out \(others.formatted(.list(type: .and))), which something other than Peel marked.")
         return Self.backupsCheckbox(
             isOn: isOn, canMark: projects.canMarkForBackups(group), isChanging: projects.isChangingBackups(of: group),
-            othersNote: othersNote
+            othersNote: othersNote, keepsNoMarks: projects.isOnADiskThatKeepsNoMarks(group)
         )
     }
 
     /// Off only while a change runs. Where Peel may mark none of these, a click says why instead.
     static func backupsCheckbox(
-        isOn: Binding<Bool>, canMark: Bool, isChanging: Bool = false, othersNote: String?
+        isOn: Binding<Bool>, canMark: Bool, isChanging: Bool = false, othersNote: String?, keepsNoMarks: Bool = false
     ) -> some View {
         let title = String(localized: "Leave these out of Time Machine")
         let explanation = String(localized: Self.backupsNote)
+        let onThisDisk = keepsNoMarks ? String(localized: Self.noMarksOnThisDisk) : nil
         return HStack(alignment: .checkboxTitleLine, spacing: 5) {
             ExplainingCheckbox(
                 isOn: isOn,
                 label: title,
-                hint: [explanation, othersNote].compactMap(\.self).joined(separator: " "),
-                whyNot: canMark || isChanging ? nil : ExplainingCheckbox.WhyNot(heading: title, detail: explanation)
+                hint: [explanation, onThisDisk, othersNote].compactMap(\.self).joined(separator: " "),
+                whyNot: canMark || isChanging
+                    ? nil : ExplainingCheckbox.WhyNot(heading: title, detail: onThisDisk ?? explanation)
             )
             .centeredOnALine()
             .disabled(isChanging)

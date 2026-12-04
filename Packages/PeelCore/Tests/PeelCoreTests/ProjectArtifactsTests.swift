@@ -165,6 +165,32 @@ struct ProjectArtifactsTests {
         #expect(markable([modules], excludedFromAbove: [modules.url]).isEmpty)
     }
 
+    @Test func aDiskThatKeepsNoMarksOfItsOwnGetsNone() async throws {
+        let directory = try TemporaryDirectory()
+        let disk = try await ScratchVolume(fileSystem: "ExFAT", mountedAt: directory.url.appending(path: "disk"))
+        let onTheDisk = disk.url.appending(path: "Projects", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(
+            at: onTheDisk.appending(path: "app/node_modules/left-pad"), withIntermediateDirectories: true
+        )
+        FileManager.default.createFile(atPath: onTheDisk.appending(path: "app/package.json").path, contents: Data("{}".utf8))
+        FileManager.default.createFile(
+            atPath: onTheDisk.appending(path: "app/node_modules/left-pad/index.js").path, contents: Data("x".utf8)
+        )
+        try directory.file("Projects/app/package.json", bytes: 16)
+        try directory.file("Projects/app/node_modules/left-pad/index.js", bytes: 16)
+
+        let exFAT = await ProjectArtifacts.scan(roots: [onTheDisk]).artifacts
+        let apfs = await ProjectArtifacts.scan(roots: [directory.url.appending(path: "Projects")]).artifacts
+        let onExFAT = ProjectArtifacts.BackupMarks(exFAT, excluded: [], excludedFromAbove: [])
+        let onAPFS = ProjectArtifacts.BackupMarks(apfs, excluded: [], excludedFromAbove: [])
+
+        #expect(exFAT.map(\.name) == ["node_modules"])
+        #expect(onExFAT.markable.isEmpty)
+        #expect(onExFAT.keepsNoMarks)
+        #expect(onAPFS.markable.count == 1)
+        #expect(!onAPFS.keepsNoMarks)
+    }
+
     @Test func theBackupSwitchLeavesInBackupsWhatPeelHoldsBack() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("Projects/site/package.json", bytes: 16)

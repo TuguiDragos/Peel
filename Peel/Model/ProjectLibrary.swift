@@ -194,6 +194,10 @@ final class ProjectLibrary {
         backupMarks(group).markedByOthers
     }
 
+    func isOnADiskThatKeepsNoMarks(_ group: ProjectGroup) -> Bool {
+        backupMarks(group).keepsNoMarks
+    }
+
     /// Excludes the group's artifacts from Time Machine backups, or includes them again, so a backup holds the
     /// project and not what a build can make again.
     func setExcludedFromBackups(_ isExcluded: Bool, in group: ProjectGroup) async {

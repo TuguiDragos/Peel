@@ -96,6 +96,10 @@ public enum ProjectArtifacts {
         /// The folders whose own mark is another's: on what Peel never marks a mark is its tool's, as Cargo marks
         /// `target` and Poetry each environment, or the person's. The switch neither shows it nor takes it away.
         public let markedByOthers: [URL]
+        /// True when the disk the artifacts are on keeps no extended attributes of its own (`getattrlist(2)`,
+        /// VOL_CAP_INT_EXTENDED_ATTR), so macOS would write each mark in a `._` file beside its folder: Peel adds none
+        /// there, and takes away one already there.
+        public let keepsNoMarks: Bool
         private let shown: [URL]
         private let excluded: Set<URL>
 
@@ -108,7 +112,10 @@ public enum ProjectArtifacts {
             let markedItself = { (artifact: ProjectArtifact) in
                 excluded.contains(artifact.url) && !excludedFromAbove.contains(artifact.url)
             }
-            markable = considered.filter { !excludedFromAbove.contains($0) }
+            keepsNoMarks = artifacts.first.flatMap {
+                VolumeInterfaces.say(VOL_CAP_INT_EXTENDED_ATTR, of: $0.url.path(percentEncoded: false))
+            } == false
+            markable = keepsNoMarks ? [] : considered.filter { !excludedFromAbove.contains($0) }
             let isPeels = { (url: URL) in considered.contains(url) || markedByPeel.contains(url) }
             marked = artifacts.filter { markedItself($0) && isPeels($0.url) }.map(\.url)
             markedByOthers = artifacts.filter { markedItself($0) && !isPeels($0.url) }.map(\.url)
