@@ -8,13 +8,14 @@ import Observation
 final class FrontmostApp {
     static let shared = FrontmostApp()
 
-    private(set) var bundleIdentifier = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+    private(set) var bundleIdentifier: String?
     /// How many times System Settings has come to the front since Peel started, however the person got there.
     private(set) var systemSettingsShows = 0
     var hasShownSystemSettings: Bool { systemSettingsShows > 0 }
 
-    init(observing: Bool = true) {
-        note(bundleIdentifier)
+    init(observing: Bool = true, frontmost: String? = NSWorkspace.shared.frontmostApplication?.bundleIdentifier) {
+        // The app in front as Peel starts has not come to the front since.
+        bundleIdentifier = frontmost
         guard observing else { return }
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification,

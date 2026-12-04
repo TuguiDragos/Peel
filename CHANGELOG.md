@@ -128,6 +128,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### Home
 
 - The name of a permission no longer grows under the pointer.
+- Reopen Peel shows once System Settings has come to the front since Peel opened. With System Settings in front as
+  Peel opened, it showed from the first second.
 
 #### Menu bar
 
