@@ -25,6 +25,21 @@ struct DiskImageToolTests {
         #expect(kept.isAttached)
     }
 
+    /// While disks come and go, `hdiutil` now and then leaves an attached image out of its list and says nothing.
+    @Test func aLeftoverMissingFromOneListIsStillDetached() async throws {
+        let directory = try TemporaryDirectory()
+        let left = try await ScratchVolume(fileSystem: "APFS", mountedAt: directory.url.appending(path: "Left"))
+        try left.leaveAsIfItsProcessEnded()
+        let asked = Mutex(0)
+
+        await ScratchVolume.detachTheLeftovers {
+            let images = await DiskImageTool.attachedImages()
+            return asked.withLock { $0 += 1; return $0 } == 1 ? [] : images
+        }
+
+        #expect(!left.isAttached)
+    }
+
     @Test func aRecordOfADiskThatLeftIsNotTakenForALeftover() {
         let gone: [String: Any] = [
             "image-path": "/tmp/gone/disk.dmg",

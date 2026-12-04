@@ -111,14 +111,19 @@ final class ScratchVolume {
     private static let leftoversDetached = Task { await detachTheLeftovers() }
 
     /// Detaches the disks whose process no longer runs, and no other: those of a process still running, another
-    /// suite's included, stay.
-    static func detachTheLeftovers() async {
-        let left = mountPointsOfLeftovers(
-            among: await DiskImageTool.attachedImages(), owner: { try? String(contentsOf: $0, encoding: .utf8) },
-            identity: identity(of:)
-        )
-        for place in left {
-            _ = try? DiskImageTool.eject(place)
+    /// suite's included, stay. While disks come and go, `hdiutil` now and then leaves an attached image out of its
+    /// list and says nothing, so the list is asked for a few times.
+    static func detachTheLeftovers(
+        asking images: () async -> [[String: Any]] = { await DiskImageTool.attachedImages() }
+    ) async {
+        for _ in 0..<4 {
+            let left = mountPointsOfLeftovers(
+                among: await images(), owner: { try? String(contentsOf: $0, encoding: .utf8) },
+                identity: identity(of:)
+            )
+            for place in left {
+                _ = try? DiskImageTool.eject(place)
+            }
         }
     }
 
