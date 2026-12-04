@@ -270,8 +270,11 @@ struct RemovalRow: View {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     path
                         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                    // A point taller than the path, the badge reaches past its line rather than make the row taller,
+                    // so the row's checkbox and marks stand where they do on a row without one.
                     badge
                         .besideWords(in: font ?? .body)
+                        .frame(height: 0, alignment: .top)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     path

@@ -228,6 +228,29 @@ struct MarksKeepTheirPixelTests {
         #expect(Set(gaps).count == 1, "the note's top \(gaps) pixels above the first baseline")
     }
 
+    @Test(arguments: [CGFloat(2), 1])
+    func aBadgeBesideAPathLeavesTheRowsMarksWhereTheyStandWithoutIt(scale: CGFloat) throws {
+        let row = { (isLocked: Bool, offset: CGFloat) in
+            RemovalRow(
+                url: URL(filePath: "/org.example/Hxe.app"), icon: .symbol("app"), detail: "Why it is listed.",
+                kind: "App", size: 4_000, isLocked: isLocked, isFirst: true, selection: Rows(), isSelected: false
+            )
+            .padding(.top, offset)
+        }
+        let marks = ["checkbox": Columns(0, 16), "symbol": Columns(21, 41), "size": Columns(-90, -30),
+                     "note": Columns(-20, 0)]
+        for (mark, columns) in marks {
+            let plain = try Self.gaps(
+                ofInkIn: columns, .any, beside: Columns(55, 140), width: 720, scale: scale, inAWindow: true
+            ) { row(false, $0) }
+            let badged = try Self.gaps(
+                ofInkIn: columns, .any, beside: Columns(55, 140), width: 720, scale: scale, inAWindow: true
+            ) { row(true, $0) }
+
+            #expect(badged == plain, "the \(mark)'s top \(badged) pixels above the baseline, \(plain) without the badge")
+        }
+    }
+
     @available(macOS 27, *)
     @Test(arguments: [CGFloat(2), 1])
     func aNarrowRemovalRowsSymbolAndNoteKeepTheirPixels(scale: CGFloat) throws {
