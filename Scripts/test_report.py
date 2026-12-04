@@ -12,6 +12,7 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
+from typing import NamedTuple
 
 REPOSITORY = Path(__file__).resolve().parent.parent
 STARTED = re.compile(r"^\S+ Test (.+) started\.$")
@@ -22,13 +23,29 @@ DETAIL = re.compile(r"^↳ ( {0,2}\S.*)$")
 # What begins a line of the testing library or of an app's own log, and so ends an error written on several lines.
 NEW_LINE = re.compile(r"^(?:[◇✔✘➜↳]|\d{4}-\d\d-\d\d |Test Suite |\s*$)")
 BUILD_ERROR = re.compile(r"^(.+:\d+:\d+: error: .+|error: .+|xcodebuild: error: .+)$")
+RUN_STARTED = re.compile(r"^\S+ Test run started\.$")
+RUN_ENDED = re.compile(
+    r"^\S+ Test run with \d+ tests? in \d+ suites? (?:passed|failed) after \S+ seconds(?: with (\d+) issues?)?"
+)
 RESTARTED = "Restarting after unexpected exit, crash, or test timeout"
+# `swift test` passes on what the tests write piece by piece, and drops a piece that splits a character.
+LOST = "a piece of what the tests wrote never reached the log"
 MOST_DETAILS = 6
 
 
+class Run(NamedTuple):
+    """What a log holds of a test run."""
+    issues: dict       # What each failed test recorded.
+    unfinished: list   # The tests with a start and no end in the log.
+    errors: list       # The errors that are no test's.
+    restarted: bool    # xcodebuild started the app again in the middle of the tests.
+    ended: bool        # The run ended by itself, so every test of it ended.
+    counted: int       # The issues the run says it recorded.
+
+
 def read(log):
-    """The issues each test recorded, the tests that never ended, and the errors, as the log has them."""
-    issues, started, ended, errors, restarted = {}, Counter(), Counter(), [], False
+    issues, started, ended, errors = {}, Counter(), Counter(), []
+    restarted, run_ended, counted = False, False, 0
     latest, in_its_message = None, False
     for line in Path(log).read_text(errors="replace").splitlines():
         if issue := ISSUE.match(line):
@@ -45,7 +62,12 @@ def read(log):
                 latest["details"].append(line)
         else:
             latest, in_its_message = None, False
-            if (start := STARTED.match(line)) and start.group(1) != "run" and not start.group(1).startswith("case "):
+            if RUN_STARTED.match(line):
+                run_ended = False
+            elif summary := RUN_ENDED.match(line):
+                run_ended = True
+                counted += int(summary.group(1) or 0)
+            elif (start := STARTED.match(line)) and not start.group(1).startswith("case "):
                 started[start.group(1)] += 1
             elif end := ENDED.match(line):
                 ended[end.group(1)] += 1
@@ -53,7 +75,7 @@ def read(log):
                 errors.append(line)
             elif RESTARTED in line:
                 restarted = True
-    return issues, sorted((started - ended).elements()), errors, restarted
+    return Run(issues, sorted((started - ended).elements()), errors, restarted, run_ended, counted)
 
 
 def path_of(file):
@@ -64,11 +86,11 @@ def path_of(file):
     return None
 
 
-def report(issues, unfinished, errors, restarted, for_package):
+def report(run, for_package):
     lines = []
-    if issues:
-        lines.append(f"{len(issues)} {'test' if len(issues) == 1 else 'tests'} failed:")
-        for test, recorded in issues.items():
+    if run.issues:
+        lines.append(f"{len(run.issues)} {'test' if len(run.issues) == 1 else 'tests'} failed:")
+        for test, recorded in run.issues.items():
             lines.append("")
             lines.append(f"  {test}")
             for issue in recorded:
@@ -77,18 +99,26 @@ def report(issues, unfinished, errors, restarted, for_package):
             if for_package:
                 name = test.split("(")[0]
                 lines.append(f"    Alone: swift test --package-path Packages/PeelCore --filter '/{name}\\('")
-    if restarted:
+    found = sum(len(recorded) for recorded in run.issues.values())
+    if run.ended and found < run.counted:
+        issues = "issue" if run.counted == 1 else "issues"
+        lines += ["", f"The run recorded {run.counted} {issues} and the log holds {found}: {LOST}."
+                  " Run the tests again to see the rest."]
+    if run.restarted:
         lines += ["", "The app that runs the tests ended in the middle of them and was started again: it crashed, or"
                   " a test ran past its time limit. The tests that were running then are not run again."]
-    if unfinished:
-        tests = "test" if len(unfinished) == 1 else "tests"
-        lines += ["", f"{len(unfinished)} {tests} started and never ended, since the run was cut short:"]
-        lines.extend(f"  {test}" for test in unfinished[:40])
-        if len(unfinished) > 40:
-            lines.append(f"  and {len(unfinished) - 40} more")
-    if errors and not issues:
+    tests = "test" if len(run.unfinished) == 1 else "tests"
+    if run.unfinished and run.ended and not run.restarted:
+        lines += ["", f"The run ended, so every test of it ended, yet the log lacks the end of {len(run.unfinished)}"
+                  f" {tests}: {LOST}."]
+    elif run.unfinished:
+        lines += ["", f"{len(run.unfinished)} {tests} started and never ended, since the run was cut short:"]
+        lines.extend(f"  {test}" for test in run.unfinished[:40])
+        if len(run.unfinished) > 40:
+            lines.append(f"  and {len(run.unfinished) - 40} more")
+    if run.errors and not run.issues:
         lines += ["", "The errors in the log:"]
-        lines.extend(f"  {error}" for error in errors[:20])
+        lines.extend(f"  {error}" for error in run.errors[:20])
     return lines[lines[:1] == [""]:] or ["The log names no test that failed and no error: read it whole, below."]
 
 
@@ -110,11 +140,11 @@ def main():
     arguments = [argument for argument in sys.argv[1:] if argument != "--package"]
     if len(arguments) != 1:
         sys.exit(__doc__)
-    issues, unfinished, errors, restarted = read(arguments[0])
-    lines = report(issues, unfinished, errors, restarted, for_package="--package" in sys.argv)
+    run = read(arguments[0])
+    lines = report(run, for_package="--package" in sys.argv)
     print("\n".join(lines))
     if os.environ.get("GITHUB_ACTIONS") == "true":
-        mark_on_github(issues)
+        mark_on_github(run.issues)
         if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
             with open(summary, "a") as page:
                 page.write("```\n" + "\n".join(lines) + "\n```\n")
