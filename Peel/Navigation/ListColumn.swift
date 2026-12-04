@@ -40,6 +40,9 @@ final class ListColumn {
         guard let columns = shownColumns, place(of: 0, in: columns) != nil, place(of: 2, in: columns) != nil else {
             return false
         }
+        // AppKit brings out a hidden sidebar under a drag that passes its edge (`NSSplitViewItem.h`), and SwiftUI then
+        // keeps it out. Nothing can be dropped on Peel's sidebar.
+        if columns.splitViewItems[0].isSpringLoaded { columns.splitViewItems[0].isSpringLoaded = false }
         if #available(macOS 27, *) { watch(columns.splitViewItems[0]) }
         measure(columns)
         fit()

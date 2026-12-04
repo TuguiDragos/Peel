@@ -44,6 +44,14 @@ struct ListColumnTests {
         window.layoutIfNeeded()
     }
 
+    @Test func aHiddenSidebarStaysHiddenThroughADragThatPassesItsEdge() {
+        let (_, controller) = columns()
+
+        #expect(ListColumn().found(controller))
+
+        #expect(!controller.splitViewItems[0].isSpringLoaded)
+    }
+
     @Test func theDividerStaysWhereItIsWhileTheSidebarHidesAndReturns() throws {
         let (window, controller) = columns()
         let column = ListColumn()

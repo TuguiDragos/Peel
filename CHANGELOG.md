@@ -214,6 +214,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   same place on every row, where some stood a pixel lower or higher.
 - A row with a badge, such as Needs administrator access, keeps its checkbox, symbol, size, and circled i where they
   stand on the other rows, where they stood a pixel lower.
+- A sidebar hidden by dragging its edge stays hidden when a drag in the list ends at the window's edge, where it came
+  back and stayed.
 - The Copy button beside a command to copy sits on the middle of its lines.
 - On macOS 27, the words at the foot of the Reset sheet, of Tweaks, of Terminal's Shell, Git, and SSH tabs, and of
   Build Artifacts' list no longer stand over the rows that scroll under them: the rows blur there, as on macOS 26.
