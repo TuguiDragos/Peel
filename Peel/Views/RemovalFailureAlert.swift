@@ -52,17 +52,24 @@ struct RemovalFailureAlert: ViewModifier {
         return (groups, items.count - count)
     }
 
-    /// Paragraphs of `entries` under their reasons, a reason and then its items a line each, and then how many items
-    /// the others are. A reason is given as its words for a number of items: entries that share the words for one item
-    /// stand together, under the words for as many items as are listed there.
+    /// Paragraphs of `entries` under their reasons, a reason, its items a line each and how many of its items are left
+    /// out, and then how many items the reasons not named hold. A reason is given as its words for a number of items:
+    /// entries that share the words for one item stand together, under the words for as many items as they are.
     static func underTheirReasons(
         _ entries: [(item: String, reason: (Int) -> String)], limit: Int? = mostListed
     ) -> [String] {
         let (groups, more) = grouped(entries, limit: limit) { $0.reason(1) }
+        var unnamed = more
         let paragraphs = groups.map { group in
-            ([group.items[0].reason(group.items.count)] + group.items.map(\.item)).joined(separator: "\n")
+            let all = entries.count { $0.reason(1) == group.reason }
+            let left = all - group.items.count
+            unnamed -= left
+            let leftOut = left > 0 ? [String(inflecting: "And ^[\(left) more item](inflect: true).")] : []
+            return ([group.items[0].reason(all)] + group.items.map(\.item) + leftOut).joined(separator: "\n")
         }
-        return more > 0 ? paragraphs + [String(inflecting: "And ^[\(more) more item](inflect: true).")] : paragraphs
+        return unnamed > 0
+            ? paragraphs + [String(inflecting: "And ^[\(unnamed) more item](inflect: true).")]
+            : paragraphs
     }
 
     /// Folders named in one sentence, the same way.

@@ -19,7 +19,7 @@ struct RemovalFailureAlertTests {
             keptTheirFiles: apps.map(\.name)
         )
         let paragraphs = RemovalFailureAlert.message(for: outcome).components(separatedBy: "\n\n")
-        #expect(paragraphs.count == 4, "\(paragraphs)")
+        #expect(paragraphs.count == 3, "\(paragraphs)")
         #expect(paragraphs.filter { $0.contains("Example 30") }.isEmpty)
         let details = RemovalFailureAlert.details(for: outcome).components(separatedBy: "\n\n")
         #expect(details.filter { $0.contains("Example 30") }.count == 3)
@@ -32,8 +32,8 @@ struct RemovalFailureAlertTests {
         let reason = TrashFailure.Reason.notPermitted.explanation
 
         let paragraphs = RemovalFailureAlert.message(for: outcome).components(separatedBy: "\n\n")
-        #expect(paragraphs.count == 2, "\(paragraphs)")
-        #expect(paragraphs.first?.components(separatedBy: "\n").count == 1 + RemovalFailureAlert.mostListed)
+        #expect(paragraphs.count == 1, "\(paragraphs)")
+        #expect(paragraphs.first?.components(separatedBy: "\n").count == 1 + RemovalFailureAlert.mostListed + 1)
         #expect(paragraphs.first?.hasPrefix(reason + "\n") == true)
         #expect(RemovalFailureAlert.message(for: outcome).components(separatedBy: reason).count == 2)
         #expect(RemovalFailureAlert.details(for: outcome).components(separatedBy: reason).count == 2)
@@ -47,10 +47,24 @@ struct RemovalFailureAlertTests {
         outcome.report(TrashResult(failures: failures))
 
         let paragraphs = RemovalFailureAlert.message(for: outcome).components(separatedBy: "\n\n")
-        #expect(paragraphs.count == 3, "\(paragraphs)")
-        let locked = TrashFailure.Reason.locked.explanation(for: 3)
-        #expect(paragraphs[0] == ([locked] + (1...3).map { "/Users/someone/a\($0)" }).joined(separator: "\n"))
+        #expect(paragraphs.count == 2, "\(paragraphs)")
+        let locked = TrashFailure.Reason.locked.explanation(for: 10)
+        let leftOut = String(inflecting: "And ^[\(7) more item](inflect: true).")
+        #expect(paragraphs[0] == ([locked] + (1...3).map { "/Users/someone/a\($0)" } + [leftOut]).joined(separator: "\n"))
         #expect(paragraphs[1] == "\(TrashFailure.Reason.notPermitted.explanation)\n/Users/someone/b1")
+    }
+
+    @Test func theItemsLeftOutAreCountedUnderTheirOwnReason() {
+        let outcome = RemovalOutcome()
+        let failures = (1...3).map { TrashFailure(url: URL(filePath: "/Users/someone/a\($0)"), reason: .locked) }
+            + (1...2).map { TrashFailure(url: URL(filePath: "/Users/someone/b\($0)"), reason: .notPermitted) }
+        outcome.report(TrashResult(failures: failures))
+
+        let paragraphs = RemovalFailureAlert.message(for: outcome).components(separatedBy: "\n\n")
+
+        #expect(paragraphs.count == 2, "\(paragraphs)")
+        #expect(paragraphs[0].hasSuffix("/Users/someone/a2\n" + String(inflecting: "And ^[\(1) more item](inflect: true).")))
+        #expect(paragraphs[1].hasSuffix("/Users/someone/b1\n/Users/someone/b2"))
     }
 
     @Test func aReasonAboveSeveralItemsIsWrittenForSeveral() {
@@ -68,15 +82,17 @@ struct RemovalFailureAlertTests {
         one.report(TrashResult(failures: [TrashFailure(url: URL(filePath: "/Users/someone/a1"), reason: .locked)]))
         #expect(RemovalFailureAlert.message(for: one) == TrashFailure.Reason.locked.explanation + "\n/Users/someone/a1")
 
-        // Four reasons share the four items an alert lists, so each stands above one, though it has two.
+        // Four reasons share the four items an alert lists, so each stands above one of its two and counts the other.
         let reasons: [TrashFailure.Reason] = [.locked, .needsHelper, .changedSinceScan, .attachedDiskImage]
         let shared = RemovalOutcome()
         shared.report(TrashResult(failures: (1...2).flatMap { round in
             reasons.indices.map { TrashFailure(url: URL(filePath: "/Users/someone/b\($0)-\(round)"), reason: reasons[$0]) }
         }))
         let paragraphs = RemovalFailureAlert.message(for: shared).components(separatedBy: "\n\n")
-        #expect(Array(paragraphs.prefix(4)) == reasons.indices.map { reasons[$0].explanation + "\n/Users/someone/b\($0)-1" })
-        #expect(paragraphs.count == 5, "\(paragraphs)")
+        let leftOut = String(inflecting: "And ^[\(1) more item](inflect: true).")
+        #expect(paragraphs == reasons.indices.map {
+            reasons[$0].explanation(for: 2) + "\n/Users/someone/b\($0)-1\n" + leftOut
+        })
     }
 
     @Test func everyListUnderAReasonWritesItForSeveral() {
@@ -167,8 +183,8 @@ struct RemovalFailureAlertTests {
 
         let refused = paths.map { (url: URL(filePath: $0), reason: ProjectArtifacts.Refusal.neverSearched(.library)) }
         let reasons = ProjectList.reasons(refused).components(separatedBy: "\n\n")
-        #expect(reasons.count == 2, "\(reasons.count)")
-        #expect(reasons.first?.components(separatedBy: "\n").count == 1 + most)
+        #expect(reasons.count == 1, "\(reasons.count)")
+        #expect(reasons.first?.components(separatedBy: "\n").count == 1 + most + 1)
         #expect(!reasons.contains { $0.contains("Folder 30") })
     }
 
