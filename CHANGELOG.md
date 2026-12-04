@@ -186,6 +186,10 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - A folder's arrow and icon sit on the middle of the capitals of its path.
 
+#### Background Items
+
+- Show in Finder is no longer offered for a job whose file and program are both gone. It did nothing.
+
 #### Every page
 
 - The circled i sits on the middle of the capitals of the words beside it, where macOS puts a symbol in text, on the
