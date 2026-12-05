@@ -880,6 +880,10 @@ struct RemovalHygieneTests {
 
         #expect(PreferenceBackup.copies(in: backups) == nil)
         #expect(PreferenceBackup.copies(in: directory.url.appending(path: "Missing")) == [])
+        #expect(PreferenceBackup.whyCopiesCannotBeRead(in: backups)
+            == SystemError(domain: NSCocoaErrorDomain, code: NSFileReadNoPermissionError))
+        try directory.setPermissions(0o755, of: "Backups")
+        #expect(PreferenceBackup.whyCopiesCannotBeRead(in: backups) == nil)
     }
 
     /// A saved copy can hold a license key or an account, and once the Trash is emptied it may be the only way

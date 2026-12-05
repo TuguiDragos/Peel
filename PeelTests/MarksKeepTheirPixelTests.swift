@@ -477,7 +477,7 @@ struct MarksKeepTheirPixelTests {
             }
             return Ends(view: AnyView(view), width: 420, words: Columns(0, 30), after: 160, inAWindow: true)
         case .savedSettingsUnreadable:
-            let view = SavedSettingsSection.unreadableRow
+            let view = SavedSettingsSection.unreadableRow(why: nil)
             return Ends(view: AnyView(view), width: 420, words: Columns(22, 80), after: 80)
         case .placeOnOneLine, .placeOnTwoLines:
             let url = URL(filePath: "/org.example/Caches")

@@ -10,10 +10,15 @@ final class SavedSettings {
 
     /// Nil while the folder that keeps them can't be read.
     private(set) var copies = PreferenceBackup.copies()
+    /// What macOS answered while `copies` is nil.
+    private(set) var whyUnreadable: SystemError?
 
-    private init() {}
+    private init() {
+        whyUnreadable = copies == nil ? PreferenceBackup.whyCopiesCannotBeRead() : nil
+    }
 
     func reload() {
         copies = PreferenceBackup.copies()
+        whyUnreadable = copies == nil ? PreferenceBackup.whyCopiesCannotBeRead() : nil
     }
 }

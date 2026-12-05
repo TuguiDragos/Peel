@@ -30,7 +30,7 @@ struct SavedSettingsSection: View {
                             row(for: copy)
                         }
                     } else {
-                        Self.unreadableRow
+                        Self.unreadableRow(why: SavedSettings.shared.whyUnreadable)
                     }
                 } header: {
                     heading(
@@ -116,15 +116,21 @@ struct SavedSettingsSection: View {
         }
     }
 
-    static var unreadableRow: some View {
+    static func unreadableRow(why: SystemError?) -> some View {
         MarksAfterLines(spacing: 8) {
             HStack(spacing: 8) {
-                NotedStatus(title: Text(Self.unreadable), note: Text(Self.unreadableNote))
+                NotedStatus(title: Text(Self.unreadable), note: Text(verbatim: unreadableNote(why: why)))
                 Spacer(minLength: 8)
             }
         } marks: {
             ShowInFinderButton(url: PreferenceBackup.defaultDirectory)
         }
+    }
+
+    /// Why no copy can be listed, with what macOS answered when it said.
+    static func unreadableNote(why: SystemError?) -> String {
+        let note = String(localized: unreadableNote)
+        return why.map { FileProblem.failed($0).said(after: note, about: PreferenceBackup.defaultDirectory) } ?? note
     }
 
     /// What the Put Back button says it does or why it can't, here in Settings, beside the Exclusions tab.

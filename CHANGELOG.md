@@ -175,6 +175,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   sent you to Home, to Settings, or to try again.
 - With the folder of Peel in Application Support excluded, the question before Remove Peel says that the folder stays,
   and its last alert names the folder once, where it promised the folder would go and then listed every file in it.
+- Saved Settings says what macOS answered when it cannot read the folder of saved copies, as History and the exclusions
+  say theirs.
 
 #### Applications
 

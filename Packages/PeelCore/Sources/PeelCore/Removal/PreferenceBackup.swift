@@ -258,6 +258,16 @@ public enum PreferenceBackup {
     /// Lists the saved copies in `directory`, newest first, or nil when the folder is there and can't be listed. Only
     /// folders named the way `save` names them (bundle identifier, then time, then a number for a second copy in the
     /// same second) count; anything else is ignored.
+    /// What macOS answered when it would not list the folder of copies, or nil when it lists it.
+    public static func whyCopiesCannotBeRead(in directory: URL = PreferenceBackup.defaultDirectory) -> SystemError? {
+        do {
+            _ = try FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false))
+            return nil
+        } catch {
+            return SystemError(error)
+        }
+    }
+
     public static func copies(in directory: URL = PreferenceBackup.defaultDirectory) -> [Copy]? {
         guard let names = ProtectedData.names(in: directory.path(percentEncoded: false), followingLinks: false) else {
             return nil
