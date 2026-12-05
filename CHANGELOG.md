@@ -377,6 +377,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   focus goes to the list beside it, not to the sidebar.
 - With keyboard navigation on, Tab goes through the credits in About in the order they show, the name before the
   license.
+- The question to quit an app before something of it moves, and the bar that waits for it, name a running app as Finder
+  and the Dock do, so Visual Studio Code is no longer called Code.
 
 #### `peel`
 

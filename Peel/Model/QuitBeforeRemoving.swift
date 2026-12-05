@@ -12,6 +12,8 @@ final class QuitBeforeRemoving {
     private(set) var running: [NSRunningApplication] = []
     /// The ones among them the kernel has seen end.
     private var ended: Set<pid_t> = []
+    /// What the alerts call each of them, worked out once, since naming an app reads its bundle.
+    @ObservationIgnored private var nameOfProcess: [pid_t: String] = [:]
     /// Whether the alert that asks to quit them is up.
     var isAsking = false
     /// Whether the alert that offers to force what did not quit is up.
@@ -49,7 +51,17 @@ final class QuitBeforeRemoving {
         let places = open.compactMap(\.bundleURL)
         return open
             .filter { app in app.bundleURL.map { !RunningCopies.quitsWithAnother($0, among: places) } ?? true }
-            .map { $0.localizedName ?? $0.bundleIdentifier ?? "" }
+            .map { nameOfProcess[$0.processIdentifier] ?? Self.name(of: $0) }
+    }
+
+    /// The name Finder and the Dock show for a running app, as Peel names every app: its bundle's, which can differ
+    /// from the name the app gives itself, as Visual Studio Code calls itself Code.
+    static func name(bundleURL: URL?, localizedName: String?, bundleIdentifier: String?) -> String {
+        bundleURL.map(AppInspector.displayName(of:)) ?? localizedName ?? bundleIdentifier ?? ""
+    }
+
+    private static func name(of app: NSRunningApplication) -> String {
+        name(bundleURL: app.bundleURL, localizedName: app.localizedName, bundleIdentifier: app.bundleIdentifier)
     }
 
     /// Each name once, and the first few of many, as an alert lists them.
@@ -63,6 +75,7 @@ final class QuitBeforeRemoving {
         let open = processes.filter { !$0.isTerminated }
         guard !open.isEmpty else { return goOn() }
         running = open
+        nameOfProcess = Dictionary(open.map { ($0.processIdentifier, Self.name(of: $0)) }) { first, _ in first }
         ended = []
         self.goOn = goOn
         window = NSApp.keyWindow

@@ -12,6 +12,23 @@ struct QuitNamesTests {
         #expect(many.contains("2"))
     }
 
+    @Test func namesARunningAppAsFinderAndTheDockDo() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        let bundle = folder.appending(path: "Visual Editor.app", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: bundle.appending(path: "Contents"), withIntermediateDirectories: true)
+        let info: [String: Any] = [
+            "CFBundleIdentifier": "org.example.visualeditor", "CFBundleName": "Editor", "CFBundlePackageType": "APPL",
+        ]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            .write(to: bundle.appending(path: "Contents/Info.plist"))
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let app = QuitBeforeRemoving.name(bundleURL: bundle, localizedName: "Editor", bundleIdentifier: "org.example.visualeditor")
+        #expect(app == "Visual Editor")
+        #expect(QuitBeforeRemoving.name(bundleURL: nil, localizedName: "editord", bundleIdentifier: nil) == "editord")
+        #expect(QuitBeforeRemoving.name(bundleURL: nil, localizedName: nil, bundleIdentifier: "org.example.agent") == "org.example.agent")
+    }
+
     /// The question after a quit shows on the page's window, so only a sheet there holds it, not one on Settings.
     @Test func waitsOnlyForTheSheetOfTheWindowThatAsks() {
         final class Window {
