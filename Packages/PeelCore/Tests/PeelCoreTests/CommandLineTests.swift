@@ -203,8 +203,6 @@ struct CommandLineTests {
         )
     }
 
-    /// Like the app, `peel uninstall` takes the app's icon out of the Dock once the app is in the Trash, unless told
-    /// to keep it, and says so before it asks.
     @Test func theUninstallPlanSaysWhichEmptiedFoldersGoToo() {
         let one = URL(filePath: "/Users/someone/Library/Application Support/Example")
         let two = URL(filePath: "/Users/someone/Library/Logs/Example")
@@ -215,6 +213,8 @@ struct CommandLineTests {
             == "/Users/someone/Library/Application Support/Example, /Users/someone/Library/Logs/Example go too, since nothing else is in them.")
     }
 
+    /// Like the app, `peel uninstall` takes the app's icon out of the Dock once the app is in the Trash, unless told
+    /// to keep it, and says so before it asks.
     @Test func takesTheAppsIconOutOfTheDockOnceItIsInTheTrash() {
         let app = InstalledApp(
             url: URL(filePath: "/Applications/Example.app", directoryHint: .isDirectory),

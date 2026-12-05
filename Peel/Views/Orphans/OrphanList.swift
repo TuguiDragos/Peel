@@ -266,12 +266,12 @@ struct OrphanList: View {
         return .content
     }
 
-    /// True once a scan found nothing at all to list, before any search.
     /// While the page's first scan runs and hasn't been stopped.
     private var isFirstScan: Bool {
         orphans.scan == nil && !orphans.scanRun.wasStopped
     }
 
+    /// True once a scan found nothing at all to list, before any search.
     private var listsNothing: Bool {
         orphans.scan.map { $0.groups.isEmpty && $0.forAnAdministrator.isEmpty } ?? false
     }
