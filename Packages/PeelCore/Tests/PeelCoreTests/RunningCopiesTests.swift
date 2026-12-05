@@ -4,6 +4,18 @@ import Synchronization
 import Testing
 
 struct RunningCopiesTests {
+    @Test func aProcessInsideAnotherAppQuitsWithIt() {
+        let firefox = URL(filePath: "/Applications/Firefox.app")
+        let content = firefox.appending(path: "Contents/MacOS/plugin-container.app")
+        let other = URL(filePath: "/Applications/Firefox.app.old/Contents/MacOS/plugin-container.app")
+        let places = [firefox, content, other]
+
+        #expect(RunningCopies.quitsWithAnother(content, among: places))
+        #expect(!RunningCopies.quitsWithAnother(firefox, among: places))
+        #expect(!RunningCopies.quitsWithAnother(other, among: places))
+        #expect(!RunningCopies.quitsWithAnother(content, among: [content]))
+    }
+
     @Test func anExtensionInsideTheAppIsNoProcessToQuit() {
         let app = URL(filePath: "/Applications/Example.app", directoryHint: .isDirectory)
         func process(_ path: String) -> RunningCopies.Process {

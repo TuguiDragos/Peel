@@ -319,6 +319,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   the plain words of macOS.
 - When an app keeps an item from moving, Peel names it as Finder does, not by its program, and says to quit an app with
   no icon in the Dock in Activity Monitor.
+- A question to quit an app before it moves or Homebrew changes it names only the app, not the processes that run from
+  inside it and quit with it, such as those of Firefox.
 
 #### `peel`
 

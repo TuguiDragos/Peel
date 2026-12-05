@@ -43,7 +43,11 @@ final class QuitBeforeRemoving {
     }
 
     private var openNames: [String] {
-        running.filter { !ended.contains($0.processIdentifier) }.map { $0.localizedName ?? $0.bundleIdentifier ?? "" }
+        let open = running.filter { !ended.contains($0.processIdentifier) }
+        let places = open.compactMap(\.bundleURL)
+        return open
+            .filter { app in app.bundleURL.map { !RunningCopies.quitsWithAnother($0, among: places) } ?? true }
+            .map { $0.localizedName ?? $0.bundleIdentifier ?? "" }
     }
 
     /// Each name once, and the first few of many, as an alert lists them.

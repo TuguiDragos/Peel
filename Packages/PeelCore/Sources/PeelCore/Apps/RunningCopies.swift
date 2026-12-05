@@ -62,6 +62,16 @@ public enum RunningCopies {
         }
     }
 
+    /// Whether the bundle at `place` runs from inside another of `places`, an app it quits with, as the content
+    /// processes of Firefox run from inside Firefox. A question to quit names only that app.
+    public static func quitsWithAnother(_ place: URL, among places: [URL]) -> Bool {
+        let path = PathPattern.comparablePath(of: place)
+        return places.contains { other in
+            let outer = PathPattern.comparablePath(of: other)
+            return outer != path && PathComponents.isPath(path, inside: outer)
+        }
+    }
+
     /// The processes launchd keeps running as jobs of `apps`, from inside them. Asked to quit, one only starts again,
     /// so nobody is asked: moving the app stops its job.
     @concurrent
