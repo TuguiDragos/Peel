@@ -66578,6 +66578,112 @@
         }
       }
     },
+    "Found with the App" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nalezeno s aplikací"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit der App gefunden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontrados con la app"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouvés avec l’app"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trovati con l’app"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリと一緒に見つかった項目"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱과 함께 찾은 항목"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gevonden met de app"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znalezione z aplikacją"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontrados com o App"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Găsite cu aplicația"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найдено вместе с приложением"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hittat med appen"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uygulamayla Bulunanlar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Знайдено разом із програмою"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随App一起找到的内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隨App一起找到的項目"
+          }
+        }
+      }
+    },
     "Framework" : {
       "localizations" : {
         "cs" : {
@@ -254186,6 +254292,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App本身。它下方的所有項目，都是Peel在這部Mac其他位置找到的此App相關項目。"
+          }
+        }
+      }
+    },
+    "The app stays on this Mac, so these files are not leftovers, and Peel recommends none of them." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikace na tomto Macu zůstává, takže tyto soubory nejsou pozůstatky a Peel žádný z nich nedoporučuje."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die App bleibt auf diesem Mac, daher sind diese Dateien keine Reste, und Peel empfiehlt keine davon."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La app se queda en este Mac, así que estos archivos no son restos y Peel no recomienda ninguno."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app reste sur ce Mac : ces fichiers ne sont donc pas des restes, et Peel n’en recommande aucun."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app resta su questo Mac, quindi questi file non sono residui e Peel non ne consiglia nessuno."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリはこのMacに残るため、これらのファイルは残りものではなく、Peelはどれもおすすめしません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱이 이 Mac에 남아 있으므로 이 파일들은 잔여 파일이 아니며, Peel은 어느 것도 추천하지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De app blijft op deze Mac, dus deze bestanden zijn geen restanten en Peel raadt er geen van aan."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacja zostaje na tym Macu, więc te pliki nie są pozostałościami i Peel nie zaleca żadnego z nich."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O app continua neste Mac, então estes arquivos não são restos, e o Peel não recomenda nenhum deles."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicația rămâne pe acest Mac, așa că aceste fișiere nu sunt resturi, iar Peel nu recomandă niciunul dintre ele."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложение остается на этом Mac, поэтому эти файлы не являются остатками, и Peel не рекомендует ни один из них."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appen stannar kvar på den här datorn, så de här filerna är inte rester, och Peel rekommenderar ingen av dem."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uygulama bu Mac’te kalıyor, bu yüzden bu dosyalar artık değil ve Peel hiçbirini önermiyor."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Програма лишається на цьому Mac, тож ці файли не є залишками, і Peel не рекомендує жодного з них."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此App仍保留在这台Mac上，因此这些文件不是残留文件，Peel不推荐移除其中任何一个。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此App仍留在這部Mac上，因此這些檔案不是殘留檔案，Peel不建議移除其中任何一個。"
           }
         }
       }

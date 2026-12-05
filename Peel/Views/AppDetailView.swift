@@ -381,13 +381,22 @@ struct AppDetailView: View {
             }
             .listRowSeparator(.hidden)
         } header: {
+            let table = Self.firstTable(appStays: plan.appStays)
             sectionHeader(
-                heading("Recommended", Self.recommendedNote),
+                heading(table.title, table.note),
                 movable: plan.recommendedMovable,
                 list: plan.selectableRows(recommendedRows),
-                place: Text("Recommended")
+                place: Text(table.title)
             )
         }
+    }
+
+    /// The title and note of the table that holds the app and its own files. While the app stays, nothing there is
+    /// recommended.
+    static func firstTable(appStays: Bool) -> (title: LocalizedStringResource, note: LocalizedStringResource) {
+        appStays
+            ? ("Found with the App", "The app stays on this Mac, so these files are not leftovers, and Peel recommends none of them.")
+            : ("Recommended", recommendedNote)
     }
 
     private var recommendedRows: [URL] {

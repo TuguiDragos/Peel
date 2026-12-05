@@ -203,6 +203,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   said that LuLu came with LuLu.
 - The page of an app that its maker uninstaller removes, such as OpenSC Notify, lists under Commands to Run what that
   uninstaller leaves in the system and the command that removes it, as `peel uninstall` says.
+- While an app stays, as one macOS keeps or one that needs the helper while it is not there, its own files sit under
+  Found with the App, which says why Peel recommends none of them, rather than under Recommended.
 
 #### Orphaned Files
 

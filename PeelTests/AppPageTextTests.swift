@@ -4,6 +4,13 @@ import PeelCore
 import Testing
 
 struct AppPageTextTests {
+    @Test func whileTheAppStaysItsFilesAreFoundWithItNotRecommended() {
+        #expect(AppDetailView.firstTable(appStays: false).title.key == "Recommended")
+        #expect(AppDetailView.firstTable(appStays: false).note.key == AppDetailView.recommendedNote.key)
+        #expect(AppDetailView.firstTable(appStays: true).title.key == "Found with the App")
+        #expect(AppDetailView.firstTable(appStays: true).note.key == "The app stays on this Mac, so these files are not leftovers, and Peel recommends none of them.")
+    }
+
     @Test func theNotesOfAnAppsPageAreShort() {
         #expect(AppDetailView.recommendedNote.key == "Everything selected here goes to the Trash together. History can put it back while it is in the Trash.")
         #expect(AppDetailView.reviewNote.key == "Peel is less sure about these, another app uses them too, or a row says why Peel held it back. Nothing here is selected for you.")
