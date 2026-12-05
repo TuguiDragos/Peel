@@ -206,7 +206,9 @@ final class SelfUninstall {
         _ = await DockTiles().takeOut([bundleURL], remembering: false)
         var lines = RemovalFailureAlert.underTheirReasons(
             stayed.map { stay in
-                (stay.url.abbreviatedPath, { [words] count in stay.reason.explanation(for: count, in: words) })
+                (stay.url.abbreviatedPath, { [words] count in
+                    stay.reason.explanationOncePeelIsGone(for: count, in: words)
+                })
             },
             limit: nil
         )

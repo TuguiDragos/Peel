@@ -401,6 +401,33 @@ extension TrashFailure.Reason {
         count > 1 ? explanationForSeveral(in: bundle) ?? explanation(in: bundle) : explanation(in: bundle)
     }
 
+    /// The explanation in the alert Remove Peel shows once Peel is in the Trash and quitting: a step that leads into
+    /// Peel, or to trying again, becomes the step in Finder.
+    func explanationOncePeelIsGone(for count: Int, in bundle: Bundle?) -> String {
+        let several = count > 1
+        switch self {
+        case .notPermitted:
+            return several
+                ? String(localized: "macOS did not allow them and did not say why. Drag them to the Trash in Finder.", bundle: bundle)
+                : String(localized: "macOS did not allow it and did not say why. Drag it to the Trash in Finder.", bundle: bundle)
+        case .needsHelper:
+            return several
+                ? String(localized: "They need administrator access. Drag them to the Trash in Finder, which asks for an administrator name and password.", bundle: bundle)
+                : String(localized: "It needs administrator access. Drag it to the Trash in Finder, which asks for an administrator name and password.", bundle: bundle)
+        case .locked:
+            return several
+                ? String(localized: "They are locked. In Finder, choose File > Get Info for each and deselect Locked, then drag them to the Trash.", bundle: bundle)
+                : String(localized: "It is locked. In Finder, choose File > Get Info and deselect Locked, then drag it to the Trash.", bundle: bundle)
+        case .heldOpen(let processes), .heldOpenByAJob(let processes):
+            let names = processes.formatted(.list(type: .and))
+            return several
+                ? String(localized: "They are in use by \(names). Quit \(names), then drag them to the Trash in Finder.", bundle: bundle)
+                : String(localized: "It is in use by \(names). Quit \(names), then drag it to the Trash in Finder.", bundle: bundle)
+        default:
+            return explanation(for: count, in: bundle)
+        }
+    }
+
     /// The explanation written for several items, or nil when the one for one item reads the same above any number.
     private func explanationForSeveral(in bundle: Bundle?) -> String? {
         switch self {

@@ -23,4 +23,25 @@ struct ReasonsSayTheStepTests {
         #expect(FixedSentence.translated("It still leads to something on this Mac.") == String(localized: "It is a link that still leads to something on this Mac, and from that folder the Peel helper removes only links that lead nowhere."))
         #expect(FixedSentence.translated("Two files declare this job.") == String(localized: "Two files in /Library/LaunchDaemons declare this job, so the Peel helper cannot tell which one to load. Move one of them to the Trash first."))
     }
+
+    @Test func onceRemovePeelHasMovedPeelTheStepsLeadToFinder() {
+        #expect(TrashFailure.Reason.notPermitted.explanationOncePeelIsGone(for: 1, in: nil)
+            == "macOS did not allow it and did not say why. Drag it to the Trash in Finder.")
+        #expect(TrashFailure.Reason.notPermitted.explanationOncePeelIsGone(for: 2, in: nil)
+            == "macOS did not allow them and did not say why. Drag them to the Trash in Finder.")
+        #expect(TrashFailure.Reason.needsHelper.explanationOncePeelIsGone(for: 1, in: nil)
+            == "It needs administrator access. Drag it to the Trash in Finder, which asks for an administrator name and password.")
+        #expect(TrashFailure.Reason.needsHelper.explanationOncePeelIsGone(for: 2, in: nil)
+            == "They need administrator access. Drag them to the Trash in Finder, which asks for an administrator name and password.")
+        #expect(TrashFailure.Reason.locked.explanationOncePeelIsGone(for: 1, in: nil)
+            == "It is locked. In Finder, choose File > Get Info and deselect Locked, then drag it to the Trash.")
+        #expect(TrashFailure.Reason.locked.explanationOncePeelIsGone(for: 2, in: nil)
+            == "They are locked. In Finder, choose File > Get Info for each and deselect Locked, then drag them to the Trash.")
+        #expect(TrashFailure.Reason.heldOpen(by: ["Example"]).explanationOncePeelIsGone(for: 1, in: nil)
+            == "It is in use by Example. Quit Example, then drag it to the Trash in Finder.")
+        #expect(TrashFailure.Reason.heldOpenByAJob(by: ["Example"]).explanationOncePeelIsGone(for: 2, in: nil)
+            == "They are in use by Example. Quit Example, then drag them to the Trash in Finder.")
+        #expect(TrashFailure.Reason.noRoomOnItsDisk.explanationOncePeelIsGone(for: 1, in: nil)
+            == TrashFailure.Reason.noRoomOnItsDisk.explanation)
+    }
 }

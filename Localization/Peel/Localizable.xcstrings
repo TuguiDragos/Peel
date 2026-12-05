@@ -97767,6 +97767,112 @@
         }
       }
     },
+    "It is in use by %@. Quit %@, then drag it to the Trash in Finder." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Používá ji %@. Ukončete %@ a přetáhněte ji do koše ve Finderu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wird gerade von %@ verwendet. Beende %@ und ziehe es dann im Finder in den Papierkorb."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Está en uso por %@. Sal de %@ y arrástralo a la papelera en el Finder."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il est utilisé par %@. Quittez %@, puis faites-le glisser dans la corbeille dans le Finder."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È in uso da %@. Esci da %@, poi trascinalo nel Cestino dal Finder."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@で使用中です。%@を終了してから、Finderでゴミ箱にドラッグしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 사용 중입니다. %@을(를) 종료한 다음 Finder에서 휴지통으로 드래그하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het wordt gebruikt door %@. Stop %@ en sleep het in Finder naar de prullenmand."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jest używane przez: %@. Zakończ %@, a potem przeciągnij to do Kosza w Finderze."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Está em uso por %@. Encerre %@ e arraste-o para o Lixo no Finder."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este utilizat de %@. Închideți %@, apoi trageți‑l în Coș, în Finder."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объект используется: %@. Завершите %@, а затем перетащите объект в Корзину в Finder."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det används av %@. Avsluta %@ och dra sedan det till papperskorgen i Finder."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tarafından kullanılıyor. %@ programından çıkın, ardından Finder’da onu Çöp Sepeti’ne sürükleyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Його використовує %@. Завершіть %@ та перетягніть елемент у Смітник у Finder."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它正在被“%@”使用。请退出“%@”，然后在“访达”中将它拖到废纸篓。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它正由%@使用中。請結束%@，然後在Finder中將它拖到「垃圾桶」。"
+          }
+        }
+      }
+    },
     "It is in use by %@. Quit %@, then try again." : {
       "localizations" : {
         "cs" : {
@@ -98087,6 +98193,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "它位於%@內，而該檔案夾已在列表中。"
+          }
+        }
+      }
+    },
+    "It is locked. In Finder, choose File > Get Info and deselect Locked, then drag it to the Trash." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je zamčená. Ve Finderu zvolte Soubor > Informace, zrušte zaškrtnutí políčka Zamčeno a přetáhněte ji do koše."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es ist geschützt. Wähle im Finder „Ablage“ > „Informationen“, deaktiviere „Geschützt“ und ziehe es dann in den Papierkorb."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Está bloqueado. En el Finder, elige Archivo > Obtener información, anula la selección de “Bloquear” y arrástralo a la papelera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il est verrouillé. Dans le Finder, choisissez Fichier > Lire les informations, désélectionnez « Verrouillé », puis faites-le glisser dans la corbeille."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È bloccato. Nel Finder, scegli File > Ottieni informazioni, deseleziona Bloccato e trascinalo nel Cestino."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ロックされています。Finderで“ファイル”＞“情報を見る”と選択し、“ロック”を選択解除してから、ゴミ箱にドラッグしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "잠겨 있습니다. Finder에서 파일 > 정보 가져오기를 선택하고, ‘잠금’을 선택 해제한 다음 휴지통으로 드래그하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het is beveiligd. Kies in Finder Archief > Toon info, deselecteer 'Beveiligd' en sleep het naar de prullenmand."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jest zablokowane. W Finderze wybierz polecenie Plik > Informacje, usuń zaznaczenie pola Zablokowany i przeciągnij to do Kosza."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Está bloqueado. No Finder, escolha Arquivo > Obter Informações, desmarque a opção “Bloqueado” e arraste-o para o Lixo."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este blocat. În Finder, alegeți Fișier > Obțineți informații și deselectați „Blocat”, apoi trageți‑l în Coș."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объект защищен. В Finder выберите «Файл» > «Свойства», снимите флажок «Защита», а затем перетащите объект в Корзину."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det är låst. Välj Arkiv > Visa info i Finder, avmarkera Låst och dra sedan det till papperskorgen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kilitli. Finder’da Dosya > Bilgi Ver komutunu seçin, Kilitli onay kutusunun seçimini kaldırın ve onu Çöp Sepeti’ne sürükleyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Елемент замкнено. У Finder виберіть Файл > Досьє, зніміть прапорець «Замкнено» і перетягніть елемент у Смітник."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它已被锁定。请在“访达”中选取“文件”>“显示简介”，取消选择“已锁定”，然后将它拖到废纸篓。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它已鎖定。請在Finder中選擇「檔案」>「取得資訊」，取消勾選「已鎖定」，然後將它拖到「垃圾桶」。"
           }
         }
       }
@@ -101311,6 +101523,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這需要管理者權限，而Peel的輔助程式能提供此權限。「設定」>「輔助程式」會說明輔助程式需要什麼。"
+          }
+        }
+      }
+    },
+    "It needs administrator access. Drag it to the Trash in Finder, which asks for an administrator name and password." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyžaduje oprávnění správce. Přetáhněte ji do koše ve Finderu, který si vyžádá jméno a heslo správce."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dafür sind Administratorrechte nötig. Ziehe es im Finder in den Papierkorb, der nach dem Namen und Passwort eines Administrators fragt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Necesita acceso de administrador. Arrástralo a la papelera en el Finder, que pide el nombre y la contraseña de un administrador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet élément nécessite un accès administrateur. Faites-le glisser dans la corbeille dans le Finder, qui demande le nom et le mot de passe d’un administrateur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiede l’accesso come amministratore. Trascinalo nel Cestino dal Finder, che chiede il nome e la password di un amministratore."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理者権限が必要です。Finderでゴミ箱にドラッグしてください。管理者の名前とパスワードを求められます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관리자 권한이 필요합니다. Finder에서 휴지통으로 드래그하십시오. 관리자 이름과 암호를 묻습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiervoor is beheerderstoegang nodig. Sleep het in Finder naar de prullenmand; Finder vraagt dan om de naam en het wachtwoord van een beheerder."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wymaga uprawnień administratora. Przeciągnij to do Kosza w Finderze, który poprosi o nazwę i hasło administratora."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "É necessário acesso de administrador. Arraste-o para o Lixo no Finder, que pede o nome e a senha de um administrador."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Necesită acces de administrator. Trageți‑l în Coș, în Finder, care cere numele și parola unui administrator."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для этого нужны права администратора. Перетащите объект в Корзину в Finder: он запросит имя и пароль администратора."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det kräver administratörsbehörighet. Dra det till papperskorgen i Finder, som frågar efter en administratörs namn och lösenord."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yönetici erişimi gerektiriyor. Finder’da onu Çöp Sepeti’ne sürükleyin; Finder bir yöneticinin adını ve parolasını sorar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потрібен доступ адміністратора. Перетягніть елемент у Смітник у Finder, який запитає ім’я та пароль адміністратора."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它需要管理员权限。请在“访达”中将它拖到废纸篓，“访达”会要求输入管理员名称和密码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這需要管理者權限。請在Finder中將它拖到「垃圾桶」，Finder會要求輸入管理者名稱和密碼。"
           }
         }
       }
@@ -267058,6 +267376,112 @@
         }
       }
     },
+    "They are in use by %@. Quit %@, then drag them to the Trash in Finder." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Používá je %@. Ukončete %@ a přetáhněte je do koše ve Finderu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Objekte werden gerade von %@ verwendet. Beende %@ und ziehe sie dann im Finder in den Papierkorb."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Están en uso por %@. Sal de %@ y arrástralos a la papelera en el Finder."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils sont utilisés par %@. Quittez %@, puis faites-les glisser dans la corbeille dans le Finder."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono in uso da %@. Esci da %@, poi trascinali nel Cestino dal Finder."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@で使用中です。%@を終了してから、Finderでこれらをゴミ箱にドラッグしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 사용 중입니다. %@을(를) 종료한 다음 Finder에서 이 항목들을 휴지통으로 드래그하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ze worden gebruikt door %@. Stop %@ en sleep ze in Finder naar de prullenmand."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Są używane przez: %@. Zakończ %@, a potem przeciągnij je do Kosza w Finderze."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estão em uso por %@. Encerre %@ e arraste-os para o Lixo no Finder."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunt utilizate de %@. Închideți %@, apoi trageți‑le în Coș, în Finder."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объекты используются: %@. Завершите %@, а затем перетащите их в Корзину в Finder."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De används av %@. Avsluta %@ och dra sedan dem till papperskorgen i Finder."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tarafından kullanılıyorlar. %@ programından çıkın, ardından Finder’da onları Çöp Sepeti’ne sürükleyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Їх використовує %@. Завершіть %@ та перетягніть їх у Смітник у Finder."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它们正在被%@使用。请退出%@，然后在“访达”中将它们拖到废纸篓。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它們正由%@使用中。請結束%@，然後在Finder中將它們拖到「垃圾桶」。"
+          }
+        }
+      }
+    },
     "They are in use by %@. Quit %@, then try again." : {
       "localizations" : {
         "cs" : {
@@ -267596,6 +268020,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "它們是仍指向這部Mac上某些項目的連結，而Peel的輔助程式只會從該檔案夾移除未指向任何位置的連結。"
+          }
+        }
+      }
+    },
+    "They are locked. In Finder, choose File > Get Info for each and deselect Locked, then drag them to the Trash." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jsou zamčené. Ve Finderu zvolte pro každou z nich Soubor > Informace, zrušte zaškrtnutí políčka Zamčeno a přetáhněte je do koše."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Objekte sind geschützt. Wähle im Finder für jedes davon „Ablage“ > „Informationen“, deaktiviere „Geschützt“ und ziehe sie dann in den Papierkorb."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Están bloqueados. En el Finder, elige Archivo > Obtener información para cada uno, anula la selección de “Bloquear” y arrástralos a la papelera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils sont verrouillés. Dans le Finder, choisissez Fichier > Lire les informations pour chacun d’eux, désélectionnez « Verrouillé », puis faites-les glisser dans la corbeille."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono bloccati. Nel Finder, scegli File > Ottieni informazioni per ciascuno, deseleziona Bloccato e trascinali nel Cestino."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ロックされています。Finderで、それぞれに対して“ファイル”＞“情報を見る”と選択し、“ロック”を選択解除してから、ゴミ箱にドラッグしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "잠겨 있습니다. Finder에서 각 항목에 대해 파일 > 정보 가져오기를 선택하고, ‘잠금’을 선택 해제한 다음 휴지통으로 드래그하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ze zijn beveiligd. Kies in Finder voor elk ervan Archief > Toon info, deselecteer 'Beveiligd' en sleep ze naar de prullenmand."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Są zablokowane. W Finderze wybierz dla każdej z tych rzeczy polecenie Plik > Informacje, usuń zaznaczenie pola Zablokowany i przeciągnij je do Kosza."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estão bloqueados. No Finder, escolha Arquivo > Obter Informações para cada um, desmarque a opção “Bloqueado” e arraste-os para o Lixo."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunt blocate. În Finder, alegeți Fișier > Obțineți informații pentru fiecare și deselectați „Blocat”, apoi trageți‑le în Coș."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объекты защищены. В Finder выберите «Файл» > «Свойства» для каждого из них, снимите флажок «Защита», а затем перетащите их в Корзину."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De är låsta. Välj Arkiv > Visa info för vart och ett i Finder, avmarkera Låst och dra sedan dem till papperskorgen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kilitliler. Finder’da her biri için Dosya > Bilgi Ver komutunu seçin, Kilitli onay kutusunun seçimini kaldırın ve onları Çöp Sepeti’ne sürükleyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ці елементи замкнено. У Finder виберіть Файл > Досьє для кожного з них, зніміть прапорець «Замкнено» і перетягніть їх у Смітник."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它们已被锁定。请在“访达”中为每个项目选取“文件”>“显示简介”，取消选择“已锁定”，然后将它们拖到废纸篓。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它們已鎖定。請在Finder中逐一為它們選擇「檔案」>「取得資訊」，取消勾選「已鎖定」，然後將它們拖到「垃圾桶」。"
           }
         }
       }
@@ -270458,6 +270988,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "它們需要管理者權限，而Peel的輔助程式能提供此權限。「設定」>「輔助程式」會說明輔助程式需要什麼。"
+          }
+        }
+      }
+    },
+    "They need administrator access. Drag them to the Trash in Finder, which asks for an administrator name and password." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyžadují oprávnění správce. Přetáhněte je do koše ve Finderu, který si vyžádá jméno a heslo správce."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dafür sind Administratorrechte nötig. Ziehe sie im Finder in den Papierkorb, der nach dem Namen und Passwort eines Administrators fragt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Necesitan acceso de administrador. Arrástralos a la papelera en el Finder, que pide el nombre y la contraseña de un administrador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces éléments nécessitent un accès administrateur. Faites-les glisser dans la corbeille dans le Finder, qui demande le nom et le mot de passe d’un administrateur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiedono l’accesso come amministratore. Trascinali nel Cestino dal Finder, che chiede il nome e la password di un amministratore."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理者権限が必要です。Finderでこれらをゴミ箱にドラッグしてください。管理者の名前とパスワードを求められます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관리자 권한이 필요합니다. Finder에서 이 항목들을 휴지통으로 드래그하십시오. 관리자 이름과 암호를 묻습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiervoor is beheerderstoegang nodig. Sleep ze in Finder naar de prullenmand; Finder vraagt dan om de naam en het wachtwoord van een beheerder."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wymagają uprawnień administratora. Przeciągnij je do Kosza w Finderze, który poprosi o nazwę i hasło administratora."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "É necessário acesso de administrador. Arraste-os para o Lixo no Finder, que pede o nome e a senha de um administrador."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Necesită acces de administrator. Trageți‑le în Coș, în Finder, care cere numele și parola unui administrator."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для этих объектов нужны права администратора. Перетащите их в Корзину в Finder: он запросит имя и пароль администратора."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De kräver administratörsbehörighet. Dra dem till papperskorgen i Finder, som frågar efter en administratörs namn och lösenord."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yönetici erişimi gerektiriyorlar. Finder’da onları Çöp Sepeti’ne sürükleyin; Finder bir yöneticinin adını ve parolasını sorar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потрібен доступ адміністратора. Перетягніть ці елементи у Смітник у Finder, який запитає ім’я та пароль адміністратора."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它们需要管理员权限。请在“访达”中将它们拖到废纸篓，“访达”会要求输入管理员名称和密码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它們需要管理者權限。請在Finder中將它們拖到「垃圾桶」，Finder會要求輸入管理者名稱和密碼。"
           }
         }
       }
@@ -324318,6 +324954,112 @@
         }
       }
     },
+    "macOS did not allow it and did not say why. Drag it to the Trash in Finder." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systém macOS to nepovolil a neuvedl proč. Přetáhněte ji do koše ve Finderu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS hat es nicht erlaubt und keinen Grund genannt. Ziehe es im Finder in den Papierkorb."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no lo ha permitido y no ha dicho por qué. Arrástralo a la papelera en el Finder."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ne l’a pas autorisé et n’a pas indiqué pourquoi. Faites-le glisser dans la corbeille dans le Finder."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS non l’ha consentito e non ha detto perché. Trascinalo nel Cestino dal Finder."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOSが許可せず、理由も示しませんでした。Finderでゴミ箱にドラッグしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS가 허용하지 않았으며 그 이유도 알려 주지 않았습니다. Finder에서 휴지통으로 드래그하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS stond het niet toe en gaf niet aan waarom. Sleep het in Finder naar de prullenmand."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS na to nie pozwolił i nie podał powodu. Przeciągnij to do Kosza w Finderze."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS não permitiu e não disse por quê. Arraste-o para o Lixo no Finder."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS nu a permis acest lucru și nu a spus de ce. Trageți‑l în Coș, în Finder."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS этого не разрешила и не объяснила причину. Перетащите объект в Корзину в Finder."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS tillät det inte och sa inte varför. Dra det till papperskorgen i Finder."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS buna izin vermedi ve nedenini söylemedi. Finder’da onu Çöp Sepeti’ne sürükleyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS цього не дозволила й не повідомила чому. Перетягніть елемент у Смітник у Finder."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS不允许此操作，也没有说明原因。请在“访达”中将它拖到废纸篓。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS不允許，也沒有說明原因。請在Finder中將它拖到「垃圾桶」。"
+          }
+        }
+      }
+    },
     "macOS did not allow it and did not say why. Home shows which permissions Peel is missing." : {
       "localizations" : {
         "cs" : {
@@ -324420,6 +325162,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS不允許，也沒有說明原因。「首頁」會顯示Peel缺少哪些權限。"
+          }
+        }
+      }
+    },
+    "macOS did not allow them and did not say why. Drag them to the Trash in Finder." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systém macOS to nepovolil a neuvedl proč. Přetáhněte je do koše ve Finderu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS hat es nicht erlaubt und keinen Grund genannt. Ziehe sie im Finder in den Papierkorb."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no lo ha permitido y no ha dicho por qué. Arrástralos a la papelera en el Finder."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ne l’a pas autorisé et n’a pas indiqué pourquoi. Faites-les glisser dans la corbeille dans le Finder."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS non l’ha consentito e non ha detto perché. Trascinali nel Cestino dal Finder."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOSが許可せず、理由も示しませんでした。Finderでこれらをゴミ箱にドラッグしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS가 허용하지 않았으며 그 이유도 알려 주지 않았습니다. Finder에서 이 항목들을 휴지통으로 드래그하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS stond het niet toe en gaf niet aan waarom. Sleep ze in Finder naar de prullenmand."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS na to nie pozwolił i nie podał powodu. Przeciągnij je do Kosza w Finderze."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS não permitiu e não disse por quê. Arraste-os para o Lixo no Finder."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS nu a permis acest lucru și nu a spus de ce. Trageți‑le în Coș, în Finder."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS этого не разрешила и не объяснила причину. Перетащите эти объекты в Корзину в Finder."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS tillät det inte och sa inte varför. Dra dem till papperskorgen i Finder."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS buna izin vermedi ve nedenini söylemedi. Finder’da onları Çöp Sepeti’ne sürükleyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS цього не дозволила й не повідомила чому. Перетягніть ці елементи у Смітник у Finder."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS不允许此操作，也没有说明原因。请在“访达”中将它们拖到废纸篓。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS不允許，也沒有說明原因。請在Finder中將它們拖到「垃圾桶」。"
           }
         }
       }

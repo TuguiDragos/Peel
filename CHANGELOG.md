@@ -164,6 +164,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - In Exclusions, an app's identifier stands on the baseline of its name.
 - A setting a configuration profile sets, such as Check for app updates, says Locked by a profile and can no longer be
   changed there. It looked as if it could.
+- Once Remove Peel has moved Peel to the Trash, its last alert says to drag what stayed to the Trash in Finder, where it
+  sent you to Home, to Settings, or to try again.
 
 #### Applications
 
