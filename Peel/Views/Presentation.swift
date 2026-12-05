@@ -230,7 +230,7 @@ extension HomeModel.Permission.Waiting {
     func detail(others: String) -> String? {
         guard allowsPeel else { return nil }
         return [
-            String(localized: "Allow Peel in System Settings > General > Login Items & Extensions."),
+            String(localized: PrivilegedHelper.Standing.whereToAllow),
             self.others.isEmpty ? nil : String(localized: "Check \(others) in System Settings."),
         ].compactMap(\.self).joined(separator: "\n")
     }

@@ -21552,6 +21552,112 @@
         }
       }
     },
+    "Allow Peel in System Settings > General > Login Items & Extensions, under Background App Activity." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Povolte Peel v Nastavení systému > Obecné > Aktivace položek a rozšíření při přihlášení, v části Aktivita aplikací na pozadí."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube Peel unter „Systemeinstellungen“ > „Allgemein“ > „Anmeldeobjekte & Erweiterungen“ im Bereich „App-Hintergrundaktivitäten“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da permiso a Peel en Ajustes del Sistema > General > Ítems de inicio y extensiones, en Actividad de apps en segundo plano."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez Peel dans Réglages Système > Général > Ouverture et extensions, sous Activité des apps en arrière-plan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorizza Peel in Impostazioni di Sistema > Generali > Elementi login ed estensioni, in Attività delle app in background."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“システム設定”＞“一般”＞“ログイン項目と機能拡張”の“アプリのバックグラウンドでのアクティビティ”でPeelを許可してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템 설정 > 일반 > 로그인 항목 및 확장 프로그램의 백그라운드 앱 활동에서 Peel을 허용하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sta Peel toe in Systeeminstellingen > Algemeen > Inlogonderdelen en extensies, onder 'App-activiteit op achtergrond'."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pozwól na działanie Peel w Ustawieniach systemowych > Ogólne > Rzeczy i rozszerzenia otwierane podczas logowania, w sekcji Aktywność aplikacji w tle."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permita o Peel em Ajustes do Sistema > Geral > Itens de Início de Sessão e Extensões, em Atividade de Apps em 2º Plano."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permiteți Peel în Configurări sistem > General > Lansare la login și extensii, la Activitate de fundal a aplicațiilor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешите Peel в разделе «Системные настройки» > «Основные» > «Объекты входа и расширения», в группе «Активность фоновых приложений»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tillåt Peel i Systeminställningar > Allmänt > Startobjekt och tillägg, under Appaktivitet i bakgrunden."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem Ayarları > Genel > Oturum Açma Öğeleri ve Genişletmeler bölümünde, Arka Plan Uygulama Etkinliği altında Peel’e izin verin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозвольте Peel у розділі Системні параметри > Загальні > Автозапуск і розширення, у групі «Фонова активність програм»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“系统设置”>“通用”>“登录项与扩展”的“后台App活动”中允许Peel。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在「系統設定」>「一般」>「登入項目與延伸功能」的「背景App活動」中允許Peel。"
+          }
+        }
+      }
+    },
     "Allow Peel in System Settings > General > Login Items & Extensions." : {
       "localizations" : {
         "cs" : {
@@ -85580,6 +85686,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在「垃圾桶」中"
+          }
+        }
+      }
+    },
+    "In the window System Settings opens for it, turn on Peel, even when the window says File Providers." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V okně, které pro něj otevře Nastavení systému, zapněte Peel, i když má okno název Poskytovatelé souborů."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiviere Peel in dem Fenster, das die Systemeinstellungen dafür öffnen, auch wenn darüber „Dateianbieter“ steht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la ventana que Ajustes del Sistema abre para ella, activa Peel, aunque la ventana se titule Proveedores de archivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans la fenêtre que Réglages Système ouvre pour elle, activez Peel, même si elle s’intitule Fournisseurs de fichiers."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nella finestra che Impostazioni di Sistema apre per l’estensione, attiva Peel, anche se la finestra si intitola Provider di file."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定がこの機能拡張用に開くウインドウでPeelをオンにしてください。ウインドウに“ファイルプロバイダ”と表示されている場合も同様です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템 설정이 이 확장 프로그램을 위해 여는 윈도우에서 Peel을 켜십시오. 윈도우에 파일 제공자라고 표시되어 있어도 마찬가지입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zet Peel aan in het venster dat Systeeminstellingen ervoor opent, ook als 'Bestandsaanbieders' de titel van dat venster is."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W oknie, które Ustawienia systemowe otwierają dla rozszerzenia, włącz Peel, nawet jeśli okno nosi nazwę Dostawcy pliku."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na janela que os Ajustes do Sistema abrem para ela, ative o Peel, mesmo que a janela se chame Provedores de Arquivo."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "În fereastra pe care Configurări sistem o deschide pentru ea, activați Peel, chiar dacă fereastra se numește Furnizori fișier."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В окне, которое «Системные настройки» откроют для него, включите Peel, даже если окно называется «Источники файлов»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slå på Peel i fönstret som Systeminställningar öppnar för det, även om fönstret heter Filleverantörer."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pencerenin başlığında Dosya Sağlayıcılar yazsa bile, Sistem Ayarları’nın bunun için açtığı pencerede Peel’i açın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У вікні, яке Системні параметри відкриють для нього, увімкніть Peel, навіть якщо вікно називається «Постачальники файлу»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“系统设置”为此扩展打开的窗口中打开Peel，即使窗口显示的是“文件提供程序”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「系統設定」為此延伸功能打開的視窗中開啟Peel，即使視窗顯示的是「檔案供應商」。"
           }
         }
       }
@@ -251748,6 +251960,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Peel的輔助程式沒有回應。請在「設定」>「輔助程式」中修復它。"
+          }
+        }
+      }
+    },
+    "The Peel helper is waiting to be allowed in System Settings > General > Login Items & Extensions, under Background App Activity." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomocník Peelu čeká na povolení v Nastavení systému > Obecné > Aktivace položek a rozšíření při přihlášení, v části Aktivita aplikací na pozadí."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Hilfsprogramm von Peel wartet darauf, unter „Systemeinstellungen“ > „Allgemein“ > „Anmeldeobjekte & Erweiterungen“ im Bereich „App-Hintergrundaktivitäten“ erlaubt zu werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El asistente de Peel está esperando a que le des permiso en Ajustes del Sistema > General > Ítems de inicio y extensiones, en Actividad de apps en segundo plano."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’utilitaire de Peel attend d’être autorisé dans Réglages Système > Général > Ouverture et extensions, sous Activité des apps en arrière-plan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’assistente di Peel attende di essere autorizzato in Impostazioni di Sistema > Generali > Elementi login ed estensioni, in Attività delle app in background."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peelのヘルパーは、“システム設定”＞“一般”＞“ログイン項目と機能拡張”の“アプリのバックグラウンドでのアクティビティ”で許可されるのを待っています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel 보조 프로그램이 시스템 설정 > 일반 > 로그인 항목 및 확장 프로그램의 백그라운드 앱 활동에서 허용되기를 기다리고 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het hulpprogramma van Peel wacht op toestemming in Systeeminstellingen > Algemeen > Inlogonderdelen en extensies, onder 'App-activiteit op achtergrond'."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomocnik Peel czeka na zezwolenie w Ustawieniach systemowych > Ogólne > Rzeczy i rozszerzenia otwierane podczas logowania, w sekcji Aktywność aplikacji w tle."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O auxiliar do Peel está esperando permissão em Ajustes do Sistema > Geral > Itens de Início de Sessão e Extensões, em Atividade de Apps em 2º Plano."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instrumentul de ajutor Peel așteaptă să fie permis în Configurări sistem > General > Lansare la login și extensii, la Activitate de fundal a aplicațiilor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Помощник Peel ждет разрешения в разделе «Системные настройки» > «Основные» > «Объекты входа и расширения», в группе «Активность фоновых приложений»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peels hjälpprogram väntar på att tillåtas i Systeminställningar > Allmänt > Startobjekt och tillägg, under Appaktivitet i bakgrunden."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel’in yardımcısı, Sistem Ayarları > Genel > Oturum Açma Öğeleri ve Genişletmeler bölümünde, Arka Plan Uygulama Etkinliği altında izin verilmesini bekliyor."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Помічник Peel очікує дозволу в розділі Системні параметри > Загальні > Автозапуск і розширення, у групі «Фонова активність програм»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel的帮助程序正在等待你在“系统设置”>“通用”>“登录项与扩展”的“后台App活动”中允许。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel的輔助程式正在等待你在「系統設定」>「一般」>「登入項目與延伸功能」的「背景App活動」中允許。"
           }
         }
       }

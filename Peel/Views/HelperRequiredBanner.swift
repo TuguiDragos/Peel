@@ -45,6 +45,15 @@ struct HelperRequiredBanner: View {
 }
 
 extension PrivilegedHelper.Standing {
+    /// Where the person allows the helper. On macOS 27.3 its switch is under Background App Activity.
+    static var whereToAllow: LocalizedStringResource {
+        if #available(macOS 27.3, *) {
+            "Allow Peel in System Settings > General > Login Items & Extensions, under Background App Activity."
+        } else {
+            "Allow Peel in System Settings > General > Login Items & Extensions."
+        }
+    }
+
     /// Never while another copy's registration stands: every copy shares one helper label and one background item
     /// record, and a second registration from another bundle is what keeps the helper from starting.
     func offersInstall(registeredByAnotherCopy: Bool) -> Bool {
@@ -58,7 +67,12 @@ extension PrivilegedHelper.Standing {
             registeredByAnotherCopy
                 ? "Peel’s helper was installed by another copy of Peel, and this copy can’t use it. Open the copy of Peel that installed it."
                 : "Install Peel’s helper, which does this as an administrator in the system folders it serves."
-        case .waitingForApproval: "The Peel helper is waiting to be allowed in System Settings > General > Login Items & Extensions."
+        case .waitingForApproval:
+            if #available(macOS 27.3, *) {
+                "The Peel helper is waiting to be allowed in System Settings > General > Login Items & Extensions, under Background App Activity."
+            } else {
+                "The Peel helper is waiting to be allowed in System Settings > General > Login Items & Extensions."
+            }
         case .notAnswering: "Peel’s helper isn’t answering. Repair it in Settings."
         }
     }

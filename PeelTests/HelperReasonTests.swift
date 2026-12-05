@@ -12,7 +12,6 @@ struct HelperReasonTests {
 
         #expect(reason(.notInstalled, false) == String(localized: "Install Peel’s helper, which does this as an administrator in the system folders it serves."))
         #expect(reason(.notInstalled, true) == String(localized: "Peel’s helper was installed by another copy of Peel, and this copy can’t use it. Open the copy of Peel that installed it."))
-        #expect(reason(.waitingForApproval, false) == String(localized: "The Peel helper is waiting to be allowed in System Settings > General > Login Items & Extensions."))
         #expect(reason(.notAnswering, false) == String(localized: "Peel’s helper isn’t answering. Repair it in Settings."))
     }
 

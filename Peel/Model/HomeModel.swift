@@ -181,6 +181,15 @@ final class HomeModel {
         }
     }
 
+    /// Where to turn on the Finder extension on macOS 27.3, whose window for it may say File Providers. Nil before.
+    static var finderExtensionSteps: String? {
+        if #available(macOS 27.3, *) {
+            String(localized: "In the window System Settings opens for it, turn on Peel, even when the window says File Providers.")
+        } else {
+            nil
+        }
+    }
+
     /// Said wherever Peel offers to reopen: Full Disk Access reaches only an app opened after it was turned on.
     static var reopenForFullDiskAccess: String {
         String(localized: "If you turned on Full Disk Access, reopen Peel: macOS gives it only to an app opened after that.")

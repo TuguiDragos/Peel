@@ -410,9 +410,14 @@ struct GeneralSettingsView: View {
                 } label: {
                     // Uses `HomeModel`'s state, so Home and Settings can't show different answers.
                     let isOn = home.state(of: .finderExtension) == .on
+                    let isOff = home.hasChecked && !isOn && !home.isFinderExtensionFromAnotherCopy
+                    let steps = isOff ? HomeModel.finderExtensionSteps : nil
                     TitleWithState(note: InfoNote(
                         name: String(localized: "Finder extension"),
-                        detail: Text("Control-click an app in Finder and choose Uninstall with Peel to see what it leaves behind.")
+                        detail: Text(verbatim: [
+                            String(localized: "Control-click an app in Finder and choose Uninstall with Peel to see what it leaves behind."),
+                            steps,
+                        ].compactMap(\.self).joined(separator: " "))
                     )) {
                         Text("Finder extension")
                     } state: {
@@ -872,7 +877,7 @@ struct HelperSettingsView: View {
                 ? nil
                 : Text("On this account, Peel asks for an administrator name and password before it installs, repairs, or removes the helper.")
         case .waitingForApproval:
-            Text("Allow Peel in System Settings > General > Login Items & Extensions.")
+            Text(PrivilegedHelper.Standing.whereToAllow)
         case .notAnswering:
             nil
         case .ready:

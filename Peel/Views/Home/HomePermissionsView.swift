@@ -372,6 +372,9 @@ extension HomeModel {
         case .fullDiskAccess where state(of: .fullDiskAccess) != .on:
             Text(verbatim: [String(localized: permission.detail), HomeModel.fullDiskAccessSteps].compactMap(\.self)
                 .joined(separator: " "))
+        case .finderExtension where state(of: .finderExtension) == .off && !isFinderExtensionFromAnotherCopy:
+            Text(verbatim: [String(localized: permission.detail), HomeModel.finderExtensionSteps].compactMap(\.self)
+                .joined(separator: " "))
         case .appManagement where state(of: .appManagement) == .pending:
             Text(verbatim: [
                 String(localized: permission.detail),

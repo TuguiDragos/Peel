@@ -309,6 +309,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - On macOS 27.3, where System Settings opens Privacy & Security instead of the list of Full Disk Access, every place
   that asks for it says how to get there, and to click Bypass System Protections and then Turn On Full Disk Access when
   macOS offers folders instead.
+- On macOS 27.3, where System Settings shows the helper under Background App Activity and the Finder extension in a
+  window that may say File Providers, Peel says so wherever it asks you to allow them.
 
 #### `peel`
 
