@@ -18,6 +18,7 @@ struct TweakTextTests {
         #expect(TweakState.Elsewhere.everyAccount.why.key == "An administrator set this for every account on this Mac. Peel leaves it as it is.")
         #expect(TweakState.Elsewhere.everyApp.why.key == "This is set for every app at once, in the global settings of macOS, so this switch for one app would change nothing.")
         #expect(Tweak.Restart.relaunchApps.sentence?.key == "Apps already open keep the old setting until you reopen them.")
+        #expect(Tweak.Restart.dock.sentence?.key == "The Dock restarts, which brings minimized windows back onto the screen.")
         #expect(TweakRow.followsMacOSsControl.key == "Changes made to it in macOS show here too.")
         #expect(TweakRow.leftToMacOS.key == "Screenshots now go to the Desktop")
         #expect(TweakRow.leftToMacOSNote.key == "The folder you chose before can no longer take them, so macOS saves them on the Desktop.")

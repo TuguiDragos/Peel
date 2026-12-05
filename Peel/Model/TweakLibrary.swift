@@ -345,7 +345,7 @@ extension Tweak.Restart {
     var sentence: LocalizedStringResource? {
         switch self {
         case .none: nil
-        case .dock: "The Dock restarts."
+        case .dock: "The Dock restarts, which brings minimized windows back onto the screen."
         case .finder:
             // On macOS 27 a copy Finder runs goes on through `killall Finder`; on 26 that isn't known, so the warning
             // stays there.

@@ -248783,108 +248783,108 @@
         }
       }
     },
-    "The Dock restarts." : {
+    "The Dock restarts, which brings minimized windows back onto the screen." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dock se restartuje."
+            "value" : "Dock se restartuje, čímž se minimalizovaná okna vrátí na obrazovku."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Dock wird neu gestartet."
+            "value" : "Das Dock wird neu gestartet, wodurch im Dock abgelegte Fenster wieder auf dem Bildschirm erscheinen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El Dock se reinicia."
+            "value" : "El Dock se reinicia, lo que devuelve a la pantalla las ventanas minimizadas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le Dock redémarre."
+            "value" : "Le Dock redémarre, ce qui ramène à l’écran les fenêtres placées dans le Dock."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il Dock si riavvia."
+            "value" : "Il Dock si riavvia, il che riporta sullo schermo le finestre ridotte a icona."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dockが再起動します。"
+            "value" : "Dockが再起動するため、しまったウインドウが画面に戻ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dock이 다시 시작됩니다."
+            "value" : "Dock이 다시 시작되며, 그러면 최소화된 윈도우가 화면에 다시 나타납니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het Dock start opnieuw."
+            "value" : "Het Dock start opnieuw, waardoor geminimaliseerde vensters weer op het scherm verschijnen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dock uruchamia się ponownie."
+            "value" : "Dock uruchamia się ponownie, co przywraca na ekran zminimalizowane okna."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Dock reinicia."
+            "value" : "O Dock reinicia, o que traz de volta à tela as janelas minimizadas."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dock‑ul repornește."
+            "value" : "Dock‑ul repornește, ceea ce aduce înapoi pe ecran ferestrele minimizate."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dock перезапустится."
+            "value" : "Dock перезапустится, и тогда свернутые окна снова появятся на экране."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dock startas om."
+            "value" : "Dock startas om, vilket tar tillbaka minimerade fönster till skärmen."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dock yeniden başlar."
+            "value" : "Dock yeniden başlar, bu da simge durumuna küçültülmüş pencereleri ekrana geri getirir."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dock перезапускається."
+            "value" : "Dock перезапускається, а це повертає згорнуті вікна на екран."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "程序坞会重新启动。"
+            "value" : "程序坞会重新启动，这会让已最小化的窗口重新回到屏幕上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dock會重新啟動。"
+            "value" : "Dock會重新啟動，這會讓已縮到最小的視窗重新回到螢幕上。"
           }
         }
       }

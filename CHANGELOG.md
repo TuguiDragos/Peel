@@ -147,6 +147,7 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   while nothing reached the disk.
 - With one setting changed, the question of Turn All Off says that it goes back to how it was before Peel, where it
   spoke of several.
+- The circled i of a setting that restarts the Dock says that this brings minimized windows back onto the screen.
 
 #### Terminal
 
