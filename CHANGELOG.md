@@ -247,6 +247,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### Package Receipts
 
 - Forget Receipt, on the page of a receipt, and Forget All are in the File menu too, where the keyboard reaches them.
+- Forget All with one receipt in Receipt Only speaks of it as one receipt and one package, as Forget Receipt does, and
+  so does the sentence about a receipt that waits for the helper.
 
 #### Homebrew
 

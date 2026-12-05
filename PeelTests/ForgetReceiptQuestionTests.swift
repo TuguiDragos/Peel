@@ -48,6 +48,23 @@ struct ForgetReceiptQuestionTests {
         #expect(some.contains("helper"))
     }
 
+    @Test func forgetAllSpeaksOfOneReceiptAsOne() {
+        let solo = PackageReceipt(
+            identifier: "org.example.solo", version: nil, installDate: nil, volume: URL.homeDirectory, items: []
+        )
+        let duo = PackageReceipt(
+            identifier: "org.example.duo", version: nil, installDate: nil, volume: URL.homeDirectory, items: []
+        )
+
+        let one = ForgetReceiptsDialog.message(for: ForgetAll(receipts: [solo], waitingForTheHelper: 1))
+        let two = ForgetReceiptsDialog.message(for: ForgetAll(receipts: [solo, duo], waitingForTheHelper: 2))
+
+        #expect(one == String(localized: ForgetReceiptDialog.nothingLeft) + "\n\norg.example.solo\n\n"
+            + String(localized: "The receipt of a package installed for every account stays until the Peel helper can move it."))
+        #expect(two.hasPrefix(String(localized: "Their receipts go to the Trash, so macOS no longer counts these packages as installed. Nothing on these receipts is left on this Mac, and History can put them back.\n\n\("org.example.solo\norg.example.duo")")))
+        #expect(two.hasSuffix(String(localized: "The receipts of packages installed for every account stay until the Peel helper can move them.")))
+    }
+
     @Test func asksToForgetOnlyOnceAMoveLeftNothingOfThePackage() {
         let item = PackageReceipt.Item(url: URL(filePath: "/Library/Example/tool"), size: 1, requiresPrivileges: false)
         let before = PackageReceipt(

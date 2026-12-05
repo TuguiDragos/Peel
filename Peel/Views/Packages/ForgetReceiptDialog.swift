@@ -56,9 +56,11 @@ struct ForgetReceiptDialog: ViewModifier {
 
     static func message(for receipt: PackageReceipt) -> LocalizedStringResource {
         receipt.nothingLeftOnDisk
-            ? "The receipt goes to the Trash, so macOS no longer counts the package as installed. Nothing on it is left on this Mac, and History can put the receipt back."
+            ? nothingLeft
             : "The receipt goes to the Trash. What the package installed stays and keeps working, but macOS and Peel no longer know it came from this package, so Package Receipts cannot list it anymore."
     }
+
+    static let nothingLeft: LocalizedStringResource = "The receipt goes to the Trash, so macOS no longer counts the package as installed. Nothing on it is left on this Mac, and History can put the receipt back."
 
     private var isAsking: Binding<Bool> {
         Binding(
@@ -102,10 +104,18 @@ struct ForgetReceiptsDialog: ViewModifier {
 
     static func message(for request: ForgetAll) -> String {
         let names = RemovalFailureAlert.firstItems(PackageReceipt.names(of: request.receipts)).joined(separator: "\n")
-        let message = String(localized: "Their receipts go to the Trash, so macOS no longer counts these packages as installed. Nothing on these receipts is left on this Mac, and History can put them back.\n\n\(names)")
-        guard request.waitingForTheHelper > 0 else { return message }
-        return message + "\n\n"
-            + String(localized: "The receipts of packages installed for every account stay until the Peel helper can move them.")
+        let message = request.receipts.count == 1
+            ? String(localized: ForgetReceiptDialog.nothingLeft) + "\n\n" + names
+            : String(localized: "Their receipts go to the Trash, so macOS no longer counts these packages as installed. Nothing on these receipts is left on this Mac, and History can put them back.\n\n\(names)")
+        return switch request.waitingForTheHelper {
+        case 0: message
+        case 1:
+            message + "\n\n"
+                + String(localized: "The receipt of a package installed for every account stays until the Peel helper can move it.")
+        default:
+            message + "\n\n"
+                + String(localized: "The receipts of packages installed for every account stay until the Peel helper can move them.")
+        }
     }
 
     private var title: Text {

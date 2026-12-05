@@ -262814,6 +262814,112 @@
         }
       }
     },
+    "The receipt of a package installed for every account stays until the Peel helper can move it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Záznam o instalaci balíčku nainstalovaného pro všechny účty zůstane na místě, dokud ho nebude moci přesunout pomocník Peelu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Quittung eines Pakets, das für alle Benutzeraccounts installiert wurde, bleibt, bis das Hilfsprogramm von Peel sie verschieben kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El recibo de un paquete instalado para todas las cuentas se queda donde está hasta que el asistente de Peel pueda trasladarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le reçu d’un paquet installé pour tous les comptes reste en place tant que l’utilitaire de Peel ne peut pas le déplacer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La ricevuta di un pacchetto installato per tutti gli account resta dov’è finché l’assistente di Peel non potrà spostarla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのアカウント用にインストールされたパッケージのレシートは、Peelのヘルパーが移動できるようになるまで残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 계정용으로 설치된 패키지의 수신 정보는 Peel 보조 프로그램이 이동할 수 있을 때까지 그대로 남습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het installatiebewijs van een pakket dat voor elke account is geïnstalleerd, blijft staan totdat het hulpprogramma van Peel het kan verplaatsen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potwierdzenie pakietu zainstalowanego dla wszystkich kont zostanie na miejscu, dopóki pomocnik Peel nie będzie mógł go przenieść."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O recibo de um pacote instalado para todas as contas fica onde está até que o auxiliar do Peel possa movê-lo."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Înregistrarea unui pachet instalat pentru toate conturile rămâne pe loc până când instrumentul de ajutor Peel o poate muta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Квитанция пакета, установленного для всех учетных записей, останется на месте, пока помощник Peel не сможет ее переместить."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kvittot för ett paket som har installerats för alla konton blir kvar tills Peels hjälpprogram kan flytta det."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her hesap için yüklenen bir paketin makbuzu, Peel’in yardımcısı onu taşıyabilene kadar yerinde kalır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Квитанція пакета, інстальованого для всіх облікових записів, лишається на місці, доки помічник Peel не зможе її перемістити."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为所有账户安装的一个软件包的回执会留在原处，直到Peel的帮助程序能够移动它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為所有帳號安裝的一個套件，其收據會保留在原處，直到Peel的輔助程式能移動它為止。"
+          }
+        }
+      }
+    },
     "The receipts are not where macOS keeps receipts." : {
       "localizations" : {
         "cs" : {
