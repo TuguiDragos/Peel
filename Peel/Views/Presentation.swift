@@ -359,6 +359,10 @@ extension TrashFailure.Reason {
             String(localized: "It is in use by \(processes.formatted(.list(type: .and))). Quit \(processes.formatted(.list(type: .and))), or stop them in Background Items (View > Background Items) if they have no window, then try again.", bundle: bundle)
         case .heldOpenByAJob(let processes):
             String(localized: "It is in use by \(processes.formatted(.list(type: .and))). Quit \(processes.formatted(.list(type: .and))), or stop it in Background Items (View > Background Items) if it has no window, then try again.", bundle: bundle)
+        case .heldOpenWithoutADockIcon(let processes) where processes.count > 1:
+            String(localized: "It is in use by \(processes.formatted(.list(type: .and))), which have no icon in the Dock. Quit them in Activity Monitor, then try again.", bundle: bundle)
+        case .heldOpenWithoutADockIcon(let processes):
+            String(localized: "It is in use by \(processes.formatted(.list(type: .and))), which has no icon in the Dock. Quit it in Activity Monitor, then try again.", bundle: bundle)
         case .peelRunsFromIt: String(localized: "Peel itself runs from here, and only Remove Peel, in Settings > General, removes Peel.", bundle: bundle)
         case .heldByAnotherAccount(let processes) where processes.count > 1:
             String(localized: "It is in use by \(processes.formatted(.list(type: .and))), which run as another account or as the system, so neither you nor Peel can quit them. Stop them in Background Items, or with the uninstaller of their app, then try again.", bundle: bundle)
@@ -418,7 +422,7 @@ extension TrashFailure.Reason {
             return several
                 ? String(localized: "They are locked. In Finder, choose File > Get Info for each and deselect Locked, then drag them to the Trash.", bundle: bundle)
                 : String(localized: "It is locked. In Finder, choose File > Get Info and deselect Locked, then drag it to the Trash.", bundle: bundle)
-        case .heldOpen(let processes), .heldOpenByAJob(let processes):
+        case .heldOpen(let processes), .heldOpenByAJob(let processes), .heldOpenWithoutADockIcon(let processes):
             let names = processes.formatted(.list(type: .and))
             return several
                 ? String(localized: "They are in use by \(names). Quit \(names), then drag them to the Trash in Finder.", bundle: bundle)
@@ -447,6 +451,10 @@ extension TrashFailure.Reason {
             String(localized: "They are in use by \(processes.formatted(.list(type: .and))). Quit \(processes.formatted(.list(type: .and))), or stop them in Background Items (View > Background Items) if they have no window, then try again.", bundle: bundle)
         case .heldOpenByAJob(let processes):
             String(localized: "They are in use by \(processes.formatted(.list(type: .and))). Quit \(processes.formatted(.list(type: .and))), or stop it in Background Items (View > Background Items) if it has no window, then try again.", bundle: bundle)
+        case .heldOpenWithoutADockIcon(let processes) where processes.count > 1:
+            String(localized: "They are in use by \(processes.formatted(.list(type: .and))), which have no icon in the Dock. Quit them in Activity Monitor, then try again.", bundle: bundle)
+        case .heldOpenWithoutADockIcon(let processes):
+            String(localized: "They are in use by \(processes.formatted(.list(type: .and))), which has no icon in the Dock. Quit it in Activity Monitor, then try again.", bundle: bundle)
         case .heldByAnotherAccount(let processes) where processes.count > 1:
             String(localized: "They are in use by \(processes.formatted(.list(type: .and))), which run as another account or as the system, so neither you nor Peel can quit them. Stop them in Background Items, or with the uninstaller of their app, then try again.", bundle: bundle)
         case .heldByAnotherAccount(let processes):

@@ -1,3 +1,4 @@
+import AppKit
 import Darwin
 import Foundation
 internal import PeelPrivileged
@@ -57,12 +58,12 @@ struct OpenFiles {
     }
 
     /// `paths` held open for reading by one process of this account, for what no Mac holds open on demand.
-    init(holdingOpen paths: [String]) {
+    init(holdingOpen paths: [String], by pid: pid_t = 1) {
         jobs = []
         excludedProgram = nil
         attachedImages = []
-        programs = [1: "/org.example/Probe"]
-        files = Self.sorted(paths.map { (PathComponents.of($0), "Probe", 1, .reads, .thisAccount, nil) })
+        programs = [pid: "/org.example/Probe"]
+        files = Self.sorted(paths.map { (PathComponents.of($0), "Probe", pid, .reads, .thisAccount, nil) })
     }
 
     private static func sorted(_ files: [File]) -> [File] {
@@ -134,10 +135,11 @@ struct OpenFiles {
             return .inUseAsAnInputSource
         }
         return Self.refusal(heldBy: holding.map { file in
-            Holder(
-                process: file.process, owner: file.owner,
+            let app = file.owner == .thisAccount ? NSRunningApplication(processIdentifier: file.pid) : nil
+            return Holder(
+                process: app?.localizedName ?? file.process, owner: file.owner,
                 isMacOSsOwn: programs[file.pid].map(Self.isMacOSsOwn) ?? false, daemon: file.daemon,
-                isAJob: jobs.contains(file.pid)
+                isAJob: jobs.contains(file.pid), hasNoDockIcon: app.map { $0.activationPolicy != .regular } ?? false
             )
         })
     }
@@ -156,6 +158,7 @@ struct OpenFiles {
         let isMacOSsOwn: Bool
         var daemon: BuildDaemon? = nil
         var isAJob = false
+        var hasNoDockIcon = false
     }
 
     /// Why an item held by `holders` can't move, each kind of holder with the step that lets it go.
@@ -170,7 +173,8 @@ struct OpenFiles {
         let daemons = named.compactMap(\.daemon)
         if daemons.count == named.count { return .heldByABuildTool(by: Set(daemons.map(\.rawValue)).sorted()) }
         let programs = Set(named.map(\.process)).sorted()
-        return named.contains(where: \.isAJob) ? .heldOpenByAJob(by: programs) : .heldOpen(by: programs)
+        if named.contains(where: \.isAJob) { return .heldOpenByAJob(by: programs) }
+        return named.allSatisfy(\.hasNoDockIcon) ? .heldOpenWithoutADockIcon(by: programs) : .heldOpen(by: programs)
     }
 
     /// The scripts a process runs when its program is one that runs a script named as an argument (Node.js, Deno,

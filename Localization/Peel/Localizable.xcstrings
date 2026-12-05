@@ -97649,6 +97649,218 @@
         }
       }
     },
+    "It is in use by %@, which has no icon in the Dock. Quit it in Activity Monitor, then try again." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Používá ji aplikace %@, která nemá ikonu v Docku. Ukončete tuto aplikaci v Monitoru aktivity a zkuste to znovu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wird gerade von %@ verwendet, einer App ohne Symbol im Dock. Beende sie in der „Aktivitätsanzeige“ und versuche es dann erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Está en uso por %@, que no tiene icono en el Dock. Sal de esa app en Monitor de Actividad antes de volver a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il est utilisé par %@, qui n’a pas d’icône dans le Dock. Quittez cette app dans Moniteur d’activité, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È in uso da %@, che non ha un’icona nel Dock. Esci da quell’app in Monitoraggio Attività, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dockにアイコンがない%@で使用中です。“アクティビティモニタ”でそのアプリを終了してから、やり直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock에 아이콘이 없는 %@에서 사용 중입니다. 활성 상태 보기에서 해당 앱을 종료한 다음 다시 시도하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het wordt gebruikt door %@, dat geen symbool in het Dock heeft. Stop die app in Activiteitenweergave en probeer het opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jest używane przez: %@ (bez ikony w Docku). Zakończ tę aplikację w Monitorze aktywności, a potem spróbuj ponownie."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Está em uso por %@, que não tem ícone no Dock. Encerre esse app no Monitor de Atividade e tente novamente."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este utilizat de %@, care nu are pictogramă în Dock. Închideți această aplicație din Monitor activitate, apoi încercați din nou."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объект используется: %@ (без значка в Dock). Завершите это приложение в «Мониторинге системы», а затем повторите попытку."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det används av %@, som inte har någon symbol i Dock. Avsluta appen i Aktivitetskontroll och försök sedan igen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock’ta simgesi olmayan %@ tarafından kullanılıyor. Bu uygulamadan Etkinlik Monitörü’nde çıkın, ardından yeniden deneyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Його використовує %@, що не має значка в Dock. Завершіть цю програму в «Моніторі активності» та спробуйте ще раз."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它正在被“%@”使用，该App在程序坞中没有图标。请在“活动监视器”中退出该App，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它正由%@使用中，該App在Dock中沒有圖像。請在「活動監視器」中結束該App，然後再試一次。"
+          }
+        }
+      }
+    },
+    "It is in use by %@, which have no icon in the Dock. Quit them in Activity Monitor, then try again." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Používají ji aplikace %@, které nemají ikonu v Docku. Ukončete tyto aplikace v Monitoru aktivity a zkuste to znovu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wird gerade von %@ verwendet, Apps ohne Symbol im Dock. Beende sie in der „Aktivitätsanzeige“ und versuche es dann erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Está en uso por %@, que no tienen icono en el Dock. Sal de esas apps en Monitor de Actividad antes de volver a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il est utilisé par %@, qui n’ont pas d’icône dans le Dock. Quittez ces apps dans Moniteur d’activité, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È in uso da %@, che non hanno un’icona nel Dock. Esci da quelle app in Monitoraggio Attività, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dockにアイコンがない%@で使用中です。“アクティビティモニタ”でそれらのアプリを終了してから、やり直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock에 아이콘이 없는 %@에서 사용 중입니다. 활성 상태 보기에서 해당 앱들을 종료한 다음 다시 시도하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het wordt gebruikt door %@, die geen symbool in het Dock hebben. Stop die apps in Activiteitenweergave en probeer het opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jest używane przez: %@ (bez ikon w Docku). Zakończ te aplikacje w Monitorze aktywności, a potem spróbuj ponownie."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Está em uso por %@, que não têm ícone no Dock. Encerre esses apps no Monitor de Atividade e tente novamente."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este utilizat de %@, care nu au pictogramă în Dock. Închideți aceste aplicații din Monitor activitate, apoi încercați din nou."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объект используется: %@ (без значков в Dock). Завершите эти приложения в «Мониторинге системы», а затем повторите попытку."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det används av %@, som inte har någon symbol i Dock. Avsluta apparna i Aktivitetskontroll och försök sedan igen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock’ta simgesi olmayan %@ tarafından kullanılıyor. Bu uygulamalardan Etkinlik Monitörü’nde çıkın, ardından yeniden deneyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Його використовують %@, що не мають значків у Dock. Завершіть ці програми в «Моніторі активності» та спробуйте ще раз."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它正在被%@使用，这些App在程序坞中没有图标。请在“活动监视器”中退出这些App，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它正由%@使用中，這些App在Dock中沒有圖像。請在「活動監視器」中結束這些App，然後再試一次。"
+          }
+        }
+      }
+    },
     "It is in use by %@, which run as another account or as the system, so neither you nor Peel can quit them. Stop them in Background Items, or with the uninstaller of their app, then try again." : {
       "localizations" : {
         "cs" : {
@@ -267890,6 +268102,218 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "它們正由%@使用中，因此macOS無法移除它們的下載項目。請在沒有任何程式使用它們時再試一次。"
+          }
+        }
+      }
+    },
+    "They are in use by %@, which has no icon in the Dock. Quit it in Activity Monitor, then try again." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Používá je aplikace %@, která nemá ikonu v Docku. Ukončete tuto aplikaci v Monitoru aktivity a zkuste to znovu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Objekte werden gerade von %@ verwendet, einer App ohne Symbol im Dock. Beende sie in der „Aktivitätsanzeige“ und versuche es dann erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Están en uso por %@, que no tiene icono en el Dock. Sal de esa app en Monitor de Actividad antes de volver a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils sont utilisés par %@, qui n’a pas d’icône dans le Dock. Quittez cette app dans Moniteur d’activité, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono in uso da %@, che non ha un’icona nel Dock. Esci da quell’app in Monitoraggio Attività, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dockにアイコンがない%@で使用中です。“アクティビティモニタ”でそのアプリを終了してから、やり直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock에 아이콘이 없는 %@에서 사용 중입니다. 활성 상태 보기에서 해당 앱을 종료한 다음 다시 시도하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ze worden gebruikt door %@, dat geen symbool in het Dock heeft. Stop die app in Activiteitenweergave en probeer het opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Są używane przez: %@ (bez ikony w Docku). Zakończ tę aplikację w Monitorze aktywności, a potem spróbuj ponownie."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estão em uso por %@, que não tem ícone no Dock. Encerre esse app no Monitor de Atividade e tente novamente."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunt utilizate de %@, care nu are pictogramă în Dock. Închideți această aplicație din Monitor activitate, apoi încercați din nou."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объекты используются: %@ (без значка в Dock). Завершите это приложение в «Мониторинге системы», а затем повторите попытку."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De används av %@, som inte har någon symbol i Dock. Avsluta appen i Aktivitetskontroll och försök sedan igen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock’ta simgesi olmayan %@ tarafından kullanılıyorlar. Bu uygulamadan Etkinlik Monitörü’nde çıkın, ardından yeniden deneyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Їх використовує %@, що не має значка в Dock. Завершіть цю програму в «Моніторі активності» та спробуйте ще раз."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它们正在被“%@”使用，该App在程序坞中没有图标。请在“活动监视器”中退出该App，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它們正由%@使用中，該App在Dock中沒有圖像。請在「活動監視器」中結束該App，然後再試一次。"
+          }
+        }
+      }
+    },
+    "They are in use by %@, which have no icon in the Dock. Quit them in Activity Monitor, then try again." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Používají je aplikace %@, které nemají ikonu v Docku. Ukončete tyto aplikace v Monitoru aktivity a zkuste to znovu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Objekte werden gerade von %@ verwendet, Apps ohne Symbol im Dock. Beende sie in der „Aktivitätsanzeige“ und versuche es dann erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Están en uso por %@, que no tienen icono en el Dock. Sal de esas apps en Monitor de Actividad antes de volver a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils sont utilisés par %@, qui n’ont pas d’icône dans le Dock. Quittez ces apps dans Moniteur d’activité, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono in uso da %@, che non hanno un’icona nel Dock. Esci da quelle app in Monitoraggio Attività, poi riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dockにアイコンがない%@で使用中です。“アクティビティモニタ”でそれらのアプリを終了してから、やり直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock에 아이콘이 없는 %@에서 사용 중입니다. 활성 상태 보기에서 해당 앱들을 종료한 다음 다시 시도하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ze worden gebruikt door %@, die geen symbool in het Dock hebben. Stop die apps in Activiteitenweergave en probeer het opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Są używane przez: %@ (bez ikon w Docku). Zakończ te aplikacje w Monitorze aktywności, a potem spróbuj ponownie."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estão em uso por %@, que não têm ícone no Dock. Encerre esses apps no Monitor de Atividade e tente novamente."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunt utilizate de %@, care nu au pictogramă în Dock. Închideți aceste aplicații din Monitor activitate, apoi încercați din nou."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объекты используются: %@ (без значков в Dock). Завершите эти приложения в «Мониторинге системы», а затем повторите попытку."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De används av %@, som inte har någon symbol i Dock. Avsluta apparna i Aktivitetskontroll och försök sedan igen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock’ta simgesi olmayan %@ tarafından kullanılıyorlar. Bu uygulamalardan Etkinlik Monitörü’nde çıkın, ardından yeniden deneyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Їх використовують %@, що не мають значків у Dock. Завершіть ці програми в «Моніторі активності» та спробуйте ще раз."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它们正在被%@使用，这些App在程序坞中没有图标。请在“活动监视器”中退出这些App，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它們正由%@使用中，這些App在Dock中沒有圖像。請在「活動監視器」中結束這些App，然後再試一次。"
           }
         }
       }

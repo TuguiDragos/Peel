@@ -161,6 +161,8 @@ public struct TrashFailure: Sendable, Hashable {
         case heldOpen(by: [String])
         /// As `heldOpen`, with a background job among the programs, which Background Items can stop.
         case heldOpenByAJob(by: [String])
+        /// As `heldOpen`, by apps with no icon in the Dock, which Activity Monitor quits.
+        case heldOpenWithoutADockIcon(by: [String])
         /// Peel itself runs from it or from inside it, and only Remove Peel moves Peel.
         case peelRunsFromIt
         /// Processes of another account, root's included, run from it, and neither the person nor Peel may quit them.
@@ -211,7 +213,8 @@ extension TrashFailure.Reason {
              .noRoomOnItsDisk, .diskNotConnected, .linkOnTheWay: false
         case .guarded, .changedSinceScan, .changeNotKnown, .claimedSinceScan, .lastCopy, .notPermitted, .locked,
              .movedWithoutATrace,
-             .somethingElseMoved, .heldOpen, .heldOpenByAJob, .peelRunsFromIt, .heldByAnotherAccount,
+             .somethingElseMoved, .heldOpen, .heldOpenByAJob, .heldOpenWithoutADockIcon, .peelRunsFromIt,
+             .heldByAnotherAccount,
              .openForAnotherUser,
              .heldByABuildTool, .inUseAsAnInputSource, .inUseByMacOS, .attachedDiskImage, .attachedImagesNotKnown,
              .stillLeadsTo, .failed: true
@@ -220,8 +223,8 @@ extension TrashFailure.Reason {
 
     var isHeldByPrograms: Bool {
         switch self {
-        case .heldOpen, .heldOpenByAJob, .heldByAnotherAccount, .openForAnotherUser, .heldByABuildTool,
-             .inUseAsAnInputSource: true
+        case .heldOpen, .heldOpenByAJob, .heldOpenWithoutADockIcon, .heldByAnotherAccount, .openForAnotherUser,
+             .heldByABuildTool, .inUseAsAnInputSource: true
         default: false
         }
     }
@@ -245,6 +248,7 @@ extension TrashFailure.Reason {
         case .peelRemovesItself: "peel-removes-itself"
         case .heldOpen: "held-open"
         case .heldOpenByAJob: "held-open-by-a-job"
+        case .heldOpenWithoutADockIcon: "held-open-without-a-dock-icon"
         case .peelRunsFromIt: "peel-runs-from-it"
         case .heldByAnotherAccount: "held-by-another-account"
         case .openForAnotherUser: "open-for-another-user"
@@ -269,8 +273,8 @@ extension TrashFailure.Reason {
         case .stillLeadsTo(let target): target
         case .somethingElseMoved(let name): name
         case .historyCannotBeWritten(let problem): problem?.detail
-        case .heldOpen(let processes), .heldOpenByAJob(let processes), .heldByAnotherAccount(let processes),
-             .openForAnotherUser(let processes),
+        case .heldOpen(let processes), .heldOpenByAJob(let processes), .heldOpenWithoutADockIcon(let processes),
+             .heldByAnotherAccount(let processes), .openForAnotherUser(let processes),
              .heldByABuildTool(let processes), .inUseByMacOS(let processes):
             processes.joined(separator: "\n")
         default: nil
@@ -299,6 +303,8 @@ extension TrashFailure.Reason {
         case "peel-removes-itself": self = .peelRemovesItself
         case "held-open": self = .heldOpen(by: (detail ?? "").split(separator: "\n").map(String.init))
         case "held-open-by-a-job": self = .heldOpenByAJob(by: (detail ?? "").split(separator: "\n").map(String.init))
+        case "held-open-without-a-dock-icon":
+            self = .heldOpenWithoutADockIcon(by: (detail ?? "").split(separator: "\n").map(String.init))
         case "peel-runs-from-it": self = .peelRunsFromIt
         case "held-by-another-account":
             self = .heldByAnotherAccount(by: (detail ?? "").split(separator: "\n").map(String.init))

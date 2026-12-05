@@ -449,7 +449,8 @@ struct RefusalLogTests {
         .needsHelper,
         .movedWithoutATrace, .somethingElseMoved(named: "x 2"), .historyUnreadable,
         .historyCannotBeWritten(.folderNotWritable(URL(filePath: "/Users/me/Library/Application Support/Peel/"))),
-        .peelRemovesItself, .heldOpen(by: ["Figma Agent", "java"]), .heldOpenByAJob(by: ["Figma Agent", "java"]), .peelRunsFromIt,
+        .peelRemovesItself, .heldOpen(by: ["Figma Agent", "java"]), .heldOpenByAJob(by: ["Figma Agent", "java"]),
+        .heldOpenWithoutADockIcon(by: ["jetbrainsd"]), .peelRunsFromIt,
         .heldByAnotherAccount(by: ["CtxHelper"]), .openForAnotherUser(by: ["Spotify"]), .heldByABuildTool(by: ["Gradle"]),
         .inUseAsAnInputSource, .inUseByMacOS(by: ["geod", "appleaccountd"]), .attachedDiskImage, .failed("x"),
     ] + GuardRefusal.allCases.map { .guarded($0) }
@@ -460,7 +461,7 @@ struct RefusalLogTests {
 
         #expect(Set(reasons.map(\.name)).count == reasons.count)
         #expect(reasons.allSatisfy { !$0.name.contains(" ") })
-        #expect(reasons.filter { $0.detail != nil }.count == 9)
+        #expect(reasons.filter { $0.detail != nil }.count == 10)
     }
 
     /// History words a refusal from the reason it stored, so every word leads back to its reason, and a word a

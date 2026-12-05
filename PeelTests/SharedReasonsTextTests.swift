@@ -45,6 +45,17 @@ struct SharedReasonsTextTests {
         #expect(RestoreFailure.emptyFolderInItsPlace.explanation == String(localized: "An empty folder was made here after this moved, often by the app that uses it. Quit that app, move the empty folder to the Trash, then put this back."))
     }
 
+    @Test func anAppWithNoDockIconIsQuitInActivityMonitor() {
+        let one = ["Example"].formatted(.list(type: .and))
+        let two = ["Example", "Other"].formatted(.list(type: .and))
+        let reason = { (names: [String]) in TrashFailure.Reason.heldOpenWithoutADockIcon(by: names) }
+
+        #expect(reason(["Example"]).explanation(for: 1, in: nil) == String(localized: "It is in use by \(one), which has no icon in the Dock. Quit it in Activity Monitor, then try again."))
+        #expect(reason(["Example", "Other"]).explanation(for: 1, in: nil) == String(localized: "It is in use by \(two), which have no icon in the Dock. Quit them in Activity Monitor, then try again."))
+        #expect(reason(["Example"]).explanation(for: 2, in: nil) == String(localized: "They are in use by \(one), which has no icon in the Dock. Quit it in Activity Monitor, then try again."))
+        #expect(reason(["Example", "Other"]).explanation(for: 2, in: nil) == String(localized: "They are in use by \(two), which have no icon in the Dock. Quit them in Activity Monitor, then try again."))
+    }
+
     @Test func whyHistoryCannotBeWrittenEndsWithWhatPeelDoesMeanwhile() {
         let folder = URL(filePath: "/Users/someone/Library/Application Support/Peel", directoryHint: .isDirectory)
         let file = folder.appending(path: "removals.journal")

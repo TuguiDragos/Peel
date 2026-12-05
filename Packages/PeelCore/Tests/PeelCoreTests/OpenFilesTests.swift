@@ -1,3 +1,4 @@
+import AppKit
 import Darwin
 import Foundation
 @testable import PeelCore
@@ -211,6 +212,35 @@ struct OpenFilesTests {
         #expect(OpenFiles.refusal(heldBy: [program]) == .heldOpen(by: ["node"]))
         #expect(OpenFiles.refusal(heldBy: [job]) == .heldOpenByAJob(by: ["agent"]))
         #expect(OpenFiles.refusal(heldBy: [program, job]) == .heldOpenByAJob(by: ["agent", "node"]))
+    }
+
+    /// Control Center and Finder run on every Mac: one with no icon in the Dock, the other with one.
+    @Test func namesAnAppAsFinderDoesAndSendsOneWithNoDockIconToActivityMonitor() throws {
+        let controlCenter = try #require(
+            NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.controlcenter").first
+        )
+        let finder = try #require(NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first)
+        let folder = URL(filePath: "/org.example/held")
+        let held = { (pid: pid_t) in
+            OpenFiles(holdingOpen: ["/org.example/held/file"], by: pid).refusal(of: folder, lettingItsProgramsRun: false)
+        }
+
+        #expect(held(controlCenter.processIdentifier)
+            == .heldOpenWithoutADockIcon(by: [try #require(controlCenter.localizedName)]))
+        #expect(held(finder.processIdentifier) == .heldOpen(by: [try #require(finder.localizedName)]))
+        #expect(held(1) == .heldOpen(by: ["Probe"]))
+    }
+
+    @Test func onlyAppsWithNoDockIconAreSentToActivityMonitor() {
+        let program = OpenFiles.Holder(process: "node", owner: .thisAccount, isMacOSsOwn: false)
+        let hidden = OpenFiles.Holder(process: "jetbrainsd", owner: .thisAccount, isMacOSsOwn: false, hasNoDockIcon: true)
+        let job = OpenFiles.Holder(
+            process: "agent", owner: .thisAccount, isMacOSsOwn: false, isAJob: true, hasNoDockIcon: true
+        )
+
+        #expect(OpenFiles.refusal(heldBy: [hidden]) == .heldOpenWithoutADockIcon(by: ["jetbrainsd"]))
+        #expect(OpenFiles.refusal(heldBy: [hidden, program]) == .heldOpen(by: ["jetbrainsd", "node"]))
+        #expect(OpenFiles.refusal(heldBy: [hidden, job]) == .heldOpenByAJob(by: ["agent", "jetbrainsd"]))
     }
 
     @Test func aBuildToolsDaemonIsNamedByItsToolWithTheCommandThatStopsIt() throws {
