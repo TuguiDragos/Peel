@@ -369,6 +369,9 @@ extension HomeModel {
             Text(helper.standing.whyItCannotAct(registeredByAnotherCopy: true))
         case .openAtLogin where loginItem.failure != nil:
             Text(verbatim: loginItem.failure ?? "")
+        case .fullDiskAccess where state(of: .fullDiskAccess) != .on:
+            Text(verbatim: [String(localized: permission.detail), HomeModel.fullDiskAccessSteps].compactMap(\.self)
+                .joined(separator: " "))
         case .appManagement where state(of: .appManagement) == .pending:
             Text(verbatim: [
                 String(localized: permission.detail),

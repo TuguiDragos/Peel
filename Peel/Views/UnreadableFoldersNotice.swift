@@ -22,7 +22,8 @@ struct UnreadableFoldersNotice: View {
             detail: Text(
                 verbatim: Self.detail(
                     count: folders.count, closed: counted.count(of: folders), needsFullDiskAccess: needsFullDiskAccess,
-                    reopens: needsFullDiskAccess && home.needsRelaunchForFullDiskAccess
+                    reopens: needsFullDiskAccess && home.needsRelaunchForFullDiskAccess,
+                    steps: HomeModel.fullDiskAccessSteps
                 )
             ),
             kind: needsFullDiskAccess ? .problem : .note
@@ -36,7 +37,9 @@ struct UnreadableFoldersNotice: View {
 
     /// Why Peel did not read the folders, when that is known, and what that means for the list, in one sentence, or in
     /// two when Full Disk Access would open only some of them.
-    static func detail(count: Int, closed: Int, needsFullDiskAccess: Bool, reopens: Bool = false) -> String {
+    static func detail(
+        count: Int, closed: Int, needsFullDiskAccess: Bool, reopens: Bool = false, steps: String? = nil
+    ) -> String {
         let why: String = if needsFullDiskAccess, closed > 0 {
             String(localized: "macOS keeps Peel out of the folders it protects until Peel has Full Disk Access.")
                 + " " + String(localized: "Something there may not be listed.")
@@ -53,7 +56,8 @@ struct UnreadableFoldersNotice: View {
                 ? String(localized: "Its own permissions keep your account out, so something there may not be listed.")
                 : String(localized: "Their own permissions keep your account out, so something there may not be listed.")
         }
-        return ([why] + (reopens ? [HomeModel.reopenForFullDiskAccess] : [])).joined(separator: "\n\n")
+        let toTurnItOn = needsFullDiskAccess ? [steps].compactMap(\.self) : []
+        return ([why] + toTurnItOn + (reopens ? [HomeModel.reopenForFullDiskAccess] : [])).joined(separator: "\n\n")
     }
 
     /// Why Peel did not read the folders, alone, for a page whose own sentence says what that means, or nil when the
@@ -78,6 +82,7 @@ struct FullDiskAccessOffNotice: View {
 
     var body: some View {
         let sentences = [String(localized: "Some places stay closed to Peel until you turn it on, so this list may not be complete.")]
+            + [HomeModel.fullDiskAccessSteps].compactMap(\.self)
             + (home.needsRelaunchForFullDiskAccess ? [HomeModel.reopenForFullDiskAccess] : [])
         Notice(title: Text("Full Disk Access is off"), detail: Text(verbatim: sentences.joined(separator: "\n\n"))) {
             UnreadableFoldersActions(folders: [], needsFullDiskAccess: true)

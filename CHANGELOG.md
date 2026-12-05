@@ -306,6 +306,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   the banners of the pages lead, instead of to Home.
 - In Russian, Full Disk Access has one name everywhere, Полный доступ к диску, as macOS 27 names it, where its own row
   used the shorter name of macOS 26.
+- On macOS 27.3, where System Settings opens Privacy & Security instead of the list of Full Disk Access, every place
+  that asks for it says how to get there, and to click Bypass System Protections and then Turn On Full Disk Access when
+  macOS offers folders instead.
 
 #### `peel`
 

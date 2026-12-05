@@ -85054,6 +85054,112 @@
         }
       }
     },
+    "In Privacy & Security, click Full Disk Access and turn on Peel. When macOS offers to choose folders instead, click Bypass System Protections, then Turn On Full Disk Access." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V Soukromí a zabezpečení klikněte na Plný přístup k disku a zapněte Peel. Když macOS místo toho nabídne výběr složek, klikněte na Obejít systémové ochrany a pak na Zapnout plný přístup k disku."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke unter „Datenschutz & Sicherheit“ auf „Festplattenvollzugriff“ und aktiviere Peel. Wenn macOS stattdessen anbietet, Ordner auszuwählen, klicke auf „Schutzfunktionen des Systems umgehen“ und dann auf „Festplattenvollzugriff aktivieren“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Privacidad y seguridad, haz clic en Acceso total al disco y activa Peel. Cuando macOS ofrezca elegir carpetas en su lugar, haz clic en Eludir protecciones del sistema y después en Activar acceso total al disco."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Confidentialité et sécurité, cliquez sur Accès complet au disque et activez Peel. Si macOS propose plutôt de choisir des dossiers, cliquez sur Contourner les protections système, puis sur Activer l’accès complet au disque."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Privacy e sicurezza, fai clic su Accesso completo al disco e attiva Peel. Se macOS propone invece di scegliere delle cartelle, fai clic su Ignora le protezioni di sistema e poi su Attiva l’accesso completo al disco."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“プライバシーとセキュリティ”で“フルディスクアクセス”をクリックし、Peelをオンにしてください。macOSが代わりにフォルダを選択するよう提案したときは、“システム保護を無視”をクリックしてから、“フルディスクアクセスをオンにする”をクリックしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인정보 보호 및 보안에서 전체 디스크 접근 권한을 클릭하고 Peel을 켜십시오. macOS가 대신 폴더를 선택하도록 제안하면 시스템 보호 기능 우회를 클릭한 다음 전체 디스크 접근 켜기를 클릭하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik in Privacy en beveiliging op 'Volledige schijftoegang' en schakel Peel in. Als macOS in plaats daarvan aanbiedt mappen te kiezen, klik je op 'Negeer systeembeveiligingen' en daarna op de knop Schakel 'Volledige schijftoegang' in."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W ustawieniach Prywatność i ochrona kliknij Pełny dostęp do dysku i włącz Peel. Gdy macOS zaproponuje zamiast tego wybranie folderów, kliknij Ominięcie ochrony systemowej, a potem Włącz pełny dostęp do dysku."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em Privacidade e Segurança, clique em Acesso Total ao Disco e ative o Peel. Quando o macOS oferecer escolher pastas em vez disso, clique em Ignorar Proteções do Sistema e depois em Ativar Acesso Total ao Disco."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "În Intimitate și securitate, faceți clic pe Acces complet la disc și activați Peel. Când macOS propune în schimb să alegeți dosare, faceți clic pe Ocoliți protecțiile de sistem, apoi pe Activați accesul complet la disc."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В разделе «Конфиденциальность и безопасность» нажмите «Полный доступ к диску» и включите Peel. Если macOS предложит вместо этого выбрать папки, нажмите «Обойти системные механизмы защиты», а затем «Включить полный доступ к диску»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicka på Full skivtillgång i Integritet och säkerhet och slå på Peel. Om macOS i stället erbjuder att välja mappar klickar du på Kringgå systemskydd och sedan på Slå på full skivtillgång."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizlilik ve Güvenlik’te Tam Disk Erişimi’ni tıklayın ve Peel’i açın. macOS bunun yerine klasör seçmeyi önerdiğinde Sistem Korumalarını Atla’yı ve ardından Tam Disk Erişimini Aç’ı tıklayın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У розділі «Приватність і безпека» клацніть «Повний доступ до диска» й увімкніть Peel. Якщо macOS натомість запропонує вибрати папки, клацніть «Обхід системних захистів», а потім «Увімкнути повний доступ до диска»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“隐私与安全性”中点按“完全磁盘访问权限”，然后打开Peel。如果macOS提议改为选择文件夹，请点按“绕过系统保护”，然后点按“打开完全磁盘访问”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「隱私權與安全性」中按一下「完全取用磁碟」，然後開啟Peel。如果macOS改為建議選擇檔案夾，請按一下「繞過系統防護」，然後按一下開啟「完全取用磁碟」。"
+          }
+        }
+      }
+    },
     "In Use" : {
       "localizations" : {
         "cs" : {

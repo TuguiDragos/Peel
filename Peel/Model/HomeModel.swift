@@ -171,6 +171,16 @@ final class HomeModel {
 
     var needsAttention: Bool { !missingRequired.isEmpty }
 
+    /// The steps System Settings asks for on macOS 27.3, where its address for Full Disk Access opens
+    /// Privacy & Security and macOS first offers folders instead. Nil before 27.3, where it opens the list itself.
+    static var fullDiskAccessSteps: String? {
+        if #available(macOS 27.3, *) {
+            String(localized: "In Privacy & Security, click Full Disk Access and turn on Peel. When macOS offers to choose folders instead, click Bypass System Protections, then Turn On Full Disk Access.")
+        } else {
+            nil
+        }
+    }
+
     /// Said wherever Peel offers to reopen: Full Disk Access reaches only an app opened after it was turned on.
     static var reopenForFullDiskAccess: String {
         String(localized: "If you turned on Full Disk Access, reopen Peel: macOS gives it only to an app opened after that.")

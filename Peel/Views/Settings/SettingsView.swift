@@ -347,6 +347,11 @@ struct GeneralSettingsView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             StatusLabel(title: Text("Peel needs Full Disk Access to watch the Trash."), systemImage: "lock.trianglebadge.exclamationmark")
+                            if let steps = HomeModel.fullDiskAccessSteps {
+                                Text(verbatim: steps)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
                             if home.needsRelaunchForFullDiskAccess {
                                 Text(verbatim: HomeModel.reopenForFullDiskAccess)
                                     .font(.caption)
