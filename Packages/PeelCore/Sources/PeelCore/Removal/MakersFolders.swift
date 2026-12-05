@@ -43,6 +43,23 @@ struct MakersFolders {
         return folders.sorted { PathComponents.of($0.key).count > PathComponents.of($1.key).count }.map(\.value)
     }
 
+    /// Those of `above(moved)` that hold nothing but what moves and the folders it empties, deepest first: the
+    /// folders a move of all of `moved` takes too.
+    func leftEmpty(moving moved: [URL]) -> [URL] {
+        var going = Set(moved.map(PathPattern.comparablePath(of:)))
+        var folders: [URL] = []
+        for folder in above(moved) {
+            let path = PathPattern.comparablePath(of: folder)
+            let leaving = going.filter { ($0 as NSString).deletingLastPathComponent == path }
+            guard case .names(let names) = ScanReads.listing(of: folder, limit: leaving.count),
+                  names.allSatisfy({ leaving.contains((path as NSString).appendingPathComponent($0)) })
+            else { continue }
+            going.insert(path)
+            folders.append(folder)
+        }
+        return folders
+    }
+
     /// Read without the trailing slash, which would follow a link.
     static func isEmpty(_ folder: URL) -> Bool {
         let path = PathPattern.comparablePath(of: folder)

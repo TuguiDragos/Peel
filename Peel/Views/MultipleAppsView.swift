@@ -484,6 +484,9 @@ struct MultipleAppsView: View {
                 lines.append(Text("\(list([app])): \(record)"))
             }
         }
+        if let leftEmpty = UninstallQuestion.leftEmpty(plan.bulk?.foldersLeftEmpty(by: urls) ?? []) {
+            lines.append(Text(verbatim: leftEmpty))
+        }
         return lines
     }
 

@@ -66,6 +66,16 @@ struct UninstallQuestionTests {
             .message == "Harbor Sync and Lantern")
     }
 
+    @Test func aFolderTheMoveLeavesEmptyIsSaidToGoToo() {
+        let support = URL(filePath: "/Library/Application Support/Example")
+        let logs = URL(filePath: "/Library/Logs/Example")
+        #expect(UninstallQuestion.leftEmpty([]) == nil)
+        #expect(UninstallQuestion.leftEmpty([support])
+            == "/Library/Application Support/Example goes too, since nothing else is in it.")
+        #expect(UninstallQuestion.leftEmpty([support, logs])
+            == "/Library/Application Support/Example and /Library/Logs/Example go too, since nothing else is in them.")
+    }
+
     @Test func aSizeThatIsNotAllKnownIsSaid() {
         let partly = SizeTotal([Int64(5_000), nil])
         #expect(UninstallQuestion.words(app: "Northwind", files: 1, total: partly).title

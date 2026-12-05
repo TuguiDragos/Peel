@@ -573,6 +573,15 @@ struct UninstallCommand: AsyncParsableCommand {
         return "Peel takes \(Output.plain(app.name))'s icon out of the Dock once it is in the Trash, and puts it back if you put the app back. Add --keep-in-dock to leave it."
     }
 
+    /// The folders of the app or its maker that the move leaves empty, which go with what the plan lists.
+    static func leftEmptyNote(_ folders: [URL]) -> String? {
+        guard !folders.isEmpty else { return nil }
+        let names = folders.map { Output.plain(Output.path($0)) }.joined(separator: ", ")
+        return folders.count == 1
+            ? "\(names) goes too, since nothing else is in it."
+            : "\(names) go too, since nothing else is in them."
+    }
+
     /// Why the app's icon stayed in the Dock after it moved.
     static func dockStayedNote(for app: InstalledApp, reason: DockTiles.Stayed.Reason) -> String {
         let name = Output.plain(app.name)
@@ -922,7 +931,8 @@ struct UninstallCommand: AsyncParsableCommand {
             let dock = Self.dockNote(for: target, isInTheDock: isInTheDock, keeping: keepInDock)
             let webApp = Self.browserName(of: target, among: apps)
                 .flatMap { Self.webAppNote(for: target, browserName: $0) }
-            (warnings + [dock, webApp].compactMap(\.self)).forEach(output.json ? Output.note : Output.line)
+            let leftEmpty = Self.leftEmptyNote(uninstallation.foldersLeftEmpty(by: moving))
+            (warnings + [dock, webApp, leftEmpty].compactMap(\.self)).forEach(output.json ? Output.note : Output.line)
         }
         Self.whatStays(plan, app: target, homebrew: homebrew, scan: uninstallation.scan).forEach(Output.note)
 

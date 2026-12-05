@@ -604,6 +604,9 @@ struct AppDetailView: View {
         if urls.contains(plan.app.url), let cask = caskStillListing(after: urls) {
             lines.append(CommandToRun.takingOffHomebrewsList(cask, brew: homebrew.wordForTerminal).said)
         }
+        if let leftEmpty = UninstallQuestion.leftEmpty(plan.uninstallation?.foldersLeftEmpty(by: urls) ?? []) {
+            lines.append(Text(verbatim: leftEmpty))
+        }
         return lines
     }
 

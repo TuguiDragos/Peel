@@ -655,6 +655,11 @@ public struct Uninstallation: Sendable {
         MakersFolders.names(of: [app])
     }
 
+    /// The folders of the app or its maker that moving all of `selection` leaves empty, which go with it.
+    public func foldersLeftEmpty(by selection: Set<URL>, in environment: SearchEnvironment = .current) -> [URL] {
+        MakersFolders(environment: environment, names: makersFolderNames).leftEmpty(moving: Array(selection))
+    }
+
     /// The leftovers that stay for an administrator once the app is gone: nothing else holds them back or uses them,
     /// and each sits where an uninstall searches, the only places Orphaned Files believes a record of.
     public var leftForAnAdministrator: [Leftover] {

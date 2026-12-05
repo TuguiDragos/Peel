@@ -264,6 +264,12 @@ public struct BulkUninstallation: Sendable {
         )
     }
 
+    /// The folders of the apps or their makers that moving all of `selection` leaves empty, which go with it.
+    public func foldersLeftEmpty(by selection: Set<URL>, in environment: SearchEnvironment = .current) -> [URL] {
+        MakersFolders(environment: environment, names: MakersFolders.names(of: uninstallations.map(\.app)))
+            .leftEmpty(moving: Array(selection))
+    }
+
     /// What stays for an administrator once the apps are gone, by one app's rule (`Uninstallation`), used by no app
     /// outside the selection, and only once every chosen copy of each app it belongs to is gone.
     public func leftForAnAdministrator(after result: TrashResult) -> [LeftForAnAdministrator.Record] {

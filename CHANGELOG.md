@@ -184,6 +184,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - Opened from Finder or a link before Peel has read Homebrew, the page of an app Homebrew installed waits for what
   Homebrew says of the app and lists its files once. It showed a total without them, then another once Homebrew
   answered.
+- The question before an uninstall says which folder of the app or its maker the move leaves empty and takes too, which
+  History then counts with the rest.
 
 #### Orphaned Files
 
@@ -289,6 +291,7 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - A file that is itself a wallet, a signing key, a password database, or its key file is held back as `isAWallet` or
   `isAPasswordDatabase` in the JSON, and its line says that it is one, where both said that it holds one.
+- `peel uninstall` says which folder of the app or its maker the move leaves empty and takes too.
 
 ## 1.4.1 (2026-11-28)
 

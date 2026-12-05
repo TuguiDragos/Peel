@@ -1401,6 +1401,27 @@ struct UninstallationTests {
         #expect(went.failures.isEmpty)
     }
 
+    @Test func theQuestionKnowsTheFoldersTheMoveLeavesEmpty() async throws {
+        let directory = try TemporaryDirectory()
+        let bundle = try directory.directory("Applications/Notes.app")
+        let alone = try directory.directory("home/Library/Application Support/Example/Notes")
+        let shared = try directory.directory("home/Library/Logs/Example/Notes")
+        try directory.file("home/Library/Logs/Example/Other.log")
+        let app = InstalledApp(url: bundle, bundleIdentifier: "org.example.Notes", name: "Notes")
+        let plan = uninstallation(app: app, leftovers: [file(alone, .applicationSupport), file(shared, .logs)])
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let selection: Set<URL> = [bundle, alone, shared]
+
+        let predicted = plan.foldersLeftEmpty(by: selection, in: environment).map(PathPattern.comparablePath(of:))
+        #expect(predicted == [PathPattern.comparablePath(of: alone.deletingLastPathComponent())])
+
+        let went = await plan.move(selection, using: try service(in: directory, refusing: nil))
+        #expect(Set(went.emptied.map(PathPattern.comparablePath(of:))) == Set(predicted))
+    }
+
     @Test func onlyAnEmptyFolderInsideALibraryLocationEverGoes() async throws {
         let directory = try TemporaryDirectory()
         let bundle = try directory.directory("Applications/Notes.app")

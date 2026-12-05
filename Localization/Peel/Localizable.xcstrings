@@ -2255,6 +2255,112 @@
         }
       }
     },
+    "%@ go too, since nothing else is in them." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složky %@ se přesunou také, protože v nich nic jiného není."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch %@ werden in den Papierkorb gelegt, da sonst nichts darin liegt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las carpetas %@ también van a la papelera, ya que no contienen nada más."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les dossiers %@ sont aussi placés dans la corbeille, car ils ne contiennent rien d’autre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anche le cartelle %@ vengono spostate nel Cestino, perché non contengono nient’altro."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@も、ほかに何も入っていないため、ゴミ箱に入れられます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 폴더에 다른 항목이 없으므로 이 폴더들도 휴지통으로 이동합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ook %@ gaan naar de prullenmand, omdat er verder niets in staat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foldery %@ również trafią do Kosza, ponieważ nie ma w nich nic innego."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As pastas %@ também vão para o Lixo, pois não há mais nada nelas."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folderele %@ merg și ele în Coș, fiindcă nu mai au nimic altceva în ele."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папки %@ тоже будут перемещены в Корзину, так как в них больше ничего нет."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Även %@ flyttas till papperskorgen, eftersom inget annat finns i dem."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ klasörleri de Çöp Sepeti’ne taşınır, çünkü içlerinde başka bir şey kalmaz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папки %@ теж буде переміщено в Смітник, бо в них більше нічого немає."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@也会移到废纸篓，因为其中没有其他内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@也會丟到「垃圾桶」，因為其中沒有其他項目。"
+          }
+        }
+      }
+    },
     "%@ go with their %lld files." : {
       "localizations" : {
         "cs" : {
@@ -2609,6 +2715,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@及其%2$lld個檔案會一起移走。"
+          }
+        }
+      }
+    },
+    "%@ goes too, since nothing else is in it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Složka %@ se přesune také, protože v ní nic jiného není."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch %@ wird in den Papierkorb gelegt, da sonst nichts darin liegt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La carpeta %@ también va a la papelera, ya que no contiene nada más."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier %@ est aussi placé dans la corbeille, car il ne contient rien d’autre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anche la cartella %@ viene spostata nel Cestino, perché non contiene nient’altro."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@も、ほかに何も入っていないため、ゴミ箱に入れられます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 폴더에 다른 항목이 없으므로 이 폴더도 휴지통으로 이동합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ook %@ gaat naar de prullenmand, omdat er verder niets in staat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder %@ również trafi do Kosza, ponieważ nie ma w nim nic innego."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pasta %@ também vai para o Lixo, pois não há mais nada nela."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folderul %@ merge și el în Coș, fiindcă nu mai are nimic altceva în el."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папка %@ тоже будет перемещена в Корзину, так как в ней больше ничего нет."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Även %@ flyttas till papperskorgen, eftersom inget annat finns i den."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ klasörü de Çöp Sepeti’ne taşınır, çünkü içinde başka bir şey kalmaz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папку %@ теж буде переміщено в Смітник, бо в ній більше нічого немає."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@也会移到废纸篓，因为其中没有其他内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@也會丟到「垃圾桶」，因為其中沒有其他項目。"
           }
         }
       }

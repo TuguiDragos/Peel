@@ -49,6 +49,16 @@ enum UninstallQuestion {
         )
     }
 
+    /// The folders of an app or its maker that the move leaves empty and takes too.
+    static func leftEmpty(_ folders: [URL]) -> String? {
+        switch folders.count {
+        case 0: nil
+        case 1: String(localized: "\(folders[0].abbreviatedPath) goes too, since nothing else is in it.")
+        default:
+            String(localized: "\(folders.map(\.abbreviatedPath).formatted(.list(type: .and))) go too, since nothing else is in them.")
+        }
+    }
+
     /// So wide that the title and each option stay on one line, then wider by as little as takes a short last line of
     /// the message up into the lines above it, which leaves no word alone there.
     static func accessoryWidth(title: String, message: String, options: [String]) -> CGFloat {
