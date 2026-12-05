@@ -150,6 +150,10 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - Edit > Select is never an empty menu: on a page with no rows to select, or under a sheet, Select All and Deselect All
   are there and off, since macOS 27 kept the menu itself on.
 
+#### Finder
+
+- Uninstall with Peel is no longer offered for Safari, which macOS protects, since nothing moves from there.
+
 #### Tweaks
 
 - A tweak whose settings file is locked says that macOS refused the change, and its switch goes back. It showed on,

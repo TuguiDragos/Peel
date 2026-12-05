@@ -3,12 +3,15 @@ public import Foundation
 
 public enum OpenRequest {
     public static func application(amongSelected items: [URL]) -> URL? {
-        guard items.count == 1, isNamedAsAnApp(items[0]) else { return nil }
-        // Nothing moves from the sealed system, so the item would only lead to a page saying so. `/System/Volumes`
-        // is where a disk's own data shows, and a person's app may be reached through it.
-        let path = items[0].path(percentEncoded: false)
-        guard !path.hasPrefix("/System/") || path.hasPrefix("/System/Volumes/") else { return nil }
+        guard items.count == 1, isNamedAsAnApp(items[0]), !isProtectedByMacOS(items[0]) else { return nil }
         return items[0]
+    }
+
+    /// Whether macOS protects the app, as Peel's pages judge it: nothing moves from there, so the item would only lead
+    /// to a page saying so. `stat` follows a link, since Safari in Applications is one into the system.
+    private static func isProtectedByMacOS(_ app: URL) -> Bool {
+        var info = stat()
+        return stat(app.path(percentEncoded: false), &info) == 0 && info.st_flags & UInt32(SF_RESTRICTED) != 0
     }
 
     public static func link(toApplicationAt path: String) -> URL? {

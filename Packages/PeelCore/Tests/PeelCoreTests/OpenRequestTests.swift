@@ -83,7 +83,17 @@ struct OpenRequestTests {
         #expect(!offered("/System/Applications/Calculator.app"))
         #expect(!offered("/System/Library/CoreServices/Finder.app"))
         #expect(offered("/System/Volumes/Data/Applications/Foo.app"))
-        #expect(offered("/Applications/Safari.app"))
+        // Safari in Applications is a link into the system, and the item goes by where it leads.
+        #expect(!offered("/Applications/Safari.app"))
+    }
+
+    @Test func offersTheItemForALinkToAnAppOfThePersons() throws {
+        let directory = try TemporaryDirectory()
+        let app = try directory.directory("Apps/Tide.app")
+        let link = directory.url.appending(path: "Tide.app", directoryHint: .isDirectory)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: app)
+
+        #expect(OpenRequest.application(amongSelected: [link]) == link)
     }
 
     @Test func theLinkGoesToTheCopyThatHoldsTheExtension() {
