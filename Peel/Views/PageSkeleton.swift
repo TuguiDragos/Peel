@@ -331,11 +331,11 @@ struct SkeletonInk: ShapeStyle {
     }
 }
 
-/// Made-up words of the lengths a page's own words have, for the width of a skeleton's bars. Never shown.
+/// Words of the lengths a page's own words have, for the width of a skeleton's bars. Never shown.
 enum SkeletonWords {
     private static let names = [
         "Homebrew", "Visual Studio Code", "Clang", "node-gyp", "Swift Package Manager", "Obsidian", "npm",
-        "JetBrains IDEs", "GitHub Copilot CLI", "zsh", "Zed", "pip", "Google Chrome", "Xcode", "Docker", "Gradle",
+        "JetBrains IDEs", "RubyGems & Bundler", "zsh", "Zed", "pip", "Google Chrome", "Xcode", "Docker", "Gradle",
         "Ollama", "Cargo",
     ]
     private static let identifiers = [
