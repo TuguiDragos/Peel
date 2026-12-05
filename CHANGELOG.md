@@ -302,6 +302,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   row, where it said that one was inside.
 - Where something needs the Peel helper, its note now sends you to Settings > Helper, where the button of the alert and
   the banners of the pages lead, instead of to Home.
+- In Russian, Full Disk Access has one name everywhere, Полный доступ к диску, as macOS 27 names it, where its own row
+  used the shorter name of macOS 26.
 
 #### `peel`
 

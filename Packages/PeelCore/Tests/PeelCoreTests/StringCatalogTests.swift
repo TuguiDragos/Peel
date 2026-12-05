@@ -652,6 +652,9 @@ struct CatalogChecker {
         ("Driver Extensions", "/System/Library/ExtensionKit/Extensions/SettingsSystemExtensionController.appex/Contents/Resources/Localizable.loctable", "DRIVERKIT_EXTENSIONS"),
         ("Endpoint Security Extensions", "/System/Library/ExtensionKit/Extensions/SettingsSystemExtensionController.appex/Contents/Resources/Localizable.loctable", "ENDPOINT_SECURITY_EXTENSIONS"),
     ]
+    /// The words macOS 27 changed, by place and language. Peel follows the newer word, so on an older macOS the
+    /// catalog may hold it instead of the one that macOS shows.
+    static let renamedByMacOS27: [String: [String: String]] = ["Full Disk Access": ["ru": "Полный доступ к диску"]]
     /// The sentences that name an app of macOS, each with the app whose own name it carries.
     static let appNames: [(key: String, app: String)] = [
         ("It is the folder where the Music app keeps its media, or a folder in it.", "/System/Applications/Music.app"),
@@ -1140,6 +1143,12 @@ struct CatalogChecker {
                     continue
                 }
                 let value = leaves(localizations[language] as? [String: Any] ?? [:]).first?.text
+                let renamed = Self.renamedByMacOS27[word.key]?[language]
+                let macOS27 = OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0)
+                if !ProcessInfo.processInfo.isOperatingSystemAtLeast(macOS27), let renamed,
+                   value.map(spaced) == spaced(renamed) {
+                    continue
+                }
                 if value.map(spaced) != spaced(expected) {
                     fail("Localization/Peel/Localizable.xcstrings", word.key, language, "system", "macOS says \(expected.debugDescription)")
                 }
