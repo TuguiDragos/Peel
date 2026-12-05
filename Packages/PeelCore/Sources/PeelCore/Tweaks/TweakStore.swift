@@ -154,6 +154,19 @@ public struct TweakStore: Sendable, TweakStoring {
         write(value as CFPropertyList?, for: tweak)
     }
 
+    public func keptValue(of tweak: Tweak) -> Any? {
+        tweak.keeps.flatMap { Self.copyStored($0 as CFString, from: tweak.domain) }
+    }
+
+    @discardableResult
+    public func putBackKept(_ value: Any, for tweak: Tweak) -> Bool {
+        guard let kept = tweak.keeps.map({ $0 as CFString }), !Self.isForced(kept, in: tweak.domain),
+              !FileAccess.isLocked(Self.file(of: tweak.domain))
+        else { return false }
+        Self.set(kept, to: value as CFPropertyList, in: tweak.domain)
+        return Self.synchronize(tweak.domain)
+    }
+
     /// Writes the value that turns `tweak` on, or `text`, the path or the name, for a folder or a name tweak.
     @discardableResult
     public func turnOn(_ tweak: Tweak, text: String? = nil) -> Bool {

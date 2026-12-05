@@ -47,6 +47,13 @@ final class FakeTweakStore: TweakStoring {
         values[tweak.id] = value
         return true
     }
+
+    var kept: [Tweak.ID: Any] = [:]
+    func keptValue(of tweak: Tweak) -> Any? { kept[tweak.id] }
+    func putBackKept(_ value: Any, for tweak: Tweak) -> Bool {
+        kept[tweak.id] = value
+        return true
+    }
 }
 
 struct TweakLibraryTests {

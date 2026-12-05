@@ -148,6 +148,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - With one setting changed, the question of Turn All Off says that it goes back to how it was before Peel, where it
   spoke of several.
 - The circled i of a setting that restarts the Dock says that this brings minimized windows back onto the screen.
+- Turning off Only apps that are running brings back the apps you keep in the Dock when the Dock forgot them meanwhile,
+  as its note promises.
 
 #### Terminal
 

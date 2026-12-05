@@ -66,7 +66,8 @@ public enum TweakCatalog {
             restart: .dock,
             group: .dock,
             hasASystemControl: false,
-            documentation: .apple(URL(string: "https://developer.apple.com/documentation/devicemanagement/dock")!)
+            documentation: .apple(URL(string: "https://developer.apple.com/documentation/devicemanagement/dock")!),
+            keeps: "persistent-apps"
         ),
         Tweak(
             id: "dock-show-recents",

@@ -9,6 +9,9 @@ public protocol TweakStoring {
     func turnOn(_ tweak: Tweak, text: String?) -> Bool
     /// Writes `value` back, or removes the key when there is none, which hands the setting back to macOS.
     func restore(_ value: Any?, for tweak: Tweak) -> Bool
+    /// What the key `tweak.keeps` names holds, nil when it holds nothing or the tweak names none.
+    func keptValue(of tweak: Tweak) -> Any?
+    func putBackKept(_ value: Any, for tweak: Tweak) -> Bool
 }
 
 /// Tracks which tweaks Peel turned on and what their keys held before, and decides what turning a tweak on
@@ -30,13 +33,19 @@ public struct TweakLedger {
     /// What Peel wrote to each key it changed. A key that holds anything else was changed outside Peel since, and
     /// that choice is the person's: it is never written over with what was there before Peel.
     public private(set) var writtenValues: [Tweak.ID: Any]
+    /// What the key each tweak keeps (`Tweak.keeps`) held when Peel turned the tweak on.
+    public private(set) var keptValues: [Tweak.ID: Any]
 
     public init(
-        changedByPeel: Set<Tweak.ID> = [], previousValues: [Tweak.ID: Any] = [:], writtenValues: [Tweak.ID: Any] = [:]
+        changedByPeel: Set<Tweak.ID> = [],
+        previousValues: [Tweak.ID: Any] = [:],
+        writtenValues: [Tweak.ID: Any] = [:],
+        keptValues: [Tweak.ID: Any] = [:]
     ) {
         self.changedByPeel = changedByPeel
         self.previousValues = previousValues
         self.writtenValues = writtenValues
+        self.keptValues = keptValues
     }
 
     /// Whether `tweak`'s key still holds what Peel wrote to it.
@@ -63,6 +72,7 @@ public struct TweakLedger {
         // write the person may still change it, and a value they chose since Peel's change is theirs to get back.
         if !wasPeels {
             previousValues[tweak.id] = before
+            keptValues[tweak.id] = store.keptValue(of: tweak)
         }
         changedByPeel.insert(tweak.id)
         writtenValues[tweak.id] = after
@@ -80,6 +90,9 @@ public struct TweakLedger {
         }
         let restored = changedByPeel.contains(tweak.id) ? previousValues[tweak.id] : nil
         guard store.restore(restored, for: tweak) else { return .refused }
+        if let kept = keptValues[tweak.id], Self.isEmpty(store.keptValue(of: tweak)) {
+            _ = store.putBackKept(kept, for: tweak)
+        }
         forget(tweak)
         return Self.isSame(before, store.storedValue(of: tweak)) ? .unchanged : .changed
     }
@@ -104,6 +117,11 @@ public struct TweakLedger {
         changedByPeel.remove(tweak.id)
         previousValues.removeValue(forKey: tweak.id)
         writtenValues.removeValue(forKey: tweak.id)
+        keptValues.removeValue(forKey: tweak.id)
+    }
+
+    private static func isEmpty(_ value: Any?) -> Bool {
+        value == nil || (value as? [Any])?.isEmpty == true
     }
 
     /// The result of turning several tweaks off. `restarts` lists each restart once, however many of its

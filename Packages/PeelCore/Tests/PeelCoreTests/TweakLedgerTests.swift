@@ -27,6 +27,13 @@ private final class FakeStore: TweakStoring {
         values[tweak.id] = value
         return true
     }
+
+    var kept: [Tweak.ID: Any] = [:]
+    func keptValue(of tweak: Tweak) -> Any? { kept[tweak.id] }
+    func putBackKept(_ value: Any, for tweak: Tweak) -> Bool {
+        kept[tweak.id] = value
+        return true
+    }
 }
 
 struct TweakLedgerTests {
@@ -231,5 +238,29 @@ struct TweakLedgerTests {
         #expect(batch.changed.isEmpty)
         #expect(batch.restarts.isEmpty)
         #expect(store.values[tweak.id] as? Bool == true)
+    }
+
+    @Test func theAppsKeptInTheDockComeBackWhenTheDockEmptiedTheirList() throws {
+        let staticOnly = try #require(TweakCatalog.all.first { $0.id == "dock-static-only" })
+        let store = FakeStore()
+        store.kept[staticOnly.id] = ["Calculator", "Chess"]
+        var ledger = TweakLedger()
+
+        #expect(ledger.turnOn(staticOnly, in: store) == .changed)
+        store.kept[staticOnly.id] = [String]()
+        #expect(ledger.turnOff(staticOnly, in: store) == .changed)
+        #expect(store.kept[staticOnly.id] as? [String] == ["Calculator", "Chess"])
+    }
+
+    @Test func aListTheDockKeptIsLeftAsItIs() throws {
+        let staticOnly = try #require(TweakCatalog.all.first { $0.id == "dock-static-only" })
+        let store = FakeStore()
+        store.kept[staticOnly.id] = ["Calculator", "Chess"]
+        var ledger = TweakLedger()
+
+        #expect(ledger.turnOn(staticOnly, in: store) == .changed)
+        store.kept[staticOnly.id] = ["Calculator"]
+        #expect(ledger.turnOff(staticOnly, in: store) == .changed)
+        #expect(store.kept[staticOnly.id] as? [String] == ["Calculator"])
     }
 }

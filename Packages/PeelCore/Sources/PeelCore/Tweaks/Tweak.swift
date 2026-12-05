@@ -60,6 +60,9 @@ public struct Tweak: Sendable, Hashable, Identifiable {
     /// For the screenshot folder, the key of the Screenshot app's Save to: the folder is unused while it saves
     /// elsewhere.
     public var saveTo: Moved? = nil
+    /// A key of the same domain that macOS may empty while this setting is on, which Peel puts back when it turns the
+    /// setting off.
+    public var keeps: String? = nil
 
     public enum Documentation: Sendable, Hashable {
         case apple(URL)

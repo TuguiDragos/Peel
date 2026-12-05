@@ -9,6 +9,7 @@ final class TweakLibrary {
     /// What each key held before Peel changed it, so a reset gives the user their own setting back.
     private static let previousKey = "tweaksValuesBeforePeel"
     private static let writtenKey = "tweaksValuesWrittenByPeel"
+    private static let keptKey = "tweaksValuesKeptByPeel"
     private static let waitingKey = "tweaksWaitingForLogOut"
     private static let sessionKey = "tweaksWaitingSession"
 
@@ -48,7 +49,8 @@ final class TweakLibrary {
         ledger = TweakLedger(
             changedByPeel: Set(defaults.stringArray(forKey: Self.changedKey) ?? []),
             previousValues: defaults.dictionary(forKey: Self.previousKey) ?? [:],
-            writtenValues: defaults.dictionary(forKey: Self.writtenKey) ?? [:]
+            writtenValues: defaults.dictionary(forKey: Self.writtenKey) ?? [:],
+            keptValues: defaults.dictionary(forKey: Self.keptKey) ?? [:]
         )
         let isThisSession = defaults.integer(forKey: Self.sessionKey) == Self.loginSession
         waitingForLogOut = isThisSession ? Set(defaults.stringArray(forKey: Self.waitingKey) ?? []) : []
@@ -165,6 +167,7 @@ final class TweakLibrary {
         defaults.set(Array(ledger.changedByPeel), forKey: Self.changedKey)
         defaults.set(ledger.previousValues, forKey: Self.previousKey)
         defaults.set(ledger.writtenValues, forKey: Self.writtenKey)
+        defaults.set(ledger.keptValues, forKey: Self.keptKey)
         defaults.set(Array(waitingForLogOut), forKey: Self.waitingKey)
         defaults.set(Self.loginSession, forKey: Self.sessionKey)
     }
