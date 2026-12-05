@@ -34,7 +34,7 @@ struct IntelDetailView: View {
                 Text(finding.explanation(onAppleSilicon: HostArchitecture.isAppleSilicon))
                     .font(.callout)
                 if #available(macOS 27, *), HostArchitecture.isAppleSilicon, finding.loadsThroughAnApp {
-                    Text("macOS 27 opens an app natively even if you set it to open using Rosetta.")
+                    Text(Self.rosettaChoiceAfterTheUpdate)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -210,6 +210,7 @@ struct IntelDetailView: View {
         }
     }
 
+    static let rosettaChoiceAfterTheUpdate: LocalizedStringResource = "An app set to open using Rosetta before the update to macOS 27 now opens natively. To load this with Rosetta, select Open using Rosetta again in the Get Info window of the app that loads it."
     static let intelBasedAppsList: LocalizedStringResource = "System Settings > General > About > Intel-based Apps lists the apps macOS 28 will not run. Peel also looks inside apps and at plug-ins and drivers."
 
     /// What to do about a finding: the step, and why in a circled i beside it.

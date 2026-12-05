@@ -31,6 +31,7 @@ struct IntelAdviceTests {
     }
 
     @Test func theOtherSentencesAreShorter() {
+        #expect(IntelDetailView.rosettaChoiceAfterTheUpdate.key == "An app set to open using Rosetta before the update to macOS 27 now opens natively. To load this with Rosetta, select Open using Rosetta again in the Get Info window of the app that loads it.")
         #expect(IntelDetailView.intelBasedAppsList.key == "System Settings > General > About > Intel-based Apps lists the apps macOS 28 will not run. Peel also looks inside apps and at plug-ins and drivers.")
     }
 }

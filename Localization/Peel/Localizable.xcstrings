@@ -23460,6 +23460,112 @@
         }
       }
     },
+    "An app set to open using Rosetta before the update to macOS 27 now opens natively. To load this with Rosetta, select Open using Rosetta again in the Get Info window of the app that loads it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikace, u které jste před aktualizací na macOS 27 zaškrtli políčko Otevřít pomocí Rosetty, se teď otevírá nativně. Aby se tato položka načetla pomocí Rosetty, zaškrtněte políčko Otevřít pomocí Rosetty znovu v okně Informace aplikace, která ji načítá."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine App, für die vor dem Update auf macOS 27 „Mit Rosetta öffnen“ aktiviert war, wird jetzt nativ geöffnet. Damit dieses Objekt mit Rosetta geladen wird, aktiviere „Mit Rosetta öffnen“ erneut im Informationsfenster der App, die es lädt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una app configurada para abrirse con Rosetta antes de la actualización a macOS 27 ahora se abre de forma nativa. Para cargar esto con Rosetta, vuelve a seleccionar “Abrir con Rosetta” en la ventana Obtener información de la app que lo carga."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une app réglée pour s’ouvrir avec Rosetta avant la mise à jour vers macOS 27 s’ouvre désormais en natif. Pour charger cet élément avec Rosetta, cochez de nouveau « Ouvrir avec Rosetta » dans la fenêtre Lire les informations de l’app qui le charge."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un’app impostata per aprirsi con Rosetta prima dell’aggiornamento a macOS 27 ora si apre in modo nativo. Per caricare questo elemento con Rosetta, seleziona di nuovo “Apri con Rosetta” nella finestra Ottieni informazioni dell’app che lo carica."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 27へのアップデート前に“Rosettaを使用して開く”を選択していたアプリは、現在ネイティブで開きます。これをRosettaで読み込むには、これを読み込むアプリの“情報を見る”ウインドウで“Rosettaを使用して開く”をもう一度選択してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 27로 업데이트하기 전에 ‘Rosetta를 사용하여 열기’로 설정한 앱은 이제 네이티브로 열립니다. 이 항목을 Rosetta로 불러오려면, 이 항목을 불러오는 앱의 정보 가져오기 윈도우에서 ‘Rosetta를 사용하여 열기’를 다시 선택하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een app die vóór de update naar macOS 27 op 'Open met Rosetta' stond, opent nu native. Selecteer 'Open met Rosetta' opnieuw in het infovenster van de app die dit laadt om het met Rosetta te laden."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacja, dla której przed uaktualnieniem do macOS 27 zaznaczono opcję „Otwórz, używając Rosetty”, otwiera się teraz natywnie. Aby wczytać to przez Rosettę, zaznacz ponownie opcję „Otwórz, używając Rosetty” w oknie Informacje aplikacji, która to wczytuje."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um app configurado para abrir com Rosetta antes da atualização para o macOS 27 agora abre nativamente. Para carregar este item com Rosetta, marque “Abrir com Rosetta” novamente na janela Obter Informações do app que o carrega."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O aplicație setată să se deschidă utilizând Rosetta înainte de actualizarea la macOS 27 se deschide acum nativ. Pentru a încărca acest element cu Rosetta, selectați din nou „Deschideți utilizând Rosetta” în fereastra Obțineți informații a aplicației care îl încarcă."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложение, для которого до обновления до macOS 27 был установлен флажок «Открыть с помощью Rosetta», теперь открывается нативно. Чтобы загрузить этот объект через Rosetta, снова установите флажок «Открыть с помощью Rosetta» в окне «Свойства» приложения, которое его загружает."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En app som var inställd på att öppnas med Rosetta före uppdateringen till macOS 27 öppnas nu utan Rosetta. Om du vill läsa in detta med Rosetta markerar du Öppna med Rosetta igen i infofönstret för appen som läser in det."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 27 güncellemesinden önce Rosetta’yı kullanarak açılacak şekilde ayarlanan bir uygulama artık yerel olarak açılır. Bunu Rosetta ile yüklemek için, onu yükleyen uygulamanın Bilgi Ver penceresinde “Rosetta’yı kullanarak aç” seçeneğini yeniden seçin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Програма, для якої до оновлення до macOS 27 було вибрано «Відкрити за допомогою Rosetta», тепер відкривається нативно. Щоб завантажити це за допомогою Rosetta, знову виберіть «Відкрити за допомогою Rosetta» у вікні «Досьє» програми, яка це завантажує."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在更新到macOS 27之前设为“使用Rosetta打开”的App现在会以原生方式打开。若要通过Rosetta载入此项，请在载入它的App的“显示简介”窗口中再次选择“使用Rosetta打开”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在更新到macOS 27之前設為「使用Rosetta打開」的App現在會以原生方式打開。若要透過Rosetta載入此項目，請在載入它的App的「取得資訊」視窗中再次選擇「使用Rosetta打開」。"
+          }
+        }
+      }
+    },
     "An app that needs you stops jumping up and down in the Dock." : {
       "localizations" : {
         "cs" : {
@@ -324314,112 +324420,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS 27是最後一個透過Rosetta執行大部分Intel軟體的版本。Apple會為較舊的遊戲保留Rosetta。"
-          }
-        }
-      }
-    },
-    "macOS 27 opens an app natively even if you set it to open using Rosetta." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Systém macOS 27 otevře aplikaci nativně, i když jste u ní zaškrtli políčko Otevřít pomocí Rosetty."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 27 öffnet eine App nativ, auch wenn du „Mit Rosetta öffnen“ für sie aktiviert hast."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 27 abre una app de forma nativa aunque la hayas configurado para abrirse con Rosetta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 27 ouvre une app en natif, même si vous avez coché « Ouvrir avec Rosetta » pour celle-ci."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 27 apre un’app in modo nativo anche se hai selezionato “Apri con Rosetta”."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Rosettaを使用して開く”を選択していても、macOS 27はアプリをネイティブで開きます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 27은 ‘Rosetta를 사용하여 열기’를 선택한 앱도 네이티브로 엽니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 27 opent een app native, ook als je voor die app 'Open met Rosetta' hebt geselecteerd."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 27 otwiera aplikację natywnie, nawet jeśli zaznaczysz dla niej opcję „Otwórz, używając Rosetty”."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O macOS 27 abre um app nativamente mesmo que você tenha marcado “Abrir com Rosetta” para ele."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 27 deschide nativ o aplicație chiar dacă ați setat‑o să se deschidă utilizând Rosetta."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 27 открывает приложение нативно, даже если Вы установили для него флажок «Открыть с помощью Rosetta»."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 27 öppnar en app utan Rosetta även om du har markerat Öppna med Rosetta för appen."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 27, bir uygulama için “Rosetta’yı kullanarak aç” seçeneğini seçmiş olsanız bile uygulamayı yerel olarak açar."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 27 відкриває програму нативно, навіть якщо ви вибрали для неї «Відкрити за допомогою Rosetta»."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即使你将App设为“使用Rosetta打开”，macOS 27也会以原生方式打开它。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即使你已將App設為「使用Rosetta打開」，macOS 27仍會以原生方式打開它。"
           }
         }
       }

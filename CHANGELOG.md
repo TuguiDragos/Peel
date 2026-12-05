@@ -208,6 +208,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - In a long language, the circled i stays beside the title of the empty page.
 - On an app's page, the Updates badge sits on the middle of the capitals of its label.
+- On macOS 27, the page of something an app loads says that only a choice of Open using Rosetta made before the update
+  is undone, and how to make it again, where it said that macOS 27 never opens an app with Rosetta.
 
 #### Homebrew
 
