@@ -7,7 +7,7 @@ struct ReasonsSayTheStepTests {
     /// A reason that stops at what happened leaves the person without the next step, so each says it.
     @Test func eachReasonEndsWithWhatToDo() {
         let notPermitted = String(localized: "macOS did not allow it and did not say why. Home shows which permissions Peel is missing.")
-        let needsHelper = String(localized: "It needs administrator access, which the Peel helper provides. Home says what the helper needs.")
+        let needsHelper = String(localized: "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs.")
 
         #expect(TrashFailure.Reason.lastCopy.explanation == String(localized: "The copy Peel was keeping has changed or moved since the scan, so this one may be the last, and Peel left it. Scan again to review it."))
         #expect(TrashFailure.Reason.notPermitted.explanation == notPermitted)

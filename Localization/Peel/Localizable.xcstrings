@@ -101209,108 +101209,108 @@
         }
       }
     },
-    "It needs administrator access, which the Peel helper provides. Home says what the helper needs." : {
+    "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vyžaduje oprávnění správce, které poskytuje pomocník Peelu. Co pomocník potřebuje, uvádí stránka Přehled."
+            "value" : "Vyžaduje oprávnění správce, které poskytuje pomocník Peelu. Co pomocník potřebuje, uvádí Nastavení > Pomocník."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dafür sind Administratorrechte nötig, die das Hilfsprogramm von Peel bereitstellt. Die Startseite zeigt, was das Hilfsprogramm benötigt."
+            "value" : "Dafür sind Administratorrechte nötig, die das Hilfsprogramm von Peel bereitstellt. In den Einstellungen unter „Hilfsprogramm“ steht, was das Hilfsprogramm benötigt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Necesita acceso de administrador, que proporciona el asistente de Peel. La página Inicio indica lo que necesita el asistente."
+            "value" : "Necesita acceso de administrador, que proporciona el asistente de Peel. Ajustes > Asistente indica lo que necesita el asistente."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cet élément nécessite un accès administrateur, que fournit l’utilitaire de Peel. La page Accueil indique ce dont l’utilitaire a besoin."
+            "value" : "Cet élément nécessite un accès administrateur, que fournit l’utilitaire de Peel. Réglages > Utilitaire indique ce dont l’utilitaire a besoin."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Richiede l’accesso come amministratore, fornito dall’assistente di Peel. La pagina Home indica di cosa ha bisogno l’assistente."
+            "value" : "Richiede l’accesso come amministratore, fornito dall’assistente di Peel. Impostazioni > Assistente indica di cosa ha bisogno l’assistente."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "管理者権限が必要です。この権限はPeelのヘルパーが提供します。ヘルパーに必要なものは“ホーム”に表示されます。"
+            "value" : "管理者権限が必要です。この権限はPeelのヘルパーが提供します。ヘルパーに必要なものは“設定”＞“ヘルパー”に表示されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "관리자 권한이 필요하며, 이 권한은 Peel 보조 프로그램이 제공합니다. 보조 프로그램에 필요한 사항은 홈에서 확인할 수 있습니다."
+            "value" : "관리자 권한이 필요하며, 이 권한은 Peel 보조 프로그램이 제공합니다. 보조 프로그램에 필요한 사항은 설정 > 보조 프로그램에서 확인할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiervoor is beheerderstoegang nodig, en die biedt het hulpprogramma van Peel. Op de pagina 'Home' staat wat het hulpprogramma nodig heeft."
+            "value" : "Hiervoor is beheerderstoegang nodig, en die biedt het hulpprogramma van Peel. In Instellingen > Hulpprogramma staat wat het hulpprogramma nodig heeft."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wymaga uprawnień administratora, które zapewnia pomocnik Peel. Ekran główny pokazuje, czego potrzebuje pomocnik."
+            "value" : "Wymaga uprawnień administratora, które zapewnia pomocnik Peel. Ustawienia > Pomocnik pokazują, czego potrzebuje pomocnik."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "É necessário acesso de administrador, que o auxiliar do Peel fornece. A página Início diz do que o auxiliar precisa."
+            "value" : "É necessário acesso de administrador, que o auxiliar do Peel fornece. Ajustes > Auxiliar diz do que o auxiliar precisa."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Necesită acces de administrator, pe care îl oferă instrumentul de ajutor Peel. Pagina Acasă spune de ce are nevoie instrumentul de ajutor."
+            "value" : "Necesită acces de administrator, pe care îl oferă instrumentul de ajutor Peel. Configurări > Instrument de ajutor spune de ce are nevoie instrumentul de ajutor."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Для этого нужны права администратора, которые дает помощник Peel. В разделе «Главная» сказано, что нужно помощнику."
+            "value" : "Для этого нужны права администратора, которые дает помощник Peel. В разделе «Настройки» > «Помощник» сказано, что нужно помощнику."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det kräver administratörsbehörighet, som Peels hjälpprogram ger. Sidan Hem visar vad hjälpprogrammet behöver."
+            "value" : "Det kräver administratörsbehörighet, som Peels hjälpprogram ger. Inställningar > Hjälpprogram visar vad hjälpprogrammet behöver."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yönetici erişimi gerektiriyor; bu erişimi Peel’in yardımcısı sağlar. Yardımcının neye ihtiyaç duyduğunu Ana Sayfa söyler."
+            "value" : "Yönetici erişimi gerektiriyor; bu erişimi Peel’in yardımcısı sağlar. Yardımcının neye ihtiyaç duyduğunu Ayarlar > Yardımcı bölümü söyler."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Потрібен доступ адміністратора, який надає помічник Peel. Що потрібно помічнику, сказано на сторінці «Домівка»."
+            "value" : "Потрібен доступ адміністратора, який надає помічник Peel. Що потрібно помічнику, сказано в розділі Параметри > Помічник."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它需要管理员权限，Peel的帮助程序可以提供这一权限。“主页”会说明帮助程序需要什么。"
+            "value" : "它需要管理员权限，Peel的帮助程序可以提供这一权限。“设置”>“帮助程序”会说明帮助程序需要什么。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這需要管理者權限，而Peel的輔助程式能提供此權限。「首頁」會說明輔助程式需要什麼。"
+            "value" : "這需要管理者權限，而Peel的輔助程式能提供此權限。「設定」>「輔助程式」會說明輔助程式需要什麼。"
           }
         }
       }
@@ -270356,108 +270356,108 @@
         }
       }
     },
-    "They need administrator access, which the Peel helper provides. Home says what the helper needs." : {
+    "They need administrator access, which the Peel helper provides. Settings > Helper says what the helper needs." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vyžadují oprávnění správce, které poskytuje pomocník Peelu. Co pomocník potřebuje, uvádí stránka Přehled."
+            "value" : "Vyžadují oprávnění správce, které poskytuje pomocník Peelu. Co pomocník potřebuje, uvádí Nastavení > Pomocník."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dafür sind Administratorrechte nötig, die das Hilfsprogramm von Peel bereitstellt. Die Startseite zeigt, was das Hilfsprogramm benötigt."
+            "value" : "Dafür sind Administratorrechte nötig, die das Hilfsprogramm von Peel bereitstellt. In den Einstellungen unter „Hilfsprogramm“ steht, was das Hilfsprogramm benötigt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Necesitan acceso de administrador, que proporciona el asistente de Peel. La página Inicio indica lo que necesita el asistente."
+            "value" : "Necesitan acceso de administrador, que proporciona el asistente de Peel. Ajustes > Asistente indica lo que necesita el asistente."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ces éléments nécessitent un accès administrateur, que fournit l’utilitaire de Peel. La page Accueil indique ce dont l’utilitaire a besoin."
+            "value" : "Ces éléments nécessitent un accès administrateur, que fournit l’utilitaire de Peel. Réglages > Utilitaire indique ce dont l’utilitaire a besoin."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Richiedono l’accesso come amministratore, fornito dall’assistente di Peel. La pagina Home indica di cosa ha bisogno l’assistente."
+            "value" : "Richiedono l’accesso come amministratore, fornito dall’assistente di Peel. Impostazioni > Assistente indica di cosa ha bisogno l’assistente."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "管理者権限が必要です。この権限はPeelのヘルパーが提供します。ヘルパーに必要なものは“ホーム”に表示されます。"
+            "value" : "管理者権限が必要です。この権限はPeelのヘルパーが提供します。ヘルパーに必要なものは“設定”＞“ヘルパー”に表示されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "관리자 권한이 필요하며, 이 권한은 Peel 보조 프로그램이 제공합니다. 보조 프로그램에 필요한 사항은 홈에서 확인할 수 있습니다."
+            "value" : "관리자 권한이 필요하며, 이 권한은 Peel 보조 프로그램이 제공합니다. 보조 프로그램에 필요한 사항은 설정 > 보조 프로그램에서 확인할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiervoor is beheerderstoegang nodig, en die biedt het hulpprogramma van Peel. Op de pagina 'Home' staat wat het hulpprogramma nodig heeft."
+            "value" : "Hiervoor is beheerderstoegang nodig, en die biedt het hulpprogramma van Peel. In Instellingen > Hulpprogramma staat wat het hulpprogramma nodig heeft."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wymagają uprawnień administratora, które zapewnia pomocnik Peel. Ekran główny pokazuje, czego potrzebuje pomocnik."
+            "value" : "Wymagają uprawnień administratora, które zapewnia pomocnik Peel. Ustawienia > Pomocnik pokazują, czego potrzebuje pomocnik."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "É necessário acesso de administrador, que o auxiliar do Peel fornece. A página Início diz do que o auxiliar precisa."
+            "value" : "É necessário acesso de administrador, que o auxiliar do Peel fornece. Ajustes > Auxiliar diz do que o auxiliar precisa."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Necesită acces de administrator, pe care îl oferă instrumentul de ajutor Peel. Pagina Acasă spune de ce are nevoie instrumentul de ajutor."
+            "value" : "Necesită acces de administrator, pe care îl oferă instrumentul de ajutor Peel. Configurări > Instrument de ajutor spune de ce are nevoie instrumentul de ajutor."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Для этих объектов нужны права администратора, которые дает помощник Peel. В разделе «Главная» сказано, что нужно помощнику."
+            "value" : "Для этих объектов нужны права администратора, которые дает помощник Peel. В разделе «Настройки» > «Помощник» сказано, что нужно помощнику."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De kräver administratörsbehörighet, som Peels hjälpprogram ger. Sidan Hem visar vad hjälpprogrammet behöver."
+            "value" : "De kräver administratörsbehörighet, som Peels hjälpprogram ger. Inställningar > Hjälpprogram visar vad hjälpprogrammet behöver."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yönetici erişimi gerektiriyorlar; bu erişimi Peel’in yardımcısı sağlar. Yardımcının neye ihtiyaç duyduğunu Ana Sayfa söyler."
+            "value" : "Yönetici erişimi gerektiriyorlar; bu erişimi Peel’in yardımcısı sağlar. Yardımcının neye ihtiyaç duyduğunu Ayarlar > Yardımcı bölümü söyler."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Потрібен доступ адміністратора, який надає помічник Peel. Що потрібно помічнику, сказано на сторінці «Домівка»."
+            "value" : "Потрібен доступ адміністратора, який надає помічник Peel. Що потрібно помічнику, сказано в розділі Параметри > Помічник."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它们需要管理员权限，Peel的帮助程序可以提供这一权限。“主页”会说明帮助程序需要什么。"
+            "value" : "它们需要管理员权限，Peel的帮助程序可以提供这一权限。“设置”>“帮助程序”会说明帮助程序需要什么。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它們需要管理者權限，而Peel的輔助程式能提供此權限。「首頁」會說明輔助程式需要什麼。"
+            "value" : "它們需要管理者權限，而Peel的輔助程式能提供此權限。「設定」>「輔助程式」會說明輔助程式需要什麼。"
           }
         }
       }

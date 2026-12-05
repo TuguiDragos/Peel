@@ -288,6 +288,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   that some items could not.
 - A file that is itself a wallet, a signing key, a password database, or its key file says so in the circled i of its
   row, where it said that one was inside.
+- Where something needs the Peel helper, its note now sends you to Settings > Helper, where the button of the alert and
+  the banners of the pages lead, instead of to Home.
 
 #### `peel`
 

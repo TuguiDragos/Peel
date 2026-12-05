@@ -119,7 +119,7 @@ struct RemovalRow: View {
     private var whyNot: ExplainingCheckbox.WhyNot? {
         guard let badgeKind else { return nil }
         let detail = isLocked && !isExcluded && !isLeftAlone
-            ? String(localized: "It needs administrator access, which the Peel helper provides. Home says what the helper needs.")
+            ? String(localized: "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs.")
             : String(explanation.characters)
         return ExplainingCheckbox.WhyNot(heading: String(localized: badgeKind.title), detail: detail)
     }

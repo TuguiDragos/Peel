@@ -416,8 +416,8 @@ struct OrphanGroupRow: View {
     /// Why a click cannot select anything in a group: Peel leaves every file alone, or they need the helper.
     static func whyNothingCanBeSelected(in group: OrphanGroup) -> ExplainingCheckbox.WhyNot {
         let detail = OrphanDetailView.whyNothingMoves(in: group) ?? (group.items.count == 1
-            ? String(localized: "It needs administrator access, which the Peel helper provides. Home says what the helper needs.")
-            : String(localized: "They need administrator access, which the Peel helper provides. Home says what the helper needs."))
+            ? String(localized: "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs.")
+            : String(localized: "They need administrator access, which the Peel helper provides. Settings > Helper says what the helper needs."))
         return ExplainingCheckbox.WhyNot(heading: group.title, detail: detail)
     }
 }

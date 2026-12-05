@@ -62,7 +62,7 @@ struct OrphanGroupRowTests {
         #expect(shown.box.isEnabled)
         #expect(shown.box.accessibilityHelp() == why.spoken)
         #expect(why.detail == String(
-            localized: "It needs administrator access, which the Peel helper provides. Home says what the helper needs."
+            localized: "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs."
         ))
     }
 

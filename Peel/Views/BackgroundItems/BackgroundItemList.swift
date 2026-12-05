@@ -227,7 +227,7 @@ struct BackgroundItemList: View {
 
     private func reasonMessage(_ reason: BackgroundItemActions.Failure) -> Text {
         switch reason {
-        case .requiresPrivileges: Text("It needs administrator access, which the Peel helper provides. Home says what the helper needs.")
+        case .requiresPrivileges: Text("It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs.")
         case .notControlled:
             Text("Peel does not act on this job anymore: something about it, or your exclusions, changed since the list was read. Rescan to see why.")
         case .labelNotPassed: Text("Peel does not pass the name of this job to launchctl, so it did not stop it.")

@@ -117,7 +117,7 @@ struct ExplainingCheckboxTests {
         let spoken = switch kind {
         case .needsTheHelper:
             String(localized: "Needs administrator access") + ". " + String(
-                localized: "It needs administrator access, which the Peel helper provides. Home says what the helper needs."
+                localized: "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs."
             )
         case .excluded: String(localized: "Excluded in Settings")
         case .leftAlone: String(localized: "Left alone") + ". Why it stays."

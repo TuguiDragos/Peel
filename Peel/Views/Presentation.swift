@@ -346,7 +346,7 @@ extension TrashFailure.Reason {
         case .lastCopy: String(localized: "The copy Peel was keeping has changed or moved since the scan, so this one may be the last, and Peel left it. Scan again to review it.", bundle: bundle)
         case .notPermitted: String(localized: "macOS did not allow it and did not say why. Home shows which permissions Peel is missing.", bundle: bundle)
         case .locked: String(localized: "It is locked. In Finder, choose File > Get Info and deselect Locked, then try again.", bundle: bundle)
-        case .needsHelper: String(localized: "It needs administrator access, which the Peel helper provides. Home says what the helper needs.", bundle: bundle)
+        case .needsHelper: String(localized: "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs.", bundle: bundle)
         case .movedWithoutATrace: String(localized: "It is in the Trash, but macOS didn’t say where, so it can only be put back from Finder.", bundle: bundle)
         case .somethingElseMoved(let name): String(localized: "Something else was at that path by the time it moved. It is in the Trash as \(name), and Finder can put it back.", bundle: bundle)
         case .historyUnreadable: String(localized: "Peel couldn’t read History, and it moves nothing it can’t put back.", bundle: bundle)
@@ -411,7 +411,7 @@ extension TrashFailure.Reason {
         case .claimedSinceScan: String(localized: "Peel could not confirm they still belong to nobody: an installed app may claim them now. Scan again to review them.", bundle: bundle)
         case .lastCopy: String(localized: "The copies Peel was keeping have changed or moved since the scan, so these may be the last ones, and Peel left them. Scan again to review them.", bundle: bundle)
         case .locked: String(localized: "They are locked. In Finder, choose File > Get Info for each and deselect Locked, then try again.", bundle: bundle)
-        case .needsHelper: String(localized: "They need administrator access, which the Peel helper provides. Home says what the helper needs.", bundle: bundle)
+        case .needsHelper: String(localized: "They need administrator access, which the Peel helper provides. Settings > Helper says what the helper needs.", bundle: bundle)
         case .movedWithoutATrace: String(localized: "They are in the Trash, but macOS did not say where, so they can only be put back from Finder.", bundle: bundle)
         case .somethingElseMoved(let name): String(localized: "Something else was at those paths by the time they moved. Each is in the Trash as \(name), and Finder can put it back.", bundle: bundle)
         case .heldOpen(let processes):
@@ -801,7 +801,7 @@ extension RestoreFailure {
         case .alreadyThere: String(localized: "Something is already there, and Peel never replaces it.")
         case .emptyFolderInItsPlace:
             String(localized: "An empty folder was made here after this moved, often by the app that uses it. Quit that app, move the empty folder to the Trash, then put this back.")
-        case .needsHelper: String(localized: "It needs administrator access, which the Peel helper provides. Home says what the helper needs.")
+        case .needsHelper: String(localized: "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs.")
         case .notAllowed(.excluded):
             String(localized: "Your exclusions in Settings keep Peel from putting anything back there. Take it off the list to put this back, or drag it out of the Trash in Finder.")
         case .notAllowed: String(localized: "Peel protects that place now, so it puts nothing back there. You can drag it out of the Trash in Finder.")
@@ -838,7 +838,7 @@ extension RestoreFailure {
         case .alreadyThere: String(localized: "Something is already in the place of each, and Peel never replaces what is there.")
         case .emptyFolderInItsPlace:
             String(localized: "An empty folder was made in the place of each after they moved, often by the app that uses it. Quit that app, move the empty folders to the Trash, then put these back.")
-        case .needsHelper: String(localized: "They need administrator access, which the Peel helper provides. Home says what the helper needs.")
+        case .needsHelper: String(localized: "They need administrator access, which the Peel helper provides. Settings > Helper says what the helper needs.")
         case .notAllowed(.excluded):
             String(localized: "Your exclusions in Settings keep Peel from putting anything back there. Take that exclusion off the list to put these back, or drag them out of the Trash in Finder.")
         case .notAllowed: String(localized: "Peel protects those places now, so it puts nothing back there. You can drag them out of the Trash in Finder.")
