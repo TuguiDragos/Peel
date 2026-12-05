@@ -365,6 +365,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   another window of Peel, such as Settings: only a sheet on its own window holds it.
 - When a page goes away while it holds the keyboard focus, as the page of an app does once the app is in the Trash, the
   focus goes to the list beside it, not to the sidebar.
+- With keyboard navigation on, Tab goes through the credits in About in the order they show, the name before the
+  license.
 
 #### `peel`
 

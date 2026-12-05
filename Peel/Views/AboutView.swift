@@ -73,7 +73,9 @@ struct AboutContent: View {
 
     /// How far a credit link takes clicks beyond its text, above and below. It brings a callout line up to the
     /// HIG's smallest target of 20 points, and the same amount is taken back outside, so the spacing is unchanged.
-    fileprivate static let creditReach = 3.0
+    /// Two targets never meet, since Tab would take them as one row, from left to right.
+    static let creditReach = 2.5
+    static let creditSpacing = 6.0
 
     /// Opens the license file bundled with the app, so a copy passed on carries its own license. Falls back
     /// to a web address if the file is missing.
@@ -92,7 +94,7 @@ struct AboutContent: View {
     }
 
     private var credits: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: Self.creditSpacing) {
             Link(destination: Links.author) {
                 Text(verbatim: "Țugui Dragoș-Constantin")
                     .creditTarget()
