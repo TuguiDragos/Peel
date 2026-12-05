@@ -186,6 +186,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   answered.
 - The question before an uninstall says which folder of the app or its maker the move leaves empty and takes too, which
   History then counts with the rest.
+- On the page of an app whose system extension has the name of the app, the note about it names the app once, where it
+  said that LuLu came with LuLu.
 
 #### Orphaned Files
 

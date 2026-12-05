@@ -326662,6 +326662,112 @@
         }
       }
     },
+    "macOS installed the system extension of %@, and removes it only when the app goes to the Trash in Finder, sometimes at the next restart. Orphaned Files then lists what the app left." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systém macOS nainstaloval systémové rozšíření aplikace %@ a odstraní ho jen tehdy, když se aplikace přesune do koše ve Finderu, někdy až po příštím restartu. Stránka Osiřelé soubory pak zobrazí, co po sobě aplikace zanechala."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS hat die Systemerweiterung von „%@“ installiert und entfernt sie nur, wenn die App im Finder in den Papierkorb gelegt wird, manchmal erst beim nächsten Neustart. Was die App hinterlassen hat, zeigt dann die Seite „Verwaiste Dateien“ an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ha instalado la extensión del sistema de %@ y solo la elimina cuando la app va a la papelera en el Finder, a veces durante el siguiente reinicio. Después, la página Archivos huérfanos mostrará lo que haya dejado la app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS a installé l’extension système de %@ et ne la supprime que lorsque l’app est placée dans la corbeille depuis le Finder, parfois au prochain redémarrage. La page Fichiers orphelins liste ensuite ce que l’app a laissé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ha installato l’estensione di sistema di %@ e la rimuove solo quando l’app viene spostata nel Cestino dal Finder, a volte al prossimo riavvio. Poi “File orfani” elencherà ciò che l’app ha lasciato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOSは“%@”のシステム拡張機能をインストールしました。macOSがこれを削除するのは、Finderでアプリをゴミ箱に入れたときだけで、Macを次に再起動するまで削除されない場合もあります。その後、アプリが残したものが“孤立ファイル”に表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS가 ‘%@’의 시스템 확장 프로그램을 설치했습니다. macOS는 앱이 Finder에서 휴지통으로 이동될 때만 이 확장 프로그램을 제거하며, 다음에 Mac을 재시동할 때 제거하는 경우도 있습니다. 그 후 주인 없는 파일 페이지에 앱이 남긴 항목이 나열됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS heeft de systeemextensie van %@ geïnstalleerd en verwijdert die alleen als de app in Finder naar de prullenmand gaat, soms pas bij de volgende herstart. Daarna toont de pagina 'Verweesde bestanden' wat de app heeft achtergelaten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS zainstalował rozszerzenie systemowe aplikacji %@ i usuwa je tylko wtedy, gdy aplikacja zostanie przeniesiona do Kosza w Finderze, czasem dopiero po ponownym uruchomieniu Maca. Strona Osierocone pliki wyświetli potem to, co pozostawiła aplikacja."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS instalou a extensão do sistema de %@ e só a remove quando o app vai para o Lixo no Finder, às vezes apenas no próximo reinício. Depois, a página Arquivos Órfãos lista o que o app deixou para trás."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS a instalat extensia de sistem a aplicației %@ și o elimină doar când aplicația este mutată în Coș din Finder, uneori abia la următoarea repornire. Pagina Fișiere orfane listează apoi ce a lăsat aplicația în urmă."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS установила системное расширение приложения «%@» и удаляет его, только когда приложение перемещают в Корзину в Finder, иногда лишь при следующей перезагрузке. Затем раздел «Осиротевшие файлы» покажет, что осталось после приложения."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS har installerat systemtillägget för %@ och tar bort det bara när appen flyttas till papperskorgen i Finder, ibland först vid nästa omstart. Sidan Övergivna filer listar sedan det som appen lämnade kvar."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS, %@ uygulamasının sistem genişletmesini yükledi ve onu yalnızca uygulama Finder’da Çöp Sepeti’ne taşındığında kaldırır; bu bazen ancak Mac bir sonraki kez yeniden başladığında olur. Ardından Sahipsiz Dosyalar uygulamanın geride bıraktıklarını listeler."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS інсталювала системне розширення програми «%@» і вилучає його, лише коли програму переміщують у Смітник у Finder, іноді після наступного перезапуску. Потім розділ «Покинуті файли» покаже, що залишила програма."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS安装了“%@”的系统扩展。只有在“访达”中将该App移到废纸篓时，macOS才会移除它，有时要等到Mac下次重新启动时才移除。之后“孤立文件”会列出该App留下的内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS安裝了「%@」的系統延伸功能。只有在Finder中將此App丟到「垃圾桶」時，macOS才會移除它，有時還要等到下次重新開機。之後「孤立檔案」就會列出此App留下的檔案。"
+          }
+        }
+      }
+    },
     "macOS installed these for %@, at %@, which is no longer there." : {
       "localizations" : {
         "cs" : {

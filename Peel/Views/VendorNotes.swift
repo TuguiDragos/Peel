@@ -28,9 +28,13 @@ struct SystemExtensionNotice: View {
     static func said(
         names: String, app: String, isOne: Bool, systemSettingsDeletesThem: Bool
     ) -> [LocalizedStringResource] {
-        let removal: LocalizedStringResource = isOne
-            ? "macOS installed \(names), which came with \(app), and removes it only when the app goes to the Trash in Finder, sometimes at the next restart. Orphaned Files then lists what the app left."
-            : "macOS installed \(names), which came with \(app), and removes them only when the app goes to the Trash in Finder, sometimes at the next restart. Orphaned Files then lists what the app left."
+        let removal: LocalizedStringResource = if isOne, names.localizedCaseInsensitiveCompare(app) == .orderedSame {
+            "macOS installed the system extension of \(app), and removes it only when the app goes to the Trash in Finder, sometimes at the next restart. Orphaned Files then lists what the app left."
+        } else if isOne {
+            "macOS installed \(names), which came with \(app), and removes it only when the app goes to the Trash in Finder, sometimes at the next restart. Orphaned Files then lists what the app left."
+        } else {
+            "macOS installed \(names), which came with \(app), and removes them only when the app goes to the Trash in Finder, sometimes at the next restart. Orphaned Files then lists what the app left."
+        }
         guard systemSettingsDeletesThem else { return [removal] }
         let step: LocalizedStringResource = isOne
             ? "If it is still listed afterward, delete it in System Settings > General > Login Items & Extensions > By Category > Network Extensions."

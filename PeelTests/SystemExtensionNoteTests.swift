@@ -18,4 +18,14 @@ struct SystemExtensionNoteTests {
             }
         }
     }
+
+    @Test func anExtensionNamedAsItsAppIsNotNamedTwice() {
+        let said = SystemExtensionNotice.said(names: "LuLu", app: "LuLu", isOne: true, systemSettingsDeletesThem: false)
+            .map { String(localized: $0) }
+        #expect(said == ["macOS installed the system extension of LuLu, and removes it only when the app goes to the Trash in Finder, sometimes at the next restart. Orphaned Files then lists what the app left."])
+        let other = SystemExtensionNotice.said(
+            names: "LuLu Helper", app: "LuLu", isOne: true, systemSettingsDeletesThem: false
+        ).map { String(localized: $0) }
+        #expect(other.first?.hasPrefix("macOS installed LuLu Helper, which came with LuLu,") == true)
+    }
 }
