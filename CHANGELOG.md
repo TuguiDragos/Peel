@@ -363,6 +363,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   inside it and quit with it, such as those of Firefox.
 - Once an app quits before a removal or a Homebrew command, the next question shows even while a sheet is open in
   another window of Peel, such as Settings: only a sheet on its own window holds it.
+- When a page goes away while it holds the keyboard focus, as the page of an app does once the app is in the Trash, the
+  focus goes to the list beside it, not to the sidebar.
 
 #### `peel`
 

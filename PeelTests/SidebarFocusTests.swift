@@ -24,6 +24,52 @@ struct SidebarFocusTests {
         }
     }
 
+    private struct Rows: View {
+        var body: some View {
+            List {
+                Text("A row")
+                Text("Another row")
+            }
+        }
+    }
+
+    /// A window of three columns, the sidebar first, and the list in each.
+    private func threeColumns() throws -> (window: NSWindow, lists: [NSOutlineView]) {
+        let controller = NSSplitViewController()
+        let sidebar = NSHostingController(rootView: Sidebar())
+        controller.addSplitViewItem(NSSplitViewItem(sidebarWithViewController: sidebar))
+        controller.addSplitViewItem(NSSplitViewItem(viewController: NSHostingController(rootView: Rows())))
+        controller.addSplitViewItem(NSSplitViewItem(viewController: NSHostingController(rootView: Rows())))
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 900, height: 400),
+            styleMask: [.titled], backing: .buffered, defer: true
+        )
+        window.contentViewController = controller
+        window.setContentSize(NSSize(width: 900, height: 400))
+        window.layoutIfNeeded()
+        let lists = try controller.splitViewItems.map { try #require($0.viewController.view.firstList()) }
+        return (window, lists)
+    }
+
+    /// As an app's page after an uninstall started from the keyboard: the focus goes to the Applications list.
+    @Test func aPageThatGoesAwayWithTheFocusGivesItToTheListBesideIt() throws {
+        let (window, lists) = try threeColumns()
+        #expect(window.makeFirstResponder(lists[2]))
+
+        lists[2].enclosingScrollView?.removeFromSuperview()
+
+        #expect(window.firstResponder === lists[1])
+    }
+
+    @Test func aListThatGoesAwayWithTheFocusGivesItToTheSidebar() throws {
+        let (window, lists) = try threeColumns()
+        #expect(window.makeFirstResponder(lists[1]))
+
+        lists[1].enclosingScrollView?.removeFromSuperview()
+
+        #expect(window.firstResponder === lists[0])
+    }
+
     @Test func aListIsGivenTheFocusOnlyOnceItIsInTheWindow() throws {
         let sidebar = NSHostingController(rootView: Sidebar())
         sidebar.view.frame = NSRect(x: 0, y: 0, width: 300, height: 300)

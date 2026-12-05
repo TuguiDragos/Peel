@@ -55,16 +55,19 @@ private struct FixedColumnLock: NSViewRepresentable {
 }
 
 extension NSView {
-    /// The split view item whose column holds this view, found through the `NSSplitViewController` that SwiftUI
-    /// builds. That structure is not API (see `PrivateStructure`).
-    var enclosingSplitViewItem: NSSplitViewItem? {
+    /// The `NSSplitViewController` that SwiftUI builds around this view's column. That structure is not API (see
+    /// `PrivateStructure`).
+    var enclosingSplitViewController: NSSplitViewController? {
         var view = superview
         while let current = view {
-            if let controller = (current as? NSSplitView)?.delegate as? NSSplitViewController {
-                return controller.splitViewItems.first { isDescendant(of: $0.viewController.view) }
-            }
+            if let controller = (current as? NSSplitView)?.delegate as? NSSplitViewController { return controller }
             view = current.superview
         }
         return nil
+    }
+
+    /// The split view item whose column holds this view.
+    var enclosingSplitViewItem: NSSplitViewItem? {
+        enclosingSplitViewController?.splitViewItems.first { isDescendant(of: $0.viewController.view) }
     }
 }
