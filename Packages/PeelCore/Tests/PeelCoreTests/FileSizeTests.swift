@@ -28,6 +28,18 @@ struct FileSizeTests {
         #expect(plainHolds == false)
     }
 
+    @Test func aFileThatIsAWalletIsSaidToBeOneAndAFolderToHoldOne() async throws {
+        let directory = try TemporaryDirectory()
+        let wallet = try directory.file("SomeCoin/wallet.dat", bytes: 100)
+        let vault = try directory.file("Vaults/mine.kdbx", bytes: 100)
+
+        #expect(HoldBack.seen(in: await FileSize.contents(of: wallet)) == .isAWallet)
+        #expect(HoldBack.seen(in: await FileSize.contents(of: vault)) == .isAPasswordDatabase)
+        #expect(HoldBack.seen(in: await FileSize.contents(of: wallet.deletingLastPathComponent())) == .holdsAWallet)
+        let vaults = await FileSize.contents(of: vault.deletingLastPathComponent())
+        #expect(HoldBack.seen(in: vaults) == .holdsAPasswordDatabase)
+    }
+
     /// A file with several names is one file on the disk, so it is counted once. Adding up every name would
     /// report more than emptying the folder could ever free.
     @Test func countsAFileWithSeveralNamesOnce() async throws {

@@ -1013,6 +1013,10 @@ extension HoldBack {
             "Not selected: a wallet or a signing key is inside. Once the Trash is emptied, what it opens is gone for good unless you have a backup."
         case .holdsAPasswordDatabase:
             "Not selected: a password database or its key file is inside. Once the Trash is emptied, the passwords are gone for good unless you have a backup."
+        case .isAWallet:
+            "Not selected: this is a wallet or a signing key. Once the Trash is emptied, what it opens is gone for good unless you have a backup."
+        case .isAPasswordDatabase:
+            "Not selected: this is a password database or its key file. Once the Trash is emptied, the passwords are gone for good unless you have a backup."
         case .holdsLocalMail:
             "Not selected: it may hold mail kept only on this Mac, such as a local or POP account."
         case .holdsMessageHistory:

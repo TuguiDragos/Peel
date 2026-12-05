@@ -278,9 +278,9 @@ struct FileSearchTests {
         )
         let heldBack = Dictionary(uniqueKeysWithValues: results.files.map { ($0.url.lastPathComponent, $0.heldBack) })
 
-        #expect(heldBack["wallet.dat"] == .holdsAWallet)
-        #expect(heldBack["Passwords.kdbx"] == .holdsAPasswordDatabase)
-        #expect(heldBack["monero.keys"] == .holdsAWallet)
+        #expect(heldBack["wallet.dat"] == .isAWallet)
+        #expect(heldBack["Passwords.kdbx"] == .isAPasswordDatabase)
+        #expect(heldBack["monero.keys"] == .isAWallet)
         #expect(heldBack["terraform.tfstate"] == .holdsTerraformState)
         #expect(heldBack["notes.txt"] == .some(nil))
     }

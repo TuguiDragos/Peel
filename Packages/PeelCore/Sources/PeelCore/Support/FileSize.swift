@@ -32,6 +32,7 @@ public struct FolderContents: Sendable, Hashable {
     public let couldNotBeRead: Bool
     /// True when all that couldn't be opened was closed by its permissions, which Full Disk Access doesn't open.
     public let closedByPermissions: Bool
+    public let isAFile: Bool
     /// The space the folder takes on disk, each file once whatever its names: more than `size` when files share
     /// their blocks with APFS clones elsewhere.
     public let taken: Int64
@@ -51,6 +52,7 @@ public struct FolderContents: Sendable, Hashable {
         newestChange: Date? = nil,
         couldNotBeRead: Bool = false,
         closedByPermissions: Bool = false,
+        isAFile: Bool = false,
         taken: Int64? = nil
     ) {
         self.size = size
@@ -64,6 +66,7 @@ public struct FolderContents: Sendable, Hashable {
         self.newestChange = newestChange
         self.couldNotBeRead = couldNotBeRead
         self.closedByPermissions = closedByPermissions
+        self.isAFile = isAFile
     }
 }
 
@@ -176,6 +179,7 @@ public enum FileSize {
                 holdsPasswordDatabase: isPasswordDatabase(url.lastPathComponent),
                 holdsTerraformState: isTerraformState(url.lastPathComponent),
                 newestChange: values.contentModificationDate,
+                isAFile: true,
                 taken: Int64(values.totalFileAllocatedSize ?? 0)
             )
         } catch CocoaError.fileReadNoSuchFile {

@@ -151087,6 +151087,218 @@
         }
       }
     },
+    "Not selected: this is a password database or its key file. Once the Trash is emptied, the passwords are gone for good unless you have a backup." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nevybráno: jde o databázi hesel nebo soubor s klíčem k ní. Jakmile se koš vysype, hesla budou trvale ztracena, pokud nemáte zálohu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht ausgewählt: Das ist eine Passwortdatenbank oder ihre Schlüsseldatei. Sobald der Papierkorb entleert ist, sind die Passwörter endgültig verloren, sofern du kein Backup hast."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin seleccionar: es una base de datos de contraseñas o su archivo de clave. En cuanto se vacíe la papelera, las contraseñas se perderán definitivamente, salvo que tengas una copia de seguridad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non sélectionné : il s’agit d’une base de données de mots de passe ou de son fichier-clé. Une fois la corbeille vidée, les mots de passe sont perdus définitivement, sauf si vous en avez une sauvegarde."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non selezionato: è un database di password o il suo file chiave. Una volta svuotato il Cestino, le password sono perse definitivamente, a meno che tu non abbia un backup."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未選択: これはパスワードデータベースまたはそのキーファイルです。ゴミ箱を空にすると、バックアップがない限り、パスワードは二度と取り戻せなくなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택되지 않음: 이 항목은 암호 데이터베이스나 해당 키 파일입니다. 휴지통을 비우면 백업이 없는 한 암호가 영구적으로 사라집니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet geselecteerd: dit is een wachtwoorddatabase of het sleutelbestand ervan. Zodra de prullenmand is geleegd, zijn de wachtwoorden definitief weg, tenzij je een back-up hebt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie zaznaczono: to baza haseł lub jej plik klucza. Po opróżnieniu Kosza hasła przepadną na zawsze, chyba że masz backup."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não selecionado: é um banco de dados de senhas ou o arquivo-chave dele. Depois que o Lixo for esvaziado, as senhas se perdem definitivamente, a menos que você tenha um backup."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neselectat: este o bază de date cu parole sau fișierul cheie al acesteia. După golirea Coșului, parolele se pierd definitiv, dacă nu aveți un backup."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не выбрано: это база данных паролей или ее файл-ключ. После очистки Корзины пароли будут потеряны безвозвратно, если у Вас нет резервной копии."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inte markerad: det här är en lösenordsdatabas eller dess nyckelfil. När papperskorgen har tömts är lösenorden borta för alltid, om du inte har en säkerhetskopia."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seçilmedi: bu bir parola veritabanı veya onun anahtar dosyası. Çöp Sepeti boşaltıldığında, yedeklemeniz yoksa parolalar kalıcı olarak gider."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вибрано: це база даних паролів або її файл-ключ. Коли Смітник буде очищено, паролі буде втрачено назавжди, якщо у вас немає резервної копії."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未选择：这是密码数据库或其密钥文件。一旦清倒废纸篓，除非你有备份，否则这些密码将永久丢失。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未選取：這是密碼資料庫或其金鑰檔案。一旦清空「垃圾桶」，除非你有備份，否則這些密碼就會永久消失。"
+          }
+        }
+      }
+    },
+    "Not selected: this is a wallet or a signing key. Once the Trash is emptied, what it opens is gone for good unless you have a backup." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nevybráno: jde o peněženku nebo podpisový klíč. Jakmile se koš vysype, to, k čemu dává přístup, bude trvale ztraceno, pokud nemáte zálohu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht ausgewählt: Das ist eine Wallet oder ein Signaturschlüssel. Sobald der Papierkorb entleert ist, ist alles, was damit zugänglich ist, endgültig verloren, sofern du kein Backup hast."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin seleccionar: es un monedero digital o una clave de firma. En cuanto se vacíe la papelera, lo que abre se perderá definitivamente, salvo que tengas una copia de seguridad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non sélectionné : il s’agit d’un portefeuille ou d’une clé de signature. Une fois la corbeille vidée, ce à quoi ce portefeuille ou cette clé donne accès est perdu définitivement, sauf si vous en avez une sauvegarde."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non selezionato: è un wallet o una chiave di firma. Una volta svuotato il Cestino, ciò a cui dà accesso è perso definitivamente, a meno che tu non abbia un backup."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未選択: これはウォレットまたは署名鍵です。ゴミ箱を空にすると、バックアップがない限り、それでアクセスできるものは二度と取り戻せなくなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택되지 않음: 이 항목은 지갑이나 서명 키입니다. 휴지통을 비우면 백업이 없는 한 그 지갑이나 키로 열 수 있던 모든 것이 영구적으로 사라집니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet geselecteerd: dit is een wallet of een ondertekeningssleutel. Zodra de prullenmand is geleegd, is wat die opent definitief weg, tenzij je een back-up hebt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie zaznaczono: to portfel lub klucz podpisu. Po opróżnieniu Kosza to, do czego daje dostęp, przepadnie na zawsze, chyba że masz backup."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não selecionado: é uma carteira ou uma chave de assinatura. Depois que o Lixo for esvaziado, aquilo a que ela dá acesso se perde definitivamente, a menos que você tenha um backup."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neselectat: este un portofel sau o cheie de semnare. După golirea Coșului, pierdeți definitiv tot ce deschide, dacă nu aveți un backup."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не выбрано: это кошелек или ключ подписи. После очистки Корзины то, к чему он дает доступ, будет потеряно безвозвратно, если у Вас нет резервной копии."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inte markerad: det här är en plånbok eller en signeringsnyckel. När papperskorgen har tömts är det som den ger åtkomst till borta för alltid, om du inte har en säkerhetskopia."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seçilmedi: bu bir cüzdan veya imzalama anahtarı. Çöp Sepeti boşaltıldığında, yedeklemeniz yoksa bunun açtığı şeyler kalıcı olarak gider."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вибрано: це гаманець або ключ підпису. Коли Смітник буде очищено, те, до чого він дає доступ, буде втрачено назавжди, якщо у вас немає резервної копії."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未选择：这是钱包或签名密钥。一旦清倒废纸篓，除非你有备份，否则它所能打开的内容将永久丢失。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未選取：這是錢包或簽署密鑰。一旦清空「垃圾桶」，除非你有備份，否則它所能解鎖的內容就會永久消失。"
+          }
+        }
+      }
+    },
     "Not selected: this is in a folder an app keeps, and the app may still need it." : {
       "localizations" : {
         "cs" : {

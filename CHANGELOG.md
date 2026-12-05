@@ -282,6 +282,13 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   started it, ended. Each program Peel starts for those questions now runs in a session of its own.
 - When a removal leaves one item in place, the alert says that an item could not be moved to the Trash, where it said
   that some items could not.
+- A file that is itself a wallet, a signing key, a password database, or its key file says so in the circled i of its
+  row, where it said that one was inside.
+
+#### `peel`
+
+- A file that is itself a wallet, a signing key, a password database, or its key file is held back as `isAWallet` or
+  `isAPasswordDatabase` in the JSON, and its line says that it is one, where both said that it holds one.
 
 ## 1.4.1 (2026-11-28)
 

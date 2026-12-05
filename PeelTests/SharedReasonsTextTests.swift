@@ -14,6 +14,8 @@ struct SharedReasonsTextTests {
         #expect(HoldBack.holdsSimulators.explanation.key == "Not selected: it holds the simulators of the app, with their apps and data.")
         #expect(HoldBack.holdsVirtualMachines.explanation.key == "Not selected: it holds virtual machines or Windows bottles, with everything in them.")
         #expect(HoldBack.holdsWhatAToolKeeps.explanation.key == "Not selected: a developer tool may still use what it keeps here, such as packages or model weights.")
+        #expect(HoldBack.isAWallet.explanation.key == "Not selected: this is a wallet or a signing key. Once the Trash is emptied, what it opens is gone for good unless you have a backup.")
+        #expect(HoldBack.isAPasswordDatabase.explanation.key == "Not selected: this is a password database or its key file. Once the Trash is emptied, the passwords are gone for good unless you have a backup.")
         #expect(HoldBack.holdsTerraformState.explanation.key == "Not selected: it holds the state Terraform or OpenTofu keeps, the only copy with a local backend.")
         #expect(HoldBack.couldNotLookInside.explanation.key == "Left alone: macOS kept Peel from looking inside, so Peel cannot tell whether it holds something it protects, such as a wallet. Full Disk Access may let Peel see.")
         #expect(HoldBack.tooManyToLookThrough.explanation.key == "Not selected: a folder inside holds too many items to look through quickly. If you move it, Peel looks through it once first, and leaves it where it is if anything there is something Peel protects.")

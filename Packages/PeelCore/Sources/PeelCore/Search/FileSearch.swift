@@ -288,8 +288,8 @@ public enum FileSearch {
     private static func heldBack(
         _ url: URL, environment: SearchEnvironment, repositories: inout [String: Bool]
     ) -> HoldBack? {
-        if FileSize.isWallet(url.lastPathComponent) { return .holdsAWallet }
-        if FileSize.isPasswordDatabase(url.lastPathComponent) { return .holdsAPasswordDatabase }
+        if FileSize.isWallet(url.lastPathComponent) { return .isAWallet }
+        if FileSize.isPasswordDatabase(url.lastPathComponent) { return .isAPasswordDatabase }
         if FileSize.isTerraformState(url.lastPathComponent) { return .holdsTerraformState }
         let shared = environment.rootDirectory.appending(path: "Users/Shared").path(percentEncoded: false)
         if PathComponents.isPath(url.path(percentEncoded: false), inside: shared) { return .sharedWithEveryone }

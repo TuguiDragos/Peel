@@ -106,8 +106,12 @@ public enum HoldBack: String, Sendable, Hashable {
     case holdsALibrary
     /// A cryptocurrency wallet or a signing key is inside, which may exist nowhere else.
     case holdsAWallet
+    /// The file is itself a cryptocurrency wallet or a signing key, which may exist nowhere else.
+    case isAWallet
     /// A password database or its key file is inside, which may exist nowhere else.
     case holdsAPasswordDatabase
+    /// The file is itself a password database or its key file, which may exist nowhere else.
+    case isAPasswordDatabase
     /// Mail kept on this Mac may be inside, such as a local or POP account's (`KeptOnlyHere`).
     case holdsLocalMail
     /// Message history that may exist only on this Mac (`KeptOnlyHere`).
@@ -264,14 +268,15 @@ public enum HoldBack: String, Sendable, Hashable {
         }
     }
 
-    /// A wallet, a signing key, or a password database seen inside.
+    /// A wallet, a signing key, or a password database: the file measured, or one seen inside the folder.
     static func secret(in contents: FolderContents) -> HoldBack? {
-        if contents.holdsWallet { return .holdsAWallet }
-        return contents.holdsPasswordDatabase ? .holdsAPasswordDatabase : nil
+        if contents.holdsWallet { return contents.isAFile ? .isAWallet : .holdsAWallet }
+        guard contents.holdsPasswordDatabase else { return nil }
+        return contents.isAFile ? .isAPasswordDatabase : .holdsAPasswordDatabase
     }
 
     var isASecret: Bool {
-        self == .holdsAWallet || self == .holdsAPasswordDatabase
+        [.holdsAWallet, .isAWallet, .holdsAPasswordDatabase, .isAPasswordDatabase].contains(self)
     }
 
     /// How long after a write a program may still be using what it wrote (`writtenRecently`).
