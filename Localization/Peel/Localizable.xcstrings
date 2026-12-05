@@ -158515,6 +158515,112 @@
         }
       }
     },
+    "Once this is in the Trash, run `kmutil rebuild` in Terminal, confirm the changes it lists, and allow the rebuild when macOS asks. macOS stops loading it after the Mac restarts." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Až bude tato položka v koši, spusťte v Terminálu `kmutil rebuild`, potvrďte změny, které vypíše, a když o to macOS požádá, povolte opětovné sestavení. Systém macOS ji přestane načítat po restartu Macu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobald dies im Papierkorb ist, führe `kmutil rebuild` im Terminal aus, bestätige die aufgelisteten Änderungen und erlaube die Neuerstellung, wenn macOS danach fragt. macOS lädt es nach dem nächsten Neustart des Mac nicht mehr."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando esté en la papelera, ejecuta `kmutil rebuild` en Terminal, confirma los cambios que muestre y permite la reconstrucción cuando macOS lo pida. macOS deja de cargarlo cuando se reinicia el Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une fois l’élément dans la corbeille, exécutez `kmutil rebuild` dans Terminal, confirmez les changements indiqués et autorisez la reconstruction lorsque macOS le demande. macOS cesse de le charger après le redémarrage du Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando è nel Cestino, esegui `kmutil rebuild` in Terminale, conferma le modifiche che elenca e autorizza la ricostruzione quando macOS lo chiede. macOS smette di caricarlo dopo il riavvio del Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これがゴミ箱に入ったら、“ターミナル”で`kmutil rebuild`を実行し、表示される変更を確認して、macOSに求められたら再構築を許可してください。Macを再起動すると、macOSはこれを読み込まなくなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 항목이 휴지통에 들어가면 터미널에서 `kmutil rebuild`를 실행하고, 표시되는 변경 사항을 확인한 다음, macOS가 요청할 때 재구성을 허용하십시오. Mac을 재시동하면 macOS가 더 이상 이 항목을 불러오지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voer zodra dit in de prullenmand staat `kmutil rebuild` uit in Terminal, bevestig de wijzigingen die het toont en sta de herbouw toe als macOS daarom vraagt. macOS laadt het niet meer nadat de Mac opnieuw is opgestart."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy ten element znajdzie się w Koszu, uruchom `kmutil rebuild` w Terminalu, potwierdź wymienione zmiany i zezwól na przebudowę, gdy macOS o to poprosi. macOS przestanie go wczytywać po ponownym uruchomieniu Maca."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando o item estiver no Lixo, execute `kmutil rebuild` no Terminal, confirme as alterações que ele listar e permita a reconstrução quando o macOS pedir. O macOS deixa de carregá-lo depois que o Mac for reiniciado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "După ce ajunge în Coș, rulați `kmutil rebuild` în Terminal, confirmați modificările pe care le afișează și permiteți refacerea când macOS cere. macOS nu îl mai încarcă după ce reporniți Mac‑ul."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда объект окажется в Корзине, выполните `kmutil rebuild` в Терминале, подтвердите перечисленные изменения и разрешите пересборку, когда macOS попросит. macOS перестанет его загружать после перезагрузки Mac."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "När den ligger i papperskorgen kör du `kmutil rebuild` i Terminal, bekräftar ändringarna som visas och tillåter ombyggnaden när macOS ber om det. macOS slutar läsa in den när datorn har startats om."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu öğe Çöp Sepeti’ne gittikten sonra Terminal’de `kmutil rebuild` komutunu çalıştırın, listelediği değişiklikleri onaylayın ve macOS sorduğunda yeniden oluşturmaya izin verin. Mac yeniden başlatıldıktan sonra macOS onu artık yüklemez."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коли він опиниться в Смітнику, виконайте `kmutil rebuild` у Терміналі, підтвердьте зміни, які він покаже, і дозвольте перебудову, коли macOS попросить. macOS перестане його завантажувати після перезапуску Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将其移到废纸篓后，请在“终端”中运行`kmutil rebuild`，确认其列出的更改，并在macOS询问时允许重建。Mac重新启动后，macOS将不再载入它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將其丟到「垃圾桶」後，請在「終端機」中執行`kmutil rebuild`，確認其列出的變更，並在macOS詢問時允許重建。Mac重新啟動後，macOS就不會再載入它。"
+          }
+        }
+      }
+    },
     "One item stayed because only an administrator can move it, and the Peel helper cannot. Orphaned Files lists it under Needs an Administrator, with how to remove it." : {
       "localizations" : {
         "cs" : {
@@ -325586,112 +325692,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS無法載入此檔案"
-          }
-        }
-      }
-    },
-    "macOS changes the kernel extensions it loads only when the Mac restarts, so restart once this one is in the Trash." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Systém macOS mění doplňky kernelu, které načítá, jen při restartu Macu, takže až bude tento doplněk v koši, Mac restartujte."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS ändert erst, wenn der Mac neu startet, welche Kernel-Erweiterungen es lädt. Starte den Mac daher neu, sobald diese Erweiterung im Papierkorb ist."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las extensiones del kernel que carga macOS solo cambian cuando el Mac se reinicia, así que reinicia el Mac cuando esta ya esté en la papelera."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les extensions du noyau que charge macOS ne changent qu’au redémarrage du Mac : redémarrez-le donc une fois que celle-ci est dans la corbeille."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le estensioni di kernel che macOS carica cambiano solo al riavvio del Mac, quindi riavvialo quando questa sarà nel Cestino."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOSが読み込むカーネル機能拡張を変更するのは、Macの再起動時だけです。そのため、これがゴミ箱に入ったら、Macを再起動してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS는 Mac을 재시동할 때만 로드할 커널 확장 프로그램을 변경하므로, 이 커널 확장 프로그램을 휴지통으로 이동한 다음 Mac을 재시동하십시오."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS wijzigt pas welke kernelextensies het laadt als de Mac opnieuw opstart, dus start de Mac opnieuw op zodra deze kernelextensie in de prullenmand staat."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS zmienia wczytywane rozszerzenia jądra dopiero po ponownym uruchomieniu Maca, więc uruchom Maca ponownie, gdy to rozszerzenie znajdzie się w Koszu."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O macOS só muda as extensões de kernel que carrega quando o Mac é reiniciado, então reinicie o Mac assim que esta estiver no Lixo."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS schimbă extensiile kernel pe care le încarcă doar când Mac‑ul repornește, așa că reporniți‑l după ce această extensie ajunge în Coș."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS меняет набор загружаемых расширений ядра только при перезагрузке Mac, поэтому перезагрузите Mac, когда это расширение окажется в Корзине."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS ändrar inte vilka kärntillägg som läses in förrän datorn startas om, så starta om datorn när det här tillägget ligger i papperskorgen."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS, yüklediği çekirdek genişletmelerini yalnızca Mac yeniden başladığında değiştirir, bu yüzden bu genişletme Çöp Sepeti’ne taşındıktan sonra Mac’inizi yeniden başlatın."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS змінює набір розширень ядра, які завантажує, лише під час перезапуску Mac, тож перезапустіть Mac, щойно це розширення опиниться в Смітнику."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS只在Mac重新启动时才会更改它所载入的内核功能扩展，因此在此项移到废纸篓后，请重新启动Mac。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS只會在Mac重新開機時變更它所載入的核心延伸功能，因此請在此延伸功能丟到「垃圾桶」後重新開機。"
           }
         }
       }

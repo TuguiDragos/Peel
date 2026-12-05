@@ -784,7 +784,7 @@ struct FileCommandTests {
         #expect(report["needsFullDiskAccess"] as? Bool == true)
     }
 
-    @Test func saysAKernelExtensionLeavesTheKernelOnlyWhenTheMacRestarts() throws {
+    @Test func saysAKernelExtensionLeavesTheKernelAfterARebuildAndARestart() throws {
         let directory = try TemporaryDirectory()
         let driver = try orphan("Example.kext", in: directory, heldBack: .beyondTheHelper, requiresPrivileges: true)
         let other = try orphan("com.example.gone", in: directory, heldBack: .beyondTheHelper, requiresPrivileges: true)
@@ -792,6 +792,7 @@ struct FileCommandTests {
         var scan = OrphanScan(groups: [], unreadableLocations: [], forAnAdministrator: withoutIt)
 
         #expect(driver.url.isKernelExtension && !other.url.isKernelExtension)
+        #expect(OrphansCommand.kernelExtensions.contains("`kmutil rebuild`"))
         #expect(!OrphansCommand.notes(for: scan, ownersUnreadable: false, onAppleSilicon: false)
             .contains(OrphansCommand.kernelExtensions))
         scan = OrphanScan(

@@ -297,7 +297,7 @@ struct OrphansCommand: AsyncParsableCommand {
         )
     }
 
-    static let kernelExtensions = "macOS changes the kernel extensions it loads only when the Mac restarts, so restart once a .kext you removed is in the Trash."
+    static let kernelExtensions = "Once a .kext you removed is in the Trash, run `kmutil rebuild`, confirm the changes it lists, and allow the rebuild when macOS asks. macOS stops loading it after the Mac restarts."
 
     static let reducedSecurity = "If you set the startup disk's security to Reduced Security to install a .kext, it stays that way until you choose Full Security again: in the Recovery app, choose Utilities > Startup Security Utility."
 

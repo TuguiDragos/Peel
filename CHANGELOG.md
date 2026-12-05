@@ -207,6 +207,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - Groups are listed by the size their rows show, what can be moved now, so the sizes go from the largest down, and
   `peel orphans` lists them by what `--remove` moves, as its headings say. A group holding what only the helper
   moves stood above larger figures while the helper could not act.
+- Beside a kernel extension, Needs an Administrator and the page of a package give the steps of the kmutil manual:
+  `kmutil rebuild`, confirmed and allowed, then a restart. `peel orphans` says the same.
 
 #### Intel Software
 
