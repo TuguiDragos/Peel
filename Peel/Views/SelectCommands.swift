@@ -16,9 +16,7 @@ struct SelectCommands {
         guard let commands else {
             return [MenuCommand(title: "Select All", isEnabled: false) {}, MenuCommand(title: "Deselect All", isEnabled: false) {}]
         }
-        return [commands.part, commands.all, commands.none].compactMap(\.self).map { command in
-            MenuCommand(title: command.title, isEnabled: command.isEnabled && !isOff, perform: command.perform)
-        }
+        return MenuCommand.shown([commands.part, commands.all, commands.none], isOff: isOff)
     }
 }
 

@@ -399,7 +399,8 @@ first few pages and how many items the others hold.
   receipt itself to the Trash, through Peel's helper where it takes one, so macOS no longer counts the package as
   installed, and Peel offers it right away once a move leaves nothing on the receipt on your disk. Forget All does so
   at once for every package listed under Receipt Only, whose receipt lists nothing
-  still on your Mac; without the helper, it forgets those installed for your account alone. An app a package installed
+  still on your Mac; without the helper, it forgets those installed for your account alone. Both are in the File menu
+  too, where the keyboard reaches them. An app a package installed
   follows the rules of its own page, and so does the rest of its package:
   what is left to Finder or to the maker's uninstaller stays where it is, and what may exist only on this Mac is shown
   and not selected. A receipt a maker's product left, such as Bitdefender's agent, names the uninstaller its maker

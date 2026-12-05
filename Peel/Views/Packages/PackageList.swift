@@ -18,6 +18,14 @@ struct PackageList: View {
         let receiptsOnly = filtered.filter(\.nothingLeftOnDisk)
         let forgettable = PackageActions.forgettableNow(receiptsOnly, canUseHelper: helper.canAct)
         let forAllUsers = PackageReceipt.sayingForAllUsers(packages.receipts ?? [])
+        let forgetAll = receiptsOnly.isEmpty ? nil : MenuCommand(
+            title: "Forget All Receipts with Nothing Left…",
+            isEnabled: !packages.isWorking && !forgettable.isEmpty && history.mayMove
+        ) {
+            receiptsToForget = ForgetAll(
+                receipts: forgettable, waitingForTheHelper: receiptsOnly.count - forgettable.count
+            )
+        }
 
         List(selection: $packages.selection) {
             if !receiptsOnly.isEmpty {
@@ -34,15 +42,13 @@ struct PackageList: View {
                             .foregroundStyle(.secondary)
                     } actions: {
                         Button {
-                            receiptsToForget = ForgetAll(
-                                receipts: forgettable, waitingForTheHelper: receiptsOnly.count - forgettable.count
-                            )
+                            forgetAll?.perform()
                         } label: {
                             Text("Forget All")
                                 .minimumTarget()
                         }
                         .buttonStyle(.borderless)
-                        .disabled(packages.isWorking || forgettable.isEmpty || !history.mayMove)
+                        .disabled(forgetAll?.isEnabled != true)
                         .help(forgettable.isEmpty
                             ? Text(helper.whyItCannotAct)
                             : Text(verbatim: history.holdingReason?.explanation ?? ""))
@@ -62,6 +68,7 @@ struct PackageList: View {
         }
         .accessibilityLabel(Text(Tool.packages.title))
         .forgetReceiptsDialog(for: $receiptsToForget)
+        .focusedSceneValue(\.forgetAllReceipts, forgetAll)
         .scanState(
             phase(filtered), isRescanning: isRescanning, scan: packages.scanRun,
             rows: packages.receipts?.map { AnyHashable($0.id) }

@@ -65,6 +65,10 @@ struct PackageDetailView: View {
 
     var body: some View {
         let isOnlyToRead = Self.isOnlyToRead(receipt, canUseHelper: helper.canAct)
+        let forget = MenuCommand(
+            title: "Forget Receipt…",
+            isEnabled: !forgettingWaitsForTheHelper && history.mayMove && !isForAnExcludedApp && !packages.isWorking
+        ) { receiptToForget = receipt }
         return List {
             header
                 .listRowSeparator(.hidden)
@@ -142,17 +146,16 @@ struct PackageDetailView: View {
                         "Forgetting it moves the receipt to the Trash, so macOS no longer counts the package as installed. What it installed stays where it is."
                     )
                 } actions: {
-                    Button("Forget Receipt") {
-                        receiptToForget = receipt
-                    }
-                    .disabled(forgettingWaitsForTheHelper || !history.mayMove || isForAnExcludedApp)
-                    .help(forgetHelp)
+                    Button("Forget Receipt", action: forget.perform)
+                        .disabled(!forget.isEnabled)
+                        .help(forgetHelp)
                 }
             }
         }
         .scrollBarBelowSectionHeaders()
         .disabled(packages.isWorking)
         .dimmedWhileBusy(packages.isScanning)
+        .focusedSceneValue(\.forgetReceipt, forget)
         .edgeBar(.bottom) {
             if !receipt.items.isEmpty, !isOnlyToRead {
                 RemovalBar(

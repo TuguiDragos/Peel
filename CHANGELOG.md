@@ -242,6 +242,10 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - On macOS 27, the page of something an app loads says that only a choice of Open using Rosetta made before the update
   is undone, and how to make it again, where it said that macOS 27 never opens an app with Rosetta.
 
+#### Package Receipts
+
+- Forget Receipt, on the page of a receipt, and Forget All are in the File menu too, where the keyboard reaches them.
+
 #### Homebrew
 
 - The symbol beside what brew doctor found sits on the middle of the capitals of its first line.
