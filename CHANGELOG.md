@@ -145,6 +145,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - A tweak whose settings file is locked says that macOS refused the change, and its switch goes back. It showed on,
   while nothing reached the disk.
+- With one setting changed, the question of Turn All Off says that it goes back to how it was before Peel, where it
+  spoke of several.
 
 #### Terminal
 

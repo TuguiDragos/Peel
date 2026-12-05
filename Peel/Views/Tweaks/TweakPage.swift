@@ -46,11 +46,7 @@ struct TweakPage: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            if #available(macOS 27, *) {
-                Text("They go back to how they were before Peel, and what you set yourself stays as it is. Parts of macOS, like the Dock or Finder, may restart.")
-            } else {
-                Text("They go back to how they were before Peel, and what you set yourself stays as it is. Parts of macOS, like the Dock or Finder, may restart, which stops anything Finder is copying.")
-            }
+            Text(Self.whatTurningAllOffDoes(changed: tweaks.peelsChanges.count))
         }
         .navigationTitle(Text(Tool.tweaks.title))
         .task {
@@ -66,6 +62,17 @@ struct TweakPage: View {
 
     static func explanation(changed count: Int) -> LocalizedStringResource {
         "Peel changed ^[\(count) setting](inflect: true)."
+    }
+
+    static func whatTurningAllOffDoes(changed count: Int) -> LocalizedStringResource {
+        if #available(macOS 27, *) {
+            return count == 1
+                ? "It goes back to how it was before Peel, and what you set yourself stays as it is. Parts of macOS, like the Dock or Finder, may restart."
+                : "They go back to how they were before Peel, and what you set yourself stays as it is. Parts of macOS, like the Dock or Finder, may restart."
+        }
+        return count == 1
+            ? "It goes back to how it was before Peel, and what you set yourself stays as it is. Parts of macOS, like the Dock or Finder, may restart, which stops anything Finder is copying."
+            : "They go back to how they were before Peel, and what you set yourself stays as it is. Parts of macOS, like the Dock or Finder, may restart, which stops anything Finder is copying."
     }
 
     /// An alert's title shows inflection markup as written, so the count is inflected first.

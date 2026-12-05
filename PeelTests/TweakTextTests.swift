@@ -8,6 +8,11 @@ struct TweakTextTests {
         #expect(TweakPage.explanation(changed: 3).key == "Peel changed ^[%lld setting](inflect: true).")
     }
 
+    @Test func turningAllOffSpeaksOfOneSettingAsOne() {
+        #expect(TweakPage.whatTurningAllOffDoes(changed: 1).key.hasPrefix("It goes back to how it was before Peel,"))
+        #expect(TweakPage.whatTurningAllOffDoes(changed: 2).key.hasPrefix("They go back to how they were before Peel,"))
+    }
+
     @Test func theCircledINotesAreShort() {
         #expect(TweakState.Elsewhere.thisMac.why.key == "This Mac has its own value for this setting, which macOS reads first. Peel does not change it.")
         #expect(TweakState.Elsewhere.everyAccount.why.key == "An administrator set this for every account on this Mac. Peel leaves it as it is.")

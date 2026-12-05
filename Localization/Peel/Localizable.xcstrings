@@ -91825,6 +91825,218 @@
         }
       }
     },
+    "It goes back to how it was before Peel, and what you set yourself stays as it is. Parts of macOS, like the Dock or Finder, may restart, which stops anything Finder is copying." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavení se vrátí do stavu, jaký byl před Peelem, a co jste nastavili sami, zůstane tak, jak je. Některé části macOS, například Dock nebo Finder, se mohou restartovat, což zastaví vše, co Finder právě kopíruje."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie kehrt zu dem Wert zurück, den sie vor Peel hatte, und was du selbst eingestellt hast, bleibt, wie es ist. Teile von macOS wie das Dock oder der Finder werden möglicherweise neu gestartet, wodurch alles abgebrochen wird, was der Finder gerade kopiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a estar como estaba antes de Peel, y lo que hayas establecido tú se queda como está. Algunas partes de macOS, como el Dock o el Finder, pueden reiniciarse, lo que interrumpe lo que el Finder esté copiando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il revient à son état d’avant Peel, et ce que vous avez défini vous-même reste tel quel. Certaines parties de macOS, comme le Dock ou le Finder, peuvent redémarrer, ce qui interrompt toute copie en cours dans le Finder."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna com’era prima di Peel, e ciò che hai impostato tu resta com’è. Alcune parti di macOS, come il Dock o il Finder, potrebbero riavviarsi, il che interrompe tutto ciò che il Finder sta copiando."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この設定はPeelが変更する前の状態に戻り、自分で設定したものはそのまま残ります。DockやFinderなどmacOSの一部が再起動する場合があり、その際、Finderで進行中のコピーは中断されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 설정은 Peel이 변경하기 전의 상태로 돌아가고, 사용자가 직접 설정한 내용은 그대로 유지됩니다. Dock이나 Finder 등 macOS의 일부가 다시 시작될 수 있으며, 그러면 Finder에서 진행 중인 복사 작업이 중단됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De instelling gaat terug naar hoe die was vóór Peel, en wat je zelf hebt ingesteld blijft zoals het is. Onderdelen van macOS, zoals het Dock of Finder, starten misschien opnieuw, waardoor alles stopt wat Finder op dat moment aan het kopiëren is."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustawienie wróci do tego, co było przed Peel, a to, co ustawiasz samodzielnie, pozostanie bez zmian. Niektóre części macOS, na przykład Dock lub Finder, mogą uruchomić się ponownie, co przerywa wszystko, co Finder właśnie kopiuje."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ele volta a ser como era antes do Peel, e o que você mesmo definiu fica como está. Partes do macOS, como o Dock ou o Finder, podem reiniciar, o que interrompe qualquer cópia que o Finder esteja fazendo."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aceasta revine la cum era înainte de Peel, iar ce ați stabilit dvs. rămâne așa cum este. Unele părți ale macOS, precum Dock‑ul sau Finder, pot reporni, ceea ce oprește orice copiere pe care o face Finder în acel moment."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Она вернется к значению, которое было до Peel, а то, что Вы задали сами, останется без изменений. Некоторые части macOS, например Dock или Finder, могут перезапуститься, и тогда все, что сейчас копирует Finder, остановится."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den återgår till hur den var före Peel, och det som du själv har ställt in förblir som det är. Delar av macOS, som Dock eller Finder, kan startas om, vilket avbryter allt som Finder håller på att kopiera."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayar Peel’den önceki hâline döner ve kendi ayarladıklarınız olduğu gibi kalır. Dock veya Finder gibi macOS bileşenleri yeniden başlayabilir, bu da Finder’ın o sırada kopyaladığı her şeyi durdurur."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Воно повернеться до того стану, в якому було до Peel, а те, що ви задали самі, лишиться без змін. Частини macOS, як-от Dock чи Finder, можуть перезапуститися, а це зупинить усе, що Finder у цей момент копіює."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设置会恢复到Peel更改之前的状态，而你自己设定的内容会保持原样。macOS的某些部分（例如程序坞或“访达”）可能会重新启动，这会中断“访达”正在进行的拷贝操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此設定會還原為Peel更改之前的狀態，你自己設定的內容則會維持原樣。macOS的某些部分（例如Dock或Finder）可能會重新啟動，這會中斷Finder正在進行的拷貝作業。"
+          }
+        }
+      }
+    },
+    "It goes back to how it was before Peel, and what you set yourself stays as it is. Parts of macOS, like the Dock or Finder, may restart." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavení se vrátí do stavu, jaký byl před Peelem, a co jste nastavili sami, zůstane tak, jak je. Některé části macOS, například Dock nebo Finder, se mohou restartovat."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie kehrt zu dem Wert zurück, den sie vor Peel hatte, und was du selbst eingestellt hast, bleibt, wie es ist. Teile von macOS wie das Dock oder der Finder werden möglicherweise neu gestartet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a estar como estaba antes de Peel, y lo que hayas establecido tú se queda como está. Algunas partes de macOS, como el Dock o el Finder, pueden reiniciarse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il revient à son état d’avant Peel, et ce que vous avez défini vous-même reste tel quel. Certaines parties de macOS, comme le Dock ou le Finder, peuvent redémarrer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna com’era prima di Peel, e ciò che hai impostato tu resta com’è. Alcune parti di macOS, come il Dock o il Finder, potrebbero riavviarsi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この設定はPeelが変更する前の状態に戻り、自分で設定したものはそのまま残ります。DockやFinderなどmacOSの一部が再起動する場合があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 설정은 Peel이 변경하기 전의 상태로 돌아가고, 사용자가 직접 설정한 내용은 그대로 유지됩니다. Dock이나 Finder 등 macOS의 일부가 다시 시작될 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De instelling gaat terug naar hoe die was vóór Peel, en wat je zelf hebt ingesteld blijft zoals het is. Onderdelen van macOS, zoals het Dock of Finder, starten misschien opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustawienie wróci do tego, co było przed Peel, a to, co ustawiasz samodzielnie, pozostanie bez zmian. Niektóre części macOS, na przykład Dock lub Finder, mogą uruchomić się ponownie."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ele volta a ser como era antes do Peel, e o que você mesmo definiu fica como está. Partes do macOS, como o Dock ou o Finder, podem reiniciar."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aceasta revine la cum era înainte de Peel, iar ce ați stabilit dvs. rămâne așa cum este. Unele părți ale macOS, precum Dock‑ul sau Finder, pot reporni."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Она вернется к значению, которое было до Peel, а то, что Вы задали сами, останется без изменений. Некоторые части macOS, например Dock или Finder, могут перезапуститься."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den återgår till hur den var före Peel, och det som du själv har ställt in förblir som det är. Delar av macOS, som Dock eller Finder, kan startas om."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayar Peel’den önceki hâline döner ve kendi ayarladıklarınız olduğu gibi kalır. Dock veya Finder gibi macOS bileşenleri yeniden başlayabilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Воно повернеться до того стану, в якому було до Peel, а те, що ви задали самі, лишиться без змін. Частини macOS, як-от Dock чи Finder, можуть перезапуститися."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设置会恢复到Peel更改之前的状态，而你自己设定的内容会保持原样。macOS的某些部分（例如程序坞或“访达”）可能会重新启动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此設定會還原為Peel更改之前的狀態，你自己設定的內容則會維持原樣。macOS的某些部分（例如Dock或Finder）可能會重新啟動。"
+          }
+        }
+      }
+    },
     "It goes when Homebrew uninstalls the cask %@." : {
       "localizations" : {
         "cs" : {
