@@ -344,9 +344,10 @@ final class HomebrewLibrary {
         (packages ?? []).filter(\.waitsForAnUpgrade)
     }
 
-    /// The casks Homebrew still lists that left nothing on this Mac: their apps, or with none, their packages.
+    /// The casks Homebrew still lists that left nothing on this Mac: their apps, or with none, their packages. One
+    /// that waits for an upgrade is under the updates, since the upgrade installs its packages again.
     var alreadyGone: [HomebrewPackage] {
-        (packages ?? []).filter(\.isMissingWhatItInstalled)
+        (packages ?? []).filter { $0.isMissingWhatItInstalled && !$0.waitsForAnUpgrade }
     }
 
     /// The packages Homebrew has disabled or deprecated, disabled first, since those can't be installed again.

@@ -421,8 +421,9 @@ first few pages and how many items the others hold.
   question before Uninstall names what uses the formula and the command that stops the job. On a Mac with Apple
   silicon, a Homebrew in `/usr/local` is an Intel one, so Peel runs it through Rosetta and the page says so. A cask
   Homebrew still lists though its app isn't where Homebrew put it anymore can't be upgraded, and a cask with no app
-  whose packages macOS has no receipt for may be gone or only have had its receipts forgotten. Both are listed apart
-  under Apps Already Gone, where Forget Cask, or Forget All for every one of them but a cask you excluded, moves
+  whose packages macOS has no receipt for may be gone or only have had its receipts forgotten; Homebrew still
+  upgrades that one, which writes its receipts again, so its update shows like any other. Both are listed apart
+  under Not Found on This Mac, where Forget Cask, or Forget All for every one of them but a cask you excluded, moves
   Homebrew's record of it to the Trash, with the links Homebrew made into it in its
   command and completion folders, so Homebrew stops listing it, and History can put it back. Peel runs Homebrew
   without your shell's settings, so Homebrew reads its own from `~/.homebrew/brew.env` there: a proxy you want it to

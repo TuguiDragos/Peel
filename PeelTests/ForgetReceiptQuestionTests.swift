@@ -21,6 +21,16 @@ struct ForgetReceiptQuestionTests {
         #expect(ForgetReceiptDialog.message(for: receiptOnly).key.contains("Nothing on it is left on this Mac"))
     }
 
+    @Test func aPackageOfACaskSaysHomebrewNeedsItsReceipt() {
+        let receipt = PackageReceipt(
+            identifier: "org.example.pkg", version: nil, installDate: nil, volume: URL(filePath: "/"), items: []
+        )
+        let plain = ForgetReceiptDialog.message(for: receipt, installedBy: nil)
+
+        #expect(plain == String(localized: ForgetReceiptDialog.message(for: receipt)))
+        #expect(ForgetReceiptDialog.message(for: receipt, installedBy: "example-pkg") == plain + " " + String(localized: "Homebrew installed it with the cask example-pkg, and without the receipt, Homebrew can no longer uninstall what the package installed."))
+    }
+
     @Test func theReceiptOnlySectionSaysWhatForgettingDoes() {
         #expect(PackageList.receiptOnlyNote.key == "macOS still counts these packages as installed, though nothing on their receipts is left. Forgetting moves the receipts to the Trash, and History can put them back.")
     }

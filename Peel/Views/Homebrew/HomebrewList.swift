@@ -648,7 +648,7 @@ struct HomebrewList: View {
             } header: {
                 SectionHeaderLine {
                     heading(
-                        "Apps Already Gone",
+                        "Not Found on This Mac",
                         Self.alreadyGoneNote
                     )
                 } count: {

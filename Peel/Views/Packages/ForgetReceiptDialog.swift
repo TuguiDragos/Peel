@@ -4,6 +4,7 @@ import SwiftUI
 /// The dialog that asks before forgetting a package receipt, used on the package's page and on the page of
 /// the app it installed. The receipt goes to the Trash and is recorded in History, like any other removal.
 struct ForgetReceiptDialog: ViewModifier {
+    @Environment(HomebrewLibrary.self) private var homebrew
     @Environment(RemovalHistoryStore.self) private var history
     @Environment(RemovalOutcome.self) private var outcome
     @Binding var receipt: PackageReceipt?
@@ -36,13 +37,21 @@ struct ForgetReceiptDialog: ViewModifier {
                     Button("Cancel", role: .cancel) {}
                 }
             } message: { receipt in
-                Text(Self.message(for: receipt))
+                let cask = homebrew.packages?.first { $0.installs(package: receipt.identifier) }
+                Text(verbatim: Self.message(for: receipt, installedBy: cask?.name))
             }
     }
 
     /// While anything the receipt lists may still be here, Return keeps the receipt: it is the only list of that.
     static func returnKeepsTheReceipt(_ receipt: PackageReceipt) -> Bool {
         !receipt.nothingLeftOnDisk
+    }
+
+    /// The message, and when a cask of Homebrew installed the package, that Homebrew needs the receipt to uninstall it.
+    static func message(for receipt: PackageReceipt, installedBy cask: String?) -> String {
+        let said = String(localized: message(for: receipt))
+        guard let cask else { return said }
+        return said + " " + String(localized: "Homebrew installed it with the cask \(cask), and without the receipt, Homebrew can no longer uninstall what the package installed.")
     }
 
     static func message(for receipt: PackageReceipt) -> LocalizedStringResource {

@@ -111,8 +111,19 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// Whether Upgrade All takes it along when it is out of date: a pinned package is held at its version on purpose,
     /// a cask whose upgrade needs an administrator is upgraded in Terminal, and Peel's own updates itself.
     public var joinsUpgradeAll: Bool {
-        isStillUpgraded && !isPinned && !upgradeNeedsAnAdministrator && !isMissingWhatItInstalled
+        isStillUpgraded && !isPinned && !upgradeNeedsAnAdministrator && !isMissingItsApps
             && !isStoppedMidUpgrade && !isPeelItself
+    }
+
+    /// True for a cask whose apps are all gone from where Homebrew put them. A cask with no app whose receipts are
+    /// gone is still upgraded, and the upgrade writes them again.
+    public var isMissingItsApps: Bool {
+        isMissingWhatItInstalled && !appTargets.isEmpty
+    }
+
+    /// Whether this cask installed the package `identifier` names, as its `pkgutil` entries say.
+    public func installs(package identifier: String) -> Bool {
+        kind == .cask && packageIdentifiers.contains { $0.lowercased() == identifier.lowercased() }
     }
 
     /// True for Peel's own cask: its definition quits Peel or one of its parts, or the code that runs is in one of its
@@ -128,7 +139,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// Whether Homebrew offers a newer version that it can install. It upgrades a cask's app where it put it, so it
     /// can't upgrade a cask whose apps are gone.
     public var waitsForAnUpgrade: Bool {
-        isOutdated && isStillUpgraded && !isMissingWhatItInstalled && !isStoppedMidUpgrade
+        isOutdated && isStillUpgraded && !isMissingItsApps && !isStoppedMidUpgrade
     }
 
     /// Whether Homebrew still upgrades it: one it has disabled gets no more upgrades, though `outdated` may say it is.

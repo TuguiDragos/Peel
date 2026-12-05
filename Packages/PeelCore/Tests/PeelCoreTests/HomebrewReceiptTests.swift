@@ -51,6 +51,28 @@ struct HomebrewReceiptTests {
         }
     }
 
+    /// Homebrew upgrades a cask with no app whose receipts were forgotten, and the upgrade writes them again, while it
+    /// can't upgrade a cask whose apps are gone.
+    @Test func aPackageCaskWithoutItsReceiptsIsUpgradedAsAnyOther() throws {
+        let directory = try TemporaryDirectory()
+        let receipts = try directory.directory("receipts")
+        let caskroom = try directory.directory("Caskroom")
+        let package = HomebrewPackage(
+            name: "example-pkg", kind: .cask, installedVersion: "1.0", latestVersion: "2.0", isOutdated: true,
+            packageIdentifiers: ["org.example.pkg"]
+        ).kept(inCaskroom: caskroom).checkingWhatItInstalled(receipts: receipts)
+        let app = HomebrewPackage(
+            name: "example-app", kind: .cask, installedVersion: "1.0", latestVersion: "2.0", isOutdated: true,
+            appTargets: [directory.url.appending(path: "Applications/Gone.app").path(percentEncoded: false)]
+        ).kept(inCaskroom: caskroom).checkingWhatItInstalled(receipts: receipts)
+
+        #expect(package.isMissingWhatItInstalled && !package.isMissingItsApps)
+        #expect(package.waitsForAnUpgrade && package.joinsUpgradeAll)
+        #expect(app.isMissingItsApps)
+        #expect(!app.waitsForAnUpgrade && !app.joinsUpgradeAll)
+        #expect(package.installs(package: "ORG.example.pkg") && !app.installs(package: "org.example.pkg"))
+    }
+
     @Test func aCaskIsMissingItsAppsOnlyWhenEveryOneIsGone() throws {
         let installed = try Installed()
         let app = try installed.app("Example", identifier: "org.example.app")

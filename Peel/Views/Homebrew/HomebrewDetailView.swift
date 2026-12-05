@@ -181,7 +181,7 @@ struct HomebrewDetailView: View {
                         }
                     }
                 } else {
-                    if package.isMissingWhatItInstalled {
+                    if package.isMissingWhatItInstalled, !package.waitsForAnUpgrade {
                         RemovalsHeldBanner()
                     }
                     if package.waitsForAnUpgrade, package.isPeelItself {
@@ -321,7 +321,7 @@ struct HomebrewDetailView: View {
     private var refusals: [LocalizedStringResource] {
         var refusals: [LocalizedStringResource] = []
         if !isUninstalledInTerminal, let uninstallRefusal { refusals.append(uninstallRefusal) }
-        let offersUpgrade = !package.isMissingWhatItInstalled && package.waitsForAnUpgrade && !package.isPeelItself
+        let offersUpgrade = package.waitsForAnUpgrade && !package.isPeelItself
         if offersUpgrade, let upgradeRefusal, !refusals.contains(upgradeRefusal) { refusals.append(upgradeRefusal) }
         return refusals
     }
@@ -329,7 +329,7 @@ struct HomebrewDetailView: View {
     /// The step that brings the package up to date.
     private var upgradeButton: some View {
         HStack {
-            if package.isMissingWhatItInstalled {
+            if package.isMissingWhatItInstalled, !package.waitsForAnUpgrade {
                 Button("Forget Cask") { casksToForget = [package] }
                     .buttonStyle(.borderedProminent)
                     .disabled(!history.mayMove || homebrew.forgettable([package]).isEmpty)
