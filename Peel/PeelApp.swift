@@ -12,9 +12,10 @@ final class PeelAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// The URLs Peel is given at once after the first, which SwiftUI hands to `onOpenURL`: the other apps dropped
-    /// together on the Dock icon or opened with Open With.
+    /// together on the Dock icon or opened with Open With. SwiftUI calls it after `onOpenURL`, with none when Peel was
+    /// given one URL.
     func application(_ application: NSApplication, open urls: [URL]) {
-        Navigator.shared.open(urls)
+        Navigator.shared.endOpening(urls)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ application: NSApplication) -> Bool {

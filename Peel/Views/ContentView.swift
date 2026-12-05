@@ -144,12 +144,14 @@ struct ContentView: View {
         .focusedSceneValue(\.isSidebarShown, columns == .all)
         .quitBeforeHomebrew(homebrew.quittingToUpgrade, upgrading: true)
         .quitBeforeHomebrew(homebrew.quittingToUninstall, upgrading: false)
-        // SwiftUI hands this view the first URL Peel is given at once and `PeelAppDelegate` the rest in the same call,
-        // so apps dropped together on the Dock icon open together on the next turn. Only a bundle that is an app
+        // SwiftUI hands this view the first URL Peel is given at once and `PeelAppDelegate` the rest after it, so apps
+        // dropped together on the Dock icon open together once the delegate has them. Only a bundle that is an app
         // changes the page, since any app or web page can send the link.
         .onOpenURL { url in
             navigator.open([url])
-            Task { applyPendingRequest() }
+        }
+        .onChange(of: navigator.openedApps) { _, opened in
+            if !opened.isEmpty { applyPendingRequest() }
         }
         // A request that waited under a sheet, or for an app to quit, is applied once that is over.
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEndSheetNotification)) { notice in

@@ -22,7 +22,8 @@ struct NavigatorTests {
         let viewer = URL(filePath: "/Applications/Viewer.app", directoryHint: .isDirectory)
 
         navigator.open([editor])
-        navigator.open([viewer])
+        #expect(navigator.takeOpenedApps().isEmpty)
+        PeelAppDelegate().application(NSApplication.shared, open: [viewer])
 
         #expect(navigator.takeOpenedApps() == [editor, viewer])
         #expect(navigator.takeOpenedApps().isEmpty)

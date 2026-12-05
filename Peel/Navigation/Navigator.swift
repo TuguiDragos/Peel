@@ -16,12 +16,22 @@ final class Navigator {
     var requestedApp: URL?
     /// Apps a `peel://open` link or Peel's Dock icon named, opened together in Applications once Peel could read them,
     /// as several apps dropped on the list are.
-    private var openedApps: [URL] = []
+    private(set) var openedApps: [URL] = []
+    /// The app `onOpenURL` was handed, until the app delegate has the rest of the URLs Peel was given with it.
+    private var arrivingApps: [URL] = []
     private var asksForNoChosenApp = false
 
-    /// Keeps the app each URL names, an app's bundle or a `peel://open` link, and passes over anything else.
+    /// Keeps the app each URL names, an app's bundle or a `peel://open` link, and passes over anything else, until
+    /// `endOpening` has the rest.
     func open(_ urls: [URL]) {
-        openedApps += urls.compactMap(OpenRequest.applicationURL(from:))
+        arrivingApps += urls.compactMap(OpenRequest.applicationURL(from:))
+    }
+
+    /// Opens what `open` kept together with the apps `urls` name: SwiftUI hands the app delegate the URLs after the
+    /// first one, in the same call while the window is open, and a moment later while the window comes forward.
+    func endOpening(_ urls: [URL]) {
+        openedApps += arrivingApps + urls.compactMap(OpenRequest.applicationURL(from:))
+        arrivingApps = []
     }
 
     func takeOpenedApps() -> [URL] {
