@@ -82,6 +82,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   version that is too long for one line puts each sentence on a line of its own, and a sentence too long for its line
   breaks at a comma. The button stays beside the words whenever that makes the panel shorter, and when it goes under
   them the words stay beside the arrow.
+- Under Commands to Run, on an app's page and on the page of several apps, each command stands alone on the line under
+  its sentence, with Copy beside it, so the sentence no longer repeats the command.
 
 #### Orphaned Files
 

@@ -91,13 +91,28 @@ struct RowEndsTests {
         try Self.expectTheEndOnTheMiddle(of: row, width: 560, ends: 3)
     }
 
-    @Test func theCopyButtonOfACommandSitsOnTheMiddleOfItsSentence() throws {
+    /// The sentence, in the secondary color, then the command alone on the line under it, with Copy on its middle.
+    @Test func aCommandStandsUnderItsSentenceWithCopyOnItsLine() throws {
         let command = CommandToRun(
-            app: "Example",
-            said: Text(verbatim: "Example leaves a service that runs until this command removes it, before the app goes."),
-            command: "example --uninstall", isForAfterwards: false
+            app: "Example", said: Text(verbatim: "Example keeps a helper running."), command: "example --uninstall",
+            isForAfterwards: false
         )
-        try Self.expectTheEndOnTheMiddle(of: CommandToRunRow(command: command), width: 320, ends: 2)
+        let pixels = try Rendered(inAWindowOf: CommandToRunRow(command: command), width: 320)
+        let scale = pixels.scale
+        let words = Int(20 * scale)..<Int(240 * scale)
+        let end = Int(270 * scale)..<pixels.columns
+        let inked = (0..<pixels.lines).filter { y in words.contains { pixels.gray($0, y) < 200 } }
+        let lines = inked.reduce(into: [[Int]]()) { lines, y in
+            if lines.last?.last == y - 1 { lines[lines.count - 1].append(y) } else { lines.append([y]) }
+        }
+        let isDark = { (line: [Int]) in line.contains { y in words.contains { pixels.gray($0, y) < 60 } } }
+        try #require(lines.count == 2, "\(lines.count) lines of words")
+        #expect(!isDark(lines[0]), "the sentence is in the secondary color")
+        #expect(isDark(lines[1]), "the command is under the sentence, in the color of text")
+        let copy = (0..<pixels.lines).filter { y in end.contains { pixels.gray($0, y) < 200 } }
+        let copyMiddle = Double(try #require(copy.first) + (try #require(copy.last))) / 2 / scale
+        let commandMiddle = Double(lines[1][0] + lines[1][lines[1].count - 1]) / 2 / scale
+        #expect(abs(copyMiddle - commandMiddle) <= Self.tolerance, "Copy \(copyMiddle), command \(commandMiddle)")
     }
 
     @Test func theCopyButtonOfLinesToCopySitsOnTheMiddleOfThem() throws {

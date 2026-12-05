@@ -522,13 +522,14 @@ struct MarksKeepTheirPixelTests {
             )
             return Ends(view: AnyView(view), width: 720, words: Columns(53, 150), after: 400)
         case .commandToRun:
+            // The command is the only words in the color of text: its sentence above it is secondary.
             let command = CommandToRun(
                 app: "Hxe", said: Text(verbatim: "Hxe keeps a helper running after it goes."),
                 command: "hxe --uninstall", isForAfterwards: false
             )
             return Ends(
                 view: AnyView(CommandToRunRow(command: command)), width: 420, words: Columns(0, 200), after: 300,
-                inAWindow: true, wordsInk: 160
+                inAWindow: true
             )
         case .copyableLines:
             let view = CopyableLines(caption: Text(verbatim: "Run this once in Terminal to add it"), lines: ["hxe --a"])

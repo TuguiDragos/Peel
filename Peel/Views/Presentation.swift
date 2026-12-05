@@ -177,6 +177,14 @@ extension CommandToRunFirst {
             Text("\(app) may have paused charging on this Mac at a limit. Before it goes, run `\(command)`, which turns charging back on and removes its tools from /usr/local/bin.")
         }
     }
+
+    /// The same, said above the command on its own line.
+    func noteAboveItsCommand(for app: String) -> LocalizedStringResource {
+        switch undoes {
+        case .chargingLimit:
+            "\(app) may have paused charging on this Mac at a limit. Before it goes, run this command, which turns charging back on and removes its tools from /usr/local/bin."
+        }
+    }
 }
 
 extension AdministratorCommand {
@@ -275,6 +283,9 @@ extension TrustedRoot {
             Text("To stop trusting it, open the certificate whose name begins with \(certificate) in Keychain Access and change its trust settings.")
         }
     }
+
+    /// The step that is a command, said above the command on its own line.
+    static let stepAboveItsCommand: LocalizedStringResource = "To stop trusting it, run this command first."
 }
 
 /// What Peel says beside a kernel extension it lists.

@@ -297,8 +297,10 @@ private struct SkeletonBar: ViewModifier {
     func body(content: Content) -> some View {
         if always || redaction.contains(.placeholder) {
             let capitals = CTFontGetCapHeight((font ?? around ?? .body).resolve(in: context).ctFont)
+            // SwiftUI draws selectable text without its renderer, so a bar is never selectable.
             content
                 .unredacted()
+                .textSelection(.disabled)
                 .textRenderer(SkeletonLines(capitals: capitals))
         } else {
             content

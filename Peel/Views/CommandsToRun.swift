@@ -13,10 +13,10 @@ struct CommandToRun: Identifiable {
 
     var id: String { "\(app)\n\(command)" }
 
-    /// The commands of `app` going, said as its question says them: the step for its root certificate, `first`, what
-    /// it leaves in the system, and Homebrew's uninstall for `cask`, which is nil while Homebrew's record of the app
-    /// goes with it. `naming`, as several apps' page names the app, goes before Homebrew's sentence, which doesn't say
-    /// which app it is.
+    /// The commands of `app` going, in the order its question says them: the step for its root certificate,
+    /// `first`, what it leaves in the system, and Homebrew's uninstall for `cask`, which is nil while Homebrew's
+    /// record of the app goes with it. `naming`, as several apps' page names the app, goes before Homebrew's
+    /// sentence, which doesn't say which app it is.
     static func of(
         _ app: InstalledApp, first: CommandToRunFirst?, leftInTheSystem: LeftInTheSystem?, cask: HomebrewPackage?,
         brew: String, isAdministrator: Bool, naming: String? = nil, uninstallsItself: UninstallsItself? = nil
@@ -32,23 +32,24 @@ struct CommandToRun: Identifiable {
         if let root = TrustedRoot.of(app), case .command(let command) = root.step {
             let stays = Text("\(app.name)’s root certificate stays trusted on this Mac after the app goes.")
             commands.append(CommandToRun(
-                app: name, said: Text("\(stays)\n\n\(root.step(in: app.name))"), command: command,
+                app: name, said: Text("\(stays)\n\n\(Text(TrustedRoot.stepAboveItsCommand))"), command: command,
                 isForAfterwards: false
             ))
         }
         if let first {
             commands.append(CommandToRun(
-                app: name, said: first.note(for: app.name), command: first.command, isForAfterwards: false
+                app: name, said: Text(first.noteAboveItsCommand(for: app.name)), command: first.command,
+                isForAfterwards: false
             ))
         }
         if let left = leftInTheSystem {
             commands.append(leaving(left, app: app, naming: name, isAdministrator: isAdministrator))
         }
         if let cask {
-            let record = takingOffHomebrewsList(cask, brew: brew)
+            let said = Text(homebrewKeepsListingIt)
             commands.append(CommandToRun(
-                app: name, said: naming.map { Text("\($0): \(record.said)") } ?? record.said,
-                command: record.command, isForAfterwards: true
+                app: name, said: naming.map { Text("\($0): \(said)") } ?? said,
+                command: takingOffHomebrewsList(cask, brew: brew).command, isForAfterwards: true
             ))
         }
         return commands
@@ -64,7 +65,7 @@ struct CommandToRun: Identifiable {
     private static func leaving(
         _ left: LeftInTheSystem, app: InstalledApp, naming name: String, isAdministrator: Bool
     ) -> CommandToRun {
-        let said = Text("\(left.whatStays(after: app.name))\n\n\(left.step)")
+        let said = left.whatStays(after: app.name)
         return CommandToRun(
             app: name,
             said: AdministratorCommand.needsAnAdministrator(left.command, isAdministrator: isAdministrator)
@@ -73,6 +74,9 @@ struct CommandToRun: Identifiable {
             isForAfterwards: true
         )
     }
+
+    /// Homebrew's record of a cask whose app Peel moved, said above the command that takes the app off its list.
+    static let homebrewKeepsListingIt: LocalizedStringResource = "Homebrew installed this app and will keep listing it as installed. To take it off that list, run this command. Homebrew then carries out the uninstall steps the cask defines, which can delete files for good."
 
     /// What takes `cask` off Homebrew's list once Peel moved its app, said and to copy. `brew` is the word that runs
     /// that Homebrew in Terminal (`Homebrew.wordForTerminal`).
@@ -93,6 +97,8 @@ struct CommandsToRunSection: View {
                 ForEach(commands) { command in
                     CommandToRunRow(command: command)
                 }
+                // More room between two commands than between a command and its sentence.
+                .padding(.vertical, 6)
                 .listRowSeparator(.hidden)
             } header: {
                 heading(
@@ -104,11 +110,12 @@ struct CommandsToRunSection: View {
     }
 }
 
+/// The sentence, then the command alone on the line under it, with Copy beside it.
 struct CommandToRunRow: View {
     let command: CommandToRun
 
     var body: some View {
-        MarksAfterLines(spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 command.said
                     .barInSkeleton()
@@ -118,10 +125,7 @@ struct CommandToRunRow: View {
                     InfoNote(name: command.app, detail: more).beside(.callout)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } marks: {
-            CopyButton(text: command.command)
-                .drawnInSkeleton(cornerRadius: .infinity)
+            CopyableLines(caption: nil, lines: [command.command])
         }
     }
 }

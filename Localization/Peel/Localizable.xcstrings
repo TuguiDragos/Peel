@@ -8753,6 +8753,112 @@
         }
       }
     },
+    "%@ may have paused charging on this Mac at a limit. Before it goes, run this command, which turns charging back on and removes its tools from /usr/local/bin." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikace %@ možná pozastavila nabíjení tohoto Macu po dosažení limitu. Než ji odstraníte, spusťte tento příkaz, který znovu zapne nabíjení a odstraní její nástroje ze složky /usr/local/bin."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ hat das Laden dieses Mac möglicherweise bei einem Limit angehalten. Führe vor der Deinstallation diesen Befehl aus: Er aktiviert das Laden wieder und entfernt die Tools der App aus /usr/local/bin."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es posible que %@ haya pausado la carga de este Mac al llegar a un límite. Antes de que la app se vaya, ejecuta este comando, que vuelve a activar la carga y elimina sus herramientas de /usr/local/bin."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a peut-être suspendu la recharge de ce Mac à une certaine limite. Avant de supprimer l’app, exécutez cette commande, qui réactive la recharge et supprime ses outils de /usr/local/bin."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ potrebbe aver sospeso la carica di questo Mac a un determinato livello. Prima della rimozione, esegui questo comando, che riattiva la carica e rimuove i suoi strumenti da /usr/local/bin."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”が、このMacの充電を上限で一時停止している可能性があります。アプリを取り除く前に、このコマンドを実行してください。これにより、充電が再開され、/usr/local/binからアプリのツールが取り除かれます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’이(가) 이 Mac의 충전을 일정 한도에서 일시 정지했을 수 있습니다. 앱을 제거하기 전에 이 명령을 실행하십시오. 이 명령은 충전을 다시 켜고 /usr/local/bin에서 앱의 도구를 제거합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ heeft het opladen van deze Mac misschien bij een limiet gepauzeerd. Voordat de app weg is, voer je dit commando uit, waarmee het opladen weer wordt ingeschakeld en de tools van de app uit /usr/local/bin worden verwijderd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacja %@ mogła wstrzymać ładowanie tego Maca po osiągnięciu limitu. Zanim ją odinstalujesz, uruchom to polecenie, które ponownie włączy ładowanie i usunie jej narzędzia z folderu /usr/local/bin."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O %@ pode ter pausado o carregamento deste Mac em um limite de carga. Antes que o app vá embora, execute este comando, que reativa o carregamento e remove de /usr/local/bin as ferramentas dele."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este posibil ca aplicația %@ să fi suspendat încărcarea acestui Mac la o anumită limită. Înainte de a o dezinstala, rulați această comandă, care reactivează încărcarea și elimină instrumentele aplicației din /usr/local/bin."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложение «%@» могло приостановить зарядку этого Mac при достижении заданного лимита. Перед удалением выполните эту команду, которая снова включит зарядку и удалит инструменты приложения из /usr/local/bin."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kan ha pausat laddningen av den här datorn vid en viss gräns. Innan appen tas bort kör du det här kommandot, som slår på laddningen igen och tar bort appens verktyg från /usr/local/bin."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ uygulaması bu Mac’in şarjını belirli bir sınırda duraklatmış olabilir. Uygulama gitmeden önce bu komutu çalıştırın; komut şarjı yeniden etkinleştirir ve uygulamanın araçlarını /usr/local/bin klasöründen kaldırır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Програма «%@» могла призупинити заряджання цього Mac на заданому рівні. Перед її вилученням виконайте цю команду, яка знову ввімкне заряджання й вилучить інструменти програми з /usr/local/bin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”可能已让这台Mac在电量达到上限时暂停充电。在它移走之前，请先运行此命令，这会恢复充电，并从/usr/local/bin中移除该App的工具。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」可能已讓這部Mac在達到某個上限時暫停充電。在移除它之前，請先執行此指令，這會重新開啟充電，並從/usr/local/bin移除該App的工具。"
+          }
+        }
+      }
+    },
     "%@ of %@" : {
       "localizations" : {
         "cs" : {
@@ -79079,6 +79185,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此App由Homebrew安裝，Homebrew會繼續將它列為已安裝。若要將它從該列表中移除，請執行`%@`：Homebrew接著會執行該cask自己的解除安裝步驟，這可能會永久刪除檔案。"
+          }
+        }
+      }
+    },
+    "Homebrew installed this app and will keep listing it as installed. To take it off that list, run this command. Homebrew then carries out the uninstall steps the cask defines, which can delete files for good." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuto aplikaci nainstaloval Homebrew a bude ji dál uvádět jako nainstalovanou. Chcete-li ji z tohoto seznamu odebrat, spusťte tento příkaz. Homebrew pak provede kroky odinstalace, které cask sám definuje, a ty mohou soubory trvale smazat."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew hat diese App installiert und wird sie weiterhin als installiert führen. Um sie von dieser Liste zu nehmen, führe diesen Befehl aus. Homebrew führt dann die Deinstallationsschritte aus, die der Cask selbst vorgibt, und diese können Dateien endgültig löschen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew instaló esta app y la seguirá mostrando como instalada. Para sacarla de esa lista, ejecuta este comando. Homebrew llevará a cabo entonces los propios pasos de desinstalación del cask, que pueden borrar archivos definitivamente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew a installé cette app et continuera de la considérer comme installée. Pour la retirer de sa liste, exécutez cette commande. Homebrew exécute alors les étapes de désinstallation propres au cask, qui peuvent supprimer des fichiers définitivement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa app è stata installata da Homebrew, che continuerà a elencarla come installata. Per toglierla da quell’elenco, esegui questo comando. Homebrew esegue allora i passaggi di disinstallazione del cask, che possono eliminare file definitivamente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアプリはHomebrewでインストールされたため、Homebrewでは引き続きインストール済みとして表示されます。そのリストから外すには、このコマンドを実行してください。その場合、Homebrewはcask独自のアンインストール手順を実行し、ファイルが完全に削除されることがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew가 설치한 앱이므로 Homebrew는 이 앱을 계속 설치된 것으로 표시합니다. 이 목록에서 없애려면 이 명령을 실행하십시오. 그러면 Homebrew가 cask 자체의 제거 단계를 수행하며, 이 과정에서 파일이 영구적으로 삭제될 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew heeft deze app geïnstalleerd en blijft die als geïnstalleerd vermelden. Voer dit commando uit om de app van die lijst te halen. Homebrew voert dan de eigen de-installatiestappen van de cask uit, die bestanden definitief kunnen verwijderen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tę aplikację zainstalował Homebrew i nadal będzie ją wymieniał jako zainstalowaną. Aby usunąć ją z tej listy, uruchom to polecenie. Homebrew wykona wtedy własne kroki dezinstalacji tego cask, które mogą trwale usuwać pliki."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Homebrew instalou este app e vai continuar listando-o como instalado. Para tirá-lo dessa lista, execute este comando. O Homebrew então executa as etapas de desinstalação do próprio cask, que podem apagar arquivos definitivamente."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew a instalat această aplicație și o va lista în continuare ca instalată. Pentru a o scoate de pe acea listă, rulați această comandă. Homebrew execută apoi pașii de dezinstalare definiți de cask, care pot șterge definitiv fișiere."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это приложение установил Homebrew, и он будет по-прежнему считать его установленным. Чтобы убрать его из этого списка, выполните эту команду. Homebrew выполнит собственные шаги удаления из cask, которые могут безвозвратно удалить файлы."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew installerade den här appen och fortsätter att lista den som installerad. Om du vill ta bort den från listan kör du det här kommandot. Homebrew utför då caskens egna avinstallationssteg, som kan radera filer permanent."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu uygulamayı Homebrew yükledi ve onu yüklü olarak listelemeye devam edecek. Onu bu listeden çıkarmak için bu komutu çalıştırın. Homebrew o zaman bu cask için tanımlı kaldırma adımlarını uygular ve bu adımlar dosyaları kalıcı olarak silebilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цю програму інсталював Homebrew, і він надалі показуватиме її у своєму списку інстальованого. Щоб прибрати її з цього списку, виконайте цю команду. Тоді Homebrew виконає власні кроки деінсталювання цього cask, які можуть видалити файли назавжди."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此App由Homebrew安装，Homebrew会继续将它列为已安装。若要将它从该列表中去掉，请运行此命令。Homebrew随后会执行该cask自己的卸载步骤，这可能会永久删除文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此App由Homebrew安裝，Homebrew會繼續將它列為已安裝。若要將它從該列表中移除，請執行此指令。Homebrew接著會執行該cask自己的解除安裝步驟，這可能會永久刪除檔案。"
           }
         }
       }
@@ -283720,6 +283932,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "若要停止信任它，請先執行`%@`。"
+          }
+        }
+      }
+    },
+    "To stop trusting it, run this command first." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chcete-li mu přestat důvěřovat, nejdřív spusťte tento příkaz."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um ihm das Vertrauen zu entziehen, führe zuerst diesen Befehl aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para dejar de confiar en él, ejecuta primero este comando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour que ce Mac ne s’y fie plus, exécutez d’abord cette commande."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per non considerarlo più attendibile, esegui prima questo comando."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この証明書が信頼されないようにするには、先にこのコマンドを実行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 인증서를 더 이상 신뢰하지 않으려면 먼저 이 명령을 실행하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om het niet langer te vertrouwen, voer je eerst dit commando uit."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aby przestać mu ufać, najpierw uruchom to polecenie."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para deixar de confiar nele, execute este comando primeiro."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pentru a‑i retrage încrederea, rulați mai întâi această comandă."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы перестать ему доверять, сначала выполните эту команду."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om du vill sluta lita på det kör du först det här kommandot."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu sertifikaya artık güvenilmemesi için önce bu komutu çalıştırın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб скасувати довіру до нього, спершу виконайте цю команду."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若要停止信任它，请先运行此命令。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若要停止信任它，請先執行此指令。"
           }
         }
       }

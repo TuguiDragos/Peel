@@ -14,6 +14,7 @@ struct CopyableLines: View {
                             .foregroundStyle(.secondary)
                     }
                     Text(verbatim: lines.joined(separator: "\n"))
+                        .barInSkeleton()
                         .font(.subheadline.monospaced())
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
@@ -24,6 +25,7 @@ struct CopyableLines: View {
             CopyButton(text: lines.joined(separator: "\n"))
                 .buttonStyle(.bordered)
                 .controlSize(.small)
+                .drawnInSkeleton(cornerRadius: .infinity)
         }
     }
 }

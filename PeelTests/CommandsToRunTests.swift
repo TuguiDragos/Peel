@@ -1,6 +1,7 @@
 import Foundation
 @testable import Peel
 @testable import PeelCore
+import SwiftUI
 import Testing
 
 @MainActor
@@ -50,6 +51,48 @@ struct CommandsToRunTests {
         #expect(!RemovalFailureAlert.offersDetails(for: outcome))
         #expect(RemovalFailureAlert.commandsToCopy(for: outcome) == "\(left.command)\nbrew uninstall --cask battery")
         #expect(RemovalFailureAlert.details(for: outcome).hasPrefix(String(localized: "Run these commands in Terminal to finish.")))
+    }
+
+    /// Each command stands alone on the line under its sentence, so the sentence says what to do without it.
+    @Test func eachSentenceLeavesItsCommandToTheLineUnderIt() throws {
+        let root = FileManager.default.temporaryDirectory.appending(
+            path: "CommandsToRunTests-\(UUID().uuidString)", directoryHint: .isDirectory
+        )
+        defer { try? FileManager.default.removeItem(at: root) }
+        for file in ["usr/local/bin/battery", "private/etc/sudoers.d/battery"] {
+            let url = root.appending(path: file)
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(), withIntermediateDirectories: true
+            )
+            try Data().write(to: url)
+        }
+        let environment = SearchEnvironment(homeDirectory: root.appending(path: "home"), rootDirectory: root)
+        let cask = HomebrewPackage(name: "battery", kind: .cask, uninstallNeedsAnAdministrator: true)
+        let first = try #require(CommandToRunFirst.of(cask, environment: environment))
+        let left = try #require(LeftInTheSystem.of(cask, environment: environment))
+        let app = InstalledApp(url: URL(filePath: "/Applications/battery.app"), bundleIdentifier: nil, name: "battery")
+
+        let commands = CommandToRun.of(
+            app, first: first, leftInTheSystem: left, cask: cask, brew: "brew", isAdministrator: true
+        )
+
+        let above = [first.noteAboveItsCommand(for: "battery"), CommandToRun.homebrewKeepsListingIt]
+        let drawn = try commands.map { try Self.pixels(of: $0.said) }
+        #expect(drawn == [
+            try Self.pixels(of: Text(verbatim: String(localized: above[0]))),
+            try Self.pixels(of: left.whatStays(after: "battery")),
+            try Self.pixels(of: Text(verbatim: String(localized: above[1]))),
+        ])
+        #expect(!String(localized: above[0]).contains(first.command))
+        #expect(!String(localized: above[1]).contains("uninstall --cask"))
+        #expect(!String(localized: TrustedRoot.stepAboveItsCommand).contains("`"))
+    }
+
+    /// What a sentence draws, so two sentences are told apart by their words.
+    private static func pixels(of text: Text) throws -> Data {
+        let renderer = ImageRenderer(content: text.font(.callout).fixedSize().background(.white))
+        renderer.scale = 2
+        return try #require(renderer.cgImage?.dataProvider?.data as Data?)
     }
 
     /// An app left to its maker's uninstaller moves nothing through Peel, so its page gives only what that
