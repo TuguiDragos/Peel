@@ -9,7 +9,9 @@ struct BackgroundItemTextTests {
         #expect(BackgroundItemDetailView.whyItsNameIsUnusable(.holdsASlash).key == "launchctl reads its name only up to a slash, so a command for it could reach another job.")
         #expect(BackgroundItemDetailView.whyItsNameIsUnusable(.notTakenByTheHelper).key == "Its name has characters the Peel helper never passes to launchctl.")
         #expect(BackgroundItemDetailView.whyItsNameIsUnusable(.holdsAControlCharacter).key == "Its name has a control character, which Peel never passes to launchctl.")
-        #expect(BackgroundItemDetailView.anotherFileNote.key == "macOS runs this job from another file with the same name, so this file is not loaded.")
+        #expect(BackgroundItemDetailView.loadedInsteadNote(.anotherFile).key == "macOS runs this job from another file with the same name, so this file is not loaded.")
+        #expect(BackgroundItemDetailView.loadedInsteadTitle(.aJobWithoutAFile).key == "A job with this name runs without a file")
+        #expect(BackgroundItemDetailView.loadedInsteadNote(.aJobWithoutAFile).key == "macOS runs a job with the same name that was added without a file, so this file is not loaded.")
         #expect(BackgroundItemDetailView.systemExtensionNote.key == "Only System Settings > General > Login Items & Extensions changes it.")
     }
 

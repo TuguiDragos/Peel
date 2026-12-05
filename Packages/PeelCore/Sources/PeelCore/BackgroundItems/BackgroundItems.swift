@@ -227,7 +227,7 @@ public enum BackgroundItems {
     ) -> [(label: String, kind: BackgroundItem.Kind, target: String)] {
         // By kind and label: an item's `id` also holds its file's path, which a loaded job does not report. A file
         // Peel can't read names no label, so whatever job launchd loaded from it is asked about too.
-        let known = Set(items.filter { !$0.isClosedToPeel && !$0.anotherFileIsLoaded }.map {
+        let known = Set(items.filter { !$0.isClosedToPeel && $0.loadedInstead == nil }.map {
             "\($0.kind.rawValue)/\($0.label)"
         })
         let candidates: [(label: String, kind: BackgroundItem.Kind, target: String)] =
@@ -403,9 +403,10 @@ public enum BackgroundItems {
         let byLabel = Dictionary(grouping: declared) { "\(items[$0].kind.rawValue)/\(items[$0].label)" }.values
         var settled = items
         for rows in byLabel where ![.notLoaded, .unknown].contains(items[rows[0]].state) {
-            let path = await loadedFrom(items[rows[0]]).map { PathPattern.comparablePath(of: URL(filePath: $0)) }
+            let said = await loadedFrom(items[rows[0]])
+            let path = said.map { PathPattern.comparablePath(of: URL(filePath: $0)) }
             for row in rows {
-                guard let path else {
+                guard let said, let path else {
                     guard rows.count > 1 else { continue }
                     settled[row].state = .unknown
                     settled[row].stateNotKnown = .whichFileNotSaid
@@ -414,7 +415,7 @@ public enum BackgroundItems {
                 if let plist = items[row].plistURL, PathPattern.comparablePath(of: plist) != path,
                    !isTheSameFile(plist, path) {
                     settled[row].state = .notLoaded
-                    settled[row].anotherFileIsLoaded = true
+                    settled[row].loadedInstead = Launchctl.isSubmitted(said) ? .aJobWithoutAFile : .anotherFile
                 }
             }
         }
@@ -513,7 +514,7 @@ public enum BackgroundItems {
         case .gone: return .nothing
         case .unreadable: return .unreadable(candidate.kind)
         }
-        let isSubmittedByApp = details.path?.hasPrefix("(submitted by") == true
+        let isSubmittedByApp = details.path.map(Launchctl.isSubmitted) == true
             && details.program.map { !PathComponents.isPath($0, inside: "/System") } == true
         let isAnApps = details.managedBy == serviceManagement || isSubmittedByApp
         let path = details.path.flatMap { $0.hasPrefix("/") ? URL(filePath: $0) : nil }

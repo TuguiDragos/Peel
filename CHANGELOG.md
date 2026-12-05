@@ -251,6 +251,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - A daemon whose app is in the Trash says that macOS starts it from there each time the Mac starts up, where it said at
   each login, and its page reads whether it starts at boot and restarts itself from the app in the Trash, where it said
   Unknown.
+- A file whose label launchd runs as a job added without a file, as `launchctl submit` adds one, says so, instead of
+  saying that another file with this name is loaded.
 
 #### Every page
 

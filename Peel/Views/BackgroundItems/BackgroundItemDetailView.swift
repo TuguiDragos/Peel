@@ -203,11 +203,11 @@ struct BackgroundItemDetailView: View {
                 }
             }
 
-            if item.anotherFileIsLoaded {
+            if let instead = item.loadedInstead {
                 Section {
                     Notice(
-                        title: Text("Another file with this name is loaded"),
-                        detail: Text(Self.anotherFileNote),
+                        title: Text(Self.loadedInsteadTitle(instead)),
+                        detail: Text(Self.loadedInsteadNote(instead)),
                         kind: .note
                     ) {}
                 }
@@ -670,7 +670,7 @@ extension BackgroundItem {
     /// has no label Peel read, so nothing is stopped for it.
     var whenTrashed: LocalizedStringResource? {
         // A file launchd doesn't have loaded starts nothing, so its move stops nothing.
-        guard !anotherFileIsLoaded, state != .notLoaded else { return nil }
+        guard loadedInstead == nil, state != .notLoaded else { return nil }
         guard canBeControlled && !isNamedByItsFile else { return stopsForGood }
         // An agent in `/Library/LaunchAgents` runs in every account logged in, and Stop reaches only this one.
         return kind == .agent && source == .systemLibrary
@@ -695,7 +695,19 @@ extension BackgroundItemDetailView {
     }
     static let appleNameNote: LocalizedStringResource = "Its name says Apple, but macOS did not install it. Look at the file to see what put it there."
     static let macOSJobNameNote: LocalizedStringResource = "macOS runs a job by this name, but it did not install this file. Look at the file to see what put it there."
-    static let anotherFileNote: LocalizedStringResource = "macOS runs this job from another file with the same name, so this file is not loaded."
+    static func loadedInsteadTitle(_ instead: BackgroundItem.LoadedInstead) -> LocalizedStringResource {
+        switch instead {
+        case .anotherFile: "Another file with this name is loaded"
+        case .aJobWithoutAFile: "A job with this name runs without a file"
+        }
+    }
+
+    static func loadedInsteadNote(_ instead: BackgroundItem.LoadedInstead) -> LocalizedStringResource {
+        switch instead {
+        case .anotherFile: "macOS runs this job from another file with the same name, so this file is not loaded."
+        case .aJobWithoutAFile: "macOS runs a job with the same name that was added without a file, so this file is not loaded."
+        }
+    }
     static let systemExtensionNote: LocalizedStringResource = "Only System Settings > General > Login Items & Extensions changes it."
     static let doesNotChangeIt: LocalizedStringResource = "Peel does not change this job"
 

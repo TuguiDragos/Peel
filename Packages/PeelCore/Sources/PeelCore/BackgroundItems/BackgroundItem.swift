@@ -91,7 +91,15 @@ public struct BackgroundItem: Sendable, Hashable, Identifiable {
     /// True for a job its app gave launchd itself, as an update's installer is given, rather than registered with
     /// ServiceManagement: System Settings doesn't list it, and launchd forgets it at the next logout or restart.
     public var isSubmittedByItsApp = false
-    public var anotherFileIsLoaded = false
+    /// What launchd runs under this file's label in its place, so this file is not loaded.
+    public var loadedInstead: LoadedInstead?
+
+    public enum LoadedInstead: Sendable, Hashable {
+        case anotherFile
+        /// A job given to launchd without a file, by `launchctl submit` or an app.
+        case aJobWithoutAFile
+    }
+
     public internal(set) var loginItemsStatus: LoginItemsStatus?
     /// The app that left whose team signed the job's program.
     public var appThatLeft: RememberedApp?
@@ -127,7 +135,7 @@ public struct BackgroundItem: Sendable, Hashable, Identifiable {
     /// True for Peel's own privileged helper. The helper refuses to act on its own label, so this job is
     /// installed and uninstalled only from Peel's Settings.
     public var isPeelsHelper: Bool {
-        kind == .daemon && label == HelperIdentity.helperIdentifier && !anotherFileIsLoaded
+        kind == .daemon && label == HelperIdentity.helperIdentifier && loadedInstead == nil
     }
 
     /// True when the label starts with `com.apple.`.
@@ -195,7 +203,7 @@ public struct BackgroundItem: Sendable, Hashable, Identifiable {
     /// Peel may control and has read whole, and that neither ServiceManagement nor another file of its name speaks for.
     public var canBeEdited: Bool {
         kind == .agent && source == .userLibrary && plistURL != nil && canBeControlled && !isNamedByItsFile
-            && !isUnreadable && !isClosedToPeel && !isManagedByServiceManagement && !anotherFileIsLoaded && !isFileGone
+            && !isUnreadable && !isClosedToPeel && !isManagedByServiceManagement && loadedInstead == nil && !isFileGone
     }
 
     public var isRunning: Bool {
@@ -207,7 +215,7 @@ public struct BackgroundItem: Sendable, Hashable, Identifiable {
     /// don't have. A job loaded from a file elsewhere has only Stop. A job Peel may not disable has only Enable, while
     /// launchd keeps it disabled.
     public var offersControls: Bool {
-        guard canBeControlled, state != .unknown, !isNamedByItsFile, !anotherFileIsLoaded else { return false }
+        guard canBeControlled, state != .unknown, !isNamedByItsFile, loadedInstead == nil else { return false }
         if canOnlyBeStopped || isRunning { return true }
         if isLeftByAGoneApp { return true }
         if isKeptOffBySystemSettings { return state == .loaded || isDisabled }

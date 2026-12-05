@@ -1058,7 +1058,7 @@ struct DeclaredBackgroundItemsTests {
 
         #expect(loadedRow?.state == .running(pid: 42))
         #expect(otherRow?.state == .notLoaded)
-        #expect(otherRow?.anotherFileIsLoaded == true)
+        #expect(otherRow?.loadedInstead == .anotherFile)
         #expect(unknown.count == 2 && unknown.allSatisfy { $0.state == .unknown })
         #expect(unknown.allSatisfy { $0.stateNotKnown == .whichFileNotSaid })
     }
@@ -1080,7 +1080,7 @@ struct DeclaredBackgroundItemsTests {
 
         let row = try #require(settled.first)
         #expect(row.state == .running(pid: 42))
-        #expect(!row.anotherFileIsLoaded)
+        #expect(row.loadedInstead == nil)
         #expect(BackgroundItems.undeclared(in: loaded, declared: settled, uid: 501).isEmpty)
     }
 
@@ -1096,7 +1096,7 @@ struct DeclaredBackgroundItemsTests {
 
         let row = try #require(settled.first)
         #expect(row.state == .notLoaded)
-        #expect(row.anotherFileIsLoaded)
+        #expect(row.loadedInstead == .aJobWithoutAFile)
         let undeclared = BackgroundItems.undeclared(in: loaded, declared: settled, uid: 501)
         #expect(undeclared.map(\.label) == ["org.example.helper"])
         let job = LaunchdCleanup.Job(label: row.label, isDaemon: false, plist: try #require(row.plistURL))

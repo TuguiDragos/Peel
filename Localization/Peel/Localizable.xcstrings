@@ -16245,6 +16245,112 @@
         }
       }
     },
+    "A job with this name runs without a file" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Úloha s tímto názvem běží bez souboru"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Job mit diesem Namen läuft ohne Datei"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una tarea con este nombre se ejecuta sin archivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une tâche portant ce nom s’exécute sans fichier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un elemento con questo nome è in esecuzione senza file"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ名前のジョブがファイルなしで実行されています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이름이 같은 작업이 파일 없이 실행 중임"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een taak met deze naam draait zonder bestand"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zadanie o tej nazwie działa bez pliku"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma tarefa com este nome está em execução sem arquivo"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O sarcină cu acest nume rulează fără fișier"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задание с таким же именем работает без файла"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ett jobb med det här namnet körs utan fil"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ada sahip bir iş, dosya olmadan çalışıyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завдання з цією назвою виконується без файлу"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同名任务正在无文件运行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同名的工作正在沒有檔案的情況下執行"
+          }
+        }
+      }
+    },
     "A job’s file holds a dictionary at its top." : {
       "localizations" : {
         "cs" : {
@@ -334240,6 +334346,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS會執行使用此名稱的工作，但這個檔案不是由macOS安裝的。請查看該檔案，瞭解是什麼將它放在那裡。"
+          }
+        }
+      }
+    },
+    "macOS runs a job with the same name that was added without a file, so this file is not loaded." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systém macOS spouští úlohu se stejným názvem, která byla přidána bez souboru, takže tento soubor není načtený."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS führt einen Job mit demselben Namen aus, der ohne Datei hinzugefügt wurde, daher ist diese Datei nicht geladen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ejecuta una tarea con el mismo nombre que se añadió sin archivo, así que este archivo no está cargado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS exécute une tâche portant le même nom, ajoutée sans fichier : ce fichier-ci n’est donc pas chargé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS esegue un elemento con lo stesso nome aggiunto senza file, quindi questo file non è caricato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOSは、ファイルなしで追加された同じ名前のジョブを実行しているため、このファイルは読み込まれていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS가 파일 없이 추가된 같은 이름의 작업을 실행하므로 이 파일은 로드되지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS voert een taak met dezelfde naam uit die zonder bestand is toegevoegd, dus dit bestand is niet geladen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS uruchamia zadanie o tej samej nazwie dodane bez pliku, więc ten plik nie jest wczytany."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS executa uma tarefa com o mesmo nome que foi adicionada sem arquivo, então este arquivo não está carregado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS rulează o sarcină cu același nume adăugată fără fișier, așa că acest fișier nu este încărcat."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS запускает задание с тем же именем, добавленное без файла, поэтому этот файл не загружен."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS kör ett jobb med samma namn som lades till utan fil, så den här filen är inte inläst."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS, dosya olmadan eklenmiş aynı ada sahip bir işi çalıştırıyor, bu yüzden bu dosya yüklü değil."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS виконує завдання з такою самою назвою, додане без файлу, тож цей файл не завантажено."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS正在运行一个无文件添加的同名任务，因此此文件未载入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS正在執行一個沒有檔案就加入的同名工作，因此這個檔案未載入。"
           }
         }
       }

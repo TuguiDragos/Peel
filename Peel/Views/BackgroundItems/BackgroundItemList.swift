@@ -279,7 +279,7 @@ struct BackgroundItemRow: View {
     /// How many lines its row has under the label.
     static func linesUnderTheLabel(of item: BackgroundItem, ownerName: String?) -> Int {
         let saysWhatItIs = item.isUnreadable || (item.isClosedToPeel && item.isNamedByItsFile) || item.isFileGone
-            || item.anotherFileIsLoaded || item.runsFromTheTrash || item.isOrphan || ownerName != nil
+            || item.loadedInstead != nil || item.runsFromTheTrash || item.isOrphan || ownerName != nil
         return [saysWhatItIs, item.isExcluded, item.unusualCommand != nil].count { $0 }
     }
 
@@ -305,8 +305,8 @@ struct BackgroundItemRow: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-            } else if item.anotherFileIsLoaded {
-                StatusLabel(title: Text("Another file with this name is loaded"))
+            } else if let instead = item.loadedInstead {
+                StatusLabel(title: Text(BackgroundItemDetailView.loadedInsteadTitle(instead)))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

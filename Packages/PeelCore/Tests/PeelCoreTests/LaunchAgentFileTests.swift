@@ -84,7 +84,7 @@ struct LaunchAgentFileTests {
         let changed: [(inout BackgroundItem) -> Void] = [
             { $0.isExcluded = true }, { $0.exclusionsAreNotKnown = true }, { $0.isNamedByItsFile = true },
             { $0.isUnreadable = true }, { $0.isClosedToPeel = true }, { $0.isManagedByServiceManagement = true },
-            { $0.anotherFileIsLoaded = true }, { $0.isFileGone = true }, { $0.isSystemExtension = true },
+            { $0.loadedInstead = .anotherFile }, { $0.isFileGone = true }, { $0.isSystemExtension = true },
         ]
         for change in changed {
             var item = agent(plist)

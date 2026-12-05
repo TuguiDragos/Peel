@@ -10,6 +10,11 @@ enum Launchctl {
         var pid: pid_t?
     }
 
+    /// Whether launchd says a job's path is `(submitted by …)`: the job was given to it without a file.
+    static func isSubmitted(_ path: String) -> Bool {
+        path.hasPrefix("(submitted by")
+    }
+
     /// Runs `launchctl` and returns its exit status and its output, error text included. `kickstart -k` waits for
     /// the job's process to exit and for launchd to start it again, which a job that ignores the signal, or one
     /// started moments before, makes take seconds. A removal waits on this call, so each call gets 30 seconds at most.

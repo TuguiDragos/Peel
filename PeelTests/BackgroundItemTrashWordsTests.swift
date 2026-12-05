@@ -40,7 +40,7 @@ struct BackgroundItemTrashWordsTests {
 
     @Test func promisesNothingForAFileLaunchdDoesNotHaveLoaded() {
         var copy = job(.userLibrary)
-        copy.anotherFileIsLoaded = true
+        copy.loadedInstead = .anotherFile
         var notLoaded = job(.userLibrary)
         notLoaded.state = .notLoaded
 
