@@ -38,6 +38,9 @@ struct ScreenshotNameTests {
         #expect(ScreenshotName.problem(with: "a:b") == .separator)
         #expect(ScreenshotName.problem(with: ".shot") == .hidden)
         #expect(ScreenshotName.problem(with: String(repeating: "ă", count: 101)) == .tooLong)
+        #expect(ScreenshotName.problem(with: "Zz Probe\nSecond line") == .controlCharacter)
+        #expect(ScreenshotName.problem(with: "Zz\u{0}") == .controlCharacter)
+        #expect(ScreenshotName.problem(with: "Zz\tTab") == .controlCharacter)
         #expect(ScreenshotName.problem(with: String(repeating: "a", count: 200)) == nil)
     }
 

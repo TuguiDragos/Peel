@@ -4,6 +4,10 @@ import PeelCore
 import Testing
 
 struct TweakTextTests {
+    @Test func aScreenshotNameWithALineBreakSaysWhy() {
+        #expect(ScreenshotName.Problem.controlCharacter.message.key == "A name cannot hold a line break, a tab, or another control character.")
+    }
+
     @Test func theBarSaysHowManySettingsPeelChanged() {
         #expect(TweakPage.explanation(changed: 3).key == "Peel changed ^[%lld setting](inflect: true).")
     }

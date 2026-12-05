@@ -16669,6 +16669,112 @@
         }
       }
     },
+    "A name cannot hold a line break, a tab, or another control character." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Název nemůže obsahovat zalomení řádku, tabulátor ani jiný řídicí znak."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Name darf weder einen Zeilenumbruch noch einen Tabulator oder ein anderes Steuerzeichen enthalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nombre no puede contener un salto de línea, un tabulador ni otro carácter de control."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nom ne peut contenir ni saut de ligne, ni tabulation, ni autre caractère de contrôle."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nome non può contenere un ritorno a capo, una tabulazione né un altro carattere di controllo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名前に改行、タブ、またはその他の制御文字を含めることはできません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이름에는 줄 바꿈, 탭 또는 기타 제어 문자를 포함할 수 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een naam mag geen regeleinde, tab of ander stuurteken bevatten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nazwa nie może zawierać podziału wiersza, tabulatora ani innego znaku sterującego."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um nome não pode ter quebra de linha, tabulação nem outro caractere de controle."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nume nu poate conține un sfârșit de rând, un tab sau alt caracter de control."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя не может содержать разрыв строки, табуляцию или другой управляющий символ."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ett namn får inte innehålla radbrytning, tabb eller något annat styrtecken."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ad, satır sonu, sekme veya başka bir denetim karakteri içeremez."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назва не може містити розрив рядка, табуляцію або інший керувальний символ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名称中不能包含换行符、制表符或其他控制字符。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名稱不能包含換行符號、定位符號或其他控制字元。"
+          }
+        }
+      }
+    },
     "A name can’t have a slash or a colon in it." : {
       "localizations" : {
         "cs" : {

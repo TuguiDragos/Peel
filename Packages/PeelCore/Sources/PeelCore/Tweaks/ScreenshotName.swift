@@ -5,6 +5,8 @@ public enum ScreenshotName {
         case separator
         case hidden
         case tooLong
+        /// A line break, a tab, or another control character, which would go into the file names as it is.
+        case controlCharacter
     }
 
     public enum AfterSaving: Sendable, Equatable {
@@ -25,6 +27,9 @@ public enum ScreenshotName {
     }
 
     public static func problem(with name: String) -> Problem? {
+        if name.unicodeScalars.contains(where: { $0.properties.generalCategory == .control }) {
+            return .controlCharacter
+        }
         if name.contains("/") || name.contains(":") { return .separator }
         if name.hasPrefix(".") { return .hidden }
         if name.utf8.count > longestName { return .tooLong }

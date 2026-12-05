@@ -159,6 +159,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - The circled i of a setting that restarts the Dock says that this brings minimized windows back onto the screen.
 - Turning off Only apps that are running brings back the apps you keep in the Dock when the Dock forgot them meanwhile,
   as its note promises.
+- The name for screenshots refuses a line break, a tab, or another control character, which went into the names of the
+  files.
 
 #### Terminal
 

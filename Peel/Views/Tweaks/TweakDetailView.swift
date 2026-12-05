@@ -336,6 +336,7 @@ extension ScreenshotName.Problem {
         case .separator: "A name can’t have a slash or a colon in it."
         case .hidden: "A name can’t start with a period, or the screenshots would be hidden."
         case .tooLong: "That name is too long for a file name."
+        case .controlCharacter: "A name cannot hold a line break, a tab, or another control character."
         }
     }
 }
