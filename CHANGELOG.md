@@ -379,6 +379,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   license.
 - The question to quit an app before something of it moves, and the bar that waits for it, name a running app as Finder
   and the Dock do, so Visual Studio Code is no longer called Code.
+- Escape closes an open note and nothing else, where it also cleared the search above the list when the note was opened
+  from it.
 
 #### `peel`
 

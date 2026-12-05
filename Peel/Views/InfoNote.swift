@@ -138,6 +138,10 @@ struct NoteCard: View {
     var linkTitle: String?
     var caution: Text?
     var isAlbum = false
+    @Environment(\.dismiss) private var dismiss
+    /// Escape closes the note while it is open, and goes no further: the popover never takes the keyboard, so Escape
+    /// would reach the window under it, where a search field above the list clears its search.
+    @State private var escapeMonitor: Any?
 
     static let width: CGFloat = 262
 
@@ -198,6 +202,21 @@ struct NoteCard: View {
         .background(isAlbum ? Album.sheet : Color.clear)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(link == nil ? [] : .isLink)
+        .onAppear {
+            escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+                guard Self.isEscape(event) else { return event }
+                MainActor.assumeIsolated { dismiss() }
+                return nil
+            }
+        }
+        .onDisappear {
+            escapeMonitor.map(NSEvent.removeMonitor)
+            escapeMonitor = nil
+        }
+    }
+
+    nonisolated static func isEscape(_ event: NSEvent) -> Bool {
+        event.charactersIgnoringModifiers == "\u{1B}"
     }
 
     /// The page without its scheme, as the note shows it.
