@@ -157,6 +157,7 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### History
 
 - In Not Moved, every item that is still there has Show in Finder on its row. It was missing at times.
+- Forgetting one item on a disk that is not connected says that History stops listing it, where it spoke of several.
 
 #### Settings
 

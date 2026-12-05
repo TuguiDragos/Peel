@@ -19,6 +19,11 @@ struct HistoryTextTests {
         #expect(HistoryDetailView.connectTheDisk(for: 2) == "Connect the disk to put them back from its Trash.")
     }
 
+    @Test func forgettingWhatIsOnADiskNotConnectedSpeaksOfOneItemAsOne() {
+        #expect(HistoryDetailView.forgettingAway(1) == "History stops listing it. If the disk comes back, what is in its Trash can only be dragged out in Finder.")
+        #expect(HistoryDetailView.forgettingAway(2) == "History stops listing them. If the disk comes back, what is in its Trash can only be dragged out in Finder.")
+    }
+
     @Test func theNotesSayWhatFollows() {
         #expect(HistoryList.unreadableNote.key == "Peel removes nothing until it can read History or you start over, so that everything it moves can be put back. Starting over keeps the old file beside the new one, and what it lists comes back only from the Trash in Finder.")
         #expect(HistoryList.journalSetAside.key == "A removal may be missing from History")

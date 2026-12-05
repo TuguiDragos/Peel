@@ -31,6 +31,12 @@ struct HistoryDetailView: View {
             : String(localized: "Connect the disk to put them back from its Trash.")
     }
 
+    static func forgettingAway(_ count: Int) -> String {
+        count == 1
+            ? String(localized: "History stops listing it. If the disk comes back, what is in its Trash can only be dragged out in Finder.")
+            : String(localized: "History stops listing them. If the disk comes back, what is in its Trash can only be dragged out in Finder.")
+    }
+
     /// The id of the page's task: the batch, and each time History was read again. When either changes, the page
     /// reads the disk again, since the Trash may have been emptied in the meantime.
     private struct Look: Hashable {
@@ -164,7 +170,7 @@ struct HistoryDetailView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("History stops listing them. If the disk comes back, what is in its Trash can only be dragged out in Finder.")
+                Text(verbatim: Self.forgettingAway(standing.away.count))
             }
         }
 
