@@ -376,10 +376,7 @@ extension HomeModel {
             Text(verbatim: [String(localized: permission.detail), HomeModel.finderExtensionSteps].compactMap(\.self)
                 .joined(separator: " "))
         case .appManagement where state(of: .appManagement) == .pending:
-            Text(verbatim: [
-                String(localized: permission.detail),
-                String(localized: "macOS says whether Peel may move another developer’s app only when Peel moves one, so Peel can’t tell before then."),
-            ].joined(separator: " "))
+            Text(verbatim: appManagementNotKnownYet)
         case .commandLine:
             Text(verbatim: [permission.detail, Self.commandLineNextStep(
                 state: state(of: permission), standing: Self.commandLineStanding, place: Self.commandLinePlace
@@ -390,6 +387,17 @@ extension HomeModel {
     }
 
     private static let commandLinePlace = CommandLineTool.place()
+
+    /// The note while App Management is not known. Until macOS refuses a move, it has not listed Peel there.
+    var appManagementNotKnownYet: String {
+        [
+            String(localized: Permission.appManagement.detail),
+            String(localized: "macOS says whether Peel may move another developer’s app only when Peel moves one, so Peel can’t tell before then."),
+            appManagementAwaitsARemoval
+                ? nil
+                : String(localized: "macOS adds Peel to the App Management list by itself only after it refuses such a move. To allow Peel before then, click + under that list in System Settings and choose Peel."),
+        ].compactMap(\.self).joined(separator: " ")
+    }
 
     func action(for permission: Permission) -> LocalizedStringResource? {
         guard hasChecked else { return nil }

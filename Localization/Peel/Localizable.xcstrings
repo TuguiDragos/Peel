@@ -325060,6 +325060,112 @@
         }
       }
     },
+    "macOS adds Peel to the App Management list by itself only after it refuses such a move. To allow Peel before then, click + under that list in System Settings and choose Peel." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systém macOS přidá Peel do seznamu Správa aplikací sám až poté, co takové přesunutí odmítne. Chcete-li Peel povolit dříve, klikněte v Nastavení systému pod tímto seznamem na + a vyberte Peel."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS fügt Peel erst dann von selbst zur Liste „App-Verwaltung“ hinzu, wenn es eine solche Verschiebung ablehnt. Um Peel schon vorher zu erlauben, klicke in den Systemeinstellungen unter dieser Liste auf „+“ und wähle Peel aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS solo añade Peel por sí mismo a la lista Gestión de las apps después de rechazar un traslado así. Para permitir Peel antes, haz clic en + debajo de esa lista en Ajustes del Sistema y elige Peel."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS n’ajoute Peel de lui-même à la liste Gestion des apps qu’après avoir refusé un tel déplacement. Pour autoriser Peel avant, cliquez sur + sous cette liste dans Réglages Système et choisissez Peel."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS aggiunge da solo Peel all’elenco Gestione app solo dopo aver rifiutato uno spostamento di questo tipo. Per autorizzare Peel prima, fai clic su + sotto quell’elenco in Impostazioni di Sistema e scegli Peel."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOSがPeelを“アプリ管理”のリストに自動で追加するのは、そのような移動を拒否したあとだけです。それより前にPeelを許可するには、“システム設定”でそのリストの下にある+をクリックして、Peelを選択してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS는 이러한 이동을 거부한 후에만 Peel을 앱 관리 목록에 직접 추가합니다. 그 전에 Peel을 허용하려면 시스템 설정에서 해당 목록 아래의 +를 클릭하고 Peel을 선택하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS zet Peel pas zelf in de lijst 'Appbeheer' nadat het zo'n verplaatsing heeft geweigerd. Wil je Peel eerder toestaan, klik dan in Systeeminstellingen op + onder die lijst en kies Peel."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS sam dodaje Peel do listy Zarządzanie aplikacjami dopiero po odrzuceniu takiego przeniesienia. Aby zezwolić Peel wcześniej, kliknij + pod tą listą w Ustawieniach systemowych i wybierz Peel."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS só adiciona o Peel por conta própria à lista Gerenciamento de Apps depois de recusar uma movimentação assim. Para permitir o Peel antes disso, clique em + abaixo dessa lista nos Ajustes do Sistema e escolha o Peel."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS adaugă singur Peel în lista Gestionare aplicații numai după ce refuză o astfel de mutare. Pentru a permite Peel înainte de asta, faceți clic pe + sub acea listă în Configurări sistem și alegeți Peel."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS сам добавляет Peel в список «Управление приложениями» только после того, как откажет в таком перемещении. Чтобы разрешить Peel раньше, нажмите + под этим списком в Системных настройках и выберите Peel."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS lägger själv till Peel i listan Apphantering först när det har nekat en sådan flytt. Om du vill tillåta Peel innan dess klickar du på + under listan i Systeminställningar och väljer Peel."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS, Peel’i Uygulama Yönetimi listesine ancak böyle bir taşımayı reddettikten sonra kendiliğinden ekler. Peel’e daha önce izin vermek için Sistem Ayarları’nda bu listenin altındaki + simgesini tıklayın ve Peel’i seçin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS самостійно додає Peel до списку «Керування програмами» лише після того, як відмовить у такому переміщенні. Щоб дозволити Peel раніше, клацніть + під цим списком у Системних параметрах і виберіть Peel."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有在拒绝了这样的移动之后，macOS才会自动将Peel添加到“App管理”列表中。若要在此之前允许Peel，请在“系统设置”中点按该列表下方的+，然后选择Peel。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有在拒絕過這類移動之後，macOS才會自動將Peel加入「App管理」列表。若要在此之前允許Peel，請在「系統設定」中按一下該列表下方的+，然後選擇Peel。"
+          }
+        }
+      }
+    },
     "macOS and today’s browsers no longer load plug-ins like this one, so moving it changes nothing." : {
       "localizations" : {
         "cs" : {

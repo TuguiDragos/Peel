@@ -135,6 +135,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   Peel opened, it showed from the first second.
 - On macOS 27, Peel no longer offers Reopen Peel for Full Disk Access, nor says that access reaches only an app opened
   after it: macOS 27 gives the access to Peel while it runs.
+- The note of App Management says that macOS lists Peel there by itself only after it refuses a move, and how to add
+  Peel with + before then.
 
 #### Menu bar
 

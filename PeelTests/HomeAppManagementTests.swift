@@ -33,6 +33,24 @@ struct HomeAppManagementTests {
         #expect(!home.appManagementAwaitsARemoval)
     }
 
+    @Test func saysHowToAddPeelUntilMacOSHasListedIt() throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let frontmost = FrontmostApp(observing: false)
+        let home = HomeModel(helper: .notAsking(), defaults: madeUp.defaults, frontmost: frontmost)
+        let howToAdd = "To allow Peel before then, click + under that list in System Settings and choose Peel."
+
+        #expect(home.appManagementNotKnownYet.hasSuffix(howToAdd))
+
+        frontmost.note("com.apple.systempreferences")
+        frontmost.note("org.example.other")
+        home.record(appManagement: .missing)
+        frontmost.note("com.apple.systempreferences")
+        home.followSystemSettings()
+        #expect(home.state(of: .appManagement) == .pending)
+        #expect(!home.appManagementNotKnownYet.contains(howToAdd))
+    }
+
     @Test func aRefusalFromAnEarlierLaunchWaitsForTheNextRemoval() throws {
         let madeUp = try MadeUpDefaults()
         defer { madeUp.forget() }
