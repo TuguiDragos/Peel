@@ -28,6 +28,13 @@ extension RowSelection {
         }
         select(selection)
     }
+
+    /// Space on the row the keyboard stands on: flips its checkbox, as a click on the row does, where a click could.
+    func toggle(_ row: URL?, among selectable: Set<URL>) -> Bool {
+        guard let row, selectable.contains(row) else { return false }
+        setSelected(!isSelected(row), for: row)
+        return true
+    }
 }
 
 extension RemovalPlan: RowSelection {}

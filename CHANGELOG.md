@@ -224,6 +224,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   Found with the App, which says why Peel recommends none of them, rather than under Recommended.
 - Several apps dropped together on the Dock icon of Peel, or opened with Open With, open together on one page, not only
   the first of them.
+- On the page of an app, and on the page of several apps, the arrow keys choose a row and Space selects or deselects it,
+  as a click on the row does.
 
 #### Orphaned Files
 

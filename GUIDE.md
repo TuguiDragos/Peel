@@ -67,7 +67,8 @@ and how to get it, [SAFETY.md](SAFETY.md) what it protects, [PRIVACY.md](PRIVACY
   app hasn't saved.
 - **The Select menu** has Select Recommended, Select All, and Deselect All. Select All selects everything you can
   select, what Peel holds back included, and asks first when that takes anything Peel doesn't recommend. In
-  Duplicates it has no Select All, since one copy of every group always stays.
+  Duplicates it has no Select All, since one copy of every group always stays. On an app's page and on the page of
+  several apps, the arrow keys choose a row and Space selects or deselects it, as a click on the row does.
 - **Several ways in.** Choose an app in the list, drop one or more on Peel's Dock icon, select several apps at once, or
   Control-click an app in Finder and choose Uninstall with Peel, once the Finder extension is on in System
   Settings. An app no page of Peel moves, such as Peel itself or an app its maker's uninstaller removes, can't be

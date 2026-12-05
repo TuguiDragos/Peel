@@ -12,6 +12,8 @@ struct MultipleAppsView: View {
     @State private var progress = MoveProgress()
     @State private var isRescanning = false
     @State private var quitTitle = Text(verbatim: "")
+    /// The row the keyboard stands on, which the arrow keys move and Space checks.
+    @State private var keyboardRow: URL?
     @Environment(RemovalOutcome.self) private var outcome
 
     init(apps: [InstalledApp]) {
@@ -21,7 +23,7 @@ struct MultipleAppsView: View {
     var body: some View {
         let isOnlyToRead = Self.isOnlyToRead(plan)
         return ScrollViewReader { proxy in
-            List {
+            List(selection: $keyboardRow) {
                 header(proxy, isOnlyToRead: isOnlyToRead)
                     .listRowSeparator(.hidden)
                 RemovalsHeldBanner()
@@ -50,6 +52,9 @@ struct MultipleAppsView: View {
             }
         }
         .scrollBarBelowSectionHeaders()
+        .onKeyPress(.space) {
+            !plan.isRemoving && plan.toggle(keyboardRow, among: plan.selectable) ? .handled : .ignored
+        }
         .selectCommands(
             list: list(of: plan.applications + plan.recommendedFiles + plan.filesToReview), place: Text("Apps"),
             selection: plan
