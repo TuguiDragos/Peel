@@ -530,11 +530,14 @@ public enum BackgroundItems {
             program: program
         )
         let state = loaded.state(of: candidate.label, candidate.kind)
+        let running = if case .running(let pid) = state { RunningProgram.path(of: pid) } else { String?.none }
+        // Launch Services no longer finds an app in the Trash, while macOS still starts what it registered from there.
+        let declaringApp = owner?.url ?? running.flatMap(Self.appInTheTrash(runningFrom:))
         let registered = details.managedBy == serviceManagement
-            ? owner?.url.flatMap { StartsAtLogin.declaration(of: candidate.label, kind: candidate.kind, in: $0) } : nil
+            ? declaringApp.flatMap { StartsAtLogin.declaration(of: candidate.label, kind: candidate.kind, in: $0) }
+            : nil
         // launchctl names no program for an app's login item or agent: macOS finds it in the app as it starts it.
         let programIsUnnamed = isAnApps && program == nil
-        let running = if case .running(let pid) = state { RunningProgram.path(of: pid) } else { String?.none }
 
         var item = BackgroundItem(
             label: candidate.label,
@@ -567,6 +570,14 @@ public enum BackgroundItems {
                     || ownership.owner(declaring: candidate.label, kind: candidate.kind) != nil
         }
         return .item(item)
+    }
+
+    /// The app a program runs from while that app is in a Trash, whose bundle still declares the program's job.
+    static func appInTheTrash(runningFrom path: String) -> URL? {
+        guard AppInspector.isInATrash(URL(filePath: path)), let app = PathComponents.outermostApp(of: path) else {
+            return nil
+        }
+        return URL(filePath: app, directoryHint: .isDirectory)
     }
 
     private static func plists(in folder: URL) -> [URL] {

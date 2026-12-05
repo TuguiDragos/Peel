@@ -482,7 +482,7 @@ struct BackgroundItemDetailView: View {
                         NoteBadge(
                             title: Text("Runs from the Trash"), systemImage: "trash", tint: .orange,
                             name: String(localized: "Runs from the Trash"),
-                            detail: Text("Its app is in the Trash, and macOS starts it from there each time you log in, until you empty the Trash.")
+                            detail: Text(Self.runsFromTheTrashNote(item.kind))
                         )
                     }
                     if let unusual = item.unusualCommand {
@@ -572,7 +572,7 @@ struct BackgroundItemDetailView: View {
     /// Why Remove is offered, as far as Peel knows where the job's program is.
     private var removeHelp: Text {
         if item.runsFromTheTrash {
-            return Text("Takes it out of launchd now. Its app is in the Trash, so macOS starts it again at the next login until you empty the Trash.")
+            return Text(Self.removeHelpFromTheTrash(item.kind))
         }
         return item.isOrphan
             ? Text("Takes it out of launchd now: the app that added it is gone, and so is what it ran.")
@@ -681,6 +681,18 @@ extension BackgroundItem {
 
 extension BackgroundItemDetailView {
     static let notInstalledByMacOS: LocalizedStringResource = "Not installed by macOS"
+
+    static func runsFromTheTrashNote(_ kind: BackgroundItem.Kind) -> LocalizedStringResource {
+        kind == .daemon
+            ? "Its app is in the Trash, and macOS starts it from there each time the Mac starts up, until you empty the Trash."
+            : "Its app is in the Trash, and macOS starts it from there each time you log in, until you empty the Trash."
+    }
+
+    static func removeHelpFromTheTrash(_ kind: BackgroundItem.Kind) -> LocalizedStringResource {
+        kind == .daemon
+            ? "Takes it out of launchd now. Its app is in the Trash, so macOS starts it again the next time the Mac starts up, until you empty the Trash."
+            : "Takes it out of launchd now. Its app is in the Trash, so macOS starts it again at the next login until you empty the Trash."
+    }
     static let appleNameNote: LocalizedStringResource = "Its name says Apple, but macOS did not install it. Look at the file to see what put it there."
     static let macOSJobNameNote: LocalizedStringResource = "macOS runs a job by this name, but it did not install this file. Look at the file to see what put it there."
     static let anotherFileNote: LocalizedStringResource = "macOS runs this job from another file with the same name, so this file is not loaded."

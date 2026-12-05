@@ -237,6 +237,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### Background Items
 
 - Show in Finder is no longer offered for a job whose file and program are both gone. It did nothing.
+- A daemon whose app is in the Trash says that macOS starts it from there each time the Mac starts up, where it said at
+  each login, and its page reads whether it starts at boot and restarts itself from the app in the Trash, where it said
+  Unknown.
 
 #### Every page
 

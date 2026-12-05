@@ -26,4 +26,11 @@ struct BackgroundItemTextTests {
         #expect(BackgroundItemDetailView.whyStateIsNotKnown(.whichFileNotSaid).key == "Another file declares the same job, and macOS did not say which one it loaded.")
         #expect(BackgroundItemDetailView.whyStateIsNotKnown(nil).key == "Peel could not read what macOS answered about this job.")
     }
+
+    @Test func aDaemonRunningFromTheTrashStartsWithTheMacNotAtLogin() {
+        #expect(BackgroundItemDetailView.runsFromTheTrashNote(.daemon).key == "Its app is in the Trash, and macOS starts it from there each time the Mac starts up, until you empty the Trash.")
+        #expect(BackgroundItemDetailView.runsFromTheTrashNote(.agent).key == "Its app is in the Trash, and macOS starts it from there each time you log in, until you empty the Trash.")
+        #expect(BackgroundItemDetailView.removeHelpFromTheTrash(.daemon).key == "Takes it out of launchd now. Its app is in the Trash, so macOS starts it again the next time the Mac starts up, until you empty the Trash.")
+        #expect(BackgroundItemDetailView.removeHelpFromTheTrash(.agent).key == "Takes it out of launchd now. Its app is in the Trash, so macOS starts it again at the next login until you empty the Trash.")
+    }
 }

@@ -104657,6 +104657,112 @@
         }
       }
     },
+    "Its app is in the Trash, and macOS starts it from there each time the Mac starts up, until you empty the Trash." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Položka leží v koši spolu se svou aplikací a systém macOS ji odtud spouští při každém spuštění Macu, dokud nevysypete koš."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die zugehörige App ist im Papierkorb, und macOS startet dieses Objekt bei jedem Start des Mac von dort, bis du den Papierkorb entleerst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su app está en la papelera y macOS lo inicia desde ahí cada vez que se arranca el Mac, hasta que vacíes la papelera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son app est dans la corbeille, et macOS le lance depuis celle-ci à chaque démarrage du Mac, jusqu’à ce que vous vidiez la corbeille."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sua app è nel Cestino e macOS lo avvia da lì ogni volta che il Mac si avvia, finché non svuoti il Cestino."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これを追加したアプリはゴミ箱にあり、ゴミ箱を空にするまで、macOSはMacが起動するたびにこれをゴミ箱から起動し続けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 항목의 앱이 휴지통에 있으며, 휴지통을 비울 때까지는 Mac이 시동될 때마다 macOS가 그곳에서 이 항목을 시작합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De bijbehorende app staat in de prullenmand, en macOS start het van daaruit telkens als de Mac opstart, totdat je de prullenmand leegt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta rzecz należy do aplikacji w Koszu, a macOS uruchamia ją stamtąd przy każdym uruchomieniu Maca, dopóki nie opróżnisz Kosza."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O app dele está no Lixo, e o macOS o inicia a partir de lá sempre que o Mac é iniciado, até você esvaziar o Lixo."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicația sa este în Coș, iar macOS îl pornește de acolo la fiecare pornire a Mac‑ului, până când goliți Coșul."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Его приложение находится в Корзине, и macOS запускает его оттуда при каждом запуске Mac, пока Вы не очистите Корзину."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appen ligger i papperskorgen, och macOS startar det därifrån varje gång datorn startar, tills du tömmer papperskorgen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uygulaması Çöp Sepeti’nde ve Çöp Sepeti boşaltılana kadar macOS, Mac her açıldığında bu öğeyi oradan başlatır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Його програма в Смітнику, і macOS запускає його звідти щоразу, коли вмикається Mac, доки ви не очистите Смітник."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的App已在废纸篓中，macOS会在Mac每次启动时从那里启动它，直到你清倒废纸篓。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的App在「垃圾桶」中，而macOS會在Mac每次啟動時從那裡啟動它，直到你清空「垃圾桶」。"
+          }
+        }
+      }
+    },
     "Its app is in the Trash, and macOS starts it from there each time you log in, until you empty the Trash." : {
       "localizations" : {
         "cs" : {
@@ -245273,6 +245379,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "立即將它從launchd中移除。它的App在「垃圾桶」中，因此macOS會在下次登入時再次啟動它，直到你清空「垃圾桶」。"
+          }
+        }
+      }
+    },
+    "Takes it out of launchd now. Its app is in the Trash, so macOS starts it again the next time the Mac starts up, until you empty the Trash." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihned odebere úlohu z launchd. Její aplikace leží v koši, takže systém macOS úlohu při příštím spuštění Macu znovu spustí, dokud nevysypete koš."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt dieses Objekt jetzt aus launchd. Die zugehörige App ist im Papierkorb, daher startet macOS es beim nächsten Start des Mac erneut, bis du den Papierkorb entleerst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo quita de launchd ahora. Su app está en la papelera, así que macOS lo vuelve a iniciar la próxima vez que se arranque el Mac, hasta que vacíes la papelera."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retire maintenant cet élément de launchd. Son app est dans la corbeille : macOS le relancera donc au prochain démarrage du Mac, jusqu’à ce que vous vidiez la corbeille."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo toglie ora da launchd. La sua app è nel Cestino, quindi macOS lo avvia di nuovo al prossimo avvio del Mac, finché non svuoti il Cestino."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今すぐlaunchdから取り除きます。これを追加したアプリはゴミ箱にあるため、ゴミ箱を空にするまでは、次にMacが起動したときにmacOSがこれを再び起動します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금 launchd에서 제거합니다. 이 항목의 앱이 휴지통에 있으므로, 휴지통을 비울 때까지는 다음에 Mac이 시동될 때 macOS가 이 항목을 다시 시작합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haalt het nu uit launchd. De bijbehorende app staat in de prullenmand, dus macOS start het opnieuw de volgende keer dat de Mac opstart, totdat je de prullenmand leegt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuwa teraz tę rzecz z launchd. Należy ona do aplikacji w Koszu, więc macOS uruchamia ją ponownie przy kolejnym uruchomieniu Maca, dopóki nie opróżnisz Kosza."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retira este item do launchd agora. O app dele está no Lixo, então o macOS vai iniciá-lo novamente na próxima vez que o Mac for iniciado, até você esvaziar o Lixo."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Îl scoate acum din launchd. Aplicația sa este în Coș, așa că macOS îl pornește din nou la următoarea pornire a Mac‑ului, până când goliți Coșul."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убирает его из launchd сейчас. Его приложение находится в Корзине, поэтому macOS снова запустит его при следующем запуске Mac, если Вы не очистите Корзину."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tar bort det ur launchd nu. Appen ligger i papperskorgen, så macOS startar det igen nästa gång datorn startar, tills du tömmer papperskorgen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunu şimdi launchd’den çıkarır. Uygulaması Çöp Sepeti’nde, bu yüzden siz Çöp Sepeti’ni boşaltana kadar macOS, Mac bir sonraki açılışında bu öğeyi yeniden başlatır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вилучає його з launchd зараз. Його програма в Смітнику, тож macOS знову запустить його під час наступного ввімкнення Mac, доки ви не очистите Смітник."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即将此任务从launchd中移除。它的App已在废纸篓中，因此在你清倒废纸篓之前，macOS会在Mac下次启动时再次启动它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即將它從launchd中移除。它的App在「垃圾桶」中，因此macOS會在Mac下次啟動時再次啟動它，直到你清空「垃圾桶」。"
           }
         }
       }

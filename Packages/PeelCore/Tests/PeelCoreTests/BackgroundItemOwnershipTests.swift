@@ -430,4 +430,11 @@ struct BackgroundItemOwnershipTests {
         let timesRead = reads.withLock { $0 }
         #expect(timesRead == 2)
     }
+
+    @Test func aProgramRunningFromAnAppInTheTrashLeadsToThatApp() {
+        #expect(BackgroundItems.appInTheTrash(runningFrom: "/Users/someone/.Trash/Probe.app/Contents/MacOS/Probe")
+            == URL(filePath: "/Users/someone/.Trash/Probe.app", directoryHint: .isDirectory))
+        #expect(BackgroundItems.appInTheTrash(runningFrom: "/Applications/Probe.app/Contents/MacOS/Probe") == nil)
+        #expect(BackgroundItems.appInTheTrash(runningFrom: "/Users/someone/.Trash/probe") == nil)
+    }
 }
