@@ -133,6 +133,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - The name of a permission no longer grows under the pointer.
 - Reopen Peel shows once System Settings has come to the front since Peel opened. With System Settings in front as
   Peel opened, it showed from the first second.
+- On macOS 27, Peel no longer offers Reopen Peel for Full Disk Access, nor says that access reaches only an app opened
+  after it: macOS 27 gives the access to Peel while it runs.
 
 #### Menu bar
 

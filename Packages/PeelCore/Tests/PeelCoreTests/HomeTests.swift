@@ -192,10 +192,14 @@ struct AccessTests {
     }
 
     @Test func offersToReopenOnceSystemSettingsWasInFront() {
-        #expect(FullDiskAccess.offersReopen(.missing, systemSettingsWasInFront: true))
-        #expect(!FullDiskAccess.offersReopen(.missing, systemSettingsWasInFront: false))
-        #expect(!FullDiskAccess.offersReopen(.granted, systemSettingsWasInFront: true))
-        #expect(!FullDiskAccess.offersReopen(.unknown, systemSettingsWasInFront: true))
+        #expect(FullDiskAccess.offersReopen(.missing, systemSettingsWasInFront: true, reachesARunningApp: false))
+        #expect(!FullDiskAccess.offersReopen(.missing, systemSettingsWasInFront: false, reachesARunningApp: false))
+        #expect(!FullDiskAccess.offersReopen(.granted, systemSettingsWasInFront: true, reachesARunningApp: false))
+        #expect(!FullDiskAccess.offersReopen(.unknown, systemSettingsWasInFront: true, reachesARunningApp: false))
+    }
+
+    @Test func neverOffersToReopenWhereAccessReachesTheRunningApp() {
+        #expect(!FullDiskAccess.offersReopen(.missing, systemSettingsWasInFront: true, reachesARunningApp: true))
     }
 
     /// Uses a folder of its own rather than `/Applications`, where write access depends on the account.

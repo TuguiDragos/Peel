@@ -251,8 +251,9 @@ final class HomeModel {
         let isFinderExtensionEnabled = await readsFinderExtension.isEnabled()
 
         let fullDisk = await access
+        let reachesARunningApp = if #available(macOS 27, *) { true } else { false }
         needsRelaunchForFullDiskAccess = FullDiskAccess.offersReopen(
-            fullDisk, systemSettingsWasInFront: frontmost.hasShownSystemSettings
+            fullDisk, systemSettingsWasInFront: frontmost.hasShownSystemSettings, reachesARunningApp: reachesARunningApp
         )
         await loginItem.refresh()
         followSystemSettings()

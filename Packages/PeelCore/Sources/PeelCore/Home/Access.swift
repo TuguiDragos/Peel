@@ -64,9 +64,12 @@ public enum FullDiskAccess {
     }
 
     /// Whether Peel offers to reopen itself: Full Disk Access is still missing, and System Settings, where it is turned
-    /// on, has been in front since Peel started. Access given there reaches only a process started after it.
-    public static func offersReopen(_ state: AccessState, systemSettingsWasInFront: Bool) -> Bool {
-        state == .missing && systemSettingsWasInFront
+    /// on, has been in front since Peel started. On macOS 26, access given there reaches only a process started after
+    /// it, while on macOS 27 it reaches the running app at once (`reachesARunningApp`), so reopening helps nothing.
+    public static func offersReopen(
+        _ state: AccessState, systemSettingsWasInFront: Bool, reachesARunningApp: Bool
+    ) -> Bool {
+        state == .missing && systemSettingsWasInFront && !reachesARunningApp
     }
 
     public static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!
