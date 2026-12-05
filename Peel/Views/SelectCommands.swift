@@ -8,6 +8,18 @@ struct SelectCommands {
     let part: MenuCommand?
     let all: MenuCommand
     let none: MenuCommand
+
+    /// The items of Edit > Select. Select All and Deselect All are always there, and every item is off while the page
+    /// offers no commands or `isOff`: macOS 27 draws a menu of the menu bar as SwiftUI lists it, whatever it says of
+    /// the menu itself.
+    static func items(_ commands: SelectCommands?, isOff: Bool) -> [MenuCommand] {
+        guard let commands else {
+            return [MenuCommand(title: "Select All", isEnabled: false) {}, MenuCommand(title: "Deselect All", isEnabled: false) {}]
+        }
+        return [commands.part, commands.all, commands.none].compactMap(\.self).map { command in
+            MenuCommand(title: command.title, isEnabled: command.isEnabled && !isOff, perform: command.perform)
+        }
+    }
 }
 
 extension View {

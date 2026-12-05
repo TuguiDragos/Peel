@@ -143,14 +143,10 @@ struct PeelCommands: Commands {
         CommandGroup(after: .pasteboard) {
             Divider()
             Menu("Select") {
-                if let part = selectRows?.part {
-                    Button(String(localized: part.title), action: part.perform).disabled(!part.isEnabled)
-                }
-                if let all = selectRows?.all {
-                    Button(String(localized: all.title), action: all.perform).disabled(!all.isEnabled)
-                }
-                if let none = selectRows?.none {
-                    Button(String(localized: none.title), action: none.perform).disabled(!none.isEnabled)
+                let items = SelectCommands.items(selectRows, isOff: sheetInFront.isShowing)
+                ForEach(items.indices, id: \.self) { index in
+                    Button(String(localized: items[index].title), action: items[index].perform)
+                        .disabled(!items[index].isEnabled)
                 }
             }
             .disabled(selectRows == nil || sheetInFront.isShowing)
