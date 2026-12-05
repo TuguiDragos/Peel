@@ -21,6 +21,8 @@ final class QuitBeforeRemoving {
         didSet { Navigator.shared.noteWaitingForAQuit(self, isWaiting) }
     }
     @ObservationIgnored private var goOn: (() -> Void)?
+    /// The window in front when the person asked, where the page goes on to ask its question.
+    @ObservationIgnored private weak var window: NSWindow?
     @ObservationIgnored private var following: Task<Void, Never>?
 
     /// How long a quitting app is given before forcing it is offered. An app takes a moment to quit, and one still
@@ -63,6 +65,7 @@ final class QuitBeforeRemoving {
         running = open
         ended = []
         self.goOn = goOn
+        window = NSApp.keyWindow
         isAsking = true
     }
 
@@ -108,19 +111,28 @@ final class QuitBeforeRemoving {
             isOfferingToForce = false
             let goOn = goOn
             self.goOn = nil
-            await Self.untilNoSheet()
+            await Self.untilNoSheet(on: window)
             goOn?()
         }
     }
 
-    /// Returns once the sheets on Peel's windows have ended, such as the offer that has just closed. A window shows one
-    /// sheet at a time, and one presented while another is still closing can fail to show.
-    private static func untilNoSheet() async {
+    /// Returns once the sheet on `window`, where the page asks next, has ended, such as the offer that has just closed.
+    /// A window shows one sheet at a time, and one presented while another is still closing can fail to show; a sheet
+    /// on another window, as in Settings, holds nothing. With no window known, every window's.
+    private static func untilNoSheet(on window: NSWindow?) async {
         let ends = NotificationCenter.default.notifications(named: NSWindow.didEndSheetNotification)
-        let windows = NSApp.windows.filter { $0.attachedSheet != nil }
+        let windows = waitingFor(window, among: NSApp.windows) { $0.attachedSheet != nil }
         guard !windows.isEmpty else { return }
         for await _ in ends where windows.allSatisfy({ $0.attachedSheet == nil }) {
             return
         }
+    }
+
+    /// Which of `windows` the question waits for: `window` alone, or every one when it is not known, each only while
+    /// it has a sheet.
+    static func waitingFor<Window: AnyObject>(
+        _ window: Window?, among windows: [Window], hasSheet: (Window) -> Bool
+    ) -> [Window] {
+        (window.map { [$0] } ?? windows).filter(hasSheet)
     }
 }

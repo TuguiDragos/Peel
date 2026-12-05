@@ -355,6 +355,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   no icon in the Dock in Activity Monitor.
 - A question to quit an app before it moves or Homebrew changes it names only the app, not the processes that run from
   inside it and quit with it, such as those of Firefox.
+- Once an app quits before a removal or a Homebrew command, the next question shows even while a sheet is open in
+  another window of Peel, such as Settings: only a sheet on its own window holds it.
 
 #### `peel`
 
