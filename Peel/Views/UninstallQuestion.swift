@@ -26,6 +26,11 @@ enum UninstallQuestion {
     /// What a text field of the alert needs beyond its words: it is laid out 8 points narrower than the accessory
     /// view and its words 4 narrower than it, and 2 are to spare.
     private static let fieldPadding: CGFloat = 14
+    /// How far in from the accessory view's edges the alert lays out its text fields, where macOS puts the checkbox of
+    /// its own alerts and where the options go, so their boxes start where the message's words do.
+    static let fieldInset: CGFloat = 4
+    /// Where the words of a field start, which is where the notes' words start.
+    static let wordsInset: CGFloat = fieldInset + 2
 
     /// One app goes: its name and size, then how many of its files go with it.
     static func words(app: String, files: Int, total: SizeTotal) -> Words {
@@ -65,8 +70,10 @@ enum UninstallQuestion {
         let bold = NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)
         let regular = NSFont.systemFont(ofSize: NSFont.systemFontSize)
         let titleWidth = (title as NSString).size(withAttributes: [.font: bold]).width + fieldPadding
-        // The checkbox and its gap.
-        let optionWidth = options.map { ($0 as NSString).size(withAttributes: [.font: regular]).width + 24 }.max() ?? 0
+        // The checkbox, its gap, and the inset the options stand at.
+        let optionWidth = options.map {
+            ($0 as NSString).size(withAttributes: [.font: regular]).width + 24 + fieldInset
+        }.max() ?? 0
         let unwidened = min(max(narrowest, titleWidth.rounded(.up), optionWidth.rounded(.up)), widest)
 
         func height(at width: CGFloat) -> CGFloat {
@@ -195,6 +202,7 @@ private struct UninstallQuestionDetails: View {
             ForEach(notes.indices, id: \.self) { index in
                 notes[index]
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, UninstallQuestion.wordsInset)
             }
             if privacy != nil || dock != nil {
                 VStack(alignment: .leading, spacing: 8) {
@@ -207,6 +215,7 @@ private struct UninstallQuestionDetails: View {
                 }
                 .toggleStyle(.checkbox)
                 .lineLimit(1)
+                .padding(.leading, UninstallQuestion.fieldInset)
             }
         }
     }

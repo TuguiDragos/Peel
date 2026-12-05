@@ -116,6 +116,56 @@ struct UninstallQuestionTests {
         return Int((field.frame.height / line).rounded())
     }
 
+    /// Where macOS puts the checkbox of its own alerts: the notes' words and the options' boxes start where the
+    /// message's words do, drawn and measured to the pixel.
+    @Test func theNotesAndOptionsStartWhereTheMessageDoes() throws {
+        let words = UninstallQuestion.Words(
+            title: "Move Example (487 kB) to the Trash?", message: "Its 3 files go with it."
+        )
+        let alert = UninstallQuestion.alert(UninstallQuestion.Content(
+            words: words, privacy: .constant(true),
+            notes: [Text(verbatim: "~/Library/Application Support/Example goes too, since nothing else is in it.")]
+        ))
+        alert.window.appearance = NSAppearance(named: .aqua)
+        alert.layout()
+        let content = try #require(alert.window.contentView)
+        let rep = try #require(content.bitmapImageRepForCachingDisplay(in: content.bounds))
+        content.cacheDisplay(in: content.bounds, to: rep)
+        let scale = CGFloat(rep.pixelsWide) / content.bounds.width
+        func isInk(_ x: Int, _ y: Int) -> Bool {
+            guard let color = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB), color.alphaComponent > 0.3 else {
+                return false
+            }
+            return (color.redComponent + color.greenComponent + color.blueComponent) / 3 < 0.85
+        }
+        func pixelRows(of frame: NSRect) -> Range<Int> {
+            Int(((content.bounds.height - frame.maxY) * scale).rounded())..<Int(((content.bounds.height - frame.minY) * scale).rounded())
+        }
+        func firstInkColumn(in rows: some Sequence<Int>) -> Int? {
+            rows.compactMap { y in (0..<rep.pixelsWide).first { isInk($0, y) } }.min()
+        }
+        func find(_ view: NSView) -> NSTextField? {
+            if let field = view as? NSTextField, field.stringValue == words.message { return field }
+            return view.subviews.lazy.compactMap(find).first
+        }
+        let message = try #require(find(content))
+        let messageInk = try #require(firstInkColumn(in: pixelRows(of: message.convert(message.bounds, to: content))))
+        let accessory = try #require(alert.accessoryView)
+        let inked = pixelRows(of: accessory.convert(accessory.bounds, to: content)).filter { y in
+            (0..<rep.pixelsWide).contains { isInk($0, y) }
+        }
+        let lines = inked.reduce(into: [[Int]]()) { lines, y in
+            if let last = lines.last?.last, last == y - 1 { lines[lines.count - 1].append(y) } else { lines.append([y]) }
+        }
+        let noteRows = try #require(lines.first)
+        let optionRows = try #require(lines.last)
+        let note = try #require(firstInkColumn(in: noteRows))
+        let option = try #require(firstInkColumn(in: optionRows))
+
+        #expect(abs(CGFloat(note - messageInk)) / scale <= 1, "note \(note), message \(messageInk), at \(scale)x")
+        #expect(abs(CGFloat(option - messageInk)) / scale <= 1, "box \(option), message \(messageInk), at \(scale)x")
+    }
+
     @Test func aLastLineOfAWordOrTwoIsTakenUpByAWiderAlert() throws {
         let words = UninstallQuestion.Words(
             title: "Mutați Harbor (127 kB) în Coș?", message: "Pleacă împreună cu cele 4 fișiere ale sale."
