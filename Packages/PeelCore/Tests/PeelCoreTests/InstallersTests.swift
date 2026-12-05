@@ -46,6 +46,38 @@ struct InstallersTests {
         #expect(scan.crowded.allSatisfy { $0.entries == ScanReads.entryLimit + 1 })
     }
 
+    /// A folder inside a place that the scan can't read may hold installers too, so it is named as the places are.
+    @Test(.permissionsHold) func aFolderInsideAPlaceItCannotReadIsNamed() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("Downloads/locked/setup.dmg", bytes: 200_000)
+        try directory.setPermissions(0o000, of: "Downloads/locked")
+        defer { try? directory.setPermissions(0o755, of: "Downloads/locked") }
+
+        let scan = await Installers.scan(
+            installedApps: [], home: directory.url, root: directory.url, minimumSize: 100_000
+        )
+
+        #expect(scan.unreadableLocations.map(\.lastPathComponent).contains("locked"))
+    }
+
+    /// A disk mounted on a folder inside a place, as a virtual machine's shared folder on the Desktop, is no part of
+    /// the place: listing a network one makes macOS ask about network volumes.
+    @Test func aDiskMountedInsideAPlaceIsNotRead() async throws {
+        let directory = try TemporaryDirectory()
+        let mounted = directory.url.appending(path: "Downloads/Mounted", directoryHint: .isDirectory)
+        let disk = try await ScratchVolume(fileSystem: "HFS+", mountedAt: mounted)
+        try Data(count: 200_000).write(to: mounted.appending(path: "setup.dmg"))
+        try directory.file("Downloads/Folder/other.dmg", bytes: 200_000)
+
+        let scan = await Installers.scan(
+            installedApps: [], home: directory.url, root: directory.url, minimumSize: 100_000
+        )
+
+        #expect(scan.items.map(\.name).contains("other.dmg"))
+        #expect(!scan.items.map(\.name).contains("setup.dmg"))
+        withExtendedLifetime(disk) {}
+    }
+
     @Test func aDiskImageIsNotSuggestedWhileTheAttachedImagesAreNotKnown() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("Downloads/Tool-1.dmg", bytes: 400_000)

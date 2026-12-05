@@ -239,6 +239,7 @@ public enum Installers {
             _ = canLookInside(url, for: place.url)
             for folder in [url] + subfolders(of: url, crowded: &crowded)
             where listed.insert(PathPattern.comparablePath(of: PathPattern.canonical(folder))).inserted {
+                if folder != url { _ = canLookInside(folder, for: folder) }
                 folders.append(Folder(url: folder, isSharedWithEveryone: place.isSharedWithEveryone))
             }
         }
@@ -378,16 +379,24 @@ public enum Installers {
 
     /// The folders directly inside `place` that the scan looks in too, where a browser or a chat app keeps its
     /// downloads. Never a link, a package, a folder whose contents are only in the cloud (listing it downloads
-    /// them), a repository, or a project: what is in those is work, or belongs to them.
+    /// them), a repository, a project, or another disk mounted there: what is in those is work, belongs to them, or
+    /// is no part of the place, and listing a network disk makes macOS ask.
     private static func subfolders(of place: URL, crowded: inout [CrowdedFolder]) -> [URL] {
-        entries(of: place, crowded: &crowded).filter { url in
-            guard url.isRealFolder, !FileSize.isDataless(url),
+        let disk = device(of: place)
+        return entries(of: place, crowded: &crowded).filter { url in
+            guard url.isRealFolder, device(of: url) == disk, !FileSize.isDataless(url),
                   (try? url.resourceValues(forKeys: [.isPackageKey]).isPackage) != true
             else { return false }
             // One too full to read is looked in all the same, which names it among what was not read.
             guard case .names(let names) = ScanReads.listing(of: url) else { return true }
             return !names.contains { FileSize.repositoryMarkers.contains($0) || ProjectArtifacts.isMarker($0) }
         }
+    }
+
+    /// The disk `url` is on, read without opening it: a folder another disk is mounted on answers that disk.
+    private static func device(of url: URL) -> dev_t? {
+        var info = stat()
+        return lstat(url.path(percentEncoded: false), &info) == 0 ? info.st_dev : nil
     }
 
     /// What `folder`, one of the person's own, holds, Finder's hidden items left out. A folder holding more than a scan

@@ -261,6 +261,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - A device backup whose `Info.plist` is too big to read is named from its manifest, with its model, system, and the
   date of the backup. It showed its folder's name and the day the folder was made.
+- A folder inside Downloads, Desktop, Documents, or Public that Peel could not read is named with the other places it
+  could not read, and a disk mounted inside one, such as the shared folder of a virtual machine, is left alone, so macOS
+  no longer asks about network volumes.
 
 #### Duplicates
 
