@@ -251858,214 +251858,214 @@
         }
       }
     },
-    "The Peel helper did not answer in time, so whether it moved these is not known. If it did, History lists them the next time Peel opens." : {
+    "The Peel helper did not answer in time, so whether it moved these is not known. If it did, History lists them the next time Peel opens. Those still where they were can be moved again." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pomocník Peelu neodpověděl včas, a proto není známo, zda tyto položky přesunul. Pokud ano, Historie je zobrazí při příštím otevření Peelu."
+            "value" : "Pomocník Peelu neodpověděl včas, a proto není známo, zda tyto položky přesunul. Pokud ano, Historie je zobrazí při příštím otevření Peelu. Ty, které jsou stále na původním místě, lze přesunout znovu."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Hilfsprogramm von Peel hat nicht rechtzeitig geantwortet, daher ist unbekannt, ob es diese verschoben hat. Falls ja, führt der Verlauf sie auf, wenn Peel das nächste Mal geöffnet wird."
+            "value" : "Das Hilfsprogramm von Peel hat nicht rechtzeitig geantwortet, daher ist unbekannt, ob es diese verschoben hat. Falls ja, führt der Verlauf sie auf, wenn Peel das nächste Mal geöffnet wird. Was noch dort ist, wo es war, kann erneut verschoben werden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El asistente de Peel no ha respondido a tiempo, así que no se sabe si ha trasladado estos ítems. Si lo ha hecho, Historial los mostrará la próxima vez que se abra Peel."
+            "value" : "El asistente de Peel no ha respondido a tiempo, así que no se sabe si ha trasladado estos ítems. Si lo ha hecho, Historial los mostrará la próxima vez que se abra Peel. Los que siguen donde estaban se pueden volver a trasladar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’utilitaire de Peel n’a pas répondu à temps : on ne sait donc pas s’il a déplacé ces éléments. Si c’est le cas, l’Historique les listera à la prochaine ouverture de Peel."
+            "value" : "L’utilitaire de Peel n’a pas répondu à temps : on ne sait donc pas s’il a déplacé ces éléments. Si c’est le cas, l’Historique les listera à la prochaine ouverture de Peel. Ceux qui sont toujours à leur place peuvent être déplacés à nouveau."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’assistente di Peel non ha risposto in tempo, quindi non si sa se li ha spostati. Se l’ha fatto, la Cronologia li elencherà alla prossima apertura di Peel."
+            "value" : "L’assistente di Peel non ha risposto in tempo, quindi non si sa se li ha spostati. Se l’ha fatto, la Cronologia li elencherà alla prossima apertura di Peel. Quelli ancora dov’erano si possono spostare di nuovo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peelのヘルパーが時間内に応答しなかったため、これらを移動したかどうかはわかりません。移動していた場合は、次にPeelを開いたときに履歴に表示されます。"
+            "value" : "Peelのヘルパーが時間内に応答しなかったため、これらを移動したかどうかはわかりません。移動していた場合は、次にPeelを開いたときに履歴に表示されます。元の場所にまだある項目は、もう一度移動できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peel 보조 프로그램이 제시간에 응답하지 않았으므로 이 항목들을 이동했는지 알 수 없습니다. 이동했다면 다음에 Peel을 열 때 기록에 나열됩니다."
+            "value" : "Peel 보조 프로그램이 제시간에 응답하지 않았으므로 이 항목들을 이동했는지 알 수 없습니다. 이동했다면 다음에 Peel을 열 때 기록에 나열됩니다. 아직 원래 위치에 있는 항목은 다시 이동할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het hulpprogramma van Peel reageerde niet op tijd, dus het is niet bekend of het deze heeft verplaatst. Zo ja, dan vermeldt Geschiedenis ze de volgende keer dat Peel wordt geopend."
+            "value" : "Het hulpprogramma van Peel reageerde niet op tijd, dus het is niet bekend of het deze heeft verplaatst. Zo ja, dan vermeldt Geschiedenis ze de volgende keer dat Peel wordt geopend. Wat nog staat waar het stond, kan opnieuw worden verplaatst."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pomocnik Peel nie odpowiedział na czas, więc nie wiadomo, czy przeniósł te rzeczy. Jeśli tak, Historia pokaże je przy następnym otwarciu Peel."
+            "value" : "Pomocnik Peel nie odpowiedział na czas, więc nie wiadomo, czy przeniósł te rzeczy. Jeśli tak, Historia pokaże je przy następnym otwarciu Peel. Te, które nadal są tam, gdzie były, można przenieść ponownie."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O auxiliar do Peel não respondeu a tempo, então não se sabe se ele moveu estes itens. Se tiver movido, o Histórico vai listá-los na próxima vez que o Peel for aberto."
+            "value" : "O auxiliar do Peel não respondeu a tempo, então não se sabe se ele moveu estes itens. Se tiver movido, o Histórico vai listá-los na próxima vez que o Peel for aberto. Os que ainda estiverem onde estavam podem ser movidos novamente."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instrumentul de ajutor Peel nu a răspuns la timp, așa că nu se știe dacă a mutat aceste articole. Dacă le‑a mutat, Istoricul le va lista data viitoare când se deschide Peel."
+            "value" : "Instrumentul de ajutor Peel nu a răspuns la timp, așa că nu se știe dacă a mutat aceste articole. Dacă le‑a mutat, Istoricul le va lista data viitoare când se deschide Peel. Cele care sunt încă unde erau pot fi mutate din nou."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Помощник Peel не ответил вовремя, поэтому неизвестно, переместил ли он эти объекты. Если переместил, объекты появятся в Истории при следующем открытии Peel."
+            "value" : "Помощник Peel не ответил вовремя, поэтому неизвестно, переместил ли он эти объекты. Если переместил, объекты появятся в Истории при следующем открытии Peel. Объекты, которые все еще на прежнем месте, можно переместить снова."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peels hjälpprogram svarade inte i tid, så det är inte känt om hjälpprogrammet flyttade de här. I så fall listar Historik dem nästa gång Peel öppnas."
+            "value" : "Peels hjälpprogram svarade inte i tid, så det är inte känt om hjälpprogrammet flyttade de här. I så fall listar Historik dem nästa gång Peel öppnas. De som fortfarande ligger kvar kan flyttas igen."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peel’in yardımcısı zamanında yanıt vermedi, bu yüzden bunları taşıyıp taşımadığı bilinmiyor. Taşıdıysa, Peel bir sonraki kez açıldığında Geçmiş onları listeler."
+            "value" : "Peel’in yardımcısı zamanında yanıt vermedi, bu yüzden bunları taşıyıp taşımadığı bilinmiyor. Taşıdıysa, Peel bir sonraki kez açıldığında Geçmiş onları listeler. Hâlâ oldukları yerde olanlar yeniden taşınabilir."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Помічник Peel не відповів вчасно, тож невідомо, чи він перемістив ці елементи. Якщо так, Історія покаже їх, коли Peel відкриється наступного разу."
+            "value" : "Помічник Peel не відповів вчасно, тож невідомо, чи він перемістив ці елементи. Якщо так, Історія покаже їх, коли Peel відкриється наступного разу. Ті, що досі на місці, можна перемістити знову."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peel的帮助程序未及时响应，因此无法得知它是否移动了这些项目。如果它已移动，“历史记录”会在Peel下次打开时列出这些项目。"
+            "value" : "Peel的帮助程序未及时响应，因此无法得知它是否移动了这些项目。如果它已移动，“历史记录”会在Peel下次打开时列出这些项目。仍在原处的项目可以再次移动。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peel的輔助程式未及時回應，因此無法得知它是否已移動這些項目。如果已移動，「歷史記錄」會在下次打開Peel時列出它們。"
+            "value" : "Peel的輔助程式未及時回應，因此無法得知它是否已移動這些項目。如果已移動，「歷史記錄」會在下次打開Peel時列出它們。仍在原處的項目可以再次移動。"
           }
         }
       }
     },
-    "The Peel helper did not answer in time, so whether it moved this is not known. If it did, History lists it the next time Peel opens." : {
+    "The Peel helper did not answer in time, so whether it moved this is not known. If it did, History lists it the next time Peel opens. If it is still where it was, it can be moved again." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pomocník Peelu neodpověděl včas, a proto není známo, zda tuto položku přesunul. Pokud ano, Historie ji zobrazí při příštím otevření Peelu."
+            "value" : "Pomocník Peelu neodpověděl včas, a proto není známo, zda tuto položku přesunul. Pokud ano, Historie ji zobrazí při příštím otevření Peelu. Pokud je stále na původním místě, lze ji přesunout znovu."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Hilfsprogramm von Peel hat nicht rechtzeitig geantwortet, daher ist unbekannt, ob es dies verschoben hat. Falls ja, führt der Verlauf es auf, wenn Peel das nächste Mal geöffnet wird."
+            "value" : "Das Hilfsprogramm von Peel hat nicht rechtzeitig geantwortet, daher ist unbekannt, ob es dies verschoben hat. Falls ja, führt der Verlauf es auf, wenn Peel das nächste Mal geöffnet wird. Ist es noch dort, wo es war, kann es erneut verschoben werden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El asistente de Peel no ha respondido a tiempo, así que no se sabe si ha trasladado esto. Si lo ha hecho, Historial lo mostrará la próxima vez que se abra Peel."
+            "value" : "El asistente de Peel no ha respondido a tiempo, así que no se sabe si ha trasladado esto. Si lo ha hecho, Historial lo mostrará la próxima vez que se abra Peel. Si sigue donde estaba, se puede volver a trasladar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’utilitaire de Peel n’a pas répondu à temps : on ne sait donc pas s’il a déplacé cet élément. Si c’est le cas, l’Historique le listera à la prochaine ouverture de Peel."
+            "value" : "L’utilitaire de Peel n’a pas répondu à temps : on ne sait donc pas s’il a déplacé cet élément. Si c’est le cas, l’Historique le listera à la prochaine ouverture de Peel. S’il est toujours à sa place, il peut être déplacé à nouveau."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’assistente di Peel non ha risposto in tempo, quindi non si sa se l’ha spostato. Se l’ha fatto, la Cronologia lo elencherà alla prossima apertura di Peel."
+            "value" : "L’assistente di Peel non ha risposto in tempo, quindi non si sa se l’ha spostato. Se l’ha fatto, la Cronologia lo elencherà alla prossima apertura di Peel. Se è ancora dov’era, si può spostare di nuovo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peelのヘルパーが時間内に応答しなかったため、これを移動したかどうかはわかりません。移動していた場合は、次にPeelを開いたときに履歴に表示されます。"
+            "value" : "Peelのヘルパーが時間内に応答しなかったため、これを移動したかどうかはわかりません。移動していた場合は、次にPeelを開いたときに履歴に表示されます。元の場所にまだある場合は、もう一度移動できます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peel 보조 프로그램이 제시간에 응답하지 않았으므로 이 항목을 이동했는지 알 수 없습니다. 이동했다면 다음에 Peel을 열 때 기록에 나열됩니다."
+            "value" : "Peel 보조 프로그램이 제시간에 응답하지 않았으므로 이 항목을 이동했는지 알 수 없습니다. 이동했다면 다음에 Peel을 열 때 기록에 나열됩니다. 아직 원래 위치에 있다면 다시 이동할 수 있습니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het hulpprogramma van Peel reageerde niet op tijd, dus het is niet bekend of het dit heeft verplaatst. Zo ja, dan vermeldt Geschiedenis het de volgende keer dat Peel wordt geopend."
+            "value" : "Het hulpprogramma van Peel reageerde niet op tijd, dus het is niet bekend of het dit heeft verplaatst. Zo ja, dan vermeldt Geschiedenis het de volgende keer dat Peel wordt geopend. Staat het nog waar het stond, dan kan het opnieuw worden verplaatst."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pomocnik Peel nie odpowiedział na czas, więc nie wiadomo, czy to przeniósł. Jeśli tak, Historia pokaże to przy następnym otwarciu Peel."
+            "value" : "Pomocnik Peel nie odpowiedział na czas, więc nie wiadomo, czy to przeniósł. Jeśli tak, Historia pokaże to przy następnym otwarciu Peel. Jeśli nadal jest tam, gdzie było, można to przenieść ponownie."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O auxiliar do Peel não respondeu a tempo, então não se sabe se ele moveu isto. Se tiver movido, o Histórico vai listá-lo na próxima vez que o Peel for aberto."
+            "value" : "O auxiliar do Peel não respondeu a tempo, então não se sabe se ele moveu isto. Se tiver movido, o Histórico vai listá-lo na próxima vez que o Peel for aberto. Se ainda estiver onde estava, pode ser movido novamente."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instrumentul de ajutor Peel nu a răspuns la timp, așa că nu se știe dacă a mutat acest articol. Dacă l‑a mutat, Istoricul îl va lista data viitoare când se deschide Peel."
+            "value" : "Instrumentul de ajutor Peel nu a răspuns la timp, așa că nu se știe dacă a mutat acest articol. Dacă l‑a mutat, Istoricul îl va lista data viitoare când se deschide Peel. Dacă este încă unde era, poate fi mutat din nou."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Помощник Peel не ответил вовремя, поэтому неизвестно, переместил ли он этот объект. Если переместил, объект появится в Истории при следующем открытии Peel."
+            "value" : "Помощник Peel не ответил вовремя, поэтому неизвестно, переместил ли он этот объект. Если переместил, объект появится в Истории при следующем открытии Peel. Если объект все еще на прежнем месте, его можно переместить снова."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peels hjälpprogram svarade inte i tid, så det är inte känt om hjälpprogrammet flyttade det här. I så fall listar Historik det nästa gång Peel öppnas."
+            "value" : "Peels hjälpprogram svarade inte i tid, så det är inte känt om hjälpprogrammet flyttade det här. I så fall listar Historik det nästa gång Peel öppnas. Om det fortfarande ligger kvar kan det flyttas igen."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peel’in yardımcısı zamanında yanıt vermedi, bu yüzden bunu taşıyıp taşımadığı bilinmiyor. Taşıdıysa, Peel bir sonraki kez açıldığında Geçmiş onu listeler."
+            "value" : "Peel’in yardımcısı zamanında yanıt vermedi, bu yüzden bunu taşıyıp taşımadığı bilinmiyor. Taşıdıysa, Peel bir sonraki kez açıldığında Geçmiş onu listeler. Hâlâ olduğu yerdeyse yeniden taşınabilir."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Помічник Peel не відповів вчасно, тож невідомо, чи він це перемістив. Якщо так, Історія покаже це, коли Peel відкриється наступного разу."
+            "value" : "Помічник Peel не відповів вчасно, тож невідомо, чи він це перемістив. Якщо так, Історія покаже це, коли Peel відкриється наступного разу. Якщо воно досі на місці, його можна перемістити знову."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peel的帮助程序未及时响应，因此无法得知它是否移动了此项。如果它已移动，“历史记录”会在Peel下次打开时列出此项。"
+            "value" : "Peel的帮助程序未及时响应，因此无法得知它是否移动了此项。如果它已移动，“历史记录”会在Peel下次打开时列出此项。如果此项仍在原处，可以再次移动它。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peel的輔助程式未及時回應，因此無法得知它是否已移動此項目。如果已移動，「歷史記錄」會在下次打開Peel時列出它。"
+            "value" : "Peel的輔助程式未及時回應，因此無法得知它是否已移動此項目。如果已移動，「歷史記錄」會在下次打開Peel時列出它。如果它仍在原處，可以再次移動。"
           }
         }
       }

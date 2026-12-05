@@ -83,6 +83,44 @@ public actor RefusalLog {
         self.readLimit = readLimit
     }
 
+    /// The refusal log kept beside History at `history`.
+    static func url(beside history: URL) -> URL {
+        history.deletingLastPathComponent().appending(path: RemovalHistory.refusalsURL.lastPathComponent)
+    }
+
+    /// Forgets the refusals written after the helper went silent that said it might still move one of `moved`, which
+    /// History took in from the journal: the helper moved it after Peel stopped waiting. A file that can't be read
+    /// is left as it is.
+    static func forgetWhatTheHelperMovedLate(_ moved: [TrashedItem], in url: URL) {
+        let movedAt = Dictionary(
+            moved.map { (PathPattern.comparablePath(of: $0.originalURL), $0.date) }, uniquingKeysWith: min
+        )
+        FileLock.whileHeld(beside: url) {
+            guard let read = BoundedRead.contents(at: url, maximum: maximumBytes),
+                  let records = try? decoder().decode([RefusalRecord].self, from: read.data) else { return }
+            let kept = records.filter { record in
+                guard record.reason == "failed", record.detail.flatMap(FixedSentence.init) == .helperMayStillMove,
+                      let date = movedAt[PathPattern.comparablePath(of: record.url)] else { return true }
+                return record.date < date
+            }
+            guard kept.count < records.count, let data = try? encoder().encode(kept) else { return }
+            try? PeelFolder.write(data, to: url)
+        }
+    }
+
+    private static func decoder() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = LogTime.decoding
+        return decoder
+    }
+
+    private static func encoder() -> JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = LogTime.encoding
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return encoder
+    }
+
     /// The records, with what is still to be said about the file (`note`). Nil records when the file could not be
     /// read: what was refused is then not known, which is not the same as nothing refused.
     public func load() async -> (records: [RefusalRecord]?, problem: RefusalLogProblem?, noLongerListed: Int) {
@@ -209,8 +247,7 @@ public actor RefusalLog {
             return nil
         }
         let data = read.data
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = LogTime.decoding
+        let decoder = Self.decoder()
         if let records = try? decoder.decode([RefusalRecord].self, from: data) {
             note(nil)
             kept = (read.file, records)
@@ -257,9 +294,7 @@ public actor RefusalLog {
     /// and answers why it couldn't, or nil once it did.
     @discardableResult
     private func write(_ records: [RefusalRecord], keeping protected: Set<UUID> = []) -> FileProblem? {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = LogTime.encoding
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let encoder = Self.encoder()
         do {
             let fitted = try Batches.fitting(
                 records, within: readLimit, batch: { $0.batch ?? $0.id }, date: \.date, keeping: protected,

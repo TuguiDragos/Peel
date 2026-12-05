@@ -195,6 +195,32 @@ struct RemovalJournalTests {
         #expect(journal.entries().isEmpty)
     }
 
+    /// The helper may move an item after Peel stopped waiting for it. Once History takes that move in from the
+    /// journal, the refusal that said so is no refusal, while one for an item that stayed, or from before, is.
+    @Test func aRefusalThatTheHelperMayStillMoveGoesOnceHistoryHasTheMove() async throws {
+        let directory = try TemporaryDirectory()
+        let history = directory.url.appending(path: "Peel/removals.json")
+        let journal = RemovalJournal(beside: history)
+        let moved = item("org.example.moved", in: directory)
+        let stayed = item("org.example.stayed", in: directory)
+        journal.note([moved], batch: UUID(), by: try endedProcess())
+        let refusals = RefusalLog(url: RefusalLog.url(beside: history))
+        let unanswered = { (item: TrashedItem) in
+            TrashFailure(url: item.originalURL, reason: .failed(PrivilegedHelper.mayStillMove))
+        }
+        await refusals.add([unanswered(moved)], source: "Example", tool: "", date: moved.date.addingTimeInterval(-60))
+        await refusals.add(
+            [unanswered(moved), unanswered(stayed)], source: "Example", tool: "", date: moved.date.addingTimeInterval(120)
+        )
+
+        _ = await RemovalLog(url: history).load()
+
+        let left = try #require(await refusals.load().records)
+        #expect(left.count == 2)
+        #expect(left.contains { $0.url == stayed.originalURL })
+        #expect(left.contains { $0.url == moved.originalURL && $0.date < moved.date })
+    }
+
     @Test func aPassStoppedBetweenPartsStaysOneRemoval() async throws {
         let directory = try TemporaryDirectory()
         let history = directory.url.appending(path: "Peel/removals.json")

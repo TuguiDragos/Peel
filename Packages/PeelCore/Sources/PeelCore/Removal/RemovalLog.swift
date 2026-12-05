@@ -325,6 +325,7 @@ public actor RemovalLog {
             guard let written else { return records }
             updated = written
             RemovalTotals.change(at: totals) { $0.add(interrupted) }
+            RefusalLog.forgetWhatTheHelperMovedLate(interrupted.map(\.trashedItem), in: RefusalLog.url(beside: url))
         }
         // Lines that came to nothing while there is no History yet have nothing to wait for on the drive.
         if interrupted.isEmpty && url.isMissing || flush(url.path(percentEncoded: false)) {

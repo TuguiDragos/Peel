@@ -13,7 +13,7 @@ public enum PrivilegedHelper {
     static let saidNothing = "The Peel helper said nothing about this one, so Peel does not know what became of it."
     /// What is said of an item still in its place when the helper's answer never came: a helper held up in a move
     /// may still take it, and a line written before the request brings it into History once Peel opens again.
-    static let mayStillMove = "The Peel helper did not answer in time, so whether it moved this is not known. If it did, History lists it the next time Peel opens."
+    static let mayStillMove = "The Peel helper did not answer in time, so whether it moved this is not known. If it did, History lists it the next time Peel opens. If it is still where it was, it can be moved again."
 
     public enum Status: Sendable, Equatable {
         case notRegistered

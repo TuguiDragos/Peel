@@ -165,6 +165,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - In Not Moved, every item that is still there has Show in Finder on its row. It was missing at times.
 - Forgetting one item on a disk that is not connected says that History stops listing it, where it spoke of several.
+- When the helper moved an item after Peel stopped waiting for its answer, Not Moved no longer counts it once History
+  has the move, and its words say that what stayed where it was can be moved again.
 
 #### Settings
 

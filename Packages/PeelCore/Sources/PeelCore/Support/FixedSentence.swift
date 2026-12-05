@@ -33,6 +33,9 @@ public enum FixedSentence: CaseIterable, Sendable {
         case .leadsSomewhere: ["It still leads to something on this Mac."]
         case .declaredTwice: ["Two files declare this job."]
         case .helperUnavailable: ["Peel’s helper isn’t available."]
+        case .helperMayStillMove: [
+            "The Peel helper did not answer in time, so whether it moved this is not known. If it did, History lists it the next time Peel opens.",
+        ]
         default: []
         }
     }
