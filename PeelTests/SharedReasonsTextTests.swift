@@ -32,9 +32,10 @@ struct SharedReasonsTextTests {
             RemovedElsewhere.byFinder(systemExtensions: carried).explanation.key
         }
         #expect(finder(.notKnown) == "Left alone: Peel cannot see which system extensions the app carries, and macOS removes those only when the app goes to the Trash in Finder.")
-        #expect(finder(CarriedSystemExtensions(names: ["Example"])) == "Left alone: only macOS removes %@, when the app goes to the Trash in Finder.")
-        #expect(finder(CarriedSystemExtensions(names: ["Example"], systemSettingsDeletesThem: true)) == "Left alone: only macOS removes %@, when the app goes to the Trash in Finder. If it stays, delete it in System Settings > General > Login Items & Extensions > By Category > Network Extensions.")
-        #expect(finder(CarriedSystemExtensions(names: ["Example", "Other"], systemSettingsDeletesThem: true)) == "Left alone: only macOS removes %@, when the app goes to the Trash in Finder. If they stay, delete them in System Settings > General > Login Items & Extensions > By Category > Network Extensions.")
+        #expect(finder(CarriedSystemExtensions(names: ["Example"])) == "Left alone: only macOS removes the system extension %@, when the app goes to the Trash in Finder.")
+        #expect(finder(CarriedSystemExtensions(names: ["Example", "Other"])) == "Left alone: only macOS removes the system extensions %@, when the app goes to the Trash in Finder.")
+        #expect(finder(CarriedSystemExtensions(names: ["Example"], systemSettingsDeletesThem: true)) == "Left alone: only macOS removes the system extension %@, when the app goes to the Trash in Finder. If it stays, delete it in System Settings > General > Login Items & Extensions > By Category > Network Extensions.")
+        #expect(finder(CarriedSystemExtensions(names: ["Example", "Other"], systemSettingsDeletesThem: true)) == "Left alone: only macOS removes the system extensions %@, when the app goes to the Trash in Finder. If they stay, delete them in System Settings > General > Login Items & Extensions > By Category > Network Extensions.")
     }
 
     @Test func theAlertsSayWhatToDoInFewerWords() {
