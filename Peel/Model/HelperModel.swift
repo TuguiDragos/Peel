@@ -41,9 +41,9 @@ final class HelperModel {
 
     private(set) var isAdministrator = PrivilegedHelper.isAdministrator
 
-    /// True when a Peel helper is registered, but not by this copy of Peel. Registration belongs to a bundle,
-    /// so a second copy (in a build folder, or a download beside the one in Applications) reads "not installed"
-    /// while the first copy's helper is there. This lets it say why.
+    /// True when a Peel helper is registered, but not by a copy this one can use. A copy signed as the one that
+    /// registered it reads it as its own; one signed otherwise, as a build from source is, reads it as not found.
+    /// This lets it say why.
     private(set) var isRegisteredByAnotherCopy = false
     private(set) var hasChecked = false
 
@@ -84,13 +84,19 @@ final class HelperModel {
         let status = await PrivilegedHelper.currentStatus()
         let isAdministrator = await PrivilegedHelper.isAdministratorNow()
         let isResponding = status == .enabled ? await PrivilegedHelper.isResponding() : nil
-        let isRegisteredByAnotherCopy = status == .notRegistered
+        let isRegisteredByAnotherCopy = asksWhetherAnotherCopyRegistered(status)
             ? await PrivilegedHelper.isRegisteredByAnyCopy()
             : false
         return Reading(
             status: status, isAdministrator: isAdministrator, isResponding: isResponding,
             isRegisteredByAnotherCopy: isRegisteredByAnotherCopy
         )
+    }
+
+    /// Whether launchd is asked if another copy registered the helper: while macOS says this copy has not, or, for a
+    /// copy signed otherwise, that it can't find the helper at all.
+    static func asksWhetherAnotherCopyRegistered(_ status: PrivilegedHelper.Status) -> Bool {
+        status == .notRegistered || status == .unavailable
     }
 
     /// What each change asks of macOS.

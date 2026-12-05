@@ -186,6 +186,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   and its last alert names the folder once, where it promised the folder would go and then listed every file in it.
 - Saved Settings says what macOS answered when it cannot read the folder of saved copies, as History and the exclusions
   say theirs.
+- A copy of Peel signed otherwise, such as one built from source, says the helper was installed by another copy of Peel
+  and offers no Install Helper that would fail, on Home as in Settings.
 
 #### Applications
 

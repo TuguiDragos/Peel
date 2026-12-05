@@ -15,6 +15,15 @@ struct HelperReasonTests {
         #expect(reason(.notAnswering, false) == String(localized: "Peel’s helper isn’t answering. Repair it in Settings."))
     }
 
+    /// A copy signed otherwise, as one built from source is, reads the helper as not found, so it asks launchd too
+    /// whether another copy registered it, and offers no install that would fail.
+    @Test func aCopySignedOtherwiseAsksWhetherAnotherCopyRegisteredTheHelper() {
+        #expect(HelperModel.asksWhetherAnotherCopyRegistered(.notRegistered))
+        #expect(HelperModel.asksWhetherAnotherCopyRegistered(.unavailable))
+        #expect(!HelperModel.asksWhetherAnotherCopyRegistered(.enabled))
+        #expect(!HelperModel.asksWhetherAnotherCopyRegistered(.requiresApproval))
+    }
+
     @Test func offersNoInstallToACopyThatDidNotRegisterIt() {
         #expect(PrivilegedHelper.Standing.notInstalled.offersInstall(registeredByAnotherCopy: false))
         #expect(!PrivilegedHelper.Standing.notInstalled.offersInstall(registeredByAnotherCopy: true))
