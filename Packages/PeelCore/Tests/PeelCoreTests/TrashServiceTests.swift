@@ -2160,6 +2160,31 @@ struct TrashServiceTests {
         #expect(reasons[link] == .stillLeadsTo(tool.path(percentEncoded: false)))
         #expect(reasons[relative] == .stillLeadsTo(tool.path(percentEncoded: false)))
     }
+
+    @Test func callsAnItemTheHelperCouldNotMoveLockedWhenFinderLockedIt() async throws {
+        let directory = try TemporaryDirectory()
+        let locked = try directory.file("root/Library/Caches/org.example.locked/cache.db")
+        let other = try directory.file("root/Library/Caches/org.example.other/cache.db")
+        #expect(chflags(locked.path(percentEncoded: false), UInt32(UF_IMMUTABLE)) == 0)
+        defer { _ = chflags(locked.path(percentEncoded: false), 0) }
+        let macOSSaid = "The operation couldn’t be completed. Operation not permitted"
+        let service = TrashService(
+            environment: SearchEnvironment(
+                homeDirectory: directory.url.appending(path: "home"),
+                rootDirectory: directory.url.appending(path: "root")
+            ),
+            moveThroughHelper: { urls in
+                TrashResult(failures: urls.map { TrashFailure(url: $0, reason: .failed(macOSSaid)) })
+            },
+            moveToTrash: { _ in throw CocoaError(.fileWriteNoPermission) }
+        )
+
+        let result = await service.trash([locked, other], usingHelperFor: [locked, other])
+
+        let reasons = Dictionary(uniqueKeysWithValues: result.failures.map { ($0.url, $0.reason) })
+        #expect(reasons[locked] == .locked)
+        #expect(reasons[other] == .failed(macOSSaid))
+    }
 }
 
 extension RunningProgram {

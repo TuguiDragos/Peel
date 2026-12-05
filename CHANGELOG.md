@@ -315,6 +315,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   macOS offers folders instead.
 - On macOS 27.3, where System Settings shows the helper under Background App Activity and the Finder extension in a
   window that may say File Providers, Peel says so wherever it asks you to allow them.
+- An item locked in Finder that the helper could not move is said to be locked, with how to unlock it, instead of with
+  the plain words of macOS.
 
 #### `peel`
 
