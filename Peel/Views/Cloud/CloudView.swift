@@ -435,6 +435,7 @@ private struct CloudSkeleton: View {
                             .drawnInSkeleton(cornerRadius: 3.5)
                         CloudFolderLine(hasNoteColumn: false) {
                             Image(systemName: "chevron.right")
+                                .accessibilityHidden(true)
                                 .drawnInSkeleton(cornerRadius: 2)
                         } icon: {
                             SkeletonIcon(size: 18)
