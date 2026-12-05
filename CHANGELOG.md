@@ -231,6 +231,11 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - An area whose size is Unknown because Peel could not read all of it says so in its circled i. Unknown stood alone.
 
+#### Developer
+
+- A tool whose rows are files, such as the models of GPT4All, titles them Files, with a document beside their count,
+  rather than Folders.
+
 #### Build Artifacts
 
 - On a disk that keeps no marks of its own, such as exFAT or FAT, Leave these out of Time Machine says why it marks

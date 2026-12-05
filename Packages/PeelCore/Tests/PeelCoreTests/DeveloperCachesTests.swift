@@ -985,6 +985,7 @@ struct DeveloperCachesTests {
             ".omlx/models", ".omlx/cache", ".omlx/logs",
         ])
         #expect(Set(listed.filter(\.isRecommended).map(\.url.lastPathComponent)) == ["logs", "cache"])
+        #expect(listed.filter { $0.isAFile }.map(\.url.lastPathComponent) == ["Llama-3.2-3B-Instruct-Q4_0.gguf"])
     }
 
     @Test func listsWhereDockerHandyOsaurusLLMAndExoKeepTheirModelsAndNothingBeside() async throws {

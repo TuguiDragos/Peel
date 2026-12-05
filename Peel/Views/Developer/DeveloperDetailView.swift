@@ -70,7 +70,7 @@ struct DeveloperDetailView: View {
             .listRowSeparator(.hidden)
         } header: {
             SectionHeaderLine {
-                Text("Folders")
+                Text(Self.rowsTitle(of: environment.locations))
             } actions: {
                 SelectMenu(
                     list: environment.selectableRows,
@@ -81,12 +81,23 @@ struct DeveloperDetailView: View {
         }
     }
 
-    /// The head of an environment's page: its name with the count of folders beside it, and what they hold.
+    /// The title over an environment's rows, by what they are.
+    static func rowsTitle(of locations: [DeveloperEnvironment.Location]) -> LocalizedStringResource {
+        switch (locations.contains(where: \.isAFile), locations.contains { !$0.isAFile }) {
+        case (true, false): "Files"
+        case (true, true): "Files and Folders"
+        default: "Folders"
+        }
+    }
+
+    /// The head of an environment's page: its name with the count of its rows beside it, and what they hold.
     static func header(of environment: DeveloperEnvironment) -> some View {
         let keptByDefault = environment.locations.count { !$0.isRecommended }
+        let onlyFiles = !environment.locations.isEmpty && environment.locations.allSatisfy(\.isAFile)
         return PageHeader(systemImage: environment.systemImage) {
             TitleWithCount(
-                count: environment.locations.isEmpty ? nil : environment.locations.count, systemImage: "folder"
+                count: environment.locations.isEmpty ? nil : environment.locations.count,
+                systemImage: onlyFiles ? "doc" : "folder"
             ) {
                 Text(verbatim: environment.name)
                     .pageTitle()

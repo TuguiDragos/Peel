@@ -81,6 +81,8 @@ public struct DeveloperEnvironment: Sendable, Hashable, Identifiable {
         /// A wallet, a signing key, or a password database seen inside, a clone of another repository than the one
         /// its tool names, or a write in the last minutes where a program may still use it.
         public var heldBack: HoldBack?
+        /// True for a file, which a pattern can name as well as a folder, as GPT4All's models.
+        public var isAFile = false
 
         public var id: URL { url }
 
@@ -1897,7 +1899,8 @@ public enum DeveloperCaches {
                     ?? (holdsAnotherRepository ? .holdsRepository : nil)
                     ?? (serving.contains(path) ? .serverStillListens : nil)
                     ?? (folder.holdsBackRecentWrites && HoldBack.wasWrittenRecently(url, contents: contents)
-                        ? .writtenRecently : nil)
+                        ? .writtenRecently : nil),
+                isAFile: !url.isRealFolder
             ))
         }
         guard !locations.isEmpty || !linked.isEmpty else { return nil }
