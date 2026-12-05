@@ -61,11 +61,17 @@ struct DuplicateList: View {
             found: summary,
             couldNotLook: duplicates.scan?.exclusionsNotKnown == true ? "Peel Could Not Read Your Exclusions"
                 : duplicates.scan?.readNothing != true ? nil
-                : duplicates.scan?.unreadableLocations.isEmpty == true ? "Not Everything Could Be Searched"
+                : duplicates.scan.map { $0.unreadableLocations.isEmpty && $0.unreadFiles.isEmpty } == true
+                    ? "Not Everything Could Be Searched"
                 : "Not Everything Could Be Read",
             wasStopped: duplicates.scan == nil
         )
         .navigationTitle(Text(Tool.duplicates.title))
+    }
+
+    /// What the page says of the files a scan could not read.
+    static func leftOut(_ count: Int) -> LocalizedStringResource {
+        "Peel left out ^[\(count) file](inflect: true) it could not read."
     }
 
     /// The page at a stage of a scan: what the scan found waits for the bar to go.
@@ -133,7 +139,7 @@ struct DuplicateList: View {
                         // Shown instead of "No Duplicates": copies may be in folders Peel couldn't read, which are
                         // named, or in the chosen folders it set aside, each named with why.
                         ContentUnavailableView {
-                            if scan.unreadableLocations.isEmpty {
+                            if scan.unreadableLocations.isEmpty, scan.unreadFiles.isEmpty {
                                 Label("Not Everything Could Be Searched", systemImage: "exclamationmark.triangle")
                             } else {
                                 Label("Not Everything Could Be Read", systemImage: "exclamationmark.triangle")
@@ -146,6 +152,9 @@ struct DuplicateList: View {
                             }
                             if !scan.skippedLocations.isEmpty {
                                 Text(verbatim: Self.reasons(scan.skippedLocations))
+                            }
+                            if !scan.unreadFiles.isEmpty {
+                                Text(Self.leftOut(scan.unreadFiles.count))
                             }
                         } actions: {
                             EmptyStateActions {

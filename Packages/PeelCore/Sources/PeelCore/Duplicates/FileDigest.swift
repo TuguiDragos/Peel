@@ -1,11 +1,26 @@
 import CryptoKit
 import Darwin
 import Foundation
+import Synchronization
 
 enum FileDigest {
     static let sampleLength = 64 * 1024
     private static let chunkLength = 1024 * 1024
     private static let concurrentReads = 4
+
+    /// The files a scan could not read, as their reads failed, kept apart from one that changed or left since it was
+    /// found, which a scan only leaves out. Reads run several at a time.
+    final class Unread: Sendable {
+        private let urls = Mutex<Set<URL>>([])
+
+        func note(_ url: URL) {
+            _ = urls.withLock { $0.insert(url) }
+        }
+
+        var all: [URL] {
+            urls.withLock { $0.sorted { $0.path(percentEncoded: false) < $1.path(percentEncoded: false) } }
+        }
+    }
 
     static func isSampled(size: Int64) -> Bool {
         size > Int64(2 * sampleLength)
@@ -59,14 +74,15 @@ enum FileDigest {
         of url: URL,
         identity: FileIdentity,
         known: KnownDigests? = nil,
-        isGivenUp: () -> Bool = { false }
+        isGivenUp: () -> Bool = { false },
+        unread: Unread? = nil
     ) -> ContentDigest? {
         let known = known?.forFile(at: url, identity)
         if let digest = known?.sample(of: identity) { return digest }
         // Each buffer is only as large as the read it serves, not `chunkLength`: this pass runs for every
         // candidate and reads at most 128 KiB of each.
         let digest = isSampled(size: identity.size)
-            ? read(url, bufferLength: sampleLength, identity: identity) { descriptor, buffer, hasher in
+            ? read(url, bufferLength: sampleLength, identity: identity, unread: unread) { descriptor, buffer, hasher in
                 readFully(descriptor, count: sampleLength, offset: 0, buffer: buffer, into: &hasher)
                     && readFully(
                         descriptor,
@@ -76,7 +92,7 @@ enum FileDigest {
                         into: &hasher
                     )
             }
-            : whole(url, identity: identity, isGivenUp: isGivenUp)
+            : whole(url, identity: identity, isGivenUp: isGivenUp, unread: unread)
         if let digest { known?.keep(sample: digest, of: identity) }
         return digest
     }
@@ -86,22 +102,25 @@ enum FileDigest {
         identity: FileIdentity,
         known: KnownDigests? = nil,
         isGivenUp: () -> Bool = { false },
-        onRead: (Int) -> Void = { _ in }
+        onRead: (Int) -> Void = { _ in },
+        unread: Unread? = nil
     ) -> ContentDigest? {
         let known = known?.forFile(at: url, identity)
         if let digest = known?.full(of: identity) { return digest }
-        let digest = whole(url, identity: identity, isGivenUp: isGivenUp, onRead: onRead)
+        let digest = whole(url, identity: identity, isGivenUp: isGivenUp, onRead: onRead, unread: unread)
         if let digest { known?.keep(full: digest, of: identity) }
         return digest
     }
 
     private static func whole(
-        _ url: URL, identity: FileIdentity, isGivenUp: () -> Bool, onRead: (Int) -> Void = { _ in }
+        _ url: URL, identity: FileIdentity, isGivenUp: () -> Bool, onRead: (Int) -> Void = { _ in },
+        unread: Unread? = nil
     ) -> ContentDigest? {
         read(
             url,
             bufferLength: Int(min(Int64(chunkLength), max(identity.size, 1))),
-            identity: identity
+            identity: identity,
+            unread: unread
         ) { descriptor, buffer, hasher in
             var offset: Int64 = 0
             while offset < identity.size {
@@ -119,18 +138,24 @@ enum FileDigest {
     }
 
     /// Hashes the file at `url` through `body`, without following a link and without filling the file cache.
-    /// Returns nil when it cannot be read, or when it does not match `identity` both before and after the read.
+    /// Returns nil when it cannot be read, noted in `unread`, or when it does not match `identity` both before and
+    /// after the read.
     private static func read(
         _ url: URL,
         bufferLength: Int = chunkLength,
         identity: FileIdentity,
+        unread: Unread? = nil,
         body: (Int32, UnsafeMutableRawBufferPointer, inout SHA256) -> Bool
     ) -> ContentDigest? {
         // `O_NONBLOCK`: between the listing and this open, the path can become a pipe, and without the flag
         // opening a pipe can wait forever (`man 2 open`). The identity check below then refuses anything that is
         // not the expected file.
         let descriptor = open(url.path(percentEncoded: false), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
-        guard descriptor >= 0 else { return nil }
+        guard descriptor >= 0 else {
+            // A name that left, or became a link, is a file that changed.
+            if ![ENOENT, ENOTDIR, ELOOP].contains(errno) { unread?.note(url) }
+            return nil
+        }
         defer { close(descriptor) }
         _ = fcntl(descriptor, F_NOCACHE, 1)
         guard matches(descriptor, identity) else { return nil }
@@ -138,7 +163,11 @@ enum FileDigest {
         let buffer = UnsafeMutableRawBufferPointer.allocate(byteCount: max(bufferLength, 1), alignment: 1)
         defer { buffer.deallocate() }
         var hasher = SHA256()
-        guard body(descriptor, buffer, &hasher), matches(descriptor, identity) else { return nil }
+        guard body(descriptor, buffer, &hasher) else {
+            if matches(descriptor, identity) { unread?.note(url) }
+            return nil
+        }
+        guard matches(descriptor, identity) else { return nil }
         return ContentDigest(hasher.finalize())
     }
 

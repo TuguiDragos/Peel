@@ -189,6 +189,8 @@ public struct DuplicateScan: Sendable {
     public var needsFullDiskAccess = false
     /// True when the exclusions couldn't be read, so the scan compared nothing.
     public var exclusionsNotKnown = false
+    /// Files the scan found and could not read, so it compared them with nothing.
+    public var unreadFiles: [URL] = []
 
     /// A chosen folder the scan did not look in, and why.
     public struct FolderSetAside: Sendable, Hashable {
@@ -203,7 +205,7 @@ public struct DuplicateScan: Sendable {
 
     /// The folders Peel could not read or skipped, where duplicates may still be, whatever else it found.
     public var notLookedIn: [URL] {
-        unreadableLocations + skippedLocations.map(\.url)
+        unreadableLocations + skippedLocations.map(\.url) + unreadFiles
     }
 
     /// True when no duplicates were found but some of what was asked for could not be read or was skipped, even

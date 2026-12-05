@@ -926,6 +926,8 @@ struct DuplicatesCommand: AsyncParsableCommand {
         let folders: [FolderRecord]
         let files: [Record]
         let unreadableLocations: [String]
+        /// Files the scan found and could not read, which it compared with nothing.
+        let unreadFiles: [String]
         /// Chosen folders the scan didn't look in.
         let skippedLocations: [String]
         /// The same folders, each with why it wasn't looked in.
@@ -1010,6 +1012,10 @@ struct DuplicatesCommand: AsyncParsableCommand {
             )
         }
         notes += scan.skippedLocations.map { "Peel didn't look in \(Output.path($0.url)): \($0.reason.summary)." }
+        if !scan.unreadFiles.isEmpty {
+            let files = scan.unreadFiles.map(Output.path).joined(separator: ", ")
+            notes.append("Peel left out \(Output.count(scan.unreadFiles.count, "file", "files")) it could not read: \(files).")
+        }
         let synced = scan.groups.reduce(0) { total, group in total + group.files.count { $0.heldBack == .inTheCloud } }
         if synced > 0 {
             notes.append("\(Output.count(synced, "copy syncs", "copies sync")) to your other devices, so Peel lists \(asCopies(synced)).")
@@ -1066,6 +1072,7 @@ struct DuplicatesCommand: AsyncParsableCommand {
                 )
             },
             unreadableLocations: scan.unreadableLocations.map(Output.path),
+            unreadFiles: scan.unreadFiles.map(Output.path),
             skippedLocations: scan.skippedLocations.map { Output.path($0.url) },
             setAside: scan.skippedLocations.map { SetAside(path: Output.path($0.url), reason: $0.reason.summary) }
         )

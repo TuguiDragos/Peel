@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import Synchronization
+@testable import PeelCommandLine
 @testable import PeelCore
 import PeelPrivileged
 import Testing
@@ -368,6 +369,25 @@ struct DuplicateFinderTests {
 
         #expect(result.unreadableLocations.map(\.lastPathComponent) == ["locked"])
         #expect(!result.needsFullDiskAccess)
+    }
+
+    /// A file the scan finds and then can't read is not compared, and the scan says so, apart from the folders it
+    /// couldn't list, rather than letting it pass for a file with no copy.
+    @Test(.permissionsHold) func aFileItCannotReadIsNamedAsNotCompared() async throws {
+        let directory = try TemporaryDirectory()
+        let contents = randomData(count: 4_096)
+        try directory.file("home/Documents/one.bin", contents: contents)
+        try directory.file("home/Documents/two.bin", contents: contents)
+        let locked = try ["a", "b"].map { try directory.file("home/Documents/locked-\($0).bin", contents: randomData(count: 8_192)) }
+        for file in locked { try directory.setPermissions(0o000, of: file) }
+        defer { for file in locked { try? directory.setPermissions(0o644, of: file) } }
+
+        let result = try await scan(directory)
+
+        #expect(result.groups.count == 1)
+        #expect(Set(result.unreadFiles.map(\.lastPathComponent)) == ["locked-a.bin", "locked-b.bin"])
+        #expect(result.unreadableLocations.isEmpty)
+        #expect(DuplicatesCommand.notes(for: result).contains { $0.hasPrefix("Peel left out 2 files it could not read: ") })
     }
 
     @Test func comparesWholeContentsBeyondTheSamples() async throws {

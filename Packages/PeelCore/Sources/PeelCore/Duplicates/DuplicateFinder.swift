@@ -245,9 +245,12 @@ public struct DuplicateFinder: Sendable {
         let sameSize = Dictionary(grouping: files, by: \.identity.size).values.filter { $0.count > 1 }.flatMap { $0 }
 
         let comparing = ReportThrottle()
+        let unread = FileDigest.Unread()
         let sampled = await FileDigest.many(
             sameSize,
-            digest: { FileDigest.sample(of: $0.url, identity: $0.identity, known: known, isGivenUp: $1) }
+            digest: {
+                FileDigest.sample(of: $0.url, identity: $0.identity, known: known, isGivenUp: $1, unread: unread)
+            }
         ) { completed in
             if comparing.allows(isLast: completed == sameSize.count) {
                 progress(.comparing(filesCompared: completed, filesToCompare: sameSize.count))
@@ -271,7 +274,8 @@ public struct DuplicateFinder: Sendable {
         )
         let verified = await FileDigest.many(toVerify) { candidate, isGivenUp in
             FileDigest.full(
-                of: candidate.url, identity: candidate.identity, known: known, isGivenUp: isGivenUp, onRead: reading.add
+                of: candidate.url, identity: candidate.identity, known: known, isGivenUp: isGivenUp,
+                onRead: reading.add, unread: unread
             )
         }
         guard !Task.isCancelled else { throw CancellationError() }
@@ -286,7 +290,8 @@ public struct DuplicateFinder: Sendable {
             folderGroups: folderGroups,
             unreadableLocations: collected.unreadableLocations,
             skippedLocations: skipped,
-            needsFullDiskAccess: collected.unreadableLocations.contains { FullDiskAccess.canList($0) == .missing }
+            needsFullDiskAccess: collected.unreadableLocations.contains { FullDiskAccess.canList($0) == .missing },
+            unreadFiles: unread.all
         )
     }
 

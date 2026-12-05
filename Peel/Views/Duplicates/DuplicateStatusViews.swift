@@ -81,6 +81,15 @@ struct DuplicateSummaryView: View {
                     .padding(.horizontal, 20)
                     .padding(.top, 12)
             }
+            if !scan.unreadFiles.isEmpty {
+                Notice(
+                    title: Text("Some files could not be read"),
+                    detail: Text(DuplicateList.leftOut(scan.unreadFiles.count)),
+                    kind: .note
+                ) {}
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+            }
             if !scan.skippedLocations.isEmpty {
                 Notice(
                     title: Text("Some folders couldn’t be searched"),

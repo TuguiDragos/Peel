@@ -265,6 +265,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### Duplicates
 
 - In a group of identical folders, the folder's symbol and Keep sit on the middle of the capitals of its path.
+- A file the scan found and could not read, as on a network disk that stops answering, is named as left out, on the page
+  and by `peel duplicates`, rather than passing for a file with no copy.
 
 #### iCloud Drive
 
