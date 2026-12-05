@@ -73,6 +73,24 @@ struct PromptTests {
         #expect(!ShellFile.setsItsOwnPrompt(after: before.peelFile, in: startup, home: before.home))
     }
 
+    /// Until zsh is asked, Peel reads the startup file only as text, so a line after Peel's that runs other code, as a
+    /// prompt tool's own line does, is named as one that may set the prompt.
+    @Test func aLineAfterPeelsThatRunsOtherCodeMaySetThePrompt() throws {
+        let peelsOwn = Prompt(start: .path, showsBranch: false, symbol: .dollar, turnsRedAfterAFailure: false)
+        for (lines, named) in [
+            (["eval \"$(starship init zsh)\""], "eval \"$(starship init zsh)\""),
+            (["  source ~/.p10k.zsh"], "source ~/.p10k.zsh"),
+            (["[[ -f ~/.p10k.zsh ]] && . ~/.p10k.zsh"], "[[ -f ~/.p10k.zsh ]] && . ~/.p10k.zsh"),
+            (["# eval \"$(starship init zsh)\""], nil),
+            (["alias ll='ls -l' # source nothing"], nil),
+        ] as [([String], String?)] {
+            let shell = try ZshHome(thenRun: lines)
+            #expect(ShellFile.write(.init(prompt: peelsOwn), to: shell.peelFile) == nil)
+            let startup = shell.home.appending(path: ".zshrc")
+            #expect(ShellFile.codeRunAfter(shell.peelFile, in: startup, home: shell.home) == named, "\(lines)")
+        }
+    }
+
     @Test func zshSaysWhichPromptItShowsAndWhatSetItBeforeEachCommand() async throws {
         let peels = Prompt(start: .path, showsBranch: false, symbol: .dollar, turnsRedAfterAFailure: false)
         for (lines, prompt, setters) in [

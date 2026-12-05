@@ -16,6 +16,8 @@ final class ShellLibrary {
         var whyUnreadable: FileProblem?
         var isSourced: Bool
         var setsItsOwnPrompt: Bool
+        /// A line after Peel's that runs other code, which may set the prompt while zsh hasn't been asked.
+        var codeRunAfterPeels: String?
         /// What zsh answered when asked which prompt it shows, asked only while Peel's prompt is on and its line read.
         var shownPrompt: ShellSessions.ShownPrompt?
         /// Peel's prompt when zsh was asked, which its answer is about.
@@ -121,6 +123,7 @@ final class ShellLibrary {
             whyUnreadable: choices == nil ? ShellFile.whyUnreadable(file) : nil,
             isSourced: isSourced,
             setsItsOwnPrompt: startupFile.map { ShellFile.setsItsOwnPrompt(after: file, in: $0, home: home) } ?? false,
+            codeRunAfterPeels: startupFile.flatMap { ShellFile.codeRunAfter(file, in: $0, home: home) },
             shownPrompt: answer?.shownPrompt,
             promptAskedAbout: answer?.promptAskedAbout,
             known: known

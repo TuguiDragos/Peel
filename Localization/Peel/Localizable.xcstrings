@@ -20598,6 +20598,112 @@
         }
       }
     },
+    "After the line for Peel, the line %@ runs other code, which can set the prompt. Ask zsh to learn which prompt it shows." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Za řádkem pro Peel spouští řádek %@ jiný kód, který může nastavit výzvu. Klikněte na Zeptat se zsh a zjistíte, jakou výzvu zobrazuje."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach der Zeile für Peel führt die Zeile %@ anderen Code aus, der die Eingabeaufforderung festlegen kann. Klicke auf „zsh fragen“, um zu erfahren, welche Eingabeaufforderung sie zeigt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Después de la línea de Peel, la línea %@ ejecuta otro código, que puede establecer el indicador. Haz clic en “Preguntar a zsh” para saber qué indicador muestra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après la ligne pour Peel, la ligne %@ exécute un autre code, qui peut définir l’invite de commande. Cliquez sur Interroger zsh pour savoir quelle invite il affiche."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopo la riga per Peel, la riga %@ esegue altro codice, che può impostare il prompt. Fai clic su “Chiedi a zsh” per sapere quale prompt mostra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel用の行のあとにある行%@が別のコードを実行しており、それによってプロンプトが設定される場合があります。どのプロンプトが表示されるかを確認するには、“zshに問い合わせる”をクリックしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel용 줄 다음에 있는 줄 %@이(가) 다른 코드를 실행하며, 이 코드가 프롬프트를 설정할 수 있습니다. 어떤 프롬프트가 표시되는지 알아보려면 ‘zsh에 묻기’를 클릭하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na de regel voor Peel voert de regel %@ andere code uit, die de prompt kan instellen. Klik op 'Vraag zsh' om te zien welke prompt zsh toont."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po wierszu dla Peel wiersz %@ uruchamia inny kod, który może ustawić znak zachęty. Kliknij Zapytaj zsh, aby się dowiedzieć, jaki znak zachęty pokazuje."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depois da linha do Peel, a linha %@ executa outro código, que pode definir o prompt. Clique em Perguntar ao zsh para saber qual prompt ele mostra."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "După linia pentru Peel, linia %@ rulează alt cod, care poate stabili promptul. Faceți clic pe Întrebați zsh ca să aflați ce prompt arată."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После строки для Peel строка %@ запускает другой код, который может задать приглашение ввода. Нажмите «Спросить zsh», чтобы узнать, какое приглашение он показывает."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Efter raden för Peel kör raden %@ annan kod, som kan ställa in prompten. Klicka på Fråga zsh för att se vilken prompt den visar."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel satırından sonra gelen %@ satırı, bilgi istemini ayarlayabilen başka bir kod çalıştırıyor. Hangi bilgi istemini gösterdiğini öğrenmek için zsh Kabuğuna Sor’u tıklayın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Після рядка для Peel рядок %@ запускає інший код, який може задати запрошення. Клацніть «Запитати zsh», щоб дізнатися, яке запрошення він показує."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在Peel这一行之后，%@这一行运行了其他代码，可能会设置提示符。点按“询问zsh”以了解它显示哪个提示符。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在Peel這一行之後，%@這一行執行了其他程式碼，可能會設定提示行。按一下「詢問zsh」以瞭解它顯示哪個提示行。"
+          }
+        }
+      }
+    },
     "Agent" : {
       "localizations" : {
         "cs" : {
@@ -305030,6 +305136,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的啟動檔案指定.zshrc所在檔案夾的方式，Peel只有執行這些檔案才能讀取。請詢問zsh來查明。"
+          }
+        }
+      }
+    },
+    "Your zsh may set its own prompt" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Váš zsh možná nastavuje vlastní výzvu"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine zsh legt vielleicht eine eigene Eingabeaufforderung fest"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu zsh puede establecer su propio indicador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre zsh définit peut-être sa propre invite de commande"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo zsh potrebbe impostare un proprio prompt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お使いのzshは独自のプロンプトを設定している可能性があります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용자의 zsh가 자체 프롬프트를 설정할 수 있음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je zsh stelt mogelijk een eigen prompt in"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoja powłoka zsh może ustawiać własny znak zachęty"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O seu zsh pode definir um prompt próprio"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zsh‑ul dvs. își poate stabili propriul prompt"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш zsh может задавать собственное приглашение ввода"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din zsh kanske ställer in sin egen prompt"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zsh kabuğunuz kendi bilgi istemini ayarlıyor olabilir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш zsh може задавати власне запрошення"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的zsh可能设置了自己的提示符"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的zsh可能設定了它自己的提示行"
           }
         }
       }

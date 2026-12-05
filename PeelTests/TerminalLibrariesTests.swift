@@ -122,6 +122,24 @@ struct TerminalLibrariesTests {
         #expect(library.state?.isZshsAnswer == false)
     }
 
+    @Test func theShellTabNamesALineAfterPeelsThatMaySetThePrompt() async throws {
+        let home = try madeUpHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let folder = home.appending(path: "Library/Application Support/Peel", directoryHint: .isDirectory)
+        let terminal = FakeTerminalSettings()
+        terminal.shellSetting = "/bin/zsh"
+        let library = ShellLibrary(folder: folder, home: home, terminal: terminal)
+        let starship = "eval \"$(starship init zsh)\""
+        try (library.line + "\n" + starship + "\n")
+            .write(to: home.appending(path: ".zshrc"), atomically: true, encoding: .utf8)
+
+        await library.refresh()
+
+        #expect(library.state?.codeRunAfterPeels == starship)
+        #expect(library.state?.setsItsOwnPrompt == false)
+        #expect(ShellTab.mayShowAnother.key == "Your zsh may set its own prompt")
+    }
+
     @Test func theShellTabRunsNoStartupFileUntilZshIsAsked() async throws {
         let home = try madeUpHome()
         defer { try? FileManager.default.removeItem(at: home) }

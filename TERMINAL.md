@@ -167,7 +167,8 @@ Peel writes no prompt until you turn on **Use Peel's prompt**. With it on, **Ask
 window shows, starting one as Terminal does, with your startup files: a prompt your `~/.zshrc` sets after Peel's line,
 as Starship does when it is set up below that line, or one a function sets before each command, as Powerlevel10k does,
 is the one zsh shows, and the Shell tab says so and names the function when there is one. Until you press it, Peel
-reads your startup files only as text.
+reads your startup files only as text, and names a line below Peel's that runs other code, as Starship's does, since it
+may set the prompt.
 
 <table>
   <tr>

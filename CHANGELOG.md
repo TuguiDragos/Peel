@@ -165,6 +165,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - In Shell, the prompt preview no longer looks washed out in light mode.
 - In Shell, Ask zsh now shows that zsh answered, under the line that says zsh reads the settings.
 - In Git, a setting kept only in `~/.config/git/config` shows on, as Git applies it. Its switch showed off.
+- Before zsh is asked, the Shell tab names a line after the one for Peel that runs other code, such as the line Starship
+  gives, since it can set its own prompt, and points to Ask zsh.
 
 #### History
 

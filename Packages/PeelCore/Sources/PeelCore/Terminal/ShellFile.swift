@@ -153,6 +153,18 @@ public enum ShellFile {
         }
     }
 
+    /// The first line after the one that reads Peel's file that runs other code, with `eval`, `source`, or `.`, which
+    /// may set the prompt, as a prompt tool's own line does (`eval "$(starship init zsh)"`). Nil when none does.
+    public static func codeRunAfter(_ url: URL, in startupFile: URL, home: URL) -> String? {
+        guard let data = BoundedRead.data(at: startupFile) else { return nil }
+        let lines = String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init)
+        let reading = LineReading(of: url, home: home)
+        guard let peels = lines.firstIndex(where: { reading.reads($0) }) else { return nil }
+        return lines[(peels + 1)...].first { line in
+            LineReading.withoutComment(line[...]).contains(/(?:^|[\s;&|(){])(?:eval|source|\.)\s/)
+        }?.trimmingCharacters(in: .whitespaces)
+    }
+
     private static func escaped(_ text: String) -> String {
         text.reduce(into: "") { result, character in
             if "\"\\`$".contains(character) {

@@ -91,6 +91,10 @@ struct ShellTab: View {
     }
 }
 
+extension ShellTab {
+    static let mayShowAnother: LocalizedStringResource = "Your zsh may set its own prompt"
+}
+
 struct ShellLineRow: View {
     @Environment(ShellLibrary.self) private var shell
     let state: ShellLibrary.State
@@ -257,7 +261,10 @@ private struct PromptSection: View {
         }
         let afterPeels = Text("Your \(startupFile.abbreviatedPath) sets its own prompt after Peel’s line, so zsh shows that one.")
         guard let shown = state.shownPrompt, let asked = state.promptAskedAbout else {
-            return state.setsItsOwnPrompt ? (afterPeels, nil) : nil
+            if state.setsItsOwnPrompt { return (afterPeels, nil) }
+            return state.codeRunAfterPeels.map { line in
+                (Text(ShellTab.mayShowAnother), Text("After the line for Peel, the line \(Text(verbatim: line).monospaced()) runs other code, which can set the prompt. Ask zsh to learn which prompt it shows."))
+            }
         }
         guard shown.prompt != asked else { return nil }
         if let function = shown.setBeforeEachCommandBy.last {
