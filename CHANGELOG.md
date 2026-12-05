@@ -277,6 +277,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - Peel can no longer be closed by macOS, without a word, in a rare moment while it asks zsh, Git, or Homebrew a
   question: the instant a program it had just started was not running yet and another, left without the program that
   started it, ended. Each program Peel starts for those questions now runs in a session of its own.
+- When a removal leaves one item in place, the alert says that an item could not be moved to the Trash, where it said
+  that some items could not.
 
 ## 1.4.1 (2026-11-28)
 

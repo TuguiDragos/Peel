@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 @testable import Peel
 @testable import PeelCore
 import Testing
@@ -93,6 +94,26 @@ struct RemovalFailureAlertTests {
         #expect(paragraphs == reasons.indices.map {
             reasons[$0].explanation(for: 2) + "\n/Users/someone/b\($0)-1\n" + leftOut
         })
+    }
+
+    @Test func theTitleNamesOneItemThatStayedAsOne() {
+        let moved = TrashedItem(originalURL: URL(filePath: "/Users/someone/b"), trashedURL: URL(filePath: "/t/b"), date: .now)
+        let one = RemovalOutcome()
+        one.report(TrashResult(trashed: [moved], failures: [TrashFailure(url: URL(filePath: "/Users/someone/a1"), reason: .locked)]))
+        #expect(RemovalFailureAlert.title(for: one) == Text("An item could not be moved to the Trash."))
+
+        let two = RemovalOutcome()
+        two.report(TrashResult(trashed: [moved], failures: (1...2).map {
+            TrashFailure(url: URL(filePath: "/Users/someone/a\($0)"), reason: .locked)
+        }))
+        #expect(RemovalFailureAlert.title(for: two) == Text("Some items couldn’t be moved to the Trash."))
+
+        let withItsFiles = RemovalOutcome()
+        withItsFiles.report(
+            TrashResult(trashed: [moved], failures: [TrashFailure(url: URL(filePath: "/Applications/A.app"), reason: .locked)]),
+            keptTheirFiles: ["A"]
+        )
+        #expect(RemovalFailureAlert.title(for: withItsFiles) == Text("Some items couldn’t be moved to the Trash."))
     }
 
     @Test func everyListUnderAReasonWritesItForSeveral() {

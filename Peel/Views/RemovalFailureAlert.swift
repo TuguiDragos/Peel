@@ -97,7 +97,7 @@ struct RemovalFailureAlert: ViewModifier {
     @Environment(\.openSettings) private var openSettings
 
     func body(content: Content) -> some View {
-        content.alert(title, isPresented: isPresented) {
+        content.alert(Self.title(for: outcome), isPresented: isPresented) {
             if Self.needsAppManagement(outcome) {
                 Button("Open System Settings") { NSWorkspace.shared.open(AppManagement.settingsURL) }
             }
@@ -141,7 +141,7 @@ struct RemovalFailureAlert: ViewModifier {
         )
     }
 
-    private var title: Text {
+    static func title(for outcome: RemovalOutcome) -> Text {
         if outcome.historyCouldNotRecord {
             return Text("History couldn’t record this removal.")
         }
@@ -180,7 +180,12 @@ struct RemovalFailureAlert: ViewModifier {
         if outcome.failures.isEmpty, outcome.appsToQuit.isEmpty {
             return outcome.privacy.count == 1 ? Text("Privacy permissions weren’t reset.") : Text("Some privacy permissions weren’t reset.")
         }
-        return outcome.movedCount == 0 ? Text("Nothing was moved to the Trash.") : Text("Some items couldn’t be moved to the Trash.")
+        if outcome.movedCount == 0 {
+            return Text("Nothing was moved to the Trash.")
+        }
+        return outcome.failures.count == 1 && outcome.appsToQuit.isEmpty && outcome.keptTheirFiles.isEmpty
+            ? Text("An item could not be moved to the Trash.")
+            : Text("Some items couldn’t be moved to the Trash.")
     }
 
     static func message(for outcome: RemovalOutcome) -> String {
