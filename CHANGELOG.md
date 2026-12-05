@@ -218,6 +218,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   uninstaller leaves in the system and the command that removes it, as `peel uninstall` says.
 - While an app stays, as one macOS keeps or one that needs the helper while it is not there, its own files sit under
   Found with the App, which says why Peel recommends none of them, rather than under Recommended.
+- Several apps dropped together on the Dock icon of Peel, or opened with Open With, open together on one page, not only
+  the first of them.
 
 #### Orphaned Files
 

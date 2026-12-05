@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 @testable import Peel
 import Testing
 
@@ -21,11 +21,24 @@ struct NavigatorTests {
         let editor = URL(filePath: "/Applications/Editor.app", directoryHint: .isDirectory)
         let viewer = URL(filePath: "/Applications/Viewer.app", directoryHint: .isDirectory)
 
-        navigator.open(editor)
-        navigator.open(viewer)
+        navigator.open([editor])
+        navigator.open([viewer])
 
         #expect(navigator.takeOpenedApps() == [editor, viewer])
         #expect(navigator.takeOpenedApps().isEmpty)
+    }
+
+    /// SwiftUI hands `onOpenURL` only the first of the URLs Peel is given at once, and the app delegate the rest.
+    @Test func theAppsGivenAfterTheFirstReachTheWindowThroughTheAppDelegate() {
+        let navigator = Navigator.shared
+        let viewer = URL(filePath: "/Applications/Viewer.app", directoryHint: .isDirectory)
+        let notes = URL(filePath: "/Users/Shared/Notes.txt")
+        let link = URL(string: "peel://open?path=/Applications/Editor.app/")!
+
+        PeelAppDelegate().application(NSApplication.shared, open: [viewer, notes, link])
+
+        let editor = URL(filePath: "/Applications/Editor.app/", directoryHint: .isDirectory)
+        #expect(navigator.takeOpenedApps() == [viewer, editor])
     }
 
     @Test func theListWithNoAppChosenIsAskedForOnceAndInPlaceOfOneApp() {

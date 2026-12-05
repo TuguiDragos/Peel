@@ -1,5 +1,6 @@
 import AppKit
 import Observation
+import PeelLink
 import SwiftUI
 
 /// Requests to show a tool, or an app, that come from outside the sidebar: Shortcuts and Spotlight, the
@@ -18,8 +19,9 @@ final class Navigator {
     private var openedApps: [URL] = []
     private var asksForNoChosenApp = false
 
-    func open(_ app: URL) {
-        openedApps.append(app)
+    /// Keeps the app each URL names, an app's bundle or a `peel://open` link, and passes over anything else.
+    func open(_ urls: [URL]) {
+        openedApps += urls.compactMap(OpenRequest.applicationURL(from:))
     }
 
     func takeOpenedApps() -> [URL] {
