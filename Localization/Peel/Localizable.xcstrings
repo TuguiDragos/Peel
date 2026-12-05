@@ -115176,320 +115176,426 @@
         }
       }
     },
-    "Left alone: only macOS removes %@, when the app goes to the Trash in Finder." : {
+    "Left alone: only macOS removes the system extension %@, when the app goes to the Trash in Finder." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nedotčeno: rozšíření %@ odstraní jen systém macOS, a to když se aplikace přesune do koše ve Finderu."
+            "value" : "Nedotčeno: systémové rozšíření %@ odstraní jen systém macOS, a to když se aplikace přesune do koše ve Finderu."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unangetastet: Nur macOS entfernt %@, wenn die App im Finder in den Papierkorb gelegt wird."
+            "value" : "Unangetastet: Nur macOS entfernt die Systemerweiterung „%@“, wenn die App im Finder in den Papierkorb gelegt wird."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se toca: solo macOS elimina %@, cuando la app va a la papelera en el Finder."
+            "value" : "No se toca: solo macOS elimina la extensión del sistema %@, cuando la app va a la papelera en el Finder."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laissé en place : seul macOS supprime %@, lorsque l’app est placée dans la corbeille depuis le Finder."
+            "value" : "Laissé en place : seul macOS supprime l’extension système %@, lorsque l’app est placée dans la corbeille depuis le Finder."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resta dov’è: solo macOS rimuove %@, quando l’app viene spostata nel Cestino dal Finder."
+            "value" : "Resta dov’è: solo macOS rimuove l’estensione di sistema %@, quando l’app viene spostata nel Cestino dal Finder."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "対象外: %@を削除するのはmacOSだけで、Finderでアプリをゴミ箱に入れたときに削除されます。"
+            "value" : "対象外: システム拡張機能“%@”を削除するのはmacOSだけで、Finderでアプリをゴミ箱に入れたときに削除されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "그대로 둠: 앱이 Finder에서 휴지통으로 이동될 때 macOS만 %@을(를) 제거합니다."
+            "value" : "그대로 둠: 앱이 Finder에서 휴지통으로 이동될 때 macOS만 시스템 확장 프로그램 ‘%@’을(를) 제거합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blijft staan: alleen macOS verwijdert %@, wanneer de app in Finder naar de prullenmand gaat."
+            "value" : "Blijft staan: alleen macOS verwijdert de systeemextensie %@, wanneer de app in Finder naar de prullenmand gaat."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nietknięte: tylko macOS usuwa %@, gdy aplikacja zostanie przeniesiona do Kosza w Finderze."
+            "value" : "Nietknięte: tylko macOS usuwa rozszerzenie systemowe %@, gdy aplikacja zostanie przeniesiona do Kosza w Finderze."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preservado: só o macOS remove %@, quando o app vai para o Lixo no Finder."
+            "value" : "Preservado: só o macOS remove a extensão do sistema %@, quando o app vai para o Lixo no Finder."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lăsat neatins: doar macOS elimină %@, când aplicația este mutată în Coș din Finder."
+            "value" : "Lăsat neatins: doar macOS elimină extensia de sistem %@, când aplicația este mutată în Coș din Finder."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Остается на месте: %@ удаляет только macOS, когда приложение перемещают в Корзину в Finder."
+            "value" : "Остается на месте: системное расширение «%@» удаляет только macOS, когда приложение перемещают в Корзину в Finder."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rörs inte: bara macOS tar bort %@, när appen flyttas till papperskorgen i Finder."
+            "value" : "Rörs inte: bara macOS tar bort systemtillägget %@, när appen flyttas till papperskorgen i Finder."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yerinde kalır: %@, uygulama Finder’da Çöp Sepeti’ne taşındığında yalnızca macOS tarafından kaldırılır."
+            "value" : "Yerinde kalır: %@ sistem genişletmesi, uygulama Finder’da Çöp Sepeti’ne taşındığında yalnızca macOS tarafından kaldırılır."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Лишається на місці: лише macOS вилучає %@, коли програму переміщують у Смітник у Finder."
+            "value" : "Лишається на місці: лише macOS вилучає системне розширення «%@», коли програму переміщують у Смітник у Finder."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "留在原处：只有macOS会在“访达”中将App移到废纸篓时移除“%@”。"
+            "value" : "留在原处：只有macOS会在“访达”中将App移到废纸篓时移除系统扩展“%@”。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原地保留：只有macOS能移除%@，而macOS會在你於Finder中將App丟到「垃圾桶」時移除。"
+            "value" : "原地保留：只有macOS能移除系統延伸功能「%@」，而macOS會在你於Finder中將App丟到「垃圾桶」時移除。"
           }
         }
       }
     },
-    "Left alone: only macOS removes %@, when the app goes to the Trash in Finder. If it stays, delete it in System Settings > General > Login Items & Extensions > By Category > Network Extensions." : {
+    "Left alone: only macOS removes the system extension %@, when the app goes to the Trash in Finder. If it stays, delete it in System Settings > General > Login Items & Extensions > By Category > Network Extensions." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nedotčeno: rozšíření %@ odstraní jen systém macOS, a to když se aplikace přesune do koše ve Finderu. Pokud zůstane, smažte ho v Nastavení systému > Obecné > Aktivace položek a rozšíření při přihlášení > Podle kategorie > Síťová rozšíření."
+            "value" : "Nedotčeno: systémové rozšíření %@ odstraní jen systém macOS, a to když se aplikace přesune do koše ve Finderu. Pokud zůstane, smažte ho v Nastavení systému > Obecné > Aktivace položek a rozšíření při přihlášení > Podle kategorie > Síťová rozšíření."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unangetastet: Nur macOS entfernt %@, wenn die App im Finder in den Papierkorb gelegt wird. Falls die Erweiterung bleibt, lösche sie unter „Systemeinstellungen“ > „Allgemein“ > „Anmeldeobjekte & Erweiterungen“ > „Nach Kategorie“ > „Netzwerkerweiterungen“."
+            "value" : "Unangetastet: Nur macOS entfernt die Systemerweiterung „%@“, wenn die App im Finder in den Papierkorb gelegt wird. Falls die Erweiterung bleibt, lösche sie unter „Systemeinstellungen“ > „Allgemein“ > „Anmeldeobjekte & Erweiterungen“ > „Nach Kategorie“ > „Netzwerkerweiterungen“."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se toca: solo macOS elimina %@, cuando la app va a la papelera en el Finder. Si sigue ahí, elimínala en Ajustes del Sistema > General > Ítems de inicio y extensiones > Por categoría > Extensiones de red."
+            "value" : "No se toca: solo macOS elimina la extensión del sistema %@, cuando la app va a la papelera en el Finder. Si sigue ahí, elimínala en Ajustes del Sistema > General > Ítems de inicio y extensiones > Por categoría > Extensiones de red."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laissé en place : seul macOS supprime %@, lorsque l’app est placée dans la corbeille depuis le Finder. Si l’extension reste, supprimez-la dans Réglages Système > Général > Ouverture et extensions > Par catégorie > Extensions du réseau."
+            "value" : "Laissé en place : seul macOS supprime l’extension système %@, lorsque l’app est placée dans la corbeille depuis le Finder. Si l’extension reste, supprimez-la dans Réglages Système > Général > Ouverture et extensions > Par catégorie > Extensions du réseau."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resta dov’è: solo macOS rimuove %@, quando l’app viene spostata nel Cestino dal Finder. Se rimane, eliminala in Impostazioni di Sistema > Generali > Elementi login ed estensioni > Per categoria > Estensioni di rete."
+            "value" : "Resta dov’è: solo macOS rimuove l’estensione di sistema %@, quando l’app viene spostata nel Cestino dal Finder. Se rimane, eliminala in Impostazioni di Sistema > Generali > Elementi login ed estensioni > Per categoria > Estensioni di rete."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "対象外: %@を削除するのはmacOSだけで、Finderでアプリをゴミ箱に入れたときに削除されます。それでも残る場合は、“システム設定”＞“一般”＞“ログイン項目と機能拡張”＞“カテゴリ別”＞“ネットワーク機能拡張”で削除してください。"
+            "value" : "対象外: システム拡張機能“%@”を削除するのはmacOSだけで、Finderでアプリをゴミ箱に入れたときに削除されます。それでも残る場合は、“システム設定”＞“一般”＞“ログイン項目と機能拡張”＞“カテゴリ別”＞“ネットワーク機能拡張”で削除してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "그대로 둠: 앱이 Finder에서 휴지통으로 이동될 때 macOS만 %@을(를) 제거합니다. 확장 프로그램이 남아 있으면 시스템 설정 > 일반 > 로그인 항목 및 확장 프로그램 > 카테고리별 > 네트워크 확장 프로그램에서 삭제하십시오."
+            "value" : "그대로 둠: 앱이 Finder에서 휴지통으로 이동될 때 macOS만 시스템 확장 프로그램 ‘%@’을(를) 제거합니다. 확장 프로그램이 남아 있으면 시스템 설정 > 일반 > 로그인 항목 및 확장 프로그램 > 카테고리별 > 네트워크 확장 프로그램에서 삭제하십시오."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blijft staan: alleen macOS verwijdert %@, wanneer de app in Finder naar de prullenmand gaat. Blijft de extensie staan, verwijder die dan in Systeeminstellingen > Algemeen > Inlogonderdelen en extensies > Op categorie > Netwerkextensies."
+            "value" : "Blijft staan: alleen macOS verwijdert de systeemextensie %@, wanneer de app in Finder naar de prullenmand gaat. Blijft de extensie staan, verwijder die dan in Systeeminstellingen > Algemeen > Inlogonderdelen en extensies > Op categorie > Netwerkextensies."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nietknięte: tylko macOS usuwa %@, gdy aplikacja zostanie przeniesiona do Kosza w Finderze. Jeśli rozszerzenie pozostanie, usuń je w Ustawieniach systemowych > Ogólne > Rzeczy i rozszerzenia otwierane podczas logowania > Wg kategorii > Rozszerzenia sieciowe."
+            "value" : "Nietknięte: tylko macOS usuwa rozszerzenie systemowe %@, gdy aplikacja zostanie przeniesiona do Kosza w Finderze. Jeśli rozszerzenie pozostanie, usuń je w Ustawieniach systemowych > Ogólne > Rzeczy i rozszerzenia otwierane podczas logowania > Wg kategorii > Rozszerzenia sieciowe."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preservado: só o macOS remove %@, quando o app vai para o Lixo no Finder. Se ela permanecer, apague-a em Ajustes do Sistema > Geral > Itens de Início de Sessão e Extensões > Por Categoria > Extensões de Rede."
+            "value" : "Preservado: só o macOS remove a extensão do sistema %@, quando o app vai para o Lixo no Finder. Se ela permanecer, apague-a em Ajustes do Sistema > Geral > Itens de Início de Sessão e Extensões > Por Categoria > Extensões de Rede."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lăsat neatins: doar macOS elimină %@, când aplicația este mutată în Coș din Finder. Dacă extensia rămâne, ștergeți‑o în Configurări sistem > General > Lansare la login și extensii > După categorie > Extensii de rețea."
+            "value" : "Lăsat neatins: doar macOS elimină extensia de sistem %@, când aplicația este mutată în Coș din Finder. Dacă extensia rămâne, ștergeți‑o în Configurări sistem > General > Lansare la login și extensii > După categorie > Extensii de rețea."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Остается на месте: %@ удаляет только macOS, когда приложение перемещают в Корзину в Finder. Если расширение останется, удалите его в разделе «Системные настройки» > «Основные» > «Объекты входа и расширения» > «По категории» > «Сетевые расширения»."
+            "value" : "Остается на месте: системное расширение «%@» удаляет только macOS, когда приложение перемещают в Корзину в Finder. Если расширение останется, удалите его в разделе «Системные настройки» > «Основные» > «Объекты входа и расширения» > «По категории» > «Сетевые расширения»."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rörs inte: bara macOS tar bort %@, när appen flyttas till papperskorgen i Finder. Om det blir kvar raderar du det i Systeminställningar > Allmänt > Startobjekt och tillägg > Efter kategori > Nätverkstillägg."
+            "value" : "Rörs inte: bara macOS tar bort systemtillägget %@, när appen flyttas till papperskorgen i Finder. Om det blir kvar raderar du det i Systeminställningar > Allmänt > Startobjekt och tillägg > Efter kategori > Nätverkstillägg."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yerinde kalır: %@, uygulama Finder’da Çöp Sepeti’ne taşındığında yalnızca macOS tarafından kaldırılır. Hâlâ yerindeyse onu Sistem Ayarları > Genel > Oturum Açma Öğeleri ve Genişletmeler > Kategoriye Göre > Ağ Genişletmeleri bölümünde silin."
+            "value" : "Yerinde kalır: %@ sistem genişletmesi, uygulama Finder’da Çöp Sepeti’ne taşındığında yalnızca macOS tarafından kaldırılır. Hâlâ yerindeyse onu Sistem Ayarları > Genel > Oturum Açma Öğeleri ve Genişletmeler > Kategoriye Göre > Ağ Genişletmeleri bölümünde silin."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Лишається на місці: лише macOS вилучає %@, коли програму переміщують у Смітник у Finder. Якщо розширення залишиться, видаліть його в розділі Системні параметри > Загальні > Автозапуск і розширення > За категорією > Мережеві розширення."
+            "value" : "Лишається на місці: лише macOS вилучає системне розширення «%@», коли програму переміщують у Смітник у Finder. Якщо розширення залишиться, видаліть його в розділі Системні параметри > Загальні > Автозапуск і розширення > За категорією > Мережеві розширення."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "留在原处：只有macOS会在“访达”中将App移到废纸篓时移除“%@”。如果它仍然存在，请在“系统设置”>“通用”>“登录项与扩展”>“按类别”>“网络扩展”中删除它。"
+            "value" : "留在原处：只有macOS会在“访达”中将App移到废纸篓时移除系统扩展“%@”。如果它仍然存在，请在“系统设置”>“通用”>“登录项与扩展”>“按类别”>“网络扩展”中删除它。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原地保留：只有macOS能移除「%@」，而macOS會在你於Finder中將App丟到「垃圾桶」時移除。如果它仍然存在，請在「系統設定」>「一般」>「登入項目與延伸功能」>「按照類別」>「網路延伸功能」中刪除它。"
+            "value" : "原地保留：只有macOS能移除系統延伸功能「%@」，而macOS會在你於Finder中將App丟到「垃圾桶」時移除。如果它仍然存在，請在「系統設定」>「一般」>「登入項目與延伸功能」>「按照類別」>「網路延伸功能」中刪除它。"
           }
         }
       }
     },
-    "Left alone: only macOS removes %@, when the app goes to the Trash in Finder. If they stay, delete them in System Settings > General > Login Items & Extensions > By Category > Network Extensions." : {
+    "Left alone: only macOS removes the system extensions %@, when the app goes to the Trash in Finder." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nedotčeno: rozšíření %@ odstraní jen systém macOS, a to když se aplikace přesune do koše ve Finderu. Pokud zůstanou, smažte je v Nastavení systému > Obecné > Aktivace položek a rozšíření při přihlášení > Podle kategorie > Síťová rozšíření."
+            "value" : "Nedotčeno: systémová rozšíření %@ odstraní jen systém macOS, a to když se aplikace přesune do koše ve Finderu."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unangetastet: Nur macOS entfernt %@, wenn die App im Finder in den Papierkorb gelegt wird. Falls die Erweiterungen bleiben, lösche sie unter „Systemeinstellungen“ > „Allgemein“ > „Anmeldeobjekte & Erweiterungen“ > „Nach Kategorie“ > „Netzwerkerweiterungen“."
+            "value" : "Unangetastet: Nur macOS entfernt die Systemerweiterungen %@, wenn die App im Finder in den Papierkorb gelegt wird."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se toca: solo macOS elimina %@, cuando la app va a la papelera en el Finder. Si siguen ahí, elimínalas en Ajustes del Sistema > General > Ítems de inicio y extensiones > Por categoría > Extensiones de red."
+            "value" : "No se toca: solo macOS elimina las extensiones del sistema %@, cuando la app va a la papelera en el Finder."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laissé en place : seul macOS supprime %@, lorsque l’app est placée dans la corbeille depuis le Finder. Si les extensions restent, supprimez-les dans Réglages Système > Général > Ouverture et extensions > Par catégorie > Extensions du réseau."
+            "value" : "Laissé en place : seul macOS supprime les extensions système %@, lorsque l’app est placée dans la corbeille depuis le Finder."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resta dov’è: solo macOS rimuove %@, quando l’app viene spostata nel Cestino dal Finder. Se rimangono, eliminale in Impostazioni di Sistema > Generali > Elementi login ed estensioni > Per categoria > Estensioni di rete."
+            "value" : "Resta dov’è: solo macOS rimuove le estensioni di sistema %@, quando l’app viene spostata nel Cestino dal Finder."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "対象外: %@を削除するのはmacOSだけで、Finderでアプリをゴミ箱に入れたときに削除されます。それでもそれらが残る場合は、“システム設定”＞“一般”＞“ログイン項目と機能拡張”＞“カテゴリ別”＞“ネットワーク機能拡張”で削除してください。"
+            "value" : "対象外: システム拡張機能%@を削除するのはmacOSだけで、Finderでアプリをゴミ箱に入れたときに削除されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "그대로 둠: 앱이 Finder에서 휴지통으로 이동될 때 macOS만 %@을(를) 제거합니다. 확장 프로그램들이 남아 있으면 시스템 설정 > 일반 > 로그인 항목 및 확장 프로그램 > 카테고리별 > 네트워크 확장 프로그램에서 삭제하십시오."
+            "value" : "그대로 둠: 앱이 Finder에서 휴지통으로 이동될 때 macOS만 시스템 확장 프로그램 %@을(를) 제거합니다."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blijft staan: alleen macOS verwijdert %@, wanneer de app in Finder naar de prullenmand gaat. Blijven de extensies staan, verwijder ze dan in Systeeminstellingen > Algemeen > Inlogonderdelen en extensies > Op categorie > Netwerkextensies."
+            "value" : "Blijft staan: alleen macOS verwijdert de systeemextensies %@, wanneer de app in Finder naar de prullenmand gaat."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nietknięte: tylko macOS usuwa %@, gdy aplikacja zostanie przeniesiona do Kosza w Finderze. Jeśli rozszerzenia pozostaną, usuń je w Ustawieniach systemowych > Ogólne > Rzeczy i rozszerzenia otwierane podczas logowania > Wg kategorii > Rozszerzenia sieciowe."
+            "value" : "Nietknięte: tylko macOS usuwa rozszerzenia systemowe %@, gdy aplikacja zostanie przeniesiona do Kosza w Finderze."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preservado: só o macOS remove %@, quando o app vai para o Lixo no Finder. Se elas permanecerem, apague-as em Ajustes do Sistema > Geral > Itens de Início de Sessão e Extensões > Por Categoria > Extensões de Rede."
+            "value" : "Preservado: só o macOS remove as extensões do sistema %@, quando o app vai para o Lixo no Finder."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lăsat neatins: doar macOS elimină %@, când aplicația este mutată în Coș din Finder. Dacă extensiile rămân, ștergeți‑le în Configurări sistem > General > Lansare la login și extensii > După categorie > Extensii de rețea."
+            "value" : "Lăsat neatins: doar macOS elimină extensiile de sistem %@, când aplicația este mutată în Coș din Finder."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Остается на месте: %@ удаляет только macOS, когда приложение перемещают в Корзину в Finder. Если расширения останутся, удалите их в разделе «Системные настройки» > «Основные» > «Объекты входа и расширения» > «По категории» > «Сетевые расширения»."
+            "value" : "Остается на месте: системные расширения %@ удаляет только macOS, когда приложение перемещают в Корзину в Finder."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rörs inte: bara macOS tar bort %@, när appen flyttas till papperskorgen i Finder. Om de blir kvar raderar du dem i Systeminställningar > Allmänt > Startobjekt och tillägg > Efter kategori > Nätverkstillägg."
+            "value" : "Rörs inte: bara macOS tar bort systemtilläggen %@, när appen flyttas till papperskorgen i Finder."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yerinde kalır: %@, uygulama Finder’da Çöp Sepeti’ne taşındığında yalnızca macOS tarafından kaldırılır. Hâlâ yerindeyseler onları Sistem Ayarları > Genel > Oturum Açma Öğeleri ve Genişletmeler > Kategoriye Göre > Ağ Genişletmeleri bölümünde silin."
+            "value" : "Yerinde kalır: %@ sistem genişletmeleri, uygulama Finder’da Çöp Sepeti’ne taşındığında yalnızca macOS tarafından kaldırılır."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Лишається на місці: лише macOS вилучає %@, коли програму переміщують у Смітник у Finder. Якщо розширення залишаться, видаліть їх у розділі Системні параметри > Загальні > Автозапуск і розширення > За категорією > Мережеві розширення."
+            "value" : "Лишається на місці: лише macOS вилучає системні розширення %@, коли програму переміщують у Смітник у Finder."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "留在原处：只有macOS会在“访达”中将App移到废纸篓时移除%@。如果它们仍然存在，请在“系统设置”>“通用”>“登录项与扩展”>“按类别”>“网络扩展”中删除它们。"
+            "value" : "留在原处：只有macOS会在“访达”中将App移到废纸篓时移除系统扩展%@。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原地保留：只有macOS能移除%@，而macOS會在你於Finder中將App丟到「垃圾桶」時移除。如果它們仍然存在，請在「系統設定」>「一般」>「登入項目與延伸功能」>「按照類別」>「網路延伸功能」中刪除它們。"
+            "value" : "原地保留：只有macOS能移除系統延伸功能%@，而macOS會在你於Finder中將App丟到「垃圾桶」時移除。"
+          }
+        }
+      }
+    },
+    "Left alone: only macOS removes the system extensions %@, when the app goes to the Trash in Finder. If they stay, delete them in System Settings > General > Login Items & Extensions > By Category > Network Extensions." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nedotčeno: systémová rozšíření %@ odstraní jen systém macOS, a to když se aplikace přesune do koše ve Finderu. Pokud zůstanou, smažte je v Nastavení systému > Obecné > Aktivace položek a rozšíření při přihlášení > Podle kategorie > Síťová rozšíření."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unangetastet: Nur macOS entfernt die Systemerweiterungen %@, wenn die App im Finder in den Papierkorb gelegt wird. Falls die Erweiterungen bleiben, lösche sie unter „Systemeinstellungen“ > „Allgemein“ > „Anmeldeobjekte & Erweiterungen“ > „Nach Kategorie“ > „Netzwerkerweiterungen“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se toca: solo macOS elimina las extensiones del sistema %@, cuando la app va a la papelera en el Finder. Si siguen ahí, elimínalas en Ajustes del Sistema > General > Ítems de inicio y extensiones > Por categoría > Extensiones de red."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laissé en place : seul macOS supprime les extensions système %@, lorsque l’app est placée dans la corbeille depuis le Finder. Si les extensions restent, supprimez-les dans Réglages Système > Général > Ouverture et extensions > Par catégorie > Extensions du réseau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resta dov’è: solo macOS rimuove le estensioni di sistema %@, quando l’app viene spostata nel Cestino dal Finder. Se rimangono, eliminale in Impostazioni di Sistema > Generali > Elementi login ed estensioni > Per categoria > Estensioni di rete."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対象外: システム拡張機能%@を削除するのはmacOSだけで、Finderでアプリをゴミ箱に入れたときに削除されます。それでもそれらが残る場合は、“システム設定”＞“一般”＞“ログイン項目と機能拡張”＞“カテゴリ別”＞“ネットワーク機能拡張”で削除してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그대로 둠: 앱이 Finder에서 휴지통으로 이동될 때 macOS만 시스템 확장 프로그램 %@을(를) 제거합니다. 확장 프로그램들이 남아 있으면 시스템 설정 > 일반 > 로그인 항목 및 확장 프로그램 > 카테고리별 > 네트워크 확장 프로그램에서 삭제하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blijft staan: alleen macOS verwijdert de systeemextensies %@, wanneer de app in Finder naar de prullenmand gaat. Blijven de extensies staan, verwijder ze dan in Systeeminstellingen > Algemeen > Inlogonderdelen en extensies > Op categorie > Netwerkextensies."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nietknięte: tylko macOS usuwa rozszerzenia systemowe %@, gdy aplikacja zostanie przeniesiona do Kosza w Finderze. Jeśli rozszerzenia pozostaną, usuń je w Ustawieniach systemowych > Ogólne > Rzeczy i rozszerzenia otwierane podczas logowania > Wg kategorii > Rozszerzenia sieciowe."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preservado: só o macOS remove as extensões do sistema %@, quando o app vai para o Lixo no Finder. Se elas permanecerem, apague-as em Ajustes do Sistema > Geral > Itens de Início de Sessão e Extensões > Por Categoria > Extensões de Rede."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lăsat neatins: doar macOS elimină extensiile de sistem %@, când aplicația este mutată în Coș din Finder. Dacă extensiile rămân, ștergeți‑le în Configurări sistem > General > Lansare la login și extensii > După categorie > Extensii de rețea."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остается на месте: системные расширения %@ удаляет только macOS, когда приложение перемещают в Корзину в Finder. Если расширения останутся, удалите их в разделе «Системные настройки» > «Основные» > «Объекты входа и расширения» > «По категории» > «Сетевые расширения»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rörs inte: bara macOS tar bort systemtilläggen %@, när appen flyttas till papperskorgen i Finder. Om de blir kvar raderar du dem i Systeminställningar > Allmänt > Startobjekt och tillägg > Efter kategori > Nätverkstillägg."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yerinde kalır: %@ sistem genişletmeleri, uygulama Finder’da Çöp Sepeti’ne taşındığında yalnızca macOS tarafından kaldırılır. Hâlâ yerindeyseler onları Sistem Ayarları > Genel > Oturum Açma Öğeleri ve Genişletmeler > Kategoriye Göre > Ağ Genişletmeleri bölümünde silin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лишається на місці: лише macOS вилучає системні розширення %@, коли програму переміщують у Смітник у Finder. Якщо розширення залишаться, видаліть їх у розділі Системні параметри > Загальні > Автозапуск і розширення > За категорією > Мережеві розширення."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "留在原处：只有macOS会在“访达”中将App移到废纸篓时移除系统扩展%@。如果它们仍然存在，请在“系统设置”>“通用”>“登录项与扩展”>“按类别”>“网络扩展”中删除它们。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原地保留：只有macOS能移除系統延伸功能%@，而macOS會在你於Finder中將App丟到「垃圾桶」時移除。如果它們仍然存在，請在「系統設定」>「一般」>「登入項目與延伸功能」>「按照類別」>「網路延伸功能」中刪除它們。"
           }
         }
       }

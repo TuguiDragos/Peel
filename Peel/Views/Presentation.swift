@@ -986,14 +986,16 @@ extension RemovedElsewhere {
             return "Left alone: Peel cannot see which system extensions the app carries, and macOS removes those only when the app goes to the Trash in Finder."
         }
         let names = carried.names.formatted(.list(type: .and))
+        let isOne = carried.names.count == 1
         // Only macOS 27 deletes a network extension in System Settings, as `systemSettingsDeletesThem` knows.
         guard carried.systemSettingsDeletesThem else {
-            return "Left alone: only macOS removes \(names), when the app goes to the Trash in Finder."
+            return isOne
+                ? "Left alone: only macOS removes the system extension \(names), when the app goes to the Trash in Finder."
+                : "Left alone: only macOS removes the system extensions \(names), when the app goes to the Trash in Finder."
         }
-        if carried.names.count == 1 {
-            return "Left alone: only macOS removes \(names), when the app goes to the Trash in Finder. If it stays, delete it in System Settings > General > Login Items & Extensions > By Category > Network Extensions."
-        }
-        return "Left alone: only macOS removes \(names), when the app goes to the Trash in Finder. If they stay, delete them in System Settings > General > Login Items & Extensions > By Category > Network Extensions."
+        return isOne
+            ? "Left alone: only macOS removes the system extension \(names), when the app goes to the Trash in Finder. If it stays, delete it in System Settings > General > Login Items & Extensions > By Category > Network Extensions."
+            : "Left alone: only macOS removes the system extensions \(names), when the app goes to the Trash in Finder. If they stay, delete them in System Settings > General > Login Items & Extensions > By Category > Network Extensions."
     }
 }
 

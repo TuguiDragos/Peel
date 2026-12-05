@@ -226,6 +226,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   the first of them.
 - On the page of an app, and on the page of several apps, the arrow keys choose a row and Space selects or deselects it,
   as a click on the row does.
+- The note of each row on the page of an app that carries a system extension says the system extension, so one with the
+  name of its app, as LuLu's, no longer reads as macOS removing the app.
 
 #### Orphaned Files
 

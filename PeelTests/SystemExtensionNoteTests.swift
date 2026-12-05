@@ -1,5 +1,6 @@
 import Foundation
 @testable import Peel
+import PeelCore
 import Testing
 
 @MainActor
@@ -27,5 +28,13 @@ struct SystemExtensionNoteTests {
             names: "LuLu Helper", app: "LuLu", isOne: true, systemSettingsDeletesThem: false
         ).map { String(localized: $0) }
         #expect(other.first?.hasPrefix("macOS installed LuLu Helper, which came with LuLu,") == true)
+    }
+
+    @Test func aRowLeftToFinderSaysItIsASystemExtensionThatMacOSRemoves() {
+        let one = RemovedElsewhere.byFinder(systemExtensions: CarriedSystemExtensions(names: ["LuLu"])).explanation
+        let two = RemovedElsewhere.byFinder(systemExtensions: CarriedSystemExtensions(names: ["Alpha", "Beta"])).explanation
+
+        #expect(String(localized: one) == "Left alone: only macOS removes the system extension LuLu, when the app goes to the Trash in Finder.")
+        #expect(String(localized: two) == "Left alone: only macOS removes the system extensions Alpha and Beta, when the app goes to the Trash in Finder.")
     }
 }
