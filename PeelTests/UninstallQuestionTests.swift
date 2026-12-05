@@ -139,7 +139,8 @@ struct UninstallQuestionTests {
             return (color.redComponent + color.greenComponent + color.blueComponent) / 3 < 0.85
         }
         func pixelRows(of frame: NSRect) -> Range<Int> {
-            Int(((content.bounds.height - frame.maxY) * scale).rounded())..<Int(((content.bounds.height - frame.minY) * scale).rounded())
+            let top = Int(((content.bounds.height - frame.maxY) * scale).rounded())
+            return top..<Int(((content.bounds.height - frame.minY) * scale).rounded())
         }
         func firstInkColumn(in rows: some Sequence<Int>) -> Int? {
             rows.compactMap { y in (0..<rep.pixelsWide).first { isInk($0, y) } }.min()
@@ -155,7 +156,7 @@ struct UninstallQuestionTests {
             (0..<rep.pixelsWide).contains { isInk($0, y) }
         }
         let lines = inked.reduce(into: [[Int]]()) { lines, y in
-            if let last = lines.last?.last, last == y - 1 { lines[lines.count - 1].append(y) } else { lines.append([y]) }
+            if lines.last?.last == y - 1 { lines[lines.count - 1].append(y) } else { lines.append([y]) }
         }
         let noteRows = try #require(lines.first)
         let optionRows = try #require(lines.last)
