@@ -324,10 +324,10 @@ struct AppDetailView: View {
             readsOnly: readsOnly,
             needsHelper: !readsOnly && !helper.canAct && FileAccess.requiresPrivilegesToRemove(plan.app.url),
             // The commands the app's own files name; Homebrew's record of the app usually goes with it.
-            commands: readsOnly ? [] : CommandToRun.of(
+            commands: makersCommands ?? (readsOnly ? [] : CommandToRun.of(
                 plan.app, first: CommandToRunFirst.of(plan.app), leftInTheSystem: LeftInTheSystem.of(plan.app),
                 cask: nil, brew: homebrew.wordForTerminal, isAdministrator: helper.isAdministrator
-            )
+            ))
         )
     }
 
@@ -620,6 +620,7 @@ struct AppDetailView: View {
 
     /// The commands the app's going leaves to the person, while the app is among `urls`.
     private func commands(moving urls: Set<URL>) -> [CommandToRun] {
+        if let makersCommands { return makersCommands }
         guard urls.contains(plan.app.url) else { return [] }
         return CommandToRun.of(
             plan.app, first: plan.uninstallation?.commandToRunFirst,
@@ -627,6 +628,12 @@ struct AppDetailView: View {
             brew: homebrew.wordForTerminal, isAdministrator: helper.isAdministrator,
             uninstallsItself: plan.uninstallation?.uninstallsItself
         )
+    }
+
+    /// What the uninstaller of the maker leaves in the system, for an app left to it, or nil for any other app.
+    private var makersCommands: [CommandToRun]? {
+        guard case .byItsMaker(let uninstaller) = plan.removedElsewhere else { return nil }
+        return CommandToRun.of(plan.app, removedBy: uninstaller, isAdministrator: helper.isAdministrator)
     }
 
     /// Asks the question once the app has quit, since none of its files moves while it runs, and after scanning again

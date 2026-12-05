@@ -1,6 +1,6 @@
 import Foundation
 @testable import Peel
-import PeelCore
+@testable import PeelCore
 import Testing
 
 @MainActor
@@ -50,6 +50,30 @@ struct CommandsToRunTests {
         #expect(!RemovalFailureAlert.offersDetails(for: outcome))
         #expect(RemovalFailureAlert.commandsToCopy(for: outcome) == "\(left.command)\nbrew uninstall --cask battery")
         #expect(RemovalFailureAlert.details(for: outcome).hasPrefix(String(localized: "Run these commands in Terminal to finish.")))
+    }
+
+    /// An app left to its maker's uninstaller moves nothing through Peel, so its page gives only what that
+    /// uninstaller leaves in the system.
+    @Test func anAppLeftToItsMakerGivesWhatItsUninstallerLeaves() throws {
+        let root = FileManager.default.temporaryDirectory.appending(
+            path: "CommandsToRunTests-\(UUID().uuidString)", directoryHint: .isDirectory
+        )
+        defer { try? FileManager.default.removeItem(at: root) }
+        let rule = root.appending(path: "private/etc/sudoers.d/battery")
+        try FileManager.default.createDirectory(at: rule.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: rule)
+        let environment = SearchEnvironment(homeDirectory: root.appending(path: "home"), rootDirectory: root)
+        let cask = HomebrewPackage(name: "battery", kind: .cask, uninstallNeedsAnAdministrator: true)
+        let left = try #require(LeftInTheSystem.of(cask, environment: environment))
+        let app = InstalledApp(url: URL(filePath: "/Applications/battery.app"), bundleIdentifier: nil, name: "battery")
+        let page = try #require(URL(string: "https://example.com/uninstall"))
+        var uninstaller = MakersUninstaller(maker: "Example", step: .notOnTheMac, instructions: page, removes: nil)
+
+        #expect(CommandToRun.of(app, removedBy: uninstaller, isAdministrator: true).isEmpty)
+        uninstaller.leftBehind = left
+        let commands = CommandToRun.of(app, removedBy: uninstaller, isAdministrator: true)
+        #expect(commands.map(\.command) == [left.command])
+        #expect(commands.map(\.isForAfterwards) == [true])
     }
 
     @Test func commandsLeftBesideAFailureComeUnderTheirOwnLine() {

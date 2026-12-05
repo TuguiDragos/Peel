@@ -42,14 +42,7 @@ struct CommandToRun: Identifiable {
             ))
         }
         if let left = leftInTheSystem {
-            let said = Text("\(left.whatStays(after: app.name))\n\n\(left.step)")
-            commands.append(CommandToRun(
-                app: name,
-                said: AdministratorCommand.needsAnAdministrator(left.command, isAdministrator: isAdministrator)
-                    ? Text("\(said)\n\n\(AdministratorCommand.note)") : said,
-                command: left.command,
-                isForAfterwards: true
-            ))
+            commands.append(leaving(left, app: app, naming: name, isAdministrator: isAdministrator))
         }
         if let cask {
             let record = takingOffHomebrewsList(cask, brew: brew)
@@ -59,6 +52,26 @@ struct CommandToRun: Identifiable {
             ))
         }
         return commands
+    }
+
+    /// The commands of `app` when `uninstaller`, its maker's, removes it: what that uninstaller leaves in the system.
+    static func of(
+        _ app: InstalledApp, removedBy uninstaller: MakersUninstaller, isAdministrator: Bool
+    ) -> [CommandToRun] {
+        uninstaller.leftBehind.map { [leaving($0, app: app, naming: app.name, isAdministrator: isAdministrator)] } ?? []
+    }
+
+    private static func leaving(
+        _ left: LeftInTheSystem, app: InstalledApp, naming name: String, isAdministrator: Bool
+    ) -> CommandToRun {
+        let said = Text("\(left.whatStays(after: app.name))\n\n\(left.step)")
+        return CommandToRun(
+            app: name,
+            said: AdministratorCommand.needsAnAdministrator(left.command, isAdministrator: isAdministrator)
+                ? Text("\(said)\n\n\(AdministratorCommand.note)") : said,
+            command: left.command,
+            isForAfterwards: true
+        )
     }
 
     /// What takes `cask` off Homebrew's list once Peel moved its app, said and to copy. `brew` is the word that runs

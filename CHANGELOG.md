@@ -199,6 +199,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   History then counts with the rest.
 - On the page of an app whose system extension has the name of the app, the note about it names the app once, where it
   said that LuLu came with LuLu.
+- The page of an app that its maker uninstaller removes, such as OpenSC Notify, lists under Commands to Run what that
+  uninstaller leaves in the system and the command that removes it, as `peel uninstall` says.
 
 #### Orphaned Files
 
