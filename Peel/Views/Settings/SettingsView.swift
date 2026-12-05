@@ -191,6 +191,20 @@ struct GeneralSettingsView: View {
     static let removedWithHomebrewNote: LocalizedStringResource = "Homebrew deletes the app instead of moving it to the Trash, and moves the Peel folder in Application Support to the Trash, with History, your exclusions, and the Terminal page settings. It also stops the Peel helper, asking for an administrator password, and deletes its record of what it moved, so History can no longer put those items back."
     static let removePeelNote: LocalizedStringResource = "Peel removes its helper and login item, moves itself, its own files, and its folder in Application Support to the Trash, clears its settings, and quits. That folder holds History and your exclusions. What you set in Tweaks and on the Terminal page stays."
     static let removePeelQuestion: LocalizedStringResource = "Peel, its own files, and its folder in Application Support go to the Trash, and its settings are cleared. That folder holds History, your exclusions, and your saved settings. What you set in Tweaks and on the Terminal page stays as it is."
+
+    /// What the question before Remove Peel says goes, by what the exclusions keep of the folder of Peel.
+    static func removePeelFiles(keeping exclusions: Exclusions, folder: URL = PeelFolder.url) -> String {
+        if exclusions.excludes(folder) {
+            return String(localized: "Peel and its own files go to the Trash, and its settings are cleared. Your exclusions keep its folder in Application Support where it is, with History, your exclusions, and your saved settings. What you set in Tweaks and on the Terminal page stays as it is.")
+        }
+        let kept = exclusions.places(inside: folder).map(\.lastPathComponent)
+        let files = String(localized: removePeelQuestion)
+        return switch kept.count {
+        case 0: files
+        case 1: files + " " + String(localized: "Your exclusions keep \(kept[0]) where it is.")
+        default: files + " " + String(localized: "Your exclusions keep \(kept.formatted(.list(type: .and))) where they are.")
+        }
+    }
     static let waitingForHomebrew: LocalizedStringResource = "Waiting for Homebrew…"
     static let homebrewSaidNothing: LocalizedStringResource = "Homebrew did not say what is installed"
     static let homebrewMustUpdate: LocalizedStringResource = "Homebrew needs to update first"
@@ -583,7 +597,7 @@ struct GeneralSettingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            let files = Text(Self.removePeelQuestion)
+            let files = Text(verbatim: Self.removePeelFiles(keeping: exclusions.exclusions))
             if let first = SelfUninstall.whatGoesFirst(
                 helperIsRegistered: helper.isRegistered, opensAtLogin: home.loginItem.isOn
             ) {

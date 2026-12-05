@@ -166,6 +166,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   changed there. It looked as if it could.
 - Once Remove Peel has moved Peel to the Trash, its last alert says to drag what stayed to the Trash in Finder, where it
   sent you to Home, to Settings, or to try again.
+- With the folder of Peel in Application Support excluded, the question before Remove Peel says that the folder stays,
+  and its last alert names the folder once, where it promised the folder would go and then listed every file in it.
 
 #### Applications
 

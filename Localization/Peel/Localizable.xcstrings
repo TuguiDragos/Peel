@@ -166918,6 +166918,112 @@
         }
       }
     },
+    "Peel and its own files go to the Trash, and its settings are cleared. Your exclusions keep its folder in Application Support where it is, with History, your exclusions, and your saved settings. What you set in Tweaks and on the Terminal page stays as it is." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel a jeho vlastní soubory se přesunou do koše a jeho nastavení se vymažou. Vaše výjimky ponechají jeho složku v Application Support na místě, i s Historií, vašimi výjimkami a vašimi uloženými nastaveními. Co jste nastavili na stránkách Přizpůsobení a Terminál, zůstane tak, jak je."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel und seine eigenen Dateien werden in den Papierkorb gelegt, und seine Einstellungen werden entfernt. Deine Ausschlüsse lassen seinen Ordner in Application Support, wo er ist, mit dem Verlauf, deinen Ausschlüssen und deinen gesicherten Einstellungen. Was du auf den Seiten „Anpassungen“ und „Terminal“ eingestellt hast, bleibt, wie es ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel y sus propios archivos van a la papelera, y se borran sus ajustes. Tus exclusiones dejan su carpeta de Application Support donde está, con Historial, tus exclusiones y tus ajustes guardados. Lo que hayas configurado en Retoques y en la página Terminal se queda como está."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel et ses propres fichiers sont placés dans la corbeille, et ses réglages sont effacés. Vos exclusions laissent son dossier dans Application Support à sa place, avec l’Historique, vos exclusions et vos réglages enregistrés. Ce que vous avez défini dans Ajustements et sur la page Terminal reste tel quel."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel e i suoi file vanno nel Cestino, e le sue impostazioni vengono cancellate. Le tue esclusioni lasciano la sua cartella in Application Support dov’è, con la Cronologia, le tue esclusioni e le tue impostazioni salvate. Ciò che imposti nelle pagine Ritocchi e Terminale resta com’è."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PeelとPeelのファイルはゴミ箱に入り、設定は消去されます。Application SupportにあるPeelのフォルダは、除外リストにより、履歴、除外リスト、保存された設定とともにそのまま残ります。“カスタマイズ”と“ターミナル”ページで設定した内容は、そのまま残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel과 Peel 자체의 파일은 휴지통으로 이동하고 설정이 지워집니다. Application Support에 있는 Peel 폴더는 제외 항목 때문에 기록, 제외 항목, 저장된 설정과 함께 그대로 남습니다. 미세 조정 페이지와 터미널 페이지에서 설정한 내용은 그대로 유지됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel en de eigen bestanden van Peel gaan naar de prullenmand, en de instellingen van Peel worden gewist. Je uitsluitingen houden de map van Peel in Application Support waar die is, met Geschiedenis, je uitsluitingen en je bewaarde instellingen. Wat je in 'Aanpassingen' en op de pagina 'Terminal' hebt ingesteld, blijft zoals het is."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel i jego pliki trafią do Kosza, a jego ustawienia zostaną wyczyszczone. Twoje wykluczenia zostawią jego folder w Application Support na miejscu, razem z Historią, Twoimi wykluczeniami i zachowanymi ustawieniami. To, co ustawiasz w Dostosowaniach i na stronie Terminal, pozostaje bez zmian."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Peel e os arquivos dele vão para o Lixo, e os ajustes dele são limpos. As suas exclusões mantêm a pasta dele em Application Support onde está, com o Histórico, as suas exclusões e os seus ajustes salvos. O que você definiu em Personalizações e na página Terminal continua como está."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel și fișierele sale sunt mutate în Coș, iar configurările sale sunt eliminate. Excluderile dvs. lasă dosarul său din Application Support unde este, cu Istoricul, excluderile dvs. și configurările dvs. salvate. Ce ați stabilit în paginile Ajustări și Terminal rămâne așa cum este."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel и его файлы будут перемещены в Корзину, а его настройки будут очищены. Ваши исключения оставят его папку в Application Support на месте вместе с Историей, Вашими исключениями и Вашими сохраненными настройками. То, что Вы задали в разделах «Тонкая настройка» и «Терминал», останется без изменений."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel och appens egna filer flyttas till papperskorgen, och appens inställningar rensas. Dina undantag låter appens mapp i Application Support ligga kvar, med Historik, dina undantag och dina sparade inställningar. Det du har ställt in i Justeringar och på sidan Terminal förblir som det är."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel ve kendi dosyaları Çöp Sepeti’ne gider ve ayarları temizlenir. Hariç tutulanlar listeniz, Application Support içindeki klasörünü Geçmiş, hariç tutulanlar listeniz ve kaydedilmiş ayarlarınızla birlikte yerinde tutar. İnce Ayarlar’da ve Terminal sayfasında ayarladıklarınız olduğu gibi kalır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel і її власні файли буде переміщено в Смітник, а її налаштування буде очищено. Ваші винятки залишать її папку в Application Support на місці разом з Історією, вашими винятками та вашими збереженими налаштуваннями. Те, що ви задали в розділі «Тонкі налаштування» та на сторінці «Термінал», лишиться без змін."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel和它的文件会移到废纸篓，它的设置也会被清除。你的排除项会让它在Application Support中的文件夹保持原处，连同“历史记录”、你的排除项和你已保存的设置。你在“微调”和“终端”页面中设定的内容会保持原样。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel和它自己的檔案會丟到「垃圾桶」，它的設定也會被清除。你的排除項目會讓它在Application Support中的檔案夾留在原處，連同「歷史記錄」、你的排除項目和你已儲存的設定。你在「微調」中和「終端機」頁面上設定的內容會維持原樣。"
+          }
+        }
+      }
+    },
     "Peel asked %@ whether %@ has an update." : {
       "localizations" : {
         "cs" : {
@@ -302062,6 +302168,218 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你在「設定」中的排除項目讓Peel無法將任何項目還原到那裡。若要還原這些項目，請將該排除項目從列表中移除，或在Finder中將它們從「垃圾桶」拖出來。"
+          }
+        }
+      }
+    },
+    "Your exclusions keep %@ where it is." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše výjimky ponechají %@ na místě."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Ausschlüsse lassen %@, wo es ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus exclusiones dejan %@ donde está."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos exclusions laissent %@ à sa place."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tue esclusioni lasciano %@ dov’è."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "除外リストにより、%@はそのまま残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제외 항목 때문에 %@은(는) 그대로 남습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je uitsluitingen houden %@ waar het is."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoje wykluczenia zostawią %@ na miejscu."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As suas exclusões mantêm %@ onde está."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Excluderile dvs. lasă %@ unde este."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши исключения оставят %@ на месте."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dina undantag låter %@ ligga kvar."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hariç tutulanlar listeniz %@ öğesini yerinde tutar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваші винятки залишать %@ на місці."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的排除项会让%@保持原处。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的排除項目會讓%@留在原處。"
+          }
+        }
+      }
+    },
+    "Your exclusions keep %@ where they are." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaše výjimky ponechají %@ na místě."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Ausschlüsse lassen %@, wo sie sind."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus exclusiones dejan %@ donde están."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos exclusions laissent %@ à leur place."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tue esclusioni lasciano %@ dove sono."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "除外リストにより、%@はそのまま残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제외 항목 때문에 %@은(는) 그대로 남습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je uitsluitingen houden %@ waar ze zijn."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twoje wykluczenia zostawią %@ na miejscu."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As suas exclusões mantêm %@ onde estão."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Excluderile dvs. lasă %@ unde sunt."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши исключения оставят %@ на месте."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dina undantag låter %@ ligga kvar."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hariç tutulanlar listeniz %@ öğelerini yerinde tutar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваші винятки залишать %@ на місці."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的排除项会让%@保持原处。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的排除項目會讓%@留在原處。"
           }
         }
       }

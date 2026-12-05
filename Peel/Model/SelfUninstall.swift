@@ -107,6 +107,24 @@ final class SelfUninstall {
         }
     }
 
+    /// What stayed, each item an excluded folder kept named once by the topmost such folder.
+    static func underTheirExclusions(_ stayed: [TrashFailure], exclusions: Exclusions) -> [TrashFailure] {
+        var shown: [TrashFailure] = []
+        var folders: Set<URL> = []
+        for failure in stayed {
+            guard failure.reason == .guarded(.excluded),
+                  let folder = exclusions.reasons(excluding: failure.url, app: nil).folders.first
+            else {
+                shown.append(failure)
+                continue
+            }
+            if folders.insert(folder).inserted {
+                shown.append(TrashFailure(url: folder, reason: failure.reason))
+            }
+        }
+        return shown
+    }
+
     static var removeCommand: String {
         "sudo rm -f /usr/local/bin/peel"
     }
@@ -205,7 +223,7 @@ final class SelfUninstall {
         }
         _ = await DockTiles().takeOut([bundleURL], remembering: false)
         var lines = RemovalFailureAlert.underTheirReasons(
-            stayed.map { stay in
+            Self.underTheirExclusions(stayed, exclusions: exclusions).map { stay in
                 (stay.url.abbreviatedPath, { [words] count in
                     stay.reason.explanationOncePeelIsGone(for: count, in: words)
                 })
