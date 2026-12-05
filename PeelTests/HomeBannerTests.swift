@@ -31,7 +31,12 @@ struct HomeBannerTests {
     @Test func whatWaitsInSystemSettingsIsTheTitle() {
         let helper = HomeModel.Permission.Waiting(allowsPeel: true, others: [])
         #expect(helper.title(others: "").key == "Allow Peel in Login Items & Extensions")
-        #expect(helper.detail(others: "") == "Allow Peel in System Settings > General > Login Items & Extensions.")
+        let isMacOS27Point3 = ProcessInfo.processInfo.isOperatingSystemAtLeast(
+            OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)
+        )
+        #expect(helper.detail(others: "") == (isMacOS27Point3
+            ? "Allow Peel in System Settings > General > Login Items & Extensions, under Background App Activity."
+            : "Allow Peel in System Settings > General > Login Items & Extensions."))
 
         let others = HomeModel.Permission.Waiting(allowsPeel: false, others: [.appManagement])
         #expect(others.title(others: "App Management").key == "Check %@ in System Settings")
