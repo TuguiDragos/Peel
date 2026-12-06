@@ -497,6 +497,31 @@ const layoutWatch = new ResizeObserver((entries) => {
 });
 choices.forEach(({ choice }) => layoutWatch.observe(choice));
 
+// A question opens by growing to its answer and closes by shrinking back. Find in page still opens one by itself.
+for (const question of document.querySelectorAll(".faq details")) {
+  const summary = question.querySelector("summary");
+  summary.addEventListener("click", (event) => {
+    if (reduceMotion.matches) return;
+    event.preventDefault();
+    const opening = !question.open || question.classList.contains("is-closing");
+    const from = question.getBoundingClientRect().height;
+    heights.get(question)?.cancel();
+    question.classList.toggle("is-closing", !opening);
+    question.open = true;
+    const style = getComputedStyle(question);
+    const closed = summary.offsetHeight + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
+      + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+    resize(question, from, opening ? question.offsetHeight : closed, () => {
+      question.open = opening;
+      question.classList.remove("is-closing");
+    });
+    if (opening) {
+      const answer = question.querySelector("p");
+      answer.animate({ opacity: [0, 1] }, { duration: 320, delay: 60, easing: "ease-out", fill: "backwards" });
+    }
+  });
+}
+
 // The release GitHub calls the latest, the one the Download link's own address leads to. Without an answer,
 // Download keeps pointing at that release's page.
 fetch("https://api.github.com/repos/TuguiDragos/Peel/releases/latest", {

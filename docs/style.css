@@ -1290,6 +1290,7 @@ main p a:not(.more) {
   right: 6px;
   width: 16px;
   height: 2px;
+  margin-top: -1px;
   border-radius: 1px;
   background: var(--orange);
   transition: transform 0.3s var(--ease);
@@ -1301,6 +1302,11 @@ main p a:not(.more) {
 
 .faq details[open] summary::after {
   transform: rotate(0deg);
+}
+
+/* A question that is closing shows its plus at once, while its answer shrinks. */
+.faq details.is-closing summary::after {
+  transform: rotate(90deg);
 }
 
 .faq details p {
