@@ -14,6 +14,9 @@ struct Badge: View {
     /// Takes more lines rather than be cut, for a badge that says a whole sentence.
     var wraps = false
 
+    /// The room on either side of the words, inside the capsule.
+    static let horizontalPadding: CGFloat = 7
+
     var body: some View {
         LeavesRowSeparatorAlone {
             if wraps {
@@ -21,7 +24,7 @@ struct Badge: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .padding(.horizontal, 7)
+                    .padding(.horizontal, Self.horizontalPadding)
                     .padding(.vertical, 2)
                     .background(.quaternary, in: .rect(cornerRadius: 9))
             } else {
@@ -31,7 +34,7 @@ struct Badge: View {
                     .lineLimit(1)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .padding(.horizontal, 7)
+                    .padding(.horizontal, Self.horizontalPadding)
                     .padding(.vertical, 2)
                     .background(.quaternary, in: .capsule)
             }

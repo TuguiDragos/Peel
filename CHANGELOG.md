@@ -333,8 +333,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   the end of a row.
 - A badge beside a path, such as Left alone or Needs administrator access, sits on the middle of the path's
   capitals.
-- A badge such as Left alone stands beside a path only when the whole path fits there, and goes under it otherwise,
-  so rows whose paths differ only in their middle no longer read the same in a narrow window.
+- In a narrow window, a row with a badge, such as Left alone or Needs administrator access, puts its kind and size
+  under its path when the other rows do, and no longer reaches past the edge of the list where the badge is long, as
+  in German.
 - In a table, an item's kind stands on the baseline of its path when the row is one line, and the count beside a
   list's heading stands on the baseline of the heading.
 - In the bar at the foot of a page, Selected and Moved stand on the baseline of the figure before them, and the arrow

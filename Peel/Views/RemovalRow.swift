@@ -54,8 +54,10 @@ struct RemovalRow: View {
 
     /// The width below which a table moves each row's kind and size to a second line. Every row and the
     /// column headers compare it with their own width, which is the list's, so the whole table switches at once.
+    /// The path's column also holds the widest badge, which goes under the path: with less, a row with a badge is
+    /// wider than the list and never switches.
     static func compactBelow(hasKind: Bool) -> CGFloat {
-        fixedParts + pathFloor + RowColumns.size + (hasKind ? RowColumns.kind + 10 : 0)
+        fixedParts + max(pathFloor, RowColumns.badge) + RowColumns.size + (hasKind ? RowColumns.kind + 10 : 0)
     }
 
     @State private var isCompact = false
@@ -301,12 +303,33 @@ struct RemovalRow: View {
         }
     }
 
-    /// Why the row can't be selected, which would otherwise look like a fault, as its badge says it.
-    private var badgeKind: (title: LocalizedStringResource, symbol: String)? {
+    /// Why a row can't be selected, which would otherwise look like a fault, as its badge says it, with the symbol that
+    /// stands in place of its checkbox.
+    enum BadgeKind: CaseIterable {
+        case excluded, leftAlone, needsAnAdministrator
+
+        var title: LocalizedStringResource {
+            switch self {
+            case .excluded: "Excluded in Settings"
+            case .leftAlone: "Left alone"
+            case .needsAnAdministrator: "Needs administrator access"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .excluded: "hand.raised.fill"
+            case .leftAlone: "hand.raised"
+            case .needsAnAdministrator: "lock.fill"
+            }
+        }
+    }
+
+    private var badgeKind: BadgeKind? {
         if isReadOnly { return nil }
-        if isExcluded { return ("Excluded in Settings", "hand.raised.fill") }
-        if isLeftAlone { return ("Left alone", "hand.raised") }
-        if isLocked { return ("Needs administrator access", "lock.fill") }
+        if isExcluded { return .excluded }
+        if isLeftAlone { return .leftAlone }
+        if isLocked { return .needsAnAdministrator }
         return nil
     }
 

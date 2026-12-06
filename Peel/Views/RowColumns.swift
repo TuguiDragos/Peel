@@ -2,8 +2,8 @@ import AppKit
 import PeelCore
 import SwiftUI
 
-/// The widths of the kind and size columns in a removal row, measured from the strings themselves rather
-/// than fixed.
+/// The widths of the kind and size columns in a removal row, and of its widest badge, measured from the strings
+/// themselves rather than fixed.
 ///
 /// A width chosen for English is wrong in other languages, and one measured at the regular weight is too
 /// narrow once Bold Text is on. So each width is measured once, in the running language, at both weights.
@@ -22,6 +22,12 @@ enum RowColumns {
         ofSize: NSFont.preferredFont(forTextStyle: .body).pointSize,
         monospacedDigits: true
     )
+
+    /// The width of the widest badge a removal row can carry, its capsule included, at the caption size badges use.
+    static let badge = widest(
+        RemovalRow.BadgeKind.allCases.map { String(localized: $0.title) },
+        ofSize: NSFont.preferredFont(forTextStyle: .caption1).pointSize
+    ) + 2 * Badge.horizontalPadding
 
     /// One of each shape a byte count takes, because the widest is not the largest: "100 bytes" is wider
     /// than any figure in gigabytes.
