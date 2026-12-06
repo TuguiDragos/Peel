@@ -614,34 +614,12 @@ main p a:not(.more) {
   text-underline-offset: 0.15em;
 }
 
-.split {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  align-items: center;
-  gap: 48px;
-}
-
-.split.flip {
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-}
-
-.split .headline {
-  font-size: clamp(34px, 4.4vw, 52px);
-}
-
-.split.flip .split-text {
-  order: 2;
-}
-
-.split .lede {
-  font-size: 19px;
-}
-
 .chips {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
-  margin: 28px 0 0;
+  margin: 28px auto 0;
   padding: 0;
   list-style: none;
 }
@@ -1264,33 +1242,10 @@ footer .maker + nav ul {
   }
 }
 
-@media (min-width: 1320px) {
-  .split > .shot {
-    width: calc(100% + 100px);
-    max-width: none;
-  }
-
-  .split.flip > .shot {
-    margin-left: -100px;
-  }
-}
-
 /* Room under the last line for the back-to-top button. */
 @media (max-width: 1215px) {
   footer {
     padding-bottom: 88px;
-  }
-}
-
-@media (max-width: 1068px) {
-  .split,
-  .split.flip {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
-  }
-
-  .split.flip .split-text {
-    order: 0;
   }
 }
 
