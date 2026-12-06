@@ -330,6 +330,173 @@ if (book) {
   draw();
 }
 
+// The lists of points: the titles beside the point chosen. Each title is a button in a heading, as in an accordion,
+// so on a narrow screen the points open under their titles instead.
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const sideBySide = matchMedia("(min-width: 1000px)");
+const heights = new WeakMap();
+
+// Grows or shrinks an element between two heights, from wherever an earlier change left it.
+const resize = (element, from, to, then) => {
+  if (reduceMotion.matches) {
+    then?.();
+    return;
+  }
+  element.style.overflow = "hidden";
+  const change = element.animate({ height: [`${from}px`, `${to}px`] }, {
+    duration: 340,
+    easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+  });
+  heights.set(element, change);
+  change.onfinish = () => {
+    element.style.overflow = "";
+    heights.delete(element);
+    then?.();
+  };
+};
+
+const choices = [...document.querySelectorAll("[data-choice]")].map((list) => {
+  const name = list.closest("section").id;
+  const choice = document.createElement("div");
+  choice.className = "choice";
+  const mark = document.createElement("span");
+  mark.className = "choice-mark";
+  choice.append(mark);
+  const points = [...list.children].map((point, index) => {
+    const id = `${name}-point-${index + 1}`;
+    const label = document.createElement("span");
+    label.append(...point.querySelector("h3").childNodes);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "choice-button";
+    button.id = id;
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-controls", `${id}-text`);
+    button.append(point.querySelector(".icon"), label);
+    const heading = document.createElement("h3");
+    heading.className = "choice-title";
+    heading.append(button);
+    const title = document.createElement("p");
+    title.className = "choice-heading";
+    title.setAttribute("aria-hidden", "true");
+    title.textContent = label.textContent;
+    const text = point.querySelector("p");
+    text.className = "choice-text";
+    const body = document.createElement("div");
+    body.className = "choice-body";
+    body.append(title, text);
+    const panel = document.createElement("div");
+    panel.className = "choice-panel";
+    panel.id = `${id}-text`;
+    panel.append(body);
+    const item = document.createElement("div");
+    item.className = "choice-item";
+    item.append(heading, panel);
+    choice.append(item);
+    return { button, panel };
+  });
+  choice.style.setProperty("--points", points.length);
+  list.replaceWith(choice);
+  return { choice, mark, points, chosen: 0 };
+});
+
+// What the page changes on its own, or as the layout moves, never animates.
+const atOnce = (state, change) => {
+  state.choice.classList.add("is-still");
+  change();
+  void state.choice.offsetWidth;
+  state.choice.classList.remove("is-still");
+};
+
+// The highlight goes under the title chosen.
+const place = (state) => {
+  const { button } = state.points[state.chosen];
+  state.mark.style.setProperty("--mark-top", `${button.offsetTop}px`);
+  state.mark.style.setProperty("--mark-width", `${button.offsetWidth}px`);
+  state.mark.style.setProperty("--mark-height", `${button.offsetHeight}px`);
+};
+
+const choose = (state, index) => {
+  if (index === state.chosen) return;
+  const leaving = state.points[state.chosen];
+  leaving.button.setAttribute("aria-expanded", "false");
+  leaving.panel.classList.remove("is-open");
+  state.chosen = index;
+  const coming = state.points[index];
+  coming.button.setAttribute("aria-expanded", "true");
+  coming.panel.classList.add("is-open");
+  place(state);
+};
+
+const openPoint = ({ button, panel }) => {
+  const from = panel.getBoundingClientRect().height;
+  heights.get(panel)?.cancel();
+  button.setAttribute("aria-expanded", "true");
+  panel.classList.add("is-open");
+  resize(panel, from, panel.offsetHeight);
+};
+
+const closePoint = ({ button, panel }) => {
+  const from = panel.getBoundingClientRect().height;
+  heights.get(panel)?.cancel();
+  button.setAttribute("aria-expanded", "false");
+  resize(panel, from, 0, () => panel.classList.remove("is-open"));
+};
+
+// Side by side, one point always shows; stacked, the point chosen last opens and the others close.
+const arrange = () => {
+  for (const state of choices) {
+    const stacked = !sideBySide.matches;
+    atOnce(state, () => {
+      state.choice.classList.toggle("is-stacked", stacked);
+      state.points.forEach(({ button, panel }, index) => {
+        heights.get(panel)?.cancel();
+        panel.style.overflow = "";
+        button.setAttribute("aria-expanded", String(index === state.chosen));
+        panel.classList.toggle("is-open", index === state.chosen);
+      });
+      if (!stacked) place(state);
+    });
+  }
+};
+
+for (const state of choices) {
+  state.points.forEach((point, index) => {
+    point.button.addEventListener("click", () => {
+      if (sideBySide.matches) {
+        choose(state, index);
+      } else if (point.button.getAttribute("aria-expanded") === "true") {
+        closePoint(point);
+      } else {
+        openPoint(point);
+        state.chosen = index;
+      }
+    });
+  });
+  // The arrows, Home and End move between the titles; side by side the point follows.
+  state.choice.addEventListener("keydown", (event) => {
+    const buttons = state.points.map(({ button }) => button);
+    const at = buttons.indexOf(document.activeElement);
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (at < 0 || (!step && event.key !== "Home" && event.key !== "End")) return;
+    event.preventDefault();
+    const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1
+      : (at + step + buttons.length) % buttons.length;
+    buttons[next].focus();
+    if (sideBySide.matches) choose(state, next);
+  });
+}
+arrange();
+sideBySide.addEventListener("change", arrange);
+const layoutWatch = new ResizeObserver((entries) => {
+  if (!sideBySide.matches) return;
+  for (const { target } of entries) {
+    const state = choices.find(({ choice }) => choice === target);
+    atOnce(state, () => place(state));
+  }
+});
+choices.forEach(({ choice }) => layoutWatch.observe(choice));
+
 // The release GitHub calls the latest, the one the Download link's own address leads to. Without an answer,
 // Download keeps pointing at that release's page.
 fetch("https://api.github.com/repos/TuguiDragos/Peel/releases/latest", {
