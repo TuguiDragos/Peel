@@ -647,14 +647,6 @@ main p a:not(.more) {
   letter-spacing: -0.01em;
 }
 
-.divider {
-  width: min(var(--page), 100% - 2 * var(--gutter));
-  height: 1px;
-  margin: 0 auto;
-  border: 0;
-  background: var(--line);
-}
-
 .themes {
   margin-top: 56px;
 }
