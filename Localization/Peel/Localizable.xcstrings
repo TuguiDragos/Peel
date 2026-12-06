@@ -2320,7 +2320,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Folderele %@ merg și ele în Coș, fiindcă nu mai au nimic altceva în ele."
+            "value" : "Dosarele %@ merg și ele în Coș, fiindcă nu mai au nimic altceva în ele."
           }
         },
         "ru" : {
@@ -2784,7 +2784,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Folderul %@ merge și el în Coș, fiindcă nu mai are nimic altceva în el."
+            "value" : "Dosarul %@ merge și el în Coș, fiindcă nu mai are nimic altceva în el."
           }
         },
         "ru" : {
