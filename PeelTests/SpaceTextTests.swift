@@ -1,6 +1,6 @@
 import Foundation
 @testable import Peel
-import PeelCore
+@testable import PeelCore
 import Testing
 
 struct SpaceTextTests {
@@ -31,6 +31,23 @@ struct SpaceTextTests {
         #expect(SpaceDetailView.whyLeftAlone(keepingWork: 1, protected: 0).map(\.key) == [work])
         #expect(SpaceDetailView.whyLeftAlone(keepingWork: 0, protected: 2).map(\.key) == [protected])
         #expect(SpaceDetailView.whyLeftAlone(keepingWork: 1, protected: 2).map(\.key) == [work, protected])
+    }
+
+    @Test func anAreaClosedUntilFullDiskAccessSaysOnlyThatItsSizeIsUnknown() {
+        func area(_ change: (inout SpaceItem) -> Void) -> SpaceItem {
+            var item = SpaceItem(
+                id: "messages", category: .media, urls: [URL(filePath: "/Users/x/Library/Messages/Attachments")],
+                size: SizeTotal(known: 0, isComplete: false), handling: .readOnly
+            )
+            change(&item)
+            return item
+        }
+        let closed = area { $0.needsFullDiskAccess = true }
+
+        #expect(closed.size.text == String(localized: "Unknown"))
+        #expect(SpaceList.whyUnknown(of: closed) == nil)
+        #expect(SpaceList.whyUnknown(of: area { $0.ranOutOfTime = true }) != nil)
+        #expect(SpaceList.whyUnknown(of: area { _ in }) != nil)
     }
 
     /// `tmutil deletelocalsnapshots` deletes only Time Machine's snapshots, while the list can hold macOS's too.

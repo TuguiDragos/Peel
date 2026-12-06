@@ -6,6 +6,17 @@ struct SpaceList: View {
         "Peel does not remove snapshots, since a deleted one cannot be put back. `\(command)` deletes Time Machine snapshots, if you are sure."
     }
 
+    /// What an area's row says in its circled i about why its size is unknown, or nil when the row shows only its
+    /// figure. An area macOS keeps closed until Peel has Full Disk Access reads Unknown alone: the note above the list
+    /// says why, and the area's page offers to turn it on.
+    static func whyUnknown(of item: SpaceItem) -> Text? {
+        switch item.whyUnknown {
+        case .ranOutOfTime: Text("Peel stopped measuring after ^[\(Int(FileSize.budget)) second](inflect: true).")
+        case .couldNotBeRead: Text("Peel could not read all of it.")
+        case .needsFullDiskAccess, nil: nil
+        }
+    }
+
     @Environment(SpaceLibrary.self) private var space
     @Environment(HelperModel.self) private var helper
     @State private var isRescanning = false
@@ -338,15 +349,9 @@ private struct SpaceRow: View {
                 }
             }
         } trailing: {
-            switch item.whyUnknown {
-            case .needsFullDiskAccess:
-                Text("Needs Full Disk Access")
-                    .rowFigure()
-            case .ranOutOfTime:
-                unknown(why: Text("Peel stopped measuring after ^[\(Int(FileSize.budget)) second](inflect: true)."))
-            case .couldNotBeRead:
-                unknown(why: Text("Peel could not read all of it."))
-            case nil:
+            if let why = SpaceList.whyUnknown(of: item) {
+                unknown(why: why)
+            } else {
                 Text(item.size.text)
                     .rowFigure()
             }
@@ -480,8 +485,8 @@ private struct SpaceSkeleton: View {
 
     private static let managed = 1
     private static let removedByHand = 2
-    private static let needsFullDiskAccess = 4
-    private static let unknown = 8
+    private static let unknown = 4
+    private static let unknownWithWhy = 8
 
     /// An area's row, with the words its row had where they make it wrap: what manages the area and why its size
     /// isn't known.
@@ -496,16 +501,16 @@ private struct SpaceSkeleton: View {
                 SkeletonText(String(localized: "Removed by hand in Finder"))
             }
         } trailing: {
-            if row.kind & Self.needsFullDiskAccess != 0 {
-                SkeletonText(String(localized: "Needs Full Disk Access"))
-                    .rowFigure()
-            } else if row.kind & Self.unknown != 0 {
+            if row.kind & Self.unknownWithWhy != 0 {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     SkeletonText(String(localized: "Unknown"))
                         .rowFigure()
                     InfoNote(about: Text(verbatim: ""), detail: Text(verbatim: ""), isAlbum: false, isInRow: true)
                         .beside(.subheadline)
                 }
+            } else if row.kind & Self.unknown != 0 {
+                SkeletonText(String(localized: "Unknown"))
+                    .rowFigure()
             } else {
                 SkeletonText(SkeletonWords.size(row.id))
                     .rowFigure()
@@ -521,11 +526,8 @@ private struct SpaceSkeleton: View {
                 report.items(in: category).map { item in
                     let details = !item.isReadOnly || item.words.isFreedByPeel ? 0
                         : item.isRemovedByHand ? removedByHand : managed
-                    let trailing = switch item.whyUnknown {
-                    case .needsFullDiskAccess: needsFullDiskAccess
-                    case .ranOutOfTime, .couldNotBeRead: unknown
-                    case nil: 0
-                    }
+                    let trailing = SpaceList.whyUnknown(of: item) != nil ? unknownWithWhy
+                        : item.whyUnknown != nil ? unknown : 0
                     return details | trailing
                 }
             }

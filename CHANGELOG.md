@@ -104,6 +104,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### Space
 
 - The note about developer tools on an area page shows the usual note symbol instead of a hammer.
+- An area macOS keeps closed until Peel has Full Disk Access reads Unknown at the end of its row, as any size Peel
+  does not know, where it said Needs Full Disk Access. The note above the list says why, and the area's page offers to
+  turn it on.
 
 #### iCloud Drive
 
