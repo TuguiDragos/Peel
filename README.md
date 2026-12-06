@@ -34,8 +34,9 @@
 > asking you to pay for it is not me. Please download it only from here.
 >
 > The Homebrew commands below are the only commands that install Peel, so a website that asks you to paste anything
-> else into Terminal to get Peel is not mine. Every copy I release is signed by my team, `6R6J264YA2`, and
-> `codesign -dv /Applications/Peel.app 2>&1 | grep TeamIdentifier` shows it.
+> else into Terminal to get Peel is not mine. Every copy I release is signed by my team, `6R6J264YA2`, and notarized
+> by Apple. In Terminal, `spctl -a -vv /Applications/Peel.app` shows both: it answers `accepted`, with
+> `source=Notarized Developer ID` and `origin=Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2)`.
 
 **Requirements:** macOS Tahoe 26 or later, on any Mac that runs it: every Mac with Apple silicon, and the few Intel
 Macs from 2019 and 2020 that [Apple lists for macOS 26](https://support.apple.com/en-us/122867). Peel moves your
