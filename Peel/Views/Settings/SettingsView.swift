@@ -511,6 +511,15 @@ struct GeneralSettingsView: View {
                     HStack {
                         titled("Remove Peel", Self.removePeelNote)
                         Spacer(minLength: 8)
+                        if selfUninstall.isRunning {
+                            HStack(spacing: 6) {
+                                ProgressView()
+                                    .controlSize(.small)
+                                Text("Removing Peel…")
+                                    .font(.callout)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
                         Button("Remove Peel") {
                             isConfirmingSelfRemoval = true
                         }
@@ -524,48 +533,42 @@ struct GeneralSettingsView: View {
                                 || helper.isChanging
                         )
                     }
-                    if selfUninstall.isRunning {
-                        HStack(spacing: 6) {
-                            ProgressView()
-                                .controlSize(.small)
-                            Text("Removing Peel…")
+                    if !selfUninstall.isRunning {
+                        if exclusions.exclusions.isUnreadable {
+                            Text(verbatim: exclusions.nothingMovesUntilStartedOver)
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
-                        }
-                    } else if exclusions.exclusions.isUnreadable {
-                        Text(verbatim: exclusions.nothingMovesUntilStartedOver)
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    } else if let why = history.readProblem {
-                        Text(verbatim: why.said(after: String(localized: "Peel removes nothing until you start History over, so that everything it moves can be put back."), about: history.historyFile))
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    } else if let problem = history.writeProblem {
-                        Text(problem.explanation())
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    } else if let block = Self.blockAhead {
-                        Text(SelfUninstall.explanation(
-                            of: block, isAdministrator: helper.isAdministrator,
-                            helperIsRegistered: helper.isRegistered
-                        ))
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    } else if waitsForAnAdministrator {
-                        Text(verbatim: SelfUninstall.helperGoesFirst)
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    } else if way == .waitingForHomebrew {
-                        homebrewState(Self.waitingForHomebrew)
-                    } else if case .homebrewDidNotAnswer(let why) = way {
-                        HStack {
-                            switch why {
-                            case .readingFailed: homebrewState(Self.homebrewSaidNothing)
-                            case .hasToUpdate: homebrewState(Self.homebrewMustUpdate)
-                            case .notRun: homebrewState(Self.homebrewNotRun)
+                        } else if let why = history.readProblem {
+                            Text(verbatim: why.said(after: String(localized: "Peel removes nothing until you start History over, so that everything it moves can be put back."), about: history.historyFile))
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        } else if let problem = history.writeProblem {
+                            Text(problem.explanation())
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        } else if let block = Self.blockAhead {
+                            Text(SelfUninstall.explanation(
+                                of: block, isAdministrator: helper.isAdministrator,
+                                helperIsRegistered: helper.isRegistered
+                            ))
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        } else if waitsForAnAdministrator {
+                            Text(verbatim: SelfUninstall.helperGoesFirst)
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        } else if way == .waitingForHomebrew {
+                            homebrewState(Self.waitingForHomebrew)
+                        } else if case .homebrewDidNotAnswer(let why) = way {
+                            HStack {
+                                switch why {
+                                case .readingFailed: homebrewState(Self.homebrewSaidNothing)
+                                case .hasToUpdate: homebrewState(Self.homebrewMustUpdate)
+                                case .notRun: homebrewState(Self.homebrewNotRun)
+                                }
+                                Spacer()
+                                Button("Open \(String(localized: Tool.homebrew.title))") { Navigator.shared.show(.homebrew) }
                             }
-                            Spacer()
-                            Button("Open \(String(localized: Tool.homebrew.title))") { Navigator.shared.show(.homebrew) }
                         }
                     }
                 }

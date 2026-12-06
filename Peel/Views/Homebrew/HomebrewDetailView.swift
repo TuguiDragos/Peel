@@ -218,6 +218,10 @@ struct HomebrewDetailView: View {
 
             if homebrew.whyItCantChange(isAdministrator: helper.isAdministrator) == nil {
                 PageActions {
+                    let notes = rowNotes
+                    if let note = notes.beforeUninstall {
+                        view(of: note)
+                    }
                     if isUninstalledInTerminal {
                         CopyButton(
                             text: Homebrew.terminalCommand(
@@ -237,9 +241,10 @@ struct HomebrewDetailView: View {
                         }
                         .disabled(uninstallRefusal != nil)
                     }
+                    if let note = notes.beforeUpgrade {
+                        view(of: note)
+                    }
                     upgradeButton
-                } notes: {
-                    notes
                 }
                 .disabled(
                     homebrew.runningCommand != nil || homebrew.isForgetting || homebrew.quittingToUpgrade.isWaiting
@@ -299,31 +304,54 @@ struct HomebrewDetailView: View {
         }
     }
 
-    /// What is under way, or why Uninstall or Upgrade is off, each said once.
+    /// A few words on the row of the buttons: what is under way, or why a button is off.
+    enum ButtonNote: Equatable {
+        case underWay(LocalizedStringResource)
+        case off(LocalizedStringResource)
+    }
+
+    /// The notes of the row, each right before the button it is about.
+    struct RowNotes: Equatable {
+        var beforeUninstall: ButtonNote?
+        var beforeUpgrade: ButtonNote?
+    }
+
+    /// What is under way stands before both buttons, and why a button is off right before it, once for both when
+    /// one reason keeps both off.
+    static func rowNotes(
+        underWay: LocalizedStringResource?, uninstallRefusal: LocalizedStringResource?,
+        upgradeRefusal: LocalizedStringResource?
+    ) -> RowNotes {
+        if let underWay { return RowNotes(beforeUninstall: .underWay(underWay)) }
+        return RowNotes(
+            beforeUninstall: uninstallRefusal.map(ButtonNote.off),
+            beforeUpgrade: upgradeRefusal == uninstallRefusal ? nil : upgradeRefusal.map(ButtonNote.off)
+        )
+    }
+
+    private var rowNotes: RowNotes {
+        let offersUpgrade = package.waitsForAnUpgrade && !package.isPeelItself
+        return Self.rowNotes(
+            underWay: underWay, uninstallRefusal: uninstallRefusal,
+            upgradeRefusal: offersUpgrade ? upgradeRefusal : nil
+        )
+    }
+
     @ViewBuilder
-    private var notes: some View {
-        if let underWay {
+    private func view(of note: ButtonNote) -> some View {
+        switch note {
+        case .underWay(let words):
             HStack {
                 ProgressView()
                     .controlSize(.small)
-                Text(underWay)
+                Text(words)
                     .foregroundStyle(.secondary)
             }
-        } else {
-            ForEach(Array(refusals.enumerated()), id: \.offset) { _, refusal in
-                Label { Text(refusal) } icon: { Image(systemName: "hand.raised.fill") }
-                    .labelStyle(.inline)
-                    .foregroundStyle(.secondary)
-            }
+        case .off(let why):
+            Label { Text(why) } icon: { Image(systemName: "hand.raised.fill") }
+                .labelStyle(.inline)
+                .foregroundStyle(.secondary)
         }
-    }
-
-    private var refusals: [LocalizedStringResource] {
-        var refusals: [LocalizedStringResource] = []
-        if !isUninstalledInTerminal, let uninstallRefusal { refusals.append(uninstallRefusal) }
-        let offersUpgrade = package.waitsForAnUpgrade && !package.isPeelItself
-        if offersUpgrade, let upgradeRefusal, !refusals.contains(upgradeRefusal) { refusals.append(upgradeRefusal) }
-        return refusals
     }
 
     /// The step that brings the package up to date.

@@ -58,6 +58,7 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### Settings
 
 - The commands that put the peel command on the path and remove it again sit in a block with a Copy button.
+- While Peel removes itself, Removing Peel… stands beside the Remove Peel button.
 
 #### Applications
 
@@ -102,6 +103,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   line of its own when they are too long for one line, and a sentence too long for its line breaks at a comma.
 - When the Homebrew chosen in Settings is outside the place Homebrew installs itself, the updates no longer each say
   Needs Terminal, since the note above them says that every upgrade and uninstall goes there.
+- On a package's page, why Uninstall or Upgrade is off, and what is under way, stands on the line of the buttons,
+  right before the button it is about.
 
 #### Space
 
