@@ -163,7 +163,6 @@ struct AppDetailView: View {
             }
             if case .byItsMaker(let uninstaller) = plan.removedElsewhere {
                 MakersUninstallerNotice(app: plan.app.name, uninstaller: uninstaller)
-                    .listRowSeparator(.hidden)
             }
             if case .byYourOrganization(let agent) = plan.removedElsewhere {
                 ManagedAgentNotice(agent: agent)

@@ -78,7 +78,6 @@ struct PackageDetailView: View {
                 MakersUninstallerNotice(
                     app: receipt.name ?? receipt.identifier, uninstaller: uninstaller, isForWhatIsLeft: true
                 )
-                .listRowSeparator(.hidden)
             }
 
             if isForAnExcludedApp {

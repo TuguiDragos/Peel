@@ -13,10 +13,6 @@ struct HomebrewList: View {
     static let retiredNote: LocalizedStringResource = "Homebrew deprecates a package before it stops offering it, then disables it: no new installs and no more upgrades. What is installed stays until you uninstall it."
     static let needsDefinitionsNote: LocalizedStringResource = "Asking Homebrew would download its list of packages again, which Peel does not start on its own."
 
-    static func unreadSettingsNote(_ file: String) -> LocalizedStringResource {
-        "Peel runs Homebrew without your shell settings, so Homebrew reads ~/.homebrew/brew.env and not \(file). Put what it should follow from Peel, such as a proxy, in ~/.homebrew/brew.env."
-    }
-
     @Environment(HomebrewLibrary.self) private var homebrew
     @Environment(HelperModel.self) private var helper
     @Environment(AppLibrary.self) private var library
@@ -63,7 +59,11 @@ struct HomebrewList: View {
                 if #available(macOS 27, *) {
                     empty
                 }
-                overridden
+                HomebrewSettingsNotes(
+                    overrides: homebrew.overrides, settingsFolders: homebrew.settingsFolders,
+                    leavesChangesToTerminal: homebrew.leavesChangesToTerminal,
+                    unreadSettingsFile: homebrew.unreadSettingsFile
+                )
                 maintenance
                 health
                 vulnerabilities
@@ -251,52 +251,6 @@ struct HomebrewList: View {
     }
 
     // MARK: - Homebrew itself
-
-    /// What Homebrew's own settings undo of how Peel runs it, said before anything is run.
-    @ViewBuilder
-    private var overridden: some View {
-        let overrides = homebrew.overrides
-        if !overrides.isEmpty {
-            Section {
-                Notice(title: Text("Homebrew settings files change how Peel runs it"), detail: Text(verbatim: explanation(of: overrides)), kind: .caution) {}
-            }
-        }
-        if homebrew.leavesChangesToTerminal {
-            Section {
-                Notice(
-                    title: Text("Upgrades and uninstalls go to Terminal"),
-                    detail: Text(HomebrewLibrary.homebrewElsewhere),
-                    kind: .note
-                ) {}
-            }
-        }
-        if let unread = homebrew.unreadSettingsFile {
-            Section {
-                Notice(
-                    title: Text("Homebrew run from Peel does not read one of your settings files"),
-                    detail: Text(Self.unreadSettingsNote(unread.abbreviatedPath)),
-                    kind: .note
-                ) {}
-            }
-        }
-    }
-
-    private func explanation(of overrides: Homebrew.Overrides) -> String {
-        var sentences: [String] = []
-        if overrides.contains(.cleansUp) { sentences.append(String(localized: HomebrewLibrary.cleansUp)) }
-        if overrides.contains(.sendsAnalytics) { sentences.append(String(localized: "Homebrew sends its makers analytics whenever Peel runs it.")) }
-        if overrides.contains(.updatesItself) { sentences.append(String(localized: "Homebrew may download its list of packages when Peel only asks about them.")) }
-        if overrides.contains(.leavesAppsThatUpdateThemselves) { sentences.append(String(localized: "When Peel runs it, Homebrew doesn’t compare the versions of apps that update themselves, so it can’t say whether they’re behind.")) }
-        if overrides.contains(.keepsDependencies) { sentences.append(String(localized: "Homebrew keeps the formulae nothing needs anymore: Uninstall and Clean Up leave them where they are.")) }
-        if homebrew.settingsFolders.isEmpty {
-            sentences.append(String(localized: "A brew.env file sets this."))
-        } else {
-            let folders = homebrew.settingsFolders.map(\.abbreviatedPath).formatted(.list(type: .or))
-            sentences.append(String(localized: "A brew.env file sets this, in \(folders)."))
-        }
-        // A line each, since Chinese and Japanese put no space between sentences.
-        return sentences.joined(separator: "\n")
-    }
 
     private func installation(opensTheList: Bool) -> some View {
         Section {

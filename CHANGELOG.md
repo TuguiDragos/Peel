@@ -258,6 +258,7 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   moves stood above larger figures while the helper could not act.
 - Beside a kernel extension, Needs an Administrator and the page of a package give the steps of the kmutil manual:
   `kmutil rebuild`, confirmed and allowed, then a restart. `peel orphans` says the same.
+- On the page of a group, the note about its maker's uninstaller has no line under its box, as other notes have none.
 
 #### Intel Software
 
@@ -280,6 +281,7 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - A cask that installs a package and whose receipt was forgotten shows its update like any cask, since Homebrew upgrades
   it and writes the receipt again. The casks Homebrew lists while Peel finds nothing of them are under Not Found on This
   Mac, and Forget Receipt says when Homebrew needs the receipt to uninstall a cask.
+- The notes about Homebrew's settings files, above the lists, have no line under their box, as other notes have none.
 
 #### Space
 

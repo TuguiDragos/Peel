@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The note on the page of a security or management agent or a VPN, or of such an uninstaller: its maker's own
 /// uninstaller removes it whole, so Peel leaves it and its files where they are and offers the maker's step and
-/// instructions.
+/// instructions. In a list it draws no row line under its box, as every notice there does.
 struct MakersUninstallerNotice: View {
     @Environment(HelperModel.self) private var helper
     let app: String
@@ -33,6 +33,7 @@ struct MakersUninstallerNotice: View {
                 }
             }
         }
+        .listRowSeparator(.hidden)
     }
 
     /// A button of the note, by the step it takes.
