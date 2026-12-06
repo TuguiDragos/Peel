@@ -125,6 +125,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - Every list and table draws a fainter line between its rows, Plug-ins and Homebrew included, and every list leaves
   as much room between its rows as History.
 - The line under the heading a list opens with is one line, the same from end to end.
+- A notice on a page laid out in grouped sections, such as the page of a background item, of a Homebrew package, or of a
+  plug-in, the Terminal tab of Terminal, or Settings > Exclusions, stands in the box of its section, with no second box
+  of its own inside it.
 - On the page of several apps, of a kind of installer, of a developer tool, and of a removal in History, the number
   of items stands beside the title, on the middle of its capitals, or under it when the title leaves no room.
 - While a page reads what it lists for the first time, it shows the list as it looked the last time, every word a gray

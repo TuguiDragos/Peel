@@ -49,7 +49,7 @@ struct RemovalsHeldBanner: View {
             ) {
                 Button("Open Peel Settings") { SettingsPane.exclusions.open(with: openSettings) }
             }
-            .padding(.vertical, 6)
+            .noticeRoom()
             .listRowSeparator(.hidden)
         } else if case .historyUnreadable(let why) = held, !isOnHistoryPage {
             Notice(
@@ -60,11 +60,11 @@ struct RemovalsHeldBanner: View {
                     Navigator.shared.requestedTool = .history
                 }
             }
-            .padding(.vertical, 6)
+            .noticeRoom()
             .listRowSeparator(.hidden)
         } else if case .historyUnwritable(let problem) = held {
             Notice(title: Text("Peel can’t write History"), detail: Text(problem.explanation())) {}
-            .padding(.vertical, 6)
+            .noticeRoom()
             .listRowSeparator(.hidden)
         }
     }

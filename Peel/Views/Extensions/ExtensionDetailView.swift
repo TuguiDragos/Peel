@@ -124,7 +124,7 @@ struct ExtensionDetailView: View {
                 }
             }
         }
-        .formStyle(.grouped)
+        .groupedForm()
         .navigationTitle(Text(verbatim: item.name))
         .toolbar(removing: .title)
     }

@@ -275,7 +275,7 @@ struct ExclusionsSettingsView: View {
                 heading("Orphaned Files That Belong to an App or a Tool", "Orphaned Files does not list these while the app or the command-line tool you said they belong to is installed. Nothing of them was moved. Remove one to list it again.")
             }
         }
-        .formStyle(.grouped)
+        .groupedForm()
         // `.folder` is listed as well as `.item`: with `.item` alone, the panel doesn't let the user choose a
         // folder, even though a folder conforms to `.item`.
         .fileImporter(

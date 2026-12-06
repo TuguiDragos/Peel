@@ -41,7 +41,7 @@ struct FileSearchForm: View {
                 heading("Filters", Self.filtersNote)
             }
         }
-        .formStyle(.grouped)
+        .groupedForm()
         .frame(width: 400)
     }
 }

@@ -63,7 +63,7 @@ struct FileSearchFileView: View {
                 Text("Details")
             }
         }
-        .formStyle(.grouped)
+        .groupedForm()
         .navigationTitle(Text(verbatim: file.url.lastPathComponent))
         .toolbar(removing: .title)
     }

@@ -160,7 +160,7 @@ private struct TerminalSettingsForm: View {
                 }
             }
         }
-        .formStyle(.grouped)
+        .groupedForm()
     }
 }
 

@@ -259,7 +259,7 @@ struct HomebrewDetailView: View {
                 HomebrewVulnerabilitySections(advisory: advisory, package: package)
             }
         }
-        .formStyle(.grouped)
+        .groupedForm()
         .dimmedWhileBusy(homebrew.isReadingWhatChanged)
         .navigationTitle(package.name)
         .toolbar(removing: .title)

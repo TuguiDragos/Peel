@@ -33,6 +33,7 @@ struct Notice<Actions: View>: View {
     @Environment(\.fontResolutionContext) private var fontContext
     @Environment(\.displayScale) private var displayScale
     @Environment(\.redactionReasons) private var redaction
+    @Environment(\.isInAGroupedForm) private var isInAGroupedForm
 
     var body: some View {
         NoticeLayout(
@@ -62,9 +63,14 @@ struct Notice<Actions: View>: View {
             ActionRow(alignment: .center) { buttons }
                 .noticePart(.actions)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .modifier(NoticeBackground(isAlbum: isAlbum))
+        .padding(.horizontal, standsInItsSection ? 0 : 12)
+        .padding(.vertical, standsInItsSection ? 2 : 8)
+        .modifier(NoticeBackground(isAlbum: isAlbum, isDrawn: !standsInItsSection))
+    }
+
+    /// In a grouped form the section draws the notice's box, so the notice draws none of its own.
+    private var standsInItsSection: Bool {
+        isInAGroupedForm && !isAlbum
     }
 
     /// Bordered buttons outside the album, so a page's one prominent button stays its main action. In a skeleton each
@@ -136,16 +142,43 @@ struct Notice<Actions: View>: View {
     }
 }
 
-/// The notice's panel: a sticker on Home, a rounded quaternary fill elsewhere. It is a modifier so it can
-/// choose between `sticker()` and `background`, which return different view types.
+/// The notice's panel: a sticker on Home, none in a grouped form's section, a rounded quaternary fill elsewhere. It is
+/// a modifier so it can choose between `sticker()` and `background`, which return different view types.
 private struct NoticeBackground: ViewModifier {
     let isAlbum: Bool
+    let isDrawn: Bool
 
     func body(content: Content) -> some View {
         if isAlbum {
             content.sticker()
-        } else {
+        } else if isDrawn {
             content.background(.quaternary, in: .rect(cornerRadius: 8))
+        } else {
+            content
         }
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var isInAGroupedForm = false
+}
+
+extension View {
+    /// A form of grouped sections, whose notices stand in their sections' boxes.
+    func groupedForm() -> some View {
+        formStyle(.grouped).environment(\.isInAGroupedForm, true)
+    }
+
+    /// The room a notice keeps above and below it in a list. A grouped form's section gives it that room.
+    func noticeRoom() -> some View {
+        modifier(NoticeRoom())
+    }
+}
+
+private struct NoticeRoom: ViewModifier {
+    @Environment(\.isInAGroupedForm) private var isInAGroupedForm
+
+    func body(content: Content) -> some View {
+        content.padding(.vertical, isInAGroupedForm ? 0 : 6)
     }
 }

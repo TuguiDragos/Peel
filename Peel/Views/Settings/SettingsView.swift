@@ -581,7 +581,7 @@ struct GeneralSettingsView: View {
                 }
             }
         }
-        .formStyle(.grouped)
+        .groupedForm()
         .task {
             readStandings()
             await home.loginItem.refresh()
@@ -809,7 +809,7 @@ struct HelperSettingsView: View {
                 }
             }
         }
-        .formStyle(.grouped)
+        .groupedForm()
         .task {
             await helper.checkConnection()
         }

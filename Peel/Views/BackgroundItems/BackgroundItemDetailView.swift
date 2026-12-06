@@ -54,7 +54,6 @@ struct BackgroundItemDetailView: View {
                         detail: Text("Peel lists no app from the team that signed its program. It may be left from an app that is gone, or run for an app kept outside your Applications folders, a driver, or a tool that needs no app."),
                         kind: .note
                     ) { EmptyView() }
-                    .padding(.vertical, 6)
                 }
             }
 
@@ -70,7 +69,6 @@ struct BackgroundItemDetailView: View {
                             Navigator.shared.requestedTool = .orphans
                         }
                     }
-                    .padding(.vertical, 6)
                 }
             }
 
@@ -170,7 +168,6 @@ struct BackgroundItemDetailView: View {
                             SettingsPane.helper.open(with: openSettings)
                         }
                     }
-                    .padding(.vertical, 6)
                 }
             }
 
@@ -189,7 +186,6 @@ struct BackgroundItemDetailView: View {
                     ) {
                         Button("Open Exclusions in Settings…") { SettingsPane.exclusions.open(with: openSettings) }
                     }
-                    .padding(.vertical, 6)
                 }
             }
 
@@ -233,7 +229,6 @@ struct BackgroundItemDetailView: View {
                         Button("Open Extensions") { Navigator.shared.requestedTool = .extensions }
                         Button("Open Login Items & Extensions") { SMAppService.openSystemSettingsLoginItems() }
                     }
-                    .padding(.vertical, 6)
                 }
             }
 
@@ -246,7 +241,6 @@ struct BackgroundItemDetailView: View {
                     ) {
                         Button("Open Login Items & Extensions") { SMAppService.openSystemSettingsLoginItems() }
                     }
-                    .padding(.vertical, 6)
                 }
             }
 
@@ -351,7 +345,7 @@ struct BackgroundItemDetailView: View {
                 }
             }
         }
-        .formStyle(.grouped)
+        .groupedForm()
         .navigationTitle(item.label)
         .toolbar(removing: .title)
         .sheet(isPresented: $isEditing) {

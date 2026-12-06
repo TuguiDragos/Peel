@@ -26,7 +26,7 @@ struct TweakDetailContent: View {
                 AppleIntelligenceSection()
             }
         }
-        .formStyle(.grouped)
+        .groupedForm()
     }
 
     private func rows(_ section: [Tweak]) -> some View {

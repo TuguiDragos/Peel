@@ -136,7 +136,7 @@ struct IntelDetailView: View {
                 Text("What to Do About It")
             }
         }
-        .formStyle(.grouped)
+        .groupedForm()
         .task(id: finding.url) {
             guard finding.kind == .javaRuntime else { return }
             receipt = await PackageReceipts.receipts(installing: finding.url).first?.id

@@ -103,7 +103,7 @@ struct PluginDetailView: View {
                 )
             }
         }
-        .formStyle(.grouped)
+        .groupedForm()
         .dimmedWhileBusy(plugins.isScanning)
         .navigationTitle(plugin.name)
         .toolbar(removing: .title)

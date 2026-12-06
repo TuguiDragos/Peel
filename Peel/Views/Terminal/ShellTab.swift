@@ -73,7 +73,7 @@ struct ShellTab: View {
                 }
             }
         }
-        .formStyle(.grouped)
+        .groupedForm()
         .edgeBar(.bottom, holdsWords: true) {
             TurnAllOffBar(
                 explanation: Self.whereTheyAreKept,

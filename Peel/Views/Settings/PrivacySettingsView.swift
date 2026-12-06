@@ -47,7 +47,7 @@ struct PrivacySettingsView: View {
                 Text("Hosts Peel Can Contact")
             }
         }
-        .formStyle(.grouped)
+        .groupedForm()
     }
 
     private func hostRow(_ name: Text, _ purpose: LocalizedStringResource) -> some View {

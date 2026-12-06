@@ -59,7 +59,7 @@ struct GitTab: View {
                 }
             }
         }
-        .formStyle(.grouped)
+        .groupedForm()
         .edgeBar(.bottom, holdsWords: true) {
             TurnAllOffBar(
                 explanation: Self.turningOneOff,

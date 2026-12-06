@@ -122,6 +122,29 @@ struct NoticeLayoutTests {
         #expect(abs(open.midY - frames.panel.midY) < 1)
         #expect(abs(open.maxX - (frames.panel.maxX - 12)) < 1)
     }
+
+    @Test func aNoticeInAGroupedFormStandsInItsSectionsBoxAsARowDoes() throws {
+        let form = Form {
+            Section { LabeledContent("Kind") { Text(verbatim: "Daemon") } }
+            Section { Notice(title: Text(verbatim: "Note"), detail: nil, kind: .note) {} }
+        }
+        .groupedForm()
+        .frame(height: 160)
+
+        let pixels = try Rendered(inAWindowOf: form, width: 360, scale: 2)
+
+        let inked = (0..<pixels.lines).filter { y in (0..<pixels.columns).contains { pixels.gray($0, y) < 90 } }
+        let gap = try #require(zip(inked, inked.dropFirst()).first { $1 - $0 > 10 })
+        // What lies just before a line's words: the box its row stands in.
+        func boxBeforeWords(from top: Int, to bottom: Int) throws -> Int {
+            let middle = (top + bottom) / 2
+            let first = try #require((0..<pixels.columns).first { pixels.gray($0, middle) < 90 })
+            return pixels.gray(first - 8, middle)
+        }
+        let row = try boxBeforeWords(from: try #require(inked.first), to: gap.0)
+        let notice = try boxBeforeWords(from: gap.1, to: try #require(inked.last))
+        #expect(abs(row - notice) <= 3, "the notice stands on \(notice), the rows of its section on \(row)")
+    }
 }
 
 @MainActor

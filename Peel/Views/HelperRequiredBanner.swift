@@ -27,7 +27,7 @@ struct HelperRequiredBanner: View {
                 }
             }
         }
-        .padding(.vertical, 6)
+        .noticeRoom()
         .listRowSeparator(.hidden)
     }
 

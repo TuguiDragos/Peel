@@ -103,7 +103,7 @@ struct ToolsTab: View {
                 }
             }
         }
-        .formStyle(.grouped)
+        .groupedForm()
     }
 }
 

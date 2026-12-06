@@ -52,7 +52,7 @@ struct DuplicateScanForm: View {
                 }
                 .disabled(duplicates.isScanning)
             }
-            .formStyle(.grouped)
+            .groupedForm()
             HStack {
                 Spacer()
                 Button("Scan", action: onScan)
