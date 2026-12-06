@@ -1266,7 +1266,7 @@ footer .maker + nav ul {
   }
 
   .section {
-    padding: 88px 0;
+    padding: 72px 0;
   }
 
   .points {
@@ -1303,11 +1303,11 @@ footer .maker + nav ul {
   }
 
   .section {
-    padding: 72px 0;
+    padding: 56px 0;
   }
 
   .hero {
-    padding-top: 48px;
+    padding-top: 28px;
   }
 
   .hero-icon {
@@ -1320,15 +1320,12 @@ footer .maker + nav ul {
   }
 
   .brew {
-    flex-direction: column;
-    gap: 12px;
-    width: 100%;
-    padding: 16px;
-    border-radius: 20px;
+    gap: 10px;
+    padding-left: 16px;
   }
 
   .brew code {
-    white-space: normal;
+    font-size: 13px;
   }
 
   .stage {
@@ -1336,17 +1333,17 @@ footer .maker + nav ul {
   }
 
   .statement {
-    padding-top: 72px;
+    padding-top: 56px;
   }
 
   .shot-frame {
-    margin-top: 40px;
+    margin-top: 32px;
   }
 
   .points {
     grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-    margin-top: 44px;
+    gap: 22px;
+    margin-top: 36px;
   }
 
   .points.rows li {
@@ -1359,22 +1356,22 @@ footer .maker + nav ul {
   }
 
   .terminal {
-    margin-top: 44px;
-    font-size: 13px;
+    margin-top: 32px;
+    font-size: 12px;
   }
 
   .terminal-lines {
     grid-template-columns: minmax(0, 1fr);
-    padding: 18px 18px 0;
+    padding: 14px 16px 0;
   }
 
   .terminal-lines dd {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
     padding-left: 2.5ch;
   }
 
   .terminal-prompt {
-    padding: 0 18px 18px;
+    padding: 0 16px 14px;
   }
 
   .book {
@@ -1400,7 +1397,7 @@ footer .maker + nav ul {
   }
 
   .faq summary {
-    padding: 20px 40px 20px 0;
+    padding: 16px 36px 16px 0;
     font-size: 17px;
   }
 
@@ -1409,7 +1406,7 @@ footer .maker + nav ul {
   }
 
   .download {
-    padding: 96px 0 88px;
+    padding: 72px 0 64px;
   }
 
   .download .hero-icon {
@@ -1437,5 +1434,19 @@ footer .maker + nav ul {
   .nav .wrap {
     height: 56px;
     padding: 0 8px 0 14px;
+  }
+}
+
+/* Under 340px the command and its button no longer fit on one line. */
+@media (max-width: 340px) {
+  .brew {
+    flex-direction: column;
+    width: 100%;
+    padding: 14px;
+    border-radius: 20px;
+  }
+
+  .brew code {
+    white-space: normal;
   }
 }
