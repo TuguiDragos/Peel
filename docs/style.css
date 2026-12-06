@@ -827,6 +827,12 @@ html .choice.is-still .choice-panel {
   line-height: 1.55;
 }
 
+/* A link that ends a point stands whole on a line of its own. */
+.choice-link {
+  display: inline-block;
+  margin-top: 6px;
+}
+
 /* Titles of one word each go in a row, centered above the point chosen. */
 .choice.is-row {
   grid-template-columns: 1fr repeat(var(--points), max-content) 1fr;
