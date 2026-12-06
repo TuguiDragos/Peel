@@ -54,10 +54,9 @@ final class QuitBeforeRemoving {
             .map { nameOfProcess[$0.processIdentifier] ?? Self.name(of: $0) }
     }
 
-    /// The name Finder and the Dock show for a running app, as Peel names every app: its bundle's, which can differ
-    /// from the name the app gives itself, as Visual Studio Code calls itself Code.
+    /// The name Finder and the Dock show for a running app, as Peel names every app.
     static func name(bundleURL: URL?, localizedName: String?, bundleIdentifier: String?) -> String {
-        bundleURL.map(AppInspector.displayName(of:)) ?? localizedName ?? bundleIdentifier ?? ""
+        AppInspector.name(ofRunningAppAt: bundleURL, calledByItself: localizedName) ?? bundleIdentifier ?? ""
     }
 
     private static func name(of app: NSRunningApplication) -> String {

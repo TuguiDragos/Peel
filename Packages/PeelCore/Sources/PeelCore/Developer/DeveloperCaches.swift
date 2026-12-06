@@ -157,9 +157,11 @@ public struct DeveloperEnvironment: Sendable, Hashable, Identifiable {
     /// quit, or nil when none runs. Nothing of the environment moves while one runs, from the app or `peel`: it writes
     /// in these folders. Asked each time, since an app can be opened at any moment.
     public var runningApp: String? {
+        let finderName = { (app: NSRunningApplication) in
+            AppInspector.name(ofRunningAppAt: app.bundleURL, calledByItself: app.localizedName)
+        }
         let named = appBundleIdentifiers.lazy.compactMap { identifier in
-            NSRunningApplication.runningApplications(withBundleIdentifier: identifier)
-                .lazy.compactMap(\.localizedName).first
+            NSRunningApplication.runningApplications(withBundleIdentifier: identifier).lazy.compactMap(finderName).first
         }.first
         if let named { return named }
         if !appIdentifierPrefixes.isEmpty {
@@ -167,7 +169,7 @@ public struct DeveloperEnvironment: Sendable, Hashable, Identifiable {
                 guard let identifier = running.bundleIdentifier else { return false }
                 return appIdentifierPrefixes.contains(where: identifier.hasPrefix)
             }
-            if let name = running?.localizedName { return name }
+            if let name = running.flatMap(finderName) { return name }
         }
         return programs.first(where: RunningProgram.isRunning(named:))
     }

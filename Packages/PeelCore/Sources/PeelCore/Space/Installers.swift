@@ -751,7 +751,9 @@ public enum Installers {
             let isElectrons = url.lastPathComponent.lowercased().hasSuffix("-updater")
             let fromElsewhere = identifier == nil && isElectrons ? elsewhere[url.lastPathComponent.lowercased()] : nil
             let running = identifier.map(NSRunningApplication.runningApplications(withBundleIdentifier:)) ?? []
-            let name = app?.name ?? fromElsewhere?.name ?? running.first?.localizedName
+            let name = app?.name ?? fromElsewhere?.name ?? running.first.flatMap {
+                AppInspector.name(ofRunningAppAt: $0.bundleURL, calledByItself: $0.localizedName)
+            }
             items.append(InstallerItem(
                 url: url,
                 kind: .updateDownload,

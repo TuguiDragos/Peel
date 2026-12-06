@@ -136,12 +136,22 @@ struct OpenFiles {
         }
         return Self.refusal(heldBy: holding.map { file in
             let app = file.owner == .thisAccount ? NSRunningApplication(processIdentifier: file.pid) : nil
+            let hasNoDockIcon = app.map { $0.activationPolicy != .regular } ?? false
+            let name = app.flatMap {
+                Self.name(ofAppAt: $0.bundleURL, calledByItself: $0.localizedName, hasNoDockIcon: hasNoDockIcon)
+            }
             return Holder(
-                process: app?.localizedName ?? file.process, owner: file.owner,
+                process: name ?? file.process, owner: file.owner,
                 isMacOSsOwn: programs[file.pid].map(Self.isMacOSsOwn) ?? false, daemon: file.daemon,
-                isAJob: jobs.contains(file.pid), hasNoDockIcon: app.map { $0.activationPolicy != .regular } ?? false
+                isAJob: jobs.contains(file.pid), hasNoDockIcon: hasNoDockIcon
             )
         })
+    }
+
+    /// What a refusal calls an app that holds an item: as Finder and the Dock name it, where the person quits it, or,
+    /// with no icon in the Dock, the name it gives itself, which Activity Monitor lists.
+    static func name(ofAppAt bundle: URL?, calledByItself ownName: String?, hasNoDockIcon: Bool) -> String? {
+        hasNoDockIcon ? ownName : AppInspector.name(ofRunningAppAt: bundle, calledByItself: ownName)
     }
 
     /// Whether `url` is an input method installed for the Mac or for this account: an item right in the Input Methods

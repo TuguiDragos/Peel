@@ -398,8 +398,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   window that may say File Providers, Peel says so wherever it asks you to allow them.
 - An item locked in Finder that the helper could not move is said to be locked, with how to unlock it, instead of with
   the plain words of macOS.
-- When an app keeps an item from moving, Peel names it as Finder does, not by its program, and says to quit an app with
-  no icon in the Dock in Activity Monitor.
+- When an app keeps an item from moving, Peel names it as Finder and the Dock do, not by its program. An app with no
+  icon in the Dock is named as Activity Monitor lists it, where Peel says to quit it.
 - A question to quit an app before it moves or Homebrew changes it names only the app, not the processes that run from
   inside it and quit with it, such as those of Firefox.
 - Once an app quits before a removal or a Homebrew command, the next question shows even while a sheet is open in

@@ -227,8 +227,24 @@ struct OpenFilesTests {
 
         #expect(held(controlCenter.processIdentifier)
             == .heldOpenWithoutADockIcon(by: [try #require(controlCenter.localizedName)]))
-        #expect(held(finder.processIdentifier) == .heldOpen(by: [try #require(finder.localizedName)]))
+        #expect(held(finder.processIdentifier)
+            == .heldOpen(by: [AppInspector.displayName(of: try #require(finder.bundleURL))]))
         #expect(held(1) == .heldOpen(by: ["Probe"]))
+    }
+
+    @Test func anAppInTheDockIsNamedByItsBundleAndOneWithNoIconByTheNameItGivesItself() throws {
+        let directory = try TemporaryDirectory()
+        let info: [String: Any] = [
+            "CFBundleIdentifier": "org.example.visualeditor", "CFBundleName": "Editor", "CFBundlePackageType": "APPL",
+        ]
+        let plist = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+        let app = try directory.file("Visual Editor.app/Contents/Info.plist", contents: plist)
+            .deletingLastPathComponent().deletingLastPathComponent()
+
+        #expect(OpenFiles.name(ofAppAt: app, calledByItself: "Editor", hasNoDockIcon: false) == "Visual Editor")
+        #expect(OpenFiles.name(ofAppAt: app, calledByItself: "Editor", hasNoDockIcon: true) == "Editor")
+        #expect(OpenFiles.name(ofAppAt: nil, calledByItself: "editord", hasNoDockIcon: false) == "editord")
+        #expect(OpenFiles.name(ofAppAt: nil, calledByItself: nil, hasNoDockIcon: false) == nil)
     }
 
     @Test func onlyAppsWithNoDockIconAreSentToActivityMonitor() {
