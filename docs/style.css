@@ -641,11 +641,6 @@ main p a:not(.more) {
   list-style: none;
 }
 
-.chips.centered {
-  justify-content: center;
-  margin-inline: auto;
-}
-
 .chips li {
   padding: 7px 15px;
   border: 1px solid var(--line);
