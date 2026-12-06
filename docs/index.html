@@ -75,7 +75,7 @@
           "@id": "https://peel.tuguidragos.com/#app"
         },
         "primaryImageOfPage": "https://peel.tuguidragos.com/images/social.png",
-        "dateModified": "2026-11-30"
+        "dateModified": "2026-12-06"
       },
       {
         "@type": "Person",
@@ -288,7 +288,7 @@
             "name": "How do I know my copy of Peel is the real one?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Run spctl -a -vv /Applications/Peel.app in Terminal. A copy I released answers accepted, with source=Notarized Developer ID and origin=Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2). If it answers invalid API object reference, there is no app at that path: put the path of your copy instead. If it names anyone else, or isn’t accepted, it didn’t come from me: move it to the Trash and download Peel again from github.com/TuguiDragos/Peel. Before you open the file you downloaded, GitHub’s gh tool can check it against its release: once you’re signed in with gh auth login, gh release verify-asset v1.0.1 ~/Downloads/Peel-1.0.1.dmg -R TuguiDragos/Peel (with your version and where your file is) answers Verification succeeded! Peel-1.0.1.dmg is present in release v1.0.1."
+              "text": "Run spctl -a -vv /Applications/Peel.app in Terminal. A copy I released answers accepted, with source=Notarized Developer ID and origin=Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2). If it answers invalid API object reference, there is no app at that path: put the path of your copy instead. If it names anyone else, or isn’t accepted, it didn’t come from me: move it to the Trash and download Peel again from github.com/TuguiDragos/Peel. Before you open the file you downloaded, GitHub’s gh tool can check it against its release: once you’re signed in with gh auth login, gh release verify-asset v1.4.1 ~/Downloads/Peel-1.4.1.dmg -R TuguiDragos/Peel (with your version and where your file is) answers Verification succeeded! Peel-1.4.1.dmg is present in release v1.4.1."
             }
           },
           {
@@ -907,7 +907,7 @@
           </details>
           <details id="real-copy">
             <summary>How do I know my copy of Peel is the real one?</summary>
-            <p>Run <code>spctl -a -vv /Applications/Peel.app</code> in Terminal. A copy I released answers <code>accepted</code>, with <code>source=Notarized Developer ID</code> and <code>origin=Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2)</code>. If it answers <code>invalid API object reference</code>, there is no app at that path: put the path of your copy instead. If it names anyone else, or isn’t accepted, it didn’t come from me: move it to the Trash and download Peel again from <a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">github.com/TuguiDragos/Peel</a>. Before you open the file you downloaded, GitHub’s <code>gh</code> tool can check it against its release: once you’re signed in with <code>gh auth login</code>, <code>gh release verify-asset v1.0.1 ~/Downloads/Peel-1.0.1.dmg -R TuguiDragos/Peel</code> (with your version and where your file is) answers <code>Verification succeeded! Peel-1.0.1.dmg is present in release v1.0.1</code>.</p>
+            <p>Run <code>spctl -a -vv /Applications/Peel.app</code> in Terminal. A copy I released answers <code>accepted</code>, with <code>source=Notarized Developer ID</code> and <code>origin=Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2)</code>. If it answers <code>invalid API object reference</code>, there is no app at that path: put the path of your copy instead. If it names anyone else, or isn’t accepted, it didn’t come from me: move it to the Trash and download Peel again from <a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">github.com/TuguiDragos/Peel</a>. Before you open the file you downloaded, GitHub’s <code>gh</code> tool can check it against its release: once you’re signed in with <code>gh auth login</code>, <code>gh release verify-asset v1.4.1 ~/Downloads/Peel-1.4.1.dmg -R TuguiDragos/Peel</code> (with your version and where your file is) answers <code>Verification succeeded! Peel-1.4.1.dmg is present in release v1.4.1</code>.</p>
           </details>
           <details>
             <summary>Does Peel work on Intel Macs and older versions of macOS?</summary>

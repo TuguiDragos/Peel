@@ -101,6 +101,38 @@ struct DocumentationTests {
         #expect(wrong.isEmpty, "\(wrong)")
     }
 
+    /// `Scripts/set_version.py <version> <build>` sets them all at once.
+    @Test func everyPlaceThatNamesPeelsVersionNamesTheProjects() throws {
+        let repository = LineLengthTests.repository
+        let check = Process()
+        check.executableURL = URL(filePath: "/usr/bin/python3")
+        check.arguments = [repository.appending(path: "Scripts/set_version.py").path(percentEncoded: false), "--check"]
+        let said = Pipe()
+        check.standardOutput = said
+        check.standardError = said
+        try check.run()
+        let words = String(decoding: said.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        check.waitUntilExit()
+        #expect(check.terminationStatus == 0, "\(words)")
+
+        let project = try String(contentsOf: repository.appending(path: "Peel.xcodeproj/project.pbxproj"), encoding: .utf8)
+        let version = try #require(project.firstMatch(of: /MARKETING_VERSION = (\d+\.\d+\.\d+);/)).output.1
+        var places = Self.documents.filter { $0 != "CHANGELOG.md" } + ["docs/index.html", "docs/llms.txt"]
+        for folder in [".github/ISSUE_TEMPLATE", ".github/DISCUSSION_TEMPLATE"] {
+            let inside = repository.appending(path: folder).path(percentEncoded: false)
+            places += try FileManager.default.contentsOfDirectory(atPath: inside).map { "\(folder)/\($0)" }
+        }
+        var others: [String] = []
+        for place in places {
+            let text = try String(contentsOf: repository.appending(path: place), encoding: .utf8)
+            for match in text.matches(of: /Peel[- ](\d+\.\d+\.\d+)| v(\d+\.\d+\.\d+)/)
+            where (match.output.1 ?? match.output.2) != version {
+                others.append("\(place): \(match.output.0)")
+            }
+        }
+        #expect(others.isEmpty, "Name \(version), the version of the project's targets: \(others)")
+    }
+
     @Test func everyPlaceThatDeletesOutrightIsOneTheDocumentsName() throws {
         let call = try Regex(#"\b(unlinkat?|rmdir|removefile|removeItem|SecItemDelete)\("#)
         var calls: [String: Int] = [:]
