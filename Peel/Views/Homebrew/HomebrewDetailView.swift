@@ -65,7 +65,7 @@ struct HomebrewDetailView: View {
                                 Badge(title: Text("Version \(version)"), systemImage: "number")
                             }
                             if package.waitsForAnUpgrade, let latest = package.latestVersion {
-                                Badge(title: Text("Update available: \(latest)"), systemImage: "arrow.down.circle", tint: .blue)
+                                Badge(title: Text("Update available: \(latest)"), systemImage: "arrow.down.circle", tint: .accentColor)
                             }
                             if let advisory {
                                 Badge(

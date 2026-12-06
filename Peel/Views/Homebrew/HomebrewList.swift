@@ -684,7 +684,7 @@ struct HomebrewList: View {
                         Spacer(minLength: 4)
                         if package.waitsForAnUpgrade {
                             Image(systemName: "arrow.down.circle.fill")
-                                .foregroundStyle(.blue)
+                                .rowTint(.accentColor)
                                 .accessibilityLabel(Text("Update available"))
                         }
                     }

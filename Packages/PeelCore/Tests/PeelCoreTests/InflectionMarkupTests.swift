@@ -56,6 +56,22 @@ struct InflectionMarkupTests {
         #expect(found.isEmpty, "Use .untilItIsAHang: \(found.sorted())")
     }
 
+    @Test func aMarkThatStandsForTheThemeIsNeverAFixedBlue() throws {
+        let blue = try Regex(#"\.blue\b"#)
+        let root = LineLengthTests.repository.path(percentEncoded: false)
+        var found: [String] = []
+        // The Terminal page draws a theme's own colors, blue among them.
+        for file in try LineLengthTests.swiftFiles()
+        where file.path(percentEncoded: false).contains("/Peel/Views/") && !file.path(percentEncoded: false).contains("/Terminal/") {
+            let lines = try String(contentsOf: file, encoding: .utf8).split(separator: "\n")
+            for (index, line) in lines.enumerated()
+            where line.contains(blue) && !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+                found.append("\(file.path(percentEncoded: false).dropFirst(root.count)):\(index + 1)")
+            }
+        }
+        #expect(found.isEmpty, "A fixed blue follows no theme; use Color.accentColor: \(found)")
+    }
+
     @Test func aPathThePersonSeesOrCopiesEndsWithoutASlash() throws {
         let raw = ".path(percentEncoded: false)"
         let shown = ["Text(verbatim:", "setString(", "explanation)\""]

@@ -143,7 +143,7 @@ struct DuplicateFileRow: View {
             // checkbox stands, 16 points wide and 5 before the item, so the copies of a group line up.
             MarkBeforeLines(spacing: 5) {
                 Image(systemName: file.stayingSymbol)
-                    .foregroundStyle(heldBack == .inTheCloud ? AnyShapeStyle(.blue) : AnyShapeStyle(.secondary))
+                    .rowTint(heldBack == .inTheCloud ? .accentColor : nil)
                     .frame(width: 16)
                     .centeredOnPixels(minHeight: 16)
                     .accessibilityHidden(true)

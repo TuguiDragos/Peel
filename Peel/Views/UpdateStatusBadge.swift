@@ -37,7 +37,7 @@ struct UpdateStatusBadge: View {
         } else if let status {
             switch status {
             case .updateAvailable:
-                Badge(title: Text("Update available: \(status.displayVersion ?? "")"), systemImage: "arrow.down.circle", tint: .blue)
+                Badge(title: Text("Update available: \(status.displayVersion ?? "")"), systemImage: "arrow.down.circle", tint: .accentColor)
             case .upToDate:
                 if let keptSince {
                     Badge(
