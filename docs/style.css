@@ -1239,18 +1239,6 @@ footer .maker + nav ul {
   }
 }
 
-/* Moved, never faded, to keep full contrast. */
-@media (prefers-reduced-motion: no-preference) {
-  .js .reveal {
-    transform: translateY(28px);
-    transition: transform 1.1s var(--ease-out);
-  }
-
-  .js .reveal.shown {
-    transform: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
