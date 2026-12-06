@@ -1,4 +1,5 @@
 // The light behind the page, drawn with a dither: a browser's own gradient shows rings in a light this dark.
+// images/light.webp, which the sitemap shows, is made with the same arithmetic, so a change here changes it too.
 (() => {
   const page = [11, 10, 9];
   const orange = [255, 153, 51];
