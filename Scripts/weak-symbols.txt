@@ -1,5 +1,6 @@
-# Swift symbols of the system Peel's programs may link weakly: each is used only under #available, or needed by a
-# dependency. Scripts/check_weak_symbols.sh refuses a build that links weakly to any other.
+# Swift symbols of the system Peel's programs may link weakly. Each is used only under #available, is needed by a
+# dependency, or is one SwiftUI declares @_weakLinked that every macOS Peel runs on has: ShapeStyle.Resolved, which
+# a style with its own resolve(in:) links. Scripts/check_weak_symbols.sh refuses a build linking weakly to any other.
 _$s10AppIntents0A6IntentP23allowedExecutionTargetsAA0ceF0VvgZTq
 _$s10AppIntents0A6IntentPAAE23allowedExecutionTargetsAA0ceF0VvgZ
 _$s10AppIntents11EntityQueryP22displayRepresentations3forSDy0C0_2IDQZAA21DisplayRepresentationVGSayAHG_tYaKFTq
@@ -11,6 +12,7 @@ _$s4Peel9SpaceStepV4stepAC10Foundation23LocalizedStringResourceV_tcfC
 _$s4Peel9SpaceStepV7SwiftUI4ViewAAMc
 _$s4Peel9SpaceStepVMa
 _$s4Peel9SpaceStepVMn
+_$s7SwiftUI10ShapeStyleP8ResolvedAC_AaBTn
 _$s7SwiftUI14_TaskModifier2V4name18executorPreference8priority6actionACSS_Sch_pSgScPyyYaYAcntcfC
 _$s7SwiftUI14_TaskModifier2VAA12ViewModifierAAMc
 _$s7SwiftUI14_TaskModifier2VMa
@@ -24,6 +26,7 @@ _$s7SwiftUI19_TaskValueModifier2V2id4name18executorPreference8priority6actionACy
 _$s7SwiftUI19_TaskValueModifier2VMa
 _$s7SwiftUI19_TaskValueModifier2VMn
 _$s7SwiftUI19_TaskValueModifier2VyxGAA12ViewModifierAAMc
+_$s8Resolved7SwiftUI10ShapeStylePTl
 _$ss24UnkeyedDecodingContainerP15decodeIfPresentys6Int128VSgAEmKFTq
 _$ss24UnkeyedDecodingContainerP15decodeIfPresentys7UInt128VSgAEmKFTq
 _$ss24UnkeyedDecodingContainerP6decodeys6Int128VAEmKFTq
