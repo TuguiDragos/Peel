@@ -710,7 +710,7 @@ body::before {
   height: var(--mark-height, 0);
   border-radius: 12px;
   background: rgba(255, 242, 224, 0.08);
-  transform: translateY(var(--mark-top, 0));
+  transform: translate(var(--mark-left, 0), var(--mark-top, 0));
   transition: transform 0.45s var(--ease-out), width 0.45s var(--ease-out), height 0.45s var(--ease-out);
   pointer-events: none;
 }
@@ -762,6 +762,25 @@ html .choice.is-still .choice-panel {
   color: var(--text-2);
   font-size: 18px;
   line-height: 1.55;
+}
+
+/* Titles of one word each go in a row, centered above the point chosen. */
+.choice.is-row {
+  grid-template-columns: 1fr repeat(var(--points), max-content) 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 4px;
+  row-gap: 20px;
+}
+
+.choice.is-row::before,
+.choice.is-row .choice-panel {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.choice.is-row .choice-title {
+  grid-column: var(--column);
+  grid-row: 1;
 }
 
 /* Where the screen is too narrow, each point is a card that opens under its title, as a question does. */

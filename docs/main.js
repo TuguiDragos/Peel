@@ -334,6 +334,7 @@ if (book) {
 // so on a narrow screen the points open under their titles instead.
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const sideBySide = matchMedia("(min-width: 1000px)");
+const inARow = matchMedia("(min-width: 800px)");
 const heights = new WeakMap();
 
 // Grows or shrinks an element between two heights, from wherever an earlier change left it.
@@ -391,13 +392,15 @@ const choices = [...document.querySelectorAll("[data-choice]")].map((list) => {
     panel.append(body);
     const item = document.createElement("div");
     item.className = "choice-item";
+    item.style.setProperty("--column", index + 2);
     item.append(heading, panel);
     choice.append(item);
     return { button, panel };
   });
   choice.style.setProperty("--points", points.length);
   list.replaceWith(choice);
-  return { choice, mark, points, chosen: 0 };
+  const row = list.dataset.choice === "row";
+  return { choice, mark, points, row, wide: row ? inARow : sideBySide, chosen: 0 };
 });
 
 // What the page changes on its own, or as the layout moves, never animates.
@@ -411,6 +414,7 @@ const atOnce = (state, change) => {
 // The highlight goes under the title chosen.
 const place = (state) => {
   const { button } = state.points[state.chosen];
+  state.mark.style.setProperty("--mark-left", `${button.offsetLeft}px`);
   state.mark.style.setProperty("--mark-top", `${button.offsetTop}px`);
   state.mark.style.setProperty("--mark-width", `${button.offsetWidth}px`);
   state.mark.style.setProperty("--mark-height", `${button.offsetHeight}px`);
@@ -443,12 +447,13 @@ const closePoint = ({ button, panel }) => {
   resize(panel, from, 0, () => panel.classList.remove("is-open"));
 };
 
-// Side by side, one point always shows; stacked, the point chosen last opens and the others close.
+// Side by side or in a row, one point always shows; stacked, the point chosen last opens and the others close.
 const arrange = () => {
   for (const state of choices) {
-    const stacked = !sideBySide.matches;
+    const stacked = !state.wide.matches;
     atOnce(state, () => {
       state.choice.classList.toggle("is-stacked", stacked);
+      state.choice.classList.toggle("is-row", state.row && !stacked);
       state.points.forEach(({ button, panel }, index) => {
         heights.get(panel)?.cancel();
         panel.style.overflow = "";
@@ -463,7 +468,7 @@ const arrange = () => {
 for (const state of choices) {
   state.points.forEach((point, index) => {
     point.button.addEventListener("click", () => {
-      if (sideBySide.matches) {
+      if (state.wide.matches) {
         choose(state, index);
       } else if (point.button.getAttribute("aria-expanded") === "true") {
         closePoint(point);
@@ -473,26 +478,26 @@ for (const state of choices) {
       }
     });
   });
-  // The arrows, Home and End move between the titles; side by side the point follows.
+  // The arrows, Home and End move between the titles; side by side or in a row the point follows.
   state.choice.addEventListener("keydown", (event) => {
     const buttons = state.points.map(({ button }) => button);
     const at = buttons.indexOf(document.activeElement);
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
     if (at < 0 || (!step && event.key !== "Home" && event.key !== "End")) return;
     event.preventDefault();
     const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1
       : (at + step + buttons.length) % buttons.length;
     buttons[next].focus();
-    if (sideBySide.matches) choose(state, next);
+    if (state.wide.matches) choose(state, next);
   });
 }
 arrange();
 sideBySide.addEventListener("change", arrange);
+inARow.addEventListener("change", arrange);
 const layoutWatch = new ResizeObserver((entries) => {
-  if (!sideBySide.matches) return;
   for (const { target } of entries) {
     const state = choices.find(({ choice }) => choice === target);
-    atOnce(state, () => place(state));
+    if (state.wide.matches) atOnce(state, () => place(state));
   }
 });
 choices.forEach(({ choice }) => layoutWatch.observe(choice));
