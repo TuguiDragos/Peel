@@ -536,8 +536,8 @@ code {
 .points {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 44px 40px;
-  margin: 64px 0 0;
+  gap: 32px 40px;
+  margin: 48px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -546,9 +546,17 @@ code {
   text-align: left;
 }
 
-.points li {
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
+/* A point with an icon has it beside its title, and what it says under the title. */
+.points.icons li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-content: start;
+  column-gap: 12px;
+}
+
+.points.icons h3,
+.points.icons p {
+  grid-column: 2;
 }
 
 .points h3 {
@@ -566,9 +574,9 @@ code {
 
 .points .icon {
   display: block;
-  width: 30px;
-  height: 30px;
-  margin-bottom: 14px;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
   color: var(--orange);
 }
 
@@ -576,14 +584,13 @@ code {
 .points.rows {
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
-  border-bottom: 1px solid var(--line);
 }
 
 .points.rows li {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1.75fr);
   column-gap: 14px;
-  padding: 24px 0;
+  padding: 16px 0;
 }
 
 .points.rows .icon {
@@ -805,10 +812,6 @@ main p a:not(.more) {
 
 .paper .lede strong {
   color: var(--ink);
-}
-
-.paper .points li {
-  border-top-color: rgba(32, 31, 29, 0.14);
 }
 
 .paper .points .icon {
