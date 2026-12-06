@@ -149,6 +149,8 @@ code {
   align-items: center;
   justify-self: start;
   gap: 12px;
+  padding-right: 10px;
+  border-radius: 999px;
   color: var(--text);
 }
 
