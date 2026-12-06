@@ -3,8 +3,6 @@ import AppKit
 import SwiftUI
 import Testing
 
-/// A button that removes something is red only while it can be pressed. Off, as a Homebrew package that is excluded,
-/// it looks like every other button that is off.
 @MainActor
 struct DestructiveButtonTests {
     @Test func itIsRedOnlyWhileItCanBePressed() throws {

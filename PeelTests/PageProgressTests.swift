@@ -3,7 +3,6 @@ import AppKit
 import SwiftUI
 import Testing
 
-/// The bar across a page while it works, with what it is doing under it.
 @MainActor
 struct PageProgressTests {
     @Test func theBarKeepsItsPlaceWhateverItsWordsSay() throws {

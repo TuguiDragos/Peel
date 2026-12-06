@@ -29,7 +29,6 @@ struct QuitNamesTests {
         #expect(QuitBeforeRemoving.name(bundleURL: nil, localizedName: nil, bundleIdentifier: "org.example.agent") == "org.example.agent")
     }
 
-    /// The question after a quit shows on the page's window, so only a sheet there holds it, not one on Settings.
     @Test func waitsOnlyForTheSheetOfTheWindowThatAsks() {
         final class Window {
             let hasSheet: Bool

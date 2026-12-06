@@ -53,7 +53,6 @@ struct CommandsToRunTests {
         #expect(RemovalFailureAlert.details(for: outcome).hasPrefix(String(localized: "Run these commands in Terminal to finish.")))
     }
 
-    /// Each command stands alone on the line under its sentence, so the sentence says what to do without it.
     @Test func eachSentenceLeavesItsCommandToTheLineUnderIt() throws {
         let root = FileManager.default.temporaryDirectory.appending(
             path: "CommandsToRunTests-\(UUID().uuidString)", directoryHint: .isDirectory
@@ -95,8 +94,6 @@ struct CommandsToRunTests {
         return try #require(renderer.cgImage?.dataProvider?.data as Data?)
     }
 
-    /// An app left to its maker's uninstaller moves nothing through Peel, so its page gives only what that
-    /// uninstaller leaves in the system.
     @Test func anAppLeftToItsMakerGivesWhatItsUninstallerLeaves() throws {
         let root = FileManager.default.temporaryDirectory.appending(
             path: "CommandsToRunTests-\(UUID().uuidString)", directoryHint: .isDirectory

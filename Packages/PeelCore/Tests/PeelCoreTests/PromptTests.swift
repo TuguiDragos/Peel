@@ -73,8 +73,6 @@ struct PromptTests {
         #expect(!ShellFile.setsItsOwnPrompt(after: before.peelFile, in: startup, home: before.home))
     }
 
-    /// Until zsh is asked, Peel reads the startup file only as text, so a line after Peel's that runs other code, as a
-    /// prompt tool's own line does, is named as one that may set the prompt.
     @Test func aLineAfterPeelsThatRunsOtherCodeMaySetThePrompt() throws {
         let peelsOwn = Prompt(start: .path, showsBranch: false, symbol: .dollar, turnsRedAfterAFailure: false)
         for (lines, named) in [

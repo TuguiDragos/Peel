@@ -46,7 +46,6 @@ struct InstallersTests {
         #expect(scan.crowded.allSatisfy { $0.entries == ScanReads.entryLimit + 1 })
     }
 
-    /// A folder inside a place that the scan can't read may hold installers too, so it is named as the places are.
     @Test(.permissionsHold) func aFolderInsideAPlaceItCannotReadIsNamed() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("Downloads/locked/setup.dmg", bytes: 200_000)

@@ -5,9 +5,7 @@ import Foundation
 import SwiftUI
 import Testing
 
-/// Every list checkbox is drawn like the others: one that cannot change stays lit and says why, and where its row can
-/// never be selected the symbol of why stands in its place. A click on either opens a popover, which a test never
-/// opens, since a popover is a window on the screen.
+/// A click on a box that says why opens a popover, which a test never opens: a popover is a window on the screen.
 @MainActor
 struct ExplainingCheckboxTests {
     private final class Rows: RowSelection {

@@ -116,8 +116,6 @@ struct UninstallQuestionTests {
         return Int((field.frame.height / line).rounded())
     }
 
-    /// Where macOS puts the checkbox of its own alerts: the notes' words and the options' boxes start where the
-    /// message's words do, drawn and measured to the pixel.
     @Test func theNotesAndOptionsStartWhereTheMessageDoes() throws {
         let words = UninstallQuestion.Words(
             title: "Move Example (487 kB) to the Trash?", message: "Its 3 files go with it."

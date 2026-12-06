@@ -51,7 +51,6 @@ struct SidebarFocusTests {
         return (window, lists)
     }
 
-    /// As an app's page after an uninstall started from the keyboard: the focus goes to the Applications list.
     @Test func aPageThatGoesAwayWithTheFocusGivesItToTheListBesideIt() throws {
         let (window, lists) = try threeColumns()
         #expect(window.makeFirstResponder(lists[2]))

@@ -195,8 +195,7 @@ struct RemovalJournalTests {
         #expect(journal.entries().isEmpty)
     }
 
-    /// The helper may move an item after Peel stopped waiting for it. Once History takes that move in from the
-    /// journal, the refusal that said so is no refusal, while one for an item that stayed, or from before, is.
+    /// The helper may move an item after Peel stopped waiting for it.
     @Test func aRefusalThatTheHelperMayStillMoveGoesOnceHistoryHasTheMove() async throws {
         let directory = try TemporaryDirectory()
         let history = directory.url.appending(path: "Peel/removals.json")

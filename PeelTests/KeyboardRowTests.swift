@@ -8,7 +8,6 @@ struct KeyboardRowTests {
         var selectedURLs: Set<URL> = []
     }
 
-    /// Space on the row the keyboard stands on does what a click on the row does, and only where a click could.
     @Test func spaceFlipsTheCheckboxOfTheRowTheKeyboardIsOn() {
         let rows = Rows()
         let file = URL(filePath: "/org.example/file.txt")

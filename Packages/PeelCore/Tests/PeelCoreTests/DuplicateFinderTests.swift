@@ -371,8 +371,6 @@ struct DuplicateFinderTests {
         #expect(!result.needsFullDiskAccess)
     }
 
-    /// A file the scan finds and then can't read is not compared, and the scan says so, apart from the folders it
-    /// couldn't list, rather than letting it pass for a file with no copy.
     @Test(.permissionsHold) func aFileItCannotReadIsNamedAsNotCompared() async throws {
         let directory = try TemporaryDirectory()
         let contents = randomData(count: 4_096)

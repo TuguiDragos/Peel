@@ -91,7 +91,6 @@ struct RowEndsTests {
         try Self.expectTheEndOnTheMiddle(of: row, width: 560, ends: 3)
     }
 
-    /// The sentence, in the secondary color, then the command alone on the line under it, with Copy on its middle.
     @Test func aCommandStandsUnderItsSentenceWithCopyOnItsLine() throws {
         let command = CommandToRun(
             app: "Example", said: Text(verbatim: "Example keeps a helper running."), command: "example --uninstall",
