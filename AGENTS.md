@@ -545,16 +545,15 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   there or on another page.
 - Rows of a long list stay cheap to build. A checkbox in a row is `NativeCheckbox` beside the item, with
   `checkboxTitle()` on the item, rather than a checkbox `Toggle` whose label is the row, which SwiftUI measures again
-  with every row and which keeps its box on the label's first line; the rows of identical folders in Duplicates, one
-  line each, keep a `Toggle`. A button in a row takes `RowButtonStyle` or `.borderless`, and the `ForEach` that
-  repeats rows gives them their room and their line with `listRows()`, never a row its own. Every list and table draws
-  the same faint line between its rows (`RowLine`), and History none (`listRows(lined: false)`). Under the heading a
-  list opens with, macOS draws a line the whole width of the column, so a section that can open its list lays its rows
-  out with `SectionRows`, told whether anything is listed above it, and its first row then leaves out its own line
-  above. A `Label` beside a row's title pulls the row's separator under its own words, so a status or a tag sits in
-  `LeavesRowSeparatorAlone`, as `StatusLabel` and `Badge` do. A `Layout` in a row places each part with the proposal
-  it measured it with, since any other proposal makes SwiftUI measure that part again (`PathAndKind`,
-  `WordsBesideWordsTests`).
+  with every row and which keeps its box on the label's first line. A button in a row takes `RowButtonStyle` or
+  `.borderless`, and the `ForEach` that repeats rows gives them their room and their line with `listRows()`, never a row
+  its own. Every list and table draws the same faint line between its rows (`RowLine`), and History none
+  (`listRows(lined: false)`). Under the heading a list opens with, macOS draws a line the whole width of the column, so
+  a section that can open its list lays its rows out with `SectionRows`, told whether anything is listed above it, and
+  its first row then leaves out its own line above. A `Label` beside a row's title pulls the row's separator under its
+  own words, so a status or a tag sits in `LeavesRowSeparatorAlone`, as `StatusLabel` and `Badge` do. A `Layout` in a
+  row places each part with the proposal it measured it with, since any other proposal makes SwiftUI measure that part
+  again (`PathAndKind`, `WordsBesideWordsTests`).
 - **A mark on the corner of a row's symbol has its place cut out of the symbol**, so the row shows between the two
   whatever it stands on: `ToolRow` cuts it with `blendMode(.destinationOut)` inside one `compositingGroup()`, for a row
   that takes a mark. Never paint a ground behind such a mark in a color guessed from the row's state: a chosen row
