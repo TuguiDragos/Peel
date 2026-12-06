@@ -87,64 +87,263 @@ addEventListener("scroll", queueToTop, { passive: true });
 addEventListener("resize", queueToTop);
 updateToTop();
 
-const themeButtons = document.querySelectorAll("[data-theme]");
-const themeName = document.getElementById("theme-name");
-let themeShown = document.getElementById("theme-image");
-// A copy of the shown image fetches its picture at once, however far below it is, so the second one starts empty.
-let themeNext = document.createElement("img");
-for (const name of ["class", "width", "height", "decoding"]) {
-  themeNext.setAttribute(name, themeShown.getAttribute(name));
-}
-themeNext.classList.remove("shown");
-themeNext.alt = "";
-themeNext.setAttribute("aria-hidden", "true");
-let themeWanted = "";
-const themeURL = (button) => `images/terminal-${button.dataset.theme}-1200.webp`;
+// The themes as a book of pages, as the Themes tab in Peel shows them. It comes to rest on a page as a spring does.
+const book = document.querySelector(".book");
+if (book) {
+  const stage = book.querySelector(".book-stage");
+  const pages = [...stage.querySelectorAll(".book-page")];
+  const title = book.querySelector(".theme-name");
+  const status = book.querySelector('[role="status"]');
+  const [previous, next] = book.querySelectorAll(".book-turn");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const last = pages.length - 1;
+  const reach = 2;
+  const give = 0.6;
+  const now = () => performance.now() / 1000;
+  let shown = Math.max(0, pages.findIndex((page) => page.classList.contains("shown")));
+  let said = shown;
+  let frame = 0;
+  let queued = 0;
+  let drag = null;
+  let scroll = null;
+  let scrollEnd = 0;
 
-// Scrolls the row only, never the page.
-const themeList = document.querySelector(".theme-list");
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
-const centerTheme = (button, behavior) => {
-  const item = button.parentElement;
-  themeList.scrollTo({ left: item.offsetLeft - (themeList.clientWidth - item.offsetWidth) / 2, behavior });
-};
-// The theme shown is centered again whenever the row changes width, as when it is first laid out.
-let themeRowWidth;
-new ResizeObserver(([{ contentRect }]) => {
-  if (contentRect.width === themeRowWidth) return;
-  themeRowWidth = contentRect.width;
-  const shown = document.querySelector('[data-theme][aria-pressed="true"]');
-  if (shown) centerTheme(shown, "instant");
-}).observe(themeList);
+  // A spring that comes to rest on its target without going past it; the farther it goes, the longer it takes.
+  const response = (distance) => 0.36 + 0.07 * Math.log2(Math.max(1, distance));
+  const still = (at) => ({ target: at, offset: 0, speed: 0, start: 0, stiffness: 0 });
+  let motion = still(shown);
+  const position = (spring, time) => {
+    if (!spring.stiffness) return spring.target + spring.offset;
+    const t = Math.max(0, time - spring.start);
+    const pull = spring.speed + spring.stiffness * spring.offset;
+    return spring.target + (spring.offset + pull * t) * Math.exp(-spring.stiffness * t);
+  };
+  const velocity = (spring, time) => {
+    if (!spring.stiffness) return 0;
+    const t = Math.max(0, time - spring.start);
+    const pull = spring.speed + spring.stiffness * spring.offset;
+    return (pull - spring.stiffness * (spring.offset + pull * t)) * Math.exp(-spring.stiffness * t);
+  };
+  const settled = (spring, time) => {
+    return Math.abs(position(spring, time) - spring.target) < 0.0005 && Math.abs(velocity(spring, time)) < 0.005;
+  };
+  const heading = (spring, target, time) => {
+    const at = position(spring, time);
+    const stiffness = (2 * Math.PI) / response(Math.abs(target - at));
+    return { target, offset: at - target, speed: velocity(spring, time), start: time, stiffness };
+  };
+  // A page let go of while moving goes on as far as its speed carries it, at most six pages.
+  const thrown = (from, speed, time) => {
+    const target = Math.min(Math.max(Math.round(from + Math.max(-6, Math.min(6, speed * 0.3))), 0), last);
+    const distance = target - from;
+    const stiffness =
+      Math.abs(speed) >= 2 && distance * speed > 0
+        ? Math.min(Math.max(2 * Math.abs(speed / distance), 5), 40)
+        : (2 * Math.PI) / response(Math.abs(distance));
+    return { target, offset: -distance, speed, start: time, stiffness };
+  };
+  // Past the first and the last page the book gives a little, and less the farther it is pulled.
+  const banded = (at) => {
+    const eased = (beyond) => give * (1 - 1 / ((beyond * 0.55) / give + 1));
+    if (at < 0) return -eased(-at);
+    if (at > last) return last + eased(at - last);
+    return at;
+  };
+  const unbanded = (at) => {
+    const undone = (beyond) => (give / 0.55) * (1 / (1 - Math.min(beyond, give * 0.999) / give) - 1);
+    if (at < 0) return -undone(-at);
+    if (at > last) return last + undone(at - last);
+    return at;
+  };
 
-themeButtons.forEach((button) => {
-  const warm = () => { new Image().src = themeURL(button); };
-  button.addEventListener("pointerenter", warm, { once: true });
-  button.addEventListener("focus", warm, { once: true });
-  button.addEventListener("click", async () => {
-    const name = button.textContent.trim();
-    themeButtons.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
-    centerTheme(button, calm.matches ? "instant" : "smooth");
-    themeName.textContent = name;
-    themeWanted = name;
-    if (!themeNext.isConnected) themeShown.after(themeNext);
-    themeNext.src = themeURL(button);
-    try {
-      await themeNext.decode();
-    } catch {
-      return;
-    }
-    // Only the last theme asked for is shown.
-    if (themeWanted !== name) return;
-    themeNext.alt = `The ${name} theme in Terminal`;
-    themeNext.removeAttribute("aria-hidden");
-    themeShown.alt = "";
-    themeShown.setAttribute("aria-hidden", "true");
-    themeNext.classList.add("shown");
-    themeShown.classList.remove("shown");
-    [themeShown, themeNext] = [themeNext, themeShown];
+  const show = (index) => {
+    const before = pages[shown];
+    before.classList.remove("shown");
+    before.removeAttribute("role");
+    before.removeAttribute("aria-roledescription");
+    before.removeAttribute("aria-label");
+    before.setAttribute("aria-hidden", "true");
+    before.querySelector("img").alt = "";
+    shown = index;
+    const page = pages[index];
+    page.classList.add("shown");
+    page.setAttribute("role", "group");
+    page.setAttribute("aria-roledescription", "slide");
+    page.setAttribute("aria-label", `${index + 1} of ${pages.length}`);
+    page.removeAttribute("aria-hidden");
+    page.querySelector("img").alt = `The ${page.dataset.name} theme in Terminal`;
+    title.textContent = page.dataset.name;
+    previous.setAttribute("aria-disabled", String(index === 0));
+    next.setAttribute("aria-disabled", String(index === last));
+  };
+
+  // A page changes only its transform and the opacity of its shadow and shade, each written only when it changes.
+  const written = pages.map(() => new Map());
+  const put = (index, name, value) => {
+    if (written[index].get(name) === value) return;
+    written[index].set(name, value);
+    pages[index].style.setProperty(name, value);
+  };
+  const draw = (time = now()) => {
+    const at = position(motion, time);
+    const near = [];
+    pages.forEach((page, index) => {
+      const distance = index - at;
+      const far = Math.abs(distance);
+      if (page.hidden !== far >= reach) page.hidden = far >= reach;
+      if (page.hidden) return;
+      near.push([far, index]);
+      const side = distance < 0 ? -1 : 1;
+      const progress = Math.min(far * 2, 1);
+      const turned = progress * progress * (3 - 2 * progress);
+      const x = side * Math.min(far, 1) * 62;
+      const pose = `rotateY(${-side * turned * 52}deg) scale(${1 - turned * 0.16})`;
+      put(index, "transform", `translate3d(${x}%, 0, 0) ${pose}`);
+      put(index, "--shadow", String(Math.max(0, Math.min(1, reach - far))));
+      put(index, "--shade", String(turned * 0.18));
+      put(index, "--shade-side", String(-side));
+    });
+    // The nearer a page, the higher it stands.
+    near.sort(([a], [b]) => a - b).forEach(([, index], rank) => put(index, "z-index", String(near.length - rank)));
+    const nearest = Math.min(Math.max(Math.round(at), 0), last);
+    if (nearest !== shown) show(nearest);
+  };
+  // What a drag or a scroll moves is drawn once a frame, however often its events come.
+  const drawSoon = () => {
+    if (queued) return;
+    queued = requestAnimationFrame(() => {
+      queued = 0;
+      draw();
+    });
+  };
+
+  // Said once the book rests, so a drag across many pages says only the page it stopped on.
+  const settle = () => {
+    if (shown === said) return;
+    said = shown;
+    status.textContent = `${pages[shown].dataset.name}, ${shown + 1} of ${pages.length}`;
+  };
+
+  const run = () => {
+    if (frame) return;
+    const tick = () => {
+      frame = 0;
+      const time = now();
+      if (motion.stiffness && settled(motion, time)) motion = still(motion.target);
+      draw(time);
+      if (motion.stiffness) frame = requestAnimationFrame(tick);
+      else settle();
+    };
+    frame = requestAnimationFrame(tick);
+  };
+  const go = (index) => {
+    const target = Math.min(Math.max(index, 0), last);
+    const time = now();
+    motion = calm.matches ? still(target) : heading(motion, target, time);
+    draw(time);
+    if (motion.stiffness) run();
+    else settle();
+  };
+  const turn = (offset) => go(Math.round(motion.target) + offset);
+  const hold = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    motion = still(position(motion, now()));
+  };
+
+  // A drag or a scroll measures the page once, as it starts, so nothing reads the layout while the book moves.
+  const track = (from) => ({ from, raw: from, samples: [], width: pages[shown].offsetWidth });
+  const record = (tracking, at, time) => {
+    tracking.samples = [...tracking.samples, [time, at]].filter(([when]) => time - when <= 0.1);
+  };
+  const speedOf = ({ samples }, time) => {
+    const first = samples[0];
+    const latest = samples[samples.length - 1];
+    if (!first || time - latest[0] >= 0.06 || latest[0] - first[0] <= 0.008) return 0;
+    return (latest[1] - first[1]) / (latest[0] - first[0]);
+  };
+  const release = (tracking, time) => {
+    const at = position(motion, now());
+    const spring = thrown(at, calm.matches ? 0 : speedOf(tracking, time), now());
+    motion = calm.matches ? still(spring.target) : spring;
+    draw();
+    if (motion.stiffness) run();
+    else settle();
+  };
+
+  stage.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || drag) return;
+    hold();
+    const pressed = pages.indexOf(event.target.closest(".book-page"));
+    drag = { ...track(unbanded(motion.target)), id: event.pointerId, origin: event.clientX, pressed, moving: false };
   });
-});
+  stage.addEventListener("pointermove", (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const moved = event.clientX - drag.origin;
+    if (!drag.moving) {
+      if (Math.abs(moved) < 3) return;
+      drag.moving = true;
+      stage.setPointerCapture(event.pointerId);
+    }
+    drag.raw = drag.from - moved / (drag.width * 0.62);
+    const at = banded(drag.raw);
+    record(drag, at, event.timeStamp / 1000);
+    motion = still(at);
+    drawSoon();
+  });
+  const letGo = (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const ended = drag;
+    drag = null;
+    const here = pages.indexOf(event.target.closest(".book-page"));
+    if (event.type === "pointerup" && !ended.moving && ended.pressed >= 0 && here === ended.pressed) {
+      go(ended.pressed);
+    } else {
+      release(ended, event.timeStamp / 1000);
+    }
+  };
+  stage.addEventListener("pointerup", letGo);
+  stage.addEventListener("pointercancel", letGo);
+  // A sideways scroll turns the book; one up or down scrolls the page as always.
+  stage.addEventListener(
+    "wheel",
+    (event) => {
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+      event.preventDefault();
+      if (!scroll) {
+        hold();
+        scroll = track(unbanded(motion.target));
+      }
+      scroll.raw += (event.deltaMode === 1 ? event.deltaX * 16 : event.deltaX) / (scroll.width * 0.62);
+      const at = banded(scroll.raw);
+      record(scroll, at, event.timeStamp / 1000);
+      motion = still(at);
+      drawSoon();
+      clearTimeout(scrollEnd);
+      scrollEnd = setTimeout(() => {
+        const ended = scroll;
+        scroll = null;
+        release(ended, now());
+      }, 120);
+    },
+    { passive: false },
+  );
+  book.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const moves = { ArrowLeft: () => turn(-1), ArrowRight: () => turn(1), Home: () => go(0), End: () => go(last) };
+    if (!moves[event.key]) return;
+    event.preventDefault();
+    moves[event.key]();
+  });
+  for (const button of [previous, next]) {
+    button.addEventListener("click", () => {
+      if (button.getAttribute("aria-disabled") !== "true") turn(Number(button.dataset.turn));
+    });
+  }
+  book.classList.add("is-live");
+  show(shown);
+  draw();
+}
 
 // The release GitHub calls the latest, the one the Download link's own address leads to. Without an answer,
 // Download keeps pointing at that release's page.
