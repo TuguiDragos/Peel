@@ -158,8 +158,8 @@ struct RemovalRow: View {
     private var spokenItem: String {
         let badge = badgeKind.map { String(localized: $0.title) }
         let size = isMeasured ? size.byteCount : String(localized: "Unknown")
-        let title = caption == nil ? name ?? url.abbreviatedPath : name ?? url.lastPathComponent
-        return [title, caption, badge, kind.map { String(localized: $0) }, size]
+        let title = folder == nil ? name ?? url.abbreviatedPath : name ?? url.lastPathComponent
+        return [title, folder, badge, kind.map { String(localized: $0) }, size]
             .compactMap(\.self)
             .joined(separator: ", ")
     }
@@ -243,20 +243,15 @@ struct RemovalRow: View {
         }
     }
 
-    /// The line under the item's name.
-    private var caption: String? {
-        folder
-    }
-
     @ViewBuilder
     private var path: some View {
-        if let caption {
+        if let folder {
             VStack(alignment: .leading, spacing: 1) {
                 Text(name ?? url.lastPathComponent)
                     .barInSkeleton()
                     .lineLimit(1)
                     .truncationMode(.middle)
-                Text(verbatim: caption)
+                Text(verbatim: folder)
                     .barInSkeleton()
                     .font(.caption)
                     .foregroundStyle(.secondary)
