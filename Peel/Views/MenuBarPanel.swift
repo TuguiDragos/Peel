@@ -270,7 +270,6 @@ struct MenuBarPanel: View {
         .accessibilityValue(Text(verbatim: value))
     }
 
-    /// Closes the panel too, which otherwise stays open over what it brought forward until a click elsewhere.
     /// One update opens that app's page, where it is updated. Several open the list, which leads with them, rather
     /// than one app's page with its files selected for removal. Both ask the window, which waits for a sheet to close.
     static func askForUpdates(waiting: [InstalledApp]) {
@@ -281,6 +280,7 @@ struct MenuBarPanel: View {
         }
     }
 
+    /// Closes the panel too, which otherwise stays open over what it brought forward until a click elsewhere.
     private func open(at tool: Tool? = nil) {
         if let tool { Navigator.shared.requestedTool = tool }
         openWindow(id: PeelApp.mainWindowID)

@@ -934,8 +934,6 @@ struct HomebrewOutputView: View {
     }
 }
 
-/// Homebrew while its first scan runs: its own sections and its maintenance, with each button a shape, where they
-/// showed last time, then the packages deprecated or disabled, the updates, and the formulae and casks.
 /// Why this account can't change Homebrew, and the step that lets it.
 private struct CantChangeNotice: View {
     let reason: HomebrewLibrary.CantChange
@@ -954,6 +952,8 @@ private struct CantChangeNotice: View {
     }
 }
 
+/// Homebrew while its first scan runs: its own sections and its maintenance, with each button a shape, where they
+/// showed last time, then the packages deprecated or disabled, the updates, and the formulae and casks.
 private struct HomebrewSkeleton: View {
     static let hasVersions = 1
     static let hasBadge = 2

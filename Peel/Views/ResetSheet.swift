@@ -469,8 +469,6 @@ struct ResetSheet: View {
     }
 }
 
-/// The Reset sheet while it looks for an app's settings: a section for each group it found last time, each with as
-/// many rows.
 /// What a reset asks of the app while it is open: to quit it first.
 private struct AppIsOpenSection: View {
     let app: String
@@ -510,6 +508,8 @@ private struct WhatStaysSection: View {
     }
 }
 
+/// The Reset sheet while it looks for an app's settings: a section for each group it found last time, each with as
+/// many rows.
 private struct ResetSkeleton: View {
     static let page = "reset"
 
