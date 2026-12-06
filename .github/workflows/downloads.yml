@@ -27,7 +27,7 @@ jobs:
             Counted only from the disk images and zips of every release.
             appcast.xml is left out: installed copies read it to look for updates.
 
-            Thank you to everyone who trusts Peel ❤️
+            Thank you to everyone who trusts Peel 🧡
 
             Co-authored-by: Țugui Dragoș <contact@tuguidragos.com>
         run: |

@@ -283,7 +283,7 @@ with all my heart.
 - Every [contributor](https://github.com/TuguiDragos/Peel/graphs/contributors) to this project, for your time,
   your ideas, and your trust.
 
-I bow to you all. ❤️
+I bow to you all. 🧡
 
 ## License
 
