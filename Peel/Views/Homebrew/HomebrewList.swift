@@ -522,6 +522,12 @@ struct HomebrewList: View {
         needsDefinitions && packages?.isEmpty == false
     }
 
+    /// Whether an update's row says it needs Terminal: only a package that does on its own, and none while the note
+    /// above the lists says every upgrade and uninstall goes there.
+    static func saysItNeedsTerminal(_ package: HomebrewPackage, everyChangeGoesThere: Bool) -> Bool {
+        package.upgradeNeedsAnAdministrator && !everyChangeGoesThere
+    }
+
     @ViewBuilder
     private var updateFirst: some View {
         if let reason = homebrew.whyItCantChange(isAdministrator: helper.isAdministrator) {
@@ -595,7 +601,9 @@ struct HomebrewList: View {
                             Badge(title: Text("Pinned"), systemImage: "pin")
                         } else if homebrew.isExcluded(package) {
                             Badge(title: Text("Excluded in Settings"), systemImage: "hand.raised.fill")
-                        } else if package.upgradeNeedsAnAdministrator || homebrew.leavesChangesToTerminal {
+                        } else if Self.saysItNeedsTerminal(
+                            package, everyChangeGoesThere: homebrew.leavesChangesToTerminal
+                        ) {
                             Badge(title: Text("Needs Terminal"), systemImage: "terminal")
                         }
                     }
@@ -802,8 +810,9 @@ struct HomebrewList: View {
             showsHomebrew ? homebrew.retired.map { _ in 0 } : [],
             showsHomebrew ? homebrew.outdated.map { package in
                 (package.installedVersion != nil && package.latestVersion != nil ? HomebrewSkeleton.hasVersions : 0)
-                    | (package.isPinned || homebrew.isExcluded(package) || package.upgradeNeedsAnAdministrator
-                        || homebrew.leavesChangesToTerminal ? HomebrewSkeleton.hasBadge : 0)
+                    | (package.isPinned || homebrew.isExcluded(package)
+                        || Self.saysItNeedsTerminal(package, everyChangeGoesThere: homebrew.leavesChangesToTerminal)
+                        ? HomebrewSkeleton.hasBadge : 0)
             } : [],
             packages.filter { $0.kind == .formula }.map { $0.waitsForAnUpgrade ? HomebrewSkeleton.waits : 0 },
             packages.filter { $0.kind == .cask }.map { $0.waitsForAnUpgrade ? HomebrewSkeleton.waits : 0 },

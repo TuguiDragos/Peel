@@ -100,6 +100,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - On a package's page, the words that say why an upgrade or an uninstall goes to Terminal put each sentence on a
   line of its own when they are too long for one line, and a sentence too long for its line breaks at a comma.
+- When the Homebrew chosen in Settings is outside the place Homebrew installs itself, the updates no longer each say
+  Needs Terminal, since the note above them says that every upgrade and uninstall goes there.
 
 #### Space
 
