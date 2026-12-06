@@ -30,13 +30,14 @@ struct MenuBarPanel: View {
             WidestLine(minimum: 320, maximum: 480) {
                 VStack(spacing: 0) {
                     header
-                    // Scrolls only when the panel is taller than its room, so Open Peel stays in view.
+                    // Scrolls only when the panel is taller than its room. The last card stands as far from the
+                    // panel's foot as from its sides.
                     ViewThatFits(in: .vertical) {
                         middle
                         ScrollView { middle }
                             .scrollBounceBehavior(.basedOnSize)
                     }
-                    footer
+                    .padding(.bottom, Self.cardInset)
                 }
                 .background(Album.sheet)
             }
@@ -91,6 +92,8 @@ struct MenuBarPanel: View {
                 .accessibilityLabel(Text(verbatim: "Peel"))
             Spacer()
             Menu {
+                Button("Open Peel") { open() }
+                Divider()
                 Button("About Peel") {
                     openWindow(id: AboutView.windowID)
                     NSApp.activate()
@@ -145,7 +148,7 @@ struct MenuBarPanel: View {
 
     /// A check finishing while the panel is open adds a whole row to its card. The row unfolds inside the card,
     /// which grows with it, so the panel grows into it instead of the row landing at full height on a panel that
-    /// has not made room yet. The card clips it, because a half-unfolded row would otherwise draw over the footer.
+    /// has not made room yet. The card clips it, so a half-unfolded row never draws outside it.
     @ViewBuilder
     private var figures: some View {
         let waiting = library.menuBarUpdates
@@ -265,14 +268,6 @@ struct MenuBarPanel: View {
         .accessibilityAddTraits(.isStaticText)
         .accessibilityLabel(label)
         .accessibilityValue(Text(verbatim: value))
-    }
-
-    private var footer: some View {
-        Button("Open Peel") { open() }
-            .buttonStyle(.borderedProminent)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 14)
     }
 
     /// Closes the panel too, which otherwise stays open over what it brought forward until a click elsewhere.

@@ -31,6 +31,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - The menu of the gear button lists About Peel first, as the Peel menu does.
 - The symbols of the panel take the color of your theme, chosen in System Settings > Appearance, and only
   Peel's mark keeps its orange. The number of updates waiting takes the color of the words around it.
+- Open Peel is the first item in the menu of the gear button, where it no longer stands under the cards as a
+  button. Each row still opens Peel at its tool.
 
 #### Menus
 

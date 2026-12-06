@@ -166,6 +166,13 @@ struct MenuBarPanelTests {
         #expect(abs(cards[1].lowerBound - cards[0].upperBound - 12) <= 1, "\(cards)")
     }
 
+    @Test func thePanelEndsWithItsCardsAsFarFromItsFootAsFromItsSides() throws {
+        let pixels = try #require(try picture())
+        let cards = pixels.runs(downAt: 52) { $0.isWhite }.filter { $0.count >= 40 }
+        let last = try #require(cards.last)
+        #expect(abs(pixels.height - Double(last.upperBound) - 12) <= 1, "\(pixels.height) high, cards \(cards)")
+    }
+
     @Test func noLineCrossesThePanel() throws {
         let pixels = try #require(try picture())
         let longest = pixels.longestThinLine(from: 40, to: pixels.width - 40)
@@ -259,6 +266,7 @@ private struct Pixels {
     private let rows: Int
 
     var width: Double { Double(columns) / 2 }
+    var height: Double { Double(rows) / 2 }
 
     init?(of view: some View) {
         let renderer = ImageRenderer(content: view)
