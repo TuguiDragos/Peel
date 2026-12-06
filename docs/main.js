@@ -1,18 +1,42 @@
+// Copy gives way to a check that draws itself, and comes back two seconds later.
 document.querySelectorAll("[data-copy]").forEach((button) => {
+  const ask = document.createElement("span");
+  ask.className = "copy-face";
+  ask.textContent = button.textContent;
+  const told = document.createElement("span");
+  told.className = "copy-face copy-told";
+  told.setAttribute("aria-hidden", "true");
+  told.innerHTML = '<svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>';
+  const words = document.createElement("span");
+  words.className = "visually-hidden";
+  words.textContent = "Copied";
+  told.append(words);
+  button.replaceChildren(ask, told);
+  let timer = 0;
+  const tell = (shown) => {
+    button.classList.toggle("is-told", shown);
+    ask.setAttribute("aria-hidden", String(shown));
+    told.setAttribute("aria-hidden", String(!shown));
+  };
   button.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(button.dataset.copy);
-      button.textContent = "Copied";
+      words.className = "visually-hidden";
+      words.textContent = "Copied";
       button.classList.add("done");
     } catch {
-      button.textContent = "Press ⌘C";
+      words.className = "";
+      words.textContent = "Press ⌘C";
+      button.classList.remove("done");
       const range = document.createRange();
       range.selectNodeContents(button.previousElementSibling);
       getSelection().removeAllRanges();
       getSelection().addRange(range);
     }
-    setTimeout(() => {
-      button.textContent = "Copy";
+    tell(true);
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      tell(false);
       button.classList.remove("done");
     }, 2000);
   });
@@ -524,6 +548,54 @@ for (const question of document.querySelectorAll(".faq details")) {
       const answer = question.querySelector("p");
       answer.animate({ opacity: [0, 1] }, { duration: 320, delay: 60, easing: "ease-out", fill: "backwards" });
     }
+  });
+}
+
+// A pill, Copy or a link of the header gives a little under a press and springs back, and the heart of Sponsor
+// beats once.
+const scaleOf = (element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).a;
+for (const control of document.querySelectorAll(".pill, .copy, .nav-links a")) {
+  const heart = control.querySelector(".heart");
+  const beat = () => heart?.animate([
+    { transform: "scale(1)" },
+    { transform: "scale(1.28)", offset: 0.25 },
+    { transform: "scale(0.94)", offset: 0.45 },
+    { transform: "scale(1.1)", offset: 0.65 },
+    { transform: "scale(1)" },
+  ], { duration: 650, easing: "ease-out" });
+  let hold = null;
+  control.addEventListener("pointerdown", (event) => {
+    if (reduceMotion.matches || event.button !== 0) return;
+    const from = scaleOf(control);
+    hold?.cancel();
+    hold = control.animate([{ transform: `scale(${from})` }, { transform: "scale(0.95)" }], {
+      duration: 110,
+      easing: "ease-out",
+      fill: "forwards",
+    });
+    beat();
+  });
+  const release = () => {
+    if (!hold) return;
+    const from = scaleOf(control);
+    hold.cancel();
+    hold = null;
+    control.animate([
+      { transform: `scale(${from})` },
+      { transform: "scale(1.02)", offset: 0.5 },
+      { transform: "scale(1)" },
+    ], { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+  };
+  for (const type of ["pointerup", "pointerleave", "pointercancel"]) control.addEventListener(type, release);
+  control.addEventListener("click", (event) => {
+    if (event.detail !== 0 || reduceMotion.matches) return;
+    control.animate([
+      { transform: "scale(1)" },
+      { transform: "scale(0.95)", offset: 0.3 },
+      { transform: "scale(1.02)", offset: 0.65 },
+      { transform: "scale(1)" },
+    ], { duration: 450, easing: "ease-out" });
+    beat();
   });
 }
 

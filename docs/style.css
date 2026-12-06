@@ -173,6 +173,7 @@ code {
 }
 
 .nav-links a {
+  display: inline-block;
   color: var(--text-2);
   font-size: 14px;
   letter-spacing: -0.01em;
@@ -193,16 +194,12 @@ code {
   color: var(--ink);
   font-weight: 500;
   white-space: nowrap;
-  transition: background-color 0.2s var(--ease), transform 0.2s var(--ease);
+  transition: background-color 0.2s var(--ease);
 }
 
 .pill:hover {
   background: var(--orange-hover);
   text-decoration: none;
-}
-
-.pill:active {
-  transform: scale(0.98);
 }
 
 .pill-small {
@@ -488,7 +485,10 @@ body::before {
 }
 
 .copy {
+  position: relative;
+  display: inline-grid;
   flex: none;
+  overflow: hidden;
   padding: 7px 14px;
   border: 0;
   border-radius: 999px;
@@ -498,7 +498,59 @@ body::before {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.2s var(--ease);
+  transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
+}
+
+/* The word and the check share one place, so Copy keeps its width. */
+.copy-face {
+  display: inline-flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.22s var(--ease), transform 0.42s var(--ease-out);
+}
+
+.copy-told {
+  opacity: 0;
+  transform: translateY(120%);
+}
+
+.copy.is-told .copy-face:first-child {
+  opacity: 0;
+  transform: translateY(-120%);
+}
+
+.copy.is-told .copy-told {
+  opacity: 1;
+  transform: none;
+}
+
+.copy .check {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.copy .check path {
+  stroke-dasharray: 14;
+  stroke-dashoffset: 14;
+  transition: stroke-dashoffset 0.42s var(--ease-out) 0.12s;
+}
+
+.copy.is-told .check path {
+  stroke-dashoffset: 0;
+}
+
+.copy-told span:not(.visually-hidden) {
+  white-space: nowrap;
+}
+
+.copy-told:has(span:not(.visually-hidden)) .check {
+  display: none;
 }
 
 .copy:hover {
@@ -1530,6 +1582,15 @@ footer .maker + nav ul {
   .choice-panel,
   .choice-panel.is-open {
     transform: none;
+    transition: none;
+  }
+
+  .copy-face,
+  .copy.is-told .copy-face:first-child {
+    transform: none;
+  }
+
+  .copy .check path {
     transition: none;
   }
 }
