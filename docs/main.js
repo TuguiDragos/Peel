@@ -90,10 +90,11 @@ updateToTop();
 const themeButtons = document.querySelectorAll("[data-theme]");
 const themeName = document.getElementById("theme-name");
 let themeShown = document.getElementById("theme-image");
-let themeNext = themeShown.cloneNode();
-themeNext.removeAttribute("id");
-themeNext.removeAttribute("src");
-themeNext.removeAttribute("loading");
+// A copy of the shown image fetches its picture at once, however far below it is, so the second one starts empty.
+let themeNext = document.createElement("img");
+for (const name of ["class", "width", "height", "decoding"]) {
+  themeNext.setAttribute(name, themeShown.getAttribute(name));
+}
 themeNext.classList.remove("shown");
 themeNext.alt = "";
 themeNext.setAttribute("aria-hidden", "true");
