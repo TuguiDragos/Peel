@@ -476,7 +476,7 @@ It sets up the command line as well:
 ## History and Exclusions
 
 <p align="center">
-  <img src="readme-assets/peel-history-put-back-from-trash.png" width="900" alt="Peel's History: Godot with its app, caches, support folder, and the command Homebrew linked to it, moved to the Trash yesterday, each item ready to put back, and under Not Moved, what Peel was asked to move and didn't">
+  <img src="readme-assets/peel-history-put-back-from-trash.png" width="900" alt="Peel's History: the removals of the past week, newest first, and Blender open, moved to the Trash three hours ago with its app, support folder, caches, and saved windows, each item ready to put back">
 </p>
 
 - **History:** everything Peel moved to the Trash, ready to put back, from the app and from Terminal alike, and what it
