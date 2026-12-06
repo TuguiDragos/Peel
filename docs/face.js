@@ -328,10 +328,11 @@
     if (time - movedAt < 0.5 || follow.cheering !== null) {
       request = requestAnimationFrame(tick);
     } else {
+      // Wakes 4 ms early, so the next frame is the one a 30th of a second on at 60 and at 120 Hz.
       timer = setTimeout(() => {
         timer = 0;
         request = requestAnimationFrame(tick);
-      }, Math.max(0, 1000 / 30 - (performance.now() - now)));
+      }, Math.max(0, 1000 / 30 - 4 - (performance.now() - now)));
     }
   };
   const wake = () => {
