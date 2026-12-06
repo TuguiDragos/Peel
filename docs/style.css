@@ -383,7 +383,7 @@ code {
   padding: 40px 0 40px;
 }
 
-/* One light behind the whole page, which stays at the top of the window. main.js draws it again with a dither;
+/* One light behind the whole page, which stays at the top of the window. light.js draws it again with a dither;
    until then, and without scripts, this gradient draws it. */
 body::before,
 .backdrop {

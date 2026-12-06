@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HuoBSFZ+lGpNokSAEX8C+WQZVF+/lf+36vIiZ41toos='; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-HuoBSFZ+lGpNokSAEX8C+WQZVF+/lf+36vIiZ41toos='; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Page not found: Peel</title>
   <meta name="description" content="This page isn’t part of Peel’s site. Everything Peel does is on the home page.">
   <meta name="robots" content="noindex">
@@ -38,6 +38,35 @@
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       text-align: center;
       -webkit-font-smoothing: antialiased;
+    }
+
+    /* The light of the site: light.js draws it with a fine dither, and this gradient stands in until then. */
+    body::before,
+    .backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: -1;
+      width: 100%;
+      height: 100vh;
+      height: 100lvh;
+      pointer-events: none;
+    }
+
+    body::before {
+      content: "";
+      background: radial-gradient(ellipse min(75vw, 900px) 75% at 50% -8%, rgba(255, 153, 51, 0.2) 0%,
+          rgba(255, 153, 51, 0.199) 5%, rgba(255, 153, 51, 0.196) 10%, rgba(255, 153, 51, 0.1911) 15%,
+          rgba(255, 153, 51, 0.1843) 20%, rgba(255, 153, 51, 0.1758) 25%, rgba(255, 153, 51, 0.1656) 30%,
+          rgba(255, 153, 51, 0.154) 35%, rgba(255, 153, 51, 0.1411) 40%, rgba(255, 153, 51, 0.1272) 45%,
+          rgba(255, 153, 51, 0.1125) 50%, rgba(255, 153, 51, 0.0973) 55%, rgba(255, 153, 51, 0.0819) 60%,
+          rgba(255, 153, 51, 0.0667) 65%, rgba(255, 153, 51, 0.052) 70%, rgba(255, 153, 51, 0.0383) 75%,
+          rgba(255, 153, 51, 0.0259) 80%, rgba(255, 153, 51, 0.0154) 85%, rgba(255, 153, 51, 0.0072) 90%,
+          rgba(255, 153, 51, 0.0019) 95%, rgba(255, 153, 51, 0) 100%);
+    }
+
+    .drawn body::before {
+      content: none;
     }
 
     main {
@@ -247,6 +276,7 @@
       }
     }
   </style>
+  <script src="/light.js" defer></script>
 </head>
 <body>
   <main>
