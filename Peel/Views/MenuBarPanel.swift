@@ -203,7 +203,7 @@ struct MenuBarPanel: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            rowContent(symbol, label, value, amount: amount, isAccented: true, leadsSomewhere: true)
+            rowContent(symbol, label, value, amount: amount, leadsSomewhere: true)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -221,7 +221,7 @@ struct MenuBarPanel: View {
         _ value: String,
         amount: some BinaryInteger
     ) -> some View {
-        rowContent(symbol, Text(label), value, amount: amount, isAccented: false)
+        rowContent(symbol, Text(label), value, amount: amount)
     }
 
     /// `amount` is the number `value` spells, so the digits roll the way it went.
@@ -230,13 +230,13 @@ struct MenuBarPanel: View {
         _ label: Text,
         _ value: String,
         amount: some BinaryInteger,
-        isAccented: Bool,
         leadsSomewhere: Bool = false
     ) -> some View {
         HStack(spacing: Self.iconSpacing) {
+            // The symbols take the theme's color, as a sidebar's do; only the mark at the top keeps Peel's orange.
             Image(systemName: symbol)
                 .font(.system(size: 15))
-                .foregroundStyle(Album.orangeInk)
+                .foregroundStyle(.tint)
                 .frame(width: Self.iconWidth)
             HStack(alignment: .firstTextBaseline, spacing: Self.iconSpacing) {
                 label
@@ -248,7 +248,6 @@ struct MenuBarPanel: View {
                     .monospacedDigit()
                     .numberTransition(value: Double(amount))
                     .motion(value: value)
-                    .foregroundStyle(isAccented ? Album.orangeInk : .primary)
                     .fixedSize()
             }
             if leadsSomewhere {

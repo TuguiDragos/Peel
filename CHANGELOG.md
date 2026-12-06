@@ -29,6 +29,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   rows and no heading above them.
 - The panel grows as wide as a language needs, up to a limit, so no row breaks onto a second line.
 - The menu of the gear button lists About Peel first, as the Peel menu does.
+- The symbols of the panel take the color of your theme, chosen in System Settings > Appearance, and only
+  Peel's mark keeps its orange. The number of updates waiting takes the color of the words around it.
 
 #### Menus
 

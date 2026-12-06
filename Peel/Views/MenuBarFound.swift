@@ -58,7 +58,7 @@ struct MenuBarFound: View {
             HStack(spacing: MenuBarPanel.iconSpacing) {
                 Image(systemName: line.tool.systemImage)
                     .font(.system(size: 13))
-                    .foregroundStyle(Album.orangeInk)
+                    .foregroundStyle(.tint)
                     .frame(width: MenuBarPanel.iconWidth)
                 // The figure sits beside the name while both fit whole, and under it otherwise, so neither is cut
                 // and no word breaks.

@@ -126,6 +126,27 @@ struct MenuBarPanelTests {
         return parts
     }
 
+    @Test func itsSymbolsTakeTheThemesColorAndOnlyThePeelMarkKeepsPeelsOrange() throws {
+        try panel(hasMoved: true, found: Self.lookedAround) { panel in
+            let pixels = try Rendered(of: panel.tint(.green), scale: 2)
+            let symbols = Int(70 * pixels.scale)
+            var green: [Int] = [], orange: [Int] = []
+            for y in 0..<pixels.lines {
+                for x in 0..<pixels.columns {
+                    let color = pixels.color(x, y)
+                    if x < symbols, color.green - max(color.red, color.blue) > 60 { green.append(y) }
+                    if color.red - color.blue > 120, color.red - color.green > 50 { orange.append(y) }
+                }
+            }
+            func bands(_ rows: [Int]) -> Int {
+                let sorted = Set(rows).sorted()
+                return sorted.indices.count { $0 == 0 || sorted[$0] - sorted[$0 - 1] > 1 }
+            }
+            #expect(bands(orange) == 1, "only the mark keeps Peel's orange")
+            #expect(bands(green) >= 6, "each row's symbol takes the theme's color")
+        }
+    }
+
     @Test func aNewVersionOfPeelHasARowOfItsOwn() throws {
         let plain = try panel(updater: PeelUpdater()) { NSHostingView(rootView: $0).fittingSize.height }
         let withIt = try panel(updater: PeelUpdater(found: "9.9")) { NSHostingView(rootView: $0).fittingSize.height }
