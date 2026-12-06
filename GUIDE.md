@@ -146,7 +146,7 @@ and how to get it, [SAFETY.md](SAFETY.md) what it protects, [PRIVACY.md](PRIVACY
 ## Free up disk space
 
 <p align="center">
-  <img src="readme-assets/peel-space-areas-of-your-disk.png" width="900" alt="Peel's Space page: how much of the disk is free and used, the areas of your Library with their sizes, and Hidden App Caches open, with what it is and the caches inside it, selected on three pages">
+  <img src="readme-assets/peel-space-areas-of-your-disk.png" width="900" alt="Peel's Space page: how much of the disk is free and used, the places that take the most room, from simulators and virtual machines to aerial wallpapers, Messages attachments, and app caches, each with its size, and Hidden App Caches open, with the cache each app keeps there and nothing selected">
 </p>
 
 Space shows what fills your disk, area by area, and what each area is.
