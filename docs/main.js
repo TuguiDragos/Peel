@@ -181,6 +181,28 @@ addEventListener("scroll", queueToTop, { passive: true });
 addEventListener("resize", queueToTop);
 updateToTop();
 
+// The header turns light while the paper is under its middle, watched across a line one pixel high there.
+const header = document.querySelector(".nav");
+const headerBar = header.querySelector(".wrap");
+const papers = document.querySelectorAll(".paper");
+let paperWatch = null;
+const watchPaper = () => {
+  paperWatch?.disconnect();
+  const { top, height } = headerBar.getBoundingClientRect();
+  const middle = Math.round(top + height / 2);
+  const under = new Set();
+  paperWatch = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) under.add(entry.target);
+      else under.delete(entry.target);
+    }
+    header.classList.toggle("over-paper", under.size > 0);
+  }, { rootMargin: `${-middle}px 0px ${middle + 1 - innerHeight}px 0px` });
+  papers.forEach((paper) => paperWatch.observe(paper));
+};
+watchPaper();
+addEventListener("resize", watchPaper);
+
 // The themes as a book of pages, as the Themes tab in Peel shows them. It comes to rest on a page as a spring does.
 const book = document.querySelector(".book");
 if (book) {
