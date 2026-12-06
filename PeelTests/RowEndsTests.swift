@@ -136,7 +136,16 @@ struct RowEndsTests {
         try await Self.expectTheCheckboxOnTheMiddle(of: row, width: 720)
     }
 
-    @Test func theCheckboxAndTheSymbolOfAHistoryRecordSitOnTheMiddleOfItsLines() async throws {
+    @Test func theSymbolInPlaceOfTheCheckboxOfARowThatStaysSitsOnTheMiddleOfItsLines() throws {
+        let row = RemovalRow(
+            url: URL(filePath: "/org.example/Thing"), folder: "Inside a folder listed above", icon: .symbol("folder"),
+            detail: "Why it is listed.", kind: "Application Support", size: 4_000, isLocked: true, selection: Rows(),
+            isSelected: false
+        )
+        try Self.expectTheStartOnTheMiddle(of: row, width: 720)
+    }
+
+    @Test func theCheckboxOfAHistoryRecordAndTheSymbolInItsPlaceSitOnTheMiddleOfItsLines() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         let history = RemovalHistoryStore(
@@ -151,9 +160,12 @@ struct RowEndsTests {
         let record = RemovalRecord(
             batch: UUID(), item: item, size: 303_000, source: "Example", tool: Tool.developer.rawValue
         )
-        let row = HistoryRecordRow(history: history, record: record, place: .inTrash, failure: nil, isSelected: false)
-        try Self.expectTheStartOnTheMiddle(of: row, width: 520)
-        try await Self.expectTheCheckboxOnTheMiddle(of: row, width: 520)
+        let inTrash = HistoryRecordRow(
+            history: history, record: record, place: .inTrash, failure: nil, isSelected: false
+        )
+        let gone = HistoryRecordRow(history: history, record: record, place: .gone, failure: nil, isSelected: false)
+        try await Self.expectTheCheckboxOnTheMiddle(of: inTrash, width: 520)
+        try Self.expectTheStartOnTheMiddle(of: gone, width: 520)
     }
 
     @Test func theSymbolOfARefusalSitsOnTheMiddleOfItsLines() throws {

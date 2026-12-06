@@ -54,6 +54,7 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - The list of removals has no lines between its rows, and a little more room between them.
 - A removal that something has left the Trash from shows the crossed-out Trash on the corner of its symbol.
+- On the page of a removal, no Trash symbol stands before each item, since the line under it says where it is.
 
 #### Settings
 
@@ -121,9 +122,11 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 #### Every page
 
-- A checkbox that cannot select its row is no longer dimmed. It looks like every other one, and a click on it says
-  why in a note under it: an app that no page of Peel moves, a file only the Peel helper can move, what Peel leaves
-  alone, the copy Duplicates keeps, or what has left the Trash in History.
+- A row that can never be selected shows, where its checkbox would be, the symbol of why, and a click on it says why
+  in a note under it: a lock for a file only the Peel helper can move, a raised hand for what Peel leaves alone, what
+  your exclusions keep, and an app that no page of Peel moves, and in History the crossed-out Trash for what has left
+  the Trash. A row's badge keeps the words, beside its path, which is cut in the middle while it keeps room to be
+  read. The copy Duplicates keeps has its checkbox, not dimmed, and a click on it says why.
 - A notice whose buttons do not fit beside its words centers its title and its buttons.
 - What stands at either end of a row of two or more lines, such as its checkbox, its symbol, its size, its kind, a
   badge, or a button, sits on the middle of the row.

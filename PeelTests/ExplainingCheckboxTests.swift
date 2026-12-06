@@ -5,8 +5,9 @@ import Foundation
 import SwiftUI
 import Testing
 
-/// Every list checkbox is drawn like the others: one that cannot select its row stays lit and says why. A click on
-/// it opens a popover, which a test never opens, since a popover is a window on the screen.
+/// Every list checkbox is drawn like the others: one that cannot change stays lit and says why, and where its row can
+/// never be selected the symbol of why stands in its place. A click on either opens a popover, which a test never
+/// opens, since a popover is a window on the screen.
 @MainActor
 struct ExplainingCheckboxTests {
     private final class Rows: RowSelection {
@@ -75,9 +76,10 @@ struct ExplainingCheckboxTests {
 
         #expect(why.heading == group.title)
         #expect(why.detail == OrphanDetailView.whyNothingMoves(in: group))
+        #expect(why.symbol == "hand.raised")
     }
 
-    @Test func anAppNoPageMovesHasItsBoxLitAndSaysWhy() async throws {
+    @Test func anAppNoPageMovesShowsWhyInPlaceOfItsBox() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         let defaults = try MadeUpDefaults()
@@ -95,25 +97,32 @@ struct ExplainingCheckboxTests {
             library: library, app: app, updateStatus: nil, size: 4_000, isUnmeasured: false, sharesStorage: false,
             teamChange: nil, sort: .name, hasUpdate: false, isPicked: false, canBePicked: false, isExcluded: false
         )
-        let shown = try await Self.show(row)
+        let host = await Self.laidOut(row)
 
-        #expect(shown.box.isEnabled)
-        #expect(shown.box.accessibilityHelp() == "Hxe. " + String(
+        #expect(Self.checkbox(in: host) == nil, "an app no page moves kept its checkbox")
+        #expect(AppRow.whyNotPicked("Hxe").symbol == "hand.raised")
+        #expect(AppRow.whyNotPicked("Hxe").spoken == "Hxe. " + String(
             localized: "Peel does not remove this app with others. Its page says how it is removed."
         ))
     }
 
     @Test(arguments: [RowThatStays.needsTheHelper, .excluded, .leftAlone])
-    func aRemovalRowThatStaysHasItsBoxLitAndSaysWhy(row kind: RowThatStays) async throws {
+    func aRemovalRowThatStaysShowsWhyInPlaceOfItsBox(row kind: RowThatStays) async throws {
         let row = RemovalRow(
             url: URL(filePath: "/Library/Logs/org.example.tide"), icon: .symbol("doc"),
             detail: kind == .leftAlone ? "Why it stays." : nil, size: 4_000,
             isLocked: kind == .needsTheHelper, isExcluded: kind == .excluded, isLeftAlone: kind == .leftAlone,
             selection: Rows(), isSelected: false
         )
-        let shown = try await Self.show(row, width: 720)
+        let host = await Self.laidOut(row, width: 720)
 
-        #expect(shown.box.isEnabled)
+        #expect(Self.checkbox(in: host) == nil, "a row that stays kept its checkbox")
+        let symbol = switch kind {
+        case .needsTheHelper: "lock.fill"
+        case .excluded: "hand.raised.fill"
+        case .leftAlone: "hand.raised"
+        }
+        #expect(row.whyNot?.symbol == symbol)
         let spoken = switch kind {
         case .needsTheHelper:
             String(localized: "Needs administrator access") + ". " + String(
@@ -122,7 +131,7 @@ struct ExplainingCheckboxTests {
         case .excluded: String(localized: "Excluded in Settings")
         case .leftAlone: String(localized: "Left alone") + ". Why it stays."
         }
-        #expect(shown.box.accessibilityHelp() == spoken)
+        #expect(row.whyNot?.spoken == spoken)
     }
 
     enum RowThatStays: CaseIterable, Sendable {
@@ -131,7 +140,7 @@ struct ExplainingCheckboxTests {
         case leftAlone
     }
 
-    @Test func aHistoryRecordNoLongerInTheTrashHasItsBoxLitAndSaysWhy() async throws {
+    @Test func aHistoryRecordOutOfTheTrashShowsWhyInPlaceOfItsBox() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         let history = RemovalHistoryStore(
@@ -146,19 +155,33 @@ struct ExplainingCheckboxTests {
         let record = RemovalRecord(
             batch: UUID(), item: item, size: 303_000, source: "Example", tool: Tool.developer.rawValue
         )
-        let gone = try await Self.show(
+        let inTrash = try await Self.show(
+            HistoryRecordRow(history: history, record: record, place: .inTrash, failure: nil, isSelected: false)
+        )
+        let gone = await Self.laidOut(
             HistoryRecordRow(history: history, record: record, place: .gone, failure: nil, isSelected: false)
         )
-        let away = try await Self.show(HistoryRecordRow(
+        let away = await Self.laidOut(HistoryRecordRow(
             history: history, record: record, place: .onADiskThatIsAway, failure: nil, isSelected: false
         ))
 
-        #expect(gone.box.isEnabled)
-        #expect(gone.box.accessibilityHelp() == String(localized: "No longer in the Trash") + ". " + String(
-            localized: "It is no longer in the Trash, so there is nothing to put back."
-        ))
-        #expect(away.box.isEnabled)
-        #expect(away.box.accessibilityHelp() == String(localized: "On a disk that isn’t connected"))
+        #expect(inTrash.box.isEnabled)
+        #expect(Self.checkbox(in: gone) == nil && Self.checkbox(in: away) == nil)
+        #expect(HistoryRecordRow.whyNot(at: .inTrash) == nil)
+        #expect(HistoryRecordRow.whyNot(at: .gone)?.symbol == "trash.slash.fill")
+        #expect(HistoryRecordRow.whyNot(at: .gone)?.spoken == String(localized: "No longer in the Trash") + ". "
+            + String(localized: "It is no longer in the Trash, so there is nothing to put back."))
+        #expect(HistoryRecordRow.whyNot(at: .onADiskThatIsAway)?.spoken
+            == String(localized: "On a disk that isn’t connected"))
+    }
+
+    @Test func theSymbolOfWhyTakesTheBoxsPlaceAtItsSize() async {
+        let why = ExplainingCheckbox.WhyNot(heading: "Left alone", detail: "Peel never removes that.", symbol: "hand.raised")
+        let symbol = await Self.laidOut(ExplainingCheckbox(isOn: .constant(false), label: "Thing", whyNot: why).fixedSize())
+        let box = await Self.laidOut(ExplainingCheckbox(isOn: .constant(false), label: "Thing").fixedSize())
+
+        #expect(Self.checkbox(in: symbol) == nil && Self.checkbox(in: box) != nil)
+        #expect(symbol.fittingSize == box.fittingSize)
     }
 
     @Test func theCopyDuplicatesKeepsHasItsBoxLitAndSaysWhy() async throws {
@@ -252,6 +275,21 @@ struct ExplainingCheckboxTests {
             try? await Task.sleep(for: .milliseconds(5))
         }
         return Shown(window: window, box: try #require(checkbox(in: host)))
+    }
+
+    /// A view laid out in a window, never shown, for a test that asks whether it holds a checkbox.
+    private static func laidOut(_ view: some View, width: CGFloat = 480) async -> NSHostingView<some View> {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: width, height: 120), styleMask: [.titled], backing: .buffered,
+            defer: true
+        )
+        let host = NSHostingView(rootView: view.frame(width: width, height: 120, alignment: .top))
+        window.contentView = host
+        for _ in 0..<20 {
+            window.layoutIfNeeded()
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        return host
     }
 
     private static func checkbox(in view: NSView) -> NSButton? {

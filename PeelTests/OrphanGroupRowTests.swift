@@ -50,17 +50,29 @@ struct OrphanGroupRowTests {
         #expect(rows.selectedURLs.isEmpty)
     }
 
-    @Test func aGroupWithNothingAClickCanSelectKeepsItsBoxLitAndSaysWhy() async throws {
+    @Test func aGroupWithNothingToSelectShowsWhyInPlaceOfItsBox() async throws {
         let daemon = OrphanItem(
             url: URL(filePath: "/Library/LaunchDaemons/org.example.tide.helper.plist"), kind: .launchDaemons,
             size: 10, modificationDate: nil, requiresPrivileges: true
         )
         let group = OrphanGroup(identifier: "org.example.tide", items: [daemon])
-        let shown = try await Self.show(group, Rows(), canUseHelper: false) {}
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 480, height: 80), styleMask: [.titled], backing: .buffered,
+            defer: true
+        )
+        let host = NSHostingView(
+            rootView: OrphanGroupRow(group: group, selection: Rows(), keepsAMarksPlace: true, canUseHelper: false) {}
+                .frame(width: 480, height: 80, alignment: .top)
+        )
+        window.contentView = host
+        for _ in 0..<20 {
+            window.layoutIfNeeded()
+            try? await Task.sleep(for: .milliseconds(5))
+        }
         let why = OrphanGroupRow.whyNothingCanBeSelected(in: group)
 
-        #expect(shown.box.isEnabled)
-        #expect(shown.box.accessibilityHelp() == why.spoken)
+        #expect(Self.checkbox(in: host) == nil, "a group with nothing to select kept its checkbox")
+        #expect(why.symbol == "lock.fill")
         #expect(why.detail == String(
             localized: "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs."
         ))

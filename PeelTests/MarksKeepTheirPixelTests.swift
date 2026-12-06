@@ -237,8 +237,8 @@ struct MarksKeepTheirPixelTests {
             )
             .padding(.top, offset)
         }
-        let marks = ["checkbox": Columns(0, 16), "symbol": Columns(21, 41), "size": Columns(-90, -30),
-                     "note": Columns(-20, 0)]
+        // The badged row has the symbol of why in place of its checkbox, which RowEndsTests holds on its lines.
+        let marks = ["symbol": Columns(21, 41), "size": Columns(-90, -30), "note": Columns(-20, 0)]
         for (mark, columns) in marks {
             let plain = try Self.gaps(
                 ofInkIn: columns, .any, beside: Columns(55, 140), width: 720, scale: scale, inAWindow: true

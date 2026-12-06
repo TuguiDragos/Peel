@@ -345,6 +345,15 @@ struct AppRow: View {
     let canBePicked: Bool
     let isExcluded: Bool
 
+    /// Why an app no page of Peel moves can't be picked, its raised hand standing in place of the checkbox.
+    static func whyNotPicked(_ name: String) -> ExplainingCheckbox.WhyNot {
+        ExplainingCheckbox.WhyNot(
+            heading: name,
+            detail: String(localized: "Peel does not remove this app with others. Its page says how it is removed."),
+            symbol: "hand.raised"
+        )
+    }
+
     /// Whether its row has a line under the app's name.
     static func hasCaption(_ app: InstalledApp, sort: AppSort, hasUpdate: Bool, updateStatus: UpdateStatus?) -> Bool {
         hasUpdate && updateStatus?.displayVersion != nil || AppRowCaption(app: app, sort: sort) != nil
@@ -355,10 +364,7 @@ struct AppRow: View {
             ExplainingCheckbox(
                 isOn: pick, label: app.name,
                 help: canBePicked ? String(localized: "Select this app to remove it with others") : nil,
-                whyNot: canBePicked ? nil : ExplainingCheckbox.WhyNot(
-                    heading: app.name,
-                    detail: String(localized: "Peel does not remove this app with others. Its page says how it is removed.")
-                )
+                whyNot: canBePicked ? nil : Self.whyNotPicked(app.name)
             )
         } icon: {
             AppIcon(url: app.url)

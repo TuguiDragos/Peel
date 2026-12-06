@@ -96,7 +96,7 @@ struct NativeCheckbox: NSViewRepresentable {
 
     private static var sizes: [NSControl.ControlSize: CGSize] = [:]
 
-    private static func size(at controlSize: NSControl.ControlSize) -> CGSize {
+    static func size(at controlSize: NSControl.ControlSize) -> CGSize {
         if let size = sizes[controlSize] { return size }
         let button = checkbox()
         button.controlSize = controlSize

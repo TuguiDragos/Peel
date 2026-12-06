@@ -46,7 +46,7 @@ struct ReadOnlyListTests {
         func checkboxes(readOnly: Bool) -> Int {
             let row = RemovalRow(
                 url: URL(filePath: "/org.example/file.txt"), icon: .symbol("doc"), detail: "Found by its name",
-                kind: "Application", size: 1_000, isLeftAlone: true, isReadOnly: readOnly, selection: Rows(),
+                kind: "Application", size: 1_000, isReadOnly: readOnly, selection: Rows(),
                 isSelected: false
             )
             let host = NSHostingView(rootView: row.frame(width: 600))

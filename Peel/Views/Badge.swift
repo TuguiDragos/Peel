@@ -6,7 +6,8 @@ import SwiftUI
 /// marks; everything outside it reads as macOS.
 struct Badge: View {
     let title: Text
-    let systemImage: String
+    /// None where the symbol stands elsewhere in the row, such as in place of its checkbox.
+    let systemImage: String?
     /// The symbol's color, when there is one. The words never take it: a colored word reads under 4.5:1 on a light
     /// background.
     var tint: Color?
@@ -37,13 +38,18 @@ struct Badge: View {
         }
     }
 
+    @ViewBuilder
     private var label: some View {
-        Label {
+        if let systemImage {
+            Label {
+                title
+            } icon: {
+                Image(systemName: systemImage).rowTint(tint)
+            }
+            .labelStyle(.inline)
+        } else {
             title
-        } icon: {
-            Image(systemName: systemImage).rowTint(tint)
         }
-        .labelStyle(.inline)
     }
 }
 

@@ -115,13 +115,16 @@ struct RemovalRow: View {
         }
     }
 
-    /// Why the checkbox cannot select the row: its badge, then its note, or what the helper would do for it.
-    private var whyNot: ExplainingCheckbox.WhyNot? {
+    /// Why the row cannot be selected: its badge, whose symbol stands in place of the checkbox, then its note, or what
+    /// the helper would do for it.
+    var whyNot: ExplainingCheckbox.WhyNot? {
         guard let badgeKind else { return nil }
         let detail = isLocked && !isExcluded && !isLeftAlone
             ? String(localized: "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs.")
             : String(explanation.characters)
-        return ExplainingCheckbox.WhyNot(heading: String(localized: badgeKind.title), detail: detail)
+        return ExplainingCheckbox.WhyNot(
+            heading: String(localized: badgeKind.title), detail: detail, symbol: badgeKind.symbol
+        )
     }
 
     /// The item alone, which VoiceOver reads as it reads a checkbox's label, with the note as its hint.
@@ -268,15 +271,18 @@ struct RemovalRow: View {
         }
     }
 
-    /// The path with its badge beside it when the whole path fits there, and under it otherwise, so a badge never cuts
-    /// a path short.
+    /// The path with its badge beside it, the path cut in its middle while it keeps the room to be read, and the badge
+    /// under it otherwise.
     @ViewBuilder
     private var pathAndBadge: some View {
         if badgeKind != nil {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     path
-                        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                        .frame(
+                            minWidth: Self.pathFloor, idealWidth: Self.pathFloor, maxWidth: .infinity,
+                            alignment: .leading
+                        )
                     // A point taller than the path, the badge reaches past its line rather than make the row taller,
                     // so the row's checkbox and marks stand where they do on a row without one.
                     badge
@@ -295,7 +301,7 @@ struct RemovalRow: View {
         }
     }
 
-    /// Why the row's checkbox can't be selected, which would otherwise look like a fault, as its badge says it.
+    /// Why the row can't be selected, which would otherwise look like a fault, as its badge says it.
     private var badgeKind: (title: LocalizedStringResource, symbol: String)? {
         if isReadOnly { return nil }
         if isExcluded { return ("Excluded in Settings", "hand.raised.fill") }
@@ -308,7 +314,7 @@ struct RemovalRow: View {
     private var badge: some View {
         Group {
             if let badgeKind {
-                Badge(title: Text(badgeKind.title), systemImage: badgeKind.symbol)
+                Badge(title: Text(badgeKind.title), systemImage: nil)
                     .drawnInSkeleton(cornerRadius: .infinity)
             }
         }

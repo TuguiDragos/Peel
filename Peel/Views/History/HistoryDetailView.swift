@@ -288,7 +288,16 @@ enum RecordPlace {
     case notKnown
     case gone
 
-    var symbolName: String { self == .inTrash ? "trash" : "questionmark.circle" }
+    /// What stands in place of the checkbox of a record that can't be put back: the crossed-out Trash History marks
+    /// what left the Trash with, a disk that isn't there, or a question.
+    var symbolName: String? {
+        switch self {
+        case .inTrash: nil
+        case .gone: "trash.slash.fill"
+        case .onADiskThatIsAway: "externaldrive.badge.xmark"
+        case .notKnown: "questionmark.circle"
+        }
+    }
 
     var title: LocalizedStringResource {
         switch self {
@@ -360,11 +369,16 @@ struct HistoryRecordRow: View {
         }
     }
 
-    /// Why the checkbox cannot select the record: only what is still in the Trash can be put back.
     private var whyNot: ExplainingCheckbox.WhyNot? {
-        guard place != .inTrash else { return nil }
+        Self.whyNot(at: place)
+    }
+
+    /// Why a record cannot be selected, with the symbol of its place in place of its checkbox: only what is still in
+    /// the Trash can be put back.
+    static func whyNot(at place: RecordPlace) -> ExplainingCheckbox.WhyNot? {
+        guard let symbol = place.symbolName else { return nil }
         let detail = place == .gone ? String(localized: "It is no longer in the Trash, so there is nothing to put back.") : ""
-        return ExplainingCheckbox.WhyNot(heading: String(localized: place.title), detail: detail)
+        return ExplainingCheckbox.WhyNot(heading: String(localized: place.title), detail: detail, symbol: symbol)
     }
 
     /// VoiceOver hears the checkbox and not the lines under it, so its hint says them too.
@@ -385,29 +399,23 @@ struct HistoryRecordRow: View {
     private var item: some View {
         MarksAfterLines(spacing: 10) {
             HStack(spacing: 10) {
-                MarkBeforeLines {
-                    Image(systemName: place.symbolName)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(record.originalURL.abbreviatedPath)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(Text(verbatim: record.originalURL.fullPath))
+                    Text(place.title)
+                        .font(.caption)
                         .foregroundStyle(.secondary)
-                        .frame(width: 20)
-                } lines: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(record.originalURL.abbreviatedPath)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                            .help(Text(verbatim: record.originalURL.fullPath))
-                        Text(place.title)
+                    ForEach(notes, id: \.self) { note in
+                        Text(note.text)
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        ForEach(notes, id: \.self) { note in
-                            Text(note.text)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        if let failure {
-                            StatusLabel(title: Text(verbatim: failure.explanation))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                    }
+                    if let failure {
+                        StatusLabel(title: Text(verbatim: failure.explanation))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
                 }
                 Spacer(minLength: 12)

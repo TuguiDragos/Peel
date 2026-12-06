@@ -34,8 +34,8 @@ and how to get it, [SAFETY.md](SAFETY.md) what it protects, [PRIVACY.md](PRIVACY
 - **Nothing shared or guessed is selected.** A file another installed app also uses is shown but never selected, and a
   folder holding another installed app's own data, such as Xcode's in `~/Library/Developer`, can't be selected at
   all, and neither can anything that syncs to your other devices, an app's container holding your documents, or a
-  folder around a photo or music library. Such a row keeps a checkbox like any other, and a click on it says why it
-  stays. What Peel only guesses at, from the start of a name or an identifier the
+  folder around a photo or music library. Such a row shows the symbol of why where its checkbox would be, and a
+  click on it says why it stays. What Peel only guesses at, from the start of a name or an identifier the
   app's maker or signing team also uses, waits under Review Before Removing, with what is shared and what Peel held
   back. What is named for another app of the same maker that macOS knows, such as a build Xcode keeps, is that app's
   and isn't listed, and an identifier a tool gives apps whose makers set none, such as Electron's `com.electron.`

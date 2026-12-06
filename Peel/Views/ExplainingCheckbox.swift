@@ -1,7 +1,9 @@
+import AppKit
 import SwiftUI
 
 /// A row's checkbox drawn like every other one. Where a click cannot change it, the click says why, in a note under
-/// the box, instead of the box being dimmed.
+/// the box, instead of the box being dimmed. Where the row can never be selected, the symbol of why stands in the
+/// box's place, at its size, and a click on it says why.
 struct ExplainingCheckbox: View {
     @Binding var isOn: Bool
     let label: String
@@ -11,10 +13,13 @@ struct ExplainingCheckbox: View {
     /// Why a click cannot change the box, or nil where it can.
     var whyNot: WhyNot?
     @State private var isExplaining = false
+    @Environment(\.controlSize) private var controlSize
 
     struct WhyNot: Equatable {
         let heading: String
         let detail: String
+        /// Drawn in place of the box, for a row that can never be selected, such as one only an administrator can move.
+        var symbol: String?
 
         /// What VoiceOver hears, the note's words.
         var spoken: String {
@@ -22,7 +27,27 @@ struct ExplainingCheckbox: View {
         }
     }
 
+    @ViewBuilder
     var body: some View {
+        if let whyNot, let symbol = whyNot.symbol {
+            let box = NativeCheckbox.size(at: NSControl.ControlSize(controlSize) ?? .regular)
+            Button { isExplaining = true } label: {
+                Image(systemName: symbol)
+                    .foregroundStyle(.secondary)
+                    .frame(width: box.width, height: box.height)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(RowButtonStyle())
+            .help(Text(verbatim: whyNot.detail.isEmpty ? whyNot.heading : whyNot.detail))
+            .accessibilityLabel(Text(verbatim: label))
+            .accessibilityHint(Text(verbatim: whyNot.spoken))
+            .popover(isPresented: $isExplaining, arrowEdge: .bottom) { note(whyNot) }
+        } else {
+            box
+        }
+    }
+
+    private var box: some View {
         NativeCheckbox(
             isOn: Self.clicked($isOn, whyNot: whyNot) { isExplaining = true },
             label: label,
@@ -32,13 +57,15 @@ struct ExplainingCheckbox: View {
         )
         .drawnInSkeleton(cornerRadius: 3.5)
         .popover(isPresented: $isExplaining, arrowEdge: .bottom) {
-            if let whyNot {
-                NoteCard(
-                    heading: Text(verbatim: whyNot.heading),
-                    detail: whyNot.detail.isEmpty ? nil : Text(verbatim: whyNot.detail)
-                )
-            }
+            if let whyNot { note(whyNot) }
         }
+    }
+
+    private func note(_ whyNot: WhyNot) -> some View {
+        NoteCard(
+            heading: Text(verbatim: whyNot.heading),
+            detail: whyNot.detail.isEmpty ? nil : Text(verbatim: whyNot.detail)
+        )
     }
 
     /// The box's binding as a click sees it: where the box cannot change, the click explains and changes nothing.

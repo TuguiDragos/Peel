@@ -22,10 +22,10 @@ struct RemovalRowTests {
         #expect(height(atWidth: 300) > height(atWidth: 900))
     }
 
-    @Test func aBadgeGoesUnderAPathItWouldCutShort() {
+    @Test func aBadgeStaysBesideAPathCutShortWhileThePathKeepsRoomToBeRead() {
         let long = "/private/var/folders/xl/ts3ckjjj0xgfv2c3l2b6hg7r0000gn/T/com.apple.WebKit.GPU+org.example.app"
-        #expect(badgedHeight(of: long, atWidth: 600) > badgedHeight(of: long, atWidth: 2_000))
-        #expect(badgedHeight(of: "/org.example/a.plist", atWidth: 600) == badgedHeight(of: "/org.example/a.plist", atWidth: 2_000))
+        #expect(badgedHeight(of: long, atWidth: 600) == badgedHeight(of: long, atWidth: 2_000))
+        #expect(badgedHeight(of: long, atWidth: 360) > badgedHeight(of: long, atWidth: 2_000))
     }
 
     @Test func anItemInsideAListedFolderShowsItsWholePathOnOneLine() {
