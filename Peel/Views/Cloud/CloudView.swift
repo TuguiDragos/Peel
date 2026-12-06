@@ -30,13 +30,15 @@ struct CloudView: View {
                 .listRowSeparator(.hidden)
             RemovalsHeldBanner(recordsInHistory: false)
             ScanResults(skeleton: { CloudSkeleton.Rows() }) {
-                UnreadableFoldersNotice(folders: cloud.notRead)
-                if cloud.files?.isEmpty == false, !whyPartlyRead.isEmpty {
-                    Notice(title: Text(Self.partlyReadTitle), detail: partlyReadNote) {
-                        UnreadableFoldersActions(folders: [], needsFullDiskAccess: true)
+                if Self.saysWhatItDidNotReadAboveTheList(files: cloud.files) {
+                    UnreadableFoldersNotice(folders: cloud.notRead)
+                    if !whyPartlyRead.isEmpty {
+                        Notice(title: Text(Self.partlyReadTitle), detail: partlyReadNote) {
+                            UnreadableFoldersActions(folders: [], needsFullDiskAccess: true)
+                        }
+                        .padding(.vertical, 6)
+                        .listRowSeparator(.hidden)
                     }
-                    .padding(.vertical, 6)
-                    .listRowSeparator(.hidden)
                 }
 
                 if !cloud.refusals.isEmpty {
@@ -364,14 +366,21 @@ struct CloudView: View {
 
     /// The notices over the downloads, as the page's skeleton keeps them.
     private var skeletonNotices: [Int] {
+        guard Self.saysWhatItDidNotReadAboveTheList(files: cloud.files) else { return [] }
         var notices: [Int] = []
         if !cloud.notRead.isEmpty {
             notices.append(SkeletonNotice.kind(buttons: 1, isPadded: true))
         }
-        if cloud.files?.isEmpty == false, !whyPartlyRead.isEmpty {
+        if !whyPartlyRead.isEmpty {
             notices.append(SkeletonNotice.kind(buttons: 1, isPadded: true))
         }
         return notices
+    }
+
+    /// Whether the notes on what Peel did not read stand above the list: only while it lists files, since with
+    /// nothing listed the page's own message says what they would.
+    static func saysWhatItDidNotReadAboveTheList(files: [CloudFile]?) -> Bool {
+        files?.isEmpty == false
     }
 
     private var header: some View {

@@ -297,6 +297,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### iCloud Drive
 
 - A folder's arrow and icon sit on the middle of the capitals of its path.
+- With nothing listed and some folders not read, the page says which once, in its own message, where the note above it
+  said the same.
 
 #### Background Items
 

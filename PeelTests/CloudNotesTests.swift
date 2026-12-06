@@ -22,4 +22,10 @@ struct CloudNotesTests {
         kept.heldBack = .keptDownloaded
         #expect(CloudView.hasNoteColumn([kept]))
     }
+
+    @Test func whatPeelDidNotReadIsSaidAboveTheListOnlyWhileItListsFiles() {
+        #expect(CloudView.saysWhatItDidNotReadAboveTheList(files: [Self.download("Notes.pdf")]))
+        #expect(!CloudView.saysWhatItDidNotReadAboveTheList(files: []))
+        #expect(!CloudView.saysWhatItDidNotReadAboveTheList(files: nil))
+    }
 }
