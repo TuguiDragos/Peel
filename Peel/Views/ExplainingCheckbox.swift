@@ -30,14 +30,21 @@ struct ExplainingCheckbox: View {
     @ViewBuilder
     var body: some View {
         if let whyNot, let symbol = whyNot.symbol {
-            let box = NativeCheckbox.size(at: NSControl.ControlSize(controlSize) ?? .regular)
+            let size = NativeCheckbox.size(at: NSControl.ControlSize(controlSize) ?? .regular)
+            let missing = MinimumTarget.missing(from: size)
             Button { isExplaining = true } label: {
                 Image(systemName: symbol)
                     .foregroundStyle(.secondary)
-                    .frame(width: box.width, height: box.height)
+                    .frame(width: size.width, height: size.height)
+                    .padding(.trailing, missing.width)
+                    .padding(.vertical, missing.height / 2)
                     .contentShape(.rect)
             }
             .buttonStyle(RowButtonStyle())
+            // The target reaches past the box's size, which the layout keeps: above, below, and toward the row's
+            // words, since a row takes no click before its own edge.
+            .padding(.trailing, -missing.width)
+            .padding(.vertical, -missing.height / 2)
             .help(Text(verbatim: whyNot.detail.isEmpty ? whyNot.heading : whyNot.detail))
             .accessibilityLabel(Text(verbatim: label))
             .accessibilityHint(Text(verbatim: whyNot.spoken))

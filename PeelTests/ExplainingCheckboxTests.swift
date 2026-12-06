@@ -177,11 +177,26 @@ struct ExplainingCheckboxTests {
 
     @Test func theSymbolOfWhyTakesTheBoxsPlaceAtItsSize() async {
         let why = ExplainingCheckbox.WhyNot(heading: "Left alone", detail: "Peel never removes that.", symbol: "hand.raised")
-        let symbol = await Self.laidOut(ExplainingCheckbox(isOn: .constant(false), label: "Thing", whyNot: why).fixedSize())
-        let box = await Self.laidOut(ExplainingCheckbox(isOn: .constant(false), label: "Thing").fixedSize())
+        let symbol = ExplainingCheckbox(isOn: .constant(false), label: "Thing", whyNot: why)
+        let box = ExplainingCheckbox(isOn: .constant(false), label: "Thing")
 
-        #expect(Self.checkbox(in: symbol) == nil && Self.checkbox(in: box) != nil)
-        #expect(symbol.fittingSize == box.fittingSize)
+        #expect(Self.checkbox(in: await Self.laidOut(symbol)) == nil)
+        #expect(Self.checkbox(in: await Self.laidOut(box)) != nil)
+        let size = await OwnSize.of(symbol)
+        #expect(size == NativeCheckbox.size(at: .regular))
+        #expect(await OwnSize.of(box) == size)
+    }
+
+    @Test func theSymbolOfWhyTakesClicksAcrossTheSmallestTargetOfAControl() {
+        for controlSize in [NSControl.ControlSize.mini, .small, .regular, .large] {
+            let box = NativeCheckbox.size(at: controlSize)
+            let missing = MinimumTarget.missing(from: box)
+
+            #expect(box.width < MinimumTarget.side && box.height < MinimumTarget.side)
+            #expect(box.width + missing.width == MinimumTarget.side)
+            #expect(box.height + missing.height == MinimumTarget.side)
+        }
+        #expect(MinimumTarget.missing(from: CGSize(width: 30, height: 24)) == .zero)
     }
 
     @Test func theCopyDuplicatesKeepsHasItsBoxLitAndSaysWhy() async throws {
