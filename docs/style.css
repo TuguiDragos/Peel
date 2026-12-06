@@ -485,11 +485,12 @@ body::before {
 }
 
 .copy {
-  position: relative;
-  display: inline-grid;
+  display: inline-flex;
   flex: none;
-  overflow: hidden;
-  padding: 7px 14px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 13px;
   border: 0;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
@@ -498,68 +499,46 @@ body::before {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
-}
-
-/* The word and the check share one place, so Copy keeps its width. */
-.copy-face {
-  display: inline-flex;
-  grid-area: 1 / 1;
-  align-items: center;
-  justify-content: center;
-  transition: opacity 0.22s var(--ease), transform 0.42s var(--ease-out);
-}
-
-.copy-told {
-  opacity: 0;
-  transform: translateY(120%);
-}
-
-.copy.is-told .copy-face:first-child {
-  opacity: 0;
-  transform: translateY(-120%);
-}
-
-.copy.is-told .copy-told {
-  opacity: 1;
-  transform: none;
-}
-
-.copy .check {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.copy .check path {
-  stroke-dasharray: 14;
-  stroke-dashoffset: 14;
-  transition: stroke-dashoffset 0.42s var(--ease-out) 0.12s;
-}
-
-.copy.is-told .check path {
-  stroke-dashoffset: 0;
-}
-
-.copy-told span:not(.visually-hidden) {
-  white-space: nowrap;
-}
-
-.copy-told:has(span:not(.visually-hidden)) .check {
-  display: none;
+  transition: background-color 0.2s var(--ease);
 }
 
 .copy:hover {
   background: rgba(255, 255, 255, 0.18);
 }
 
-.copy.done {
-  background: var(--orange);
-  color: var(--ink);
+/* main.js builds Copy in pieces: a check takes the place of its icon, and of its word only the ending changes. */
+.copy-icons,
+.copy-ends {
+  display: inline-grid;
+}
+
+.copy-icon,
+.copy-end {
+  grid-area: 1 / 1;
+}
+
+.copy-icon {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.copy-text {
+  display: inline-flex;
+  white-space: nowrap;
+}
+
+.copy-end {
+  justify-self: start;
+}
+
+.copy-check,
+.copy-end + .copy-end {
+  opacity: 0;
 }
 
 .stage {
@@ -1590,15 +1569,6 @@ footer .maker + nav ul {
     transform: none;
     transition: none;
   }
-
-  .copy-face,
-  .copy.is-told .copy-face:first-child {
-    transform: none;
-  }
-
-  .copy .check path {
-    transition: none;
-  }
 }
 
 /* Room under the last line for the back-to-top button. */
@@ -1789,8 +1759,8 @@ footer .maker + nav ul {
   }
 }
 
-/* Under 340px the command and its button no longer fit on one line. */
-@media (max-width: 340px) {
+/* Under 364px the command and its button no longer fit on one line. */
+@media (max-width: 363px) {
   .brew {
     flex-direction: column;
     width: 100%;

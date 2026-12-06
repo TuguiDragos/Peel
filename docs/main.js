@@ -1,44 +1,128 @@
-// Copy gives way to a check that draws itself, and comes back two seconds later.
+// Copy answers as it does in Peel: a check takes the place of its icon and its word becomes Copied, for 1.6 seconds.
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+// A spring of 0.45 seconds that goes about 8 percent past its mark and comes back.
+const spring = CSS.supports("transition-timing-function", "linear(0, 1)")
+  ? "linear(0, 0.0201, 0.0733, 0.15, 0.2419, 0.3419, 0.4444, 0.5448, 0.6398, 0.7269, 0.8047, 0.8721, 0.9291, 0.9757, "
+    + "1.0126, 1.0406, 1.0606, 1.0737, 1.081, 1.0835, 1.0822, 1.0781, 1.0718, 1.0643, 1.056, 1.0474, 1.039, 1.031, "
+    + "1.0236, 1.017, 1.0113, 1.0064, 1.0024, 0.9993, 0.9968, 0.9951, 0.9939, 0.9933, 0.993, 0.9931, 1)"
+  : "cubic-bezier(0.34, 1.4, 0.64, 1)";
+
+// Each change starts from where the element is, so a press in the middle of one never jumps.
+const fadeAway = (element, away) => {
+  const now = getComputedStyle(element);
+  element.getAnimations().forEach((animation) => animation.cancel());
+  const frames = reduceMotion.matches
+    ? [{ opacity: now.opacity }, { opacity: 0 }]
+    : [{ opacity: now.opacity, transform: now.transform, filter: now.filter }, { opacity: 0, ...away }];
+  element.animate(frames, { duration: reduceMotion.matches ? 120 : 150, easing: "cubic-bezier(0.4, 0, 1, 1)",
+    fill: "forwards" });
+};
+
+const comeIn = (element, from, springy) => {
+  const now = getComputedStyle(element);
+  const seen = Number(now.opacity) > 0.02;
+  element.getAnimations().forEach((animation) => animation.cancel());
+  if (reduceMotion.matches) {
+    element.animate([{ opacity: seen ? now.opacity : 0 }, { opacity: 1 }], { duration: 120, fill: "forwards" });
+    return;
+  }
+  const start = seen ? { opacity: now.opacity, transform: now.transform, filter: now.filter } : { opacity: 0, ...from };
+  element.animate([{ transform: start.transform }, { transform: "none" }], {
+    duration: springy ? 600 : 380,
+    delay: 40,
+    easing: springy ? spring : "cubic-bezier(0.22, 1, 0.36, 1)",
+    fill: "both",
+  });
+  element.animate([{ opacity: start.opacity, filter: start.filter }, { opacity: 1, filter: "blur(0px)" }], {
+    duration: 220,
+    delay: 40,
+    easing: "ease-out",
+    fill: "both",
+  });
+};
+
+const copyStatus = document.createElement("p");
+copyStatus.className = "visually-hidden";
+copyStatus.setAttribute("role", "status");
+document.body.append(copyStatus);
 document.querySelectorAll("[data-copy]").forEach((button) => {
-  const ask = document.createElement("span");
-  ask.className = "copy-face";
-  ask.textContent = button.textContent;
-  const told = document.createElement("span");
-  told.className = "copy-face copy-told";
-  told.setAttribute("aria-hidden", "true");
-  told.innerHTML = '<svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>';
-  const words = document.createElement("span");
-  words.className = "visually-hidden";
-  words.textContent = "Copied";
-  told.append(words);
-  button.replaceChildren(ask, told);
+  const title = button.textContent.trim();
+  const answer = "Copied";
+  let shared = 0;
+  while (shared < Math.min(title.length, answer.length) && title[shared] === answer[shared]) shared += 1;
+  button.innerHTML = '<span class="copy-icons" aria-hidden="true">'
+    + '<svg class="copy-icon" viewBox="0 0 16 16"><rect x="5.5" y="2.5" width="8" height="9.5" rx="1.6"/>'
+    + '<path d="M10.5 12v1.4a1.6 1.6 0 0 1-1.6 1.6H4.1a1.6 1.6 0 0 1-1.6-1.6V7.6A1.6 1.6 0 0 1 4.1 6h1.4"/></svg>'
+    + '<svg class="copy-icon copy-check" viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7"/></svg></span>'
+    + '<span class="copy-text" aria-hidden="true"><span></span><span class="copy-ends"><span class="copy-end"></span>'
+    + '<span class="copy-end"></span></span></span>';
+  const [pages, check] = button.querySelectorAll(".copy-icon");
+  const [stem, ends] = button.querySelector(".copy-text").children;
+  const [asked, said] = ends.children;
+  stem.textContent = title.slice(0, shared);
+  asked.textContent = title.slice(shared);
+  said.textContent = answer.slice(shared);
+  // The word is drawn in pieces, so the button is named whole.
+  button.setAttribute("aria-label", title);
+  // The button keeps its width, so the line around it never moves; the endings take the room of the one shown.
+  button.style.minWidth = `${button.getBoundingClientRect().width}px`;
+  ends.style.width = `${asked.getBoundingClientRect().width}px`;
+  const fit = (end) => {
+    const from = ends.getBoundingClientRect().width;
+    const to = end.getBoundingClientRect().width;
+    ends.style.width = `${to}px`;
+    if (!reduceMotion.matches) {
+      ends.animate([{ width: `${from}px` }, { width: `${to}px` }], { duration: 360,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    }
+  };
+  const shrunk = { transform: "scale(0.5)", filter: "blur(3px)" };
+  const faded = { transform: "none", filter: "blur(2px)" };
+  let saying = false;
+  let checked = false;
   let timer = 0;
-  const tell = (shown) => {
-    button.classList.toggle("is-told", shown);
-    ask.setAttribute("aria-hidden", String(shown));
-    told.setAttribute("aria-hidden", String(!shown));
+  const say = (shown) => {
+    if (shown === saying) return;
+    saying = shown;
+    button.setAttribute("aria-label", shown ? stem.textContent + said.textContent : title);
+    fit(shown ? said : asked);
+    fadeAway(shown ? asked : said, faded);
+    comeIn(shown ? said : asked, faded, false);
+  };
+  const tick = (shown) => {
+    if (shown === checked) return;
+    checked = shown;
+    fadeAway(shown ? pages : check, shrunk);
+    comeIn(shown ? check : pages, shrunk, true);
   };
   button.addEventListener("click", async () => {
+    let copied = true;
     try {
       await navigator.clipboard.writeText(button.dataset.copy);
-      words.className = "visually-hidden";
-      words.textContent = "Copied";
-      button.classList.add("done");
     } catch {
-      words.className = "";
-      words.textContent = "Press ⌘C";
-      button.classList.remove("done");
+      copied = false;
+    }
+    if (copied) {
+      stem.textContent = title.slice(0, shared);
+      said.textContent = answer.slice(shared);
+      copyStatus.textContent = "";
+      setTimeout(() => { copyStatus.textContent = answer; }, 50);
+    } else {
+      stem.textContent = "";
+      said.textContent = "Press ⌘C";
       const range = document.createRange();
       range.selectNodeContents(button.previousElementSibling);
       getSelection().removeAllRanges();
       getSelection().addRange(range);
     }
-    tell(true);
+    say(true);
+    tick(copied);
     clearTimeout(timer);
     timer = setTimeout(() => {
-      tell(false);
-      button.classList.remove("done");
-    }, 2000);
+      stem.textContent = title.slice(0, shared);
+      say(false);
+      tick(false);
+    }, 1600);
   });
 });
 
@@ -104,7 +188,6 @@ if (book) {
   const title = book.querySelector(".theme-name");
   const status = book.querySelector('[role="status"]');
   const [previous, next] = book.querySelectorAll(".book-turn");
-  const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const last = pages.length - 1;
   const reach = 2;
   const give = 0.6;
@@ -248,7 +331,7 @@ if (book) {
   const go = (index) => {
     const target = Math.min(Math.max(index, 0), last);
     const time = now();
-    motion = calm.matches ? still(target) : heading(motion, target, time);
+    motion = reduceMotion.matches ? still(target) : heading(motion, target, time);
     draw(time);
     if (motion.stiffness) run();
     else settle();
@@ -273,8 +356,8 @@ if (book) {
   };
   const release = (tracking, time) => {
     const at = position(motion, now());
-    const spring = thrown(at, calm.matches ? 0 : speedOf(tracking, time), now());
-    motion = calm.matches ? still(spring.target) : spring;
+    const spring = thrown(at, reduceMotion.matches ? 0 : speedOf(tracking, time), now());
+    motion = reduceMotion.matches ? still(spring.target) : spring;
     draw();
     if (motion.stiffness) run();
     else settle();
@@ -356,7 +439,6 @@ if (book) {
 
 // The lists of points: the titles beside the point chosen. Each title is a button in a heading, as in an accordion,
 // so on a narrow screen the points open under their titles instead.
-const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const sideBySide = matchMedia("(min-width: 1000px)");
 const inARow = matchMedia("(min-width: 800px)");
 const heights = new WeakMap();
@@ -551,10 +633,9 @@ for (const question of document.querySelectorAll(".faq details")) {
   });
 }
 
-// A pill, Copy or a link of the header gives a little under a press and springs back, and the heart of Sponsor
-// beats once.
+// A pill or a link of the header gives a little under a press and springs back, and the heart of Sponsor beats once.
 const scaleOf = (element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).a;
-for (const control of document.querySelectorAll(".pill, .copy, .nav-links a")) {
+for (const control of document.querySelectorAll(".pill, .nav-links a")) {
   const heart = control.querySelector(".heart");
   const beat = () => heart?.animate([
     { transform: "scale(1)" },
