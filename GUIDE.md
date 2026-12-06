@@ -338,7 +338,7 @@ General.
 </details>
 
 <p align="center">
-  <img src="readme-assets/peel-developer-caches-of-your-tools.png" width="900" alt="Peel's Developer page: the tools whose caches it found, largest first, and npm open, with its four folders selected, while the bar counts what is selected on four pages">
+  <img src="readme-assets/peel-developer-caches-of-your-tools.png" width="900" alt="Peel's Developer page: the tools whose caches it found, largest first, from LM Studio and Xcode to Clang, and npm open, with its four folders and nothing selected">
 </p>
 
 Developer shows what each of your developer tools keeps, folder by folder.
