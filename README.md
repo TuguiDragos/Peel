@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="readme-assets/peel-uninstall-app-with-leftover-files.png" width="900" alt="Peel uninstalling Obsidian: the app, what it left in Application Support, caches, and preferences, and the command Homebrew linked to it, each with its kind and size, selected and ready to move to the Trash, with its list of recent documents under Review Before Removing, its privacy permissions to reset, and the links it opens by default">
+  <img src="readme-assets/peel-uninstall-app-with-leftover-files.png" width="900" alt="Peel uninstalling Spotify: the app and the 20 items it left behind, in Application Support, caches, logs, web data, cookies, saved windows, preferences, and the temporary folders macOS keeps for it, each with its kind and size, selected and ready to move to the Trash, 15.53 GB in all, beside the Applications list with three updates waiting">
 </p>
 
 ## Install
