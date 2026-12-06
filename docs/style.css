@@ -1,7 +1,6 @@
 /* Colors from Logo/Peel.icon. */
 :root {
   --black: #0b0a09;
-  --tile: #1c1b19;
   --line: rgba(255, 242, 224, 0.12);
   --text: #f5f2ed;
   --text-2: #a39d94;
@@ -277,74 +276,6 @@ code {
   font-size: 17px;
 }
 
-.sticker {
-  --turn: 0deg;
-  --size: 112px;
-  display: inline-flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: calc(var(--size) * 0.07);
-  width: var(--size);
-  height: var(--size);
-  padding: 6px;
-  border: calc(var(--size) * 0.045) solid var(--sticker-edge);
-  border-radius: 26%;
-  background: var(--sticker-dark);
-  color: var(--text);
-  font-family: var(--font-rounded);
-  letter-spacing: 0;
-  text-align: center;
-  transform: rotate(var(--turn));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 24px rgba(0, 0, 0, 0.45), 0 2px 4px rgba(0, 0, 0, 0.35);
-  transition: transform 0.35s var(--ease);
-  user-select: none;
-}
-
-.sticker:hover {
-  transform: rotate(0deg) scale(1.05);
-}
-
-.sticker b,
-.sticker span {
-  line-height: 1;
-  text-box: trim-both cap alphabetic;
-}
-
-.sticker b {
-  font-size: calc(var(--size) * 0.27);
-  font-weight: 700;
-}
-
-.sticker span {
-  font-size: calc(var(--size) * 0.12);
-  font-weight: 600;
-  opacity: 0.82;
-}
-
-.sticker.round {
-  border-radius: 50%;
-}
-
-.sticker.orange {
-  background: var(--orange);
-  color: var(--ink);
-}
-
-.sticker.cream {
-  background: var(--cream);
-  color: var(--ink);
-}
-
-.sticker.gray {
-  background: var(--sticker-gray);
-}
-
-.sticker.wide {
-  width: calc(var(--size) * 1.32);
-}
-
 .tape {
   --turn: -4deg;
   display: inline-block;
@@ -569,55 +500,6 @@ code {
 .statement strong {
   color: var(--text);
   font-weight: 600;
-}
-
-.highlights {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 20px;
-  margin-top: 56px;
-}
-
-.tile {
-  padding: 32px 34px 34px;
-  border-radius: 28px;
-  background: var(--tile);
-  text-align: center;
-}
-
-.tile.span-2 {
-  grid-column: span 2;
-}
-
-.tile.span-3 {
-  grid-column: span 3;
-}
-
-.tile-art {
-  --size: 92px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  height: calc(var(--size) + 24px);
-}
-
-.tile-art .sticker {
-  --size: inherit;
-}
-
-.tile h3 {
-  margin: 24px 0 0;
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 1.17;
-  letter-spacing: 0.009em;
-  text-wrap: balance;
-}
-
-.tile p {
-  margin: 8px 0 0;
-  color: var(--text-2);
 }
 
 .feature-head {
@@ -1397,19 +1279,6 @@ footer .maker + nav ul {
 }
 
 @media (max-width: 1068px) {
-  .highlights {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .tile.span-2,
-  .tile.span-3 {
-    grid-column: span 1;
-  }
-
-  .tile:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-
   .split,
   .split.flip {
     grid-template-columns: minmax(0, 1fr);
@@ -1498,24 +1367,6 @@ footer .maker + nav ul {
 
   .statement {
     padding-top: 72px;
-  }
-
-  .highlights {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-
-  .tile {
-    padding: 26px 24px 28px;
-  }
-
-  .tile-art {
-    --size: 80px;
-  }
-
-  .tile h3 {
-    margin-top: 20px;
-    font-size: 22px;
   }
 
   .shot-frame {
