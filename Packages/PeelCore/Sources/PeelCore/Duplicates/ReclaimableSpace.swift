@@ -49,8 +49,8 @@ enum ReclaimableSpace {
     /// Whether the disk `path` is on can clone a file or keep a snapshot, the only ways its files share blocks. True
     /// when the disk does not say.
     private static func canShareBlocks(_ path: String) -> Bool {
-        guard let clones = VolumeInterfaces.say(VOL_CAP_INT_CLONE, of: path),
-              let keepsSnapshots = VolumeInterfaces.say(VOL_CAP_INT_SNAPSHOT, of: path)
+        guard let interfaces = VolumeInterfaces(of: path), let clones = interfaces.says(VOL_CAP_INT_CLONE),
+              let keepsSnapshots = interfaces.says(VOL_CAP_INT_SNAPSHOT)
         else { return true }
         return clones || keepsSnapshots
     }

@@ -113,7 +113,7 @@ public enum ProjectArtifacts {
                 excluded.contains(artifact.url) && !excludedFromAbove.contains(artifact.url)
             }
             keepsNoMarks = artifacts.first.flatMap {
-                VolumeInterfaces.say(VOL_CAP_INT_EXTENDED_ATTR, of: $0.url.path(percentEncoded: false))
+                VolumeInterfaces(of: $0.url.path(percentEncoded: false))?.says(VOL_CAP_INT_EXTENDED_ATTR)
             } == false
             markable = keepsNoMarks ? [] : considered.filter { !excludedFromAbove.contains($0) }
             let isPeels = { (url: URL) in considered.contains(url) || markedByPeel.contains(url) }
