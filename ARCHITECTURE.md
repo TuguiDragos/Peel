@@ -711,12 +711,13 @@ and length, and once published, the latest release serves that very feed.
 
 Before it runs, `Scripts/set_version.py <version> <build>` sets the version wherever it is named: in each of the
 project's targets, `MARKETING_VERSION`, and `CURRENT_PROJECT_VERSION`, the build every program carries, written as the
-year, month, and day it was set, such as 261127 for 1.4.1; in the bug form's example; in a test of the helper; and in
-the way the site gives to check a download, whose page and sitemap then take the day. `DocumentationTests` holds every
-one of them to the targets, and the release gets its entry in CHANGELOG.md. The release script needs a Developer ID
-Application certificate in the keychain, a notary profile stored once with `xcrun notarytool store-credentials` (it
-uses the one named Peel unless given another), the update key in the Keychain under the account peel, made once with
-Sparkle's `generate_keys --account peel`, and uv (`brew install uv`), and it refuses to start without uv.
+year, month, and day it was set, such as 261127 for 1.4.1; in the bug form's example; in a test of the helper; and on
+the site, in its header and in the way it gives to check a download, whose page and sitemap then take the day.
+`DocumentationTests` holds every one of them to the targets, and the release gets its entry in CHANGELOG.md. The
+release script needs a Developer ID Application certificate in the keychain, a notary profile stored once with
+`xcrun notarytool store-credentials` (it uses the one named Peel unless given another), the update key in the Keychain
+under the account peel, made once with Sparkle's `generate_keys --account peel`, and uv (`brew install uv`), and it
+refuses to start without uv.
 
 A Release build of every program has pointer authentication (`ENABLE_POINTER_AUTHENTICATION`, an arm64e slice beside
 arm64 and x86_64). The helper's target turns on Enhanced Security as well, whose other build settings act only on C

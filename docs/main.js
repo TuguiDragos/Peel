@@ -107,6 +107,7 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
       said.textContent = answer.slice(shared);
       copyStatus.textContent = "";
       setTimeout(() => { copyStatus.textContent = answer; }, 50);
+      document.dispatchEvent(new CustomEvent("peel:cheer"));
     } else {
       stem.textContent = "";
       said.textContent = "Press ⌘C";
@@ -680,8 +681,38 @@ for (const control of document.querySelectorAll(".pill, .nav-links a")) {
   });
 }
 
-// The release GitHub calls the latest, the one the Download link's own address leads to. Without an answer,
-// Download keeps pointing at that release's page.
+document.querySelectorAll("[data-download]").forEach((link) => {
+  link.addEventListener("click", () => document.dispatchEvent(new CustomEvent("peel:cheer")));
+});
+
+const shownRelease = document.querySelector("[data-build]");
+const showRelease = (text) => {
+  if (!shownRelease || shownRelease.textContent === text) return;
+  if (reduceMotion.matches || !shownRelease.animate) {
+    shownRelease.textContent = text;
+    return;
+  }
+  return shownRelease.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: "ease-in" }).finished
+    .then(() => {
+      shownRelease.textContent = text;
+      return shownRelease.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" }).finished;
+    });
+};
+// GitHub names only the version: the build is the one the release's tagged project carries.
+const buildOf = (tag) => {
+  return fetch(`https://raw.githubusercontent.com/TuguiDragos/Peel/${tag}/Peel.xcodeproj/project.pbxproj`, {
+    priority: "low",
+  })
+    .then((response) => (response.ok ? response.text() : Promise.reject(response.status)))
+    .then((project) => {
+      const versions = new Set(Array.from(project.matchAll(/MARKETING_VERSION = ([\d.]+);/g), (match) => match[1]));
+      const builds = new Set(Array.from(project.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g), (match) => match[1]));
+      return versions.size === 1 && builds.size === 1 && versions.has(tag.slice(1)) ? [...builds][0] : null;
+    })
+    .catch(() => null);
+};
+
+// Without an answer, Download keeps leading to the page of the latest release, and the header keeps its version.
 fetch("https://api.github.com/repos/TuguiDragos/Peel/releases/latest", {
   headers: { Accept: "application/vnd.github+json" },
   priority: "low",
@@ -697,11 +728,12 @@ fetch("https://api.github.com/repos/TuguiDragos/Peel/releases/latest", {
         link.href = image.browser_download_url;
       });
     }
-    const version = String(release.tag_name || "").replace(/^v/, "");
-    if (/^\d+(\.\d+)*$/.test(version)) {
-      document.querySelectorAll("[data-version]").forEach((element) => {
-        element.textContent = `Version ${version} · `;
-      });
-    }
+    const tag = String(release.tag_name || "");
+    if (!/^v\d+\.\d+\.\d+$/.test(tag)) return;
+    const version = tag.slice(1);
+    return buildOf(tag).then((build) => {
+      if (build) return showRelease(`${version} (${build})`);
+      if (!shownRelease || !shownRelease.textContent.startsWith(`${version} (`)) return showRelease(version);
+    });
   })
   .catch(() => {});

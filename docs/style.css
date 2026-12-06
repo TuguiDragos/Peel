@@ -128,14 +128,14 @@ code {
   pointer-events: none;
 }
 
-/* The header is a pill of glass over the page. */
+/* The header is a pill of glass over the page. Its left padding sets the face in its round end. */
 .nav .wrap {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   column-gap: 24px;
   height: 64px;
-  padding: 0 22px;
+  padding: 0 22px 0 12px;
   border-radius: 999px;
   background: rgba(28, 27, 25, 0.5);
   -webkit-backdrop-filter: blur(44px) saturate(160%);
@@ -148,20 +148,57 @@ code {
   display: flex;
   align-items: center;
   justify-self: start;
-  gap: 10px;
+  gap: 12px;
   color: var(--text);
-  font-size: 21px;
-  font-weight: 600;
-  letter-spacing: 0.011em;
 }
 
 .brand:hover {
   text-decoration: none;
 }
 
-.brand img {
-  width: 32px;
-  height: 32px;
+/* The head turns and leans past its square. */
+.face {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  overflow: visible;
+}
+
+.face-body {
+  fill: #ff9300;
+  fill: color(display-p3 1 0.6 0.2);
+}
+
+.face-flap {
+  fill: #fff2de;
+  fill: color(display-p3 1 0.95 0.88);
+}
+
+.face-eye {
+  fill: #2b1405;
+  fill: color(display-p3 0.158 0.084 0.03);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+}
+
+.brand-name {
+  font-family: var(--font-rounded);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 21px;
+}
+
+.brand-version {
+  color: var(--text-2);
+  font-family: var(--font-rounded);
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
 }
 
 .nav-links {
@@ -1578,11 +1615,23 @@ footer .maker + nav ul {
   }
 }
 
-@media (max-width: 833px) {
-  .nav-links {
+/* Below 960px the section links leave the pill to the face, its version, and the two buttons. */
+@media (max-width: 959px) {
+  .nav nav {
     display: none;
   }
 
+  .nav .wrap {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+  }
+
+  .nav-actions {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 833px) {
   .section {
     padding: 72px 0;
   }
@@ -1592,9 +1641,9 @@ footer .maker + nav ul {
   }
 }
 
-/* Under 360px only the heart fits. */
-@media (max-width: 360px) {
-  .nav-actions .label {
+/* Under 440px only the heart fits. */
+@media (max-width: 439px) {
+  .nav-actions .pill-ghost .label {
     display: none;
   }
 
@@ -1755,7 +1804,26 @@ footer .maker + nav ul {
 
   .nav .wrap {
     height: 56px;
-    padding: 0 8px 0 14px;
+    padding: 0 8px 0 10px;
+  }
+
+  .brand {
+    gap: 10px;
+  }
+
+  .face {
+    width: 36px;
+    height: 36px;
+  }
+
+  .brand-name {
+    font-size: 17px;
+    line-height: 20px;
+  }
+
+  .brand-version {
+    font-size: 12px;
+    line-height: 15px;
   }
 }
 
@@ -1770,5 +1838,30 @@ footer .maker + nav ul {
 
   .brew code {
     white-space: normal;
+  }
+}
+
+/* Under 361px the face and the gaps give a little and GitHub keeps only its mark, so everything fits at 320px. */
+@media (max-width: 360px) {
+  .nav .wrap {
+    column-gap: 12px;
+    padding-left: 11px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .face {
+    width: 34px;
+    height: 34px;
+  }
+
+  .nav-actions .label {
+    display: none;
+  }
+
+  .nav-actions .pill {
+    padding: 9px;
   }
 }

@@ -6,8 +6,9 @@ the project's targets carry.
     python3 Scripts/set_version.py --check
 
 Besides the targets (MARKETING_VERSION and CURRENT_PROJECT_VERSION), ARCHITECTURE.md's example, the version the bug
-form shows as an example, a test of the helper, and the way the site gives to check a download name them. When the
-site's page changes, its dateModified and the sitemap's lastmod take the day. DocumentationTests runs the check.
+form shows as an example, a test of the helper, the site's header, and the way the site gives to check a download
+name them. When the site's page changes, its dateModified and the sitemap's lastmod take the day. DocumentationTests
+runs the check.
 """
 import datetime
 import re
@@ -27,6 +28,7 @@ PLACES = [
     (".github/ISSUE_TEMPLATE/bug_report.yml", rf"placeholder: ({VERSION}) \(({BUILD})\)", ["version", "build"], 1),
     ("Packages/PeelCore/Tests/PeelCoreTests/HelperPolicyTests.swift", rf'minimumBuild: "({BUILD})"', ["build"], 1),
     ("Packages/PeelCore/Tests/PeelCoreTests/HelperPolicyTests.swift", rf'>= \\"({BUILD})\\"', ["build"], 1),
+    (SITE, rf"data-build>({VERSION}) \(({BUILD})\)<", ["version", "build"], 1),
     (SITE, rf"verify-asset v({VERSION}) ~/Downloads/Peel-({VERSION})\.dmg", ["version", "version"], 2),
     (SITE, rf"Peel-({VERSION})\.dmg is present in release v({VERSION})", ["version", "version"], 2),
 ]
