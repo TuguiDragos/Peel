@@ -355,7 +355,7 @@ first few pages and how many items the others hold.
 ## See what else is installed
 
 <p align="center">
-  <img src="readme-assets/peel-homebrew-updates-and-cleanup.png" width="900" alt="Peel's Homebrew page: Homebrew's version and location, its maintenance buttons, the formulae with known vulnerabilities, the packages with updates waiting, and an ⓘ note explaining the vulnerability scan; beside them, openssl@3 with its known vulnerabilities, Upgrade, and Uninstall">
+  <img src="readme-assets/peel-homebrew-updates-and-cleanup.png" width="900" alt="Peel's Homebrew page: Homebrew's version and location, its maintenance buttons, and the packages with updates waiting; beside them, cloudflared with its version, the update waiting, its homepage, Uninstall, and Upgrade">
 </p>
 
 > [!TIP]
