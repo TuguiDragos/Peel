@@ -4,6 +4,14 @@ import SwiftUI
 import Testing
 
 struct UnreadableFoldersTests {
+    @Test func applicationsNamesTheFoldersItDidNotReadOnceWhenItListsNoApp() {
+        let unread = [URL(filePath: "/Applications")]
+
+        #expect(AppList.saysWhatItDidNotReadInsteadOfTheList(listsApps: false, unreadable: unread))
+        #expect(!AppList.saysWhatItDidNotReadInsteadOfTheList(listsApps: true, unreadable: unread))
+        #expect(!AppList.saysWhatItDidNotReadInsteadOfTheList(listsApps: false, unreadable: []))
+    }
+
     @Test func namesTheFirstFourFoldersAndCountsTheRest() {
         let paths = (1...60).map { "/Volumes/Old/f\($0)x" }
 

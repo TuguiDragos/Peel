@@ -16,6 +16,9 @@ struct AppList: View {
         let row = { (app: InstalledApp) in self.row(for: app, isExcluded: excluded.contains(app.id)) }
         let noticesAbove = library.teamRecordProblem != nil || library.listOfFoldersUnreadable
             || !library.foldersLeftOut.isEmpty || !library.unreadable.isEmpty
+        let unreadInstead = Self.saysWhatItDidNotReadInsteadOfTheList(
+            listsApps: !library.apps.isEmpty, unreadable: library.unreadable
+        )
 
         List(selection: $library.selection) {
             if let problem = library.teamRecordProblem {
@@ -47,9 +50,11 @@ struct AppList: View {
                 .padding(.vertical, 6)
                 .listRowSeparator(.hidden)
             }
-            UnreadableFoldersNotice(
-                folders: library.unreadable, needsFullDiskAccess: library.unreadableNeedsFullDiskAccess
-            )
+            if !unreadInstead {
+                UnreadableFoldersNotice(
+                    folders: library.unreadable, needsFullDiskAccess: library.unreadableNeedsFullDiskAccess
+                )
+            }
             if visible.waiting.isEmpty {
                 ForEach(visible.rest, content: row)
                     .listRows()
@@ -80,6 +85,20 @@ struct AppList: View {
                     systemImage: "line.3.horizontal.decrease.circle",
                     description: Text("Change the filters to see more apps.")
                 )
+            } else if library.hasLoaded, !library.isLoading, unreadInstead {
+                ContentUnavailableView {
+                    Label("Not Everything Could Be Read", systemImage: "exclamationmark.triangle")
+                } description: {
+                    UnreadableFoldersDetail(
+                        folders: library.unreadable, needsFullDiskAccess: library.unreadableNeedsFullDiskAccess
+                    )
+                } actions: {
+                    EmptyStateActions {
+                        UnreadableFoldersActions(
+                            folders: library.unreadable, needsFullDiskAccess: library.unreadableNeedsFullDiskAccess
+                        )
+                    }
+                }
             } else if library.hasLoaded, !library.isLoading, library.apps.isEmpty {
                 ContentUnavailableView(
                     "No Apps Found",
@@ -105,7 +124,12 @@ struct AppList: View {
         }
         .remembersSkeletonShape(of: .applications) { library.hasLoaded && !library.isLoading ? skeletonShape : nil }
         .navigationTitle(Text(Tool.applications.title))
-        .announcesScan(library.isReadingAsAsked, found: library.summary, wasStopped: library.scanRun.wasStopped)
+        .announcesScan(
+            library.isReadingAsAsked,
+            found: library.summary,
+            couldNotLook: unreadInstead ? "Not Everything Could Be Read" : nil,
+            wasStopped: library.scanRun.wasStopped
+        )
         .announcesScan(
             library.isCheckingEveryApp,
             found: Tool.applications.sentence(for: Looked(count: library.appsWithUpdates.count, size: nil))
@@ -133,6 +157,9 @@ struct AppList: View {
     /// and the notices over them.
     private var skeletonShape: [[Int]] {
         let visible = library.visibleApps(matching: "")
+        let unreadInstead = Self.saysWhatItDidNotReadInsteadOfTheList(
+            listsApps: !library.apps.isEmpty, unreadable: library.unreadable
+        )
         let kind = { (app: InstalledApp) in
             AppRow.hasCaption(
                 app, sort: library.sort, hasUpdate: library.hasUpdate(app), updateStatus: library.updateStatuses[app.id]
@@ -152,12 +179,18 @@ struct AppList: View {
         if !library.foldersLeftOut.isEmpty {
             notices.append(SkeletonNotice.kind(buttons: 1, isPadded: true))
         }
-        if !library.unreadable.isEmpty {
+        if !library.unreadable.isEmpty, !unreadInstead {
             notices.append(
                 SkeletonNotice.kind(buttons: library.unreadableNeedsFullDiskAccess ? 2 : 1, isPadded: true)
             )
         }
         return [visible.waiting.map(kind), visible.rest.map(kind), notices]
+    }
+
+    /// Whether the page says in place of its list which folders Peel did not read: when it lists no app and some were
+    /// not read, which is then the likely reason. The note above the list names them only while it lists apps.
+    static func saysWhatItDidNotReadInsteadOfTheList(listsApps: Bool, unreadable: [URL]) -> Bool {
+        !listsApps && !unreadable.isEmpty
     }
 
     private func row(for app: InstalledApp, isExcluded: Bool) -> some View {

@@ -235,6 +235,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   as a click on the row does.
 - The note of each row on the page of an app that carries a system extension says the system extension, so one with the
   name of its app, as LuLu's, no longer reads as macOS removing the app.
+- When Peel could read no folder of apps, the list says which folders it did not read once, in its own message with
+  its buttons, where a note above No Apps Found said the same.
 
 #### Orphaned Files
 
