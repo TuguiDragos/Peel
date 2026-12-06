@@ -296,7 +296,7 @@ code {
 
 .section {
   position: relative;
-  padding: 120px 0;
+  padding: 88px 0;
 }
 
 .eyebrow {
@@ -484,7 +484,7 @@ code {
 }
 
 .statement {
-  padding: 110px 0 40px;
+  padding: 88px 0 24px;
 }
 
 .statement p {
@@ -511,7 +511,7 @@ code {
 }
 
 .shot-frame {
-  margin-top: 64px;
+  margin-top: 48px;
 }
 
 .shot {
@@ -655,7 +655,7 @@ main p a:not(.more) {
 }
 
 .themes {
-  margin-top: 56px;
+  margin-top: 44px;
 }
 
 /* Without the script, only the page shown stands, flat. */
@@ -1055,7 +1055,7 @@ main p a:not(.more) {
 }
 
 .download {
-  padding: 140px 0 120px;
+  padding: 104px 0 96px;
 }
 
 /* Lighter gray for contrast on the glow. */
@@ -1072,7 +1072,7 @@ main p a:not(.more) {
   display: flex;
   gap: 16px;
   max-width: 720px;
-  margin: 64px auto 0;
+  margin: 48px auto 0;
   padding: 22px 26px;
   border: 1px solid rgba(255, 153, 51, 0.35);
   border-radius: 20px;
