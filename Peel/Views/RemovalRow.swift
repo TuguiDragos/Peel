@@ -11,7 +11,7 @@ struct RemovalRow: View {
     var name: String?
     /// The folder shown under `name`, when the name is the file's own and a cut path would hide it.
     var folder: String?
-    /// The listed folder this item sits inside, shown under its name.
+    /// The listed folder this item sits inside, which its note names.
     var insideListed: String?
     let icon: Icon
     let detail: LocalizedStringResource?
@@ -240,7 +240,7 @@ struct RemovalRow: View {
 
     /// The line under the item's name.
     private var caption: String? {
-        folder ?? insideListed.map { String(localized: "Inside \($0), also on this list") }
+        folder
     }
 
     @ViewBuilder

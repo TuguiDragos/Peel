@@ -62,6 +62,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 #### Applications
 
+- On an app's page, and on the page of several apps, an item inside another one on the list shows its whole path on
+  one line, as every other row does, and its note still says that moving the folder around it moves it too.
 - Move to Trash on an app's page, or on the page of several apps, asks in one alert that holds Reset privacy
   permissions and Remove from the Dock, so the two options no longer sit on the page. Both are selected, so
   uninstalling an app now also resets its privacy permissions unless you deselect that option.

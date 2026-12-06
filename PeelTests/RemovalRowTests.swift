@@ -28,6 +28,19 @@ struct RemovalRowTests {
         #expect(badgedHeight(of: "/org.example/a.plist", atWidth: 600) == badgedHeight(of: "/org.example/a.plist", atWidth: 2_000))
     }
 
+    @Test func anItemInsideAListedFolderShowsItsWholePathOnOneLine() {
+        func height(insideListed: String?) -> CGFloat {
+            let row = RemovalRow(
+                url: URL(filePath: "/Library/Application Support/org.example.vendor/org.example.app"),
+                insideListed: insideListed, icon: .symbol("folder"), detail: nil, kind: "Application Support",
+                size: 1_000, selection: Rows(), isSelected: false
+            )
+            return NSHostingView(rootView: row.frame(width: 900)).fittingSize.height
+        }
+
+        #expect(height(insideListed: "/Library/Application Support/org.example.vendor") == height(insideListed: nil))
+    }
+
     private func badgedHeight(of path: String, atWidth width: CGFloat) -> CGFloat {
         let row = RemovalRow(
             url: URL(filePath: path), icon: .symbol("folder"), detail: nil, size: 1_000, isLeftAlone: true,
