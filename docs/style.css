@@ -25,6 +25,8 @@
 
   --page: 1080px;
   --gutter: 22px;
+  /* The gutter, or the room a phone held sideways keeps clear around its camera, if that is more. */
+  --edge: max(var(--gutter), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   --nav-height: 84px;
   --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -41,7 +43,7 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-behavior: smooth;
-  scroll-padding-top: calc(var(--nav-height) + 12px);
+  scroll-padding-top: calc(var(--nav-height) + env(safe-area-inset-top, 0px) + 12px);
 }
 
 body {
@@ -98,7 +100,7 @@ code {
 .skip {
   position: absolute;
   top: -100px;
-  left: 16px;
+  left: max(16px, env(safe-area-inset-left, 0px));
   z-index: 100;
   padding: 10px 16px;
   border-radius: 999px;
@@ -108,11 +110,11 @@ code {
 }
 
 .skip:focus {
-  top: 10px;
+  top: calc(10px + env(safe-area-inset-top, 0px));
 }
 
 .wrap {
-  width: min(var(--page), 100% - 2 * var(--gutter));
+  width: min(var(--page), 100% - 2 * var(--edge));
   margin-inline: auto;
 }
 
@@ -120,10 +122,12 @@ code {
   text-align: center;
 }
 
+/* Where a phone gives the page the room under its status bar, the header keeps below it. */
 .nav {
   position: sticky;
   top: env(safe-area-inset-top, 0px);
   z-index: 50;
+  margin-top: env(safe-area-inset-top, 0px);
   padding: 16px 0 4px;
   pointer-events: none;
 }
@@ -671,8 +675,8 @@ body::before {
 
 /* A whole window shows at its own size where the screen has room, so no browser scales its pixels. */
 .shot.window {
-  width: min(1307px, 100vw - 2 * var(--gutter));
-  margin-inline: calc((100% - min(1307px, 100vw - 2 * var(--gutter))) / 2);
+  width: min(1307px, 100vw - 2 * var(--edge));
+  margin-inline: calc((100% - min(1307px, 100vw - 2 * var(--edge))) / 2);
 }
 
 .shot.window img {
@@ -1055,7 +1059,7 @@ main p a:not(.more) {
 .book-stage {
   position: relative;
   height: calc(var(--book-page) * 0.7233);
-  margin-inline: calc(-1 * var(--gutter));
+  margin-inline: calc(-1 * var(--edge));
   perspective: calc(var(--book-page) * 2.2);
   overflow-x: clip;
   touch-action: pan-y;
