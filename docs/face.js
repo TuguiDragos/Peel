@@ -355,11 +355,14 @@
     }
   };
 
+  let lifted = 0;
   const point = (x, y) => {
+    clearTimeout(lifted);
     pointer = { x, y };
     wake();
   };
   const leave = () => {
+    clearTimeout(lifted);
     pointer = "away";
     wake();
   };
@@ -373,11 +376,16 @@
   document.addEventListener("mouseout", (event) => {
     if (!event.relatedTarget) leave();
   });
-  // Touch events, since pointer events stop once the page scrolls under the finger.
+  // Touch events, since pointer events stop once the page scrolls under the finger. A finger that lifts leaves the
+  // face looking where it was for two seconds more, as at a pointer left resting there.
   const touched = (event) => {
     const touch = event.touches[0];
-    if (touch) point(touch.clientX, touch.clientY);
-    else leave();
+    if (touch) {
+      point(touch.clientX, touch.clientY);
+    } else {
+      clearTimeout(lifted);
+      lifted = setTimeout(leave, 2000);
+    }
   };
   for (const name of ["touchstart", "touchmove", "touchend", "touchcancel"]) {
     addEventListener(name, touched, { passive: true });
