@@ -1030,7 +1030,6 @@ main p a:not(.more) {
   margin-top: 44px;
 }
 
-/* Without the script, only the page shown stands, flat. */
 .book {
   --book-page: min(520px, 46vw);
 }
@@ -1087,6 +1086,7 @@ main p a:not(.more) {
   -webkit-user-drag: none;
 }
 
+/* Without the script, only the page shown stands, flat. */
 .book:not(.is-live) .book-page:not(.shown) {
   display: none;
 }
