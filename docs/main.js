@@ -45,6 +45,27 @@ const copyStatus = document.createElement("p");
 copyStatus.className = "visually-hidden";
 copyStatus.setAttribute("role", "status");
 document.body.append(copyStatus);
+// For a browser that keeps the clipboard from the page, as over plain http. Text of 16 pixels keeps a phone from
+// zooming in on the field.
+const copyThroughSelection = (text) => {
+  const focused = document.activeElement;
+  const field = document.createElement("textarea");
+  field.value = text;
+  field.readOnly = true;
+  field.style.cssText = "position: fixed; top: 0; left: -9999px; font-size: 16px";
+  document.body.append(field);
+  field.select();
+  field.setSelectionRange(0, text.length);
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch {
+    copied = false;
+  }
+  field.remove();
+  if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+  return copied;
+};
 document.querySelectorAll("[data-copy]").forEach((button) => {
   const title = button.textContent.trim();
   const answer = "Copied";
@@ -97,10 +118,14 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
   };
   button.addEventListener("click", async () => {
     let copied = true;
-    try {
-      await navigator.clipboard.writeText(button.dataset.copy);
-    } catch {
-      copied = false;
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy);
+      } catch {
+        copied = copyThroughSelection(button.dataset.copy);
+      }
+    } else {
+      copied = copyThroughSelection(button.dataset.copy);
     }
     if (copied) {
       stem.textContent = title.slice(0, shared);
