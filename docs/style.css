@@ -458,8 +458,8 @@ code {
 
 /* One light behind the whole page, which stays at the top of the window. light.js draws it again with a dither;
    until then, and without scripts, this gradient draws it. */
-body::before,
-.backdrop {
+body::before {
+  content: "";
   position: fixed;
   top: 0;
   left: 0;
@@ -468,10 +468,6 @@ body::before,
   height: 100vh;
   height: 100lvh;
   pointer-events: none;
-}
-
-body::before {
-  content: "";
   background: radial-gradient(ellipse min(75vw, 900px) 75% at 50% -8%, rgba(255, 153, 51, 0.2) 0%,
       rgba(255, 153, 51, 0.199) 5%, rgba(255, 153, 51, 0.196) 10%, rgba(255, 153, 51, 0.1911) 15%,
       rgba(255, 153, 51, 0.1843) 20%, rgba(255, 153, 51, 0.1758) 25%, rgba(255, 153, 51, 0.1656) 30%,
@@ -484,6 +480,26 @@ body::before {
 
 .drawn body::before {
   content: none;
+}
+
+/* light.js hangs its canvas from this box. It is sticky, not fixed, and the canvas reaches above the window: Safari
+   on an iPhone paints under its status bar what a sticky box holds, and never what a fixed one does. */
+.backdrop {
+  position: sticky;
+  top: 0;
+  z-index: -1;
+  height: 0;
+  pointer-events: none;
+}
+
+.backdrop canvas {
+  position: absolute;
+  top: -120px;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: calc(100vh + 120px);
+  height: calc(100lvh + 120px);
 }
 
 .hero-icon {

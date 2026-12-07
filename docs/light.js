@@ -4,21 +4,26 @@
   const page = [11, 10, 9];
   const orange = [255, 153, 51];
   const peak = 0.2;
+  // The stylesheet holds this box at the top of the window and hangs the canvas a little above it.
+  const holder = document.createElement("div");
+  holder.className = "backdrop";
+  holder.setAttribute("aria-hidden", "true");
   const canvas = document.createElement("canvas");
-  canvas.className = "backdrop";
-  canvas.setAttribute("aria-hidden", "true");
-  document.body.prepend(canvas);
+  holder.append(canvas);
+  document.body.prepend(holder);
   let drawnFor = "";
 
   function draw() {
     const ratio = window.devicePixelRatio || 1;
     const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    const size = `${width} ${height} ${ratio}`;
-    if (!width || !height || size === drawnFor) return;
+    const above = -canvas.offsetTop;
+    const height = canvas.clientHeight - above;
+    const size = `${width} ${height} ${above} ${ratio}`;
+    if (!width || height <= 0 || size === drawnFor) return;
     drawnFor = size;
     const w = Math.round(width * ratio);
-    const h = Math.round(height * ratio);
+    const lift = Math.round(above * ratio);
+    const h = lift + Math.round(height * ratio);
     canvas.width = w;
     canvas.height = h;
     const rx = Math.min(width * 0.75, 900);
@@ -50,10 +55,12 @@
     const green = orange[1] - page[1];
     const blue = orange[2] - page[2];
     for (let j = 0; j < h; j += 1) {
-      const d = ((j + 0.5) / ratio - cy) / ry;
+      // Rows count from the top of the window, not of the canvas.
+      const row = j - lift;
+      const d = ((row + 0.5) / ratio - cy) / ry;
       const along = d * d;
       if (!(along < 1)) continue;
-      const tilt = 0.00583715 * j;
+      const tilt = 0.00583715 * row;
       let k = (j * w + first) * 4;
       for (let i = first; i <= last; i += 1, k += 4) {
         const t = across[i] + along;
