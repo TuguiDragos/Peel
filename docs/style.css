@@ -280,6 +280,7 @@ code {
 .nav-actions .pill {
   padding: 8px 16px;
   font-size: 14px;
+  line-height: 20px;
 }
 
 .nav-actions .pill svg {
@@ -1684,14 +1685,15 @@ footer .maker + nav ul {
   }
 }
 
-/* Under 440px only the heart fits. */
+/* Under 440px only the heart fits, in a circle as tall as GitHub beside it. */
 @media (max-width: 439px) {
   .nav-actions .pill-ghost .label {
     display: none;
   }
 
   .nav-actions .pill-ghost {
-    padding-inline: 9px;
+    width: 36px;
+    padding: 0;
   }
 }
 
@@ -1905,6 +1907,8 @@ footer .maker + nav ul {
   }
 
   .nav-actions .pill {
-    padding: 9px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
   }
 }
