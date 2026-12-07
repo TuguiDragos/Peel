@@ -25,9 +25,6 @@
     imagesizes="(min-width: 1351px) 1307px, (min-width: 641px) calc(100vw - 44px), calc(100vw - 32px)">
   <script>document.documentElement.classList.add("js")</script>
   <link rel="stylesheet" href="style.css">
-  <script src="light.js" defer></script>
-  <script src="face.js" defer></script>
-  <script src="main.js" defer></script>
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Peel">
@@ -942,5 +939,10 @@
   <a class="to-top" href="#top" aria-label="Back to top">
     <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="22.5"/><circle class="ring" cx="24" cy="24" r="22.5"/><path d="M24 31.5v-15m-6.5 6.5 6.5-6.5 6.5 6.5"/></svg>
   </a>
+  <!-- Plain scripts at the end of the body, never deferred ones in the head: WebKit runs a deferred script before
+       the stylesheet has loaded, and these measure the page. -->
+  <script src="light.js"></script>
+  <script src="face.js"></script>
+  <script src="main.js"></script>
 </body>
 </html>
