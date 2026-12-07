@@ -609,6 +609,7 @@ for (const state of choices) {
   });
   // The arrows, Home and End move between the titles; side by side or in a row the point follows.
   state.choice.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const buttons = state.points.map(({ button }) => button);
     const at = buttons.indexOf(document.activeElement);
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
