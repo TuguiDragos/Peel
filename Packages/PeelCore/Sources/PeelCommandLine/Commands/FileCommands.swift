@@ -24,6 +24,7 @@ struct OrphansCommand: AsyncParsableCommand {
         let groups: [Group]
         let forAnAdministrator: [ForAnAdministrator]
         let unreadableLocations: [String]
+        let keptElsewhere: [String]
         /// The folders with more folders than Peel looks through, where an orphaned file may be that isn't listed.
         let cutShortLocations: [String]
         let notLookedInside: [Output.CrowdedRecord]
@@ -225,6 +226,10 @@ struct OrphansCommand: AsyncParsableCommand {
             let folders = scan.unreadableLocations.map(\.url)
             notes.append(Output.unreadableNote(for: folders, needsFullDiskAccess: scan.needsFullDiskAccess))
         }
+        if !scan.keptElsewhere.isEmpty {
+            let elsewhere = scan.keptElsewhere.map { Output.plain(Output.path($0)) }
+            notes.append("Peel does not follow a link to a folder kept elsewhere, so it leaves out \(elsewhere.joined(separator: ", ")).")
+        }
         notes += Output.skippedNotes(
             crowded: scan.crowdedFolders, cutShort: scan.cutShortLocations,
             leftInside: "An orphaned file inside it stays where it is.",
@@ -291,6 +296,7 @@ struct OrphansCommand: AsyncParsableCommand {
                 )
             },
             unreadableLocations: scan.unreadableLocations.map { Output.path($0.url) },
+            keptElsewhere: scan.keptElsewhere.map(Output.path),
             cutShortLocations: scan.cutShortLocations.map { Output.path($0.url) },
             notLookedInside: scan.crowdedFolders.map(Output.CrowdedRecord.init),
             needsFullDiskAccess: scan.needsFullDiskAccess

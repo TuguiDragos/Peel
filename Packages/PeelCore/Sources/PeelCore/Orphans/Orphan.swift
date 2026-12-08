@@ -134,6 +134,8 @@ public struct OrphanScan: Sendable {
     /// one it did not reach.
     public var cutShortLocations: [SearchLocation] = []
     public var crowdedFolders: [CrowdedFolder] = []
+    /// The places it searches that are links, or that it reaches only through one, which Peel does not follow.
+    public var keptElsewhere: [URL] = []
     /// What only an administrator can move, listed apart from the groups.
     public let forAnAdministrator: [AdministratorItem]
     /// Apps macOS knows on another disk that claimed something: Peel remembers them for when that disk isn't connected.
@@ -149,13 +151,14 @@ public struct OrphanScan: Sendable {
     /// it kept.
     init(
         groups: [OrphanGroup], unreadableLocations: [SearchLocation], needsFullDiskAccess: Bool = false,
-        cutShortLocations: [SearchLocation] = [], crowdedFolders: [CrowdedFolder] = [],
+        keptElsewhere: [URL] = [], cutShortLocations: [SearchLocation] = [], crowdedFolders: [CrowdedFolder] = [],
         forAnAdministrator: [AdministratorItem] = [], appsOnOtherDisks: [InstalledApp] = [],
         foldersOfThisAccountAlone: [URL]? = nil
     ) {
         self.groups = groups
         self.unreadableLocations = unreadableLocations
         self.needsFullDiskAccess = needsFullDiskAccess
+        self.keptElsewhere = keptElsewhere
         self.cutShortLocations = cutShortLocations
         self.crowdedFolders = crowdedFolders
         self.forAnAdministrator = forAnAdministrator

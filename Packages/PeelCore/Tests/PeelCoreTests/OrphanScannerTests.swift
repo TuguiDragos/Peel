@@ -202,6 +202,23 @@ struct OrphanScannerTests {
         #expect(!ownership.isClaimed(fileName: "ABCDE12345.org.other.thing", kind: .groupContainers, identifier: "ABCDE12345.org.other.thing"))
         #expect(!asked.withLock { $0 }.contains { $0.hasPrefix("ABCDE12345") || $0.hasPrefix("group.") })
     }
+    @Test func leavesALocationItReachesThroughALink() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("elsewhere/org.example.gone/cache.db", bytes: 8_000)
+        try directory.directory("home/Library")
+        let caches = directory.url.appending(path: "home/Library/Caches")
+        try FileManager.default.createSymbolicLink(at: caches, withDestinationURL: directory.url.appending(path: "elsewhere"))
+        let gone = RememberedApp(
+            bundleIdentifier: "org.example.gone", name: "Gone", teamIdentifier: nil, lastSeen: .now,
+            lastPath: "/Applications/Gone.app"
+        )
+
+        let scan = await scanner(in: directory).scan(installedApps: [], remembered: [gone])
+
+        #expect(scan.groups.isEmpty)
+        #expect(scan.keptElsewhere.map(PathPattern.comparablePath) == [PathPattern.comparablePath(of: caches)])
+    }
+
     @Test func anOrphanThatIsALinkSaysWhereItLeads() async throws {
         let directory = try TemporaryDirectory()
         let data = try directory.directory("elsewhere/TideCache")

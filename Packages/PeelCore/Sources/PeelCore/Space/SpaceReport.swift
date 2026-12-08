@@ -787,12 +787,12 @@ public enum SpaceInventory {
         let existing = { (place: URL) in FileManager.default.fileExists(atPath: PathPattern.comparablePath(of: place)) }
         var seen: Set<String> = []
         let keptElsewhere = definitions.flatMap { $0.urls(home: home, root: root, userCache: userCache) }.filter {
-            existing($0) && isBehindALink($0, home: home) && !exclusions.excludes($0)
+            existing($0) && $0.isBehindALink(in: home) && !exclusions.excludes($0)
                 && seen.insert(PathPattern.comparablePath(of: $0)).inserted
         }
         let wanted = definitions.compactMap { definition -> (Definition, [URL])? in
             let urls = definition.urls(home: home, root: root, userCache: userCache)
-                .filter { existing($0) && !isBehindALink($0, home: home) }
+                .filter { existing($0) && !$0.isBehindALink(in: home) }
                 + definition.containerFolders.flatMap { folder in
                     containers.map { $0.appending(path: folder, directoryHint: .isDirectory) }.filter(\.isRealFolder)
                 }
@@ -849,12 +849,6 @@ public enum SpaceInventory {
             needsFullDiskAccess: items.contains(where: \.needsFullDiskAccess),
             keptElsewhere: keptElsewhere
         )
-    }
-
-    /// Whether a place is a link or sits in the home folder behind one. macOS keeps links of its own above the home,
-    /// such as `/var`, so a place outside it counts only when it is a link itself.
-    static func isBehindALink(_ place: URL, home: URL) -> Bool {
-        place.isSymbolicLink || TrashService.hasALinkOnTheWay(place, below: home)
     }
 
     static func item(

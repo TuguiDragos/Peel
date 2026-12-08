@@ -166,7 +166,8 @@ reaches only through a link, is named at the top of the page and left out, since
   What an installed job runs, a program or a script a shell starts, or a folder holding it, is never listed apart from
   that job. In your account's temporary folder, where every program writes files named as it likes, and at the top
   of your home folder, where you name your own, it lists only what came with an app it saw go, as it does for
-  plug-ins. A folder the Developer page knows as a tool's, such as Carthage's cache, is left to that page, unless Peel
+  plug-ins. A place it searches that is a link, or that it reaches only through one, is named at the top of the page
+  and left out. A folder the Developer page knows as a tool's, such as Carthage's cache, is left to that page, unless Peel
   saw the app it's named for go. Nothing is selected for you. The checkbox of a group selects what Peel recommends of
   it, or deselects the group once all of that is selected. A group Peel is unsure of has a warning sign before its
   name, which says why under the pointer, and its checkbox asks first, as Select All does. Groups are listed from the

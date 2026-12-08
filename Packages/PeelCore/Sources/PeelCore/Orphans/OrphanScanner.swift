@@ -117,12 +117,16 @@ public struct OrphanScanner: Sendable {
             gone, installedApps: installedApps, home: environment.homeDirectory, tools: tools
         )
 
+        let keptElsewhere = environment.locations.map(\.url)
+            .filter { $0.isBehindALink(in: environment.homeDirectory) && $0.isThere && !exclusions.excludes($0) }
+        let skipped = Set(keptElsewhere.map(PathPattern.comparablePath))
+        let isRead = { (location: SearchLocation) in !skipped.contains(PathPattern.comparablePath(of: location.url)) }
         let results = await withTaskGroup(of: (location: SearchLocation, result: LocationResult).self) { group in
             let home = environment.homeDirectory.path(percentEncoded: false)
             let root = environment.rootDirectory.path(percentEncoded: false)
             // Safari's web app container is another app's container, which macOS asks about, and is read only for one
             // of its web apps.
-            for location in environment.locations where location.kind != .safariWebApps {
+            for location in environment.locations where location.kind != .safariWebApps && isRead(location) {
                 _ = group.addTaskUnlessCancelled { [exclusions, nestedFolderLimit, walk] in
                     // A browser's manifest is an app's only through the program it names (`servesAProgram`).
                     guard location.kind != .nativeMessagingHosts else {
@@ -166,7 +170,8 @@ public struct OrphanScanner: Sendable {
             from: found, installedIdentifiers: (installedApps + systemApps).compactMap(\.bundleIdentifier),
             known: goneNames
         )
-        for location in environment.locations where !learned.isEmpty && Self.learnedPlaces.contains(location.kind) {
+        for location in environment.locations
+        where !learned.isEmpty && Self.learnedPlaces.contains(location.kind) && isRead(location) {
             let named = await Self.named(
                 in: location, names: learned, listed: seen, ownership: ownership,
                 home: environment.homeDirectory.path(percentEncoded: false),
@@ -257,6 +262,7 @@ public struct OrphanScanner: Sendable {
             groups: groups,
             unreadableLocations: unreadableLocations.sorted(by: byPath),
             needsFullDiskAccess: unreadableLocations.contains { FullDiskAccess.canList($0.url) == .missing },
+            keptElsewhere: keptElsewhere.sorted { $0.path() < $1.path() },
             cutShortLocations: cutShortLocations.sorted(by: byPath),
             crowdedFolders: crowdedFolders.eachOnce,
             forAnAdministrator: forAnAdministrator,

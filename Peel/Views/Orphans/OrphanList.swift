@@ -18,6 +18,12 @@ struct OrphanList: View {
 
     /// Whether the page says that the list of what the person gave to apps and tools can't be read: the groups it
     /// names are then listed again.
+    /// Why the page leaves out what is in a place a link keeps elsewhere.
+    static func keptElsewhere(_ scan: OrphanScan) -> String {
+        let folders = RemovalFailureAlert.listedFolders(scan.keptElsewhere.map(\.abbreviatedPath))
+        return String(localized: "Peel does not follow a link to a folder kept elsewhere, so it leaves out what is in \(folders).")
+    }
+
     static func saysOwnersCannotBeRead(owners: [String: OrphanOwner]?) -> Bool {
         owners == nil
     }
@@ -72,6 +78,14 @@ struct OrphanList: View {
                     crowded: scan.crowdedFolders, cutShort: scan.cutShortLocations.map(\.url), subject: .orphans
                 )
                 .padding(.vertical, 6)
+            }
+            if let scan = orphans.scan, !scan.keptElsewhere.isEmpty {
+                Notice(
+                    title: Text("Kept elsewhere"), detail: Text(Self.keptElsewhere(scan)), kind: .note,
+                    systemImage: "link"
+                ) {}
+                    .padding(.vertical, 6)
+                    .listRowSeparator(.hidden)
             }
             if !forAnAdministrator.isEmpty {
                 AdministratorRow(items: forAnAdministrator, keepsAMarksPlace: keepsAMarksPlace)
@@ -532,7 +546,7 @@ private struct OrphanSkeleton: View {
             Array(
                 repeating: SkeletonNotice.kind(buttons: 1, isPadded: true),
                 count: scan.crowdedFolders.count + scan.cutShortLocations.count
-            ),
+            ) + (scan.keptElsewhere.isEmpty ? [] : [SkeletonNotice.kind(buttons: 0, isPadded: true)]),
         ]
     }
 }
