@@ -2137,14 +2137,17 @@ struct CommandLineTests {
         #expect(throws: (any Error).self) { try RestoreCommand.batch(matching: "nothing", in: batches) }
     }
 
-    /// A flag that only makes sense with `--remove` is refused without it, rather than quietly ignored.
-    /// `--json` only lists, so it is refused with `--remove`.
+    /// A flag that only makes sense with `--remove` is refused without it, rather than quietly ignored. With `--json` a
+    /// removal shows no plan to answer, so it goes with `--yes` or `--dry-run`.
     @Test func removalFlagsOnlyGoWithARemoval() throws {
         #expect(try (PeelCommand.parseAsRoot(["caches", "--remove", "--dry-run"]) as? CachesCommand)?.remove == true)
         for arguments in [["caches", "--dry-run"], ["caches", "-y"], ["projects", "~/x", "--dry-run"], ["duplicates", "--yes"]] {
             #expect(throws: (any Error).self) { try PeelCommand.parseAsRoot(arguments) }
         }
         #expect(throws: (any Error).self) { try PeelCommand.parseAsRoot(["caches", "--remove", "--json"]) }
+        #expect(try (PeelCommand.parseAsRoot(["caches", "--remove", "--json", "-y"]) as? CachesCommand)?.remove == true)
+        #expect(try (PeelCommand.parseAsRoot(["duplicates", "--remove", "--json", "--dry-run"]) as? DuplicatesCommand)?
+            .remove == true)
     }
 
     /// Nothing in Orphaned Files is selected for you, so `peel orphans --remove` has to name one group.

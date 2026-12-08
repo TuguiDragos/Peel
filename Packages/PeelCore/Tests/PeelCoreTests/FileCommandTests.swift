@@ -446,6 +446,33 @@ struct FileCommandTests {
         #expect(await logs.removals.load().records?.map(\.source) == ["Gone"])
     }
 
+    @Test func aRemovalWithJSONReportsWhatMovedAndWhatStayed() async throws {
+        let directory = try TemporaryDirectory()
+        let logs = logs(in: directory)
+        let moving = try orphan("com.example.gone", in: directory)
+        let held = try orphan("com.example.gone.data", in: directory, heldBack: .holdsRepository)
+        let scan = OrphanScan(
+            groups: [OrphanGroup(identifier: "com.example.gone", items: [moving, held])], unreadableLocations: []
+        )
+        let collected = Output.Collected()
+
+        try await Output.$collected.withValue(collected) {
+            try await (command(["orphans", "--remove", "com.example.gone", "--json", "-y"]) as OrphansCommand).clean(
+                "com.example.gone", in: scan, apps: [], remembered: [], scanner: scanner(in: directory),
+                using: try service(in: directory), recordingIn: logs.removals, refusals: logs.refusals
+            )
+        }
+
+        let report = try #require(
+            try JSONSerialization.jsonObject(with: Data(collected.output.utf8)) as? [String: Any]
+        )
+        let items = (report["items"] as? [[String: Any]] ?? []).map { ($0["path"] as? String, $0["stays"] as? String) }
+        #expect(report["dryRun"] as? Bool == false)
+        #expect(report["moved"] as? [String] == [Output.path(moving.url)])
+        #expect(items.contains { $0 == (Output.path(held.url), "holdsRepository") })
+        #expect((report["failed"] as? [Any])?.isEmpty == true)
+    }
+
     /// The command line never uses the helper, so what needs administrator access stays, is recorded as refused,
     /// and, since nothing else moved, the command exits 1.
     @Test func leavesWhatNeedsAdministratorAccessAndSaysSo() async throws {

@@ -400,8 +400,17 @@ struct OrphansCommand: AsyncParsableCommand {
         let staying = group.items.compactMap { item in
             Self.whyItStays(item).map { "\(Output.plain(Output.path(item.url))) stays: \($0.summary)" }
         }
+        let heldBack = group.items.compactMap { item in
+            Self.whyItStays(item).map {
+                Cleanup.Report.Item(item.url, size: item.size, stays: $0.name)
+            }
+        }
         guard !items.isEmpty else {
-            Output.line("Every file of \(group.identifier) is one Peel leaves alone. See `peel orphans`.")
+            if output.json {
+                try Output.json(Cleanup.Report.nothingMoves(dryRun: removal.dryRun, items: heldBack))
+            } else {
+                Output.line("Every file of \(group.identifier) is one Peel leaves alone. See `peel orphans`.")
+            }
             staying.forEach(Output.note)
             if removal.dryRun { return }
             throw ExitCode.failure
@@ -417,6 +426,8 @@ struct OrphansCommand: AsyncParsableCommand {
             notes: Self.unsureNote(for: group) + staying,
             dryRun: removal.dryRun,
             yes: removal.yes,
+            json: output.json,
+            heldBack: heldBack,
             using: service,
             recordingIn: log,
             refusals: refusals
@@ -558,6 +569,21 @@ struct CachesCommand: AsyncParsableCommand {
         }
     }
 
+    /// The same folders as the JSON report of a removal says them, each with the word for why it stays.
+    static func heldBack(in environments: [DeveloperEnvironment]) -> [Cleanup.Report.Item] {
+        environments.flatMap(\.locations).compactMap { location in
+            location.keptBecause.map { kept in
+                let word = switch kept {
+                case .keptByDefault: "keptByDefault"
+                case .heldBack(let heldBack): heldBack.rawValue
+                case .notTheTools: "notTheTools"
+                case .workspaceMayBeInUse: "workspaceMayBeInUse"
+                }
+                return Cleanup.Report.Item(location.url, size: location.size, stays: word)
+            }
+        }
+    }
+
     /// The folders macOS kept Peel out of, said on standard error whatever the output, so that an unknown size is not
     /// read as an empty folder.
     static func notes(for environments: [DeveloperEnvironment]) -> [String] {
@@ -637,7 +663,11 @@ struct CachesCommand: AsyncParsableCommand {
             if let first = open.first {
                 throw CommandFailure(Self.quitFirst(first))
             }
-            Output.line("Nothing here is safe to suggest. See `peel caches`.")
+            if output.json {
+                try Output.json(Cleanup.Report.nothingMoves(dryRun: removal.dryRun, items: Self.heldBack(in: closed)))
+            } else {
+                Output.line("Nothing here is safe to suggest. See `peel caches`.")
+            }
             staying.forEach(Output.note)
             return
         }
@@ -653,6 +683,8 @@ struct CachesCommand: AsyncParsableCommand {
             notes: staying,
             dryRun: removal.dryRun,
             yes: removal.yes,
+            json: output.json,
+            heldBack: Self.heldBack(in: closed),
             using: service,
             recordingIn: log,
             refusals: refusals,
@@ -822,8 +854,25 @@ struct ProjectsCommand: AsyncParsableCommand {
         let staying = artifacts.compactMap { artifact in
             Self.reason(for: artifact).map { "\(Output.plain(Output.path(artifact.url))) stays: \($0)" }
         }
+        let heldBack = artifacts.compactMap { artifact in
+            artifact.keptBecause.map { kept in
+                let word = switch kept {
+                case .heldBack(let heldBack): heldBack.rawValue
+                case .installedPackages: "installedPackages"
+                case .genericName: "genericName"
+                case .changedRecently: "changedRecently"
+                case .lastChangeNotKnown: "lastChangeNotKnown"
+                case .lastChangeNotReadInTime: "lastChangeNotReadInTime"
+                }
+                return Cleanup.Report.Item(artifact.url, size: artifact.size, stays: word)
+            }
+        }
         guard !suggested.isEmpty else {
-            Output.line("Nothing here is safe to suggest. See `peel projects`.")
+            if output.json {
+                try Output.json(Cleanup.Report.nothingMoves(dryRun: removal.dryRun, items: heldBack))
+            } else {
+                Output.line("Nothing here is safe to suggest. See `peel projects`.")
+            }
             staying.forEach(Output.note)
             return
         }
@@ -840,6 +889,8 @@ struct ProjectsCommand: AsyncParsableCommand {
             notes: staying,
             dryRun: removal.dryRun,
             yes: removal.yes,
+            json: output.json,
+            heldBack: heldBack,
             using: service,
             recordingIn: log,
             refusals: refusals,
@@ -1123,6 +1174,30 @@ struct DuplicatesCommand: AsyncParsableCommand {
         }
     }
 
+    /// The copies that stay, as the JSON report of a removal says them: the one each group keeps, those held back,
+    /// and those in /Users/Shared.
+    static func heldBack(in scan: DuplicateScan) -> [Cleanup.Report.Item] {
+        let folders = scan.folderGroups.flatMap { group in
+            group.folders.enumerated().compactMap { index, folder in
+                let word = index == 0 ? "keep" : folder.isSharedWithEveryone ? "sharedWithEveryone" : nil
+                return word.map {
+                    Cleanup.Report.Item(folder.url, size: folder.reclaimableSize, stays: $0)
+                }
+            }
+        }
+        let files = scan.groups.flatMap { group in
+            let kept = group.holdsACopyWithWhatOthersLack ? nil : group.movableFiles.first?.url
+            return group.files.compactMap { file in
+                let word = file.heldBack?.rawValue
+                    ?? (file.url == kept ? "keep" : file.isSharedWithEveryone ? "sharedWithEveryone" : nil)
+                return word.map {
+                    Cleanup.Report.Item(file.url, size: file.reclaimableSize, stays: $0)
+                }
+            }
+        }
+        return folders + files
+    }
+
     /// "keep" for the first folder, "shared" for one in /Users/Shared.
     static func rows(for group: DuplicateFolderGroup) -> [[String]] {
         group.folders.enumerated().map { index, folder in
@@ -1149,8 +1224,13 @@ struct DuplicatesCommand: AsyncParsableCommand {
     ) async throws {
         let folders = scan.folderGroups.flatMap(\.suggestedFolders)
         let files = scan.groups.flatMap(\.suggestedFiles)
+        let heldBack = Self.heldBack(in: scan)
         guard !folders.isEmpty || !files.isEmpty else {
-            Output.line(Self.nothingToMove(in: scan))
+            if output.json {
+                try Output.json(Cleanup.Report.nothingMoves(dryRun: removal.dryRun, items: heldBack))
+            } else {
+                Output.line(Self.nothingToMove(in: scan))
+            }
             return
         }
         // Where each group's kept copy is comes first, and the copies that sync, which stay: it is what the
@@ -1159,7 +1239,9 @@ struct DuplicatesCommand: AsyncParsableCommand {
             + scan.groups.flatMap { group in
                 Self.rows(for: group).filter { $0[0] != "" }
             }
-        Output.table(kept)
+        if !output.json {
+            Output.table(kept)
+        }
         let cleanup = Cleanup.of(
             folders.map { (url: $0.url, size: $0.reclaimableSize) }
                 + files.map { (url: $0.url, size: $0.reclaimableSize) },
@@ -1172,6 +1254,8 @@ struct DuplicatesCommand: AsyncParsableCommand {
             question: "Move \(Output.count(cleanup.moving.count, "copy", "copies")) to the Trash? One of each is always kept.",
             dryRun: removal.dryRun,
             yes: removal.yes,
+            json: output.json,
+            heldBack: heldBack,
             using: service,
             recordingIn: log,
             refusals: refusals

@@ -147,3 +147,29 @@ struct FileRecord: Encodable {
     let path: String
     let size: MeasuredSize
 }
+
+/// A move that failed, with its reason in the words `peel history --refused` uses and its detail, or `null`.
+struct FailureRecord: Encodable {
+    let path: String
+    let reason: String
+    let detail: String?
+
+    init(_ failure: TrashFailure) {
+        path = Output.path(failure.url)
+        reason = failure.reason.name
+        detail = failure.reason.detail
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case path
+        case reason
+        case detail
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(path, forKey: .path)
+        try container.encode(reason, forKey: .reason)
+        try container.encode(detail, forKey: .detail)
+    }
+}

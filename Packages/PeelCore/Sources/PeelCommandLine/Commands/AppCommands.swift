@@ -391,30 +391,11 @@ struct UninstallCommand: AsyncParsableCommand {
             }
         }
 
-        struct Failure: Encodable {
-            let path: String
-            let reason: String
-            let detail: String?
-
-            private enum CodingKeys: String, CodingKey {
-                case path
-                case reason
-                case detail
-            }
-
-            func encode(to encoder: any Encoder) throws {
-                var container = encoder.container(keyedBy: CodingKeys.self)
-                try container.encode(path, forKey: .path)
-                try container.encode(reason, forKey: .reason)
-                try container.encode(detail, forKey: .detail)
-            }
-        }
-
         let app: AppRecord
         let dryRun: Bool
         let items: [Item]
         let moved: [String]
-        let failed: [Failure]
+        let failed: [FailureRecord]
         /// Whether the privacy permissions were reset, or `null` when that wasn't asked for or it was a dry run.
         let privacyReset: Bool?
         /// Whether the app itself went to the Trash, or `null` for a dry run.
@@ -503,9 +484,7 @@ struct UninstallCommand: AsyncParsableCommand {
                 )
             },
             moved: (result?.trashed ?? []).map { Output.path($0.originalURL) },
-            failed: (result?.failures ?? []).map {
-                Report.Failure(path: Output.path($0.url), reason: $0.reason.name, detail: $0.reason.detail)
-            },
+            failed: (result?.failures ?? []).map(FailureRecord.init),
             privacyReset: privacy.map { $0 == .reset },
             appMoved: result.map { result in result.trashed.contains { $0.originalURL == plan.app } },
             needsAdministrator: plan.needsAdministrator,

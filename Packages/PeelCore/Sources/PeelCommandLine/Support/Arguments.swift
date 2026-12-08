@@ -17,10 +17,11 @@ struct RemovalOptions: ParsableArguments {
         guard remove || (!dryRun && !yes) else {
             throw ValidationError("--dry-run and --yes only go with --remove.")
         }
-        if remove, output.json {
-            try Cleanup.refuseJSON()
-        }
         if remove, !yes, !dryRun {
+            // A question asked while JSON is written would have no list to answer.
+            if output.json {
+                throw ValidationError("With --json, Peel shows no plan to answer. Add --yes, or --dry-run to see what would go.")
+            }
             try Output.requireConfirmable()
         }
     }
