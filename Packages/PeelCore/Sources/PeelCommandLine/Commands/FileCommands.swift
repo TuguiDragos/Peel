@@ -846,7 +846,8 @@ struct ProjectsCommand: AsyncParsableCommand {
             move: { service, urls in
                 // The question takes time, and work may have started in a project meanwhile.
                 let changed = await ProjectArtifacts.changedSinceScan(suggested, among: artifacts)
-                return await service.trash(urls, refusing: { changed[$0] })
+                let linked = TrashService.refusingWhatChangedSinceTheScan(suggested)
+                return await service.trash(urls, refusing: { linked($0) ?? changed[$0] })
             }
         )
     }

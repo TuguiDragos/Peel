@@ -140,8 +140,10 @@ extension InstallerLibrary: CarriesSelection {
         guard appToQuit(for: part) == nil else { return nil }
         let selected = selected(in: kind).filter { part.sizes.keys.contains($0.url) }
         let privileged = Set(selected.filter(\.requiresPrivileges).map(\.url))
-        return await TrashService(exclusions: ExclusionsStore.shared.exclusions)
-            .trash(selected.map(\.url), usingHelperFor: privileged)
+        return await TrashService(exclusions: ExclusionsStore.shared.exclusions).trash(
+            selected.map(\.url), usingHelperFor: privileged,
+            refusing: TrashService.refusingWhatChangedSinceTheScan(selected)
+        )
     }
 
     func lists(_ moved: MovedItems) -> Bool {

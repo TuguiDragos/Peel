@@ -21,6 +21,8 @@ public struct ProjectArtifact: Sendable, Hashable, Identifiable {
     /// Installed packages, which a build does not make again on its own: shown, never selected for the user.
     public let isEnvironment: Bool
     public var heldBack: HoldBack?
+    /// The folder above the chosen folder its walk began in, so a link on the way since the scan stops the move.
+    public var foundBelow: URL? = nil
 
     public var id: URL { url }
 
@@ -51,6 +53,10 @@ public struct ProjectArtifact: Sendable, Hashable, Identifiable {
     }
 
     public var isRecommended: Bool { keptBecause == nil }
+}
+
+extension ProjectArtifact: FoundByAScan {
+    public var scanIdentity: ScanIdentity? { nil }
 }
 
 extension Collection where Element == ProjectArtifact {
@@ -1245,7 +1251,8 @@ public enum ProjectArtifacts {
             }
         }
         return Walked(
-            artifacts: await withLastActivity(pending, within: budget), wasCutShort: next < queue.count,
+            artifacts: await withLastActivity(pending, below: root.deletingLastPathComponent(), within: budget),
+            wasCutShort: next < queue.count,
             unreadable: unreadable,
             crowded: crowded,
             keptInStep: keptInStep
@@ -1269,7 +1276,9 @@ public enum ProjectArtifacts {
     }
 
     /// Builds write into artifacts while nobody works on a project, so its last change passes by every one inside.
-    private static func withLastActivity(_ pending: [Pending], within budget: TimeInterval) async -> [ProjectArtifact] {
+    private static func withLastActivity(
+        _ pending: [Pending], below folder: URL, within budget: TimeInterval
+    ) async -> [ProjectArtifact] {
         let activities = await lastActivities(of: pending.map(\.project), passingBy: pending.map(\.url), within: budget)
         return pending.map { artifact in
             let activity = activities[key(of: artifact.project)] ?? Activity(date: nil, isCertain: false)
@@ -1287,7 +1296,8 @@ public enum ProjectArtifacts {
                 isEnvironment: artifact.found.definition?.isEnvironment ?? false,
                 heldBack: (heldBack == .holdsRepository && artifact.found.remakesItsClones ? nil : heldBack)
                     ?? artifact.found.definition?.heldBack
-                    ?? (artifact.found.definition == nil ? .markedOnlyByACacheTag : nil)
+                    ?? (artifact.found.definition == nil ? .markedOnlyByACacheTag : nil),
+                foundBelow: folder
             )
         }
     }

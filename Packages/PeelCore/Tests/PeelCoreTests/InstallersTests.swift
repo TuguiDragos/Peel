@@ -469,6 +469,44 @@ struct InstallersTests {
         #expect(scan.items(in: .updateDownload).isEmpty)
     }
 
+    @Test func saysAFolderItReachesThroughALinkIsKeptElsewhere() async throws {
+        let directory = try TemporaryDirectory()
+        let library = try directory.directory("Disk/Library")
+        try directory.file(
+            "Disk/Library/Caches/org.example.tide/org.sparkle-project.Sparkle/a1/Tide.zip", bytes: 400_000
+        )
+        try directory.directory("Home")
+        try FileManager.default.createSymbolicLink(
+            at: directory.url.appending(path: "Home/Library"), withDestinationURL: library
+        )
+        let home = directory.url.appending(path: "Home", directoryHint: .isDirectory)
+
+        let scan = await Installers.scan(installedApps: [], home: home, root: home, minimumSize: 100_000)
+
+        #expect(scan.keptElsewhere.map(\.lastPathComponent) == ["Caches"])
+        #expect(scan.items(in: .updateDownload).isEmpty)
+    }
+
+    @Test func refusesToMoveARowThatALinkNowLeadsAway() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("Downloads/Tool-1.dmg", bytes: 400_000)
+        try directory.file("Elsewhere/Tool-1.dmg", bytes: 400_000)
+        try directory.directory("Applications")
+        let scan = await Installers.scan(
+            installedApps: [], home: directory.url, root: directory.url, exclusions: .none, minimumSize: 100_000,
+            measure: LeftoverScanner.walk, openFiles: OpenFiles(excluding: nil, attachedImages: [])
+        )
+        let row = try #require(scan.items.first { $0.name == "Tool-1.dmg" })
+
+        let downloads = directory.url.appending(path: "Downloads")
+        try FileManager.default.moveItem(at: downloads, to: directory.url.appending(path: "Old"))
+        try FileManager.default.createSymbolicLink(
+            at: downloads, withDestinationURL: directory.url.appending(path: "Elsewhere")
+        )
+
+        #expect(TrashService.refusingWhatChangedSinceTheScan([row])(row.url) == .linkOnTheWay)
+    }
+
     /// Marks `url` as downloaded from the web, as a browser does, two hours ago.
     private func downloaded(_ url: URL) throws {
         try whereFrom(url, "https://example.com/\(url.lastPathComponent)")

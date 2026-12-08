@@ -221,6 +221,32 @@ struct ProjectArtifactsTests {
         #expect(scan.artifacts.map(\.name) == ["node_modules"])
     }
 
+    @Test func refusesToMoveARowThatALinkNowLeadsAway() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("Projects/app/package.json", bytes: 16)
+        try directory.file("Projects/app/node_modules/left-pad/index.js", bytes: 16)
+        try directory.file("Elsewhere/app/node_modules/kept/index.js", bytes: 16)
+        try directory.file("Disk/Work/site/package.json", bytes: 16)
+        try directory.file("Disk/Work/site/node_modules/left-pad/index.js", bytes: 16)
+        try FileManager.default.createSymbolicLink(
+            at: directory.url.appending(path: "Work"), withDestinationURL: directory.url.appending(path: "Disk/Work")
+        )
+        let roots = ["Projects", "Work/site"].map { directory.url.appending(path: $0, directoryHint: .isDirectory) }
+        let scan = await ProjectArtifacts.scan(roots: roots)
+        let app = try #require(scan.artifacts.first { $0.project.lastPathComponent == "app" })
+        let site = try #require(scan.artifacts.first { $0.project.lastPathComponent == "site" })
+
+        let projects = directory.url.appending(path: "Projects")
+        try FileManager.default.moveItem(at: projects.appending(path: "app"), to: directory.url.appending(path: "old"))
+        try FileManager.default.createSymbolicLink(
+            at: projects.appending(path: "app"), withDestinationURL: directory.url.appending(path: "Elsewhere/app")
+        )
+        let refusing = TrashService.refusingWhatChangedSinceTheScan([app, site])
+
+        #expect(refusing(app.url) == .linkOnTheWay)
+        #expect(refusing(site.url) == nil)
+    }
+
     @Test func theBackupSwitchShowsAndTakesOffWhatPeelMarked() {
         func artifact(_ name: String, isGeneric: Bool = false, isEnvironment: Bool = false) -> ProjectArtifact {
             ProjectArtifact(

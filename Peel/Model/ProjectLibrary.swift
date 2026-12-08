@@ -246,9 +246,10 @@ extension ProjectLibrary: CarriesSelection {
         guard let group = group(of: part.page) else { return TrashResult() }
         let chosen = group.artifacts.filter { selectedURLs.contains($0.url) && part.sizes.keys.contains($0.url) }
         let changed = await ProjectArtifacts.changedSinceScan(chosen, among: (groups ?? []).flatMap(\.artifacts))
+        let linked = TrashService.refusingWhatChangedSinceTheScan(chosen)
         return await TrashService(exclusions: ExclusionsStore.shared.exclusions).trash(
             chosen.map(\.url),
-            refusing: { changed[$0] }
+            refusing: { linked($0) ?? changed[$0] }
         )
     }
 

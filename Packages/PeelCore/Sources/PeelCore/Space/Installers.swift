@@ -44,6 +44,9 @@ public struct InstallerItem: Sendable, Hashable, Identifiable {
     /// What the item takes on disk, when moving it frees less than that: another file shares its storage, as a copy
     /// made on the same disk does.
     public var takesOnDisk: Int64? = nil
+    /// The home folder, or the disk's root, it sits below with no link on the way, so a link put there since the scan
+    /// stops the move.
+    public var foundBelow: URL? = nil
 
     public struct UpdatedApp: Sendable, Hashable {
         public let identifier: String
@@ -76,6 +79,10 @@ public struct InstallerItem: Sendable, Hashable, Identifiable {
         /// A restore image in VirtualBuddy's library that none of its machines was installed from.
         case unusedByAnyVirtualMachine
     }
+}
+
+extension InstallerItem: FoundByAScan {
+    public var scanIdentity: ScanIdentity? { nil }
 }
 
 extension InstallerItem {
@@ -353,6 +360,11 @@ public enum Installers {
         let reach = HelperReach(environment: SearchEnvironment(homeDirectory: home, rootDirectory: root))
         items = items.map { item in
             var item = item
+            let path = PathPattern.comparablePath(of: item.url)
+            item.foundBelow = [home, root].first { base in
+                PathComponents.isPath(path, inside: PathPattern.comparablePath(of: base))
+                    && !TrashService.hasALinkOnTheWay(item.url, below: base)
+            }
             if item.heldBack == .inTheCloud { item.syncedBy = syncKeeper(item.url) }
             if item.heldBack == .openInAProgram { item.openBy = openFiles.holders(of: item.url) }
             guard item.requiresPrivileges, item.heldBack?.cannotBeMoved != true, reach.isBeyond(item.url) else {
@@ -652,8 +664,9 @@ public enum Installers {
         }
         var items: [InstallerItem] = []
         for folder in finders + configurators {
-            if folder.isSymbolicLink {
-                keptElsewhere.append(folder)
+            // A place Peel reaches through a link is kept elsewhere: named when it is there, and not read.
+            if folder.isBehindALink(in: home) {
+                if !folder.isMissing { keptElsewhere.append(folder) }
                 continue
             }
             // A scan its page left opens no folder macOS asks about.
@@ -690,7 +703,16 @@ public enum Installers {
         crowded: inout [CrowdedFolder]
     ) async -> [InstallerItem] {
         let caches = home.appending(path: "Library/Caches", directoryHint: .isDirectory)
-        if caches.isSymbolicLink { keptElsewhere.append(caches) }
+        // A place Peel reaches through a link is kept elsewhere: named unless a place named holds it, and not read.
+        func entries(of place: URL) -> [URL] {
+            guard place.isBehindALink(in: home) else { return files(in: place, crowded: &crowded) }
+            let path = PathPattern.comparablePath(of: place)
+            let isNamed = keptElsewhere.contains {
+                PathComponents.isPath(path, atOrInside: PathPattern.comparablePath(of: $0))
+            }
+            if !isNamed, !place.isMissing { keptElsewhere.append(place) }
+            return []
+        }
         let developers = Set(DeveloperCaches.definitions.flatMap(\.folders).filter { $0.base == .home }.map {
             $0.path.lowercased()
         })
@@ -706,7 +728,7 @@ public enum Installers {
             guard app != nil || name.hasSuffix("-updater"), ElectronUpdater.holdsADownload(url) else { return }
             found.append((url, app?.bundleIdentifier, app))
         }
-        for url in files(in: caches, crowded: &crowded) where url.isRealFolder {
+        for url in entries(of: caches) where url.isRealFolder {
             let name = url.lastPathComponent
             guard !developers.contains("library/caches/" + name.lowercased()) else { continue }
             if name.hasSuffix(Squirrel.folderSuffix) {
@@ -724,13 +746,13 @@ public enum Installers {
         let velopacks = Dictionary(
             installedApps.compactMap { app in app.velopackID.map { ($0.lowercased(), app) } }
         ) { first, _ in first }
-        for url in files(in: home.appending(path: Velopack.place, directoryHint: .isDirectory), crowded: &crowded)
+        for url in entries(of: home.appending(path: Velopack.place, directoryHint: .isDirectory))
         where url.isRealFolder && Velopack.holdsAnUpdate(url) {
             let app = velopacks[url.lastPathComponent.lowercased()]
             found.append((url, app?.bundleIdentifier, app))
         }
         let former = home.appending(path: ElectronUpdater.formerPlace, directoryHint: .isDirectory)
-        for url in files(in: former, crowded: &crowded) where url.isRealFolder {
+        for url in entries(of: former) where url.isRealFolder {
             guard !developers.contains("\(ElectronUpdater.formerPlace)/\(url.lastPathComponent)".lowercased()) else {
                 continue
             }
@@ -819,12 +841,14 @@ public enum Installers {
         let virtualBuddy = support.appending(path: "VirtualBuddy", directoryHint: .isDirectory)
         let virtualBuddysImages = PathPattern.comparablePath(of: virtualBuddy.appending(path: "_Downloads"))
         let imagesInUse = VirtualBuddyLibrary.imagesInUse(in: virtualBuddy)
+        // A place Peel reaches through a link is kept elsewhere: named when it is there, and not read. A folder inside
+        // a place is looked into only when it is real.
+        folders.removeAll { place in
+            guard place.url.isBehindALink(in: home) else { return false }
+            if !place.url.isMissing { keptElsewhere.append(place.url) }
+            return true
+        }
         while let (folder, depth, owner) = folders.popLast() {
-            // Only a place the list starts with can be a link: a folder inside is looked into only when it is real.
-            if folder.isSymbolicLink {
-                keptElsewhere.append(folder)
-                continue
-            }
             for url in files(in: folder, crowded: &crowded) {
                 guard !Task.isCancelled else { return items }
                 let kind = url.pathExtension.lowercased()

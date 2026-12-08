@@ -213,7 +213,8 @@ reaches only through a link, is named at the top of the page and left out, since
   images Parallels Desktop and VMware Fusion keep for making virtual machines, with the restore images no VirtualBuddy
   machine was installed from marked as unused, macOS installers in those five places too, and in the folders Peel reads
   apps from, device firmware, Apple Configurator's included, downloads never finished, and updates apps downloaded and
-  keep until they install them.
+  keep until they install them. Those five places are read where a link of theirs leads, while a folder of updates,
+  firmware, or what an app keeps that Peel reaches through a link is named at the top of the page and left out.
   Your iPhone and iPad backups are listed with their size once Peel has Full Disk Access, and never moved. Time
   Machine's backups aren't here, and Space explains the snapshots macOS keeps on the disk. Each row shows a day: when
   the item came, when a download never finished or an update last changed, or for a backup, when it was made.
