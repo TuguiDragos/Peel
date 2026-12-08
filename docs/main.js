@@ -485,11 +485,12 @@ if (book) {
   draw();
 }
 
-// The lists of points: the titles beside the point chosen. Each title is a button in a heading, as in an accordion,
-// so on a narrow screen the points open under their titles instead.
+// The lists of points: the titles beside the point chosen, in a box the chosen title is a tab of. Each title is a
+// button in a heading, as in an accordion, so on a narrow screen the points open under their titles instead.
 const sideBySide = matchMedia("(min-width: 1000px)");
 const inARow = matchMedia("(min-width: 800px)");
 const heights = new WeakMap();
+const svgNS = "http://www.w3.org/2000/svg";
 
 // Grows or shrinks an element between two heights, from wherever an earlier change left it.
 const resize = (element, from, to, then) => {
@@ -514,9 +515,15 @@ const choices = [...document.querySelectorAll("[data-choice]")].map((list) => {
   const name = list.closest("section").id;
   const choice = document.createElement("div");
   choice.className = "choice";
-  const mark = document.createElement("span");
-  mark.className = "choice-mark";
-  choice.append(mark);
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("class", "choice-shape");
+  svg.setAttribute("aria-hidden", "true");
+  const fill = document.createElementNS(svgNS, "path");
+  fill.setAttribute("class", "fill");
+  const edge = document.createElementNS(svgNS, "path");
+  edge.setAttribute("class", "edge");
+  svg.append(fill, edge);
+  choice.append(svg);
   const points = [...list.children].map((point, index) => {
     const id = `${name}-point-${index + 1}`;
     const label = document.createElement("span");
@@ -554,7 +561,8 @@ const choices = [...document.querySelectorAll("[data-choice]")].map((list) => {
   choice.style.setProperty("--points", points.length);
   list.replaceWith(choice);
   const row = list.dataset.choice === "row";
-  return { choice, mark, points, row, wide: row ? inARow : sideBySide, chosen: 0 };
+  const tab = { svg, fill, edge, at: null, target: null, speed: null, stiffness: 0, lead: 1, frame: 0, last: 0 };
+  return { choice, tab, points, row, wide: row ? inARow : sideBySide, chosen: 0 };
 });
 
 // What the page changes on its own, or as the layout moves, never animates.
@@ -565,13 +573,172 @@ const atOnce = (state, change) => {
   state.choice.classList.remove("is-still");
 };
 
-// The highlight goes under the title chosen.
+const BOX_RADIUS = 26;
+const TAB_RADIUS = 12;
+const HOLLOW_RADIUS = 12;
+const SNAP = 16;
+const round2 = (v) => Math.round(v * 100) / 100;
+
+// The outline of the box and its tab as one shape, h inside the edge: 0 for the fill, half a point for its line.
+// Worked out as if the tab came out of the left side: p runs from the tab into the box, q along that side. Where an
+// edge of the tab meets the box, a hollow rounds the meeting, against the side or, near an end, against the corner.
+const tabPath = (at, h) => {
+  const R = BOX_RADIUS;
+  const r = TAB_RADIUS;
+  const c = HOLLOW_RADIUS;
+  let P0;
+  let P1;
+  let Q0;
+  let Q1;
+  let B;
+  let map;
+  let flipped;
+  if (at.side === "left") {
+    [P0, P1, Q0, Q1, B] = [at.x0, at.x1, at.y0, at.y1, at.b];
+    map = (p, q) => [p, q];
+    flipped = false;
+  } else {
+    [P0, P1, Q0, Q1, B] = [at.y0, at.y1, at.x0, at.x1, at.b];
+    map = (p, q) => [q, p];
+    flipped = true;
+  }
+  const { a0, a1 } = at;
+  // The hollow where the tab's edge at q = edge meets the box near its end at q = end: above the edge when toward
+  // is -1, below it when 1.
+  const hollow = (edge, end, toward) => {
+    const fq = edge + toward * c;
+    const corner = end - toward * R;
+    const onSide = toward * (fq - corner) <= 0;
+    const fp = onSide ? P0 - c : P0 + R - Math.sqrt(Math.max(0, (R + c) ** 2 - (fq - corner) ** 2));
+    const [up, uq] = onSide ? [1, 0] : [(P0 + R - fp) / (R + c), (corner - fq) / (R + c)];
+    return { onSide, corner, from: [fp, edge - toward * h], touch: [fp + (c + h) * up, fq + (c + h) * uq] };
+  };
+  const parts = [];
+  const point = (p, q) => map(p, q).map(round2).join(" ");
+  const to = (p, q) => parts.push(`${parts.length ? "L" : "M"}${point(p, q)}`);
+  const turn = (radius, [p, q], outward) => {
+    parts.push(`A${round2(radius)} ${round2(radius)} 0 0 ${outward !== flipped ? 1 : 0} ${point(p, q)}`);
+  };
+  const low = hollow(a1, Q1, 1);
+  const high = hollow(a0, Q0, -1);
+  to(P1 - R, Q0 + h);
+  turn(R - h, [P1 - h, Q0 + R], true);
+  to(P1 - h, Q1 - R);
+  turn(R - h, [P1 - R, Q1 - h], true);
+  to(P0 + R, Q1 - h);
+  if (low.onSide) {
+    turn(R - h, [P0 + h, low.corner], true);
+    to(...low.touch);
+  } else {
+    turn(R - h, low.touch, true);
+  }
+  turn(c + h, low.from, false);
+  to(B + r, a1 - h);
+  turn(r - h, [B + h, a1 - r], true);
+  to(B + h, a0 + r);
+  turn(r - h, [B + r, a0 + h], true);
+  to(...high.from);
+  turn(c + h, high.touch, false);
+  if (high.onSide) to(P0 + h, high.corner);
+  turn(R - h, [P0 + R, Q0 + h], true);
+  return `${parts.join("")}Z`;
+};
+
+// Where the box and the chosen title are, each edge on a whole pixel of the screen. The tab comes out of the left
+// of the box, or out of its top when the titles stand in a row.
+const tabTarget = (state) => {
+  const { button, panel } = state.points[state.chosen];
+  const origin = state.tab.svg.getBoundingClientRect();
+  const scale = devicePixelRatio || 1;
+  const snapX = (v) => Math.round((origin.left + v) * scale) / scale - origin.left;
+  const snapY = (v) => Math.round((origin.top + v) * scale) / scale - origin.top;
+  const box = {
+    x0: snapX(panel.offsetLeft),
+    y0: snapY(panel.offsetTop),
+    x1: snapX(panel.offsetLeft + panel.offsetWidth),
+    y1: snapY(panel.offsetTop + panel.offsetHeight),
+  };
+  const left = snapX(button.offsetLeft);
+  const top = snapY(button.offsetTop);
+  if (state.row) return { ...box, side: "top", a0: left, a1: snapX(button.offsetLeft + button.offsetWidth), b: top };
+  return { ...box, side: "left", a0: top, a1: snapY(button.offsetTop + button.offsetHeight), b: left };
+};
+
+const drawTab = (tab) => {
+  const { at } = tab;
+  const across = at.side === "top";
+  const low = across ? at.x0 : at.y0;
+  const high = across ? at.x1 : at.y1;
+  // The tab stays inside the box, and within a few points of an end it is drawn closer to it, so it meets the end
+  // instead of creeping up to it.
+  const pull = (gap) => (gap >= SNAP ? gap : gap * (3 * (gap / SNAP) ** 2 - 2 * (gap / SNAP) ** 3));
+  let a0 = low + pull(Math.max(0, at.a0 - low));
+  let a1 = high - pull(Math.max(0, high - at.a1));
+  if (a1 - a0 < 2 * TAB_RADIUS) {
+    if (a0 <= low) a1 = a0 + 2 * TAB_RADIUS;
+    else a0 = a1 - 2 * TAB_RADIUS;
+  }
+  tab.fill.setAttribute("d", tabPath({ ...at, a0, a1 }, 0));
+  tab.edge.setAttribute("d", tabPath({ ...at, a0, a1 }, 0.5));
+};
+
+// A critically damped spring, solved exactly at each frame, so the tab moves the same at any frame rate. Its edge in
+// front is a little quicker than the one behind, and a title chosen on the way takes over the speed it has.
+const tabResponse = (steps) => 0.26 + 0.06 * Math.log2(Math.max(1, steps));
+const tabLead = (steps) => 1 + 0.3 / (1 + 0.35 * (Math.max(1, steps) - 1));
+const tabSpring = (position, speed, target, omega, dt) => {
+  const offset = position - target;
+  const pull = speed + omega * offset;
+  const decay = Math.exp(-omega * dt);
+  return [target + (offset + pull * dt) * decay, (speed - omega * pull * dt) * decay];
+};
+
+const glide = (tab) => {
+  const step = (now) => {
+    const dt = Math.min(0.05, Math.max(0, (now - tab.last) / 1000));
+    tab.last = now;
+    const { at, target, speed } = tab;
+    const forward = target.a0 + target.a1 > at.a0 + at.a1;
+    const lead = tab.stiffness * tab.lead;
+    const omega = { a0: forward ? tab.stiffness : lead, a1: forward ? lead : tab.stiffness };
+    let moving = false;
+    for (const key of ["a0", "a1"]) {
+      [at[key], speed[key]] = tabSpring(at[key], speed[key], target[key], omega[key], dt);
+      if (Math.abs(at[key] - target[key]) > 0.02 || Math.abs(speed[key]) > 2) moving = true;
+    }
+    if (!moving) {
+      Object.assign(at, target);
+      tab.speed = { a0: 0, a1: 0 };
+      tab.frame = 0;
+    }
+    drawTab(tab);
+    if (moving) tab.frame = requestAnimationFrame(step);
+  };
+  if (!tab.frame) {
+    tab.last = document.timeline?.currentTime ?? performance.now();
+    tab.frame = requestAnimationFrame(step);
+  }
+};
+
+// Draws the tab at the chosen title, or lets it glide there from the one before.
 const place = (state) => {
-  const { button } = state.points[state.chosen];
-  state.mark.style.setProperty("--mark-left", `${button.offsetLeft}px`);
-  state.mark.style.setProperty("--mark-top", `${button.offsetTop}px`);
-  state.mark.style.setProperty("--mark-width", `${button.offsetWidth}px`);
-  state.mark.style.setProperty("--mark-height", `${button.offsetHeight}px`);
+  const { tab } = state;
+  const target = tabTarget(state);
+  const { at } = tab;
+  const same = at && ["side", "x0", "x1", "y0", "y1", "b"].every((key) => at[key] === target[key]);
+  tab.target = target;
+  if (!same || state.choice.classList.contains("is-still") || reduceMotion.matches) {
+    cancelAnimationFrame(tab.frame);
+    tab.frame = 0;
+    tab.at = { ...target };
+    tab.speed = { a0: 0, a1: 0 };
+    drawTab(tab);
+    return;
+  }
+  const steps = Math.abs(target.a0 + target.a1 - at.a0 - at.a1) / 2 / Math.max(1, target.a1 - target.a0);
+  tab.stiffness = (2 * Math.PI) / tabResponse(steps);
+  tab.lead = tabLead(steps);
+  glide(tab);
 };
 
 const choose = (state, index) => {
