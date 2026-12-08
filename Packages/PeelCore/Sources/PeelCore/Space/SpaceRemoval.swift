@@ -309,7 +309,8 @@ public enum SpaceRemoval {
         let developerFolders = DeveloperCaches.FoldersLeftToDeveloper(
             home: environment.homeDirectory, userCache: environment.userCacheDirectory, root: environment.rootDirectory
         )
-        for url in item.urls {
+        // A place a link leads away from since the scan is read no more than one the scan found so.
+        for url in item.urls where !url.isBehindALink(in: environment.homeDirectory) {
             // Everything in an app's container is that app's, whatever its name, and so is an area an open app uses.
             let owner = macOSsOwn.container(holding: url).flatMap { running[Naming.normalized($0)] }
                 ?? item.usedWhileOpenBy.lazy.compactMap { running[Naming.normalized($0)] }.first

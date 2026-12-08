@@ -188,7 +188,7 @@ public struct TrashFailure: Sendable, Hashable {
         case noRoomOnItsDisk
         /// The disk it was on when Peel looked is no longer connected.
         case diskNotConnected
-        /// A folder on its way in a Library is a link now, which no scan walks into, so it became one since the scan.
+        /// A folder on its way is a link now, which no scan walks into, so it became one since the scan.
         case linkOnTheWay
         case failed(String)
     }

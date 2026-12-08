@@ -93,6 +93,20 @@ struct DeveloperCachesTests {
         #expect(found.filter { !$0.locations.isEmpty }.isEmpty)
     }
 
+    @Test func refusesToMoveARowThatALinkNowLeadsAway() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        try directory.file("home/.cache/gh/http/response", bytes: 4_000)
+        try directory.file("home/gh/notes.md", bytes: 4_000)
+        let tools = DeveloperCaches.definitions.filter { $0.id == "githubcli" }
+        let row = try #require(await DeveloperCaches.scan(tools, homeDirectory: home).first?.locations.first)
+
+        try FileManager.default.moveItem(at: home.appending(path: ".cache"), to: home.appending(path: "old-cache"))
+        try FileManager.default.createSymbolicLink(at: home.appending(path: ".cache"), withDestinationURL: home)
+
+        #expect(TrashService.refusingWhatChangedSinceTheScan([row])(row.url) == .linkOnTheWay)
+    }
+
     @Test func leavesWhatALinkOnTheWayLeadsTo() async throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)

@@ -656,6 +656,9 @@ struct CachesCommand: AsyncParsableCommand {
             using: service,
             recordingIn: log,
             refusals: refusals,
+            move: { service, urls in
+                await service.trash(urls, refusing: TrashService.refusingWhatChangedSinceTheScan(locations))
+            },
             checkingAgain: {
                 // The question takes time, and an app may have been opened meanwhile.
                 if let reopened = closedMoving.first(where: { $0.runningApp != nil }) {

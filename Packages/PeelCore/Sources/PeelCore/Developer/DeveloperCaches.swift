@@ -59,7 +59,7 @@ public struct DeveloperEnvironment: Sendable, Hashable, Identifiable {
         }
     }
 
-    public struct Location: Sendable, Hashable, Identifiable {
+    public struct Location: Sendable, Hashable, Identifiable, FoundByAScan {
         public let url: URL
         public let kind: ContentKind
         /// Nil when measuring ran out of time or was refused. Unknown is not the same as empty.
@@ -83,8 +83,11 @@ public struct DeveloperEnvironment: Sendable, Hashable, Identifiable {
         public var heldBack: HoldBack?
         /// True for a file, which a pattern can name as well as a folder, as GPT4All's models.
         public var isAFile = false
+        /// The folder the tool's place sits in, so a link on the way since the scan stops the move.
+        public var foundBelow: URL?
 
         public var id: URL { url }
+        public var scanIdentity: ScanIdentity? { nil }
 
         /// Why its size isn't known, or nil once it is measured.
         public var whyNotMeasured: HoldBack? {
@@ -1846,7 +1849,7 @@ public enum DeveloperCaches {
         openFiles: OpenFiles,
         listening: Set<Int>
     ) async -> DeveloperEnvironment? {
-        var found: [(url: URL, folder: Folder, project: String?)] = []
+        var found: [(url: URL, folder: Folder, project: String?, root: URL?)] = []
         var linked: [URL] = []
         for folder in definition.folders {
             let all = folder.places(
@@ -1878,7 +1881,7 @@ public enum DeveloperCaches {
                 // Moving the link frees nothing.
                 guard (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true else { continue }
                 guard folder.base != .userTemporary || openFiles.holders(of: url).isEmpty else { continue }
-                found.append((url, folder, project))
+                found.append((url, folder, project, root))
             }
         }
         // A pattern can reach inside a folder another pattern lists, as `*/GPUCache` reaches
@@ -1886,7 +1889,7 @@ public enum DeveloperCaches {
         let paths = found.map { PathPattern.comparablePath(of: $0.url) }
         let serving = runningServersFolders(found.filter(\.folder.namesItsPort).map(\.url), listening: listening)
         var locations: [DeveloperEnvironment.Location] = []
-        for (url, folder, project) in found {
+        for (url, folder, project, root) in found {
             guard !Task.isCancelled else { return nil }
             let path = PathPattern.comparablePath(of: url)
             guard !paths.contains(where: { PathComponents.isPath(path, inside: $0) }) else { continue }
@@ -1913,7 +1916,10 @@ public enum DeveloperCaches {
                     ?? (serving.contains(path) ? .serverStillListens : nil)
                     ?? (folder.holdsBackRecentWrites && HoldBack.wasWrittenRecently(url, contents: contents)
                         ? .writtenRecently : nil),
-                isAFile: !url.isRealFolder
+                isAFile: !url.isRealFolder,
+                foundBelow: root.flatMap { root in
+                    PathComponents.isPath(path, inside: PathPattern.comparablePath(of: root)) ? root : nil
+                }
             ))
         }
         guard !locations.isEmpty || !linked.isEmpty else { return nil }

@@ -75,8 +75,10 @@ extension DeveloperLibrary: CarriesSelection {
     func move(_ part: CarriedSelection.Part, apps: AppLibrary) async -> TrashResult? {
         guard let environment = environment(of: part.page) else { return TrashResult() }
         guard environment.runningApp == nil else { return nil }
-        let urls = environment.locations.map(\.url).filter { selectedURLs.contains($0) && part.sizes.keys.contains($0) }
-        return await TrashService(exclusions: ExclusionsStore.shared.exclusions).trash(urls)
+        let moving = environment.locations.filter { selectedURLs.contains($0.url) && part.sizes.keys.contains($0.url) }
+        return await TrashService(exclusions: ExclusionsStore.shared.exclusions).trash(
+            moving.map(\.url), refusing: TrashService.refusingWhatChangedSinceTheScan(moving)
+        )
     }
 
     func lists(_ moved: MovedItems) -> Bool {

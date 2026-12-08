@@ -69,6 +69,21 @@ struct SpaceRemovalTests {
         #expect(!plan.needsFullDiskAccess)
     }
 
+    @Test func readsNoPlaceThatALinkNowLeadsAway() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("elsewhere/org.example.mine/notes.txt", bytes: 64)
+        try directory.directory("home/Library")
+        let caches = directory.url.appending(path: "home/Library/Caches", directoryHint: .isDirectory)
+        try FileManager.default.createSymbolicLink(at: caches, withDestinationURL: directory.url.appending(path: "elsewhere"))
+        let area = item(directory)
+
+        let plan = await SpaceRemoval.plan(for: area, environment: environment(directory))
+        let now = await SpaceRemoval.movableNow(in: area, environment: environment(directory))
+
+        #expect(plan.removable.isEmpty)
+        #expect(now.removable.isEmpty)
+    }
+
     /// An area only its own app or tool should empty, such as a virtual machine's disks, is never planned for the
     /// Trash, whoever asks.
     @Test func plansNothingInAnAreaItsOwnToolEmpties() async throws {
