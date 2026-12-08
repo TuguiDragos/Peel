@@ -64,12 +64,6 @@ summary {
   text-wrap: balance;
 }
 
-p,
-li,
-dd {
-  text-wrap: pretty;
-}
-
 img {
   display: block;
   max-width: 100%;
