@@ -360,7 +360,7 @@
     <section class="hero" id="top">
       <div class="wrap">
         <img class="hero-icon" src="images/peel-icon-256.webp" width="104" height="104" fetchpriority="high" alt="Peel’s icon: an orange sticker with its corner peeled back">
-        <h1>Uninstall Mac apps completely.</h1>
+        <h1>Uninstall Mac <span class="together">apps completely.</span></h1>
         <p class="tagline"><span class="gradient">See why each file belongs&nbsp;to&nbsp;its&nbsp;app.</span></p>
         <p class="lede">A free, open source uninstaller and cleaner for&nbsp;macOS.</p>
         <div class="actions">
@@ -642,7 +642,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.1 4.2a4.6 4.6 0 0 0-5.6 6.1L4.4 15.4a2 2 0 0 0 2.8 2.8l5.1-5.1a4.6 4.6 0 0 0 6.1-5.6l-2.7 2.7-2.4-.4-.4-2.4z"/></svg>
             <h3>Tools</h3>
-            <p>Command-line tools worth having, with the Homebrew command and what each needs afterward, such as the lines to add to <code>~/.zshrc</code>.</p>
+            <p>Command-line tools worth having, with the Homebrew command and what each needs afterward, such as the lines to add to&nbsp;<code>~/.zshrc</code>.</p>
           </li>
         </ul>
         <p class="link-line"><a class="more" href="https://github.com/TuguiDragos/Peel/blob/main/TERMINAL.md" target="_blank" rel="noopener">See every theme and setting</a></p>
@@ -704,8 +704,8 @@
       <div class="wrap">
         <div class="feature-head center">
           <p class="eyebrow">Trust</p>
-          <h2 class="headline" id="trust-title">Check Peel<br>for yourself.</h2>
-          <p class="lede">Peel moves your files and asks for Full Disk Access, so <strong>you should be able to check it</strong>.</p>
+          <h2 class="headline" id="trust-title">Check Peel for yourself.</h2>
+          <p class="lede">Peel moves your files and asks for Full Disk Access, so<br><strong>you should be able to check&nbsp;it</strong>.</p>
         </div>
         <ul class="points rows" data-choice>
           <li>
@@ -791,7 +791,7 @@
       <div class="wrap center">
         <div class="feature-head center">
           <p class="eyebrow">Languages</p>
-          <h2 class="headline" id="languages-title">Speaks 18 languages.</h2>
+          <h2 class="headline" id="languages-title">Speaks 18&nbsp;languages.</h2>
           <p class="lede">Peel uses the first language in your Mac’s list that it speaks, <strong>and names places and commands as macOS does in that&nbsp;language.</strong></p>
         </div>
         <ul class="languages">
@@ -843,7 +843,7 @@
           </details>
           <details>
             <summary>Why does Peel ask for Full Disk Access?</summary>
-            <p>macOS keeps other apps’ data, and the Trash, out of sight of any app without it. Peel works without it, but can’t see everything an app leaves behind.</p>
+            <p>macOS keeps other apps’ data, and the Trash, out of sight of any app without it. Peel works without it, but can’t see everything an app leaves&nbsp;behind.</p>
           </details>
           <details>
             <summary>Does Peel collect any data?</summary>
@@ -863,7 +863,7 @@
           </details>
           <details id="real-copy">
             <summary>How do I know my copy of Peel is the real one?</summary>
-            <p>Run <code>spctl -a -vv /Applications/Peel.app</code> in Terminal. A copy I released answers <code>accepted</code>, with <code>source=Notarized Developer ID</code> and <code>origin=Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2)</code>. If it answers <code>invalid API object reference</code>, there is no app at that path: put the path of your copy instead. If it names anyone else, or isn’t accepted, it didn’t come from me: move it to the Trash and download Peel again from <a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">github.com/TuguiDragos/Peel</a>. Before you open the file you downloaded, GitHub’s <code>gh</code> tool can check it against its release: once you’re signed in with <code>gh auth login</code>, <code>gh release verify-asset v1.4.1 ~/Downloads/Peel-1.4.1.dmg -R TuguiDragos/Peel</code> (with your version and where your file is) answers <code>Verification succeeded! Peel-1.4.1.dmg is present in release v1.4.1</code>.</p>
+            <p>Run <code>spctl -a -vv /Applications/Peel.app</code> in Terminal. A copy I released answers <code>accepted</code>, with <code>source=Notarized Developer ID</code> and <code>origin=Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2)</code>. If it answers <code>invalid API object reference</code>, there is no app at that path: put the path of your copy instead. If it names anyone else, or isn’t accepted, it didn’t come from me: move it to the Trash and download Peel again from <a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">github.com/TuguiDragos/Peel</a>. Before you open the file you downloaded, GitHub’s <code>gh</code> tool can check it against its release: once you’re signed in with <code>gh auth login</code>, <code>gh release verify-asset v1.4.1 ~/Downloads/Peel-1.4.1.dmg -R TuguiDragos/Peel</code> (with your version and where your file is) answers <code>Verification succeeded! Peel-1.4.1.dmg is present in release&nbsp;v1.4.1</code>.</p>
           </details>
           <details>
             <summary>Does Peel work on Intel Macs and older versions of macOS?</summary>
@@ -896,7 +896,7 @@
         <a class="pill pill-ghost sponsor" href="https://github.com/sponsors/TuguiDragos" target="_blank" rel="noopener"><svg class="heart" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M7.655 14.916v-.001h-.002l-.006-.003-.018-.01a22.066 22.066 0 0 1-3.744-2.584C2.045 10.731 0 8.35 0 5.5 0 2.836 2.086 1 4.25 1 5.797 1 7.153 1.802 8 3.02 8.847 1.802 10.203 1 11.75 1 13.914 1 16 2.836 16 5.5c0 2.85-2.044 5.231-3.886 6.818a22.094 22.094 0 0 1-3.433 2.414 7.152 7.152 0 0 1-.31.17l-.018.01-.008.004a.75.75 0 0 1-.69 0Z"/></svg>Sponsor on GitHub</a>
         <div class="notice">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 19 6.3v5.2c0 4.3-2.9 7.7-7 9-4.1-1.3-7-4.7-7-9V6.3z"/><path d="M12 8.5v4.5"/><circle cx="12" cy="16" r="0.9" fill="currentColor" stroke="none"/></svg>
-          <p><strong>Peel is published in one place only: <a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">github.com/TuguiDragos/Peel</a></strong> Every download on this page leads there. The Homebrew command on this page is the only command that installs Peel, so a site that asks you to paste anything else into Terminal to get Peel is not mine. Any other site, download page, or store offering Peel is not mine, and what it gives you may not be the app I build and sign. Peel is free, so anyone asking you to pay for it is not&nbsp;me.</p>
+          <p><strong>Peel is published in one place only: <a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">github.com/TuguiDragos/Peel</a></strong> Every download on this page leads there. The Homebrew command on this page is the only command that installs Peel, so a site that asks you to paste anything else into Terminal to get Peel is not mine. Any other site, download page, or store offering Peel is not mine, and what it gives you may not be the app I build and sign.<br>Peel is free, so anyone asking you to pay for it is not&nbsp;me.</p>
         </div>
       </div>
     </section>

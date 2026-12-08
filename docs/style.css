@@ -507,13 +507,19 @@ body::before {
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.32));
 }
 
+/* On a window too narrow for them at 42px, the last two words of the title still fit on one line. */
 .hero h1 {
   margin: 0;
-  font-size: clamp(42px, 8.4vw, 88px);
+  font-size: min(clamp(42px, 8.4vw, 88px), 11.6vw);
   font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.022em;
   text-wrap: balance;
+}
+
+/* Words that stay on one line where it has room for them, and break as any others where it has not. */
+.together {
+  display: inline-block;
 }
 
 .tagline {

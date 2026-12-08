@@ -30,7 +30,7 @@ PLACES = [
     ("Packages/PeelCore/Tests/PeelCoreTests/HelperPolicyTests.swift", rf'>= \\"({BUILD})\\"', ["build"], 1),
     (SITE, rf"data-build>({VERSION}) \(({BUILD})\)<", ["version", "build"], 1),
     (SITE, rf"verify-asset v({VERSION}) ~/Downloads/Peel-({VERSION})\.dmg", ["version", "version"], 2),
-    (SITE, rf"Peel-({VERSION})\.dmg is present in release v({VERSION})", ["version", "version"], 2),
+    (SITE, rf"Peel-({VERSION})\.dmg is present in release(?: |&nbsp;)v({VERSION})", ["version", "version"], 2),
 ]
 DATES = [
     (SITE, r'("dateModified": ")\d{4}-\d{2}-\d{2}(")'),
