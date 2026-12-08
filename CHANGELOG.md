@@ -58,7 +58,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - The list of removals has no lines between its rows, and a little more room between them.
 - A removal that something has left the Trash from shows the crossed-out Trash on the corner of its symbol.
-- On the page of a removal, no Trash symbol stands before each item, since the line under it says where it is.
+- On the page of a removal, an item no longer has a Trash symbol before it or a line under it saying whether it
+  is in the Trash. An item that can no longer be put back shows why in the symbol in place of its checkbox, and a
+  click on it says it.
 
 #### Settings
 

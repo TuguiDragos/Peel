@@ -577,7 +577,8 @@ struct MarksKeepTheirPixelTests {
             date: .now
         )
         let record = RemovalRecord(
-            batch: UUID(), item: item, size: 303_000, source: "Example", tool: Tool.developer.rawValue
+            batch: UUID(), item: item, size: 303_000, source: "Example", tool: Tool.developer.rawValue,
+            sharedStorage: true
         )
         return HistoryRecordRow(
             history: history, record: record, place: .inTrash, failure: nil, isSelected: false, isFirst: isFirst

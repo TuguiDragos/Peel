@@ -404,9 +404,6 @@ struct HistoryRecordRow: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .help(Text(verbatim: record.originalURL.fullPath))
-                    Text(place.title)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                     ForEach(notes, id: \.self) { note in
                         Text(note.text)
                             .font(.caption)

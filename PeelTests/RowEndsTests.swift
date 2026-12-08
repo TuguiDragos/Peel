@@ -46,10 +46,34 @@ struct RowEndsTests {
             date: .now
         )
         let record = RemovalRecord(
-            batch: UUID(), item: item, size: 303_000, source: "Example", tool: Tool.developer.rawValue
+            batch: UUID(), item: item, size: 303_000, source: "Example", tool: Tool.developer.rawValue,
+            sharedStorage: true
         )
         let row = HistoryRecordRow(history: history, record: record, place: .inTrash, failure: nil, isSelected: false)
         try Self.expectTheEndOnTheMiddle(of: row, width: 520, ends: 1)
+    }
+
+    @Test func aHistoryRecordWithNoNotesTakesOneLineWhereverItIs() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let history = RemovalHistoryStore(
+            log: RemovalLog(url: folder.appending(path: "removals.json")),
+            refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
+            knowsTheExclusions: { true }
+        )
+        let item = TrashedItem(
+            originalURL: URL(filePath: "/org.example/Thing"), trashedURL: URL(filePath: "/org.example/.Trash/Thing"),
+            date: .now
+        )
+        let record = RemovalRecord(
+            batch: UUID(), item: item, size: 303_000, source: "Example", tool: Tool.developer.rawValue
+        )
+        for place in [RecordPlace.inTrash, .gone, .onADiskThatIsAway, .notKnown] {
+            let row = HistoryRecordRow(history: history, record: record, place: place, failure: nil, isSelected: false)
+            let runs = Ink.runs(of: row, width: 520)
+            let words = try #require(Self.words(in: runs), "\(place): \(runs)")
+            #expect(words.height <= 18, "\(place) takes more than one line: \(runs)")
+        }
     }
 
     @Test func theShowInFinderButtonOfARefusalSitsOnTheMiddleOfItsLines() throws {
@@ -157,7 +181,8 @@ struct RowEndsTests {
             date: .now
         )
         let record = RemovalRecord(
-            batch: UUID(), item: item, size: 303_000, source: "Example", tool: Tool.developer.rawValue
+            batch: UUID(), item: item, size: 303_000, source: "Example", tool: Tool.developer.rawValue,
+            sharedStorage: true
         )
         let inTrash = HistoryRecordRow(
             history: history, record: record, place: .inTrash, failure: nil, isSelected: false
