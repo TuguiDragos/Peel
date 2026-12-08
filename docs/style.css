@@ -871,17 +871,8 @@ html .choice.is-still .choice-panel {
   text-align: left;
 }
 
-.choice-heading {
-  margin: 0;
-  color: var(--text);
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.005em;
-}
-
 .choice-text {
-  margin: 14px 0 0;
+  margin: 0;
   color: var(--text-2);
   font-size: 18px;
   line-height: 1.55;
@@ -977,12 +968,7 @@ html .choice.is-still .choice-panel {
   text-align: left;
 }
 
-.choice.is-stacked .choice-heading {
-  display: none;
-}
-
 .choice.is-stacked .choice-text {
-  margin: 0;
   font-size: 16px;
 }
 
@@ -1017,10 +1003,6 @@ html .choice.is-still .choice-panel {
 .paper .choice-shape .edge {
   stroke: rgba(32, 31, 29, 0.08);
   stroke-width: 1;
-}
-
-.paper .choice-heading {
-  color: var(--ink);
 }
 
 .paper .choice-text {

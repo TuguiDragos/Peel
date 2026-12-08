@@ -538,15 +538,11 @@ const choices = [...document.querySelectorAll("[data-choice]")].map((list) => {
     const heading = document.createElement("h3");
     heading.className = "choice-title";
     heading.append(button);
-    const title = document.createElement("p");
-    title.className = "choice-heading";
-    title.setAttribute("aria-hidden", "true");
-    title.textContent = label.textContent;
     const text = point.querySelector("p");
     text.className = "choice-text";
     const body = document.createElement("div");
     body.className = "choice-body";
-    body.append(title, text);
+    body.append(text);
     const panel = document.createElement("div");
     panel.className = "choice-panel";
     panel.id = `${id}-text`;
