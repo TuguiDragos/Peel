@@ -162,24 +162,17 @@ struct SpaceList: View {
         VStack(alignment: .leading, spacing: 8) {
             DiskBands(disks: space.disks, snapshots: report.snapshots)
             if #available(macOS 27, *), space.appleIntelligenceIsOn, let size = AppleIntelligence.onThisMac {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Apple Intelligence can keep up to \(size.byteCount) on this Mac, by Apple’s figure.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .wrapsInARow()
-                    Link(destination: Links.appleIntelligenceGuide) {
-                        Text("How to Turn Off Apple Intelligence Features, in the Mac User Guide")
-                            .minimumTarget()
-                    }
-                    .font(.caption)
-                }
+                RowLine.divider
+                SpaceFact(
+                    title: Text("Apple Intelligence"), figure: String(localized: "Up to \(size.byteCount)"),
+                    note: Text("Apple Intelligence can keep up to \(size.byteCount) on this Mac, by Apple’s figure."),
+                    link: Links.appleIntelligenceGuide,
+                    linkTitle: String(localized: "How to Turn Off Apple Intelligence Features, in the Mac User Guide")
+                )
             }
             if let models = space.models {
-                VStack(alignment: .leading, spacing: 2) {
-                    modelsLine(models)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .wrapsInARow()
+                RowLine.divider
+                SpaceFact(title: Text("AI models and datasets"), figure: models.text, note: modelsLine(models)) {
                     Button {
                         Navigator.shared.requestedTool = .developer
                     } label: {
@@ -187,7 +180,6 @@ struct SpaceList: View {
                             .minimumTarget()
                     }
                     .buttonStyle(.link)
-                    .font(.caption)
                 }
             }
         }
@@ -220,6 +212,36 @@ struct SpaceList: View {
     }
 }
 
+/// A fact under the disk's strip, as a row: its title, its circled i, what it leads to, and its figure at the end.
+private struct SpaceFact<Leads: View>: View {
+    let title: Text
+    let figure: String
+    let note: Text
+    var link: URL?
+    var linkTitle: String?
+    @ViewBuilder var leads: Leads
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            title
+                .foregroundStyle(.secondary)
+                .wrapsInARow()
+            InfoNote(about: title, detail: note, link: link, linkTitle: linkTitle, isAlbum: false)
+            leads
+            Spacer(minLength: 8)
+            Text(verbatim: figure)
+                .monospacedDigit()
+        }
+        .font(.callout)
+    }
+}
+
+extension SpaceFact where Leads == EmptyView {
+    init(title: Text, figure: String, note: Text, link: URL? = nil, linkTitle: String? = nil) {
+        self.init(title: title, figure: figure, note: note, link: link, linkTitle: linkTitle) { EmptyView() }
+    }
+}
+
 /// Each disk Space shows, with what macOS clears from it by itself and the snapshots kept on it. A disk is named only
 /// when there are two: the startup disk, and the one the home folder is kept on.
 struct DiskBands: View {
@@ -238,15 +260,15 @@ struct DiskBands: View {
                     if let purgeable = disk.purgeable, purgeable > 0 {
                         // The strip's available figure already includes these bytes, so the note ties them to it,
                         // not to the used figure.
-                        Text("The available space includes \(purgeable.byteCount) that macOS clears when something needs the room.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .wrapsInARow()
+                        SpaceFact(
+                            title: Text("Cleared by macOS when needed"), figure: purgeable.byteCount,
+                            note: Text("The available space includes \(purgeable.byteCount) that macOS clears when something needs the room.")
+                        )
                     } else if disk.purgeable == nil {
-                        Text("Peel couldn’t find out how much of the available space macOS clears by itself.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .wrapsInARow()
+                        SpaceFact(
+                            title: Text("Cleared by macOS when needed"), figure: String(localized: "Unknown"),
+                            note: Text("Peel couldn’t find out how much of the available space macOS clears by itself.")
+                        )
                     }
                     let kept = snapshots.first { $0.volume == disk.snapshotVolume }
                     if let list = kept?.snapshots, !list.isEmpty {
@@ -445,10 +467,8 @@ private struct SpaceSkeleton: View {
 
         var body: some View {
             switch kind {
-            case SpaceSkeleton.purgeable:
-                caption(String(localized: "The available space includes \(SkeletonWords.size(1)) that macOS clears when something needs the room."))
-            case SpaceSkeleton.purgeableUnknown:
-                caption(String(localized: "Peel couldn’t find out how much of the available space macOS clears by itself."))
+            case SpaceSkeleton.purgeable, SpaceSkeleton.purgeableUnknown:
+                fact(String(localized: "Cleared by macOS when needed"), figure: SkeletonWords.size(1))
             case SpaceSkeleton.snapshots:
                 SkeletonText(String(inflecting: "^[\(2) snapshot](inflect: true) of this disk, kept on this disk"))
                     .font(.callout.weight(.semibold))
@@ -456,14 +476,17 @@ private struct SpaceSkeleton: View {
             case SpaceSkeleton.snapshotsUnknown:
                 caption(String(localized: "Peel couldn’t list the snapshots kept on this disk, which may hold some of its space."))
             case SpaceSkeleton.appleIntelligence:
-                VStack(alignment: .leading, spacing: 2) {
-                    caption(String(localized: "Apple Intelligence can keep up to \(SkeletonWords.size(1)) on this Mac, by Apple’s figure."))
-                    link(String(localized: "How to Turn Off Apple Intelligence Features, in the Mac User Guide"))
+                VStack(alignment: .leading, spacing: 8) {
+                    RowLine.divider
+                    fact(String(localized: "Apple Intelligence"), figure: String(localized: "Up to \(SkeletonWords.size(1))"))
                 }
             case SpaceSkeleton.models:
-                VStack(alignment: .leading, spacing: 2) {
-                    caption(String(localized: SpaceList.modelsSentence(.exactly(2_280_000_000))))
-                    link(String(localized: "Open Developer"))
+                VStack(alignment: .leading, spacing: 8) {
+                    RowLine.divider
+                    fact(
+                        String(localized: "AI models and datasets"), figure: SkeletonWords.size(2),
+                        link: String(localized: "Open Developer")
+                    )
                 }
             default:
                 EmptyView()
@@ -476,10 +499,20 @@ private struct SpaceSkeleton: View {
                 .wrapsInARow()
         }
 
-        private func link(_ words: String) -> some View {
-            SkeletonText(words)
-                .minimumTarget()
-                .font(.caption)
+        /// A `SpaceFact` in the words it has, so its title wraps where it did.
+        private func fact(_ title: String, figure: String, link: String? = nil) -> some View {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                SkeletonText(title)
+                    .wrapsInARow()
+                InfoNote(about: Text(verbatim: title), detail: Text(verbatim: ""), isAlbum: false)
+                if let link {
+                    SkeletonText(link)
+                        .minimumTarget()
+                }
+                Spacer(minLength: 8)
+                SkeletonText(figure)
+            }
+            .font(.callout)
         }
     }
 
