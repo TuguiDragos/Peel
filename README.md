@@ -150,6 +150,7 @@ anything, and `peel help <command>` lists every option. With a Homebrew install,
 | `peel leftovers <app>` | Shows the files an app leaves behind, and why each one belongs to it. |
 | `peel uninstall <app>` | Moves an app and its leftovers to the Trash, and takes its icon out of the Dock unless `--keep-in-dock` is given. `--reset-privacy` also clears the permissions macOS gave it. |
 | `peel orphans` | Lists files left by apps that are no longer installed. `--remove <group>` moves one group. |
+| `peel space [area]` | Lists the areas that take room on this Mac, or what one of them holds. `--remove` moves what Peel suggests of that area. |
 | `peel caches` | Lists the caches of developer tools. `--remove` moves the ones Peel suggests. |
 | `peel projects <folders>` | Lists what builds left in your projects. `--remove` moves the ones Peel suggests. |
 | `peel duplicates [folders]` | Finds files and folders with identical contents. `--remove` keeps one copy of each and moves the rest, but never a copy that syncs to your other devices, one with Finder tags, a comment, or a resource fork the others lack, or one in `/Users/Shared`. |

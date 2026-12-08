@@ -446,6 +446,47 @@ struct FileCommandTests {
         #expect(await logs.removals.load().records?.map(\.source) == ["Gone"])
     }
 
+    @Test func emptiesWhatTheAppWouldSuggestOfASpaceArea() async throws {
+        let directory = try TemporaryDirectory()
+        let logs = logs(in: directory)
+        try directory.file("home/Library/Caches/org.example.big/cache.db", bytes: 4_000)
+        let socket = try directory.listeningSocket(at: "home/Library/Caches/org.example.daemon/control.sock")
+        let caches = directory.url.appending(path: "home/Library/Caches", directoryHint: .isDirectory)
+        let item = SpaceItem(
+            id: "caches", category: .library, urls: [caches], size: SizeTotal(known: 0, isComplete: true),
+            handling: .trash
+        )
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let plan = await SpaceRemoval.plan(for: item, environment: environment, openFiles: OpenFiles(excluding: nil))
+        let collected = Output.Collected()
+
+        try await Output.$collected.withValue(collected) {
+            try await (command(["space", "caches", "--remove", "--json", "-y"]) as SpaceCommand).clean(
+                item, plan: plan, exclusions: .none, environment: environment, using: try service(in: directory),
+                recordingIn: logs.removals, refusals: logs.refusals
+            )
+        }
+
+        let report = try #require(
+            try JSONSerialization.jsonObject(with: Data(collected.output.utf8)) as? [String: Any]
+        )
+        let stays = (report["items"] as? [[String: Any]] ?? []).compactMap { item in
+            (item["stays"] as? String).map { ((item["path"] as? String ?? "") as NSString).lastPathComponent + " " + $0 }
+        }
+        #expect((report["moved"] as? [String])?.map { ($0 as NSString).lastPathComponent } == ["org.example.big"])
+        #expect(stays == ["org.example.daemon openInAProgram"])
+        #expect(await logs.removals.load().records?.map(\.source) == ["caches"])
+        #expect(socket.descriptor >= 0)
+    }
+
+    @Test func aSpaceAreaIsNamedToBeEmptied() throws {
+        #expect(throws: (any Error).self) { try PeelCommand.parseAsRoot(["space", "--remove"]) }
+        #expect(try (PeelCommand.parseAsRoot(["space", "caches", "--remove", "--dry-run"]) as? SpaceCommand)?.area == "caches")
+    }
+
     @Test func aRemovalWithJSONReportsWhatMovedAndWhatStayed() async throws {
         let directory = try TemporaryDirectory()
         let logs = logs(in: directory)

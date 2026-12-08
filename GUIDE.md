@@ -551,11 +551,11 @@ icon or Peel's menu bar item brings it back.
 - **What the app would do.** It moves only what the app would suggest, or a group of orphaned files you name with
   `peel orphans --remove`, through the same checks and into the same History. Anything that needs an administrator
   is left to the app, and the command won't run under `sudo`.
-- **For scripts and agents.** `apps`, `leftovers`, `orphans`, `caches`, `projects`, `duplicates`, `search`, `history`,
-  and `updates` take `--json`, which lists. With `--remove`, `orphans`, `caches`, `projects`, and `duplicates` report
-  once the move is done, as `uninstall --json` does: each item and why it stays, what moved, and what failed and why.
-  Since it shows no plan to answer, `--json` with a removal needs `-y`, or `--dry-run` for the report of what would
-  go. `uninstall --json` also says whether the privacy reset happened, the folders Peel couldn't read, and the lines
+- **For scripts and agents.** `apps`, `leftovers`, `orphans`, `space`, `caches`, `projects`, `duplicates`, `search`,
+  `history`, and `updates` take `--json`, which lists. With `--remove`, `orphans`, `space`, `caches`, `projects`, and
+  `duplicates` report once the move is done, as `uninstall --json` does: each item and why it stays, what moved, and
+  what failed and why. Since it shows no plan to answer, `--json` with a removal needs `-y`, or `--dry-run` for the
+  report of what would go. `uninstall --json` also says whether the privacy reset happened, the folders Peel couldn't read, and the lines
   of your shell files that still name what moved. `leftovers --json` and `uninstall --dry-run --json` say in `appStays` why the app itself would
   stay, when it would, since none of its files moves then. A size nobody knows is `null`, never zero, and what a scan
   couldn't read is said on standard error too. The exit status says how it ended: 0 when it did what was asked, which

@@ -17,6 +17,7 @@ public struct PeelCommand: AsyncParsableCommand {
             HistoryCommand.self,
             RestoreCommand.self,
             ExclusionsCommand.self,
+            SpaceCommand.self,
             CachesCommand.self,
             ProjectsCommand.self,
             DuplicatesCommand.self,
