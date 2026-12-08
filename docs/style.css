@@ -1509,7 +1509,9 @@ main p a:not(.more) {
   margin: 0;
 }
 
+/* Its first sentence is its title, on a line of its own above the words. */
 .notice strong {
+  display: block;
   color: var(--text);
   font-weight: 600;
 }
@@ -1835,6 +1837,12 @@ footer .maker + nav ul {
   .notice {
     gap: 12px;
     padding: 18px;
+  }
+
+  /* The address stands on a line of its own under the words of the title. */
+  .notice strong a {
+    display: block;
+    width: fit-content;
   }
 }
 
