@@ -1839,8 +1839,7 @@ footer .maker + nav ul {
   }
 
   .notice {
-    flex-direction: column;
-    gap: 10px;
+    gap: 12px;
     padding: 18px;
   }
 }
