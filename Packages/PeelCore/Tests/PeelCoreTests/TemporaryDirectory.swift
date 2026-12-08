@@ -88,6 +88,29 @@ struct TemporaryDirectory: ~Copyable {
         return String(decoding: help, as: UTF8.self).contains("--noclone")
     }()
 
+    /// A UNIX socket this process listens at `path`, as a daemon does, closed when the value goes. Its address is
+    /// longer than `sockaddr_un` holds, as the kernel allows up to 255 bytes, since this folder is deep.
+    func listeningSocket(at path: String) throws -> ListeningSocket {
+        let file = url.appending(path: path)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let name = Array(file.path(percentEncoded: false).utf8)
+        let length = 2 + name.count + 1
+        guard length <= 255 else { throw CocoaError(.fileWriteInvalidFileName) }
+        let socket = Darwin.socket(AF_UNIX, SOCK_STREAM, 0)
+        var address = [UInt8](repeating: 0, count: length)
+        address[0] = UInt8(length)
+        address[1] = UInt8(AF_UNIX)
+        address.replaceSubrange(2..<(2 + name.count), with: name)
+        let bound = address.withUnsafeBytes { raw in
+            bind(socket, raw.baseAddress!.assumingMemoryBound(to: sockaddr.self), socklen_t(length))
+        }
+        guard socket >= 0, bound == 0, listen(socket, 1) == 0 else {
+            close(socket)
+            throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: file.path])
+        }
+        return ListeningSocket(descriptor: socket)
+    }
+
     /// macOS kills a copy of one of its own programs started from anywhere else (a launch constraint), so the copy of
     /// `cat` is signed ad hoc first. It runs until the test ends it, or until the suite ends and its input closes.
     func runningProgram(_ path: String) throws -> Process {
@@ -168,5 +191,13 @@ struct TemporaryDirectory: ~Copyable {
         }
         let path = item.path(percentEncoded: false)
         try FileManager.default.setAttributes([.posixPermissions: permissions], ofItemAtPath: path)
+    }
+}
+
+struct ListeningSocket: ~Copyable {
+    let descriptor: Int32
+
+    deinit {
+        close(descriptor)
     }
 }

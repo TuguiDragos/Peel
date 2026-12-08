@@ -119,7 +119,8 @@ fail, the rule is right and the change is wrong.
   asks the guard again about that folder as the kernel names it, and renames through the descriptor, never over
   something already there. The helper checks each item again in its `Staging` folder.
 - **Nothing moves from under a program that uses it.** Right before each move, `OpenFiles` reads what every process
-  of this account holds open and the program each one runs, and an item with either inside stays
+  of this account holds open (files, named pipes, and the UNIX sockets it listens at) and the program each one runs,
+  and an item with either inside stays
   (`TrashFailure.Reason.heldOpen`), naming the program. Inside an app, only a file open for writing or a program
   running from it holds the app, and an app that uninstalls itself once it has moved lets its own programs run
   (`UninstallsItself`). What Peel itself runs from never moves (`TrashFailure.Reason.peelRunsFromIt`).

@@ -193,8 +193,9 @@ can't be written down first, as on a disk that just filled up, it stays where it
 it in that removal.
 
 Right before anything moves, and again once a second while a removal of many items goes on, Peel looks at the files
-other programs of yours hold open, at the program each process runs, and at the script a program such as Node.js or
-Python was given to run, and leaves where it is any file or folder with one of them inside, naming the program (an
+and named pipes other programs of yours hold open, at the UNIX sockets they listen at, where their clients find them
+by name, at the program each process runs, and at the script a program such as Node.js or Python was given to run,
+and leaves where it is any file or folder with one of them inside, naming the program (an
 app as Finder names it, or as Activity Monitor lists one with no icon in the Dock) and how to free the item: quit it,
 in Activity Monitor for an app with no icon in the Dock, or, when launchd runs it as a job, stop it in Background
 Items, since launchd starts such a program again. A build tool's daemon, which stays after a build and keeps

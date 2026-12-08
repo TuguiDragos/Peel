@@ -46,6 +46,45 @@ struct OpenFilesTests {
         #expect(OpenFiles(excluding: nil).holders(of: directory.url.appending(path: "Other")).isEmpty)
     }
 
+    @Test func seesASocketAProgramListensAtAndANamedPipeItHoldsOpen() throws {
+        let directory = try TemporaryDirectory()
+        let daemon = "Library/Caches/org.example.daemon-that-listens-at-a-path-longer-than-a-socket-address-holds"
+        let socket = try directory.listeningSocket(at: "\(daemon)/control.sock")
+        _ = try directory.listeningSocket(at: "Library/Caches/org.example.gone/control.sock")
+        let pipe = try directory.directory("Library/Caches/org.example.feed").appending(path: "feed")
+        #expect(mkfifo(pipe.path(percentEncoded: false), 0o600) == 0)
+        let reading = open(pipe.path(percentEncoded: false), O_RDONLY | O_NONBLOCK)
+        defer { close(reading) }
+
+        let files = OpenFiles(excluding: nil)
+
+        #expect(!files.holders(of: directory.url.appending(path: daemon)).isEmpty)
+        #expect(!files.holders(of: pipe.deletingLastPathComponent()).isEmpty)
+        #expect(files.holders(of: directory.url.appending(path: "Library/Caches/org.example.gone")).isEmpty)
+        #expect(socket.descriptor >= 0 && reading >= 0)
+    }
+
+    @Test func seesASocketAProgramListensAtByANameFromItsFolder() throws {
+        let directory = try TemporaryDirectory()
+        let folder = try directory.directory("Library/Caches/org.example.relative")
+        let perl = Process()
+        perl.executableURL = URL(filePath: "/usr/bin/perl")
+        perl.arguments = [
+            "-MIO::Socket::UNIX", "-e",
+            "my $s = IO::Socket::UNIX->new(Local => 'control.sock', Listen => 1) or die; $| = 1; print qq(ready\\n); <STDIN>",
+        ]
+        perl.currentDirectoryURL = folder
+        let input = Pipe()
+        let output = Pipe()
+        perl.standardInput = input
+        perl.standardOutput = output
+        try perl.run()
+        defer { perl.terminate() }
+
+        #expect(try output.fileHandleForReading.read(upToCount: 6) == Data("ready\n".utf8))
+        #expect(OpenFiles().holders(of: folder) == ["perl"])
+    }
+
     @Test func aWatchOrAnOpenFolderHoldsNothing() throws {
         let directory = try TemporaryDirectory()
         let file = try directory.file("Cache/store.db")

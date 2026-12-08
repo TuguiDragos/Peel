@@ -27,8 +27,9 @@ struct OpenFiles {
     /// The processes launchd runs as jobs, which Background Items can stop.
     private let jobs: Set<pid_t>
 
-    /// Each regular file held open for reading or writing, and the program each process runs, which it holds as long
-    /// as it runs. A watch (`O_EVTONLY`, as Finder keeps on what it shows) and a folder are no hold on what is inside.
+    /// Each regular file or named pipe held open for reading or writing, each UNIX socket a process listens at, and the
+    /// program each process runs, which it holds as long as it runs. A watch (`O_EVTONLY`, as Finder keeps on what it
+    /// shows) and a folder are no hold on what is inside.
     init(excluding excluded: pid_t? = getpid(), attachedImages: [String]? = [], jobs: Set<pid_t> = []) {
         self.jobs = jobs
         excludedProgram = excluded.flatMap(RunningProgram.path(of:)).map(PathComponents.of)
@@ -267,19 +268,56 @@ struct OpenFiles {
         var descriptors = [proc_fdinfo](repeating: proc_fdinfo(), count: Int(size) / MemoryLayout<proc_fdinfo>.size)
         let filled = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, &descriptors, size)
         guard filled > 0 else { return [] }
+        var folder: String??
         return descriptors.prefix(Int(filled) / MemoryLayout<proc_fdinfo>.size).compactMap { descriptor in
+            if descriptor.proc_fdtype == PROX_FDTYPE_SOCKET {
+                return listeningSocket(descriptor.proc_fd, of: pid) { name in
+                    if folder == nil { folder = currentFolder(of: pid) }
+                    return folder?.map { "\($0)/\(name)" }
+                }.map { (path: $0, hold: Hold.writes) }
+            }
             guard descriptor.proc_fdtype == PROX_FDTYPE_VNODE else { return nil }
             var info = vnode_fdinfowithpath()
             let expected = Int32(MemoryLayout<vnode_fdinfowithpath>.size)
             guard proc_pidfdinfo(pid, descriptor.proc_fd, PROC_PIDFDVNODEPATHINFO, &info, expected) == expected,
                   info.pfi.fi_openflags & UInt32(O_EVTONLY) == 0,
-                  mode_t(info.pvip.vip_vi.vi_stat.vst_mode) & S_IFMT == S_IFREG
+                  [S_IFREG, S_IFIFO].contains(mode_t(info.pvip.vip_vi.vi_stat.vst_mode) & S_IFMT)
             else { return nil }
             let path = withUnsafeBytes(of: info.pvip.vip_path) { bytes in
                 String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
             }
             return (path, info.pfi.fi_openflags & UInt32(FWRITE) != 0 ? .writes : .reads)
         }
+    }
+
+    /// The file a UNIX socket of `pid` is bound to, where clients find the program by name: its address as the program
+    /// gave it, a name relative to the process's folder resolved by `relative`, made canonical without opening it. A
+    /// socket only connected to another names none of its own.
+    private static func listeningSocket(
+        _ descriptor: Int32, of pid: pid_t, relative: (String) -> String?
+    ) -> String? {
+        var info = socket_fdinfo()
+        let expected = Int32(MemoryLayout<socket_fdinfo>.size)
+        guard proc_pidfdinfo(pid, descriptor, PROC_PIDFDSOCKETINFO, &info, expected) == expected,
+              info.psi.soi_kind == SOCKINFO_UN
+        else { return nil }
+        // The address is as long as its first byte says, up to `SOCK_MAXADDRLEN`, the path after its first two bytes.
+        let name = withUnsafeBytes(of: info.psi.soi_proto.pri_un.unsi_addr) { bytes in
+            String(decoding: bytes.prefix(Int(bytes[0])).dropFirst(2).prefix { $0 != 0 }, as: UTF8.self)
+        }
+        guard !name.isEmpty, let path = name.hasPrefix("/") ? name : relative(name) else { return nil }
+        return PathPattern.canonicalWithoutOpening(URL(filePath: path)).path(percentEncoded: false)
+    }
+
+    /// The folder `pid` works in, which a relative name it gives is read against.
+    private static func currentFolder(of pid: pid_t) -> String? {
+        var info = proc_vnodepathinfo()
+        let expected = Int32(MemoryLayout<proc_vnodepathinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDVNODEPATHINFO, 0, &info, expected) == expected else { return nil }
+        let path = withUnsafeBytes(of: info.pvi_cdir.vip_path) { bytes in
+            String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
+        }
+        return path.isEmpty ? nil : path
     }
 
     /// A process this one starts is a copy of it until the program it starts takes its place, and meanwhile holds
