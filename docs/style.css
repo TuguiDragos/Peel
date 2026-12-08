@@ -1705,18 +1705,6 @@ footer .maker + nav ul {
   }
 }
 
-/* Under 440px only the heart fits, in a circle as tall as GitHub beside it. */
-@media (max-width: 439px) {
-  .nav-actions .pill-ghost .label {
-    display: none;
-  }
-
-  .nav-actions .pill-ghost {
-    width: 36px;
-    padding: 0;
-  }
-}
-
 @media (max-width: 640px) {
   footer ul {
     gap: 10px 22px;
@@ -1867,28 +1855,47 @@ footer .maker + nav ul {
     padding-top: 12px;
   }
 
+  /* Peel and the pills give a little, so Sponsor keeps its word on a usual iPhone, 390 points wide and more. */
   .nav .wrap {
+    column-gap: 12px;
     height: 56px;
     padding: 0 8px 0 10px;
   }
 
   .brand {
-    gap: 10px;
+    gap: 8px;
+    padding-right: 4px;
   }
 
   .face {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
   }
 
   .brand-name {
-    font-size: 17px;
-    line-height: 20px;
+    font-size: 15px;
+    line-height: 18px;
   }
 
   .brand-version {
-    font-size: 12px;
-    line-height: 15px;
+    font-size: 10.5px;
+    line-height: 13px;
+  }
+
+  .nav-actions .pill {
+    padding: 8px 13px;
+  }
+}
+
+/* Under 390px only the heart fits, in a circle as tall as GitHub beside it. */
+@media (max-width: 389px) {
+  .nav-actions .pill-ghost .label {
+    display: none;
+  }
+
+  .nav-actions .pill-ghost {
+    width: 36px;
+    padding: 0;
   }
 }
 
@@ -1906,22 +1913,8 @@ footer .maker + nav ul {
   }
 }
 
-/* Under 361px the face and the gaps give a little and GitHub keeps only its mark, so everything fits at 320px. */
+/* Under 361px GitHub keeps only its mark too, so everything fits at 320px. */
 @media (max-width: 360px) {
-  .nav .wrap {
-    column-gap: 12px;
-    padding-left: 11px;
-  }
-
-  .brand {
-    gap: 8px;
-  }
-
-  .face {
-    width: 34px;
-    height: 34px;
-  }
-
   .nav-actions .label {
     display: none;
   }
