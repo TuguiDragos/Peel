@@ -34,7 +34,10 @@ struct ProductFoldersTests {
     @Test func namesTheFolderACodeEditorKeepsItsDataInAndTheWorkInside() {
         let data = ProductFolder(
             path: "Library/Application Support/Example Editor", proof: "User/globalStorage/storage.json",
-            work: ["Backups", "User/History"]
+            work: [
+                "Backups", "User/History", "User/globalStorage/emptyWindowChatSessions",
+                "User/globalStorage/transferredChatSessions", "User/workspaceStorage/*/chatSessions",
+            ]
         )
 
         let folders = ProductFolders.vsCodeFolders(in: ["nameShort": "Example Editor", "dataFolderName": ".example-editor"])
@@ -44,21 +47,47 @@ struct ProductFoldersTests {
         for name in ["", ".", "..", ".hidden", "../Documents", "Example/Editor"] {
             #expect(ProductFolders.vsCodeFolders(in: ["nameShort": name, "dataFolderName": ".x"]).count == 1, "\(name)")
         }
-        #expect(ProductFolders.believes(data))
-        #expect(!ProductFolders.believes(ProductFolder(path: data.path, proof: nil, work: data.work)))
-        #expect(!ProductFolders.believes(ProductFolder(path: "Library/Caches/Example Editor", proof: data.proof, work: data.work)))
-        #expect(!ProductFolders.believes(ProductFolder(path: "Library/Application Support/..", proof: data.proof, work: data.work)))
+        #expect(ProductFolders.believed(data) == data)
+        #expect(ProductFolders.believed(ProductFolder(path: data.path, proof: nil, work: data.work)) == nil)
+        #expect(ProductFolders.believed(ProductFolder(path: "Library/Caches/Example Editor", proof: data.proof, work: data.work)) == nil)
+        #expect(ProductFolders.believed(ProductFolder(path: "Library/Application Support/..", proof: data.proof, work: data.work)) == nil)
+    }
+
+    @Test func believesAFolderAnOlderPeelWroteAndJudgesItWithTodaysWork() {
+        let written = ProductFolder(
+            path: "Library/Application Support/Example Editor", proof: "User/globalStorage/storage.json",
+            work: ["Backups", "User/History"]
+        )
+
+        let believed = ProductFolders.believed(written)
+
+        #expect(believed?.work.contains("User/workspaceStorage/*/chatSessions") == true)
+    }
+
+    @Test func aCodeEditorsDataHoldsWorkOnlyWhileAChatSessionIsThere() throws {
+        let directory = try TemporaryDirectory()
+        let data = try directory.directory("Example Editor")
+        try directory.directory("Example Editor/User/workspaceStorage/0a1b2c/chatSessions")
+        try directory.file("Example Editor/User/workspaceStorage/0a1b2c/state.vscdb")
+        let folder = try #require(ProductFolders.vsCodeFolders(in: ["nameShort": "Example Editor", "dataFolderName": ".x"]).last)
+        #expect(!folder.holdsWork(at: data))
+
+        try directory.file("Example Editor/User/workspaceStorage/9f8e7d/chatSessions/session.json")
+        #expect(folder.holdsWork(at: data))
+        let empty = try directory.directory("Empty Editor")
+        try directory.file("Empty Editor/User/globalStorage/emptyWindowChatSessions/session.json")
+        #expect(folder.holdsWork(at: empty))
     }
 
     @Test func believesAFolderReadBackOnlyAsTheRulesNameIt() {
         let ide = ProductFolders.jetBrainsFolders(in: ["productVendor": "ExampleVendor", "dataDirectoryName": "ExampleIDE2025.2"])
         let editor = ProductFolders.vsCodeFolders(in: ["dataFolderName": ".example-editor"])
 
-        #expect((ide + editor).allSatisfy(ProductFolders.believes))
-        #expect(!ProductFolders.believes(ProductFolder(path: ide[0].path, proof: nil)))
-        #expect(!ProductFolders.believes(ProductFolder(path: ".example-editor", proof: nil)))
-        #expect(!ProductFolders.believes(ProductFolder(path: "Documents", proof: nil)))
-        #expect(!ProductFolders.believes(ProductFolder(path: "Library/Caches/ExampleVendor/Chrome", proof: nil)))
+        #expect((ide + editor).allSatisfy { ProductFolders.believed($0) == $0 })
+        #expect(ProductFolders.believed(ProductFolder(path: ide[0].path, proof: nil)) == ide[0])
+        #expect(ProductFolders.believed(ProductFolder(path: ".example-editor", proof: nil)) == nil)
+        #expect(ProductFolders.believed(ProductFolder(path: "Documents", proof: nil)) == nil)
+        #expect(ProductFolders.believed(ProductFolder(path: "Library/Caches/ExampleVendor/Chrome", proof: nil)) == nil)
     }
 
     @Test func believesOnlyTheNamesTheToolsWrite() {

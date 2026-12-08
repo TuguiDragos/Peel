@@ -32,12 +32,24 @@ public struct ProductFolder: Sendable, Hashable, Codable {
         return lstat(url.appending(path: proof).path(percentEncoded: false), &info) == 0
     }
 
-    /// Whether the folder at `url` holds anything in one of its `work` folders.
+    /// Whether the folder at `url` holds anything in one of its `work` folders. A `*` stands for every folder there,
+    /// and one too full to read through is taken as holding work.
     func holdsWork(at url: URL) -> Bool {
         work.contains { name in
-            let folder = url.appending(path: name).path(percentEncoded: false)
-            return (try? FileManager.default.contentsOfDirectory(atPath: folder))?.isEmpty == false
+            guard let star = name.range(of: "/*/") else { return Self.holdsAnything(url.appending(path: name)) }
+            let around = url.appending(path: String(name[..<star.lowerBound]))
+            switch ScanReads.listing(of: around) {
+            case .names(let names):
+                let inside = String(name[star.upperBound...])
+                return names.contains { Self.holdsAnything(around.appending(path: $0).appending(path: inside)) }
+            case .holdsTooMany: return true
+            case .missing, .unreadable: return false
+            }
         }
+    }
+
+    private static func holdsAnything(_ folder: URL) -> Bool {
+        (try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false)))?.isEmpty == false
     }
 }
 
@@ -52,8 +64,9 @@ enum ProductFolders {
         jetBrainsFolders(in: json(at: url.appending(path: jetBrainsFile))) + vsCodeFolders(in: vsCodeProduct)
     }
 
-    /// Whether `folder`, read back from a file, is one these rules would name.
-    static func believes(_ folder: ProductFolder) -> Bool {
+    /// The folder these rules would name at the path of `folder`, read back from a file, with the same proof, or nil.
+    /// What it holds as work is today's rule, whatever the Peel that wrote the file knew.
+    static func believed(_ folder: ProductFolder) -> ProductFolder? {
         let names = PathComponents.of(folder.path)
         let named = switch names.count {
         case 4: jetBrainsFolders(in: ["productVendor": names[2], "dataDirectoryName": names[3]])
@@ -62,7 +75,7 @@ enum ProductFolders {
         case 1: vsCodeFolders(in: ["dataFolderName": names[0], "sharedDataFolderName": names[0]])
         default: [ProductFolder]()
         }
-        return named.contains(folder)
+        return named.first { $0.path == folder.path && $0.proof == folder.proof }
     }
 
     static func vsCodeProduct(of app: URL) -> [String: Any]? {
@@ -85,8 +98,9 @@ enum ProductFolders {
 
     /// A code editor built on VS Code keeps its extensions in `~/<dataFolderName>`, beside the `argv.json` it writes
     /// there, what its windows share in `~/<sharedDataFolderName>/sharedStorage`, and the rest in
-    /// `Application Support/<nameShort>`, with unsaved files in `Backups` and local history in `User/History`. Each
-    /// folder is taken only while it holds what VS Code writes there.
+    /// `Application Support/<nameShort>`, with unsaved files in `Backups`, local history in `User/History`, and the
+    /// chat sessions where VS Code's `chatSessionStore.ts` keeps them. Each folder is taken only while it holds what
+    /// VS Code writes there.
     static func vsCodeFolders(in product: [String: Any]?) -> [ProductFolder] {
         let keys = [("dataFolderName", "argv.json"), ("sharedDataFolderName", "sharedStorage")]
         let home: [ProductFolder] = keys.compactMap { key, proof in
@@ -102,7 +116,10 @@ enum ProductFolders {
     private static func vsCodeData(named name: String) -> ProductFolder {
         ProductFolder(
             path: "Library/Application Support/\(name)", proof: "User/globalStorage/storage.json",
-            work: ["Backups", "User/History"]
+            work: [
+                "Backups", "User/History", "User/globalStorage/emptyWindowChatSessions",
+                "User/globalStorage/transferredChatSessions", "User/workspaceStorage/*/chatSessions",
+            ]
         )
     }
 

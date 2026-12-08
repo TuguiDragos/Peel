@@ -1101,7 +1101,7 @@ struct GoneFolders: Sendable {
             let documented = DocumentedPlaces.of(identifier: app.bundleIdentifier)
                 .filter { $0.isLeftBehind(in: home, tools: tools) }
                 .map { ProductFolder(path: $0.place, proof: $0.proof) }
-            for folder in (app.productFolders ?? []).filter(ProductFolders.believes) + documented
+            for folder in (app.productFolders ?? []).compactMap(ProductFolders.believed) + documented
             where !named.contains(folder.path.lowercased()) {
                 let path = PathPattern.comparablePath(of: home.appending(path: folder.path)).lowercased()
                 byPath[path] = byPath[path] ?? (app.bundleIdentifier, folder)

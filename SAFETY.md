@@ -513,9 +513,9 @@ Never selected for you, even when found:
   86Box machine, and the disks of Docker, OrbStack, and Rancher Desktop), a database, a database client's saved
   connections, a remote desktop app's connections and recordings, a debugging proxy's rules, a video editor's projects,
   an AI app's conversations, a streaming app's scenes and profiles, an office suite's own templates and dictionaries, a
-  terminal's scripts and profiles, a code editor's notes, unsaved files, local history, and the packages you made for
-  it, the files a sync app couldn't upload, and the sign-in a tool saved when you logged in, such as Docker's or
-  Cargo's, each where the app's own documentation or source says it keeps them, or where its Homebrew definition names
+  terminal's scripts and profiles, a code editor's notes, its agent's chat sessions, unsaved files, local history, and
+  the packages you made for it, the files a sync app couldn't upload, and the sign-in a tool saved when you logged in,
+  such as Docker's or Cargo's, or the keys in an editor's settings for its MCP servers, each where the app's own documentation or source says it keeps them, or where its Homebrew definition names
   its folder, and anything named as an app's backups or as DaVinci Resolve's project library, or the app's folder that
   keeps them. When you uninstall Xcode, the simulators it made in your home folder are listed too, with the apps
   installed in them and their data, and never selected, and so are the virtual machines of Genymotion and Rancher

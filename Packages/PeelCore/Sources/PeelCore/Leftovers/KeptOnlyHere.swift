@@ -141,6 +141,19 @@ enum KeptOnlyHere {
         // Open WebUI's desktop app runs Open WebUI with its data, the chats among them, in `data`
         // (`src/main/utils/index.ts`).
         ("Library/Application Support/open-webui", "data", .holdsWorkMadeWithTheApp),
+        // Anthropic's "Set up Cowork (local mode) for a HIPAA-ready organization" and "Data storage": the Claude app
+        // keeps the Cowork and Chat conversations, their files and memory, and the disk their home folders are on.
+        ("Library/Application Support/Claude", "local-agent-mode-sessions", .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/Claude", "vm_bundles", .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/Claude-3p", "local-agent-mode-sessions", .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/Claude-3p", "vm_bundles", .holdsWorkMadeWithTheApp),
+        // Zed's `crates/agent/src/db.rs`: the agent's threads, in `threads/threads.db`.
+        ("Library/Application Support/Zed", "threads", .holdsWorkMadeWithTheApp),
+        // Warp's "File locations" and "Cloud conversations": the database there holds what stays on this Mac alone.
+        (
+            "Library/Group Containers/2BBY89MBSN.dev.warp", "Library/Application Support/dev.warp.Warp-Stable",
+            .holdsWorkMadeWithTheApp
+        ),
         // The Ollama app keeps its chats in `db.sqlite` (`internal/onboarding/app_state.go`, `app/store/schema.sql`).
         ("Library/Application Support/Ollama", "db.sqlite", .holdsWorkMadeWithTheApp),
         // Cherry Studio keeps its messages in `Data/cherrystudio.sqlite` (`src/main/core/paths/pathRegistry.ts`).
@@ -260,6 +273,8 @@ enum KeptOnlyHere {
         ("Library/Application Support/Eltima Software/Folx", nil, .holdsTorrents),
         // Docker's `docker login`: with no credential store, the credentials go in `.docker/config.json`.
         (".docker", "config.json", .holdsSignIns),
+        // Grok Build's "MCP" (formerly Cursor): `~/.cursor/mcp.json` holds the servers' keys in `env`.
+        (".cursor", "mcp.json", .holdsSignIns),
         // Cargo's `cargo login`: the token is saved in `$CARGO_HOME/credentials.toml`, and `CARGO_HOME` is `.cargo`.
         (".cargo", "credentials.toml", .holdsSignIns),
         // The `.pypirc` specification (packaging.python.org): `$HOME/.pypirc`, with passwords and API tokens in it.
