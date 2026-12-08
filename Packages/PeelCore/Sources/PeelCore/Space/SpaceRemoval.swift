@@ -20,8 +20,8 @@ public enum SpaceRemoval {
         /// The size of each folder left to Developer (`sizesLeftToDeveloper(in:)`), nil until they are measured, apart
         /// from the plan, so a page lists what it can move without waiting for them.
         public var developerSizes: [URL: Int64]?
-        /// Why a removable item is left for the person to choose, from what measuring it saw. One missing here holds
-        /// nothing that keeps it from being selected.
+        /// Why a removable item is left for the person to choose, from what measuring it saw or a program holding it
+        /// open. One missing here holds nothing that keeps it from being selected.
         public var heldBack: [URL: HoldBack] = [:]
         /// The removable items only an administrator can move, which go through the helper.
         public var needsTheHelper: Set<URL> = []
@@ -97,7 +97,8 @@ public enum SpaceRemoval {
         running: [String: String] = [:],
         macOS: Set<String> = [],
         own: Set<String> = [],
-        measure: @escaping LeftoverScanner.Measure = LeftoverScanner.walk
+        measure: @escaping LeftoverScanner.Measure = LeftoverScanner.walk,
+        openFiles: OpenFiles = OpenFiles()
     ) async -> Plan {
         let children = children(
             of: item, environment: environment, exclusions: exclusions, running: running, macOS: macOS, own: own
@@ -121,6 +122,7 @@ public enum SpaceRemoval {
             heldBack[child] = beyond ?? item.heldBack
                 ?? (macOSsOwn.contains(child) || children.keptByMacOS.contains(child)
                     ? .keptByMacOS : HoldBack.seen(in: contents))
+                ?? (openFiles.holders(of: child).isEmpty ? nil : .openInAProgram)
                 ?? (item.holdsBackRecentWrites && HoldBack.wasWrittenRecently(child, contents: contents)
                     ? .writtenRecently : nil)
         }

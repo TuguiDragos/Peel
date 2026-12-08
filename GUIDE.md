@@ -168,8 +168,9 @@ reaches only through a link, is named at the top of the page and left out, since
   of your home folder, where you name your own, it lists only what came with an app it saw go, as it does for
   plug-ins. A place it searches that is a link, or that it reaches only through one, is named at the top of the page
   and left out. A folder the Developer page knows as a tool's, such as Carthage's cache, is left to that page, unless Peel
-  saw the app it's named for go. Nothing is selected for you. The checkbox of a group selects what Peel recommends of
-  it, or deselects the group once all of that is selected. A group Peel is unsure of has a warning sign before its
+  saw the app it's named for go. Nothing is selected for you, and Peel doesn't recommend what a program has open,
+  runs from, or listens at a socket in. The checkbox of a group selects what Peel recommends of it, or deselects the
+  group once all of that is selected. A group Peel is unsure of has a warning sign before its
   name, which says why under the pointer, and its checkbox asks first, as Select All does. Groups are listed from the
   largest down, those Peel is unsure of last. A system extension's copy can't be selected, since only macOS removes
   it, and its row says how. Peel doesn't list what only a guess could tie to an app, so look for it
@@ -334,8 +335,8 @@ Mac, by Apple's figure.
 
 Nothing is selected for you: Select Recommended takes what Peel could measure in an area and nothing holds back. A
 cache, or a log in the Library every account shares or in Homebrew's folder, that something wrote to in the last 15
-minutes waits for you to select it, since a program may still be using it, and what an open app is still writing to
-stays until you quit the app. Peel can also warn
+minutes waits for you to select it, since a program may still be using it, and so does one a program has open, runs
+from, or listens at a socket in, while what an open app is still writing to stays until you quit the app. Peel can also warn
 you, with a notification that opens Space, when less than a tenth of your disk is available: turn it on in Settings >
 General.
 

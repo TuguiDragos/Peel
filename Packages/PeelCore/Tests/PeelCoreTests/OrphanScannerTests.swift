@@ -219,6 +219,25 @@ struct OrphanScannerTests {
         #expect(scan.keptElsewhere.map(PathPattern.comparablePath) == [PathPattern.comparablePath(of: caches)])
     }
 
+    @Test func anOrphanAProgramHoldsIsLeftForThePersonToChoose() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Caches/org.example.gone/cache.db", bytes: 8_000)
+        let socket = try directory.listeningSocket(at: "home/Library/Caches/org.example.gone/control.sock")
+        try directory.file("home/Library/Logs/org.example.gone/log.txt", bytes: 8_000)
+        let gone = RememberedApp(
+            bundleIdentifier: "org.example.gone", name: "Gone", teamIdentifier: nil, lastSeen: .now,
+            lastPath: "/Applications/Gone.app"
+        )
+
+        let scan = await scanner(in: directory, openFiles: { OpenFiles(excluding: nil) })
+            .scan(installedApps: [], remembered: [gone])
+
+        let items = scan.groups.flatMap(\.items)
+        #expect(items.first { $0.kind == .caches }?.heldBack == .openInAProgram)
+        #expect(items.first { $0.kind == .logs }?.heldBack == nil)
+        #expect(socket.descriptor >= 0)
+    }
+
     @Test func anOrphanThatIsALinkSaysWhereItLeads() async throws {
         let directory = try TemporaryDirectory()
         let data = try directory.directory("elsewhere/TideCache")
@@ -445,7 +464,8 @@ struct OrphanScannerTests {
         systemApps: [InstalledApp] = [],
         nestedFolderLimit: Int = NestedSearch.folderLimit,
         systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = { [] },
-        teams: [String: String] = [:]
+        teams: [String: String] = [:],
+        openFiles: @escaping @Sendable () -> OpenFiles = { OpenFiles() }
     ) -> OrphanScanner {
         let environment = SearchEnvironment(
             homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
@@ -457,7 +477,8 @@ struct OrphanScannerTests {
             systemApps: systemApps,
             nestedFolderLimit: nestedFolderLimit,
             systemExtensions: systemExtensions,
-            teamOfProgram: { teams[$0] }
+            teamOfProgram: { teams[$0] },
+            openFiles: openFiles
         )
     }
 

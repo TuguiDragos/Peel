@@ -28,6 +28,7 @@ public struct OrphanScanner: Sendable {
     private let systemExtensions: AppExtensions.SystemExtensionsAnswer
     private let installedByApple: LeftoverScanner.InstalledByApple
     private let teamOfProgram: @Sendable (String) -> String?
+    private let readOpenFiles: @Sendable () -> OpenFiles
 
     public init(environment: SearchEnvironment = .current, exclusions: Exclusions = .none) {
         self.init(
@@ -48,9 +49,11 @@ public struct OrphanScanner: Sendable {
         installedByApple: @escaping LeftoverScanner.InstalledByApple = { await PackageReceipts.isInstalledByApple($0) },
         knownPlaces: @escaping @Sendable (String) -> [URL] = AppInspector.applicationURLs(forBundleIdentifier:),
         isOnAnotherDisk: @escaping @Sendable (URL) -> Bool = Disks.isOnAnotherDisk,
-        teamOfProgram: @escaping @Sendable (String) -> String? = BackgroundItemOwnership.ProgramTeams.shared.team(of:)
+        teamOfProgram: @escaping @Sendable (String) -> String? = BackgroundItemOwnership.ProgramTeams.shared.team(of:),
+        openFiles: @escaping @Sendable () -> OpenFiles = { OpenFiles() }
     ) {
         self.teamOfProgram = teamOfProgram
+        readOpenFiles = openFiles
         self.environment = environment
         self.exclusions = exclusions
         self.isRegisteredApp = isRegisteredApp
@@ -202,6 +205,7 @@ public struct OrphanScanner: Sendable {
         )
         let folders = manifestFolders
         let loadedByOtherApps = Plugins.LoadedByOtherApps(environment: environment)
+        let openFiles = readOpenFiles()
         let given = OrphanOwners.given(owners, installedApps: installedApps, tools: tools)
         let kept = found.compactMap { entry -> (identifier: String, item: OrphanItem, holds: ProtectedData.Finding)? in
             guard !exclusions.excludes(entry.item.url), !exclusions.excludes(bundleIdentifier: entry.identifier),
@@ -228,6 +232,9 @@ public struct OrphanScanner: Sendable {
             }
             if item.heldBack == nil, toolsFolders.holdsWhatAToolKeeps(item.url) {
                 item.heldBack = .holdsWhatAToolKeeps
+            }
+            if item.heldBack == nil, !openFiles.holders(of: item.url).isEmpty {
+                item.heldBack = .openInAProgram
             }
             if item.leftAlone == nil, let unknown = HoldBack.unknownInside(entry.holds) {
                 item.heldBack = unknown

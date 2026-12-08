@@ -69,6 +69,23 @@ struct SpaceRemovalTests {
         #expect(!plan.needsFullDiskAccess)
     }
 
+    @Test func holdsBackWhatAProgramListensInOrRunsFrom() async throws {
+        let directory = try TemporaryDirectory()
+        let socket = try directory.listeningSocket(at: "home/Library/Caches/org.example.daemon/control.sock")
+        try directory.file("home/Library/Caches/org.example.idle/cache.db", bytes: 64)
+        let tool = try directory.runningProgram("home/Library/Caches/org.example.tool/bin/tool")
+        defer { tool.terminate() }
+
+        let plan = await SpaceRemoval.plan(
+            for: item(directory), environment: environment(directory), openFiles: OpenFiles(excluding: nil)
+        )
+
+        let held = plan.heldBack.filter { $0.value == .openInAProgram }.keys.map(\.lastPathComponent)
+        #expect(held.sorted() == ["org.example.daemon", "org.example.tool"])
+        #expect(plan.suggested.map(\.lastPathComponent) == ["org.example.idle"])
+        #expect(socket.descriptor >= 0)
+    }
+
     @Test func readsNoPlaceThatALinkNowLeadsAway() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("elsewhere/org.example.mine/notes.txt", bytes: 64)
