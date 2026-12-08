@@ -253,6 +253,9 @@ public enum DeveloperCaches {
         /// True for a server's folder named `<kind>.<port>.<number>` at each start: the newest of its kind on a port a
         /// process of this account listens on is the running server's.
         let namesItsPort: Bool
+        /// True for completions zsh loads from the folder as it needs them, without holding it open: while a zsh of
+        /// this account runs, the folder is listed and not selected.
+        let isLoadedByZsh: Bool
 
         init(
             _ path: String, _ kind: DeveloperEnvironment.ContentKind, source: String, storeInside: String? = nil,
@@ -260,7 +263,7 @@ public enum DeveloperCaches {
             rowsAreDerivedData: Bool = false, rowsAreProjectState: Bool = false, movedBy: Relocation? = nil,
             base: Base = .home,
             launchers: [String] = [], clonedFrom: String? = nil, holdsBackRecentWrites: Bool = false,
-            namesItsPort: Bool = false
+            namesItsPort: Bool = false, isLoadedByZsh: Bool = false
         ) {
             self.path = path
             self.kind = kind
@@ -278,6 +281,7 @@ public enum DeveloperCaches {
             self.clonedFrom = clonedFrom
             self.holdsBackRecentWrites = holdsBackRecentWrites
             self.namesItsPort = namesItsPort
+            self.isLoadedByZsh = isLoadedByZsh
         }
 
         /// Whether what is at `url` is the tool's own, as far as where it was cloned from says.
@@ -1010,7 +1014,7 @@ public enum DeveloperCaches {
         // Only the completion scripts plug-ins make again when missing: `dotenv` keeps the files a person allowed
         // beside them in the same cache folder.
         Definition(id: "ohmyzsh", name: "Oh My Zsh", systemImage: "terminal", appBundleIdentifiers: [], folders: [
-            Folder(".oh-my-zsh/cache/completions", .cache, source: "https://github.com/ohmyzsh/ohmyzsh/blob/4d4cfc287e9d887b81242c0e431b5f49f9cec5c1/oh-my-zsh.sh#L59-L68"),
+            Folder(".oh-my-zsh/cache/completions", .cache, source: "https://github.com/ohmyzsh/ohmyzsh/blob/4d4cfc287e9d887b81242c0e431b5f49f9cec5c1/oh-my-zsh.sh#L59-L68", isLoadedByZsh: true),
         ]),
         // Editors
         // A JetBrains IDE keeps `LocalHistory` beside its caches: the edits it recorded while a project was
@@ -1914,6 +1918,7 @@ public enum DeveloperCaches {
                 heldBack: contents.flatMap(HoldBack.secret(in:))
                     ?? (holdsAnotherRepository ? .holdsRepository : nil)
                     ?? (serving.contains(path) ? .serverStillListens : nil)
+                    ?? (folder.isLoadedByZsh && openFiles.runsAProgram(named: "zsh") ? .loadedByAnOpenShell : nil)
                     ?? (folder.holdsBackRecentWrites && HoldBack.wasWrittenRecently(url, contents: contents)
                         ? .writtenRecently : nil),
                 isAFile: !url.isRealFolder,

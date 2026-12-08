@@ -206,6 +206,8 @@ public enum HoldBack: String, Sendable, Hashable {
     case writtenRecently
     /// The folder of a server that still listens on the port it is named for, which keeps its uploads there.
     case serverStillListens
+    /// Completions an open zsh loads from the folder as it needs them, which it would miss until it starts again.
+    case loadedByAnOpenShell
     /// An installer package in a folder an app keeps in Application Support, which the app may still need.
     case keptByAnApp
     /// A receipt whose package also left items outside the app, which Package Receipts lists only while it stays.

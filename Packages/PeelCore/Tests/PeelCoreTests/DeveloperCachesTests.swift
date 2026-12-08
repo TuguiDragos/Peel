@@ -93,6 +93,26 @@ struct DeveloperCachesTests {
         #expect(found.filter { !$0.locations.isEmpty }.isEmpty)
     }
 
+    @Test func leavesOhMyZshsCompletionsUnselectedWhileAZshIsOpen() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        try directory.file("home/.oh-my-zsh/cache/completions/_docker", bytes: 4_000)
+        let tools = DeveloperCaches.definitions.filter { $0.id == "ohmyzsh" }
+        let zsh = Process()
+        zsh.executableURL = URL(filePath: "/bin/zsh")
+        zsh.arguments = ["-f"]
+        let input = Pipe()
+        zsh.standardInput = input
+        try zsh.run()
+        defer { zsh.terminate() }
+
+        let open = await DeveloperCaches.scan(tools, homeDirectory: home, openFiles: OpenFiles())
+        let closed = await DeveloperCaches.scan(tools, homeDirectory: home, openFiles: OpenFiles(holdingOpen: []))
+
+        #expect(open.first?.locations.first?.heldBack == .loadedByAnOpenShell)
+        #expect(closed.first?.locations.first?.isRecommended == true)
+    }
+
     @Test func refusesToMoveARowThatALinkNowLeadsAway() async throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)

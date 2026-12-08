@@ -1159,6 +1159,8 @@ extension HoldBack {
             "Not selected: something wrote to this in the last 15 minutes, so a program may still be using it."
         case .serverStillListens:
             "Not selected: a server on this Mac still listens on the port this folder is named for, and keeps its uploads here."
+        case .loadedByAnOpenShell:
+            "Not selected: an open zsh loads completions from here as it needs them, and would lose them until it starts again."
         case .keptByAnApp:
             "Not selected: this is in a folder an app keeps, and the app may still need it."
         case .appIsRunning:

@@ -102,6 +102,11 @@ struct OpenFiles {
         Set(holding(url, lettingItsProgramsRun: lettingItsProgramsRun).map(\.process)).sorted()
     }
 
+    /// Whether a process of this account runs a program called `name`, wherever it is.
+    func runsAProgram(named name: String) -> Bool {
+        programs.values.contains { URL(filePath: $0).lastPathComponent == name }
+    }
+
     /// The app bundles programs run from, the outermost of each, wherever they are.
     func runningApps() -> Set<URL> {
         Set(programs.values.compactMap { program in

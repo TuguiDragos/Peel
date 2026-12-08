@@ -557,6 +557,7 @@ extension HoldBack {
         case .mayStillBeResumed: "a program that resumes downloads, such as a torrent client, may still finish it"
         case .writtenRecently: "written to in the last 15 minutes, so a program may still be using it"
         case .serverStillListens: "a server still listens on the port it is named for and keeps its uploads here"
+        case .loadedByAnOpenShell: "an open zsh loads completions from here as it needs them, and would lose them until it starts again"
         case .keptByAnApp: "in a folder an app keeps, and the app may still need it"
         case .appIsRunning: "its app is running and may install this update when it quits"
         case .mayBeTheOnlyCopy: "no installed app's installer and no sign of where it was downloaded from"

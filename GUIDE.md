@@ -281,7 +281,8 @@ pnpm's and Dart's, what a tool keeps for you to install again (Vagrant boxes, As
 templates), an editor's saved state for a project that no longer exists, the build data of an Xcode project opened in
 the last week or whose last opening Xcode didn't record, a folder in DerivedData that is neither a cache Xcode names
 nor one it made for a workspace, a Spring Boot server's folder written to in the last 15 minutes, or the newest one
-while something still listens on its port, a folder Peel couldn't measure, a copy of CocoaPods' specs that didn't come
+while something still listens on its port, Oh My Zsh's completions while a zsh is open, which loads them from there as
+it needs them, a folder Peel couldn't measure, a copy of CocoaPods' specs that didn't come
 from CocoaPods, and a cache with a wallet, a signing key, a password database, or Terraform's state inside. Nothing
 is selected for you.
 

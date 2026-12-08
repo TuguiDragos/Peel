@@ -148642,6 +148642,7 @@
         }
       }
     },
+    "Not selected: an open zsh loads completions from here as it needs them, and would lose them until it starts again." : {},
     "Not selected: another package installed on this Mac lists it too, so what that package installed may use it." : {
       "localizations" : {
         "cs" : {
