@@ -624,6 +624,24 @@ struct SpaceInventoryTests {
         #expect(logs.size.isComplete && logs.size.known >= 62_000 && logs.size.known < 100_000)
     }
 
+    @Test func leavesWhatAnAreaReachesThroughALink() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let root = directory.url.appending(path: "root", directoryHint: .isDirectory)
+        try directory.file("elsewhere/org.example.mine/notes.txt", bytes: 8_000)
+        try directory.directory("home/Library")
+        let caches = home.appending(path: "Library/Caches")
+        try FileManager.default.createSymbolicLink(at: caches, withDestinationURL: directory.url.appending(path: "elsewhere"))
+
+        let report = await SpaceInventory.scan(
+            home: home, root: root, minimumSize: 1, keeping: ["caches"], measure: LeftoverScanner.walk
+        )
+
+        let places = report.items.flatMap(\.urls).map(PathPattern.comparablePath)
+        #expect(!places.contains(PathPattern.comparablePath(of: caches)))
+        #expect(report.keptElsewhere.map(PathPattern.comparablePath) == [PathPattern.comparablePath(of: caches)])
+    }
+
     @Test func findsEveryPlaceOfEveryAreaItKnows() async throws {
         let directory = try TemporaryDirectory()
         let (home, root) = (try directory.directory("home"), try directory.directory("root"))

@@ -40,6 +40,12 @@ struct SpaceList: View {
         return SpaceItem.Category.allCases.allSatisfy { listed(in: $0, of: report).isEmpty }
     }
 
+    /// Why the page leaves out what is in an area's place that a link keeps elsewhere.
+    static func keptElsewhere(_ report: SpaceReport) -> String {
+        let folders = RemovalFailureAlert.listedFolders(report.keptElsewhere.map(\.abbreviatedPath))
+        return String(localized: "Peel does not follow a link to a folder kept elsewhere, so it leaves out what is in \(folders).")
+    }
+
     var body: some View {
         @Bindable var space = space
 
@@ -50,6 +56,14 @@ struct SpaceList: View {
                     .listRowSeparator(.hidden)
                 if report.needsFullDiskAccess {
                     FullDiskAccessOffNotice()
+                }
+                if !report.keptElsewhere.isEmpty {
+                    Notice(
+                        title: Text("Kept elsewhere"), detail: Text(Self.keptElsewhere(report)), kind: .note,
+                        systemImage: "link"
+                    ) {}
+                        .padding(.vertical, 6)
+                        .listRowSeparator(.hidden)
                 }
                 // Both messages are rows under the storage strip, not an overlay on the list, so the disk's
                 // figures stay visible when no item is listed.

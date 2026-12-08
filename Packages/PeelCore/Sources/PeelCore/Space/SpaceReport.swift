@@ -118,6 +118,8 @@ public struct SpaceReport: Sendable {
     public let snapshots: [DiskSnapshots]
     /// True when an area went unmeasured because macOS refused access, which Full Disk Access would grant.
     public let needsFullDiskAccess: Bool
+    /// The places of areas that are links, or that Peel reaches only through one, which Peel does not follow.
+    public var keptElsewhere: [URL] = []
 
     public func items(in category: SpaceItem.Category) -> [SpaceItem] {
         items.filter { $0.category == category }
@@ -782,9 +784,15 @@ public enum SpaceInventory {
     ) async -> SpaceReport {
         let containers = appContainers(in: home)
         let groups = groupContainers(in: home)
+        let existing = { (place: URL) in FileManager.default.fileExists(atPath: PathPattern.comparablePath(of: place)) }
+        var seen: Set<String> = []
+        let keptElsewhere = definitions.flatMap { $0.urls(home: home, root: root, userCache: userCache) }.filter {
+            existing($0) && isBehindALink($0, home: home) && !exclusions.excludes($0)
+                && seen.insert(PathPattern.comparablePath(of: $0)).inserted
+        }
         let wanted = definitions.compactMap { definition -> (Definition, [URL])? in
             let urls = definition.urls(home: home, root: root, userCache: userCache)
-                .filter { FileManager.default.fileExists(atPath: PathPattern.comparablePath(of: $0)) }
+                .filter { existing($0) && !isBehindALink($0, home: home) }
                 + definition.containerFolders.flatMap { folder in
                     containers.map { $0.appending(path: folder, directoryHint: .isDirectory) }.filter(\.isRealFolder)
                 }
@@ -838,8 +846,15 @@ public enum SpaceInventory {
         return SpaceReport(
             items: items,
             snapshots: await DiskSpace.snapshots(home: home),
-            needsFullDiskAccess: items.contains(where: \.needsFullDiskAccess)
+            needsFullDiskAccess: items.contains(where: \.needsFullDiskAccess),
+            keptElsewhere: keptElsewhere
         )
+    }
+
+    /// Whether a place is a link or sits in the home folder behind one. macOS keeps links of its own above the home,
+    /// such as `/var`, so a place outside it counts only when it is a link itself.
+    static func isBehindALink(_ place: URL, home: URL) -> Bool {
+        place.isSymbolicLink || TrashService.hasALinkOnTheWay(place, below: home)
     }
 
     static func item(

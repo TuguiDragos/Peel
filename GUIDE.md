@@ -149,7 +149,8 @@ and how to get it, [SAFETY.md](SAFETY.md) what it protects, [PRIVACY.md](PRIVACY
   <img src="readme-assets/peel-space-areas-of-your-disk.png" width="900" alt="Peel's Space page: how much of the disk is free and used, the places that take the most room, from simulators and virtual machines to aerial wallpapers, Messages attachments, and app caches, each with its size, and Hidden App Caches open, with the cache each app keeps there and nothing selected">
 </p>
 
-Space shows what fills your disk, area by area, and what each area is.
+Space shows what fills your disk, area by area, and what each area is. An area whose folder is a link, or one Peel
+reaches only through a link, is named at the top of the page and left out, since Peel doesn't follow the link.
 
 - **Orphaned Files:** files left behind by apps you already removed. Each group is tied to its app by the app's
   identifier, by a folder a code editor or a JetBrains IDE named for its data, by the name of an app Peel saw installed
