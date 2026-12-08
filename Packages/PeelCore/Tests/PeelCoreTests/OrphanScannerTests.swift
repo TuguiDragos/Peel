@@ -219,6 +219,35 @@ struct OrphanScannerTests {
         #expect(scan.keptElsewhere.map(PathPattern.comparablePath) == [PathPattern.comparablePath(of: caches)])
     }
 
+    @Test func aGoneAppsAgentThatOpensItsHelperIsListedWithWhatIsNamedForIt() async throws {
+        let directory = try TemporaryDirectory()
+        let job: [String: Any] = [
+            "Label": "org.example.gone.helper",
+            "ProgramArguments": ["/usr/bin/open", "-a", "/Applications/org.example.Gone.app/Contents/Helpers/Helper.app"],
+        ]
+        try directory.file(
+            "home/Library/LaunchAgents/org.example.gone.helper.plist",
+            contents: try PropertyListSerialization.data(fromPropertyList: job, format: .xml, options: 0)
+        )
+        try directory.file("home/Library/Application Support/org.example.gone.helper/data.db", bytes: 8_000)
+        try directory.file("home/Library/Caches/org.example.gone.helper/Cache.db", bytes: 8_000)
+        try directory.file("home/Library/Caches/org.example.gone/Cache.db", bytes: 8_000)
+        let gone = RememberedApp(
+            bundleIdentifier: "org.example.gone", name: "Gone", teamIdentifier: nil, lastSeen: .now,
+            lastPath: "/Applications/org.example.Gone.app"
+        )
+
+        let scan = await scanner(in: directory).scan(installedApps: [], remembered: [gone])
+
+        let listed = scan.groups.flatMap(\.items).map {
+            $0.url.deletingLastPathComponent().lastPathComponent + "/" + $0.url.lastPathComponent
+        }
+        #expect(Set(listed) == [
+            "LaunchAgents/org.example.gone.helper.plist", "Application Support/org.example.gone.helper",
+            "Caches/org.example.gone.helper", "Caches/org.example.gone",
+        ])
+    }
+
     @Test func anOrphanAProgramHoldsIsLeftForThePersonToChoose() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Caches/org.example.gone/cache.db", bytes: 8_000)

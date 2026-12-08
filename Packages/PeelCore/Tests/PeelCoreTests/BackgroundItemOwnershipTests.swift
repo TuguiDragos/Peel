@@ -344,6 +344,24 @@ struct BackgroundItemOwnershipTests {
         #expect(named?.isInstalled == false)
     }
 
+    @Test func aJobIsOrphanedOnceWhatItsLauncherRunsIsGone() throws {
+        let ownership = BackgroundItemOwnership(installedApps: [], teamOfProgram: { _ in nil })
+        func job(_ arguments: [String]) throws -> JobDefinition {
+            try #require(JobDefinition(["Label": "org.example.gone.helper", "ProgramArguments": arguments]))
+        }
+        let gone = "/Applications/org.example.Gone.app"
+
+        #expect(ownership.isOrphan(try job(["/usr/bin/open", "-a", "\(gone)/Contents/Helpers/Helper.app"])))
+        #expect(ownership.isOrphan(try job(["/bin/sh", "-c", "\(gone)/Contents/Resources/start.sh"])))
+        #expect(!ownership.isOrphan(try job(["/usr/bin/open", "-a", "/System/Applications/Calculator.app"])))
+        #expect(!ownership.isOrphan(try job(["/usr/bin/open", "-a", "Safari"])))
+        #expect(!ownership.isOrphan(try job(["/bin/sh", "-c", "/bin/echo started"])))
+        #expect(ownership.isOrphan(
+            label: "org.example.gone.helper", program: "/usr/bin/open", runs: ["\(gone)/Contents/Helpers/Helper.app"],
+            owner: nil
+        ))
+    }
+
     @Test func callsItOrphanedOnlyWhenNothingIsLeft() throws {
         let directory = try TemporaryDirectory()
         let program = try directory.file("bin/tool").path(percentEncoded: false)

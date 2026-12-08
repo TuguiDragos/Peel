@@ -141,13 +141,19 @@ public struct BackgroundItemOwnership: Sendable {
 
     /// Whether a job is orphaned: no installed app claims it, and its program is gone from disk or it names
     /// none of its own. Labels that start with `com.apple.` or `application.` are never orphaned.
-    public func isOrphan(label: String, program: String?, owner: Owner?) -> Bool {
+    public func isOrphan(label: String, program: String?, runs: [String] = [], owner: Owner?) -> Bool {
         guard !label.hasPrefix("com.apple."), !label.hasPrefix("application.") else { return false }
         if let owner, owner.isInstalled { return false }
         guard let program, !program.isEmpty else { return true }
         // A NUL ends the path where the kernel reads it, so what launchd would run is not known.
         guard !program.utf8.contains(0) else { return false }
-        return !Self.exists(program)
+        return !Self.exists(program) || runs.contains { !$0.utf8.contains(0) && !Self.exists($0) }
+    }
+
+    /// What a job's `arguments` run as code besides its `program`, each named by a whole path: the app `open` opens,
+    /// the script an interpreter runs, the program a shell's command starts. The job lives only while they are there.
+    public static func runs(of arguments: [String], besides program: String?) -> [String] {
+        UnusualCommand.runsAsCode(arguments).filter { $0 != program && $0.hasPrefix("/") }
     }
 
     /// The app Peel saw leave whose team signed `job`'s program, while no installed app has that team or the label.
@@ -217,10 +223,14 @@ public struct BackgroundItemOwnership: Sendable {
 
     /// Runs the same check on a job read from its property list. Orphaned Files uses this one.
     func isOrphan(_ job: JobDefinition) -> Bool {
-        // A program still on disk keeps its job whoever owns it, so the owner, which reads signatures, is not needed.
-        if let program = job.program, !program.isEmpty, Self.exists(program) { return false }
+        let runs = Self.runs(of: job.arguments, besides: job.program)
+        // A program still on disk, with what it runs, keeps its job whoever owns it, so the owner, which reads
+        // signatures, is not needed.
+        if let program = job.program, !program.isEmpty, Self.exists(program), runs.allSatisfy(Self.exists) {
+            return false
+        }
         let owner = owner(label: job.label, associated: job.associated, program: job.program)
-        return isOrphan(label: job.label, program: job.program, owner: owner)
+        return isOrphan(label: job.label, program: job.program, runs: runs, owner: owner)
     }
 
     struct JobOfAnAppThatLeft: Sendable {

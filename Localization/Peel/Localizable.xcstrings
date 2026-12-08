@@ -262497,6 +262497,7 @@
       }
     },
     "The program it starts is gone, or it names none, and no installed app claims it." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -297717,6 +297718,7 @@
         }
       }
     },
+    "What it runs is gone, or it names nothing to run, and no installed app claims it." : {},
     "What it sent isn’t an answer Peel can read." : {
       "localizations" : {
         "cs" : {

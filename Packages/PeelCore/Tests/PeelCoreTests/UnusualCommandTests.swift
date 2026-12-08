@@ -83,6 +83,23 @@ struct UnusualCommandTests {
         #expect(UnusualCommand(arguments: ["/usr/bin/open", "-a", "/Users/Shared/Example.app"]) == .runsFromTheSharedFolder)
     }
 
+    @Test func readsTheProgramAShellsCommandIsWhenItIsOneSimpleCommand() {
+        let script = "/Applications/Example.app/Contents/Resources/start.sh"
+        let cases: [([String], [String])] = [
+            (["/bin/sh", "-c", script], ["/bin/sh", script]),
+            (["/bin/bash", "-lc", "exec /opt/example/bin/agent --serve"], ["/bin/bash", "/opt/example/bin/agent"]),
+            (["/bin/zsh", "-o", "nolog", "-c", "/opt/example/bin/agent"], ["/bin/zsh", "/opt/example/bin/agent"]),
+            (["/bin/zsh", "-c", "cd /opt/example && ./agent"], ["/bin/zsh"]),
+            (["/bin/sh", "-c", "/opt/example/agent || /usr/bin/true"], ["/bin/sh"]),
+            (["/bin/sh", "-c", "\"/opt/example/an agent\""], ["/bin/sh"]),
+            (["/bin/sh", "-c", "$HOME/bin/agent"], ["/bin/sh"]),
+            (["/usr/bin/perl", "-e", "/opt/example/ and print"], ["/usr/bin/perl"]),
+        ]
+        for (arguments, expected) in cases {
+            #expect(UnusualCommand.runs(arguments) == expected, "\(arguments)")
+        }
+    }
+
     @Test func anOptionsValueIsNeitherTheScriptNorMoreOptions() {
         let code: [[String]] = [
             ["/usr/bin/osascript", "-l", "JavaScript", "-e", "run()"],

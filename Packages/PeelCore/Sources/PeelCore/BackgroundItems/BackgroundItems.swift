@@ -366,7 +366,10 @@ public enum BackgroundItems {
                     ownerBundleIdentifier: owner?.bundleIdentifier,
                     ownerName: owner?.name,
                     ownerURL: owner?.url,
-                    isOrphan: ownership.isOrphan(label: job.label, program: job.program, owner: owner),
+                    isOrphan: ownership.isOrphan(
+                        label: job.label, program: job.program,
+                        runs: BackgroundItemOwnership.runs(of: job.arguments, besides: job.program), owner: owner
+                    ),
                     state: loaded.state(of: job.label, kind),
                     isDisabled: loaded.override(of: job.label, kind) ?? job.isDisabled,
                     isOwnerConfirmed: owner?.isConfirmed ?? false,
@@ -551,7 +554,10 @@ public enum BackgroundItems {
             ownerBundleIdentifier: owner?.bundleIdentifier,
             ownerName: owner?.name,
             ownerURL: owner?.url,
-            isOrphan: !programIsUnnamed && ownership.isOrphan(label: candidate.label, program: program, owner: owner),
+            isOrphan: !programIsUnnamed && ownership.isOrphan(
+                label: candidate.label, program: program,
+                runs: job.map { BackgroundItemOwnership.runs(of: $0.arguments, besides: program) } ?? [], owner: owner
+            ),
             state: state,
             isDisabled: loaded.override(of: candidate.label, candidate.kind) ?? false,
             isOwnerConfirmed: owner?.isConfirmed ?? false,

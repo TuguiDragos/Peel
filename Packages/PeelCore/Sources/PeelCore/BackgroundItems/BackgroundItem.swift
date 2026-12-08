@@ -47,8 +47,9 @@ public struct BackgroundItem: Sendable, Hashable, Identifiable {
     public let ownerName: String?
     /// Where the app that owns the job is, or nil when no app does or it is gone.
     public let ownerURL: URL?
-    /// True when no installed app claims the job and its program is gone from disk, or it names none of its own.
-    /// The full rule is `BackgroundItemOwnership.isOrphan(label:program:owner:)`.
+    /// True when no installed app claims the job and its program, or what that program runs, such as the app `open`
+    /// opens, is gone from disk, or it names none of its own. The full rule is
+    /// `BackgroundItemOwnership.isOrphan(label:program:runs:owner:)`.
     public let isOrphan: Bool
     public internal(set) var state: State
     public internal(set) var isDisabled: Bool

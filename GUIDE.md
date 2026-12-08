@@ -371,7 +371,8 @@ first few pages and how many items the others hold.
 - **Background Items:** launch agents and daemons, and the app that added each one, to stop or restart while it runs,
   run now or unload while it waits for its time, load, enable or disable, show in Finder, or move to the Trash,
   through Peel's helper for those that run as root. One whose program
-  is gone, or whose command looks unusual, says so. Remove takes out a job a deleted app left loaded, and an item whose
+  is gone, or what that program starts, such as the app `open` opens or the script a shell runs, or whose command
+  looks unusual, says so. Remove takes out a job a deleted app left loaded, and an item whose
   app is in the Trash says that macOS starts it from there each time you log in, until you empty the Trash. A job an app
   gave launchd itself, such as an update's installer, says so. A job of an app its maker removes with its own
   uninstaller, such as a security agent or a VPN, says so as Applications does, and Disable and Move to Trash ask first.

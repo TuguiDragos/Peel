@@ -114,13 +114,19 @@ public enum UnusualCommand: String, Sendable, Hashable {
         return executed.code + executed.documents
     }
 
+    /// What `arguments` run as code, without the documents `open` opens: what a job runs at all.
+    static func runsAsCode(_ arguments: [String]) -> [String] {
+        executed(arguments).code
+    }
+
     /// What `arguments` run as code: the program, past a launcher such as `env`, the script an interpreter runs, the
     /// jar or source file `java` runs, and the apps `open` opens; and beside them the documents `open` opens.
     private static func executed(_ arguments: [String]) -> (code: [String], documents: [String]) {
         let arguments = withoutLauncher(arguments)
         guard let program = arguments.first else { return ([], []) }
         let name = (program as NSString).lastPathComponent
-        let script = given(arguments, as: name).script
+        let given = given(arguments, as: name)
+        let script = given.code ? given.operand.flatMap(Self.program(ofShellCommand:)) : given.operand
         let opened = name == "open" ? opened(arguments) : (apps: [], documents: [])
         let java = name == "java" ? javaRuns(arguments) : []
         return ([program] + [script].compactMap(\.self) + java + opened.apps, opened.documents)
@@ -204,10 +210,12 @@ public enum UnusualCommand: String, Sendable, Hashable {
 
     /// What an interpreter named `name` is given to run: code in one of its options, among the options before the first
     /// argument that is none, or that argument, the script it runs from disk, everything after it being the script's
-    /// own. A long option not listed is taken to have no value: the search can then stop at its value and miss the
-    /// code, but never reads a script's own option as the interpreter's.
-    private static func given(_ arguments: [String], as name: String) -> (code: Bool, script: String?) {
+    /// own. For a POSIX shell given code, that argument is the command string (`sh(1)`). A long option not listed is
+    /// taken to have no value: the search can then stop at its value and miss the code, but never reads a script's own
+    /// option as the interpreter's.
+    private static func given(_ arguments: [String], as name: String) -> (code: Bool, operand: String?) {
         guard let options = options[name] else { return (false, nil) }
+        var isCode = false
         var isAValue = false
         var arguments = arguments.dropFirst()
         while let argument = arguments.popFirst() {
@@ -215,10 +223,10 @@ public enum UnusualCommand: String, Sendable, Hashable {
                 isAValue = false
                 continue
             }
-            if ["--", "+-"].contains(argument) { return (false, arguments.first) }
+            if ["--", "+-"].contains(argument) { return (isCode, arguments.first) }
             let holdsOptions = argument.hasPrefix("-") || options.takesPlus && argument.hasPrefix("+")
-            guard holdsOptions else { return (false, argument) }
-            guard !["-", "+"].contains(argument) else { return (false, nil) }
+            guard holdsOptions else { return (isCode, argument) }
+            guard !["-", "+"].contains(argument) else { return (isCode, nil) }
             if argument.hasPrefix("--") || argument.hasPrefix("+-") {
                 let option = String(argument.prefix { $0 != "=" })
                 if options.longCode.contains(option) { return (true, nil) }
@@ -228,7 +236,11 @@ public enum UnusualCommand: String, Sendable, Hashable {
             var isLast = false
             var letters = argument.dropFirst()
             while let letter = letters.popFirst() {
-                if options.code.contains(letter) { return (true, nil) }
+                if options.code.contains(letter) {
+                    guard posixShells.contains(name) else { return (true, nil) }
+                    isCode = true
+                    continue
+                }
                 if options.last.contains(letter) { isLast = true }
                 if options.valued.contains(letter) {
                     isAValue = letters.isEmpty
@@ -237,9 +249,23 @@ public enum UnusualCommand: String, Sendable, Hashable {
                 if options.valuedByNextWord.contains(letter) { isAValue = true }
                 if options.valuedInPlace.contains(letter) { break }
             }
-            if isLast { return (false, nil) }
+            if isLast { return (isCode, nil) }
         }
-        return (false, nil)
+        return (isCode, nil)
+    }
+
+    /// The shells that read the command string `-c` asks for from their first operand.
+    private static let posixShells: Set = ["sh", "bash", "dash", "ksh", "zsh"]
+
+    /// The program a shell's command string runs, when the string is one simple command with nothing a shell would
+    /// quote, join, or expand, perhaps after `exec`: its first word is then the very path the shell runs.
+    private static func program(ofShellCommand command: String) -> String? {
+        guard !command.contains(where: { "\n;&|<>()\"'`\\".contains($0) }) else { return nil }
+        var words = command.split { $0 == " " || $0 == "\t" }
+        if words.first == "exec" { words.removeFirst() }
+        guard let first = words.first, first.hasPrefix("/"), !first.contains(where: { "$*?[]{}~=#".contains($0) })
+        else { return nil }
+        return String(first)
     }
 
     private static func isTemporary(_ program: String) -> Bool {
