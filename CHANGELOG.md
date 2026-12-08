@@ -261,6 +261,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   name of its app, as LuLu's, no longer reads as macOS removing the app.
 - When Peel could read no folder of apps, the list says which folders it did not read once, in its own message with
   its buttons, where a note above No Apps Found said the same.
+- When you uninstall the Claude app, Zed, or Warp, the conversations they keep only on this Mac stay unselected, and so
+  do the data folder of a code editor built on VS Code while it holds its agent's chat sessions, and `~/.cursor` while
+  it holds the keys of the editor's MCP servers. They were selected.
 
 #### Orphaned Files
 
@@ -272,6 +275,14 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - Beside a kernel extension, Needs an Administrator and the page of a package give the steps of the kmutil manual:
   `kmutil rebuild`, confirmed and allowed, then a restart. `peel orphans` says the same.
 - On the page of a group, the note about its maker's uninstaller has no line under its box, as other notes have none.
+- At the top of your home folder, Orphaned Files and `peel orphans` list only what came with an app Peel saw go, so a
+  file of yours whose name has dots, such as `photos.tar.gz`, is no longer listed as an app's leftover.
+- A place Orphaned Files searches that is a link, such as `~/Library/Caches` linked to another folder, or that it
+  reaches only through one in your home folder, is left out and named at the top of the page and by `peel orphans`.
+  What was at the far end of the link was listed as left by apps that are gone.
+- What a running program has open, runs from, or listens at a socket in is no longer recommended.
+- A gone app's launch agent that starts its helper through `open` or a shell's command is listed, with the folders
+  named for it, once that helper is gone. It counted as alive, since `open` and the shell are always there.
 
 #### Intel Software
 
@@ -299,11 +310,20 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### Space
 
 - An area whose size is Unknown because Peel could not read all of it says so in its circled i. Unknown stood alone.
+- An area whose folder is a link, or that Peel reaches through one in your home folder, such as `~/Library/Caches`
+  linked elsewhere, is left out and named at the top of the page. It offered what was at the far end of the link.
+- A cache a running program has open, runs from, or listens at a socket in is no longer recommended, and waits for you
+  to select it.
 
 #### Developer
 
 - A tool whose rows are files, such as the models of GPT4All, titles them Files, with a document beside their count,
   rather than Folders.
+- With `~/.cache` linked to another folder, such as your home folder, Developer and `peel caches` no longer suggest
+  what is at the far end of the link as a tool's cache, and name the folder as kept elsewhere. Folders of yours named
+  like a tool, such as `~/gh`, were suggested.
+- Oh My Zsh's completions are no longer suggested while a zsh is open, which loads them from there as it needs them and
+  would lose them until it starts again.
 
 #### Build Artifacts
 
@@ -317,6 +337,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - A folder inside Downloads, Desktop, Documents, or Public that Peel could not read is named with the other places it
   could not read, and a disk mounted inside one, such as the shared folder of a virtual machine, is left alone, so macOS
   no longer asks about network volumes.
+- A folder of updates, firmware, or what an app keeps that Peel reaches through a link in your home folder is named as
+  kept elsewhere and no longer read.
 
 #### Duplicates
 
@@ -338,6 +360,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   Unknown.
 - A file whose label launchd runs as a job added without a file, as `launchctl submit` adds one, says so, instead of
   saying that another file with this name is loaded.
+- A job that starts its program through `open` or a shell's command says Nothing left to run once what it starts is
+  gone.
 
 #### Every page
 
@@ -419,6 +443,12 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   and the Dock do, so Visual Studio Code is no longer called Code.
 - Escape closes an open note and nothing else, where it also cleared the search above the list when the note was opened
   from it.
+- A folder on the way that became a link after Peel looked stops the move on Space, Developer, Build Artifacts, and
+  Installers and Backups, and in `peel caches` and `peel projects`. The move reached what was at the far end of the
+  link.
+- A folder where a running program listens at a UNIX socket, or holds a named pipe open, stays where it is until the
+  program quits, as one holding a file a program has open does, and Developer no longer lists one in the temporary
+  folder.
 
 #### `peel`
 
