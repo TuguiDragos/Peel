@@ -80,17 +80,25 @@ struct AttackScannerTests {
         #expect(paths(scan, directory).isEmpty, "ATTACK SUCCEEDED: the nested search followed a link: \(paths(scan, directory))")
     }
 
-    /// The top of the home folder is where the user keeps their own work. Orphaned Files looks at it, and the
-    /// only thing it may name there is a folder an identifier claims: a name of the user's own says nothing.
-    @Test func orphanScannerNamesOnlyWhatAnIdentifierClaimsInTheHomeFolder() async throws {
+    /// The top of the home folder is where the user keeps their own work, named as they like, dots included. Orphaned
+    /// Files looks at it, and the only thing it may name there is what came with an app Peel saw go.
+    @Test func orphanScannerNamesOnlyWhatCameWithAnAppThatLeftInTheHomeFolder() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/com.gone.app/notes.txt")
+        try directory.file("home/com.unseen.app/notes.txt")
+        try directory.file("home/cv.ion.popescu.pdf")
+        try directory.file("home/arhiva.tar.gz")
+        try directory.file("home/www.exemplu.ro/index.html")
         try directory.file("home/Photos Backup/one.jpg")
         try directory.file("home/Tunewell/mine.txt")
         try directory.directory("home/Library")
         let scanner = OrphanScanner(environment: environment(directory)) { _ in false }
+        let gone = RememberedApp(
+            bundleIdentifier: "com.gone.app", name: "Gone", teamIdentifier: nil, lastSeen: .now,
+            lastPath: "/Applications/Gone.app"
+        )
 
-        let scan = await scanner.scan(installedApps: [tunewell])
+        let scan = await scanner.scan(installedApps: [tunewell], remembered: [gone])
         let found = scan.groups.flatMap { $0.items.map { $0.url.lastPathComponent } }
 
         #expect(found == ["com.gone.app"], "ATTACK SUCCEEDED: something of the user's own is reported as an orphan: \(found)")

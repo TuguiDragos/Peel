@@ -882,10 +882,10 @@ public struct OrphanScanner: Sendable {
     }
 
     /// Where a name proves nothing by itself, so only what came with an app Peel saw go is listed: the folders of
-    /// code macOS loads, which an installer can fill with no app, and the temporary folder, where every program that
-    /// runs writes files named as it likes.
+    /// code macOS loads, which an installer can fill with no app, the temporary folder, where every program that
+    /// runs writes files named as it likes, and the top of the home folder, where the person names their own files.
     static func listsOnlyWhatCameWithAnApp(_ kind: SearchLocation.Kind) -> Bool {
-        kind.isLoadedCode || kind == .temporaryItems
+        kind.isLoadedCode || kind == .temporaryItems || kind == .homeFolder
     }
 
     private enum LocationResult: Sendable {

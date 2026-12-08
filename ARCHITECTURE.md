@@ -467,8 +467,9 @@ macOS asks the user to approve it once. It talks to the app over XPC.
   app's page is made anew for another build of it, the version it runs included (`InstalledApp.Build`).
 - **Orphaned Files.** `OrphanScanner` lists what no installed app claims, under the app Peel saw go when it can name it
   (`AppMemory`), and selects nothing for the person. Where a name proves nothing by itself, the folders of code macOS
-  loads, which an installer can fill with no app, and the account's temporary folder, where every program writes files
-  named as it likes, it lists only what came with an app Peel saw go (`listsOnlyWhatCameWithAnApp`). A name under
+  loads, which an installer can fill with no app, the account's temporary folder, where every program writes files
+  named as it likes, and the top of the home folder, where the person names their own, it lists only what came with
+  an app Peel saw go (`listsOnlyWhatCameWithAnApp`). A name under
   Apple's (`com.apple.`) is never listed, except one that is exactly the identifier the App Store signed a gone app
   under, Apple's own App Store apps among them (`RememberedApp.isSignedByTheAppStore`). Once every location
   is read, the identifiers it found teach their apps' names (`learnedNames`), which it looks for in the places an app

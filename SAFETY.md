@@ -585,7 +585,8 @@ holds back moves only when you select it yourself in the app: a folder in `/User
 wallet, a signing key, a password database, or Terraform's state inside, one that may hold what exists only on this
 Mac, one that holds what a developer tool still uses, such as installed packages or model weights, one Peel could not
 read or measure in time, a crash report, the file of a job an app left and the program that job runs, and what only a
-gone app's name ties to it.
+gone app's name ties to it. At the top of your home folder it lists only what came with an app Peel saw go, so a file
+of your own there is never listed, whatever its name.
 The copy macOS installed of a system extension, in `/Library/SystemExtensions`, is listed and can't be selected:
 only macOS removes it, and its note says how (on macOS 27, Delete Extension in System Settings for a network
 extension; otherwise the app's move to the Trash in Finder), or that macOS removes it at the next restart. A file
