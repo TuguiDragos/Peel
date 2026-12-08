@@ -22,6 +22,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### Home
 
 - The greeting and the details of your Mac are centered between the sidebar and the cards, at any window size.
+- The greeting, the details of your Mac, and the cards sit halfway down the window, counting its title bar, so
+  there is as much room above them as below.
 
 #### Menu bar
 

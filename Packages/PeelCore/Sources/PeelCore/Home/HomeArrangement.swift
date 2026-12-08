@@ -16,11 +16,12 @@ public struct HomeArrangement: Equatable, Sendable {
     public let permissions: CGRect
     public let size: CGSize
 
-    public init(page: CGSize, summaryHeight: CGFloat, permissionsHeight: CGFloat) {
+    /// `barHeight` is the title bar above `page`: the halves stand on the middle of the whole window, never under it.
+    public init(page: CGSize, barHeight: CGFloat = 0, summaryHeight: CGFloat, permissionsHeight: CGFloat) {
         let permissionsWidth = Self.permissionsWidth(onAPageOf: page.width)
         guard Self.standSideBySide(onAPageOf: page.width) else {
             let height = max(page.height, summaryHeight + permissionsHeight)
-            let top = (height - summaryHeight - permissionsHeight) / 2
+            let top = max(0, (height - summaryHeight - permissionsHeight - barHeight) / 2)
             summary = CGRect(
                 x: (page.width - Self.summaryWidth) / 2, y: top, width: Self.summaryWidth, height: summaryHeight
             )
@@ -42,7 +43,7 @@ public struct HomeArrangement: Equatable, Sendable {
         let above = max(summaryContentHeight / 2 + summaryMargins.top, cardsHeight / 2 + permissionsMargins.top)
         let below = max(summaryContentHeight / 2 + summaryMargins.bottom, cardsHeight / 2 + permissionsMargins.bottom)
         let height = max(page.height, above + below)
-        let middle = min(max(height / 2, above), height - below)
+        let middle = min(max((height - barHeight) / 2, above), height - below)
         summary = CGRect(
             x: room - summaryMargins.sides,
             y: middle - summaryContentHeight / 2 - summaryMargins.top,

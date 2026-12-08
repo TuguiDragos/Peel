@@ -39,6 +39,35 @@ struct HomeArrangementTests {
         #expect(arrangement.size == CGSize(width: 1246, height: 838))
     }
 
+    @Test func theHalvesStandOnTheMiddleOfTheWholeWindowUnderItsTitleBar() {
+        let arrangement = HomeArrangement(
+            page: CGSize(width: 1246, height: 838), barHeight: 52, summaryHeight: 554, permissionsHeight: 557
+        )
+
+        #expect(Self.summary(of: arrangement).midY + 52 == CGFloat(838 + 52) / 2)
+        #expect(Self.cards(of: arrangement).midY + 52 == CGFloat(838 + 52) / 2)
+        #expect(arrangement.size == CGSize(width: 1246, height: 838))
+    }
+
+    @Test func aPageWithTooLittleRoomAboveKeepsItsTopUnderTheTitleBar() {
+        let arrangement = HomeArrangement(
+            page: CGSize(width: 1246, height: 600), barHeight: 52, summaryHeight: 554, permissionsHeight: 557
+        )
+
+        #expect(min(arrangement.summary.minY, arrangement.permissions.minY) == 0)
+        #expect(Self.summary(of: arrangement).midY == Self.cards(of: arrangement).midY)
+        #expect(arrangement.size == CGSize(width: 1246, height: 600))
+    }
+
+    @Test func stackedTheyStandOnTheMiddleOfTheWholeWindowToo() {
+        let arrangement = HomeArrangement(
+            page: CGSize(width: 800, height: 1400), barHeight: 52, summaryHeight: 554, permissionsHeight: 557
+        )
+
+        #expect(arrangement.summary.minY + 52 == 1452 - (arrangement.permissions.maxY + 52))
+        #expect(arrangement.size == CGSize(width: 800, height: 1400))
+    }
+
     @Test func aPageTooShortGrowsToHoldBothWithTheirRoomAboveAndBelow() {
         let arrangement = HomeArrangement(
             page: CGSize(width: 1246, height: 400), summaryHeight: 554, permissionsHeight: 557

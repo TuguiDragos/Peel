@@ -4,17 +4,20 @@ import SwiftUI
 struct HomeView: View {
     @Environment(HomeModel.self) private var home
     @Environment(HelperModel.self) private var helper
+    @Environment(\.titleBarHeight) private var barHeight
     @State private var isRescanning = false
 
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
-                HomeHalves(page: proxy.size) {
+                HomeHalves(page: proxy.size, barHeight: barHeight ?? 0) {
                     HomeContent()
                     HomePermissionsContent()
                 }
                 .motion(.step, .movement, value: home.states)
                 .motion(.step, .movement, value: helper.changing)
+                // Drawn once the window's title bar is known, so no frame shows the halves off its middle.
+                .opacity(barHeight == nil ? 0 : 1)
             }
         }
         .navigationTitle(Text(Tool.home.title))

@@ -3,6 +3,8 @@ import SwiftUI
 
 struct HomeHalves: Layout {
     let page: CGSize
+    /// The window's title bar above the page, so the halves stand on the middle of the whole window.
+    var barHeight: CGFloat = 0
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         arrangement(of: subviews, on: CGSize(width: proposal.width ?? page.width, height: page.height)).size
@@ -23,6 +25,7 @@ struct HomeHalves: Layout {
         let permissions = ProposedViewSize(width: HomeArrangement.permissionsWidth(onAPageOf: page.width), height: nil)
         return HomeArrangement(
             page: page,
+            barHeight: barHeight,
             summaryHeight: subviews[0].sizeThatFits(summary).height,
             permissionsHeight: subviews[1].sizeThatFits(permissions).height
         )

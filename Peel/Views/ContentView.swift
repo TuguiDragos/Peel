@@ -36,6 +36,8 @@ struct ContentView: View {
     @State private var windowWidth = WindowWidth()
     @State private var listColumn = ListColumn()
     @State private var hostWindow = HostWindow()
+    /// Known before a page is built, so Home places its halves under it from its first frame.
+    @State private var titleBar = TitleBar()
     /// The content's share of `WindowFloor` on the window's screen, once the window is known (`fitFloor`). On macOS
     /// 27 the window's content view holds the floor instead (`FloorConstraints`).
     @State private var floor: CGSize?
@@ -128,8 +130,9 @@ struct ContentView: View {
             if shown == .all, isNarrow { makeRoomForSidebar() }
             fitList(sliding: (old == .all) != (shown == .all))
         }
-        .background(HostWindowReader(host: hostWindow, found: fitFloor))
+        .background(HostWindowReader(host: hostWindow, found: windowFound))
         .environment(listColumn)
+        .environment(\.titleBarHeight, titleBar.height)
         // A later turn of the run loop, after the sidebar's highlight has been committed. A choice made before
         // this one ends replaces it, so arrowing down the sidebar builds only the page it stops on.
         .task(id: Destination(tool: tool, page: page)) {
@@ -212,6 +215,11 @@ struct ContentView: View {
         case .terminal: TerminalPage.tabBarWidth
         default: 0
         }
+    }
+
+    private func windowFound() {
+        fitFloor()
+        if let window = hostWindow.value { titleBar.follow(window) }
     }
 
     /// `WindowFloor` is the window's whole frame, while a minimum height set here sizes the content under the
