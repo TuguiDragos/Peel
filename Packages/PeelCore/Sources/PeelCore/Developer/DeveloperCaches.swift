@@ -311,15 +311,18 @@ public enum DeveloperCaches {
         }
 
         /// Where the folder is: at `path` in its base, and where the setting that moves it says.
-        func places(
-            home: URL, userCache: URL?, userTemporary: URL?, preference: (String) -> String?, settings: ToolSettings
-        ) -> [URL] {
-            let root = switch base {
+        func root(home: URL, userCache: URL?, userTemporary: URL?) -> URL? {
+            switch base {
             case .home: home
             case .userCache: userCache
             case .userTemporary: userTemporary
             }
-            guard let root else { return [] }
+        }
+
+        func places(
+            home: URL, userCache: URL?, userTemporary: URL?, preference: (String) -> String?, settings: ToolSettings
+        ) -> [URL] {
+            guard let root = root(home: home, userCache: userCache, userTemporary: userTemporary) else { return [] }
             var places = PathPattern.expand(path, home: root, from: .peel)
             places += movedBy?.places(preference: preference, settings: settings).map(\.place) ?? []
             var seen: Set<String> = []
@@ -1850,8 +1853,16 @@ public enum DeveloperCaches {
                 home: homeDirectory, userCache: userCacheDirectory, userTemporary: userTemporaryDirectory,
                 preference: preference, settings: settings
             ).filter { !exclusions.excludes($0) }
-            linked += all.filter(\.isSymbolicLink)
-            let places = all.filter { !$0.isSymbolicLink }
+            let root = folder.root(
+                home: homeDirectory, userCache: userCacheDirectory, userTemporary: userTemporaryDirectory
+            )
+            // A place behind a link is kept elsewhere as much as a place that is one: `~/.cache` linked to the home
+            // would make the person's `~/gh` GitHub CLI's cache.
+            let isKeptElsewhere = { (place: URL) in
+                place.isSymbolicLink || root.map { TrashService.hasALinkOnTheWay(place, below: $0) } == true
+            }
+            linked += all.filter(isKeptElsewhere)
+            let places = all.filter { !isKeptElsewhere($0) }
             let rows = places.flatMap { place in
                 folder.launchers.isEmpty
                     ? folder.rows(in: place) : folder.olderVersions(in: place, home: homeDirectory)

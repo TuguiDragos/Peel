@@ -93,6 +93,21 @@ struct DeveloperCachesTests {
         #expect(found.filter { !$0.locations.isEmpty }.isEmpty)
     }
 
+    @Test func leavesWhatALinkOnTheWayLeadsTo() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        try directory.file("home/gh/notes.md", bytes: 4_000)
+        try FileManager.default.createSymbolicLink(at: home.appending(path: ".cache"), withDestinationURL: home)
+        let tools = DeveloperCaches.definitions.filter { $0.id == "githubcli" }
+
+        let found = await DeveloperCaches.scan(tools, homeDirectory: home)
+
+        #expect(found.flatMap(\.locations).isEmpty)
+        #expect(found.flatMap(\.keptElsewhere).map(PathPattern.comparablePath) == [
+            PathPattern.comparablePath(of: home.appending(path: ".cache/gh")),
+        ])
+    }
+
     private func scanned(_ home: URL, exclusions: Exclusions = .none) async -> [DeveloperEnvironment] {
         await DeveloperCaches.scan(
             in: SearchEnvironment(homeDirectory: home, rootDirectory: home), exclusions: exclusions

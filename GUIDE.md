@@ -265,7 +265,8 @@ Google's updater downloaded for each of its apps, the web caches of apps built o
 and the browser profiles a Playwright run left in the temporary folder when it ended early. It never lists what a
 browser or an app keeps for you, a profile a browser still has open, a toolchain, or anything holding an account.
 Bazel's build data is found from Bazel 9 on: earlier versions keep it in `/private/var/tmp`, where Peel doesn't look.
-A cache you moved to another disk and left as a link is named on its tool's page, and Peel doesn't follow the link.
+A cache you moved to another disk and left as a link, or one Peel reaches only through a link on its way, such as a
+`~/.cache` that leads to another folder, is named on its tool's page, and Peel doesn't follow the link.
 LM Studio's and Jan's models are listed one to a row, and under a store of models, while Ollama's, Hugging Face's, or
 Docker's program is on the Mac, the page gives that tool's own commands to list the models and remove one, which
 Peel never runs.
