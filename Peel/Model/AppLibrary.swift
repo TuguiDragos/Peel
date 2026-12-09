@@ -766,6 +766,9 @@ final class AppLibrary {
         let wanted = targets.filter { app in
             guard app.bundleIdentifier != nil, isAskedAboutUpdates(app) else { return false }
             guard !force else { return true }
+            // An app shown from outside the app folders, by a link, Finder, or the Dock, is asked about only when the
+            // person asks: it may be a download that was never installed.
+            guard !revealed.contains(where: { $0.id == app.id }) else { return false }
             // Already being checked by another round: a second answer could double the wait for the next check.
             guard !appsCheckingForUpdates.contains(app.id) else { return false }
             // An update whose notes are still to be asked for is checked now rather than on its next turn.

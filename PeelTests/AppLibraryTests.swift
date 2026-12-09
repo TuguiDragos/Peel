@@ -272,7 +272,8 @@ private nonisolated final class TestClock: Sendable {
         notesIn folder: URL,
         clock: TestClock? = nil,
         answeredBy answering: URLProtocol.Type = AppcastProtocol.self,
-        writingAnswersEvery every: Duration = .milliseconds(500)
+        writingAnswersEvery every: Duration = .milliseconds(500),
+        listingAppsIn listed: URL? = nil
     ) -> AppLibrary {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [answering]
@@ -282,9 +283,17 @@ private nonisolated final class TestClock: Sendable {
             updateChecker: clock.map { clock in UpdateChecker(session: session, clock: { clock.now() }) }
                 ?? UpdateChecker(session: session),
             releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "release-notes.json")),
+            appFolders: appFolders(listing: listed, in: folder),
             appMemory: AppMemory(url: folder.appending(path: "apps.json")),
             answersWrittenEvery: every
         )
+    }
+
+    /// The app folders a library reads, in `folder`, holding `listed` as a folder chosen in Settings.
+    private func appFolders(listing listed: URL?, in folder: URL) -> AppFolders {
+        let folders = AppFolders(url: folder.appending(path: "app-folders.json"))
+        if let listed { folders.add([listed]) }
+        return folders
     }
 
     private let homebrewChecked = Date(timeIntervalSince1970: 1_792_315_250)
@@ -597,14 +606,14 @@ private nonisolated final class TestClock: Sendable {
 
     @Test func aCheckPeelStoppedDuringWaitsAsOneThatFailed() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
-        let bundle = try soldApp(in: folder)
+        _ = try soldApp(in: folder)
         defer { try? FileManager.default.removeItem(at: folder) }
         let made = try MadeUpDefaults()
         defer { made.forget() }
         made.defaults.set(["org.example.sold"], forKey: SettingsKey.updatesBeingChecked)
-        let library = library(with: made.defaults, notesIn: folder)
+        let library = library(with: made.defaults, notesIn: folder, listingAppsIn: folder)
 
-        #expect(await library.reveal([bundle]))
+        await library.load()
         let app = try #require(library.apps.first { $0.bundleIdentifier == "org.example.sold" })
         AppcastProtocol.body.withLock { $0 = listing("1.1") }
         await library.checkForUpdates([app])
@@ -1081,31 +1090,31 @@ private nonisolated final class TestClock: Sendable {
 
     @Test func theFirstRoundSinceLaunchAsksAgainAboutAnAnswerADayOld() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
-        let bundle = try caskApp("Fed", in: folder, feed: "https://feed.example.com/appcast.xml")
+        _ = try caskApp("Fed", in: folder, feed: "https://feed.example.com/appcast.xml")
         defer { try? FileManager.default.removeItem(at: folder) }
         let made = try MadeUpDefaults()
         defer { made.forget() }
         AppcastProtocol.body.withLock { $0 = newerFeed }
-        let earlier = library(with: made.defaults, notesIn: folder)
-        #expect(await earlier.reveal([bundle]))
+        let earlier = library(with: made.defaults, notesIn: folder, listingAppsIn: folder)
+        await earlier.load()
         let app = try #require(earlier.apps.first { $0.bundleIdentifier == "org.example.fed" })
         keepAnAnswerTwoDaysOld(about: app, in: made.defaults)
 
-        let library = library(with: made.defaults, notesIn: folder)
-        #expect(await library.reveal([bundle]))
+        let library = library(with: made.defaults, notesIn: folder, listingAppsIn: folder)
+        await library.load()
         await library.checkForUpdates([app])
         #expect(library.hasUpdate(app))
     }
 
     @Test func aFirstRoundWithNoNetworkLeavesAnAnswerADayOldToTheNext() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
-        let bundle = try caskApp("Fed", in: folder, feed: "https://feed.example.com/appcast.xml")
+        _ = try caskApp("Fed", in: folder, feed: "https://feed.example.com/appcast.xml")
         defer { try? FileManager.default.removeItem(at: folder) }
         let made = try MadeUpDefaults()
         defer { made.forget() }
         AppcastProtocol.body.withLock { $0 = newerFeed }
-        let earlier = library(with: made.defaults, notesIn: folder)
-        #expect(await earlier.reveal([bundle]))
+        let earlier = library(with: made.defaults, notesIn: folder, listingAppsIn: folder)
+        await earlier.load()
         let app = try #require(earlier.apps.first { $0.bundleIdentifier == "org.example.fed" })
         keepAnAnswerTwoDaysOld(about: app, in: made.defaults)
         let configuration = URLSessionConfiguration.ephemeral
@@ -1118,9 +1127,10 @@ private nonisolated final class TestClock: Sendable {
                 isOnline: { isOnline.withLock { $0 } }
             ),
             releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "release-notes.json")),
+            appFolders: appFolders(listing: folder, in: folder),
             appMemory: AppMemory(url: folder.appending(path: "apps.json"))
         )
-        #expect(await library.reveal([bundle]))
+        await library.load()
 
         await library.checkForUpdates([app])
         #expect(!library.hasUpdate(app))
@@ -1383,6 +1393,30 @@ private nonisolated final class TestClock: Sendable {
         await round.value
         #expect(library.updateStatuses[first.id]?.version == "1.1")
         #expect(library.updateStatuses[second.id] == .upToDate)
+    }
+
+    @Test func anAppShownFromOutsideTheFoldersIsCheckedOnlyWhenThePersonAsks() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let bundle = try caskApp("Shown", in: folder, feed: "https://feed.example.com/appcast.xml")
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        AppcastProtocol.body.withLock {
+            $0 = Data("""
+            <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><item>\
+            <enclosure url="https://feed.example.com/u.zip" sparkle:version="101" sparkle:shortVersionString="1.1" />\
+            </item></channel></rss>
+            """.utf8)
+        }
+        let library = library(with: made.defaults, notesIn: folder)
+        #expect(await library.reveal([bundle]))
+        let app = try #require(library.apps.first { $0.bundleIdentifier == "org.example.shown" })
+
+        await library.checkForUpdates(library.apps)
+        #expect(library.updateStatuses[app.id] == nil)
+
+        await library.checkForUpdates([app], force: true)
+        #expect(library.hasUpdate(app))
     }
 
     @Test func anAppFromACaskThatInstallsTheNewestCanNotBeChecked() async throws {
