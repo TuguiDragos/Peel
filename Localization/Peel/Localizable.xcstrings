@@ -80674,6 +80674,8 @@
         }
       }
     },
+    "Homebrew may not remove %@ from your login items from here. If it still opens at login, remove it in System Settings > General > Login Items & Extensions." : {},
+    "Homebrew may not remove %@ from your login items from here. If one of them still opens at login, remove it in System Settings > General > Login Items & Extensions." : {},
     "Homebrew needs an administrator password for this, and only Terminal can ask for it. Copy the command and run it in Terminal." : {
       "localizations" : {
         "cs" : {
@@ -209231,6 +209233,8 @@
         }
       }
     },
+    "Read again, it does not hold the same bytes as the copy Peel was keeping, so Peel left it." : {},
+    "Read again, they do not hold the same bytes as the copies Peel was keeping, so Peel left them." : {},
     "Reading a folder that iCloud or another cloud keeps can download what it holds, so Peel doesn’t look for apps there.\n\n%@" : {
       "localizations" : {
         "cs" : {
@@ -257507,6 +257511,7 @@
         }
       }
     },
+    "The disk that holds %@ did not answer in time, so Peel cannot read it as an app." : {},
     "The disk that holds %@ has no room left for Peel to write down each move. Peel removes nothing until there is room." : {
       "localizations" : {
         "cs" : {
