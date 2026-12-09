@@ -358,27 +358,42 @@ public struct HomebrewInstallation: Sendable, Hashable {
         prefix.appending(path: "Caskroom", directoryHint: .isDirectory)
     }
 
+    /// The numbers of the version, or of its floor when Homebrew can't tell its own version: with no Git repository it
+    /// says `>=4.3.0 (shallow or no git repository)` (`brew.sh`).
     private let numbers: [Int]
+    /// Whether the version is only a floor, so what Homebrew can do is read from the commands it holds.
+    private let isOnlyAFloor: Bool
+    private let holdsBundle: Bool
+    private let holdsVulns: Bool
 
-    public var reportsHealthAsJSON: Bool { isAtLeast(6, 0, 13) }
+    /// Asked again in prose when its answer can't be read, so a Homebrew whose version is only a floor is asked too.
+    public var reportsHealthAsJSON: Bool { isAtLeast(6, 0, 13) || isOnlyAFloor }
 
-    public var checksVulnerabilities: Bool { isAtLeast(6, 0, 11) }
+    public var checksVulnerabilities: Bool { isAtLeast(6, 0, 11) || holdsVulns }
 
     /// Homebrew has written sizes in powers of 1000 since 5.0.0 (`utils/formatter.rb`), and of 1024 before.
-    var countsInThousands: Bool { isAtLeast(5, 0, 0) }
+    var countsInThousands: Bool { isAtLeast(5, 0, 0) || isOnlyAFloor }
 
     /// `brew bundle` is part of Homebrew since 4.4.25; before, it lived in a tap that asking for it would download.
-    public var writesABrewfile: Bool { isAtLeast(4, 4, 25) }
+    public var writesABrewfile: Bool { isAtLeast(4, 4, 25) || holdsBundle }
 
     public init(version: String, prefix: URL, cellar: URL? = nil, repository: URL? = nil) {
         self.version = version
         self.prefix = prefix
         self.cellar = cellar ?? prefix.appending(path: "Cellar", directoryHint: .isDirectory)
-        self.repository = repository ?? prefix
-        numbers = version
+        let repository = repository ?? prefix
+        let isOnlyAFloor = version.hasPrefix(">=")
+        let holds = { (command: String) in
+            isOnlyAFloor && repository.appending(path: "Library/Homebrew/cmd/\(command).rb").isThere
+        }
+        self.repository = repository
+        self.isOnlyAFloor = isOnlyAFloor
+        numbers = version.drop { isOnlyAFloor && ($0 == ">" || $0 == "=") }
             .prefix { $0.isNumber || $0 == "." }
             .split(separator: ".")
             .compactMap { Int($0) }
+        holdsBundle = holds("bundle")
+        holdsVulns = holds("vulns")
     }
 
     /// A copy that says whether this account, `user`, may change Homebrew, and if not, which folder stops it.

@@ -1126,6 +1126,25 @@ struct HomebrewTests {
         #expect(HomebrewInstallation(version: "6.1", prefix: URL(filePath: "/opt/homebrew")).checksVulnerabilities)
     }
 
+    /// Without a Git repository Homebrew can't tell its own version and gives only a floor (`brew.sh`), so what it can
+    /// do is read from the commands it holds.
+    @Test func readsWhatAHomebrewWithNoGitCanDoFromItsCommands() throws {
+        let directory = try TemporaryDirectory()
+        let withCommands = try directory.directory("with")
+        try directory.file("with/Library/Homebrew/cmd/bundle.rb")
+        try directory.file("with/Library/Homebrew/cmd/vulns.rb")
+        let without = try directory.directory("without/Library/Homebrew/cmd").deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let floor = ">=4.3.0 (shallow or no git repository)"
+
+        let known = HomebrewInstallation(version: floor, prefix: withCommands, repository: withCommands)
+        let older = HomebrewInstallation(version: floor, prefix: without, repository: without)
+
+        #expect(known.writesABrewfile && known.checksVulnerabilities)
+        #expect(known.reportsHealthAsJSON && known.countsInThousands)
+        #expect(!older.writesABrewfile && !older.checksVulnerabilities)
+    }
+
     @Test func survivesAVersionItCannotRead() {
         let installation = HomebrewInstallation(version: "unknown", prefix: URL(filePath: "/opt/homebrew"))
 
