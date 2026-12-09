@@ -1075,6 +1075,17 @@ struct FileCommandTests {
         #expect(message.contains("extensions: Peel doesn't look for projects in .editor or anything inside it, since apps and tools keep their own files in hidden folders"))
     }
 
+    @Test func aPathIsReadOnAThreadOfItsOwnWithinItsBudget() {
+        let disk = DispatchSemaphore(value: 0)
+        defer { disk.signal() }
+
+        #expect(answeredInTime(within: 0.2) { () -> Int in
+            _ = disk.wait(timeout: .now() + 3_600)
+            return 1
+        } == nil)
+        #expect(answeredInTime { 2 } == 2)
+    }
+
     @Test(.everySyncAppOnThisMac) func saysThereIsNothingToMoveWhenEveryOtherCopySyncs() async throws {
         let directory = try TemporaryDirectory()
         let logs = logs(in: directory)

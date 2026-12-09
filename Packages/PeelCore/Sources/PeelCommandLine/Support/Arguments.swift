@@ -1,6 +1,7 @@
 import ArgumentParser
 import Foundation
 import PeelCore
+import Synchronization
 
 /// What goes with a command's own `--remove`, which each command declares with the help that says what it moves.
 struct RemovalOptions: ParsableArguments {
@@ -117,6 +118,24 @@ struct ByteSize: ExpressibleByArgument, Equatable {
 
 /// Refuses an empty path, which `URL(argument:)` reads as the folder the command runs from: a script whose variable was
 /// never set has to stop rather than work there.
+/// What `read` answers, read on a thread of its own, or nil when it doesn't come within `budget`: a path on a network
+/// volume that stopped answering would hold the command for as long as its server stays away.
+func answeredInTime<T: Sendable>(
+    within budget: TimeInterval = FileSize.budget, _ read: @escaping @Sendable () -> T
+) -> T? {
+    let answer = Mutex<T?>(nil)
+    let answered = DispatchSemaphore(value: 0)
+    let thread = Thread {
+        let value = read()
+        answer.withLock { $0 = value }
+        answered.signal()
+    }
+    thread.stackSize = 512 * 1_024
+    thread.start()
+    guard answered.wait(timeout: .now() + budget) == .success else { return nil }
+    return answer.withLock { $0 }
+}
+
 func refuseEmptyPaths(_ paths: [String]) throws {
     guard paths.contains(where: \.isEmpty) else { return }
     throw ValidationError("A path can't be empty. Write . for the current folder.")
@@ -138,7 +157,10 @@ extension URL {
 
     init(argument: String, relativeTo folder: URL) {
         let path = (argument as NSString).expandingTildeInPath
-        self = URL(filePath: path, directoryHint: .checkFileSystem, relativeTo: folder).standardizedFileURL
+        // As its names say when its disk doesn't answer in time.
+        self = answeredInTime {
+            URL(filePath: path, directoryHint: .checkFileSystem, relativeTo: folder).standardizedFileURL
+        } ?? URL(filePath: path, directoryHint: .inferFromPath, relativeTo: folder).absoluteURL
     }
 
     /// The folder the command was run from.

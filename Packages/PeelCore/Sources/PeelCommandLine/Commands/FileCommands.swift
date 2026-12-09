@@ -765,8 +765,14 @@ struct ProjectsCommand: AsyncParsableCommand {
     func validate() throws {
         try refuseEmptyPaths(folders)
         try removal.validate(removing: remove, with: output)
-        let refused = folders.map(URL.init(argument:)).compactMap { root in
-            ProjectArtifacts.refusal(for: root).map { "\(Output.plain(Output.path(root))): \($0.summary)" }
+        // Each folder is read on a thread of its own: one on a network volume that stopped answering would hold the
+        // command, and it is left to the scan, which sets it aside.
+        let refused = folders.compactMap { argument -> String? in
+            let (root, refusal) = answeredInTime { () -> (URL, ProjectArtifacts.Refusal?) in
+                let root = URL(argument: argument)
+                return (root, ProjectArtifacts.refusal(for: root))
+            } ?? (URL(filePath: (argument as NSString).expandingTildeInPath), .unreachable(.didNotAnswer))
+            return refusal.map { "\(Output.plain(Output.path(root))): \($0.summary)" }
         }
         guard refused.count < folders.count else {
             throw ValidationError(refused.joined(separator: "\n"))
@@ -1021,12 +1027,19 @@ struct DuplicatesCommand: AsyncParsableCommand {
         try removal.validate(removing: remove, with: output)
         // One finder for every folder: each new finder resolves the home folder's links again.
         let finder = DuplicateFinder()
-        let urls = (folders + keep).map(URL.init(argument:))
-        let missing = urls.filter { !isAFolder($0) }
+        // Each folder is read on a thread of its own: one on a network volume that stopped answering would hold the
+        // command.
+        let read = (folders + keep).map { argument in
+            answeredInTime { () -> (url: URL, isAFolder: Bool, refusal: DuplicateFinder.Refusal?) in
+                let url = URL(argument: argument)
+                return isAFolder(url) ? (url, true, finder.refusal(of: url)) : (url, false, nil)
+            } ?? (URL(filePath: (argument as NSString).expandingTildeInPath), true, .unreachable(.didNotAnswer))
+        }
+        let missing = read.filter { !$0.isAFolder }.map(\.url)
         guard missing.isEmpty else {
             throw ValidationError("\(missing.map(Output.path).joined(separator: ", ")): no such folder")
         }
-        let rejected = urls.compactMap { url in finder.refusal(of: url).map { "\(Output.path(url)): \($0.summary)" } }
+        let rejected = read.compactMap { url, _, refusal in refusal.map { "\(Output.path(url)): \($0.summary)" } }
         guard rejected.isEmpty else {
             throw ValidationError(rejected.joined(separator: "\n"))
         }
