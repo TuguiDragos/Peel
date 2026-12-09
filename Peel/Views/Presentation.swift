@@ -1126,6 +1126,10 @@ extension HoldBack {
             "Not selected: its app has left this Mac, but this job is still installed."
         case .programOfAJobOfAnAppThatLeft:
             "Not selected: its app has left this Mac, but the job that runs this program is still installed."
+        case .jobOfTheMakerOfAnAppThatLeft:
+            "Not selected: an app of its maker has left this Mac, but this job is still installed."
+        case .programOfAJobOfTheMakerOfAnAppThatLeft:
+            "Not selected: an app of its maker has left this Mac, but the job that runs this program is still installed."
         case .signInPlugIn:
             "Left alone: macOS may load this plug-in when someone logs in, and taking it away could keep anyone from logging in, so only its maker’s uninstaller removes it."
         case .loadedByOtherApps:

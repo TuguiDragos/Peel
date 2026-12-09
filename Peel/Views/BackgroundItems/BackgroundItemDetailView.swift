@@ -61,7 +61,9 @@ struct BackgroundItemDetailView: View {
                 Section {
                     Notice(
                         title: Text("\(app.name) has left this Mac"),
-                        detail: Text("This job is from the same maker and is still installed. Orphaned Files lists it with what else \(app.name) left."),
+                        detail: item.isAppThatLeftOnlyItsMaker
+                            ? Text("This job is from the same maker and is still installed. Orphaned Files lists it on its own, since only the maker ties it to \(app.name).")
+                            : Text("This job is from the same maker and is still installed. Orphaned Files lists it with what else \(app.name) left."),
                         kind: .note
                     ) {
                         Button("Open Orphaned Files") {

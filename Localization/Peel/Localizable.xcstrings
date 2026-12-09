@@ -148539,6 +148539,8 @@
         }
       }
     },
+    "Not selected: an app of its maker has left this Mac, but the job that runs this program is still installed." : {},
+    "Not selected: an app of its maker has left this Mac, but this job is still installed." : {},
     "Not selected: an encrypted disk image holds what you put in it." : {
       "localizations" : {
         "cs" : {
@@ -279759,6 +279761,7 @@
         }
       }
     },
+    "This job is from the same maker and is still installed. Orphaned Files lists it on its own, since only the maker ties it to %@." : {},
     "This job is from the same maker and is still installed. Orphaned Files lists it with what else %@ left." : {
       "localizations" : {
         "cs" : {

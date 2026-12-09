@@ -836,7 +836,13 @@ public struct OrphanScanner: Sendable {
         let root = environment.rootDirectory.path(percentEncoded: false)
         var files: [(url: URL, kind: SearchLocation.Kind, below: URL, reason: HoldBack, app: String)] = []
         for job in jobs {
-            files.append((job.plist, job.folder.kind, job.folder.url, .jobOfAnAppThatLeft, job.app.bundleIdentifier))
+            // A job only the team of the app ties to it is a group of its own, named as the job names itself.
+            let maker = job.left.isOnlyItsMaker
+            let group = maker ? job.label : job.left.app.bundleIdentifier
+            let (jobReason, programReason): (HoldBack, HoldBack) = maker
+                ? (.jobOfTheMakerOfAnAppThatLeft, .programOfAJobOfTheMakerOfAnAppThatLeft)
+                : (.jobOfAnAppThatLeft, .programOfAJobOfAnAppThatLeft)
+            files.append((job.plist, job.folder.kind, job.folder.url, jobReason, group))
             let runs = PathPattern.comparablePath(of: job.runs)
             let place = environment.locations
                 .filter { PathComponents.isPath(runs, inside: PathPattern.comparablePath(of: $0.url)) }
@@ -844,7 +850,7 @@ public struct OrphanScanner: Sendable {
             // From a folder of links only a link moves, so anything else there is left out.
             if let place, !place.kind.isForLinks || job.runs.isSymbolicLink,
                !TrashService.hasALinkOnTheWay(job.runs, below: place.url) {
-                files.append((job.runs, place.kind, place.url, .programOfAJobOfAnAppThatLeft, job.app.bundleIdentifier))
+                files.append((job.runs, place.kind, place.url, programReason, group))
             }
         }
         var paths: Set<String> = []

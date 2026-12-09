@@ -2015,6 +2015,33 @@ struct OrphanScannerTests {
         #expect(await scanner.stillOrphaned(items, installedApps: installed + [sameMaker], remembered: [gone]).isEmpty)
     }
 
+    @Test func aJobOnlyTheTeamOfAnAppThatLeftTiesToItIsAGroupOfItsOwn() async throws {
+        let directory = try TemporaryDirectory()
+        let program = try directory.file("root/Library/PrivilegedHelperTools/org.other.updatehelper")
+        let path = program.path(percentEncoded: false)
+        let plist = try directory.file(
+            "root/Library/LaunchDaemons/org.other.updatehelper.plist", contents: job("org.other.updatehelper", runs: [path])
+        )
+        let gone = RememberedApp(
+            bundleIdentifier: "org.example.sync", name: "Sync", teamIdentifier: "EXAMPLE123", lastSeen: .now,
+            lastPath: directory.url.appending(path: "Applications/Sync.app").path(percentEncoded: false)
+        )
+        let scanner = scanner(in: directory, teams: [path: "EXAMPLE123"])
+
+        let scan = await scanner.scan(installedApps: installed, remembered: [gone])
+
+        #expect(scan.groups.map(\.identifier) == ["org.other.updatehelper"])
+        #expect(scan.groups.first?.rememberedApp == nil, "only the team ties it to Sync")
+        let items = scan.groups.flatMap(\.items)
+        let reasons = Dictionary(
+            uniqueKeysWithValues: items.map { (PathPattern.comparablePath(of: $0.url), $0.heldBack) }
+        )
+        #expect(reasons == [
+            PathPattern.comparablePath(of: plist): .jobOfTheMakerOfAnAppThatLeft,
+            PathPattern.comparablePath(of: program): .programOfAJobOfTheMakerOfAnAppThatLeft,
+        ])
+    }
+
     @Test func inAFolderOfLinksOnlyALinkIsListedWithItsJob() async throws {
         func listed(programIsALink: Bool) async throws -> Set<String> {
             let directory = try TemporaryDirectory()

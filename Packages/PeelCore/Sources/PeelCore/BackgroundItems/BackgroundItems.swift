@@ -393,7 +393,9 @@ public enum BackgroundItems {
                 )
                 item.loadsInTheBackgroundSession = kind == .agent && job.loadsInTheBackground
                 item.loadsOnlyAtTheLoginWindow = kind == .agent && job.loadsOnlyAtTheLoginWindow
-                item.appThatLeft = ownership.appThatLeft(running: job)
+                let left = ownership.appThatLeft(running: job)
+                item.appThatLeft = left?.app
+                item.isAppThatLeftOnlyItsMaker = left?.isOnlyItsMaker == true
                 item.noAppOfItsMakerIsInstalled =
                     item.appThatLeft == nil && ownership.noAppOfItsMakerIsInstalled(running: job)
                 item.isOwnerOnlyItsMaker = owner?.isOnlyItsMaker == true

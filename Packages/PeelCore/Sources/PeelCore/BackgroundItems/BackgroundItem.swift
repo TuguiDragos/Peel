@@ -106,6 +106,8 @@ public struct BackgroundItem: Sendable, Hashable, Identifiable {
     public internal(set) var loginItemsStatus: LoginItemsStatus?
     /// The app that left whose team signed the job's program.
     public var appThatLeft: RememberedApp?
+    /// Whether only that team ties the job to it, which then is its maker's.
+    public var isAppThatLeftOnlyItsMaker = false
     public var noAppOfItsMakerIsInstalled = false
     public var makersUninstallerForWhatIsLeft: MakersUninstaller?
     /// The maker's uninstaller of the product whose part runs the job, when that part is a bundle no list shows, such

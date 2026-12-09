@@ -163,7 +163,7 @@ public struct BackgroundItemOwnership: Sendable {
 
     /// The app Peel saw leave whose team signed `job`'s program, while no installed app has that team or the label.
     /// Of several, the one the job names, else the last to leave.
-    func appThatLeft(running job: JobDefinition) -> RememberedApp? {
+    func appThatLeft(running job: JobDefinition) -> AppThatLeft? {
         guard !remembered.isEmpty, !job.label.hasPrefix("com.apple."), !job.label.hasPrefix("application."),
               let program = job.program, program.hasPrefix("/"), !program.utf8.contains(0),
               appMatching(label: job.label) == nil
@@ -179,13 +179,15 @@ public struct BackgroundItemOwnership: Sendable {
             $0.teamIdentifier == team && byIdentifier[$0.bundleIdentifier.lowercased()] == nil
         }
         guard !gone.isEmpty else { return nil }
-        if let named = AppMemory.app(for: job.label, in: gone) { return named }
+        if let named = AppMemory.app(for: job.label, in: gone) { return AppThatLeft(app: named, isOnlyItsMaker: false) }
         let associated = Set(job.associated.map { $0.lowercased() })
-        if let named = gone.first(where: { associated.contains($0.bundleIdentifier.lowercased()) }) { return named }
+        if let named = gone.first(where: { associated.contains($0.bundleIdentifier.lowercased()) }) {
+            return AppThatLeft(app: named, isOnlyItsMaker: false)
+        }
         return gone.max { one, other in
             let (left, otherLeft) = (one.goneSince ?? one.lastSeen, other.goneSince ?? other.lastSeen)
             return left == otherLeft ? one.bundleIdentifier > other.bundleIdentifier : left < otherLeft
-        }
+        }.map { AppThatLeft(app: $0, isOnlyItsMaker: true) }
     }
 
     /// True when a team signed `job`'s program and no installed app has that team: a gone app's, or a driver's.
@@ -245,7 +247,15 @@ public struct BackgroundItemOwnership: Sendable {
         let folder: SearchLocation
         /// The program, or the app bundle it is in.
         let runs: URL
-        let app: RememberedApp
+        let label: String
+        let left: AppThatLeft
+    }
+
+    /// An app Peel saw leave whose team signed a job's program, and whether only that team ties the two: then the job
+    /// is its maker's, not shown as the app's own.
+    public struct AppThatLeft: Sendable {
+        public let app: RememberedApp
+        public let isOnlyItsMaker: Bool
     }
 
     private(set) var ofAppsThatLeft: [JobOfAnAppThatLeft] = []
@@ -266,7 +276,7 @@ public struct BackgroundItemOwnership: Sendable {
                 }
                 guard let program = job.program, program.hasPrefix("/"), Self.exists(program) else { continue }
                 let path = PathPattern.comparablePath(of: URL(filePath: program))
-                guard let app = appThatLeft(running: job) else {
+                guard let left = appThatLeft(running: job) else {
                     knowing.livePrograms.append((path, offeredAs: nil))
                     continue
                 }
@@ -274,7 +284,9 @@ public struct BackgroundItemOwnership: Sendable {
                     URL(filePath: $0, directoryHint: .isDirectory)
                 } ?? URL(filePath: program)
                 knowing.livePrograms.append((path, offeredAs: PathPattern.comparablePath(of: runs)))
-                knowing.ofAppsThatLeft.append(JobOfAnAppThatLeft(plist: plist, folder: folder, runs: runs, app: app))
+                knowing.ofAppsThatLeft.append(
+                    JobOfAnAppThatLeft(plist: plist, folder: folder, runs: runs, label: job.label, left: left)
+                )
             }
         }
         return knowing

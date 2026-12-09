@@ -177,6 +177,10 @@ public enum HoldBack: String, Sendable, Hashable {
     case jobOfAnAppThatLeft
     /// The program such a job runs.
     case programOfAJobOfAnAppThatLeft
+    /// The file of a job only the team of an app that left ties to it (`AppThatLeft.isOnlyItsMaker`).
+    case jobOfTheMakerOfAnAppThatLeft
+    /// The program such a job runs.
+    case programOfAJobOfTheMakerOfAnAppThatLeft
     /// An authorization plug-in macOS may load at login (`SignInPlugIns`), left to its maker's uninstaller.
     case signInPlugIn
     /// An audio plug-in, which music apps and other hosts load on their own whatever became of its app.
