@@ -323,9 +323,9 @@ macOS asks the user to approve it once. It talks to the app over XPC.
   and then the account behind it.
 - It does three things: moves items to the Trash, puts them back, and starts, stops, enables, or disables another
   vendor's launch daemon, never one macOS ships and never itself. When Peel is removed, it also moves its own ledger
-  to the Trash. And it reads which team signed the program such a daemon runs, by its label, for an account kept out
-  of that program's folder (`HelperOperations.teamsOfDaemonPrograms`), so Background Items knows an organization's
-  agent by its signature (`BackgroundItems.scan(teamsOfDaemons:)`).
+  to the Trash. And it reads which team signed the program such a daemon runs, by its label, for an administrator
+  kept out of that program's folder (`HelperOperations.teamsOfDaemonPrograms`, which asks for no approval), so
+  Background Items knows an organization's agent by its signature (`BackgroundItems.scan(teamsOfDaemons:)`).
 - It serves a fixed list of folders (`PrivilegedPathPolicy`), refuses everything else, and refuses whatever
   `ProtectedData` protects. It has no shell.
 - It writes a line to the unified log for each request (`HelperLog`): the request, the account, and what came of

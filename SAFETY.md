@@ -762,8 +762,9 @@ Peel installs a helper for the few things that need administrator rights: moving
 to the Trash, putting them back, and starting, stopping, enabling, or disabling another vendor's launch daemon; when
 Peel is removed, it also moves its own ledger to the Trash, and when your home folder is on another disk, it makes
 your Trash on the startup disk. It also reads which team signed the program another vendor's launch daemon runs when
-your account can't open that program, so Background Items can tell an organization's agent by its signature. It is
-deliberately small: no shell, no arbitrary paths, and it fails closed.
+your account can't open that program, so Background Items can tell an organization's agent by its signature; it reads
+this for an administrator only, since it asks for no approval, and another account sees such a daemon as before. It
+is deliberately small: no shell, no arbitrary paths, and it fails closed.
 
 - It answers an administrator, and another account only with an administrator's approval for that action, which
   macOS asks for in its own window, once per action. It answers only a copy of Peel signed by the same team with its
