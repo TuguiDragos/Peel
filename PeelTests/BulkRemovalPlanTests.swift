@@ -16,7 +16,8 @@ struct BulkRemovalPlanTests {
         try FileManager.default.createDirectory(at: helper, withIntermediateDirectories: true)
         let app = InstalledApp(url: url, bundleIdentifier: "org.example.app", name: "Example", teamIdentifier: "ABCDE12345")
         let election = Mutex(AppExtension.Election.on)
-        let plan = BulkRemovalPlan(apps: [app]) {
+        let madeUp = SearchEnvironment(homeDirectory: root.appending(path: "home"), rootDirectory: root)
+        let plan = BulkRemovalPlan(apps: [app], environment: madeUp) {
             [AppExtension(
                 identifier: "org.example.guard", name: "Example Guard", kind: .systemExtension, point: nil, owner: nil,
                 url: nil, election: election.withLock { $0 }, teamIdentifier: "ABCDE12345", reportedState: nil,

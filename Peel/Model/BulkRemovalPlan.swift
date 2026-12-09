@@ -47,12 +47,15 @@ final class BulkRemovalPlan {
     private(set) var staying: Set<String> = []
 
     private let systemExtensions: AppExtensions.SystemExtensionsAnswer
+    private let environment: SearchEnvironment
 
     init(
         apps: [InstalledApp],
+        environment: SearchEnvironment = .current,
         systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS
     ) {
         self.apps = apps
+        self.environment = environment
         self.systemExtensions = systemExtensions
     }
 
@@ -138,6 +141,7 @@ final class BulkRemovalPlan {
         self.canUseHelper = canUseHelper
         let apps = apps
         let systemExtensions = systemExtensions
+        let environment = environment
         guard let (result, revision, inTheDock) = await scanRun.run({
             let revision = ExclusionsStore.shared.revision
             async let inTheDock = DockTiles().holding(apps.map(\.url))
@@ -147,7 +151,8 @@ final class BulkRemovalPlan {
                 exclusions: ExclusionsStore.shared.exclusions,
                 casks: casks,
                 receipts: receipts,
-                systemExtensions: systemExtensions
+                systemExtensions: systemExtensions,
+                environment: environment
             ), revision, await inTheDock)
         }) else { return }
         exclusionsRevision = revision

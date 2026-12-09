@@ -47,15 +47,18 @@ final class RemovalPlan {
 
     private let jobsKeptRunning: @Sendable ([URL]) async -> Set<pid_t>
     private let systemExtensions: AppExtensions.SystemExtensionsAnswer
+    private let environment: SearchEnvironment
 
     init(
         app: InstalledApp,
+        environment: SearchEnvironment = .current,
         jobsKeptRunning: @escaping @Sendable ([URL]) async -> Set<pid_t> = {
             await RunningCopies.keptRunningByJobs(inside: $0)
         },
         systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS
     ) {
         self.app = app
+        self.environment = environment
         self.jobsKeptRunning = jobsKeptRunning
         self.systemExtensions = systemExtensions
     }
@@ -167,6 +170,7 @@ final class RemovalPlan {
         self.canUseHelper = canUseHelper
         let app = app
         let systemExtensions = systemExtensions
+        let environment = environment
         guard let (result, bundle, installed, revision, roles, isInTheDock) = await scanRun.run({
             let revision = ExclusionsStore.shared.revision
             let exclusions = ExclusionsStore.shared.exclusions
@@ -181,6 +185,7 @@ final class RemovalPlan {
                 casks: casks,
                 receipts: receipts,
                 systemExtensions: systemExtensions,
+                environment: environment,
                 answers: answers
             )
             return (

@@ -65,7 +65,8 @@ struct ReadOnlyListTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let (app, helper) = try appWithASystemExtension(in: root)
         let election = Mutex(AppExtension.Election.on)
-        let plan = RemovalPlan(app: app, jobsKeptRunning: { _ in [] }) {
+        let madeUp = SearchEnvironment(homeDirectory: root.appending(path: "home"), rootDirectory: root)
+        let plan = RemovalPlan(app: app, environment: madeUp, jobsKeptRunning: { _ in [] }) {
             [Self.guardExtension(election.withLock { $0 }, in: helper)]
         }
 
@@ -86,7 +87,8 @@ struct ReadOnlyListTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let (app, helper) = try appWithASystemExtension(in: root)
         let election = Mutex(AppExtension.Election.on)
-        let plan = BulkRemovalPlan(apps: [app]) {
+        let madeUp = SearchEnvironment(homeDirectory: root.appending(path: "home"), rootDirectory: root)
+        let plan = BulkRemovalPlan(apps: [app], environment: madeUp) {
             [Self.guardExtension(election.withLock { $0 }, in: helper)]
         }
 

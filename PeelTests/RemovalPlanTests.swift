@@ -28,7 +28,8 @@ struct RemovalPlanTests {
         try FileManager.default.createDirectory(at: helper, withIntermediateDirectories: true)
         let app = InstalledApp(url: url, bundleIdentifier: "org.example.app", name: "Example", teamIdentifier: "ABCDE12345")
         let election = Mutex(AppExtension.Election.on)
-        let plan = RemovalPlan(app: app, jobsKeptRunning: { _ in [] }) {
+        let madeUp = SearchEnvironment(homeDirectory: root.appending(path: "home"), rootDirectory: root)
+        let plan = RemovalPlan(app: app, environment: madeUp, jobsKeptRunning: { _ in [] }) {
             [AppExtension(
                 identifier: "org.example.guard", name: "Example Guard", kind: .systemExtension, point: nil, owner: nil,
                 url: nil, election: election.withLock { $0 }, teamIdentifier: "ABCDE12345", reportedState: nil,
@@ -44,5 +45,26 @@ struct RemovalPlanTests {
 
         #expect(plan.removedElsewhere == nil)
         #expect(plan.selectedURLs.contains(url))
+    }
+
+    @Test func searchesTheHomeItIsGiven() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(
+            path: "RemovalPlanTests-\(UUID().uuidString)", directoryHint: .isDirectory
+        )
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appending(path: "Example.app", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: url.appending(path: "Contents"), withIntermediateDirectories: true)
+        let home = root.appending(path: "home", directoryHint: .isDirectory)
+        let leftover = home.appending(path: "Library/Caches/org.example.app", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: leftover, withIntermediateDirectories: true)
+        try Data("cache".utf8).write(to: leftover.appending(path: "cache"))
+        let app = InstalledApp(url: url, bundleIdentifier: "org.example.app", name: "Example")
+        let madeUp = SearchEnvironment(homeDirectory: home, rootDirectory: root)
+        let plan = RemovalPlan(app: app, environment: madeUp, jobsKeptRunning: { _ in [] }) { [] }
+
+        await plan.refresh(installedApps: [app], canUseHelper: false)
+
+        let found = plan.scan?.leftovers.map { PathPattern.comparablePath(of: $0.url) } ?? []
+        #expect(found.contains(PathPattern.comparablePath(of: leftover)))
     }
 }
