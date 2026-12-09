@@ -110,8 +110,6 @@ struct RemovalInProgress {
     /// never shares the removal's.
     let refusals = UUID()
     fileprivate(set) var records: [RemovalRecord] = []
-    /// True once History couldn't record a part of it, so Put Back has nothing to go on for what moved.
-    fileprivate(set) var wasNotRecorded = false
 }
 
 /// What Peel was asked to move in one removal and did not.
@@ -391,7 +389,7 @@ final class RemovalHistoryStore {
             sharingStorage: sharingStorage,
             in: &removal
         )
-        finish(removal)
+        await finish(removal)
     }
 
     /// Runs `move`, whose items the journal writes down under this name, so a removal a stop leaves unrecorded comes
@@ -423,13 +421,13 @@ final class RemovalHistoryStore {
         sharingStorage: Set<URL> = [],
         in removal: inout RemovalInProgress
     ) async {
-        // History first: it is the way back for what just moved, and nothing that follows may keep it unwritten.
+        // Written to History once, by `finish`: each write reads and writes all of History again. Until then the
+        // journal holds what each part moved, under the removal and the part, so a stop leaves it in History all the
+        // same.
         if !result.trashed.isEmpty {
-            let new = part.records(of: result, sizes: sizes, sharingStorage: sharingStorage, batch: removal.batch)
-            removal.records += new
-            let added = await log.add(new)
-            if added.records == nil { removal.wasNotRecorded = true }
-            await apply(added)
+            removal.records += part.records(
+                of: result, sizes: sizes, sharingStorage: sharingStorage, batch: removal.batch
+            )
         }
         // Refusals are logged whether or not anything moved: a removal where nothing moved is the one most worth a
         // record.
@@ -444,9 +442,8 @@ final class RemovalHistoryStore {
 
     /// Tells what `removal` moved once every part of it is recorded: the bar's "Moved", VoiceOver, the lifetime
     /// totals, and Undo.
-    func finish(_ removal: RemovalInProgress) {
-        guard !removal.records.isEmpty else { return }
-        if removal.wasNotRecorded { outcome?.noteHistoryCouldNotRecord() }
+    func finish(_ removal: RemovalInProgress) async {
+        guard await write(removal) else { return }
         let parts = RemovalPart.of(removal.records.map { ($0.date, $0.part) })
         let moved = RemovalBatch(id: removal.batch, parts: parts, date: .now, records: removal.records)
         justMoved = moved
@@ -455,6 +452,16 @@ final class RemovalHistoryStore {
         registerUndo(
             of: removal.records, title: RemovalBatch.undoTitle(of: parts, title: moved.title, records: removal.records)
         )
+    }
+
+    /// Writes what `removal` recorded to History, once. False when it recorded nothing.
+    @discardableResult
+    private func write(_ removal: RemovalInProgress) async -> Bool {
+        guard !removal.records.isEmpty else { return false }
+        let added = await log.add(removal.records)
+        await apply(added)
+        if added.records == nil { outcome?.noteHistoryCouldNotRecord() }
+        return true
     }
 
     /// Makes the last batch undoable, as Finder does after a move to the Trash: Command-Z puts it back, and the
@@ -614,6 +621,7 @@ final class RemovalHistoryStore {
                 let sizes = size.map { [movedAside.originalURL: $0] } ?? [:]
                 await self.record(TrashResult(trashed: [movedAside]), part: record.part, sizes: sizes, in: &aside)
             }
+            await write(aside)
             for record in ordered + held.map(\.0) {
                 failures[record.id] = problems[record.id]
             }

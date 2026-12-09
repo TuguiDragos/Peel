@@ -13,6 +13,35 @@ struct RemovalHistoryStoreTests {
         return TrashResult(trashed: [try JSONDecoder().decode(TrashedItem.self, from: Data(json.utf8))])
     }
 
+    /// A removal of several parts, as when several pages move together, is written to History once, when it finishes:
+    /// each write reads and writes all of History again, which made a move of many pages slow.
+    @Test func aRemovalOfSeveralPartsIsWrittenToHistoryOnce() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let writes = Mutex(0)
+        let history = RemovalHistoryStore(
+            log: RemovalLog(url: folder.appending(path: "removals.json"), flush: { _ in
+                writes.withLock { $0 += 1 }
+                return true
+            }),
+            refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
+            knowsTheExclusions: { true }
+        )
+        let part = RemovalPart(source: "Example", sourceKey: nil, tool: Tool.projects.rawValue)
+        var removal = RemovalInProgress()
+
+        for name in ["One", "Two", "Three"] {
+            await history.record(try moved(name), part: part, sizes: [:], in: &removal)
+        }
+        let writtenBeforeTheEnd = writes.withLock { $0 }
+        await history.finish(removal)
+        await history.load()
+
+        #expect(writtenBeforeTheEnd == 0)
+        #expect(writes.withLock { $0 } == 1)
+        #expect(history.batches.first?.records.count == 3)
+    }
+
     @Test func readsWhatPeelChangedBeforeTheRemovalsPageLooksInTheTrashAgain() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -26,7 +55,7 @@ struct RemovalHistoryStoreTests {
         var removal = RemovalInProgress()
         await history.record(try moved("One"), part: part, sizes: [:], in: &removal)
         await history.record(try moved("Two"), part: part, sizes: [:], in: &removal)
-        history.finish(removal)
+        await history.finish(removal)
         await history.load()
         let records = try #require(history.batches.first?.records)
         _ = await RemovalLog(url: url).remove([records[0].id])
@@ -176,7 +205,7 @@ struct RemovalHistoryStoreTests {
         var removal = RemovalInProgress()
         await history.record(try moved("One"), part: part, sizes: [:], in: &removal)
         await history.record(try moved("Two"), part: part, sizes: [:], in: &removal)
-        history.finish(removal)
+        await history.finish(removal)
         await history.load()
 
         await history.forget(history.records)
@@ -225,7 +254,7 @@ struct RemovalHistoryStoreTests {
         var removal = RemovalInProgress()
         let part = RemovalPart(source: "Example", sourceKey: nil, tool: Tool.developer.rawValue)
         await history.record(try moved("Cache"), part: part, sizes: [:], in: &removal)
-        history.finish(removal)
+        await history.finish(removal)
         let looks = history.trashLooks
 
         await history.restore(history.records, canUseHelper: false)
@@ -294,7 +323,7 @@ struct RemovalHistoryStoreTests {
         var removal = RemovalInProgress()
         let part = RemovalPart(source: "org.example.edit", sourceKey: nil, tool: Tool.backgroundItems.rawValue)
         await history.record(try moved("org.example.edit.plist"), part: part, sizes: [:], in: &removal)
-        history.finish(removal)
+        await history.finish(removal)
         let undoable = history.undoTitle
 
         await history.restore(history.records, canUseHelper: false)
@@ -322,7 +351,7 @@ struct RemovalHistoryStoreTests {
         var removal = RemovalInProgress()
         let part = RemovalPart(source: "Example", sourceKey: nil, tool: Tool.developer.rawValue)
         await history.record(try moved("Driver"), part: part, sizes: [:], in: &removal)
-        history.finish(removal)
+        await history.finish(removal)
 
         await history.restore(history.records, canUseHelper: false)
         let first = history.failures
@@ -350,7 +379,7 @@ struct RemovalHistoryStoreTests {
         var removal = RemovalInProgress()
         let part = RemovalPart(source: "Example", sourceKey: nil, tool: Tool.developer.rawValue)
         await history.record(try moved("Driver"), part: part, sizes: [:], in: &removal)
-        history.finish(removal)
+        await history.finish(removal)
         let records = history.records
 
         await history.restore(records, canUseHelper: false)

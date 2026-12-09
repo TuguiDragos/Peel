@@ -24,7 +24,7 @@ struct ForgetCheckedTests {
                 )
             }
             await history.record(TrashResult(trashed: items), part: part, sizes: [:], in: &removal)
-            history.finish(removal)
+            await history.finish(removal)
         }
     }
 

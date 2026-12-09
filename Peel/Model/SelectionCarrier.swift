@@ -139,7 +139,7 @@ final class SelectionCarrier {
                     })
                 }
             }
-            history.finish(removal)
+            await history.finish(removal)
             outcome.report(pass.result, appsToQuit: appsToQuit)
             for part in pass.refused {
                 tool(of: part)?.deselect(part)

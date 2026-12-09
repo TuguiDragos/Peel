@@ -227,7 +227,7 @@ final class BulkRemovalPlan {
         for (result, part) in parts {
             await history.record(result, part: part, sizes: sizes, sharingStorage: sharingStorage, in: &removal)
         }
-        history.finish(removal)
+        await history.finish(removal)
     }
 
     /// Up to three app names, or a count in English that History shows in the user's language through the key.

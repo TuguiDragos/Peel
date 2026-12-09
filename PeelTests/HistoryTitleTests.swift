@@ -71,7 +71,7 @@ struct HistoryTitleTests {
                 in: &removal
             )
         }
-        history.finish(removal)
+        await history.finish(removal)
 
         let named = "project01, project02, project03, project04, and 26 more pages"
         let batch = try #require(history.batches.first)
