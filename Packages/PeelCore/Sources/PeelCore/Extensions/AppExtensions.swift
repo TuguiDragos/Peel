@@ -713,10 +713,7 @@ enum AppleCode {
     /// resources, which some Apple components fail because of custom omit rules while their signature is
     /// sound. Skipping them can only turn a no into a yes, and a wrong yes only hides a row.
     private static func isSignedByApple(_ url: URL) -> Bool {
-        var staticCode: SecStaticCode?
-        guard SecStaticCodeCreateWithPath(url as CFURL, [], &staticCode) == errSecSuccess, let staticCode else {
-            return false
-        }
+        guard let staticCode = CodeSignature.staticCode(at: url) else { return false }
         var requirement: SecRequirement?
         guard
             SecRequirementCreateWithString("anchor apple" as CFString, [], &requirement) == errSecSuccess,

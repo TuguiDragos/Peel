@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import OSLog
+@testable import PeelCore
 @testable import PeelPrivileged
 import Synchronization
 import Testing
@@ -399,6 +400,30 @@ struct HelperOperationsTests {
 
         #expect(other == .failure(.outOfDate))
         #expect(refused == .failure(.notAllowed))
+    }
+
+    @Test func readsNoSignatureFromANamedPipe() async throws {
+        let directory = try TemporaryDirectory()
+        let pipe = directory.url.appending(path: "agent").path(percentEncoded: false)
+        try #require(mkfifo(pipe, 0o600) == 0)
+        defer {
+            // Something that writes to the pipe lets go of a read held on it, should there be one.
+            let end = open(pipe, O_WRONLY | O_NONBLOCK)
+            if end >= 0 { close(end) }
+        }
+        let plist = try directory.file("agent.plist", contents: PropertyListSerialization.data(
+            fromPropertyList: ["Label": "org.example.agent", "Program": pipe], format: .xml, options: 0
+        )).path(percentEncoded: false)
+
+        let teams = await SlowRead.answer(within: 10) { _ in
+            HelperOperations.teamsOfDaemonPrograms(
+                account: getuid(), version: HelperIdentity.protocolVersion, labels: ["org.example.agent"],
+                caller: { _ in .success(.init(user: getuid(), homeDirectory: NSHomeDirectory())) },
+                files: { _ in [plist] }
+            )
+        }
+
+        #expect(teams == [:])
     }
 
     @Test func itsInterfaceTakesAndGivesBackOnlyStringsForTheTeamsItReads() {

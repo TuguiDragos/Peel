@@ -18,10 +18,7 @@ public enum CodeSignature {
     /// the Info.plist are covered without them, and hashing them costs seconds per app. A bundle whose signature
     /// doesn't seal its Info.plist gets nil: the executable was signed on its own and could sit inside any bundle.
     public static func information(at url: URL) -> [String: Any]? {
-        var staticCode: SecStaticCode?
-        guard SecStaticCodeCreateWithPath(url as CFURL, [], &staticCode) == errSecSuccess, let staticCode else {
-            return nil
-        }
+        guard let staticCode = staticCode(at: url) else { return nil }
         var copied: CFDictionary?
         let flags = SecCSFlags(rawValue: UInt32(kSecCSSigningInformation))
         guard SecCodeCopySigningInformation(staticCode, flags, &copied) == errSecSuccess,
@@ -55,12 +52,20 @@ public enum CodeSignature {
     /// The resources are checked on this thread alone: in parallel, Security hands them to a global queue and waits,
     /// and once every thread of Swift's pool waits so, that work never gets a thread.
     public static func sealHolds(at url: URL) -> Bool {
-        var staticCode: SecStaticCode?
-        guard SecStaticCodeCreateWithPath(url as CFURL, [], &staticCode) == errSecSuccess, let staticCode else {
-            return false
-        }
+        guard let staticCode = staticCode(at: url) else { return false }
         let whole = kSecCSStrictValidate | kSecCSCheckNestedCode | kSecCSCheckAllArchitectures | kSecCSSingleThreaded
         return SecStaticCodeCheckValidity(staticCode, SecCSFlags(rawValue: UInt32(whole)), nil) == errSecSuccess
+    }
+
+    /// The code at `url`, made only for a regular file or a folder, as `stat` tells without opening it: Security opens
+    /// whatever it is given, and opening a named pipe waits for a writer that may never come.
+    public static func staticCode(at url: URL) -> SecStaticCode? {
+        var info = stat()
+        guard stat(url.path(percentEncoded: false), &info) == 0, [S_IFREG, S_IFDIR].contains(info.st_mode & S_IFMT)
+        else { return nil }
+        var staticCode: SecStaticCode?
+        guard SecStaticCodeCreateWithPath(url as CFURL, [], &staticCode) == errSecSuccess else { return nil }
+        return staticCode
     }
 
     /// Returns the maker that a checked signature's leaf certificate names, read from its subject:
