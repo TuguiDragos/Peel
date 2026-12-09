@@ -39,6 +39,7 @@ struct HomebrewWhatStaysTests {
 
         #expect(HomebrewDetailView.WhatStays(name: "rectangle", loginItems: rectangle.uninstallLoginItems).text != nil)
         #expect(HomebrewDetailView.WhatStays(name: "rectangle").text == nil)
+        #expect(HomebrewDetailView.WhatStays.loginItemsNote(rectangle.uninstallLoginItems).contains("Rectangle"))
     }
 
     @Test func aCaskThatDeletesWhatMayExistOnlyHereSaysSoBesideItsCommand() {

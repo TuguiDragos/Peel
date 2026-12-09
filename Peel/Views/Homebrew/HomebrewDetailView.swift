@@ -478,10 +478,14 @@ struct HomebrewDetailView: View {
                 lines.append(leftInTheSystem.step)
             }
             if !loginItems.isEmpty {
-                lines.append(Text("Homebrew may not remove \(name) from your login items from here. If it still opens at login, remove it in System Settings > General > Login Items & Extensions."))
+                lines.append(Text(Self.loginItemsNote(loginItems)))
             }
             guard let first = lines.first else { return nil }
             return lines.dropFirst().reduce(first) { Text("\($0)\n\n\($1)") }
+        }
+
+        static func loginItemsNote(_ items: [String]) -> String {
+            String(localized: "Homebrew may not remove \(items.formatted(.list(type: .and))) from your login items from here. If one still opens at login, remove it in System Settings > General > Login Items & Extensions.")
         }
     }
 
