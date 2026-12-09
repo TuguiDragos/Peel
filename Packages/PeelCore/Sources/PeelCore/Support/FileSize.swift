@@ -120,54 +120,59 @@ public enum FileSize {
         _ folder: URL, _ scan: ScanCount?, _ isStopped: @escaping @Sendable () -> Bool
     ) -> FolderContents?
 
+    /// `kind` stands in for what the disk says an item is, as a disk that never says, which no test can make.
     @concurrent
     static func contents(
         of url: URL, within budget: TimeInterval, walking: @escaping Walker,
-        keepingLateAnswersFor life: Duration = lateAnswerLife
+        keepingLateAnswersFor life: Duration = lateAnswerLife,
+        kind isAFolderToWalk: @escaping @Sendable (URL) -> Bool = isAFolderToWalk
     ) async -> FolderContents? {
-        guard let folder = folderToWalk(url) else { return immediateContents(of: url) }
         // A canceled task starts no walk.
         guard !Task.isCancelled else { return nil }
         let answer: Answer
-        switch Walks.ask(about: folder, keepingLateAnswersFor: life) {
+        switch Walks.ask(about: url, keepingLateAnswersFor: life) {
         case .answered(let contents):
             return contents
         case .wait(let shared, let isNew):
             answer = shared
             if isNew {
                 let scan = ScanCount.current
-                start(walking: folder, with: walking, into: answer, for: Task.currentPriority, countingFor: scan)
+                start(
+                    measuring: url, kind: isAFolderToWalk, walking: walking, into: answer, for: Task.currentPriority,
+                    countingFor: scan
+                )
             }
         }
         await answer.wait(budget)
-        return Walks.leave(folder, answer, isWithdrawn: Task.isCancelled)
+        return Walks.leave(url, answer, isWithdrawn: Task.isCancelled)
     }
 
-    /// Starts the walk on a thread of its own, not a shared pool: a walk that never returns would keep its
-    /// pool thread, and enough of them would starve every other walk. The thread runs at the priority of the
+    /// Starts the measure on a thread of its own, not a shared pool, which also asks what the item is and a file's
+    /// size: a walk or a read that never returns would keep its pool thread. The thread runs at the priority of the
     /// task that asked, so a scan the user is watching is not throttled as background work.
     private static func start(
-        walking folder: URL, with walking: @escaping Walker, into answer: Answer, for priority: TaskPriority,
-        countingFor scan: ScanCount?
+        measuring url: URL, kind isAFolderToWalk: @escaping @Sendable (URL) -> Bool, walking: @escaping Walker,
+        into answer: Answer, for priority: TaskPriority, countingFor scan: ScanCount?
     ) {
         let thread = Thread {
-            let contents = walking(folder, scan) { answer.isStopped }
-            Walks.finish(folder, with: contents, into: answer)
+            let contents = isAFolderToWalk(url)
+                ? walking(url, scan) { answer.isStopped } : immediateContents(of: url, countingFor: scan)
+            Walks.finish(url, with: contents, into: answer)
         }
         thread.qualityOfService = QualityOfService(priority)
         thread.stackSize = 512 * 1_024
         thread.start()
     }
 
-    /// Nil for anything that is not a folder to walk, which is answered on the spot without a thread.
-    private static func folderToWalk(_ url: URL) -> URL? {
+    /// Whether `url` is a folder to walk rather than an item measured as it is: a file, a link, or what can't be read.
+    static func isAFolderToWalk(_ url: URL) -> Bool {
         let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey]
-        guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
-        return values.isDirectory == true && values.isSymbolicLink != true ? url : nil
+        guard let values = try? url.resourceValues(forKeys: keys) else { return false }
+        return values.isDirectory == true && values.isSymbolicLink != true
     }
 
-    private static func immediateContents(of url: URL) -> FolderContents {
-        ScanCount.current?.add(1)
+    private static func immediateContents(of url: URL, countingFor scan: ScanCount?) -> FolderContents {
+        scan?.add(1)
         do {
             let values = try url.resourceValues(forKeys: [
                 .totalFileAllocatedSizeKey, .fileSizeKey, .contentModificationDateKey, .linkCountKey,

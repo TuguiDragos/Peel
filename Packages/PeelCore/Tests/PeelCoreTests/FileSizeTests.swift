@@ -4,6 +4,26 @@ import Synchronization
 import Testing
 
 struct FileSizeTests {
+    @Test func whatAnItemIsIsAskedOnTheThreadOfItsMeasure() async throws {
+        let directory = try TemporaryDirectory()
+        let file = try directory.file("item", bytes: 16)
+        let disk = DispatchSemaphore(value: 0)
+        defer { disk.signal() }
+        let answered = Mutex(false)
+
+        let contents = await FileSize.contents(
+            of: file, within: 0.2, walking: { _, _, _ in nil },
+            kind: { _ in
+                _ = disk.wait(timeout: .now() + 3_600)
+                answered.withLock { $0 = true }
+                return false
+            }
+        )
+
+        #expect(contents == nil)
+        #expect(!answered.withLock { $0 })
+    }
+
     /// What is measured is looked at by its own name as well as by what is inside it: a wallet's file or Terraform's
     /// state measured on its own, a `keystore` folder, and a repository's own folder.
     @Test func theMeasuredItemsOwnNameCounts() async throws {
