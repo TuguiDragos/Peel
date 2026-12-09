@@ -485,7 +485,9 @@ struct HomebrewDetailView: View {
         }
 
         static func loginItemsNote(_ items: [String]) -> String {
-            String(localized: "Homebrew may not remove \(items.formatted(.list(type: .and))) from your login items from here. If one still opens at login, remove it in System Settings > General > Login Items & Extensions.")
+            items.count == 1
+                ? String(localized: "Homebrew may not remove \(items[0]) from your login items from here. If it still opens at login, remove it in System Settings > General > Login Items & Extensions.")
+                : String(localized: "Homebrew may not remove \(items.formatted(.list(type: .and))) from your login items from here. If one of them still opens at login, remove it in System Settings > General > Login Items & Extensions.")
         }
     }
 

@@ -40,6 +40,8 @@ struct HomebrewWhatStaysTests {
         #expect(HomebrewDetailView.WhatStays(name: "rectangle", loginItems: rectangle.uninstallLoginItems).text != nil)
         #expect(HomebrewDetailView.WhatStays(name: "rectangle").text == nil)
         #expect(HomebrewDetailView.WhatStays.loginItemsNote(rectangle.uninstallLoginItems).contains("Rectangle"))
+        #expect(HomebrewDetailView.WhatStays.loginItemsNote(["Rectangle"]) == String(localized: "Homebrew may not remove \("Rectangle") from your login items from here. If it still opens at login, remove it in System Settings > General > Login Items & Extensions."))
+        #expect(HomebrewDetailView.WhatStays.loginItemsNote(["Rectangle", "Rectangle Pro"]) == String(localized: "Homebrew may not remove \(["Rectangle", "Rectangle Pro"].formatted(.list(type: .and))) from your login items from here. If one of them still opens at login, remove it in System Settings > General > Login Items & Extensions."))
     }
 
     @Test func aCaskThatDeletesWhatMayExistOnlyHereSaysSoBesideItsCommand() {
