@@ -3,6 +3,17 @@ import Foundation
 import Testing
 
 struct AppFoldersTests {
+    /// A read leaves Peel's folder as it found it: with no list saved, it makes no lock for one.
+    @Test func readingAListThatIsNotThereMakesNoLock() throws {
+        let directory = try TemporaryDirectory()
+        let list = directory.url.appending(path: "app-folders.json")
+        let folders = AppFolders(url: list, home: directory.url)
+
+        #expect(folders.load() == [])
+        #expect(folders.whyUnreadable() == nil)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.url.path(percentEncoded: false)).isEmpty)
+    }
+
     @Test func aLinkIsJudgedByWhereItLeads() throws {
         let directory = try TemporaryDirectory()
         let home = try directory.directory("home")

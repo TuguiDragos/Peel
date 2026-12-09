@@ -51,12 +51,15 @@ public struct AppFolders: Sendable {
 
     /// The folders chosen, or nil when the file is there and cannot be read: the apps in them are then not known.
     public func load() -> [URL]? {
-        FileLock.whileReading(beside: url) { url.isMissing ? [] : read() }
+        // Taking the lock makes its file, and a read leaves Peel's folder as it found it.
+        guard !url.isMissing else { return [] }
+        return FileLock.whileReading(beside: url) { url.isMissing ? [] : read() }
     }
 
     /// Why the saved list can't be read, asked again once `load()` found it couldn't: nil when it can, or isn't there.
     public func whyUnreadable() -> FileProblem? {
-        FileLock.whileReading(beside: url) { url.isMissing ? nil : readProblem() }
+        guard !url.isMissing else { return nil }
+        return FileLock.whileReading(beside: url) { url.isMissing ? nil : readProblem() }
     }
 
     /// The folders the list holds that are no longer read, and why. One Peel reads anyway, as part of an Applications
