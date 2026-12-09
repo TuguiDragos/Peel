@@ -217,9 +217,10 @@ macOS 26 and every version since.
 <br>
 
 macOS keeps a background item's approval by its developer and its identifier, so a record left by an earlier copy
-of Peel can keep the helper waiting even while Login Items & Extensions in System Settings shows Peel turned on. If
-Peel's Settings > Helper still asks you to allow Peel, run this in Terminal, then restart your Mac, as
-[Apple's deployment guide](https://support.apple.com/guide/deployment/depdca572563/web) recommends:
+of Peel can keep the helper waiting even while Login Items & Extensions in System Settings shows Peel turned on.
+Restart your Mac first. If Peel's Settings > Helper still asks you to allow Peel after that, run this in Terminal,
+then restart again, as [Apple's deployment guide](https://support.apple.com/guide/deployment/depdca572563/web)
+recommends:
 
 ```bash
 sudo sfltool resetbtm
