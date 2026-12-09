@@ -19,7 +19,7 @@ struct InstallerDetailView: View {
         let isOnlyToRead = Self.isOnlyToRead(rows, of: kind, canUseHelper: helper.canAct)
 
         List {
-            Self.header(of: kind, count: rows.count, total: rows.shownTotal(of: kind, canUseHelper: helper.canAct))
+            Self.header(of: kind, count: rows.count, total: rows.figure(of: kind, canUseHelper: helper.canAct))
                 .listRowSeparator(.hidden)
             if kind != .deviceBackup {
                 RemovalsHeldBanner()
@@ -128,7 +128,7 @@ struct InstallerDetailView: View {
     }
 
     /// The head of a kind's page: its title with the count of what it lists beside it, and what the page frees.
-    static func header(of kind: InstallerItem.Kind, count: Int, total: SizeTotal) -> some View {
+    static func header(of kind: InstallerItem.Kind, count: Int, total: SizeTotal?) -> some View {
         PageHeader(systemImage: kind.systemImage) {
             TitleWithCount(count: count, systemImage: "square.and.arrow.down") {
                 Text(kind.title)
@@ -139,7 +139,7 @@ struct InstallerDetailView: View {
                 Badge(title: Text("Listed only"), systemImage: "hand.raised")
             }
         } trailing: {
-            if kind == .deviceBackup || !total.isNothing {
+            if let total {
                 TotalLabel(total: total, caption: Text(kind == .deviceBackup ? "on this Mac" : "to remove"))
             }
         }

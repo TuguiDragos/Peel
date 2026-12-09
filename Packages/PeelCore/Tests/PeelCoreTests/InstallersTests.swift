@@ -1046,8 +1046,8 @@ struct InstallersTests {
             )
         }
         let items = [download(nil), download(.inTheCloud)]
-        #expect(items.shownTotal(of: .appInstaller, canUseHelper: true).known == 100)
-        #expect(items.shownTotal(of: .deviceBackup, canUseHelper: true).known == 200)
+        #expect(items.figure(of: .appInstaller, canUseHelper: true)?.known == 100)
+        #expect(items.figure(of: .deviceBackup, canUseHelper: true)?.known == 200)
     }
 
     @Test func findsWhatElectronUpdaterDownloadedInEitherPlace() async throws {

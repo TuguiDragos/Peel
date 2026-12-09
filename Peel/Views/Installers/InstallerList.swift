@@ -34,7 +34,7 @@ struct InstallerList: View {
                 let items = installers.shownItems(in: kind)
                 SectionRow(
                     kind: kind, count: items.count,
-                    size: items.shownTotal(of: kind, canUseHelper: helper.canAct)
+                    size: items.figure(of: kind, canUseHelper: helper.canAct)
                 )
                 .tag(kind)
             }
@@ -168,7 +168,7 @@ struct InstallerList: View {
 private struct SectionRow: View {
     let kind: InstallerItem.Kind
     let count: Int
-    let size: SizeTotal
+    let size: SizeTotal?
 
     var body: some View {
         ToolRow(systemImage: kind.systemImage) {
@@ -177,8 +177,10 @@ private struct SectionRow: View {
         } details: {
             Text("^[\(count) item](inflect: true)")
         } trailing: {
-            Text(size.text)
-                .rowFigure()
+            if let size {
+                Text(size.text)
+                    .rowFigure()
+            }
         }
     }
 }

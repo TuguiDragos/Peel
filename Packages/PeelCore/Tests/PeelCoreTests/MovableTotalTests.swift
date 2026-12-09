@@ -15,6 +15,17 @@ struct MovableTotalTests {
         #expect(group.figure(canUseHelper: true) == SizeTotal([10]))
     }
 
+    @Test func aKindOfInstallersShowsNoSizeWhileOnlyTheHelperCouldMoveAnything() {
+        var installer = InstallerItem(
+            url: URL(filePath: "/Applications/Install macOS Example.app"), kind: .macOSInstaller,
+            name: "Install macOS Example.app", size: 26_000_000, date: nil, installedApp: nil, isReadOnly: false, notes: []
+        )
+        installer.requiresPrivileges = true
+
+        #expect([installer].figure(of: .macOSInstaller, canUseHelper: false) == nil)
+        #expect([installer].figure(of: .macOSInstaller, canUseHelper: true) == SizeTotal([26_000_000]))
+    }
+
     @Test func anOrphanGroupCountsOnlyWhatCanMove() {
         var library = OrphanItem(
             url: URL(filePath: "/Users/x/Pictures/org.example.gone"), kind: .elsewhere, size: 1_000,

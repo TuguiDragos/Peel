@@ -119,10 +119,12 @@ extension Collection where Element == InstallerItem {
         SizeTotal(movableItems(canUseHelper: canUseHelper).map(\.size))
     }
 
-    /// What a kind's row and page show: what moving could free, or what is there for a device backup, which Peel only
-    /// shows.
-    public func shownTotal(of kind: InstallerItem.Kind, canUseHelper: Bool) -> SizeTotal {
-        kind == .deviceBackup ? SizeTotal(map(\.size)) : movable(canUseHelper: canUseHelper)
+    /// What a kind's row and page show: what moving could free, none while nothing could move now, or what is there
+    /// for a device backup, which Peel only shows.
+    public func figure(of kind: InstallerItem.Kind, canUseHelper: Bool) -> SizeTotal? {
+        guard kind != .deviceBackup else { return SizeTotal(map(\.size)) }
+        let movable = movable(canUseHelper: canUseHelper)
+        return movable.isNothing ? nil : movable
     }
 
     public func selectableRows(canUseHelper: Bool) -> SelectableRows<URL> {
