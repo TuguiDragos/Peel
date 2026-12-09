@@ -4,7 +4,8 @@ public import Foundation
 /// adds to their own startup file, so Peel never edits that file, and putting the settings back empties this one.
 public enum ShellFile {
     static let header = "# Written by Peel. Change it on the Shell tab of the Terminal page in Peel."
-    static let completionSystem = "(( $+functions[compdef] )) || { autoload -Uz compinit && compinit }"
+    /// Started with `-i`, so a folder of `fpath` others can write is left out, not asked about at every new shell.
+    static let completionSystem = "(( $+functions[compdef] )) || { autoload -Uz compinit && compinit -i }"
     private static let maximumBytes = 64 * 1_024
 
     public struct Choices: Equatable, Sendable {

@@ -305,11 +305,13 @@ setopt AUTO_PUSHD PUSHD_IGNORE_DUPS
 | [Choose completions from a menu](https://zsh.sourceforge.io/Doc/Release/Completion-System.html#index-menu_002c-completion-style) | When Tab finds several completions, it opens a menu you move through with the arrow keys. |
 | [Complete names in any case](https://zsh.sourceforge.io/Doc/Release/Completion-System.html#index-matcher_002dlist_002c-completion-style) | Tab completes a name whatever its case, so `doc` completes to `Documents`. |
 
-The completion settings also start zsh's completion system, once, which the first line does.
+The completion settings also start zsh's completion system, once, which the first line does. Its `-i` leaves out,
+without asking, a folder of completions other accounts can write, which zsh would otherwise ask about in every new
+window.
 
 ```zsh
 # Start the completion system once
-(( $+functions[compdef] )) || { autoload -Uz compinit && compinit }
+(( $+functions[compdef] )) || { autoload -Uz compinit && compinit -i }
 
 # Choose completions from a menu
 zstyle ':completion:*' menu select

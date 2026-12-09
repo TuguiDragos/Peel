@@ -245,6 +245,27 @@ struct PeelLinesCommandTests {
         #expect(ShellFile.isSourced(file, from: zshrc, home: home))
     }
 
+    /// `compinit` asks at every new shell whether to use a folder of `fpath` others can write, as a Homebrew another
+    /// administrator installed in `/usr/local` leaves; the line Peel writes leaves such a folder out without asking.
+    @Test func theCompletionSystemPeelStartsAsksNothingAboutAFolderOthersCanWrite() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url
+        let file = ShellFile.url(in: home.appending(path: "Library/Application Support/Peel", directoryHint: .isDirectory))
+        #expect(ShellFile.write(.init(settings: [.completionMenu]), to: file) == nil)
+        let open = try directory.directory("site-functions")
+        try directory.setPermissions(0o777, of: open)
+        let source = "fpath=('\(open.path(percentEncoded: false))' $fpath); source '\(file.path(percentEncoded: false))'"
+
+        let answer = await Subprocess.run(
+            "/bin/zsh", ["-f", "-c", source + "; print $+functions[compdef]"],
+            environment: ["HOME": home.path(percentEncoded: false), "PATH": "/usr/bin:/bin"], timeout: 10
+        )
+
+        guard case .success(let output) = answer else { throw POSIXError(.EIO) }
+        #expect(output.errorText.isEmpty, "\(output.errorText)")
+        #expect(output.text == "1\n")
+    }
+
     @Test func theSSHCommandMakesAClosedFolderAndAddsTheLinesPeelFinds() async throws {
         let directory = try TemporaryDirectory()
         let home = directory.url
