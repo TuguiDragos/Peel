@@ -170,17 +170,19 @@ public enum FileSize {
         ScanCount.current?.add(1)
         do {
             let values = try url.resourceValues(forKeys: [
-                .totalFileAllocatedSizeKey, .contentModificationDateKey, .linkCountKey, .mayShareFileContentKey,
+                .totalFileAllocatedSizeKey, .fileSizeKey, .contentModificationDateKey, .linkCountKey,
+                .mayShareFileContentKey,
             ])
+            let blocks = allocated(url, values)
             return FolderContents(
-                size: (values.linkCount ?? 1) > 1 ? 0 : freed(by: url, values),
+                size: (values.linkCount ?? 1) > 1 ? 0 : freed(by: url, values, blocks: blocks),
                 holdsRepository: repositoryMarkers.contains(url.lastPathComponent),
                 holdsWallet: isWallet(url.lastPathComponent),
                 holdsPasswordDatabase: isPasswordDatabase(url.lastPathComponent),
                 holdsTerraformState: isTerraformState(url.lastPathComponent),
                 newestChange: values.contentModificationDate,
                 isAFile: true,
-                taken: Int64(values.totalFileAllocatedSize ?? 0)
+                taken: blocks
             )
         } catch CocoaError.fileReadNoSuchFile {
             // Nothing is there, which holds nothing.
@@ -205,7 +207,7 @@ public enum FileSize {
     /// Walks everything under `url`. Nil when `isStopped` turns true on the way, since half a walk is no answer.
     static func walk(_ url: URL, countingFor scan: ScanCount? = nil, unless isStopped: () -> Bool) -> FolderContents? {
         let fileKeys: Set<URLResourceKey> = [
-            .isRegularFileKey, .totalFileAllocatedSizeKey, .linkCountKey, .fileIdentifierKey,
+            .isRegularFileKey, .totalFileAllocatedSizeKey, .fileSizeKey, .linkCountKey, .fileIdentifierKey,
             .contentModificationDateKey,
             .mayShareFileContentKey,
         ]
@@ -270,12 +272,13 @@ public enum FileSize {
                     holdsWorkMadeWithAnApp = true
                 }
                 if let links = values.linkCount, links > 1, let identifier = values.fileIdentifier {
-                    severalNames[identifier, default: (0, links, Int64(values.totalFileAllocatedSize ?? 0))].seen += 1
+                    severalNames[identifier, default: (0, links, allocated(file, values))].seen += 1
                     return .next
                 }
                 // Capped: a server can report any size.
-                taken = taken.addingCapped(Int64(values.totalFileAllocatedSize ?? 0))
-                total = total.addingCapped(freed(by: file, values))
+                let blocks = allocated(file, values)
+                taken = taken.addingCapped(blocks)
+                total = total.addingCapped(freed(by: file, values, blocks: blocks))
                 return .next
             }
             switch step {
@@ -307,8 +310,15 @@ public enum FileSize {
 
     /// What removing a file with one name frees: what it holds alone when it may share blocks with an APFS clone
     /// (`ReclaimableSpace`), and every block it takes otherwise.
-    private static func freed(by file: URL, _ values: URLResourceValues) -> Int64 {
-        values.mayShareFileContent == true ? ReclaimableSpace.of(file) : Int64(values.totalFileAllocatedSize ?? 0)
+    private static func freed(by file: URL, _ values: URLResourceValues, blocks: Int64) -> Int64 {
+        values.mayShareFileContent == true ? ReclaimableSpace.of(file) : blocks
+    }
+
+    /// The blocks a file takes, from `stat` when `values` say none for a file that holds something: FAT32 answers
+    /// every file's allocated size with zero in a folder walk, where `stat` gives its blocks.
+    private static func allocated(_ file: URL, _ values: URLResourceValues) -> Int64 {
+        if let size = values.totalFileAllocatedSize, size > 0 { return Int64(size) }
+        return values.fileSize == 0 ? 0 : ReclaimableSpace.allocated(file)
     }
 
     /// Whether a folder of the walk refused to open. Set by the enumerator's error handler on the walking thread,
