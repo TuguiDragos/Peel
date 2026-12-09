@@ -17,6 +17,10 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - Write a Review, at the end of the Help menu, opens a short form on GitHub where you can tell others what you
   think of Peel.
 
+#### Orphaned Files
+
+- With Full Disk Access, the data a Safari web app kept is listed with its settings once the web app is gone.
+
 #### Duplicates
 
 - In Scan Settings, Keep its copies beside a folder keeps every copy in it where it is: such a copy is marked Stays and
@@ -28,6 +32,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - `peel space` lists the areas Space measures, each by an identifier, and `peel space <area>` what one of them holds.
   With `--remove`, it moves what the app would suggest of that area.
 - `peel duplicates --keep <folder>` keeps every copy in that folder, as Keep its copies does, and looks in it too.
+- The JSON of `peel duplicates` lists under `shared` the copies in /Users/Shared, which Peel never suggests, for
+  folders as for files.
 
 ### Changed
 
@@ -80,6 +86,12 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 - The commands that put the peel command on the path and remove it again sit in a block with a Copy button.
 - While Peel removes itself, Removing Peel… stands beside the Remove Peel button.
+- With Watch the Trash on, Peel keeps running after you close its window even when it does not show in the menu bar,
+  and then stays in the Dock, where you can quit it. With both off, it quits when you close its window, as before.
+- On macOS 27, an account that is not an administrator installs the helper for the first time with one password: macOS
+  asks for an administrator's name and password when the helper is allowed, and Peel no longer asks before. A repair,
+  an uninstall, and an install macOS remembers an approval for still ask first, and a helper macOS lets run without
+  asking stays only once an administrator approves.
 
 #### Applications
 
@@ -108,6 +120,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   them the words stay beside the arrow.
 - Under Commands to Run, on an app's page and on the page of several apps, each command stands alone on the line under
   its sentence, with Copy beside it, so the sentence no longer repeats the command.
+- An app shown to Peel from outside the app folders, by a link, Finder, or the Dock, is checked for updates only when
+  you ask, with Rescan or on its page.
 
 #### Orphaned Files
 
@@ -119,6 +133,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   order.
 - The bar at the foot of the page counts what the checkboxes selected before you choose a group, so neither a
   checkbox nor the Select menu in the toolbar opens a group anymore.
+- From the account's own cache folder in /private/var/folders, Orphaned Files lists only what came with an app Peel
+  saw go, as from the temporary folder, since every program writes there.
 
 #### Homebrew
 
@@ -174,6 +190,7 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - `peel orphans`, `peel caches`, `peel projects`, and `peel duplicates` take `--json` with `--remove`, beside `--yes` or
   `--dry-run`, and report each item and why it stays, what moved, and what failed and why, as `peel uninstall --json`
   does. They refused it.
+- `peel updates` leaves out web apps, which update with their site, as Applications does.
 
 ### Fixed
 
@@ -222,6 +239,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - In Git, a setting kept only in `~/.config/git/config` shows on, as Git applies it. Its switch showed off.
 - Before zsh is asked, the Shell tab names a line after the one for Peel that runs other code, such as the line Starship
   gives, since it can set its own prompt, and points to Ask zsh.
+- In Shell, the completion system Peel starts no longer asks in every new window about a folder of completions other
+  accounts can write: it leaves the folder out, as `compinit -i` does.
 
 #### History
 
@@ -229,6 +248,13 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - Forgetting one item on a disk that is not connected says that History stops listing it, where it spoke of several.
 - When the helper moved an item after Peel stopped waiting for its answer, Not Moved no longer counts it once History
   has the move, and its words say that what stayed where it was can be moved again.
+- An exclusion saved while Peel is in front, as by `peel exclusions add`, or while a removal runs, leaves alone what
+  has not moved yet and keeps Put Back out of that place.
+- Putting back thousands of items the Peel helper moved takes seconds, as the move did. The helper read and wrote its
+  whole record once for every item, so it took minutes and slowed down with each item.
+- Put Back from a Trash macOS keeps closed without Full Disk Access says it needs Full Disk Access, before anything
+  moves and in `peel restore --dry-run` too, and the alert opens System Settings. It said it needed administrator
+  access.
 
 #### Settings
 
@@ -243,6 +269,16 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   say theirs.
 - A copy of Peel signed otherwise, such as one built from source, says the helper was installed by another copy of Peel
   and offers no Install Helper that would fail, on Home as in Settings.
+- Peel opens while a folder chosen in General > App Folders is on a network disk that stopped answering. That folder
+  stays on the list, where it can be taken off, and is said as not read, and the other folders are still watched for
+  apps that arrive or leave.
+- Remove Peel leaves no settings file behind when you choose a tab in Settings, or change anything else, while it
+  runs.
+- Remove Peel deletes the Peel History key from your keychain. It used to stay, because macOS lets an app delete its
+  keychain item only while the app is in its place; when Peel or History stays, the key stays too.
+- An Intel Homebrew chosen in General > Homebrew is taken for the usual one, so its upgrades and uninstalls no longer
+  go to Terminal.
+- Put Back in Saved Settings leaves the settings of an app excluded meanwhile.
 
 #### Applications
 
@@ -282,6 +318,17 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - When you uninstall the Claude app, Zed, or Warp, the conversations they keep only on this Mac stay unselected, and so
   do the data folder of a code editor built on VS Code while it holds its agent's chat sessions, and `~/.cursor` while
   it holds the keys of the editor's MCP servers. They were selected.
+- An app a link, Finder, or a drop asks for, on a network disk that stopped answering, is said to be on a disk that
+  did not answer in time, and the window does not wait for it.
+- Uninstalling IDrive says that its own uninstaller opens once it leaves the Applications folder, and leaves to it the
+  launch daemons and helper tools it removes.
+- Uninstalling Raycast no longer selects its folder in Application Support, which holds its clipboard history, and its
+  notes and AI chats while Cloud Sync is off.
+- A round of update checks writes the answers that came together, twice a second, so a first round over hundreds of
+  apps no longer keeps Peel busy drawing the list again for each.
+- An update feed whose name does not resolve, or whose server refuses the connection, is shown as a failed check at
+  once, with the reason, here and in `peel updates`, instead of being waited on for 30 seconds and taken for a Mac
+  with no network.
 
 #### Orphaned Files
 
@@ -301,6 +348,13 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - What a running program has open, runs from, or listens at a socket in is no longer recommended.
 - A gone app's launch agent that starts its helper through `open` or a shell's command is listed, with the folders
   named for it, once that helper is gone. It counted as alive, since `open` and the shell are always there.
+- An app Peel remembers on a disk that stopped answering counts as installed and out of sight, here, in Background
+  Items, in Plug-ins, and in `peel orphans`, instead of holding the page or the command.
+- A background job that only its maker ties to an app that left, such as an updater the maker installs for all its
+  apps, is listed in a group of its own, saying an app of its maker has left, instead of under that app with its name
+  and certainty; its page in Background Items says so too.
+- A word many identifiers end with, such as client, desktop, or mac, no longer names a gone app, so a folder called
+  Client is not listed under it.
 
 #### Intel Software
 
@@ -308,12 +362,15 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - On an app's page, the Updates badge sits on the middle of the capitals of its label.
 - On macOS 27, the page of something an app loads says that only a choice of Open using Rosetta made before the update
   is undone, and how to make it again, where it said that macOS 27 never opens an app with Rosetta.
+- A launchd job whose program is a link shows the program it runs and its size, not the link at Zero kB.
 
 #### Package Receipts
 
 - Forget Receipt, on the page of a receipt, and Forget All are in the File menu too, where the keyboard reaches them.
 - Forget All with one receipt in Receipt Only speaks of it as one receipt and one package, as Forget Receipt does, and
   so does the sentence about a receipt that waits for the helper.
+- A receipt Forget All, or the question on its page, said had nothing left stays when its package is installed again
+  while the question is open.
 
 #### Homebrew
 
@@ -324,6 +381,11 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   it and writes the receipt again. The casks Homebrew lists while Peel finds nothing of them are under Not Found on This
   Mac, and Forget Receipt says when Homebrew needs the receipt to uninstall a cask.
 - The notes about Homebrew's settings files, above the lists, have no line under their box, as other notes have none.
+- Uninstalling a cask that removes its login items names them and says where to remove one that still opens at login,
+  since Homebrew can't do that step when Peel runs it.
+- When Git can't read Homebrew's repository, as when another account owns it, the list of apps still offers a Brewfile
+  and Homebrew still offers Scan for Vulnerabilities. Homebrew then says only ">=4.3.0" for its version, which Peel
+  read as older than every release.
 
 #### Space
 
@@ -332,6 +394,10 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   linked elsewhere, is left out and named at the top of the page. It offered what was at the far end of the link.
 - A cache a running program has open, runs from, or listens at a socket in is no longer recommended, and waits for you
   to select it.
+- Five caches macOS keeps for itself (PackageKit's install sandbox in the account's own cache folder, softwareupdate,
+  spindump, and Animoji) are no longer suggested.
+- On macOS 27, Space no longer asks you to quit Siri AI, which macOS starts at login with no Dock icon, before it
+  moves caches.
 
 #### Developer
 
@@ -342,11 +408,18 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   like a tool, such as `~/gh`, were suggested.
 - Oh My Zsh's completions are no longer suggested while a zsh is open, which loads them from there as it needs them and
   would lose them until it starts again.
+- A tool the page names for an Electron app, such as ComfyUI or LM Studio, lists that app's Electron caches too, which
+  showed nowhere before.
+- JetBrains Air and Aqua are among the IDEs Peel waits for before it moves the caches in `~/Library/Caches/JetBrains`.
 
 #### Build Artifacts
 
 - On a disk that keeps no marks of its own, such as exFAT or FAT, Leave these out of Time Machine says why it marks
   nothing: macOS would keep each mark in a `._` file beside its folder. It marked them and left those files.
+- A project on a slow network disk is read with a few calls for each folder instead of several for each file, so it is
+  found instead of the disk being taken for one that does not answer.
+- A scan ends by itself when a network disk stops answering, says its disk didn't answer in time, and no longer waits
+  for the server, in the app and in `peel projects`.
 
 #### Installers and Backups
 
@@ -357,18 +430,34 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   no longer asks about network volumes.
 - A folder of updates, firmware, or what an app keeps that Peel reaches through a link in your home folder is named as
   kept elsewhere and no longer read.
+- When Peel comes forward, and when an upgrade with Homebrew opens again what it quit, a network disk that stopped
+  answering no longer holds the window, here and in Plug-ins.
+- A kind whose items only the helper can move shows no size in the list while the helper can't act, instead of Zero
+  kB.
 
 #### Duplicates
 
 - In a group of identical folders, the folder's symbol and Keep sit on the middle of the capitals of its path.
 - A file the scan found and could not read, as on a network disk that stops answering, is named as left out, on the page
   and by `peel duplicates`, rather than passing for a file with no copy.
+- Scans stopped on a network disk that stopped answering no longer leave Peel unable to scan or change pages; a chosen
+  folder on such a disk is set aside as one whose disk didn't answer in time, and the others are scanned.
+- While it looks for files, the page also says how many items it has looked at, so it no longer seems stuck at Files
+  found: 0 among many small files; `peel duplicates` says it too.
+- When the memory of what Duplicates read called two different files copies, the move now says the two do not hold the
+  same bytes, puts the memory right, and the group leaves the list, here and in `peel duplicates`, instead of saying
+  the kept copy changed and showing the group at every scan.
 
 #### iCloud Drive
 
 - A folder's arrow and icon sit on the middle of the capitals of its path.
 - With nothing listed and some folders not read, the page says which once, in its own message, where the note above it
   said the same.
+
+#### File Search
+
+- A search Spotlight gives no answer to ends after 15 seconds and says so, and Stop ends it at once; before, `peel
+  search` waited for good and Stop did nothing.
 
 #### Background Items
 
@@ -380,6 +469,13 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   saying that another file with this name is loaded.
 - A job that starts its program through `open` or a shell's command says Nothing left to run once what it starts is
   gone.
+- On an administrator account, an agent of your organization whose program sits in a folder your account can't open,
+  as Elastic Agent's, is known by its signature through the helper, so Peel offers no Stop, Disable, or Move to Trash
+  for it.
+- The jobs of the Wacom driver, run by helpers no list shows, say to use Wacom Tablet Utility and ask before Disable,
+  as for other apps their makers remove themselves.
+- A job whose file runs an unsigned script that starts its maker's signed program, as ZeroTier's does, is tied to that
+  maker's app while it runs.
 
 #### Every page
 
@@ -467,12 +563,31 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - A folder where a running program listens at a UNIX socket, or holds a named pipe open, stays where it is until the
   program quits, as one holding a file a program has open does, and Developer no longer lists one in the temporary
   folder.
+- The note on what Peel could not read no longer waits for a network disk that stopped answering, here and in `peel`.
+- Peel no longer stops while a network disk it shows a path of stops answering, as Duplicates did with a folder on
+  such a disk: paths are compared without asking the disk.
+- The Weather, PPM, and ResponseKit folders that macOS keeps are known as its own, so an uninstall no longer looks
+  inside them.
+- A move of many pages at once writes History once, when it ends, so a thousand pages no longer take minutes; a stop
+  still leaves it in History.
+- On a FAT32 disk, as many USB sticks are, a folder weighs what its files take. It read Zero kB, and a size floor
+  could leave it out.
 
 #### `peel`
 
 - A file that is itself a wallet, a signing key, a password database, or its key file is held back as `isAWallet` or
   `isAPasswordDatabase` in the JSON, and its line says that it is one, where both said that it holds one.
 - `peel uninstall` says which folder of the app or its maker the move leaves empty and takes too.
+- `peel duplicates` and `peel projects` say when the disk of a folder they are given didn't answer in time, instead of
+  waiting for its server before they start.
+- From a script, `peel uninstall` says why it refuses an app, such as one its maker uninstalls, before it asks for
+  `--yes`.
+- `peel search` names the disks Spotlight leaves out as a list, as File Search does.
+- `peel history` fits its rows to the terminal it prints in, cutting a long name with three dots; a pipe or a file
+  still gets every name whole.
+- `peel uninstall` says beside a file that its job is loaded in launchd, as the 1.4.0 entry promised.
+- On macOS 27, `peel uninstall` names App Management for an app macOS keeps from your terminal, such as one installed
+  with Homebrew, before anything moves. It went ahead and failed with no reason.
 
 ## 1.4.1 (2026-11-28)
 
