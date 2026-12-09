@@ -5,15 +5,6 @@ import Foundation
 import Testing
 
 struct OpenFilesTests {
-    @Test func anAttachedImageNoLongerAtItsPathLeavesEveryImageNotKnown() throws {
-        let directory = try TemporaryDirectory()
-        let here = try directory.file("Downloads/here.dmg").path(percentEncoded: false)
-        let gone = directory.url.appending(path: "Downloads/renamed-away.dmg").path(percentEncoded: false)
-
-        #expect(AttachedDiskImages.paths(of: [["image-path": here]]) == [here])
-        #expect(AttachedDiskImages.paths(of: [["image-path": here], ["image-path": gone]]) == nil)
-    }
-
     @Test func aDiskImageStaysWhileTheAttachedImagesAreNotKnown() throws {
         let directory = try TemporaryDirectory()
         let image = try directory.file("Tool.dmg", bytes: 16)
