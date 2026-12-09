@@ -1447,7 +1447,7 @@ struct CommandLineTests {
         let trash = try directory.directory("FakeTrash")
         let app = InstalledApp(url: bundle, bundleIdentifier: "com.example.editor", name: "Editor")
 
-        let service = TrashService(environment: environment) { url in
+        let service = TrashService(environment: environment, teamOf: { _ in "OTHERTEAM1" }) { url in
             // What macOS answers without App Management for another developer's app.
             guard url.pathExtension != "app" else {
                 throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError)
@@ -1467,10 +1467,7 @@ struct CommandLineTests {
         #expect(result.failures.map(\.url) == [bundle])
         #expect(result.failures.map(\.reason) == [.notPermitted])
         #expect(FileManager.default.fileExists(atPath: cache.path(percentEncoded: false)), "a leftover moved although the app stayed")
-        let state = await AppManagement.state(
-            after: result, appBundles: [bundle], ownTeam: "PEELTEAM01", teamOf: { _ in "OTHERTEAM1" }
-        )
-        #expect(state == .missing)
+        #expect(await AppManagement.state(after: result, appBundles: [bundle]) == .missing)
     }
 
     /// Peel's own removal unregisters the helper and the login item first, which only the app does.

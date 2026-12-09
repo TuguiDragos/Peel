@@ -41,6 +41,31 @@ struct TrashServiceTests {
         }
     }
 
+    @Test func readsTheTeamOnlyOfAnAppItCouldNotMove() async throws {
+        let directory = try TemporaryDirectory()
+        let ours = try directory.directory("Applications/Ours.app")
+        let theirs = try directory.directory("Applications/Theirs.app")
+        let notes = try directory.file("home/Documents/notes.txt")
+        let asked = Mutex<[URL]>([])
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let service = TrashService(
+            environment: environment,
+            teamOf: { url in
+                asked.withLock { $0.append(url) }
+                return url == theirs ? "OTHERTEAM1" : CodeSigning.currentTeam
+            }
+        ) { _ in throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError) }
+
+        let result = await service.trash([ours, theirs, notes])
+
+        #expect(result.failures.map(\.reason) == [.notPermitted, .notPermitted, .notPermitted])
+        #expect(result.failures.filter(\.isAnotherTeamsApp).map(\.url) == [theirs])
+        #expect(asked.withLock { $0 } == [ours, theirs], "a signature is read only for an app")
+    }
+
     @Test func saysANameThatWasEmptyAtItsMoveAndHoldsSomethingAgain() async throws {
         let directory = try TemporaryDirectory()
         let trash = try directory.directory("home/.Trash")

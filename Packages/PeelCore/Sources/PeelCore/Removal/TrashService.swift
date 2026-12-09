@@ -199,11 +199,15 @@ public struct TrashFailure: Sendable, Hashable {
     public let url: URL
     public let reason: Reason
     public let error: SystemError?
+    /// For an app macOS refused to move, whether a team other than Peel's signs it, which App Management guards. Read
+    /// where the move ran, since a signature is never read on the main thread.
+    public let isAnotherTeamsApp: Bool
 
-    public init(url: URL, reason: Reason, error: SystemError? = nil) {
+    public init(url: URL, reason: Reason, error: SystemError? = nil, isAnotherTeamsApp: Bool = false) {
         self.url = url
         self.reason = reason
         self.error = error
+        self.isAnotherTeamsApp = isAnotherTeamsApp
     }
 }
 
@@ -448,6 +452,7 @@ public struct TrashService: Sendable {
     typealias RegisterApp = @Sendable (_ app: URL) async -> Void
     typealias EndExtensions = @Sendable (_ trashedApps: [URL]) async -> Void
     typealias MakeTrash = @Sendable () async -> Void
+    typealias TeamOf = @Sendable (URL) -> String?
 
     let environment: SearchEnvironment
 
@@ -470,6 +475,8 @@ public struct TrashService: Sendable {
     /// Has the helper make this account's Trash on the startup disk, where macOS makes none while the home folder is
     /// on another disk.
     private let makeTrash: MakeTrash
+    /// Reads the team that signs an app macOS refused to move.
+    private let teamOf: TeamOf
     /// Makes the move for a guard, so a service made again for other exclusions moves the same way.
     private let movingJudgedBy: @Sendable (RemovalGuard) -> @Sendable (URL) throws -> URL
     private let ownMoves: OwnTrashMoves
@@ -498,6 +505,7 @@ public struct TrashService: Sendable {
             registerApp: { app in _ = LSRegisterURL(app as CFURL, true) },
             endExtensions: { await ExtensionsLeftRunning.end(runningFrom: $0) },
             makeTrash: Self.makeTheTrashThroughTheHelper,
+            teamOf: CodeSignature.teamIdentifier(at:),
             movingJudgedBy: { judge in { try Self.moveToSystemTrash($0, refusal: judge.refusal(of:)) } },
             ownMoves: .shared,
             journal: RemovalJournal(beside: history)
@@ -506,7 +514,7 @@ public struct TrashService: Sendable {
 
     /// For tests. Unless a test passes its own, it stops and starts no launchd job, asks launchd nothing, forgets no
     /// preference domain, registers no app with Launch Services, acts as if there were no helper, changes no Dock,
-    /// writes no journal, ends no app extension, and makes no Trash.
+    /// writes no journal, ends no app extension, makes no Trash, and reads no signature.
     init(
         environment: SearchEnvironment,
         exclusions: Exclusions = .none,
@@ -522,6 +530,7 @@ public struct TrashService: Sendable {
         registerApp: @escaping RegisterApp = { _ in },
         endExtensions: @escaping EndExtensions = { _ in },
         makeTrash: @escaping MakeTrash = {},
+        teamOf: @escaping TeamOf = { _ in nil },
         ownMoves: OwnTrashMoves = OwnTrashMoves(),
         journal: RemovalJournal? = nil,
         makingTheGuard: (@Sendable () -> RemovalGuard)? = nil,
@@ -543,6 +552,7 @@ public struct TrashService: Sendable {
             registerApp: registerApp,
             endExtensions: endExtensions,
             makeTrash: makeTrash,
+            teamOf: teamOf,
             movingJudgedBy: { _ in moveToTrash },
             ownMoves: ownMoves,
             journal: journal
@@ -565,6 +575,7 @@ public struct TrashService: Sendable {
         registerApp: @escaping RegisterApp,
         endExtensions: @escaping EndExtensions,
         makeTrash: @escaping MakeTrash,
+        teamOf: @escaping TeamOf,
         movingJudgedBy: @escaping @Sendable (RemovalGuard) -> @Sendable (URL) throws -> URL,
         ownMoves: OwnTrashMoves,
         journal: RemovalJournal?
@@ -588,6 +599,7 @@ public struct TrashService: Sendable {
         self.registerApp = registerApp
         self.endExtensions = endExtensions
         self.makeTrash = makeTrash
+        self.teamOf = teamOf
         self.movingJudgedBy = movingJudgedBy
         self.ownMoves = ownMoves
         self.journal = journal
@@ -613,6 +625,7 @@ public struct TrashService: Sendable {
             registerApp: registerApp,
             endExtensions: endExtensions,
             makeTrash: makeTrash,
+            teamOf: teamOf,
             movingJudgedBy: movingJudgedBy,
             ownMoves: ownMoves,
             journal: journal
@@ -830,7 +843,11 @@ public struct TrashService: Sendable {
                 let reason = Self.reason(for: error)
                 let isLocked = reason == .notPermitted && FileAccess.isLockedInFinder(url)
                 let code: SystemError? = if case .failed = reason { SystemError(error) } else { nil }
-                result.failures.append(TrashFailure(url: url, reason: isLocked ? .locked : reason, error: code))
+                let isAnotherTeamsApp = reason == .notPermitted && !isLocked && url.isNamedAsAnApp
+                    && teamOf(url).map { $0 != CodeSigning.currentTeam } == true
+                result.failures.append(TrashFailure(
+                    url: url, reason: isLocked ? .locked : reason, error: code, isAnotherTeamsApp: isAnotherTeamsApp
+                ))
             }
         }
         // A job's file goes first, and the job stops with it, so a program only that job runs moves in this pass too.

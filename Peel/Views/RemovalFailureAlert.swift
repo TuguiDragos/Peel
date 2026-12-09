@@ -376,17 +376,14 @@ struct RemovalFailureAlert: ViewModifier {
         }
     }
 
-    /// True when macOS refused to move an app although the user can write to its folder and nothing locks it.
-    /// That refusal comes from App Management, which the user can allow in System Settings.
+    /// True when App Management kept an app from moving (`AppManagement.refused`) or from going back, which the user
+    /// can allow in System Settings.
     private static func needsAppManagement(_ outcome: RemovalOutcome) -> Bool {
         movesNeedAppManagement(outcome) || outcome.putBackFailures.contains { $0.failure == .needsAppManagement }
     }
 
     private static func movesNeedAppManagement(_ outcome: RemovalOutcome) -> Bool {
-        outcome.failures.contains { failure in
-            failure.reason == .notPermitted && failure.url.isNamedAsAnApp
-                && AppManagement.isRefusedForWantOfPermission(failure.url)
-        }
+        outcome.failures.contains(where: AppManagement.refused)
     }
 
     /// Whether a job holds something that didn't move, which Background Items can stop.

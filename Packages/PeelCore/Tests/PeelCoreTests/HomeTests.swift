@@ -214,18 +214,15 @@ struct AccessTests {
         #expect(await state(signedBy: "OTHERTEAM1") == .granted)
         #expect(await state(signedBy: "PEELTEAM01") == nil)
 
-        let refused = TrashResult(failures: [TrashFailure(url: bundle, reason: .notPermitted)])
-        func refusal(signedBy team: String?) async -> AccessState? {
-            await AppManagement.state(after: refused, appBundles: [bundle], ownTeam: "PEELTEAM01", teamOf: { _ in team })
-        }
-        #expect(await refusal(signedBy: "OTHERTEAM1") == .missing)
-        #expect(await refusal(signedBy: "PEELTEAM01") == nil, "App Management never guards an app of Peel's own team")
-        #expect(await refusal(signedBy: nil) == nil, "nor an unsigned one")
-        #expect(AppManagement.isRefusedForWantOfPermission(bundle), "the removal alert asks the same")
+        let refused = TrashResult(failures: [TrashFailure(url: bundle, reason: .notPermitted, isAnotherTeamsApp: true)])
+        #expect(await AppManagement.state(after: refused, appBundles: [bundle]) == .missing)
+        #expect(AppManagement.refused(refused.failures[0]), "the removal alert asks the same")
+        let ours = TrashResult(failures: [TrashFailure(url: bundle, reason: .notPermitted)])
+        #expect(await AppManagement.state(after: ours, appBundles: [bundle]) == nil, "App Management guards only another team")
 
-        let other = TrashResult(failures: [TrashFailure(url: bundle, reason: .failed("busy"))])
-        #expect(await AppManagement.state(after: other, appBundles: [bundle], ownTeam: nil) { _ in "OTHERTEAM1" } == nil)
-        #expect(await AppManagement.state(after: refused, appBundles: [], ownTeam: nil) { _ in "OTHERTEAM1" } == nil)
+        let other = TrashResult(failures: [TrashFailure(url: bundle, reason: .failed("busy"), isAnotherTeamsApp: true)])
+        #expect(await AppManagement.state(after: other, appBundles: [bundle]) == nil)
+        #expect(await AppManagement.state(after: refused, appBundles: []) == nil)
     }
 
     @MainActor @Test func whatARemovalShowsAboutAppManagementIsReadOffTheMainThread() async throws {

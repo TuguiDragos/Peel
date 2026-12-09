@@ -26,6 +26,22 @@ struct RemovalFailureAlertTests {
         #expect(details.filter { $0.contains("Example 30") }.count == 3)
     }
 
+    @Test func namesAppManagementOnlyForAnAppOfAnotherTeam() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        let bundle = folder.appending(path: "Editor.app", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: bundle, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let line = String(localized: "If Peel isn’t allowed under App Management, macOS won’t let it move another developer’s app to the Trash.")
+
+        for isAnotherTeamsApp in [false, true] {
+            let outcome = RemovalOutcome()
+            outcome.report(TrashResult(failures: [
+                TrashFailure(url: bundle, reason: .notPermitted, isAnotherTeamsApp: isAnotherTeamsApp),
+            ]))
+            #expect(RemovalFailureAlert.message(for: outcome).contains(line) == isAnotherTeamsApp)
+        }
+    }
+
     @Test func saysEachReasonOnceWithTheItemsUnderIt() {
         let paths = (1...1_001).map { "/Users/someone/Library/Caches/org.example.item\($0)" }
         let outcome = RemovalOutcome()
