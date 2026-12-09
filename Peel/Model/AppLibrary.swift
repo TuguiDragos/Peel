@@ -212,6 +212,11 @@ final class AppLibrary {
     /// The apps readings found at another build since that work last ran.
     @ObservationIgnored private var changedBuilds: [InstalledApp.ID: InstalledApp] = [:]
     private let updateChecker: UpdateChecker
+    /// How long a round holds the answers that came before it writes them together, since each write draws the
+    /// Applications list again.
+    private let answersWrittenEvery: Duration
+    /// When the answer last written for each app came, so an answer a round held never replaces a later one.
+    @ObservationIgnored private var answerArrivals: [InstalledApp.ID: ContinuousClock.Instant] = [:]
     private let teamRegistry = TeamRegistry()
     private let systemExtensions: AppExtensions.SystemExtensionsAnswer
 
@@ -222,10 +227,12 @@ final class AppLibrary {
         appFolders: AppFolders = AppFolders(),
         appMemory: AppMemory = AppMemory(),
         home: URL = .homeDirectory,
-        systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS
+        systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS,
+        answersWrittenEvery: Duration = .milliseconds(500)
     ) {
         self.defaults = defaults
         self.updateChecker = updateChecker
+        self.answersWrittenEvery = answersWrittenEvery
         self.systemExtensions = systemExtensions
         self.releaseNotesStore = releaseNotesStore
         self.appFolders = appFolders
@@ -784,12 +791,69 @@ final class AppLibrary {
         let preference = updateSource
         let casks = casks
         let notesBefore = releaseNotes
-        var notesToAsk: [ReleaseNotesQuestion] = []
         let repliesBefore = checker.serverReplies
+
+        @MainActor func take(
+            _ answer: UpdateAnswer, of id: InstalledApp.ID, came: ContinuousClock.Instant
+        ) -> ReleaseNotesQuestion? {
+            // The answer describes the build that was asked about, which may have been replaced since.
+            guard let app = asked[id], apps.contains(where: { $0.id == id && $0.isTheSameBuild(as: app) }) else {
+                return nil
+            }
+            if let later = answerArrivals[id], later > came { return nil }
+            answerArrivals[id] = came
+            let kept = answer.following(updateStatuses[id])
+            // Homebrew's answer stands in for the app's own only where it is the status kept.
+            let standsInFor = kept == answer.status ? answer.standsInFor : nil
+            // Homebrew may have been read again while this answer was on its way: its casks decide where they can.
+            let shown = casks == self.casks
+                ? kept
+                : checker.statusWithoutAsking(
+                    for: app, preference: preference, casks: self.casks, known: standsInFor ?? kept
+                ) ?? kept
+            // Any write redraws the whole Applications list, so an answer that changes nothing is not written.
+            if updateStatuses[id] != shown {
+                updateStatuses[id] = shown
+            }
+            if answer.status != .failed {
+                lastUpdateChecks[id] = .now
+            }
+            if updateFailures[id] != answer.failure {
+                updateFailures[id] = answer.failure
+            }
+            guard let identifier = app.bundleIdentifier else { return nil }
+            let before = remembered(app)
+            memory.keep(UpdateMemory(
+                status: kept,
+                // A feed that failed is asked again on its own count, even where Homebrew answered in its place.
+                schedule: UpdateSchedule.next(
+                    after: answer.standsInFor ?? answer.status, following: before?.schedule
+                ),
+                checked: answer.status == .failed ? before?.checked : .now,
+                describing: app,
+                developer: answer.developer ?? memory.developer(of: identifier),
+                standsInFor: standsInFor,
+                isNotListed: answer.isNotListed,
+                failure: answer.failure
+            ), for: app)
+            // Only an answer that found this update can say what is new in it; a failed one keeps what was known.
+            guard case .updateAvailable(let version, _, _, _) = kept, answer.status == kept else { return nil }
+            if let notes = answer.notes {
+                releaseNotes.record(.found(notes), of: identifier, version: version)
+            } else if releaseNotes.asks(about: kept, of: app, with: updatePreferences, force: force) {
+                return ReleaseNotesQuestion(app: app, answer: answer, version: version)
+            }
+            return nil
+        }
+        let held = HeldAnswers(every: answersWrittenEvery) { [self] answers in
+            // Once the update source changed, what the round heard is about the old one.
+            guard updateRounds.isCurrent(round) else { return [] }
+            return answers.compactMap { take($0.answer, of: $0.id, came: $0.came) }
+        }
 
         await withTaskGroup(of: (InstalledApp.ID, UpdateAnswer).self) { group in
             var pending = wanted.makeIterator()
-            var unreached: [(id: InstalledApp.ID, answer: UpdateAnswer)] = []
+            var unreached: [HeldAnswers.Answer] = []
             @MainActor func askNext() {
                 guard let app = pending.next() else { return }
                 // A stopped round asks nothing more: what it didn't ask keeps its mark and isn't being checked.
@@ -830,69 +894,19 @@ final class AppLibrary {
                 // this Mac wasn't online, which leaves the app due at the next round.
                 guard !Task.isCancelled, !answer.wasOffline else { continue }
                 if answer.reachedNoServer {
-                    unreached.append((id, answer))
+                    unreached.append((id, answer, .now))
                 } else {
-                    take(answer, of: id)
+                    held.add((id, answer, .now))
                 }
             }
+            held.writeNow()
             // With no server answering at all the fault is this Mac's network, and nothing was learned of any app.
             guard !Task.isCancelled, checker.serverReplies > repliesBefore else { return }
-            for (id, answer) in unreached {
-                take(answer, of: id)
-            }
-
-            @MainActor func take(_ answer: UpdateAnswer, of id: InstalledApp.ID) {
-                // The answer describes the build that was asked about, which may have been replaced since.
-                guard let app = asked[id], apps.contains(where: { $0.id == id && $0.isTheSameBuild(as: app) }) else {
-                    return
-                }
-                let kept = answer.following(updateStatuses[id])
-                // Homebrew's answer stands in for the app's own only where it is the status kept.
-                let standsInFor = kept == answer.status ? answer.standsInFor : nil
-                // Homebrew may have been read again while this answer was on its way: its casks decide where they can.
-                let shown = casks == self.casks
-                    ? kept
-                    : checker.statusWithoutAsking(
-                        for: app, preference: preference, casks: self.casks, known: standsInFor ?? kept
-                    ) ?? kept
-                // Any write redraws the whole Applications list, so an answer that changes nothing is not written.
-                if updateStatuses[id] != shown {
-                    updateStatuses[id] = shown
-                }
-                if answer.status != .failed {
-                    lastUpdateChecks[id] = .now
-                }
-                if updateFailures[id] != answer.failure {
-                    updateFailures[id] = answer.failure
-                }
-                guard let identifier = app.bundleIdentifier else { return }
-                let before = remembered(app)
-                memory.keep(UpdateMemory(
-                    status: kept,
-                    // A feed that failed is asked again on its own count, even where Homebrew answered in its place.
-                    schedule: UpdateSchedule.next(
-                        after: answer.standsInFor ?? answer.status, following: before?.schedule
-                    ),
-                    checked: answer.status == .failed ? before?.checked : .now,
-                    describing: app,
-                    developer: answer.developer ?? memory.developer(of: identifier),
-                    standsInFor: standsInFor,
-                    isNotListed: answer.isNotListed,
-                    failure: answer.failure
-                ), for: app)
-                // Only an answer that found this update can say what is new in it; a failed one keeps what was known.
-                if case .updateAvailable(let version, _, _, _) = kept, answer.status == kept {
-                    if let notes = answer.notes {
-                        releaseNotes.record(.found(notes), of: identifier, version: version)
-                    } else if releaseNotes.asks(about: kept, of: app, with: updatePreferences, force: force) {
-                        notesToAsk.append(ReleaseNotesQuestion(app: app, answer: answer, version: version))
-                    }
-                }
-            }
+            held.writeNow(adding: unreached)
         }
         guard !Task.isCancelled, updateRounds.isCurrent(round) else { return }
         UpdateMemoryStore.save(memory, to: defaults)
-        await ask(notesToAsk, checker: checker)
+        await ask(held.questions, checker: checker)
         var waiting: [String: String] = [:]
         for app in apps {
             if let version = updateStatuses[app.id]?.version, let identifier = app.bundleIdentifier {
@@ -924,6 +938,40 @@ final class AppLibrary {
         let app: InstalledApp
         let answer: UpdateAnswer
         let version: String
+    }
+
+    /// The answers a round has had and not yet written, written together once `every` has passed since the first of
+    /// them came, or when the round ends.
+    @MainActor private final class HeldAnswers {
+        typealias Answer = (id: InstalledApp.ID, answer: UpdateAnswer, came: ContinuousClock.Instant)
+
+        private(set) var questions: [ReleaseNotesQuestion] = []
+        private var held: [Answer] = []
+        private var timer: Task<Void, Never>?
+        private let every: Duration
+        private let write: @MainActor ([Answer]) -> [ReleaseNotesQuestion]
+
+        init(every: Duration, write: @escaping @MainActor ([Answer]) -> [ReleaseNotesQuestion]) {
+            self.every = every
+            self.write = write
+        }
+
+        func add(_ answer: Answer) {
+            held.append(answer)
+            guard timer == nil else { return }
+            timer = Task { [weak self, every] in
+                do { try await Task.sleep(for: every) } catch { return }
+                self?.writeNow()
+            }
+        }
+
+        func writeNow(adding answers: [Answer] = []) {
+            timer?.cancel()
+            timer = nil
+            let due = held + answers
+            held = []
+            if !due.isEmpty { questions += write(due) }
+        }
     }
 
     private func noteChecking(_ identifier: String, isChecking: Bool) {

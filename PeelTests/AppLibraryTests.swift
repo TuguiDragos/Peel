@@ -136,6 +136,58 @@ private nonisolated final class TwoFeedsProtocol: URLProtocol, @unchecked Sendab
     }
 }
 
+/// Answers turns.example.com with the versions in `versions`, one request after another, and holds held.example.com
+/// until `answerHeld()`, which answers it with the version the made-up apps have.
+private nonisolated final class TurnsProtocol: URLProtocol, @unchecked Sendable {
+    static let versions = Mutex<[String]>([])
+    private struct Held: @unchecked Sendable {
+        let load: TurnsProtocol
+        let thread: Thread
+    }
+
+    private static let held = Mutex<[Held]>([])
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        guard request.url?.host() == "held.example.com" else {
+            return answer(version: Self.versions.withLock { $0.isEmpty ? "1.0" : $0.removeFirst() })
+        }
+        let request = Held(load: self, thread: .current)
+        Self.held.withLock { $0.append(request) }
+    }
+
+    static func answerHeld() {
+        let loads = held.withLock { loads in
+            defer { loads = [] }
+            return loads
+        }
+        for request in loads {
+            request.load.perform(#selector(answerAsTheAppIs), on: request.thread, with: nil, waitUntilDone: false)
+        }
+    }
+
+    @objc private func answerAsTheAppIs() {
+        answer(version: "1.0")
+    }
+
+    private func answer(version: String) {
+        guard let url = request.url,
+              let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)
+        else { return }
+        let build = version == "1.0" ? "100" : "101"
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data("""
+            <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><item>\
+            <enclosure url="https://example.com/u.zip" sparkle:version="\(build)" \
+            sparkle:shortVersionString="\(version)" /></item></channel></rss>
+            """.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
 private nonisolated final class TestClock: Sendable {
     private let moment: Mutex<Date>
 
@@ -219,7 +271,8 @@ private nonisolated final class TestClock: Sendable {
         with defaults: UserDefaults,
         notesIn folder: URL,
         clock: TestClock? = nil,
-        answeredBy answering: URLProtocol.Type = AppcastProtocol.self
+        answeredBy answering: URLProtocol.Type = AppcastProtocol.self,
+        writingAnswersEvery every: Duration = .milliseconds(500)
     ) -> AppLibrary {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [answering]
@@ -229,7 +282,8 @@ private nonisolated final class TestClock: Sendable {
             updateChecker: clock.map { clock in UpdateChecker(session: session, clock: { clock.now() }) }
                 ?? UpdateChecker(session: session),
             releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "release-notes.json")),
-            appMemory: AppMemory(url: folder.appending(path: "apps.json"))
+            appMemory: AppMemory(url: folder.appending(path: "apps.json")),
+            answersWrittenEvery: every
         )
     }
 
@@ -1267,6 +1321,68 @@ private nonisolated final class TestClock: Sendable {
         TwoFeedsProtocol.answerHeld()
         await round.value
         #expect(library.visibleApps(matching: "").waiting.map(\.id) == [found.id])
+    }
+
+    /// With an hour between writes, nothing is written while the round runs.
+    @Test func aRoundWritesTheAnswersThatCameTogether() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let bundles = try (1...3).flatMap { index in
+            [
+                try caskApp("Quick\(index)", in: folder, feed: "https://quick.example.com/\(index)/appcast.xml"),
+                try caskApp("Held\(index)", in: folder, feed: "https://held.example.com/\(index)/appcast.xml"),
+            ]
+        }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let (arrivals, arrival) = AsyncStream.makeStream(of: Void.self)
+        TwoFeedsProtocol.arrived.withLock { $0 = arrival }
+        defer { TwoFeedsProtocol.arrived.withLock { $0 = nil } }
+        let library = library(
+            with: made.defaults, notesIn: folder, answeredBy: TwoFeedsProtocol.self, writingAnswersEvery: .seconds(3600)
+        )
+        #expect(await library.reveal(bundles))
+        let apps = library.apps.filter { $0.bundleIdentifier?.hasPrefix("org.example.quick") == true
+            || $0.bundleIdentifier?.hasPrefix("org.example.held") == true }
+
+        let round = Task { await library.checkForUpdates(apps, force: true) }
+        var held = 0
+        for await _ in arrivals {
+            held += 1
+            if held == 3 { break }
+        }
+        for await checking in Observations({ library.appsCheckingForUpdates.count }) where checking == 3 { break }
+        #expect(apps.allSatisfy { library.updateStatuses[$0.id] == nil })
+
+        TwoFeedsProtocol.answerHeld()
+        await round.value
+        #expect(apps.allSatisfy { library.updateStatuses[$0.id] != nil })
+    }
+
+    @Test func anAnswerHeldByARoundNeverReplacesALaterOne() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let early = try caskApp("Early", in: folder, feed: "https://turns.example.com/appcast.xml")
+        let late = try caskApp("Late", in: folder, feed: "https://held.example.com/appcast.xml")
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        TurnsProtocol.versions.withLock { $0 = ["1.0", "1.1"] }
+        let library = library(
+            with: made.defaults, notesIn: folder, answeredBy: TurnsProtocol.self, writingAnswersEvery: .seconds(3600)
+        )
+        #expect(await library.reveal([early, late]))
+        let first = try #require(library.apps.first { $0.bundleIdentifier == "org.example.early" })
+        let second = try #require(library.apps.first { $0.bundleIdentifier == "org.example.late" })
+
+        let round = Task { await library.checkForUpdates([first, second], force: true) }
+        for await checking in Observations({ library.appsCheckingForUpdates }) where checking == [second.id] { break }
+        await library.checkForUpdates([first], force: true)
+        #expect(library.updateStatuses[first.id]?.version == "1.1")
+
+        TurnsProtocol.answerHeld()
+        await round.value
+        #expect(library.updateStatuses[first.id]?.version == "1.1")
+        #expect(library.updateStatuses[second.id] == .upToDate)
     }
 
     @Test func anAppFromACaskThatInstallsTheNewestCanNotBeChecked() async throws {
