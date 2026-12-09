@@ -18,6 +18,10 @@ struct HomebrewRowNotesTests {
         #expect(HomebrewDetailView.rowNotes(underWay: nil, uninstallRefusal: nil, upgradeRefusal: nil) == Notes())
     }
 
+    @Test func theBundleNoteHoldsWhetherTheAppLeftItsBundleOrReplacedIt() {
+        #expect(HomebrewDetailView.bundleNote(latest: "2.2") == "Homebrew counts this app as outdated by the version in its bundle, not by the version Homebrew installed. Upgrade installs 2.2 from Homebrew again.")
+    }
+
     @Test func whatIsUnderWayStandsBeforeBothButtons() {
         let uninstalling: LocalizedStringResource = "Uninstalling…"
 

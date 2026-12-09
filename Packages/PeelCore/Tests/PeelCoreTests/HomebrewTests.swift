@@ -886,7 +886,9 @@ struct HomebrewTests {
             {"token": "editor", "installed": "2.0", "version": "2.1", "outdated": true, "auto_updates": false,
              "bundle_short_version": "1.9"},
             {"token": "viewer", "installed": "3.0", "version": "3.0", "outdated": false, "auto_updates": true,
-             "bundle_short_version": "3.0"}
+             "bundle_short_version": "3.0"},
+            {"token": "player", "installed": "2.0", "version": "2.2", "outdated": true, "auto_updates": true,
+             "bundle_short_version": "2.1"}
           ]
         }
         """
@@ -896,6 +898,7 @@ struct HomebrewTests {
         #expect(byName["notes"]?.outdatedFrom == "1.15.0")
         #expect(byName["editor"]?.outdatedFrom == "2.0")
         #expect(byName["viewer"]?.outdatedFrom == "3.0")
+        #expect(byName["player"]?.outdatedFrom == "2.1", "an app that replaced its own bundle")
         #expect(byName["notes"]?.bundleVersion == "1.15.0")
     }
 

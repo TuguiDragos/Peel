@@ -39,6 +39,12 @@ struct HomebrewDetailView: View {
         AttributedString(localized: "Homebrew reads a tap only once you trust it, so it knows only what it recorded when it installed this cask and cannot tell whether a newer version is out. Trusting the cask alone lets Homebrew read it. `\(word) trust \(tap)` would trust every package in the tap.")
     }
 
+    /// What the badge of a cask outdated by its bundle says. Homebrew goes by the bundle whether the app left it behind
+    /// when it updated itself or replaced it, so the sentence holds for both.
+    static func bundleNote(latest: String) -> String {
+        String(localized: "Homebrew counts this app as outdated by the version in its bundle, not by the version Homebrew installed. Upgrade installs \(latest) from Homebrew again.")
+    }
+
     static let appGoneNote: LocalizedStringResource = "Its app is no longer where Homebrew put it, so Homebrew cannot upgrade it. Forget Cask moves its Homebrew receipt to the Trash, so Homebrew stops listing it, and History can put it back."
 
     var body: some View {
@@ -70,7 +76,7 @@ struct HomebrewDetailView: View {
                                     NoteBadge(
                                         title: Text("Bundle \(bundle)"), systemImage: "shippingbox",
                                         name: String(localized: "Bundle \(bundle)"),
-                                        detail: Text("Homebrew counts this app as outdated by the version in its bundle, which the app does not change when it updates itself. Upgrade installs \(latest) from Homebrew again.")
+                                        detail: Text(Self.bundleNote(latest: latest))
                                     )
                                 }
                             }
