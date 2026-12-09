@@ -1122,6 +1122,11 @@ struct UpdatesCommand: AsyncParsableCommand {
         var nothingAnswered: Bool { withAFeed > 0 && failed == withAFeed }
     }
 
+    /// Whether `app` is checked: not one told never to be, nor a web app, which updates with its site, as in the app.
+    static func isChecked(_ app: InstalledApp, preferences: UpdatePreferences) -> Bool {
+        !preferences.isIgnored(app) && app.webApp == nil
+    }
+
     static func report(
         apps: [InstalledApp],
         statuses: [InstalledApp.ID: UpdateStatus],
@@ -1130,7 +1135,7 @@ struct UpdatesCommand: AsyncParsableCommand {
         all: Bool
     ) -> Report {
         var report = Report(ignored: apps.count(where: preferences.isIgnored))
-        for app in apps where !preferences.isIgnored(app) {
+        for app in apps where isChecked(app, preferences: preferences) {
             let status = statuses[app.id] ?? .unsupported
             if status != .unsupported { report.withAFeed += 1 }
             if status == .failed { report.failed += 1 }
@@ -1148,7 +1153,7 @@ struct UpdatesCommand: AsyncParsableCommand {
         let apps = catalog.apps
         // The Peel app's own update settings, so `peel` and the app agree on which updates are waiting.
         let preferences = UpdatePreferences.asTheAppSeesThem()
-        let toCheck = apps.filter { !preferences.isIgnored($0) }
+        let toCheck = apps.filter { Self.isChecked($0, preferences: preferences) }
         let homebrew = await CaskLookup.evidence(for: toCheck)
         let checker = UpdateChecker()
         let checks = await ProgressLine.reporting { show in

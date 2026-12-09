@@ -1763,6 +1763,25 @@ struct CommandLineTests {
         #expect(!some.nothingAnswered)
     }
 
+    /// A web app updates with its site, so the app shows no update badge for it, and `peel updates` leaves it out too.
+    @Test func leavesOutAWebAppAsTheAppDoes() {
+        let site = InstalledApp(
+            url: URL(filePath: "/Users/me/Applications/Example Domain.app", directoryHint: .isDirectory),
+            bundleIdentifier: "com.apple.Safari.WebApp.X", name: "Example Domain", version: "1.0", webApp: .safari
+        )
+        let widget = InstalledApp(
+            url: URL(filePath: "/Applications/Widget.app", directoryHint: .isDirectory),
+            bundleIdentifier: "com.example.widget", name: "Widget", version: "1.0"
+        )
+
+        let report = UpdatesCommand.report(
+            apps: [site, widget], statuses: [site.id: .unsupported, widget.id: .upToDate],
+            preferences: UpdatePreferences(), all: true
+        )
+
+        #expect(report.rows.map(\.app.name) == ["Widget"])
+    }
+
     @Test func saysWhyEachCheckFailed() {
         let app = { (name: String) in
             InstalledApp(
