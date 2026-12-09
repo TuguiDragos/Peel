@@ -6,8 +6,8 @@ internal import PeelPrivileged
 public struct CaskEvidence: Sendable, Hashable {
     public struct Item: Sendable, Hashable {
         public let url: URL
-        /// True for a path in `~/Library`, `/Library`, or `/private/var/folders`, where Peel looks for leftovers
-        /// anyway. Any other path is only shown, never selected for the user.
+        /// True for a path in `~/Library`, `/Library`, or `/var/folders` (`/private/var/folders`), where Peel looks for
+        /// leftovers anyway. Any other path is only shown, never selected for the user.
         public let isInLibrary: Bool
     }
 
@@ -259,6 +259,6 @@ public struct CaskEvidence: Sendable, Hashable {
         if PathComponents.isPath(path, inside: homePath) {
             return PathComponents.isPath(path, inside: homePath + "/Library")
         }
-        return PathComponents.isPath(path, inside: "/Library") || PathComponents.isPath(path, inside: "/private/var/folders")
+        return PathComponents.isPath(path, inside: "/Library") || PathComponents.isPath(path, inside: "/var/folders")
     }
 }

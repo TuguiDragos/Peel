@@ -313,6 +313,16 @@ struct CaskEvidenceTests {
         #expect(CaskEvidence.expand("~/Library/Logs/Example/run-*", home: directory.url).count == 128)
     }
 
+    @Test func takesThePerUserFoldersOfMacOSForALibraryHoweverTheyAreSpelled() throws {
+        let temporary = try #require(SearchEnvironment.current.userTemporaryDirectory)
+        let shown = PathPattern.comparablePath(of: temporary)
+        let home = URL(filePath: "/Users/nobody", directoryHint: .isDirectory)
+
+        #expect(CaskEvidence.isInLibrary(temporary.appending(path: "org.example.app"), home: home))
+        #expect(CaskEvidence.isInLibrary(URL(filePath: "/private" + shown + "/org.example.app"), home: home))
+        #expect(!CaskEvidence.isInLibrary(URL(filePath: "/private/variable/org.example.app"), home: home))
+    }
+
     @Test func marksPathsOutsideLibraryAsNotRecommended() async throws {
         let directory = try TemporaryDirectory()
         let home = directory.url
