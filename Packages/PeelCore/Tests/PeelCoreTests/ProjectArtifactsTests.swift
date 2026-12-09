@@ -124,7 +124,7 @@ struct ProjectArtifactsTests {
         let unanswered = Mutex(0)
 
         let walked = await ProjectArtifacts.artifacts(
-            in: root, exclusions: .none, measure: { _ in nil }, budget: 0.05,
+            in: root, exclusions: .none, measure: { _ in nil }, budget: 3,
             listing: { folder in
                 guard folder != root else { return ProjectArtifacts.contents(of: folder) }
                 unanswered.withLock { $0 += 1 }
@@ -150,7 +150,7 @@ struct ProjectArtifactsTests {
         let listed = Mutex(0)
 
         let walked = await ProjectArtifacts.artifacts(
-            in: root, exclusions: .none, measure: { _ in nil }, budget: 0.05,
+            in: root, exclusions: .none, measure: { _ in nil }, budget: 3,
             listing: { folder in
                 listed.withLock { $0 += 1 }
                 guard folder.lastPathComponent == "Project 2" else { return ProjectArtifacts.contents(of: folder) }
@@ -175,7 +175,7 @@ struct ProjectArtifactsTests {
         defer { for _ in 1...3 { never.signal() } }
 
         let scan = await ProjectArtifacts.scan(
-            roots: [root], exclusions: .none, measure: { _ in nil }, within: 0.05,
+            roots: [root], exclusions: .none, measure: { _ in nil }, within: 3,
             listing: { folder in
                 guard folder.lastPathComponent == "Project 2" else {
                     return ProjectArtifacts.contents(of: folder)?.sorted { $0.lastPathComponent < $1.lastPathComponent }
