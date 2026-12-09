@@ -979,6 +979,8 @@ struct DuplicatesCommand: AsyncParsableCommand {
         let keptByTools: [KeptRecord]
         /// The copies in a folder given with `--keep`, never moved.
         let inKeptFolders: [String]
+        /// The copies in /Users/Shared, which every account may use, never suggested.
+        let shared: [String]
     }
 
     struct KeptRecord: Encodable {
@@ -991,6 +993,8 @@ struct DuplicatesCommand: AsyncParsableCommand {
         let reclaimableSize: Int64
         let fileCount: Int
         let folders: [String]
+        /// The folders in /Users/Shared, which every account may use, never suggested.
+        let shared: [String]
     }
 
     struct Found: Encodable {
@@ -1133,7 +1137,8 @@ struct DuplicatesCommand: AsyncParsableCommand {
                     size: group.size,
                     reclaimableSize: group.reclaimableSize,
                     fileCount: group.fileCount,
-                    folders: group.folders.map { Output.path($0.url) }
+                    folders: group.folders.map { Output.path($0.url) },
+                    shared: group.folders.filter(\.isSharedWithEveryone).map { Output.path($0.url) }
                 )
             },
             files: scan.groups.map { group in
@@ -1147,7 +1152,8 @@ struct DuplicatesCommand: AsyncParsableCommand {
                     keptByTools: group.files.filter { $0.heldBack == .holdsWhatAToolKeeps }.compactMap { file in
                         file.keptBy.map { KeptRecord(path: Output.path(file.url), tool: $0) }
                     },
-                    inKeptFolders: group.files.filter { $0.heldBack == .inAFolderYouKeep }.map { Output.path($0.url) }
+                    inKeptFolders: group.files.filter { $0.heldBack == .inAFolderYouKeep }.map { Output.path($0.url) },
+                    shared: group.files.filter(\.isSharedWithEveryone).map { Output.path($0.url) }
                 )
             },
             unreadableLocations: scan.unreadableLocations.map(Output.path),

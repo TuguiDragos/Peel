@@ -739,6 +739,33 @@ struct FileCommandTests {
         #expect(record["keptByTools"] as? [[String: String]] == [["path": Output.path(comfy), "tool": "ComfyUI"]])
     }
 
+    /// A copy in /Users/Shared is never suggested, which the table says beside it as "shared", and the JSON does too,
+    /// for a folder as for a file.
+    @Test func theJSONNamesTheCopiesInUsersShared() {
+        func file(_ path: String) -> DuplicateFile {
+            DuplicateFile(
+                url: URL(filePath: path), size: 100, reclaimableSize: 100, allocatedSize: 100,
+                identity: FileIdentity(stat())
+            )
+        }
+        func folder(_ path: String) -> DuplicateFolder {
+            DuplicateFolder(
+                url: URL(filePath: path, directoryHint: .isDirectory), fileCount: 1, size: 100, reclaimableSize: 100,
+                contents: "", neverProjects: []
+            )
+        }
+        let scan = DuplicateScan(
+            groups: [DuplicateGroup(id: "a", files: [file("/Users/me/a.bin"), file("/Users/Shared/a.bin")])],
+            folderGroups: [DuplicateFolderGroup(id: "b", folders: [folder("/Users/me/d4"), folder("/Users/Shared/d4")])],
+            unreadableLocations: [], skippedLocations: [], needsFullDiskAccess: false
+        )
+
+        let found = DuplicatesCommand.found(in: scan)
+
+        #expect(found.files.first?.shared == ["/Users/Shared/a.bin"])
+        #expect(found.folders.first?.shared == ["/Users/Shared/d4"])
+    }
+
     @Test func movesEveryOtherCopyWhenOneStaysForWhatTheOthersLack() async throws {
         let directory = try TemporaryDirectory()
         let logs = logs(in: directory)
