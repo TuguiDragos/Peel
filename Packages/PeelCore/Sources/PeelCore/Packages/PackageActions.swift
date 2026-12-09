@@ -78,11 +78,17 @@ public enum PackageActions {
         await forget(receipts, through: TrashService(exclusions: exclusions))
     }
 
-    static func forget(_ receipts: [PackageReceipt], through service: TrashService) async -> TrashResult {
+    /// A receipt read with nothing left on the disk is asked about again right before it goes, since its package can
+    /// come back while the question that said so is open.
+    static func forget(
+        _ receipts: [PackageReceipt], through service: TrashService,
+        pkgutil: @escaping PackageReceipts.Pkgutil = PackageReceipts.pkgutil
+    ) async -> TrashResult {
         let home = service.environment.homeDirectory
         var files: [URL] = []
         var forTheHelper: [URL] = []
         var refused: [TrashFailure] = []
+        var macOS: PackageReceipts.FoldersMacOSMakes?
         for receipt in receipts {
             let own = receiptFiles(of: receipt.identifier, onVolume: receipt.volume, home: home)
             // Asked now, with the exclusions this removal goes by: one can come after the scan the receipt is from.
@@ -95,6 +101,9 @@ public enum PackageActions {
                 let missing = folder.appending(path: receipt.identifier + ".plist")
                 let why = folder.isRealFolder ? Self.forgottenReceipt : Self.misplacedReceipt
                 refused.append(TrashFailure(url: missing, reason: .failed(why)))
+            } else if receipt.nothingLeftOnDisk,
+                      let changed = await change(in: receipt, home: home, macOS: &macOS, pkgutil) {
+                refused += own.map { TrashFailure(url: $0, reason: changed) }
             } else {
                 files += own
                 if forgettingNeedsTheHelper(receipt, home: home) { forTheHelper += own }
@@ -104,5 +113,24 @@ public enum PackageActions {
         var result = await service.trash(files, usingHelperFor: Set(forTheHelper))
         result.failures += refused
         return result
+    }
+
+    /// Why `receipt`, read with nothing left on the disk, can't be forgotten now: something it lists is there again,
+    /// or `pkgutil` no longer describes it. A package installed for the account is asked about in its home.
+    private static func change(
+        in receipt: PackageReceipt, home: URL, macOS: inout PackageReceipts.FoldersMacOSMakes?,
+        _ pkgutil: @escaping PackageReceipts.Pkgutil
+    ) async -> TrashFailure.Reason? {
+        let forTheAccount = receipt.isInstalledForTheAccount(home: home)
+        if macOS == nil { macOS = await PackageReceipts.foldersMacOSMakes(pkgutil: pkgutil) }
+        let nothingLeft = await PackageReceipts.nothingLeftOnDisk(
+            receipt.identifier, accountHome: forTheAccount ? home : nil, macOS: macOS ?? .none,
+            pkgutil: forTheAccount ? PackageReceipts.forAccount(home: home, pkgutil) : pkgutil
+        )
+        return switch nothingLeft {
+        case true?: nil
+        case false?: .changedSinceScan
+        case nil: .changeNotKnown
+        }
     }
 }

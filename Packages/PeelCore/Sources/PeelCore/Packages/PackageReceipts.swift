@@ -374,6 +374,34 @@ public enum PackageReceipts {
             .contains { !PathComponents.isPath(PathPattern.comparablePath(of: URL(filePath: $0)), atOrInside: bundle) }
     }
 
+    /// Whether nothing the receipt of `identifier` lists is on the disk now, judged as a scan judges it. Nil when
+    /// `pkgutil` can't describe or list the package.
+    static func nothingLeftOnDisk(
+        _ identifier: String, accountHome: URL?, macOS: FoldersMacOSMakes, pkgutil: Pkgutil
+    ) async -> Bool? {
+        guard let (info, _, installLocation) = await description(of: identifier, pkgutil: pkgutil),
+              let listing = await pkgutil(["--files", identifier])
+        else { return nil }
+        let files = lines(of: listing)
+        let found = topLevel(
+            files: files, installLocation: installLocation.path(percentEncoded: false),
+            accountHome: accountHome?.path(percentEncoded: false), macOS: macOS
+        )
+        let throughScripts = isInstalledThroughScripts(
+            files: files, installLocation: info["install-location"] as? String ?? "",
+            listsOnlySharedFolders: found.listsOnlySharedFolders
+        )
+        return !throughScripts && found.onDisk.isEmpty
+    }
+
+    /// Whether a package's own files went where its scripts put them, so its receipt says nothing of where: it lists
+    /// nothing, only folders every package shares, or a temporary install location.
+    static func isInstalledThroughScripts(
+        files: [String], installLocation: String, listsOnlySharedFolders: Bool
+    ) -> Bool {
+        files.isEmpty || isTemporary(installLocation: installLocation) || listsOnlySharedFolders
+    }
+
     /// The packages whose receipts list the bundle at `path`, as `pkgutil` names them: it matches a path literally
     /// against each receipt's file list, which is relative to the package's install location.
     private static func packages(listing path: String, pkgutil: Pkgutil) async -> Set<String> {
@@ -493,10 +521,10 @@ public enum PackageReceipts {
             files: files, installLocation: installLocation.path(percentEncoded: false),
             accountHome: askedVolume?.path(percentEncoded: false), macOS: macOS
         )
-        // A receipt that names only folders every package shares says nothing of where the package's own files went.
-        let throughScripts = listing != nil
-            && (files.isEmpty || isTemporary(installLocation: info["install-location"] as? String ?? "")
-                || found.listsOnlySharedFolders)
+        let throughScripts = listing != nil && isInstalledThroughScripts(
+            files: files, installLocation: info["install-location"] as? String ?? "",
+            listsOnlySharedFolders: found.listsOnlySharedFolders
+        )
         // An app's own rules reach the rest of its package, as they reach its files on its page, and a folder an app
         // sits in moves that app too. What else a folder holds isn't this package's, even when the folder is.
         let inspected = { (paths: [String]) in

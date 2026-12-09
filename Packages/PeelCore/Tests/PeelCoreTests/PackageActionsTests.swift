@@ -85,7 +85,9 @@ struct PackageActionsTests {
             moveToTrash: { _ in throw CocoaError(.fileWriteNoPermission) }
         )
 
-        let result = await PackageActions.forget([receipt("com.example.tool", on: directory.url)], through: service)
+        let result = await PackageActions.forget(
+            [receipt("com.example.tool", on: directory.url)], through: service, pkgutil: Self.nothingOnDisk
+        )
 
         #expect(asked.withLock { $0 }.sorted() == ["com.example.tool.bom", "com.example.tool.plist"])
         #expect(result.trashed.count == 2, "History needs both, or the receipt cannot be put back whole")
@@ -111,7 +113,9 @@ struct PackageActionsTests {
             }
         )
 
-        let result = await PackageActions.forget([receipt("org.example.solo", on: home)], through: service)
+        let result = await PackageActions.forget(
+            [receipt("org.example.solo", on: home)], through: service, pkgutil: Self.nothingOnDisk
+        )
 
         #expect(asked.withLock { $0 }.isEmpty, "The helper serves no folder of a home")
         #expect(moved.withLock { $0 }.sorted() == ["org.example.solo.bom", "org.example.solo.plist"])
@@ -174,13 +178,92 @@ struct PackageActionsTests {
         )
         let receipts = ["com.example.one", "com.example.gone", "com.example.two"].map { receipt($0, on: directory.url) }
 
-        let result = await PackageActions.forget(receipts, through: service)
+        let result = await PackageActions.forget(receipts, through: service, pkgutil: Self.nothingOnDisk)
 
         #expect(requests.withLock { $0 } == [[
             "com.example.one.bom", "com.example.one.plist", "com.example.two.bom", "com.example.two.plist",
         ]])
         #expect(result.trashed.count == 4)
         #expect(result.failures.map(\.url.lastPathComponent) == ["com.example.gone.plist"])
+    }
+
+    /// Forget All and a receipt's own question say nothing on the receipt is left, so a receipt whose package came
+    /// back while the question was open stays.
+    @Test func aReceiptWhosePackageCameBackStays() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("private/var/db/receipts/org.example.back.bom")
+        try directory.file("private/var/db/receipts/org.example.back.plist")
+        let installed = try directory.directory("installed")
+        let read = receipt("org.example.back", on: directory.url)
+        try directory.file("installed/Back.app/Contents/Info.plist")
+        let moved = Mutex<[URL]>([])
+
+        let service = Self.service(in: directory.url) { urls in moved.withLock { $0 += urls } }
+
+        let result = await PackageActions.forget([read], through: service, pkgutil: Self.installing(at: installed))
+
+        #expect(moved.withLock { $0 }.isEmpty)
+        #expect(result.failures.map(\.reason) == [.changedSinceScan, .changedSinceScan])
+    }
+
+    @Test func aReceiptPkgutilDoesNotDescribeStays() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("private/var/db/receipts/org.example.quiet.bom")
+        try directory.file("private/var/db/receipts/org.example.quiet.plist")
+        let moved = Mutex<[URL]>([])
+        let service = Self.service(in: directory.url) { urls in moved.withLock { $0 += urls } }
+
+        let result = await PackageActions.forget(
+            [receipt("org.example.quiet", on: directory.url)], through: service, pkgutil: { _ in nil }
+        )
+
+        #expect(moved.withLock { $0 }.isEmpty)
+        #expect(result.failures.map(\.reason) == [.changeNotKnown, .changeNotKnown])
+    }
+
+    /// Tells `moved` what goes through the helper, and moves it as the helper would.
+    private static func service(in root: URL, moved: @escaping @Sendable ([URL]) -> Void) -> TrashService {
+        TrashService(
+            environment: SearchEnvironment(homeDirectory: root.appending(path: "home"), rootDirectory: root),
+            moveThroughHelper: { urls in
+                moved(urls)
+                return TrashResult(trashed: urls.map { TrashedItem(originalURL: $0, trashedURL: $0, date: .now) })
+            },
+            moveToTrash: { _ in throw CocoaError(.fileWriteNoPermission) }
+        )
+    }
+
+    /// `pkgutil` describing a made-up package installed at `/` as `Applications/<identifier>.app`, which no Mac holds,
+    /// so nothing on its receipt is on the disk.
+    private static let nothingOnDisk: PackageReceipts.Pkgutil = { arguments in
+        answering(arguments, installLocation: "/") { "Applications/\($0).app" }
+    }
+
+    /// `pkgutil` describing a made-up package installed in `folder` as `Back.app`.
+    private static func installing(at folder: URL) -> PackageReceipts.Pkgutil {
+        let location = folder.path(percentEncoded: false)
+        return { arguments in
+            answering(arguments, installLocation: location) { _ in
+                "Back.app\nBack.app/Contents\nBack.app/Contents/Info.plist"
+            }
+        }
+    }
+
+    private static func answering(
+        _ arguments: [String], installLocation: String, files: (String) -> String
+    ) -> String? {
+        let asked = arguments.first == "--volume" ? Array(arguments.dropFirst(2)) : arguments
+        guard asked.count >= 2 else { return nil }
+        switch asked[0] {
+        case "--pkg-info-plist":
+            let info: [String: Any] = ["pkgid": asked[1], "volume": "/", "install-location": installLocation]
+            let data = try? PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            return data.flatMap { String(data: $0, encoding: .utf8) }
+        case "--files":
+            return files(asked[1])
+        default:
+            return nil
+        }
     }
 
     /// A receipt that is not there is a failure the user is told about, not a silent success, and it names the
