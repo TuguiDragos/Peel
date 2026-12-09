@@ -18,9 +18,24 @@ cd "$(dirname "$0")/.."
 
 profile="${1:-Peel}"
 build="build/Release"
-archive="$build/Peel.xcarchive"
-export_directory="$build/export"
+# Spotlight leaves a folder whose name ends in .noindex alone. Launch Services must know no copy made here: two copies
+# of one version can tie the helper to the wrong one.
+work="$build/Peel.noindex"
+archive="$work/Peel.xcarchive"
+export_directory="$work/export"
 app="$export_directory/Peel.app"
+lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+
+# Takes out of Launch Services every copy of an app under the build folder that it knows, as Xcode's steps may
+# register the ones they make.
+forget_copies() {
+    local known
+    for known in ${(f)"$("$lsregister" -dump 2> /dev/null | sed -nE 's/^path: +(.+) \(0x[0-9a-f]+\)$/\1/p' | sort -u)"}
+    do
+        [[ "$known" == "$PWD/$build/"* ]] && "$lsregister" -u "$known"
+    done
+    return 0
+}
 
 if ! command -v uv > /dev/null; then
     echo "REFUSED: uv is not installed, and the disk image needs it. Install it with: brew install uv"
@@ -35,7 +50,7 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 
 rm -rf "$build"
-mkdir -p "$build"
+mkdir -p "$work"
 
 echo "== Testing"
 if ! swift test --package-path Packages/PeelCore --only-use-versions-from-resolved-file -Xswiftc -warnings-as-errors \
@@ -90,6 +105,8 @@ if [ -n "$(git status --porcelain)" ]; then
     exit 1
 fi
 
+forget_copies
+
 echo "== Exporting with Developer ID"
 cat > "$build/ExportOptions.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -123,6 +140,7 @@ if grep -q "warning:" "$build/export.log"; then
     exit 1
 fi
 grep -E "EXPORT" "$build/export.log" || true
+forget_copies
 
 echo "== What every program is signed with"
 sparkle="$app/Contents/Frameworks/Sparkle.framework"
@@ -301,6 +319,12 @@ build/SparkleTools/Build/Products/Release/generate_appcast --account peel --crit
     --embed-release-notes --download-url-prefix "$download" "$feed"
 swift Scripts/check_appcast.swift "$feed/appcast.xml" "$app" "$image" "$download"
 
+forget_copies
+if "$lsregister" -dump 2> /dev/null | grep -qF "$PWD/$build/"; then
+    echo "REFUSED: Launch Services still knows a copy of Peel under $build, beside the one in use"
+    exit 1
+fi
+
 echo "== Made"
 echo "Peel $version ($build_number)"
 for made in "$image" "$final"; do
@@ -308,5 +332,6 @@ for made in "$image" "$final"; do
     shasum -a 256 "$made"
 done
 echo "$feed/appcast.xml"
+echo "The symbols, for reports of a crash: $archive/dSYMs"
 echo "Once these are on the release, on its draft and again once it is published:"
 echo "swift Scripts/check_release.swift $version $build"
