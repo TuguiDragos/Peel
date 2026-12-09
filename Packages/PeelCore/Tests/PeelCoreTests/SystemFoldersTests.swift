@@ -30,6 +30,16 @@ struct SystemFoldersTests {
         }
     }
 
+    /// PackageKit's install sandbox in the account's own cache folder, two programs of `/usr/sbin`, and Animoji's
+    /// stickers keep caches under their names.
+    @Test func knowsTheCachesOfMacOSsInstallerItsProgramsAndAnimoji() {
+        for name in [
+            "PKInstallSandboxManager", "PKInstallSandboxManager-shared-tmp", "softwareupdate", "spindump", "Animoji",
+        ] {
+            #expect(SystemFolders.keeps(name, in: .caches), "\(name)")
+        }
+    }
+
     @Test func knowsMacOSsOwnByTheirNameOrApplesWhateverTheirCase() {
         #expect(SpaceInventory.isMacOSsOwn("com.apple.Spotlight"))
         #expect(SpaceInventory.isMacOSsOwn("CloudKit"))
