@@ -32851,6 +32851,7 @@
         }
       }
     },
+    "Bundle %@" : {},
     "CLAP Plug-ins" : {
       "localizations" : {
         "cs" : {
@@ -76010,6 +76011,7 @@
         }
       }
     },
+    "Homebrew counts this app as outdated by the version in its bundle, which the app does not change when it updates itself. Upgrade installs %@ from Homebrew again." : {},
     "Homebrew deletes each app version it replaces, which History cannot put back." : {
       "localizations" : {
         "cs" : {

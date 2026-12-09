@@ -876,6 +876,29 @@ struct HomebrewTests {
         #expect(homepage("custom") == nil)
     }
 
+    @Test func anOutdatedCaskWhoseAppUpdatesItselfIsOutdatedFromTheVersionInItsBundle() throws {
+        let json = """
+        {
+          "formulae": [],
+          "casks": [
+            {"token": "notes", "installed": "1.15.1", "version": "1.15.1", "outdated": true, "auto_updates": true,
+             "bundle_short_version": "1.15.0"},
+            {"token": "editor", "installed": "2.0", "version": "2.1", "outdated": true, "auto_updates": false,
+             "bundle_short_version": "1.9"},
+            {"token": "viewer", "installed": "3.0", "version": "3.0", "outdated": false, "auto_updates": true,
+             "bundle_short_version": "3.0"}
+          ]
+        }
+        """
+        let packages = try #require(Homebrew.parseInstalled(Data(json.utf8)))
+
+        let byName = Dictionary(uniqueKeysWithValues: packages.map { ($0.name, $0) })
+        #expect(byName["notes"]?.outdatedFrom == "1.15.0")
+        #expect(byName["editor"]?.outdatedFrom == "2.0")
+        #expect(byName["viewer"]?.outdatedFrom == "3.0")
+        #expect(byName["notes"]?.bundleVersion == "1.15.0")
+    }
+
     @Test func readsACaskWhoseAppUpdatesItselfAndWhetherHomebrewLeavesItToTheApp() throws {
         let json = """
         {

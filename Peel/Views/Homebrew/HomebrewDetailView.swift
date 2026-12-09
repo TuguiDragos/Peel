@@ -66,6 +66,13 @@ struct HomebrewDetailView: View {
                             }
                             if package.waitsForAnUpgrade, let latest = package.latestVersion {
                                 Badge(title: Text("Update available: \(latest)"), systemImage: "arrow.down.circle", tint: .accentColor)
+                                if let bundle = package.outdatedFrom, bundle != package.installedVersion {
+                                    NoteBadge(
+                                        title: Text("Bundle \(bundle)"), systemImage: "shippingbox",
+                                        name: String(localized: "Bundle \(bundle)"),
+                                        detail: Text("Homebrew counts this app as outdated by the version in its bundle, which the app does not change when it updates itself. Upgrade installs \(latest) from Homebrew again.")
+                                    )
+                                }
                             }
                             if let advisory {
                                 Badge(

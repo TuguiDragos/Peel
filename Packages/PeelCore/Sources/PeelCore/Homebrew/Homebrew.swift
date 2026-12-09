@@ -65,6 +65,15 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// True for a cask whose app updates itself (`auto_updates`). Homebrew counts such a cask outdated only while its
     /// settings let it upgrade one, and then by the version in the app's own bundle.
     public let appUpdatesItself: Bool
+    /// The short version in the bundle of a cask's app, as Homebrew reads it (`bundle_short_version`).
+    public let bundleVersion: String?
+
+    /// The version a package is outdated from: for a cask whose app updates itself, the one in its bundle, which
+    /// Homebrew compares and which such an app may leave behind when it updates itself.
+    public var outdatedFrom: String? {
+        guard appUpdatesItself, isOutdated, let bundleVersion, !bundleVersion.isEmpty else { return installedVersion }
+        return bundleVersion
+    }
     /// True for a cask whose app updates itself while Homebrew's settings leave such casks to their apps, so that
     /// Homebrew never counts it outdated. Set by `noting(_:)`.
     public private(set) var isLeftToItsApp = false
@@ -273,7 +282,8 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         upgradeNeedsAnAdministrator: Bool = false,
         uninstallNeedsAnAdministrator: Bool = false,
         uninstallLoginItems: [String] = [],
-        appUpdatesItself: Bool = false
+        appUpdatesItself: Bool = false,
+        bundleVersion: String? = nil
     ) {
         self.name = name
         self.kind = kind
@@ -301,6 +311,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         self.uninstallNeedsAnAdministrator = uninstallNeedsAnAdministrator
         self.uninstallLoginItems = uninstallLoginItems
         self.appUpdatesItself = appUpdatesItself
+        self.bundleVersion = bundleVersion
     }
 }
 
@@ -1596,7 +1607,8 @@ public enum Homebrew {
                 uninstallNeedsAnAdministrator: cask.artifacts?.contains(where: \.uninstallNeedsAnAdministrator)
                     ?? false,
                 uninstallLoginItems: cask.artifacts?.flatMap(\.uninstallLoginItems) ?? [],
-                appUpdatesItself: cask.autoUpdates ?? false
+                appUpdatesItself: cask.autoUpdates ?? false,
+                bundleVersion: cask.bundleShortVersion
             )
             let listed = cask.isWithoutDefinition ? cask.tap.map(package.listedWithoutDefinition) ?? package : package
             guard let caskroom, cask.installed != nil else { return listed }
@@ -1978,6 +1990,7 @@ public enum Homebrew {
                 case fullToken = "full_token"
                 case autoUpdates = "auto_updates"
                 case rubySourcePath = "ruby_source_path"
+                case bundleShortVersion = "bundle_short_version"
             }
 
             let token: String
@@ -1989,6 +2002,7 @@ public enum Homebrew {
             let outdated: Bool?
             let pinned: Bool?
             let autoUpdates: Bool?
+            let bundleShortVersion: String?
             /// Free-form stanzas such as `app`, `uninstall`, and `zap`. Only what `CaskArtifact` understands is read.
             let artifacts: [CaskArtifact]?
             let tap: String?

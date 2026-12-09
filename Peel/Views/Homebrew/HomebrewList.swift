@@ -543,7 +543,7 @@ struct HomebrewList: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(verbatim: package.name)
                                 .lineLimit(1)
-                            if let installed = package.installedVersion, let latest = package.latestVersion {
+                            if let installed = package.outdatedFrom, let latest = package.latestVersion {
                                 Text(verbatim: "\(installed) → \(latest)")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
