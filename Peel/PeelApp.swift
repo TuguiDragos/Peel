@@ -3,8 +3,8 @@ import SwiftUI
 
 /// Decides whether Peel quits when its window closes, and when a quit goes ahead (`QuitGuard`). SwiftUI's
 /// documentation for `Window` says an app whose primary scene is a single window quits when that window closes.
-/// Peel keeps running without a window only while Show in Menu Bar is on, though macOS hides the item itself when the
-/// menu bar has no room for it.
+/// Peel keeps running without a window only while Show in Menu Bar or Watch the Trash is on, in the Dock for the
+/// latter alone, though macOS hides the menu bar item itself when the menu bar has no room for it.
 @MainActor
 final class PeelAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -19,15 +19,14 @@ final class PeelAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ application: NSApplication) -> Bool {
-        !UserDefaults.standard.bool(forKey: SettingsKey.showsInMenuBar)
+        !DockPresence.keepsRunningWithoutAWindow
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         // linkd quits an app it started for an intent once the intent has ended, though Peel's intents bring it to the
-        // front. Peel stays while it shows a window or its menu bar item, as when the person opens it, and never runs
-        // unseen.
-        let showsItself = NSApp.windows.containsAnOpenWindow()
-            || UserDefaults.standard.bool(forKey: SettingsKey.showsInMenuBar)
+        // front. Peel stays while it shows a window, its menu bar item, or its Dock icon while it watches the Trash, as
+        // when the person opens it, and never runs unseen.
+        let showsItself = NSApp.windows.containsAnOpenWindow() || DockPresence.keepsRunningWithoutAWindow
         if showsItself, IntentIdleQuit.isAsked(by: NSAppleEventManager.shared().currentAppleEvent) {
             return .terminateCancel
         }
@@ -409,6 +408,19 @@ struct PeelApp: App {
         await homeChecked
     }
 
+    /// Quits Peel once neither a window, its menu bar item, nor watching the Trash keeps it running, and otherwise puts
+    /// it in the Dock or takes it out as the settings now say.
+    private func quitWhenNothingKeepsPeelRunning() {
+        let keepsRunning = DockPresence.keepsRunningWithoutAWindow(
+            showsInMenuBar: showsInMenuBar, watchesTrash: watchesTrash
+        )
+        if !keepsRunning, !NSApp.windows.containsAnOpenWindow() {
+            QuitGuard.quit()
+        } else {
+            DockPresence.shared.update()
+        }
+    }
+
     /// Whether the menu bar item shows. `MenuBarExtra` writes it back at every scene update, and each write to an
     /// `AppStorage` makes every `AppStorage` in the app read again, so a write of the value it holds is left out.
     private var menuBarItemIsInserted: Binding<Bool> {
@@ -494,14 +506,11 @@ struct PeelApp: App {
                 Task { await askForNotifications() }
             } else {
                 trashMonitor.stop()
+                quitWhenNothingKeepsPeelRunning()
             }
         }
-        .onChange(of: showsInMenuBar) { _, shows in
-            if !shows, !NSApp.windows.containsAnOpenWindow() {
-                QuitGuard.quit()
-            } else {
-                DockPresence.shared.update()
-            }
+        .onChange(of: showsInMenuBar) {
+            quitWhenNothingKeepsPeelRunning()
         }
         .onChange(of: hidesFromDock) {
             DockPresence.shared.update()

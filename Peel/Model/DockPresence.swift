@@ -17,6 +17,20 @@ final class DockPresence {
         isHidden || !hidesFromDock || !showsInMenuBar || hasAWindowOpen
     }
 
+    /// Whether Peel keeps running with no window open: while it shows in the menu bar, or while it watches the Trash,
+    /// which it then does from the Dock, so it never runs unseen.
+    static func keepsRunningWithoutAWindow(showsInMenuBar: Bool, watchesTrash: Bool) -> Bool {
+        showsInMenuBar || watchesTrash
+    }
+
+    static var keepsRunningWithoutAWindow: Bool {
+        let defaults = UserDefaults.standard
+        return keepsRunningWithoutAWindow(
+            showsInMenuBar: defaults.bool(forKey: SettingsKey.showsInMenuBar),
+            watchesTrash: defaults.bool(forKey: SettingsKey.watchesTrash)
+        )
+    }
+
     func start() {
         guard observers.isEmpty else { return }
         let center = NotificationCenter.default

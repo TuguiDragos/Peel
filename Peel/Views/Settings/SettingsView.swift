@@ -336,12 +336,12 @@ struct GeneralSettingsView: View {
 
             Section("While Peel Runs") {
                 toggle("Show in Menu Bar", isOn: $showsInMenuBar,
-                       "Peel stays in the menu bar after you close its window, with what each tool found and the updates waiting. Without it, Peel quits when you close its window.",
+                       "Peel stays in the menu bar after you close its window, with what each tool found and the updates waiting. Without it, Peel quits when you close its window, unless it watches the Trash.",
                        key: SettingsKey.showsInMenuBar)
                 toggle("Hide from the Dock while no window is open", isOn: $hidesFromDock, Self.hidesFromDockNote,
                        isDisabled: !showsInMenuBar, key: SettingsKey.hidesFromDock)
                 toggle("Watch the Trash", isOn: $watchesTrash,
-                       "When you move an app to the Trash yourself, Peel offers to remove the files it left behind. Peel watches the Trash while it is open, or while it is in the menu bar.",
+                       "When you move an app to the Trash yourself, Peel offers to remove the files it left behind. With this on, Peel keeps running after you close its window, in the menu bar or in the Dock.",
                        key: SettingsKey.watchesTrash)
                 if watchesTrash, trashMonitor.status == .needsFullDiskAccess {
                     HStack {

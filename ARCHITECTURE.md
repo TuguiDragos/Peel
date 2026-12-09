@@ -577,7 +577,8 @@ macOS asks the user to approve it once. It talks to the app over XPC.
   with no window, no Dock icon, and no item to see; the setting's note says to open Peel from Finder or Spotlight.
 - **Opened for a shortcut.** On macOS 27 the system's intents service, `linkd`, quits an app it started for a
   shortcut once the action has ended and the app isn't in front, with a quit that gives no reason. Peel declines only
-  that quit, and only while it shows a window or its menu bar item (`IntentIdleQuit`), so it never runs unseen; a
+  that quit, and only while it shows a window, its menu bar item, or, while it watches the Trash, its Dock icon
+  (`IntentIdleQuit`, `DockPresence.keepsRunningWithoutAWindow`), so it never runs unseen; a
   quit from its menu, the Dock, another app, or a logout goes on as before.
 
 ## The `peel` tool

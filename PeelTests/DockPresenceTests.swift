@@ -14,6 +14,13 @@ struct DockPresenceTests {
         #expect(inTheDock(hidesFromDock: true, showsInMenuBar: true, hasAWindowOpen: false, isHidden: true))
     }
 
+    @Test func keepsRunningWithNoWindowWhileInTheMenuBarOrWatchingTheTrashFromTheDock() {
+        #expect(DockPresence.keepsRunningWithoutAWindow(showsInMenuBar: true, watchesTrash: false))
+        #expect(DockPresence.keepsRunningWithoutAWindow(showsInMenuBar: false, watchesTrash: true))
+        #expect(!DockPresence.keepsRunningWithoutAWindow(showsInMenuBar: false, watchesTrash: false))
+        #expect(inTheDock(hidesFromDock: true, showsInMenuBar: false, hasAWindowOpen: false))
+    }
+
     @Test func countsAMinimizedWindowButNeitherOneClosingNorOneThatCantBeMain() {
         let open = window(visible: true)
         #expect([open].containsAnOpenWindow())

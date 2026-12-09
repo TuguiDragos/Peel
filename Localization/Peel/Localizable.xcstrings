@@ -195193,7 +195193,9 @@
         }
       }
     },
+    "Peel stays in the menu bar after you close its window, with what each tool found and the updates waiting. Without it, Peel quits when you close its window, unless it watches the Trash." : {},
     "Peel stays in the menu bar after you close its window, with what each tool found and the updates waiting. Without it, Peel quits when you close its window." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -300491,6 +300493,7 @@
       }
     },
     "When you move an app to the Trash yourself, Peel offers to remove the files it left behind. Peel watches the Trash while it is open, or while it is in the menu bar." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -300596,6 +300599,7 @@
         }
       }
     },
+    "When you move an app to the Trash yourself, Peel offers to remove the files it left behind. With this on, Peel keeps running after you close its window, in the menu bar or in the Dock." : {},
     "When you run a command that is already in the history, the older copy goes, so each command appears once." : {
       "localizations" : {
         "cs" : {

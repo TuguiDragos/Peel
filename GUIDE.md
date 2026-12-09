@@ -80,7 +80,8 @@ and how to get it, [SAFETY.md](SAFETY.md) what it protects, [PRIVACY.md](PRIVACY
   `/System` folder, or an app on a disk that can only be read, such as an installer's disk image, doesn't offer it,
   since nothing moves from there.
   With Watch the Trash on, Peel notices when you drag an app to the Trash yourself and offers to clear
-  what it left behind, while Peel is open or in the menu bar, and once it has Full Disk Access. An old copy thrown
+  what it left behind, once it has Full Disk Access. Peel then keeps running after you close its window, in the menu
+  bar or, with Show in Menu Bar off, in the Dock, where you can quit it. An old copy thrown
   away while another copy of the app is still installed brings no such offer, since nothing was left behind. Apps
   you keep outside the Applications folders, such as on another disk, join the list once you add their folder, or that
   disk itself, in Settings > General > App Folders, and so do apps kept deeper in an Applications folder than the three
@@ -584,7 +585,7 @@ and takes you straight to the right place in System Settings, or, for the comman
 | Notifications (optional) | Tell you when your apps have updates, when Homebrew finishes an upgrade or runs into a problem, when your disk is almost full if you turn that warning on, and, with Watch the Trash on, when you move an app to the Trash yourself. While they're off, Settings > General says so under those two switches. |
 | Folders macOS asks about | Without Full Disk Access, macOS asks the first time Peel looks in Desktop, Documents, or Downloads for installers, duplicates, what builds left, and what iCloud Drive keeps there, or at your cloud folders to measure them. On macOS 26 it also asks before Peel looks inside another app's data for what it would leave behind; on macOS 27 it refuses without asking, and Peel says which folders it couldn't read. |
 | Finder Extension (optional) | Add Uninstall with Peel to the menu you get when you Control-click an app in Finder. |
-| Open Peel at Login (optional) | Start Peel when you log in. With Show in Menu Bar on, it keeps running after you close its window, so Watch the Trash keeps working. |
+| Open Peel at Login (optional) | Start Peel when you log in. With Show in Menu Bar or Watch the Trash on, it keeps running after you close its window, so Watch the Trash keeps working. |
 | Command-Line Tool (optional) | Use `peel` from anywhere in Terminal. Home's Copy button, like Settings > General, copies the command that puts it on your path, and Terminal asks for your password when you run it. |
 
 Install the helper from Home, or with Install Helper in Settings > Helper, then allow it in System Settings > General >
