@@ -1495,8 +1495,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - A file on a disk mounted read only says nothing can move it, no longer to use Finder.
 - When Spotlight keeps a disk's index read only, as on a full disk, the page and `peel search` say that files added or
   changed since may be missing.
-- The filters' note and the help of `peel search` say that a document Finder shows as one file, such as a sparse bundle
-  disk image or an RTFD, is never listed.
+- The help of `peel search`, the guide, and the manual page say that a document Finder shows as one file, such as a
+  sparse bundle disk image or an RTFD, is never listed.
 - A disk image mounted read only, as an installer's is, is no longer named at every search of This Mac, and the sentence
   about Search Privacy stays.
 
