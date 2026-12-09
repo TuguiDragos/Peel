@@ -17,45 +17,54 @@ public enum FolderWatch {
         changes(in: folders, starting: FSEventStreamStart, orEvery: lookingAgain)
     }
 
-    /// `start` starts the event stream. Apple says a stream ought always to start, and to fall back to looking at
-    /// the folders again when it does not (`FSEventStreamStart`), so then a change is reported every `interval`.
+    /// `start` starts an event stream. Apple says a stream ought always to start, and to fall back to looking at the
+    /// folder again when it does not (`FSEventStreamStart`), so then a change is reported every `interval`.
     static func changes(
         in folders: [URL],
         starting start: @escaping @Sendable (FSEventStreamRef) -> Bool,
-        orEvery interval: TimeInterval
+        orEvery interval: TimeInterval,
+        making make: @escaping @Sendable (URL, FSEventStreamEventId, FSEventStreamContext) -> FSEventStreamRef? =
+            stream(for:since:with:)
     ) -> AsyncStream<Void> {
         AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            // Each stream asks for what happens from now on, so a change made while it is being made is heard too.
+            let since = FSEventsGetCurrentEventId()
             let listener = Listener(continuation)
-            var context = Self.context(owning: listener)
-            let paths = folders.map { $0.path(percentEncoded: false) } as CFArray
-            let created = withExtendedLifetime(listener) {
-                FSEventStreamCreate(
-                    nil,
-                    { _, info, _, _, _, _ in
-                        guard let info else { return }
-                        Unmanaged<Listener>.fromOpaque(info).takeUnretainedValue().continuation.yield()
-                    },
-                    &context,
-                    paths,
-                    FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
-                    latency,
-                    FSEventStreamCreateFlags(kFSEventStreamCreateFlagWatchRoot)
-                )
+            let watches = folders.map { _ in Watch(continuation: continuation, interval: interval) }
+            continuation.onTermination = { _ in watches.forEach { $0.end() } }
+            for (folder, watch) in zip(folders, watches) {
+                Thread.detachNewThread {
+                    let made = withExtendedLifetime(listener) { make(folder, since, Self.context(owning: listener)) }
+                    watch.begin(with: made, starting: start)
+                }
             }
-            guard let stream = created else {
-                lookAgain(every: interval, continuation)
-                return
-            }
-            let watch = Watch(stream: stream)
-            FSEventStreamSetDispatchQueue(stream, DispatchQueue.global(qos: .utility))
-            guard start(stream) else {
-                watch.end()
-                lookAgain(every: interval, continuation)
-                return
-            }
-            watch.isStarted = true
-            continuation.onTermination = { _ in watch.end() }
         }
+    }
+
+    /// The event stream of one folder from the event `since`, which tells `context`'s listener of each change.
+    static func stream(
+        for folder: URL, since: FSEventStreamEventId, with context: FSEventStreamContext
+    ) -> FSEventStreamRef? {
+        var context = context
+        // FSEvents keeps past events under the names the kernel gives, so a folder reached through a link is named so.
+        let path = folder.path(percentEncoded: false)
+        return FSEventStreamCreate(
+            nil,
+            { _, info, count, _, flags, _ in
+                guard let info else { return }
+                // The end of the events from before the stream began is no change of its own.
+                let marksOnlyTheEnd = (0..<count).allSatisfy {
+                    flags[$0] & FSEventStreamEventFlags(kFSEventStreamEventFlagHistoryDone) != 0
+                }
+                guard !marksOnlyTheEnd else { return }
+                Unmanaged<Listener>.fromOpaque(info).takeUnretainedValue().continuation.yield()
+            },
+            &context,
+            [PathPattern.locatedWithoutOpening(path) ?? path] as CFArray,
+            since,
+            latency,
+            FSEventStreamCreateFlags(kFSEventStreamCreateFlagWatchRoot)
+        )
     }
 
     /// A context through which the stream keeps `info` until the stream is deallocated. Stopping, invalidating and
@@ -78,14 +87,6 @@ public enum FolderWatch {
         )
     }
 
-    private static func lookAgain(every interval: TimeInterval, _ continuation: AsyncStream<Void>.Continuation) {
-        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
-        timer.schedule(deadline: .now() + interval, repeating: interval)
-        timer.setEventHandler { continuation.yield() }
-        timer.resume()
-        continuation.onTermination = { _ in timer.cancel() }
-    }
-
     private final class Listener: Sendable {
         let continuation: AsyncStream<Void>.Continuation
 
@@ -94,22 +95,67 @@ public enum FolderWatch {
         }
     }
 
-    /// Owns the event stream. `end()` stops and releases it, and must run exactly once. Only a stream that started
-    /// is stopped, as `FSEventStreamStop` requires.
+    /// One folder's event stream: made on a thread of its own, since making one waits for the folder's disk, and run
+    /// on `queue`, where `end()` waits its turn without holding whoever ends the watch.
     private final class Watch: @unchecked Sendable {
-        private let stream: FSEventStreamRef
-        var isStarted = false
+        private let queue = DispatchQueue(label: "com.tuguidragos.Peel.FolderWatch")
+        private let continuation: AsyncStream<Void>.Continuation
+        private let interval: TimeInterval
+        // Read and written on `queue` alone.
+        private var stream: FSEventStreamRef?
+        private var isStarted = false
+        private var isEnded = false
+        private var timer: (any DispatchSourceTimer)?
 
-        init(stream: FSEventStreamRef) {
-            self.stream = stream
+        init(continuation: AsyncStream<Void>.Continuation, interval: TimeInterval) {
+            self.continuation = continuation
+            self.interval = interval
+        }
+
+        func begin(with made: FSEventStreamRef?, starting start: @escaping @Sendable (FSEventStreamRef) -> Bool) {
+            nonisolated(unsafe) let made = made
+            queue.async { [self] in
+                guard !isEnded else {
+                    // `FSEventStreamInvalidate` is only for a stream given a queue.
+                    if let made { FSEventStreamRelease(made) }
+                    return
+                }
+                guard let made else { return lookAgain() }
+                FSEventStreamSetDispatchQueue(made, DispatchQueue.global(qos: .utility))
+                stream = made
+                isStarted = start(made)
+                if !isStarted {
+                    letTheStreamGo()
+                    lookAgain()
+                }
+            }
         }
 
         func end() {
-            if isStarted {
-                FSEventStreamStop(stream)
+            queue.async { [self] in
+                isEnded = true
+                letTheStreamGo()
+                timer?.cancel()
+                timer = nil
             }
+        }
+
+        /// Only a stream that started is stopped, as `FSEventStreamStop` requires.
+        private func letTheStreamGo() {
+            guard let stream else { return }
+            if isStarted { FSEventStreamStop(stream) }
             FSEventStreamInvalidate(stream)
             FSEventStreamRelease(stream)
+            self.stream = nil
+            isStarted = false
+        }
+
+        private func lookAgain() {
+            let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
+            timer.schedule(deadline: .now() + interval, repeating: interval)
+            timer.setEventHandler { [continuation] in continuation.yield() }
+            timer.resume()
+            self.timer = timer
         }
     }
 }
