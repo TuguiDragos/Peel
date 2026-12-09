@@ -276,7 +276,8 @@ struct DeveloperCachesTests {
 
         for identifier in [
             "com.jetbrains.dataspell", "com.jetbrains.gateway", "com.jetbrains.mps", "com.jetbrains.writerside-EAP",
-            "com.jetbrains.intellij-EAP", "com.jetbrains.CLion-EAP", "com.jetbrains.pycharm-EAP",
+            "com.jetbrains.intellij-EAP", "com.jetbrains.CLion-EAP", "com.jetbrains.pycharm-EAP", "com.jetbrains.air",
+            "com.jetbrains.aqua",
         ] {
             #expect(jetbrains.appBundleIdentifiers.contains(identifier), "\(identifier)")
         }

@@ -1025,7 +1025,7 @@ public enum DeveloperCaches {
             "com.jetbrains.WebStorm", "com.jetbrains.PhpStorm", "com.jetbrains.goland", "com.jetbrains.rubymine",
             "com.jetbrains.CLion", "com.jetbrains.rider", "com.jetbrains.datagrip", "com.jetbrains.AppCode",
             "com.jetbrains.rustrover", "com.jetbrains.dataspell", "com.jetbrains.gateway", "com.jetbrains.writerside",
-            "com.jetbrains.mps", "com.google.android.studio",
+            "com.jetbrains.mps", "com.jetbrains.air", "com.jetbrains.aqua", "com.google.android.studio",
         ]), folders: [
             Folder("Library/Caches/JetBrains/*/caches", .cache, source: "https://github.com/JetBrains/intellij-community/blob/0e6f75c33cccdcf8097ef9f0a9ca4a2af8c68cd2/platform/vfs-impl/src/com/intellij/openapi/vfs/newvfs/persistent/FSRecords.java#L80"),
             Folder("Library/Caches/JetBrains/*/index", .cache, source: "https://github.com/JetBrains/intellij-community/blob/0e6f75c33cccdcf8097ef9f0a9ca4a2af8c68cd2/platform/util/src/com/intellij/openapi/application/PathManager.java#L648-L651"),
