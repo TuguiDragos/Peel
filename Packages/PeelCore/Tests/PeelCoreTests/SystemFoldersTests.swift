@@ -40,6 +40,12 @@ struct SystemFoldersTests {
         }
     }
 
+    @Test func knowsTheFoldersWeatherdDprivacydAndSuggestdKeepInALibrary() {
+        for name in ["Weather", "PPM", "ResponseKit"] {
+            #expect(SystemFolders.keeps(name, in: .library), "\(name)")
+        }
+    }
+
     @Test func knowsMacOSsOwnByTheirNameOrApplesWhateverTheirCase() {
         #expect(SpaceInventory.isMacOSsOwn("com.apple.Spotlight"))
         #expect(SpaceInventory.isMacOSsOwn("CloudKit"))

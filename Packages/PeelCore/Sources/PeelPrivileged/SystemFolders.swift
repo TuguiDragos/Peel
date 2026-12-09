@@ -292,8 +292,10 @@ package enum SystemFolders {
         "OSAnalytics": .file("/System/Library/Sandbox/Profiles/com.apple.analyticsd.sb", naming: "/Library/OSAnalytics"),
         "Perl": .part("/System/Library/Templates/Data/Library/Perl"),
         "PersonalizationPortrait": .file("/System/Library/Sandbox/Profiles/com.apple.suggestd.sb", naming: "/Library/PersonalizationPortrait"),
+        "PPM": .file("/System/Library/Sandbox/Profiles/com.apple.dprivacyd.agent.sb", naming: "/Library/PPM/PAT"),
         "PrivateCloudCompute": .file("/System/Library/Sandbox/Profiles/com.apple.privatecloudcomputed.sb", naming: "/Library/PrivateCloudCompute"),
         "Receipts": .part("/System/Library/Templates/Data/Library/Receipts"),
+        "ResponseKit": .file("/System/Library/Sandbox/Profiles/com.apple.suggestd.sb", naming: "/Library/ResponseKit"),
         "Ruby": .part("/System/Library/Templates/Data/Library/Ruby"),
         "SafariSafeBrowsing": .file("/System/Library/CoreServices/sessionlogoutd", naming: "Library/SafariSafeBrowsing"),
         "Sandbox": .part("/System/Library/Templates/Data/Library/Sandbox"),
@@ -315,6 +317,7 @@ package enum SystemFolders {
         "User Pictures": .part("/System/Library/Templates/Data/Library/User Pictures"),
         "User Template": .part("/System/Library/Templates/Data/Library/User Template"),
         "Video": .part("/System/Library/Templates/Data/Library/Video"),
+        "Weather": .file("/System/Library/Sandbox/Profiles/weatherd.sb", naming: "/Library/Weather"),
         "WebServer": .part("/System/Library/Templates/Data/Library/WebServer"),
     ]
 
