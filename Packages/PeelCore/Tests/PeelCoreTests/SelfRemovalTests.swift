@@ -75,6 +75,8 @@ struct SelfRemovalTests {
         in directory: borrowing TemporaryDirectory,
         helperMayBeChanged: Bool = true,
         ledgerMove: PrivilegedHelper.LedgerMove = .moved,
+        setHistoryKeyAside: @escaping () async -> Bool? = { nil },
+        putHistoryKeyBack: @escaping () async -> Bool = { true },
         forgetHistoryKey: @escaping () async -> Bool = { true }
     ) -> SelfRemoval.Steps {
         SelfRemoval.Steps(
@@ -88,6 +90,8 @@ struct SelfRemovalTests {
             pauseWork: { await log.note("pause") },
             resumeWork: { await log.note("resume") },
             unregisterLoginItem: { await log.note("login item"); return false },
+            setHistoryKeyAside: setHistoryKeyAside,
+            putHistoryKeyBack: putHistoryKeyBack,
             forgetHistoryKey: forgetHistoryKey
         )
     }
@@ -125,16 +129,110 @@ struct SelfRemovalTests {
     }
 
     @Test(arguments: [true, false])
-    func forgetsTheKeyOfHistorysSealOnceHistoryIsInTheTrash(keyGoes: Bool) async throws {
+    func setsTheKeyOfHistorysSealAsideWhilePeelIsStillInItsPlace(keyGoes: Bool) async throws {
+        let directory = try TemporaryDirectory()
+        let app = try directory.directory("home/Applications/Peel.app")
+        let folder = try directory.directory("home/Library/Application Support/Peel")
+        let history = try directory.file("home/Library/Application Support/Peel/removals.json")
+        let calls = Mutex<[String]>([])
+        let steps = steps(
+            StepLog(helperIsRegistered: false),
+            in: directory,
+            setHistoryKeyAside: {
+                calls.withLock { $0.append("aside, app \(app.isThere), history \(history.isThere)") }
+                return keyGoes
+            },
+            putHistoryKeyBack: { calls.withLock { $0.append("back") }; return true },
+            forgetHistoryKey: { calls.withLock { $0.append("forget") }; return true }
+        )
+
+        let outcome = await SelfRemoval.remove(
+            [app], links: [], app: app, folder: folder, steps: steps, using: try service(in: directory)
+        ) { _ in }
+
+        guard case .moved(_, _, _, let keyStays) = outcome else {
+            Issue.record("Peel stayed: \(outcome)")
+            return
+        }
+        #expect(keyStays == !keyGoes)
+        #expect(calls.withLock { $0 } == ["aside, app true, history true"])
+        #expect(!history.isThere)
+    }
+
+    @Test func putsTheKeyOfHistorysSealBackWhenPeelStays() async throws {
+        let directory = try TemporaryDirectory()
+        let app = try directory.directory("home/Applications/Peel.app")
+        let folder = try directory.directory("home/Library/Application Support/Peel")
+        let trash = try directory.directory("Trash")
+        let service = TrashService(environment: SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )) { url in
+            guard url.lastPathComponent != "Peel.app" else { throw POSIXError(.EPERM) }
+            let destination = trash.appending(path: UUID().uuidString)
+            try FileManager.default.moveItem(at: url, to: destination)
+            return destination
+        }
+        let calls = Mutex<[String]>([])
+        let steps = steps(
+            StepLog(helperIsRegistered: false),
+            in: directory,
+            setHistoryKeyAside: { calls.withLock { $0.append("aside") }; return true },
+            putHistoryKeyBack: { calls.withLock { $0.append("back") }; return true },
+            forgetHistoryKey: { calls.withLock { $0.append("forget") }; return true }
+        )
+
+        let outcome = await SelfRemoval.remove(
+            [app], links: [], app: app, folder: folder, steps: steps, using: service
+        ) { _ in }
+
+        let refused = TrashFailure(url: app, reason: .notPermitted)
+        #expect(outcome == .stayed(.appStayed(failures: [refused], ledger: .none)))
+        #expect(calls.withLock { $0 } == ["aside", "back"])
+    }
+
+    @Test(arguments: [true, false])
+    func putsTheKeyOfHistorysSealBackWhileHistoryStays(keyComesBack: Bool) async throws {
+        let directory = try TemporaryDirectory()
+        let app = try directory.directory("home/Applications/Peel.app")
+        let folder = try directory.directory("home/Library/Application Support/Peel")
+        let history = try directory.file("home/Library/Application Support/Peel/removals.json")
+        let program = try directory.runningProgram("home/Library/Application Support/Peel/Tools/runner")
+        defer { program.terminate() }
+        let calls = Mutex<[String]>([])
+        let steps = steps(
+            StepLog(helperIsRegistered: false),
+            in: directory,
+            setHistoryKeyAside: { calls.withLock { $0.append("aside") }; return true },
+            putHistoryKeyBack: { calls.withLock { $0.append("back") }; return keyComesBack },
+            forgetHistoryKey: { calls.withLock { $0.append("forget") }; return true }
+        )
+
+        let outcome = await SelfRemoval.remove(
+            [app], links: [], app: app, folder: folder, steps: steps, using: try service(in: directory)
+        ) { _ in }
+
+        guard case .moved(_, let stayed, _, let keyStays) = outcome else {
+            Issue.record("Peel stayed: \(outcome)")
+            return
+        }
+        #expect(paths(stayed.map(\.url)) == paths([folder]))
+        #expect(history.isThere)
+        #expect(keyStays == keyComesBack)
+        #expect(calls.withLock { $0 } == ["aside", "back"])
+    }
+
+    @Test(arguments: [true, false])
+    func forgetsAKeyPeelCouldNotReadOnceHistoryIsInTheTrash(keyGoes: Bool) async throws {
         let directory = try TemporaryDirectory()
         let app = try directory.directory("home/Applications/Peel.app")
         let folder = try directory.directory("home/Library/Application Support/Peel")
         let history = try directory.file("home/Library/Application Support/Peel/removals.json")
         let historyWasThere = Mutex<[Bool]>([])
-        let steps = steps(StepLog(helperIsRegistered: false), in: directory) {
+        let steps = steps(StepLog(helperIsRegistered: false), in: directory, forgetHistoryKey: {
             historyWasThere.withLock { $0.append(history.isThere) }
             return keyGoes
-        }
+        })
 
         let outcome = await SelfRemoval.remove(
             [app], links: [], app: app, folder: folder, steps: steps, using: try service(in: directory)
@@ -156,10 +254,10 @@ struct SelfRemovalTests {
         let program = try directory.runningProgram("home/Library/Application Support/Peel/Tools/runner")
         defer { program.terminate() }
         let asked = Mutex(0)
-        let steps = steps(StepLog(helperIsRegistered: false), in: directory) {
+        let steps = steps(StepLog(helperIsRegistered: false), in: directory, forgetHistoryKey: {
             asked.withLock { $0 += 1 }
             return true
-        }
+        })
 
         let outcome = await SelfRemoval.remove(
             [app], links: [], app: app, folder: folder, steps: steps, using: try service(in: directory)

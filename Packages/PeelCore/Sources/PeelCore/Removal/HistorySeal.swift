@@ -71,6 +71,20 @@ public struct HistorySeal: Sendable {
         return KeychainKey.delete()
     }
 
+    /// Deletes the key's item while Peel is in its place, the only time the keychain lets it, keeping the key to put
+    /// back: nil when Peel holds no key, which it then leaves alone, else whether the item is gone.
+    @concurrent public static func setTheKeyAside() async -> Bool? {
+        await keychain.answered()
+        guard keychain.seal != nil else { return nil }
+        return KeychainKey.delete()
+    }
+
+    /// Adds the key Peel holds to the keychain again, answering whether an item of the key is there.
+    @concurrent public static func putTheKeyBack() async -> Bool {
+        guard let seal = keychain.seal else { return false }
+        return [errSecSuccess, errSecDuplicateItem].contains(KeychainKey.add(seal.key))
+    }
+
     /// The one read of the key, made once it is allowed, on a thread of its own: the Keychain may wait for the person.
     final class Reading: Sendable {
         private struct State {
@@ -213,10 +227,14 @@ enum KeychainKey {
 
     private static func make() -> SymmetricKey? {
         let key = SymmetricKey(size: .bits256)
+        return add(key) == errSecSuccess ? key : nil
+    }
+
+    static func add(_ key: SymmetricKey) -> OSStatus {
         var item = query
         item[kSecAttrLabel as String] = "Peel History"
         item[kSecValueData as String] = key.withUnsafeBytes { Data($0) }
-        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess ? key : nil
+        return SecItemAdd(item as CFDictionary, nil)
     }
 }
 

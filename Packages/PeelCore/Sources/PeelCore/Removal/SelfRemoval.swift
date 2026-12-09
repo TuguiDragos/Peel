@@ -17,6 +17,11 @@ public enum SelfRemoval {
         let resumeWork: () async -> Void
         /// Unregisters Peel as a login item, answering whether Peel still opens at login.
         let unregisterLoginItem: () async -> Bool
+        /// Deletes the key History's seal is made with while Peel is in its place, keeping it to put back: nil when
+        /// Peel holds no key, else whether the key is out of the keychain.
+        let setHistoryKeyAside: () async -> Bool?
+        /// Adds the key set aside to the keychain again, answering whether it is there.
+        let putHistoryKeyBack: () async -> Bool
         /// Deletes the key History's seal is made with, answering whether it is gone.
         let forgetHistoryKey: () async -> Bool
 
@@ -42,6 +47,8 @@ public enum SelfRemoval {
                     try? await SMAppService.mainApp.unregister()
                     return [.enabled, .requiresApproval].contains(SMAppService.mainApp.status)
                 },
+                setHistoryKeyAside: { await HistorySeal.setTheKeyAside() },
+                putHistoryKeyBack: { await HistorySeal.putTheKeyBack() },
                 forgetHistoryKey: { await HistorySeal.forgetTheKeychainKey() }
             )
         }
@@ -57,6 +64,8 @@ public enum SelfRemoval {
             pauseWork: @escaping () async -> Void,
             resumeWork: @escaping () async -> Void,
             unregisterLoginItem: @escaping () async -> Bool,
+            setHistoryKeyAside: @escaping () async -> Bool? = { nil },
+            putHistoryKeyBack: @escaping () async -> Bool = { true },
             forgetHistoryKey: @escaping () async -> Bool = { true }
         ) {
             self.helperIsRegistered = helperIsRegistered
@@ -69,6 +78,8 @@ public enum SelfRemoval {
             self.pauseWork = pauseWork
             self.resumeWork = resumeWork
             self.unregisterLoginItem = unregisterLoginItem
+            self.setHistoryKeyAside = setHistoryKeyAside
+            self.putHistoryKeyBack = putHistoryKeyBack
             self.forgetHistoryKey = forgetHistoryKey
         }
     }
@@ -200,10 +211,15 @@ public enum SelfRemoval {
             }
         }
         let opensAtLogin = await steps.unregisterLoginItem()
+        let keyIsAside = await steps.setHistoryKeyAside()
         let result = await move(
             urls, app: app, folder: folder, movedFirst: movedLinks.trashed, using: service, recording: record
         )
-        guard let moved = result.trashed.first(where: { $0.originalURL == app }) else {
+        let moved = result.trashed.first(where: { $0.originalURL == app })
+        // The key seals History, so it comes back while Peel or History stays.
+        let historyStays = moved == nil || !RemovalHistory.url(in: folder).isMissing
+        let keyIsBack = keyIsAside == true && historyStays ? await steps.putHistoryKeyBack() : false
+        guard let moved else {
             await steps.resumeWork()
             return .stayed(.appStayed(failures: result.failures, ledger: ledger, helperIsGone: helperWasRegistered))
         }
@@ -216,8 +232,10 @@ public enum SelfRemoval {
             // A helper uninstalled before Peel leaves its ledger to an administrator.
             stayed.append(TrashFailure(url: steps.ledger, reason: .failed(PrivilegedHelper.leftBehind)))
         }
-        // The key seals History, so it goes only once History has gone to the Trash with Peel's folder.
-        let keyIsGone = RemovalHistory.url(in: folder).isMissing ? await steps.forgetHistoryKey() : false
+        var keyIsGone = keyIsAside == true && !keyIsBack
+        if keyIsAside == nil, !historyStays {
+            keyIsGone = await steps.forgetHistoryKey()
+        }
         return .moved(app: moved, stayed: stayed, opensAtLogin: opensAtLogin, keyStays: !keyIsGone)
     }
 
