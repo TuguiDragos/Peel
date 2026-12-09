@@ -51,6 +51,21 @@ struct UninstallPlan {
     /// The same among the moving items alone: each goes with the moving item it sits inside.
     var movingInsideOthers: ItemsInsideOthers { ItemsInsideOthers(moving.map(\.url)) }
 
+    /// Whether the plan's table has a third column: an item stays, goes with another, or is a job launchd has loaded.
+    var saysMoreThanSizeAndPath: Bool {
+        let moving = moving
+        let goingWith = movingInsideOthers
+        return moving.count < items.count || moving.contains { goingWith.holder(of: $0.url) != nil }
+            || items.contains(where: \.isALoadedJob)
+    }
+
+    /// What the plan's table says of `item` beside its size and path.
+    func fate(of item: Item, goingWith: ItemsInsideOthers) -> String {
+        let fate = whyItStays(item).map { "stays: \($0.summary)" }
+            ?? goingWith.holder(of: item.url).map { "moves with \(Output.path($0))" } ?? "moves"
+        return item.isALoadedJob ? fate + ", loaded in launchd" : fate
+    }
+
     func whyItStays(_ item: Item) -> (word: String, summary: String)? {
         if let refusal = item.refusal { return (refusal.name, refusal.summary) }
         return appStays == nil ? nil : ("app-stays", "its app stays")

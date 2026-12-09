@@ -1125,6 +1125,21 @@ struct CommandLineTests {
         #expect(notes[4] == "1 file needs review and will stay. See it with `peel leftovers --all /Applications/Editor.app`.")
     }
 
+    /// A job launchd has loaded runs until its file moves, which the plan says beside it, as `peel leftovers` does.
+    @Test func thePlanSaysWhichFileIsAJobLaunchdHasLoaded() throws {
+        let app = InstalledApp(
+            url: URL(filePath: "/Applications/Editor.app", directoryHint: .isDirectory),
+            bundleIdentifier: "com.example.editor", name: "Editor"
+        )
+        var agent = leftover(URL(filePath: "/Users/me/Library/LaunchAgents/com.example.editor.agent.plist"))
+        agent.isALoadedJob = true
+        let plan = UninstallPlan.make(uninstallation(app: app, leftovers: [agent]), keepLeftovers: false) { _ in nil }
+        let item = try #require(plan.items.first { $0.url == agent.url })
+
+        #expect(plan.saysMoreThanSizeAndPath)
+        #expect(plan.fate(of: item, goingWith: plan.movingInsideOthers).hasSuffix(", loaded in launchd"))
+    }
+
     @Test func offersACommandThatNamesTheAppByItsPlaceSinceTwoAppsCanShareAName() {
         let app = InstalledApp(
             url: URL(filePath: "/Applications/Beta Tools/-Dash.app", directoryHint: .isDirectory),

@@ -884,13 +884,11 @@ struct UninstallCommand: AsyncParsableCommand {
         if !output.json {
             let moving = plan.moving
             let goingWith = plan.movingInsideOthers
-            // A third column only when an item stays or goes with another.
-            let saysWhy = moving.count < plan.items.count || moving.contains { goingWith.holder(of: $0.url) != nil }
+            let saysWhy = plan.saysMoreThanSizeAndPath
             if !plan.items.isEmpty {
                 Output.table(plan.items.map { item in
-                    let fate = plan.whyItStays(item).map { "stays: \($0.summary)" }
-                        ?? goingWith.holder(of: item.url).map { "moves with \(Output.path($0))" } ?? "moves"
-                    return [Output.size(item.size), Output.path(item.url)] + (saysWhy ? [fate] : [])
+                    [Output.size(item.size), Output.path(item.url)]
+                        + (saysWhy ? [plan.fate(of: item, goingWith: goingWith)] : [])
                 })
             }
             Output.line(moving.isEmpty ? "Nothing here can be moved." : "Total: \(Output.size(plan.total))")
