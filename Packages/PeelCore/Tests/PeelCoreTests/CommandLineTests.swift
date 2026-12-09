@@ -77,6 +77,22 @@ struct CommandLineTests {
         #expect(beyond.contains("in Finder") && !beyond.contains("Peel app"), "the app would send it back here")
     }
 
+    /// On macOS 27 `access(2)` answers an app App Management keeps, such as one with Homebrew's quarantine, as
+    /// writable, so the bundle needs no administrator and only the privacy check names the permission.
+    @Test func namesAppManagementForAnAppWhoseBundleReadsAsWritable() {
+        let editor = InstalledApp(
+            url: URL(filePath: "/Applications/Editor.app", directoryHint: .isDirectory),
+            bundleIdentifier: "com.example.editor", name: "Editor"
+        )
+        let plan = uninstallation(app: editor, leftovers: [leftover(URL(filePath: "/Users/me/Library/Caches/x"))])
+
+        let why = UninstallCommand.whyItStays(plan, isProtectedByPrivacy: { _ in true })?.description ?? ""
+
+        #expect(!plan.appRequiresPrivileges)
+        #expect(why.contains("App Management"))
+        #expect(UninstallCommand.whyItStays(plan, isProtectedByPrivacy: { _ in false }) == nil)
+    }
+
     @Test func leftoversSaysWhyTheAppItselfWouldStay() throws {
         let editor = InstalledApp(
             url: URL(filePath: "/Applications/Editor.app", directoryHint: .isDirectory),

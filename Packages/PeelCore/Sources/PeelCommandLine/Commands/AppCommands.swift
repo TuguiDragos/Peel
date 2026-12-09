@@ -703,7 +703,9 @@ struct UninstallCommand: AsyncParsableCommand {
     }
 
     /// Why `peel uninstall` leaves the app itself where it is, in the words it says it, or nil when it moves it.
-    static func whyItStays(_ uninstallation: Uninstallation) -> CommandFailure? {
+    static func whyItStays(
+        _ uninstallation: Uninstallation, isProtectedByPrivacy: (URL) -> Bool = FileAccess.isProtectedByPrivacy
+    ) -> CommandFailure? {
         let app = uninstallation.app
         if let refusal = removedElsewhere(app, installedSystemExtensions: uninstallation.installedSystemExtensions)
             ?? keptByMacOS(app) ?? partOfAnotherPackage(app) {
@@ -714,11 +716,11 @@ struct UninstallCommand: AsyncParsableCommand {
                 "\(Output.plain(app.name)) is on a disk that can only be read, so nothing can move it to the Trash."
             )
         }
-        guard uninstallation.appRequiresPrivileges else { return nil }
+        // macOS 27 can keep an app whose bundle `access(2)` reads as writable, so the privacy check comes first.
+        let isProtected = isProtectedByPrivacy(app.url)
+        guard uninstallation.appRequiresPrivileges || isProtected else { return nil }
         return whyItCannotMove(
-            app,
-            isProtectedByPrivacy: FileAccess.isProtectedByPrivacy(app.url),
-            isBeyondTheHelper: uninstallation.isAppBeyondTheHelper
+            app, isProtectedByPrivacy: isProtected, isBeyondTheHelper: uninstallation.isAppBeyondTheHelper
         )
     }
 

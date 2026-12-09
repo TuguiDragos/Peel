@@ -100,6 +100,8 @@ struct RemovalFailureAlert: ViewModifier {
         content.alert(Self.title(for: outcome), isPresented: isPresented) {
             if Self.needsAppManagement(outcome) {
                 Button("Open System Settings") { NSWorkspace.shared.open(AppManagement.settingsURL) }
+            } else if outcome.putBackFailures.contains(where: { $0.failure == .needsFullDiskAccess }) {
+                Button("Open System Settings") { NSWorkspace.shared.open(FullDiskAccess.settingsURL) }
             }
             if Self.needsHelper(outcome) {
                 Button("Open Peel Settings") { SettingsPane.helper.open(with: openSettings) }

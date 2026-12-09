@@ -314,6 +314,8 @@ extension RestoreFailure {
         case .needsAppManagement:
             "macOS lets your terminal app put back another developer's app only with App Management; allow it in System Settings > Privacy & Security > App Management, or put it back with the Peel app"
         case .notPermitted: "macOS didn't allow it"
+        case .needsFullDiskAccess:
+            "macOS lets your terminal app take things out of the Trash only with Full Disk Access; allow it in System Settings > Privacy & Security > Full Disk Access, or put it back with the Peel app"
         case .failed(let message): Output.plain(message)
         case .replacementStays(let reason):
             "the version now in its place couldn't move to the Trash first (\(reason.summary))"

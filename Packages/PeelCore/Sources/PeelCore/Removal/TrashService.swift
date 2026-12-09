@@ -347,6 +347,8 @@ public enum RestoreFailure: Sendable, Hashable {
     case needsAppManagement
     /// macOS's privacy protection refused it.
     case notPermitted
+    /// macOS keeps this process out of the Trash it is in until it has Full Disk Access.
+    case needsFullDiskAccess
     case failed(String)
     /// The version in its place couldn't move to the Trash first, for this reason.
     case replacementStays(TrashFailure.Reason)
@@ -361,7 +363,7 @@ public enum RestoreFailure: Sendable, Hashable {
         switch self {
         case .missingFromTrash, .notAllowed, .notAllowedByTheHelper, .notInATrash, .changedOutsidePeel: true
         case .alreadyThere, .emptyFolderInItsPlace, .needsHelper, .locked, .folderLocked, .folderGone,
-             .needsAppManagement, .notPermitted, .failed, .replacementStays, .guardedPlace:
+             .needsAppManagement, .notPermitted, .needsFullDiskAccess, .failed, .replacementStays, .guardedPlace:
             false
         }
     }
@@ -1330,6 +1332,10 @@ public struct TrashService: Sendable {
         return (nil, movedAside, nil)
     }
 
+    /// Why the Trash at a URL can't be listed, as `FullDiskAccess.whyUnlistable` reads it. For a test: no test can make
+    /// macOS keep a process out of a folder.
+    @TaskLocal static var trashListing: @Sendable (URL) -> FullDiskAccess.Refusal? = FullDiskAccess.whyUnlistable
+
     /// Why `item` cannot go back as things stand, or nil when it can. A way back only the helper can take stays when
     /// the helper can't be used.
     public func refusal(ofPuttingBack item: TrashedItem, canUseHelper: Bool) -> RestoreFailure? {
@@ -1356,6 +1362,9 @@ public struct TrashService: Sendable {
                 return .notAllowedByTheHelper(rejection.explanation)
             }
             if !canUseHelper { return .needsHelper }
+        } else if Self.trashListing(item.trashedURL.deletingLastPathComponent()) == .privacy {
+            // Without Full Disk Access macOS keeps this process out of the home's Trash, the move back included.
+            return .needsFullDiskAccess
         }
         return nil
     }

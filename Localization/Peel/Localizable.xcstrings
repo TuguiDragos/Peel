@@ -333688,6 +333688,7 @@
         }
       }
     },
+    "macOS lets Peel take things out of the Trash only with Full Disk Access. Allow Peel in System Settings > Privacy & Security > Full Disk Access, then try again." : {},
     "macOS lets only its owner read it, so Peel can’t tell what it runs." : {
       "localizations" : {
         "cs" : {

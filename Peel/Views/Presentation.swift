@@ -861,6 +861,8 @@ extension RestoreFailure {
         case .needsAppManagement:
             String(localized: "macOS lets Peel put back another developer’s app only with App Management. Allow Peel in System Settings > Privacy & Security > App Management, then try again.")
         case .notPermitted: String(localized: "macOS did not allow it and did not say why. Home shows which permissions Peel is missing.")
+        case .needsFullDiskAccess:
+            String(localized: "macOS lets Peel take things out of the Trash only with Full Disk Access. Allow Peel in System Settings > Privacy & Security > Full Disk Access, then try again.")
         case .failed(let message): FixedSentence.translated(message)
         case .replacementStays(let reason):
             String(localized: "The version now in its place couldn’t move to the Trash first, so nothing changed.") + " "
@@ -903,7 +905,7 @@ extension RestoreFailure {
             String(localized: "The records of these items in History are not the ones Peel wrote, so Peel leaves them in the Trash.")
         case .guardedPlace(let place):
             String(localized: "Peel cannot check the records of these items in History, so it puts them back into \(place.name) only once you say so.")
-        case .needsAppManagement, .notPermitted: nil
+        case .needsAppManagement, .notPermitted, .needsFullDiskAccess: nil
         }
     }
 }

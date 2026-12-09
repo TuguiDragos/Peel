@@ -975,6 +975,31 @@ struct TrashServiceTests {
         #expect(throughTheHelper?.isFinal == true, "the helper's own rule doesn't pass by asking again")
     }
 
+    /// Without Full Disk Access macOS keeps a process out of the home's Trash, which no test can make it do.
+    @Test func anItemInATrashPrivacyKeepsClosedNeedsFullDiskAccess() throws {
+        let directory = try TemporaryDirectory()
+        let documents = try directory.directory("home/Documents")
+        let trashed = try directory.file("home/.Trash/notes.txt", bytes: 1)
+        let service = TrashService(
+            environment: SearchEnvironment(
+                homeDirectory: directory.url.appending(path: "home"),
+                rootDirectory: directory.url.appending(path: "root")
+            )
+        ) { $0 }
+        let item = TrashedItem(originalURL: documents.appending(path: "notes.txt"), trashedURL: trashed, date: .now)
+
+        let closed = TrashService.$trashListing.withValue({ _ in .privacy }) {
+            service.refusal(ofPuttingBack: item, canUseHelper: true)
+        }
+        let byItsPermissions = TrashService.$trashListing.withValue({ _ in .permissions }) {
+            service.refusal(ofPuttingBack: item, canUseHelper: true)
+        }
+
+        #expect(closed == .needsFullDiskAccess)
+        #expect(closed?.isFinal == false)
+        #expect(byItsPermissions == nil)
+    }
+
     @Test func anItemLockedInTheTrashOrAFolderLockedOnItsWayBackIsSaidSo() async throws {
         let directory = try TemporaryDirectory()
         let documents = try directory.directory("home/Documents")

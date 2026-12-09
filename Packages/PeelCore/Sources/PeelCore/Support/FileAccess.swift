@@ -19,8 +19,22 @@ public enum FileAccess {
     /// has no App Management. A lock fails with `EPERM` too, and the permissions with `EACCES`.
     public static func isProtectedByPrivacy(_ url: URL) -> Bool {
         let path = url.path(percentEncoded: false)
-        let error = access(path, W_OK) == 0 ? nil : errno
+        let error = access(path, W_OK) == 0 ? writeErrorInsideAnApp(url) : errno
         return isProtectedByPrivacy(accessError: error, isLocked: isLocked(url))
+    }
+
+    /// What opening an app's `Info.plist` for writing answers, closed at once with nothing written, or nil for anything
+    /// else: on macOS 27 `access(2)` lets through an app App Management keeps, such as one with Homebrew's quarantine,
+    /// while opening one of its files for writing is refused. A locked `Info.plist` answers nothing.
+    private static func writeErrorInsideAnApp(_ url: URL) -> Int32? {
+        let plist = url.appending(path: "Contents/Info.plist")
+        guard AppBundleLayout.isAnApp(url), !isLocked(plist) else { return nil }
+        let descriptor = open(plist.path(percentEncoded: false), O_WRONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC)
+        guard descriptor < 0 else {
+            close(descriptor)
+            return nil
+        }
+        return errno
     }
 
     static func isProtectedByPrivacy(accessError: Int32?, isLocked: Bool) -> Bool {
