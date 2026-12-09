@@ -562,16 +562,31 @@ public struct UpdateChecker: Sendable {
     public var serverReplies: Int { replies.count }
 
     private func fetchReply(_ url: URL) async -> Reply {
+        await fetchReply(url, through: session)
+    }
+
+    /// Asks once more in a session that doesn't wait for a network, which fails at once and says why. A request given
+    /// up while this Mac had a network waited for its server alone: one whose name doesn't resolve, or that refuses the
+    /// connection.
+    private func fetchReplyWithoutWaiting(_ url: URL) async -> Reply {
+        let configuration = session.configuration
+        configuration.waitsForConnectivity = false
+        let once = URLSession(configuration: configuration)
+        defer { once.finishTasksAndInvalidate() }
+        return await fetchReply(url, through: once)
+    }
+
+    private func fetchReply(_ url: URL, through session: URLSession) async -> Reply {
         let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
-        let delegate = SecureRedirects()
+        let delegate = RequestDelegate(isOnline: isOnline)
         let stream: URLSession.AsyncBytes
         let response: URLResponse
         do {
             (stream, response) = try await session.bytes(for: request, delegate: delegate)
         } catch {
-            let isOffline = delegate.waitedForConnectivity || Self.meansOffline(error)
+            if delegate.gaveUpWaiting { return await fetchReplyWithoutWaiting(url) }
             return Reply(
-                wasOffline: isOffline ? true : !(await isOnline()), reachedNoServer: true,
+                wasOffline: Self.meansOffline(error) ? true : !(await isOnline()), reachedNoServer: true,
                 server: Self.host(of: (error as? URLError)?.failingURL ?? url),
                 cause: .noAnswer(error.localizedDescription)
             )
@@ -609,6 +624,7 @@ public struct UpdateChecker: Sendable {
                 }
             }
         } catch {
+            if delegate.gaveUpWaiting { return await fetchReplyWithoutWaiting(url) }
             answer.cause = .noAnswer(error.localizedDescription)
             return answer
         }
@@ -627,15 +643,22 @@ private final class ReplyCount: Sendable {
     }
 }
 
-/// Follows a redirect only to another https address. Every address an update check asks is https, while App
-/// Transport Security still lets plain http reach this Mac and its local network, so a feed server could otherwise
-/// send the check to a service there.
-private final class SecureRedirects: NSObject, URLSessionTaskDelegate, Sendable {
-    private let waited = Mutex(false)
+/// The delegate of each request. It follows a redirect only to another https address: every address an update check
+/// asks is https, while App Transport Security still lets plain http reach this Mac and its local network, so a feed
+/// server could otherwise send the check to a service there. And it gives up waiting for a network this Mac already
+/// has: a session waits as well for a server whose name doesn't resolve or that refuses the connection, until its
+/// time is up, and nothing then says which.
+private final class RequestDelegate: NSObject, URLSessionTaskDelegate, Sendable {
+    private let isOnline: @Sendable () async -> Bool
+    private let gaveUp = Mutex(false)
     private let refused = Mutex<URL?>(nil)
 
-    /// True once the request waited for this Mac to go online.
-    var waitedForConnectivity: Bool { waited.withLock { $0 } }
+    init(isOnline: @escaping @Sendable () async -> Bool) {
+        self.isOnline = isOnline
+    }
+
+    /// True once the request was given up for waiting while this Mac had a network.
+    var gaveUpWaiting: Bool { gaveUp.withLock { $0 } }
     /// The address a redirect led to that the check didn't follow. The reply is then the redirect itself.
     var refusedAddress: URL? { refused.withLock { $0 } }
 
@@ -652,7 +675,11 @@ private final class SecureRedirects: NSObject, URLSessionTaskDelegate, Sendable 
     }
 
     func urlSession(_ session: URLSession, taskIsWaitingForConnectivity task: URLSessionTask) {
-        waited.withLock { $0 = true }
+        Task {
+            guard await isOnline() else { return }
+            gaveUp.withLock { $0 = true }
+            task.cancel()
+        }
     }
 }
 

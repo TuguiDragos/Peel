@@ -99,6 +99,44 @@ private final class DroppedProtocol: URLProtocol, @unchecked Sendable {
         #expect(lost.status == .failed && lost.wasOffline)
     }
 
+    /// A session that waits for a network waits too for a server whose name doesn't resolve or that refuses the
+    /// connection. With this Mac online, that is the server's failure, in macOS's words, and not a Mac offline.
+    @Test func aFeedServerThatRefusesTheConnectionIsNoMacOffline() async throws {
+        let feed = try #require(URL(string: "https://127.0.0.1:9/appcast.xml"))
+        let checker = UpdateChecker(appStoreWindow: .forTheAppStore(), isOnline: { true })
+        let app = InstalledApp(
+            url: URL(filePath: "/Applications/Fed.app"), bundleIdentifier: "org.example.fed", name: "Fed",
+            version: "1.0", updateFeed: .sparkle(feed)
+        )
+        let withoutWaiting = URLSession(configuration: .ephemeral)
+        defer { withoutWaiting.finishTasksAndInvalidate() }
+        let words = await #expect(throws: (any Error).self) { try await withoutWaiting.data(from: feed) }
+
+        let answer = await checker.answer(for: app)
+
+        #expect(answer.status == .failed && !answer.wasOffline && answer.reachedNoServer)
+        let failure = try #require(answer.failure)
+        #expect(failure.asked == .server("127.0.0.1"))
+        #expect(failure.cause == words.map { .noAnswer($0.localizedDescription) })
+    }
+
+    @Test func aRequestThatWaitsForANetworkThisMacLacksLearnsNothing() async {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.waitsForConnectivity = true
+        configuration.timeoutIntervalForResource = 2
+        let checker = UpdateChecker(
+            session: URLSession(configuration: configuration), appStoreWindow: .forTheAppStore(), isOnline: { false }
+        )
+        let app = InstalledApp(
+            url: URL(filePath: "/Applications/Fed.app"), bundleIdentifier: "org.example.fed", name: "Fed",
+            version: "1.0", updateFeed: .sparkle(URL(string: "https://127.0.0.1:9/appcast.xml")!)
+        )
+
+        let answer = await checker.answer(for: app)
+
+        #expect(answer.status == .failed && answer.wasOffline)
+    }
+
     @Test func knowsWhetherThisMacHasANetworkWithinASecond() async {
         let check = await timedWhereItRuns { await NetworkPath.isOnline() }
 
