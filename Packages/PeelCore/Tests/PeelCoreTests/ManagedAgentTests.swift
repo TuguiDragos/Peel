@@ -24,6 +24,36 @@ struct ManagedAgentTests {
         #expect(ManagedAgent.of(team: nil, identifier: "com.crowdstrike.falcon.Agent") == nil)
     }
 
+    /// An agent root runs from a folder closed to the account, as Elastic Agent's `/Library/Elastic/Agent`, has a team
+    /// only the helper can read, as root.
+    @Test func anAgentWhoseProgramIsClosedToTheAccountIsKnownByWhatTheHelperReads() async throws {
+        let directory = try TemporaryDirectory()
+        let closed = try directory.directory("root/Library/Elastic/Agent")
+        let program = try directory.file("root/Library/Elastic/Agent/elastic-agent").path(percentEncoded: false)
+        let open = try directory.file("root/Library/Open/agent").path(percentEncoded: false)
+        for (label, runs) in [("co.elastic.elastic-agent", program), ("org.example.open", open)] {
+            try directory.file("root/Library/LaunchDaemons/\(label).plist", contents: PropertyListSerialization.data(
+                fromPropertyList: ["Label": label, "ProgramArguments": [runs]], format: .xml, options: 0))
+        }
+        let folder = closed.path(percentEncoded: false)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: folder)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder) }
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let asked = Mutex<[String]>([])
+
+        let items = await BackgroundItems.scan(environment: environment) { label in
+            asked.withLock { $0.append(label) }
+            return label == "co.elastic.elastic-agent" ? "2BT3HPN62Z" : nil
+        }.items
+
+        #expect(asked.withLock { $0 } == ["co.elastic.elastic-agent"])
+        #expect(items.first { $0.label == "co.elastic.elastic-agent" }?.managedBy?.name == "Elastic Agent")
+        #expect(items.first { $0.label == "org.example.open" }?.managedBy == nil)
+    }
+
     @Test func aJobOfSuchAnAgentStaysForTheAdministrator() throws {
         let directory = try TemporaryDirectory()
         let program = try directory.file("root/Library/Application Support/Example/agentd").path(percentEncoded: false)

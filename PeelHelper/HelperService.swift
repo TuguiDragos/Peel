@@ -83,6 +83,13 @@ final class HelperService: NSObject, PeelHelperProtocol {
         ))
     }
 
+    func teamOfDaemonProgram(version: Int, label: String, withReply finish: @escaping @Sendable (String?) -> Void) {
+        lifetime.requestStarted()
+        tracked(finish)(HelperOperations.teamOfDaemonProgram(
+            account: Self.account, version: version, label: label, caller: Self.caller(approval:)
+        ))
+    }
+
     func runDaemonCommand(
         version: Int,
         approval: Data,

@@ -70,7 +70,7 @@ struct PeelApp: App {
     @State private var terminalTools = TerminalToolLibrary()
     @State private var extensions = ExtensionLibrary()
     @State private var cloud = CloudLibrary()
-    @State private var backgroundItems = BackgroundItemLibrary()
+    @State private var backgroundItems: BackgroundItemLibrary
     @State private var packages = PackageLibrary()
     @State private var developer: DeveloperLibrary
     @State private var duplicates: DuplicateLibrary
@@ -108,6 +108,7 @@ struct PeelApp: App {
         let helper = HelperModel()
         _helper = State(initialValue: helper)
         _home = State(initialValue: HomeModel(helper: helper))
+        _backgroundItems = State(initialValue: BackgroundItemLibrary(canAskTheHelper: { helper.canAct }))
 
         let outcome = RemovalOutcome()
         let selfUninstall = SelfUninstall()

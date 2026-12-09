@@ -55,7 +55,8 @@ public struct BackgroundItemOwnership: Sendable {
         self.init(installedApps: installedApps, remembered: remembered, teamOfProgram: ProgramTeams.shared.team(of:))
     }
 
-    /// For tests: `teamOfProgram` stands in for reading each program's code signature.
+    /// `teamOfProgram` names the team that signed each program, read from its code signature unless the helper read it
+    /// as root, or stands in for both in a test.
     init(
         installedApps: [InstalledApp], remembered: [RememberedApp] = [],
         teamOfProgram: @escaping @Sendable (String) -> String?

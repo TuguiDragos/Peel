@@ -57,6 +57,10 @@ public enum HelperIdentity {
     /// Makes the user's Trash on the startup disk, where macOS makes none for an account whose home folder is on
     /// another disk, so the app's own moves reach it. Replies with nil once it is there, or a failure description.
     func makeTrash(version: Int, approval: Data, withReply reply: @escaping @Sendable (String?) -> Void)
+
+    /// Replies with the team that signed the program another vendor's daemon `label` runs, read as root for an account
+    /// kept out of that program's folder, or nil. It moves and starts nothing.
+    func teamOfDaemonProgram(version: Int, label: String, withReply reply: @escaping @Sendable (String?) -> Void)
 }
 
 public enum DaemonCommand: String, Sendable {

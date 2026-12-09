@@ -31,7 +31,9 @@ final class BackgroundItemLibrary {
     /// The installed apps passed to the last scan, reused by the rescan after an action. Without them no item
     /// could be traced to the app that owns it.
     private var installedApps: [InstalledApp] = []
-    private let scan: @MainActor ([InstalledApp], Exclusions) async -> BackgroundItems.Scan
+    private let scan: @MainActor ([InstalledApp], Exclusions, Bool) async -> BackgroundItems.Scan
+    /// Whether the helper can act for this account, so a scan asks it about the programs this account can't open.
+    private let canAskTheHelper: @MainActor () -> Bool
     private let control: @MainActor (Action, BackgroundItem) async throws(BackgroundItemActions.Failure)
         -> BackgroundItemActions.StillEnding?
     private let edit: @MainActor (LaunchAgentFile, String, BackgroundItem, Exclusions) async -> LaunchAgentFile.Outcome
@@ -40,17 +42,34 @@ final class BackgroundItemLibrary {
     private var enabledJobs: [(job: BackgroundItem, readsBefore: Int)] = []
 
     init(
-        scan: @escaping @MainActor ([InstalledApp], Exclusions) async -> BackgroundItems.Scan = {
-            await BackgroundItems.scan(installedApps: $0, remembered: await AppMemory().load(), exclusions: $1)
+        scan: @escaping @MainActor ([InstalledApp], Exclusions, Bool) async -> BackgroundItems.Scan = {
+            await BackgroundItemLibrary.scan($0, $1, askingTheHelper: $2)
         },
         control: @escaping @MainActor (Action, BackgroundItem) async throws(BackgroundItemActions.Failure)
             -> BackgroundItemActions.StillEnding? = BackgroundItemLibrary.control,
         edit: @escaping @MainActor (LaunchAgentFile, String, BackgroundItem, Exclusions) async
-            -> LaunchAgentFile.Outcome = { await $0.save($1, for: $2, exclusions: $3) }
+            -> LaunchAgentFile.Outcome = { await $0.save($1, for: $2, exclusions: $3) },
+        canAskTheHelper: @escaping @MainActor () -> Bool = { false }
     ) {
+        self.canAskTheHelper = canAskTheHelper
         self.scan = scan
         self.control = control
         self.edit = edit
+    }
+
+    /// The scan the page runs, which asks the helper about the programs this account can't open while it can act.
+    private static func scan(
+        _ apps: [InstalledApp], _ exclusions: Exclusions, askingTheHelper: Bool
+    ) async -> BackgroundItems.Scan {
+        let teamOfDaemon: (@Sendable (String) async -> String?)? = if askingTheHelper {
+            { await PrivilegedHelper.teamOfDaemonProgram($0) }
+        } else {
+            nil
+        }
+        return await BackgroundItems.scan(
+            installedApps: apps, remembered: await AppMemory().load(), exclusions: exclusions,
+            teamOfDaemon: teamOfDaemon
+        )
     }
 
     /// Starts, stops, enables or disables a job through launchd.
@@ -73,8 +92,11 @@ final class BackgroundItemLibrary {
         readsStarted += 1
         let read = readsStarted
         let scan = scan
+        let asksTheHelper = canAskTheHelper()
         guard
-            let result = await scanRun.run({ await scan(installedApps, ExclusionsStore.shared.exclusions) })
+            let result = await scanRun.run({
+                await scan(installedApps, ExclusionsStore.shared.exclusions, asksTheHelper)
+            })
         else { return }
         show(result, read: read)
     }
@@ -87,8 +109,11 @@ final class BackgroundItemLibrary {
         readsStarted += 1
         let read = readsStarted
         let scan = scan
+        let asksTheHelper = canAskTheHelper()
         guard
-            let result = await scanRun.runQuietly({ await scan(installedApps, ExclusionsStore.shared.exclusions) }),
+            let result = await scanRun.runQuietly({
+                await scan(installedApps, ExclusionsStore.shared.exclusions, asksTheHelper)
+            }),
             runningActionItemIDs.isEmpty
         else { return }
         show(result, read: read)
@@ -102,8 +127,11 @@ final class BackgroundItemLibrary {
         let read = readsStarted
         let scan = scan
         let installedApps = installedApps
+        let asksTheHelper = canAskTheHelper()
         guard
-            let result = await scanRun.runQuietly({ await scan(installedApps, ExclusionsStore.shared.exclusions) })
+            let result = await scanRun.runQuietly({
+                await scan(installedApps, ExclusionsStore.shared.exclusions, asksTheHelper)
+            })
         else { return }
         show(result, read: read)
     }

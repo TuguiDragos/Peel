@@ -12,7 +12,7 @@ Peel is four programs built from one Xcode project, and a Swift package that hol
 | Part | Folder | Runs as | What it does |
 |---|---|---|---|
 | Peel.app | `Peel/` | You | The SwiftUI app: every page, and a model for each. |
-| The helper | `PeelHelper/` | root | A launch daemon for the few things only an administrator can do: move items to the Trash and back, and start, stop, enable, or disable another vendor's launch daemon. |
+| The helper | `PeelHelper/` | root | A launch daemon for the few things only an administrator can do: move items to the Trash and back, start, stop, enable, or disable another vendor's launch daemon, and read who signed the program such a daemon runs when your account can't open it. |
 | The Finder extension | `PeelFinder/` | You, sandboxed | Adds Uninstall with Peel to the menu Finder shows when you Control-click an app on the startup disk, or in an Applications folder of another disk or network share that can be written to, and opens Peel with `peel://open?path=`. |
 | The `peel` tool | `PeelCLI/` | You | The command-line tool, shipped inside `Peel.app/Contents/Helpers`. |
 
@@ -323,7 +323,9 @@ macOS asks the user to approve it once. It talks to the app over XPC.
   and then the account behind it.
 - It does three things: moves items to the Trash, puts them back, and starts, stops, enables, or disables another
   vendor's launch daemon, never one macOS ships and never itself. When Peel is removed, it also moves its own ledger
-  to the Trash.
+  to the Trash. And it reads which team signed the program such a daemon runs, by its label, for an account kept out
+  of that program's folder (`HelperOperations.teamOfDaemonProgram`), so Background Items knows an organization's agent
+  by its signature (`BackgroundItems.scan(teamOfDaemon:)`).
 - It serves a fixed list of folders (`PrivilegedPathPolicy`), refuses everything else, and refuses whatever
   `ProtectedData` protects. It has no shell.
 - It writes a line to the unified log for each request (`HelperLog`): the request, the account, and what came of

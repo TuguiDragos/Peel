@@ -416,6 +416,20 @@ public enum PrivilegedHelper {
         return failure.map { .stayed(TrashFailure(url: folder, reason: .failed($0))) } ?? .moved
     }
 
+    /// The team that signed the program the system daemon `label` runs, which the helper reads as root for an account
+    /// kept out of that program's folder: nil when the helper doesn't answer, refuses, or finds no team.
+    @concurrent
+    public static func teamOfDaemonProgram(_ label: String) async -> String? {
+        // Reading asks for no approval, so the helper answers an administrator alone.
+        await request(
+            connecting: helperConnection, fallback: String?.none, refused: String?.none, approval: { Data() }
+        ) { helper, _, finish in
+            helper.teamOfDaemonProgram(version: HelperIdentity.protocolVersion, label: label) { team in
+                finish(team)
+            }
+        }
+    }
+
     /// Has the helper make this account's Trash on the startup disk, where macOS makes none while the home folder is
     /// on another disk. Nil once it is there, or why it isn't.
     @concurrent

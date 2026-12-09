@@ -1,11 +1,10 @@
-import Foundation
-internal import PeelPrivileged
-import Security
+public import Foundation
+public import Security
 
 /// Reads what a code signature says about a bundle or a program, trusted only once the signature is checked.
 /// `SecCode.h`: "To ensure that only valid data is returned [...] you must successfully call one of the
 /// CheckValidity functions on the code before calling CopySigningInformation."
-enum CodeSignature {
+public enum CodeSignature {
     /// The certificate extension that marks the leaf of a Mac App Store app. Apple signs such apps again itself, on
     /// the developer's behalf, under the identifier the app was published with.
     private static let appStoreMark = "1.2.840.113635.100.6.1.9"
@@ -18,7 +17,7 @@ enum CodeSignature {
     /// The executable and the sealed resources are not hashed: the identifier, the team, the entitlements, and
     /// the Info.plist are covered without them, and hashing them costs seconds per app. A bundle whose signature
     /// doesn't seal its Info.plist gets nil: the executable was signed on its own and could sit inside any bundle.
-    static func information(at url: URL) -> [String: Any]? {
+    public static func information(at url: URL) -> [String: Any]? {
         var staticCode: SecStaticCode?
         guard SecStaticCodeCreateWithPath(url as CFURL, [], &staticCode) == errSecSuccess, let staticCode else {
             return nil
@@ -55,7 +54,7 @@ enum CodeSignature {
     /// in it, nothing added, nothing changed. A plain check reads only this Mac's slice and takes nested code on trust.
     /// The resources are checked on this thread alone: in parallel, Security hands them to a global queue and waits,
     /// and once every thread of Swift's pool waits so, that work never gets a thread.
-    static func sealHolds(at url: URL) -> Bool {
+    public static func sealHolds(at url: URL) -> Bool {
         var staticCode: SecStaticCode?
         guard SecStaticCodeCreateWithPath(url as CFURL, [], &staticCode) == errSecSuccess, let staticCode else {
             return false
@@ -69,7 +68,7 @@ enum CodeSignature {
     /// "Apple" for Apple's own software, which has no team (`macOS Software Signing` for what macOS ships,
     /// `Software Signing` for Safari). An App Store app's leaf, `Apple Mac OS Application Signing`, names
     /// nobody, and a development build names a person rather than a maker, so both give nil.
-    static func developer(fromLeaf summary: String, team: String?) -> String? {
+    public static func developer(fromLeaf summary: String, team: String?) -> String? {
         if team == nil, summary.hasSuffix("Software Signing") { return "Apple" }
         let prefix = "Developer ID Application: "
         guard summary.hasPrefix(prefix), let team, summary.hasSuffix(" (\(team))") else { return nil }
@@ -78,11 +77,11 @@ enum CodeSignature {
     }
 
     /// Whether `leaf`, the first certificate of a checked signature, is the one the App Store signs its apps with.
-    static func isTheAppStoresLeaf(_ leaf: SecCertificate) -> Bool {
+    public static func isTheAppStoresLeaf(_ leaf: SecCertificate) -> Bool {
         (SecCertificateCopyValues(leaf, [appStoreMark] as CFArray, nil) as? [String: Any])?[appStoreMark] != nil
     }
 
-    static func teamIdentifier(at url: URL) -> String? {
+    public static func teamIdentifier(at url: URL) -> String? {
         information(at: url)?[kSecCodeInfoTeamIdentifier as String] as? String
     }
 }

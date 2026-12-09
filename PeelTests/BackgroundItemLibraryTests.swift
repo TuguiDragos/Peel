@@ -21,7 +21,7 @@ struct BackgroundItemLibraryTests {
     @Test func readsTheListAgainWithoutShowingAScan() async {
         let reads = Reads()
         let job = job
-        let library = BackgroundItemLibrary { _, _ in
+        let library = BackgroundItemLibrary { _, _, _ in
             reads.count += 1
             reads.wereShownAsAScan.append(reads.library?.isScanning == true)
             return BackgroundItems.Scan(items: reads.count > 1 ? [job] : [])
@@ -62,7 +62,7 @@ struct BackgroundItemLibraryTests {
         let held = HeldAction()
         let job = job
         let library = BackgroundItemLibrary(
-            scan: { _, _ in BackgroundItems.Scan(items: [job]) },
+            scan: { _, _, _ in BackgroundItems.Scan(items: [job]) },
             control: { _, _ in
                 await held.run()
                 return nil
@@ -84,7 +84,7 @@ struct BackgroundItemLibraryTests {
         let reads = Reads()
         let job = job
         let library = BackgroundItemLibrary(
-            scan: { _, _ in
+            scan: { _, _, _ in
                 reads.count += 1
                 reads.wereShownAsAScan.append(reads.library?.isScanning == true)
                 return BackgroundItems.Scan(items: [job])
@@ -121,7 +121,7 @@ struct BackgroundItemLibraryTests {
         let (read, reading) = AsyncStream<Void>.makeStream()
         let job = job
         let library = BackgroundItemLibrary(
-            scan: { _, _ in
+            scan: { _, _, _ in
                 reading.yield()
                 return BackgroundItems.Scan(items: [job])
             },
@@ -156,7 +156,7 @@ struct BackgroundItemLibraryTests {
         running.state = .running(pid: pid)
         let listed = running
         let library = BackgroundItemLibrary(
-            scan: { _, _ in
+            scan: { _, _, _ in
                 reading.yield()
                 return BackgroundItems.Scan(items: [listed])
             },
@@ -201,7 +201,7 @@ struct BackgroundItemLibraryTests {
         let script = Script()
         script.answers = [1: [job]]
         script.held = [2]
-        let library = BackgroundItemLibrary { _, _ in await script.scan() }
+        let library = BackgroundItemLibrary { _, _, _ in await script.scan() }
         var started = script.started.makeAsyncIterator()
         await library.refresh(installedApps: [])
         _ = await started.next(isolation: #isolation)
@@ -224,7 +224,7 @@ struct BackgroundItemLibraryTests {
         let script = Script()
         script.answers = [1: [job]]
         script.held = [2]
-        let library = BackgroundItemLibrary { _, _ in await script.scan() }
+        let library = BackgroundItemLibrary { _, _, _ in await script.scan() }
         var started = script.started.makeAsyncIterator()
         await library.refresh(installedApps: [])
         _ = await started.next(isolation: #isolation)
@@ -273,7 +273,7 @@ struct BackgroundItemLibraryTests {
         let agent = agent
         let moved = movedFile(of: agent)
         let library = BackgroundItemLibrary(
-            scan: { _, _ in BackgroundItems.Scan(items: [agent]) },
+            scan: { _, _, _ in BackgroundItems.Scan(items: [agent]) },
             edit: { _, _, _, _ in .saved(moved: moved, reload: nil) }
         )
         await library.refresh(installedApps: [])
@@ -300,7 +300,7 @@ struct BackgroundItemLibraryTests {
         ]
         for outcome in outcomes {
             let library = BackgroundItemLibrary(
-                scan: { _, _ in BackgroundItems.Scan(items: [agent]) },
+                scan: { _, _, _ in BackgroundItems.Scan(items: [agent]) },
                 edit: { _, _, _, _ in outcome }
             )
             var recorded = 0
@@ -324,7 +324,7 @@ struct BackgroundItemLibraryTests {
         let agent = agent
         let edits = Reads()
         let library = BackgroundItemLibrary(
-            scan: { _, _ in BackgroundItems.Scan(items: [agent]) },
+            scan: { _, _, _ in BackgroundItems.Scan(items: [agent]) },
             control: { _, _ in
                 await held.run()
                 return nil

@@ -220,6 +220,43 @@ public enum HelperOperations {
         return .success(arguments)
     }
 
+    /// The team that signed the program another vendor's daemon `label` runs, read as root for an account kept out of
+    /// that program's folder, or nil for anything refused or not found. It moves and starts nothing.
+    public static func teamOfDaemonProgram(
+        account: uid_t?,
+        version: Int,
+        label: String,
+        caller: Caller,
+        files: (String) -> [String] = { SystemDaemons.files(declaring: $0) },
+        team: (URL) -> String? = CodeSignature.teamIdentifier(at:)
+    ) -> String? {
+        let request = "Team of the program of \(label)"
+        if case .failure(let refused) = HelperRequest.admit(version: version, caller: { caller(Data()) }) {
+            HelperLog.note(request, for: account, "refused. \(refused.rawValue)")
+            return nil
+        }
+        guard PrivilegedPathPolicy.allowsDaemon(label) else {
+            HelperLog.note(request, for: account, "refused. \(HelperRefusal.invalidRequest.rawValue)")
+            return nil
+        }
+        let plists = files(label)
+        guard plists.count == 1, let program = program(declaredIn: plists[0]), program.hasPrefix("/") else {
+            HelperLog.note(request, for: account, "no program")
+            return nil
+        }
+        let found = team(URL(filePath: program))
+        HelperLog.note(request, for: account, found.map { "signed by \($0)" } ?? "no team")
+        return found
+    }
+
+    /// The program a job file names, as launchd reads it: `Program`, else the first of `ProgramArguments`.
+    static func program(declaredIn plist: String) -> String? {
+        guard let data = FileManager.default.contents(atPath: plist),
+              let job = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        else { return nil }
+        return job["Program"] as? String ?? (job["ProgramArguments"] as? [String])?.first
+    }
+
     /// Runs `launchctl` with `arguments` for `account`: nil once it ended well, otherwise what it said. 30 seconds,
     /// since `kickstart -k` waits for the job to exit and start again, and the helper never waits forever.
     public static func launchctl(

@@ -31,7 +31,7 @@ struct BackgroundItemAnnouncementTests {
         }
         let reads = Reads()
         let listed = job(.loaded)
-        let library = BackgroundItemLibrary { _, _ in
+        let library = BackgroundItemLibrary { _, _, _ in
             reads.shown.append(reads.library?.isScanningAsAsked == true)
             return BackgroundItems.Scan(items: [listed])
         }

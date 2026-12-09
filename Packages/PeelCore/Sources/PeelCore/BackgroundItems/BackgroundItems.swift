@@ -57,14 +57,25 @@ public enum BackgroundItems {
         case unreadable(BackgroundItem.Kind)
     }
 
+    /// `teamOfDaemon` reads, by its label, the team that signed the program of a system daemon this account can't open,
+    /// as the helper does as root; without it such a program has no team, as for `peel`.
     @concurrent
     public static func scan(
         installedApps: [InstalledApp] = [],
         remembered: [RememberedApp] = [],
         environment: SearchEnvironment = .current,
-        exclusions: Exclusions = .none
+        exclusions: Exclusions = .none,
+        teamOfDaemon: (@Sendable (String) async -> String?)? = nil
     ) async -> Scan {
-        let ownership = BackgroundItemOwnership(installedApps: installedApps, remembered: remembered)
+        var closed: [String: String] = [:]
+        if let teamOfDaemon {
+            closed = await teamsOfClosedPrograms(in: environment, exclusions: exclusions, asking: teamOfDaemon)
+        }
+        let teams = closed
+        let ownership = BackgroundItemOwnership(
+            installedApps: installedApps, remembered: remembered,
+            teamOfProgram: { teams[$0] ?? BackgroundItemOwnership.ProgramTeams.shared.team(of: $0) }
+        )
         let userDomain = "gui/\(getuid())"
         async let userList = Launchctl.run(["list"])
         async let systemPrint = Launchctl.run(["print", "system"])
@@ -596,6 +607,24 @@ public enum BackgroundItems {
             return nil
         }
         return URL(filePath: app, directoryHint: .isDirectory)
+    }
+
+    /// The team of each system daemon's program this account can't open, as `teamOfDaemon` reads it, keyed by program.
+    static func teamsOfClosedPrograms(
+        in environment: SearchEnvironment, exclusions: Exclusions,
+        asking teamOfDaemon: @Sendable (String) async -> String?
+    ) async -> [String: String] {
+        var teams: [String: String] = [:]
+        for (folder, kind, _) in jobFolders(in: environment) where kind == .daemon {
+            for plist in plists(in: folder) where !exclusions.excludes(plist) {
+                guard let job = JobDefinition(contentsOf: plist), let program = job.program, teams[program] == nil,
+                      FileAccess.isClosedByItsPermissions(URL(filePath: program)),
+                      let team = await teamOfDaemon(job.label)
+                else { continue }
+                teams[program] = team
+            }
+        }
+        return teams
     }
 
     private static func plists(in folder: URL) -> [URL] {

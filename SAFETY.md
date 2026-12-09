@@ -761,7 +761,9 @@ commands to copy.
 Peel installs a helper for the few things that need administrator rights: moving items in the folders it serves
 to the Trash, putting them back, and starting, stopping, enabling, or disabling another vendor's launch daemon; when
 Peel is removed, it also moves its own ledger to the Trash, and when your home folder is on another disk, it makes
-your Trash on the startup disk. It is deliberately small: no shell, no arbitrary paths, and it fails closed.
+your Trash on the startup disk. It also reads which team signed the program another vendor's launch daemon runs when
+your account can't open that program, so Background Items can tell an organization's agent by its signature. It is
+deliberately small: no shell, no arbitrary paths, and it fails closed.
 
 - It answers an administrator, and another account only with an administrator's approval for that action, which
   macOS asks for in its own window, once per action. It answers only a copy of Peel signed by the same team with its
@@ -787,6 +789,9 @@ your Trash on the startup disk. It is deliberately small: no shell, no arbitrary
   daemon rather than allowing them all. A daemon's file that is a link, as MacPorts makes them, counts only while the
   link, what it leads to, and every folder above each are root's and closed to everyone else. It never acts on itself:
   Peel's helper is installed and uninstalled in Settings, and Background Items shows it without controls.
+- It reads who signed a daemon's program only by the daemon's label, never a path it is given, from the one file in
+  `/Library/LaunchDaemons` that declares the label, never for a daemon macOS ships or for itself, and it moves and
+  starts nothing for it.
 - From the folders command-line tools and their shell completions are linked into, `/usr/local/bin`,
   `/usr/local/sbin`, MacPorts' `/opt/local/bin` and `/opt/local/sbin`, and the completion folders of `/usr/local`
   (`share/zsh/site-functions`, `share/fish/vendor_completions.d`, `etc/bash_completion.d`, and

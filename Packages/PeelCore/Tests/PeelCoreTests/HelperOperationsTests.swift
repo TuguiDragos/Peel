@@ -341,6 +341,40 @@ struct HelperOperationsTests {
         #expect(arguments("kickstart", files: []) == .success(["kickstart", "system/org.example.job"]))
     }
 
+    @Test func readsTheTeamOfADaemonsProgramOnlyFromTheOneFileThatDeclaresIt() throws {
+        let directory = try TemporaryDirectory()
+        func plist(_ name: String, _ job: [String: Any]) throws -> String {
+            let contents = try PropertyListSerialization.data(fromPropertyList: job, format: .xml, options: 0)
+            return try directory.file(name, contents: contents).path(percentEncoded: false)
+        }
+        let whole = try plist("whole.plist", ["Label": "org.example.agent", "ProgramArguments": ["/Library/Example/agent"]])
+        let relative = try plist("relative.plist", ["Label": "org.example.agent", "Program": "agent"])
+        let shipped = try #require(SystemDaemons.shipped.first)
+        func team(
+            _ label: String = "org.example.agent", files: [String], version: Int = HelperIdentity.protocolVersion,
+            isAnAdministrator: Bool = true
+        ) -> String? {
+            HelperOperations.teamOfDaemonProgram(
+                account: getuid(), version: version, label: label,
+                caller: { _ in
+                    isAnAdministrator
+                        ? .success(.init(user: getuid(), homeDirectory: NSHomeDirectory())) : .failure(.notAuthorized)
+                },
+                files: { _ in files },
+                team: { $0.path(percentEncoded: false) == "/Library/Example/agent" ? "ABCDE12345" : nil }
+            )
+        }
+
+        #expect(team(files: [whole]) == "ABCDE12345")
+        #expect(team(files: []) == nil)
+        #expect(team(files: [whole, whole]) == nil)
+        #expect(team(files: [relative]) == nil)
+        #expect(team(files: [whole], version: HelperIdentity.protocolVersion - 1) == nil)
+        #expect(team(files: [whole], isAnAdministrator: false) == nil)
+        #expect(team(shipped, files: [whole]) == nil)
+        #expect(team(HelperIdentity.helperIdentifier, files: [whole]) == nil)
+    }
+
     @Test func aDaemonCommandOfAnotherVersionOrAccountRunsNothing() {
         let other = HelperOperations.daemonArguments(
             account: getuid(),
