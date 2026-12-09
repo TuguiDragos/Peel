@@ -42,16 +42,64 @@ struct ManagedAgentTests {
             homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
             rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
         )
-        let asked = Mutex<[String]>([])
+        let asked = Mutex<[[String]]>([])
 
-        let items = await BackgroundItems.scan(environment: environment) { label in
-            asked.withLock { $0.append(label) }
-            return label == "co.elastic.elastic-agent" ? "2BT3HPN62Z" : nil
+        let items = await BackgroundItems.scan(environment: environment) { labels in
+            asked.withLock { $0.append(labels) }
+            return labels.contains("co.elastic.elastic-agent") ? ["co.elastic.elastic-agent": "2BT3HPN62Z"] : [:]
         }.items
 
-        #expect(asked.withLock { $0 } == ["co.elastic.elastic-agent"])
+        #expect(asked.withLock { $0 } == [["co.elastic.elastic-agent"]])
         #expect(items.first { $0.label == "co.elastic.elastic-agent" }?.managedBy?.name == "Elastic Agent")
         #expect(items.first { $0.label == "org.example.open" }?.managedBy == nil)
+    }
+
+    @Test func theHelperIsAskedOnceAboutEveryProgramClosedToTheAccount() async throws {
+        let directory = try TemporaryDirectory()
+        let environment = try daemons(["org.example.one", "org.example.two"], closedIn: directory)
+        let folder = directory.url.appending(path: "root/Library/Closed").path(percentEncoded: false)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder) }
+        let asked = Mutex<[[String]]>([])
+
+        _ = await BackgroundItems.scan(environment: environment) { labels in
+            asked.withLock { $0.append(labels) }
+            return nil
+        }
+
+        #expect(asked.withLock { $0 } == [["org.example.one", "org.example.two"]])
+    }
+
+    @Test func aStoppedScanAsksTheHelperNothingMore() async throws {
+        let directory = try TemporaryDirectory()
+        let environment = try daemons(["org.example.one", "org.example.two"], closedIn: directory)
+        let folder = directory.url.appending(path: "root/Library/Closed").path(percentEncoded: false)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder) }
+        let unanswered = Unanswered()
+
+        let stop = try await unanswered.stop {
+            _ = await BackgroundItems.scan(environment: environment, teamsOfDaemons: unanswered.teamsOfDaemons)
+        }
+
+        #expect(stop.took < Unanswered.returnsForTheCancel)
+        #expect(stop.askedBefore == 1)
+        #expect(stop.askedAfter == 0)
+    }
+
+    /// Daemons whose programs sit in one folder closed to the account, which the caller opens again before it goes.
+    private func daemons(
+        _ labels: [String], closedIn directory: borrowing TemporaryDirectory
+    ) throws -> SearchEnvironment {
+        for label in labels {
+            let program = try directory.file("root/Library/Closed/\(label)").path(percentEncoded: false)
+            try directory.file("root/Library/LaunchDaemons/\(label).plist", contents: PropertyListSerialization.data(
+                fromPropertyList: ["Label": label, "ProgramArguments": [program]], format: .xml, options: 0))
+        }
+        let folder = directory.url.appending(path: "root/Library/Closed").path(percentEncoded: false)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: folder)
+        return SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
     }
 
     @Test func aJobOfSuchAnAgentStaysForTheAdministrator() throws {

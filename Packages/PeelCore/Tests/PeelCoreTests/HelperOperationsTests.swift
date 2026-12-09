@@ -354,8 +354,14 @@ struct HelperOperationsTests {
             _ label: String = "org.example.agent", files: [String], version: Int = HelperIdentity.protocolVersion,
             isAnAdministrator: Bool = true
         ) -> String? {
-            HelperOperations.teamOfDaemonProgram(
-                account: getuid(), version: version, label: label,
+            teams([label], files: files, version: version, isAnAdministrator: isAnAdministrator)[label]
+        }
+        func teams(
+            _ labels: [String], files: [String], version: Int = HelperIdentity.protocolVersion,
+            isAnAdministrator: Bool = true
+        ) -> [String: String] {
+            HelperOperations.teamsOfDaemonPrograms(
+                account: getuid(), version: version, labels: labels,
                 caller: { _ in
                     isAnAdministrator
                         ? .success(.init(user: getuid(), homeDirectory: NSHomeDirectory())) : .failure(.notAuthorized)
@@ -373,6 +379,9 @@ struct HelperOperationsTests {
         #expect(team(files: [whole], isAnAdministrator: false) == nil)
         #expect(team(shipped, files: [whole]) == nil)
         #expect(team(HelperIdentity.helperIdentifier, files: [whole]) == nil)
+        #expect(teams(["org.example.agent", "org.example.other"], files: [whole]).count == 2)
+        let tooMany = (0...HelperRequest.maximumItems).map { "org.example.agent\($0)" }
+        #expect(teams(tooMany, files: [whole]).isEmpty)
     }
 
     @Test func aDaemonCommandOfAnotherVersionOrAccountRunsNothing() {
@@ -390,6 +399,19 @@ struct HelperOperationsTests {
 
         #expect(other == .failure(.outOfDate))
         #expect(refused == .failure(.notAllowed))
+    }
+
+    @Test func itsInterfaceTakesAndGivesBackOnlyStringsForTheTeamsItReads() {
+        let interface = HelperOperations.exportedInterface()
+        let teams = #selector((any PeelHelperProtocol).teamsOfDaemonPrograms(version:labels:withReply:))
+        func classes(_ index: Int, ofReply: Bool) -> Set<ObjectIdentifier> {
+            Set(interface.classes(for: teams, argumentIndex: index, ofReply: ofReply).compactMap {
+                ($0.base as? AnyClass).map(ObjectIdentifier.init)
+            })
+        }
+
+        #expect(classes(1, ofReply: false) == [ObjectIdentifier(NSArray.self), ObjectIdentifier(NSString.self)])
+        #expect(classes(0, ofReply: true) == [ObjectIdentifier(NSDictionary.self), ObjectIdentifier(NSString.self)])
     }
 
     @Test func itsInterfaceTakesOnlyStringsForWhatItMoves() {

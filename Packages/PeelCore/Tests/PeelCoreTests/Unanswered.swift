@@ -40,6 +40,13 @@ final class Unanswered: Sendable {
         }
     }
 
+    var teamsOfDaemons: @Sendable ([String]) async -> [String: String]? {
+        { [self] _ in
+            await wait()
+            return nil
+        }
+    }
+
     private func wait() async {
         asked.withLock { $0 += 1 }
         try? await Task.sleep(for: .seconds(3_600))

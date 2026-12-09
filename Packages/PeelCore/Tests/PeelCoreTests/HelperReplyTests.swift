@@ -52,6 +52,13 @@ struct HelperReplyTests {
         #expect(await answer(to: [Self.path: "/Users/x/.Trash/org.example.app"]) == "accepted 1")
     }
 
+    @Test func takesTheTeamsOfProgramsOnlyAsStrings() {
+        let teams = #selector((any PeelHelperProtocol).teamsOfDaemonPrograms(version:labels:withReply:))
+        let classes = PrivilegedHelper.remoteInterface().classes(for: teams, argumentIndex: 0, ofReply: true)
+        let strings = [ObjectIdentifier(NSDictionary.self), ObjectIdentifier(NSString.self)]
+        #expect(Set(classes.compactMap { ($0.base as? AnyClass).map(ObjectIdentifier.init) }) == Set(strings))
+    }
+
     private func answer(to moved: NSDictionary) async -> String {
         let helper = Answers(moved: moved)
         let listener = NSXPCListener.anonymous()

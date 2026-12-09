@@ -61,14 +61,14 @@ final class BackgroundItemLibrary {
     private static func scan(
         _ apps: [InstalledApp], _ exclusions: Exclusions, askingTheHelper: Bool
     ) async -> BackgroundItems.Scan {
-        let teamOfDaemon: (@Sendable (String) async -> String?)? = if askingTheHelper {
-            { await PrivilegedHelper.teamOfDaemonProgram($0) }
+        let teamsOfDaemons: (@Sendable ([String]) async -> [String: String]?)? = if askingTheHelper {
+            { await PrivilegedHelper.teamsOfDaemonPrograms($0) }
         } else {
             nil
         }
         return await BackgroundItems.scan(
             installedApps: apps, remembered: await AppMemory().load(), exclusions: exclusions,
-            teamOfDaemon: teamOfDaemon
+            teamsOfDaemons: teamsOfDaemons
         )
     }
 

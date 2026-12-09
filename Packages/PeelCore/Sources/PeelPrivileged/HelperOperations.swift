@@ -220,33 +220,38 @@ public enum HelperOperations {
         return .success(arguments)
     }
 
-    /// The team that signed the program another vendor's daemon `label` runs, read as root for an account kept out of
-    /// that program's folder, or nil for anything refused or not found. It moves and starts nothing.
-    public static func teamOfDaemonProgram(
+    /// The team that signed the program each of the other vendors' daemons `labels` runs, keyed by label, read as root
+    /// for an account kept out of those programs' folders; a label refused or without a team is left out.
+    public static func teamsOfDaemonPrograms(
         account: uid_t?,
         version: Int,
-        label: String,
+        labels: [String],
         caller: Caller,
         files: (String) -> [String] = { SystemDaemons.files(declaring: $0) },
         team: (URL) -> String? = CodeSignature.teamIdentifier(at:)
-    ) -> String? {
-        let request = "Team of the program of \(label)"
-        if case .failure(let refused) = HelperRequest.admit(version: version, caller: { caller(Data()) }) {
-            HelperLog.note(request, for: account, "refused. \(refused.rawValue)")
-            return nil
+    ) -> [String: String] {
+        let admitted = HelperRequest.admit(version: version, items: labels.count, caller: { caller(Data()) })
+        if case .failure(let refused) = admitted {
+            HelperLog.note("Teams of \(labels.count) programs", for: account, "refused. \(refused.rawValue)")
+            return [:]
         }
-        guard PrivilegedPathPolicy.allowsDaemon(label) else {
-            HelperLog.note(request, for: account, "refused. \(HelperRefusal.invalidRequest.rawValue)")
-            return nil
+        var teams: [String: String] = [:]
+        for label in labels {
+            let request = "Team of the program of \(label)"
+            guard PrivilegedPathPolicy.allowsDaemon(label) else {
+                HelperLog.note(request, for: account, "refused. \(HelperRefusal.invalidRequest.rawValue)")
+                continue
+            }
+            let plists = files(label)
+            guard plists.count == 1, let program = program(declaredIn: plists[0]), program.hasPrefix("/") else {
+                HelperLog.note(request, for: account, "no program")
+                continue
+            }
+            let found = team(URL(filePath: program))
+            HelperLog.note(request, for: account, found.map { "signed by \($0)" } ?? "no team")
+            teams[label] = found
         }
-        let plists = files(label)
-        guard plists.count == 1, let program = program(declaredIn: plists[0]), program.hasPrefix("/") else {
-            HelperLog.note(request, for: account, "no program")
-            return nil
-        }
-        let found = team(URL(filePath: program))
-        HelperLog.note(request, for: account, found.map { "signed by \($0)" } ?? "no team")
-        return found
+        return teams
     }
 
     /// The program a job file names, as launchd reads it: `Program`, else the first of `ProgramArguments`.
@@ -277,7 +282,7 @@ public enum HelperOperations {
         }
     }
 
-    /// The interface the helper exports, with every collection in `moveItemsToTrash` limited to strings.
+    /// The interface the helper exports, with every collection it takes or gives back limited to strings.
     /// `NSXPCConnection.h` makes this optional for property list types, and here it keeps a client from sending
     /// anything else.
     public static func exportedInterface() -> NSXPCInterface {
@@ -294,6 +299,9 @@ public enum HelperOperations {
             interface.setClasses(classes(NSArray.self, NSString.self), for: back, argumentIndex: index, ofReply: false)
         }
         interface.setClasses(classes(NSDictionary.self, NSString.self), for: back, argumentIndex: 0, ofReply: true)
+        let teams = #selector((any PeelHelperProtocol).teamsOfDaemonPrograms(version:labels:withReply:))
+        interface.setClasses(classes(NSArray.self, NSString.self), for: teams, argumentIndex: 1, ofReply: false)
+        interface.setClasses(classes(NSDictionary.self, NSString.self), for: teams, argumentIndex: 0, ofReply: true)
         return interface
     }
 

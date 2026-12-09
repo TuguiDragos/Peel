@@ -57,25 +57,18 @@ public enum BackgroundItems {
         case unreadable(BackgroundItem.Kind)
     }
 
-    /// `teamOfDaemon` reads, by its label, the team that signed the program of a system daemon this account can't open,
-    /// as the helper does as root; without it such a program has no team, as for `peel`.
+    /// `teamsOfDaemons` reads, by label, who signed the programs of system daemons this account can't open, as the
+    /// helper does as root, or nil when it doesn't answer; without it such a program has no team, as for `peel`.
     @concurrent
     public static func scan(
         installedApps: [InstalledApp] = [],
         remembered: [RememberedApp] = [],
         environment: SearchEnvironment = .current,
         exclusions: Exclusions = .none,
-        teamOfDaemon: (@Sendable (String) async -> String?)? = nil
+        teamsOfDaemons: (@Sendable ([String]) async -> [String: String]?)? = nil
     ) async -> Scan {
-        var closed: [String: String] = [:]
-        if let teamOfDaemon {
-            closed = await teamsOfClosedPrograms(in: environment, exclusions: exclusions, asking: teamOfDaemon)
-        }
-        let teams = closed
-        let ownership = BackgroundItemOwnership(
-            installedApps: installedApps, remembered: remembered,
-            teamOfProgram: { teams[$0] ?? BackgroundItemOwnership.ProgramTeams.shared.team(of: $0) }
-        )
+        // Asked beside launchd and not before it, so a helper that stopped answering holds the list up once.
+        async let closedTeams = teamsOfClosedPrograms(in: environment, exclusions: exclusions, asking: teamsOfDaemons)
         let userDomain = "gui/\(getuid())"
         async let userList = Launchctl.run(["list"])
         async let systemPrint = Launchctl.run(["print", "system"])
@@ -90,6 +83,11 @@ public enum BackgroundItems {
             userDisabled: Launchctl.parseDisabled(await userDisabledOutput.output),
             systemDisabled: Launchctl.parseDisabled(systemOutput),
             inTheUserDomain: Launchctl.parseSystemServices(await userDomainPrint.output).map { Set($0.keys) }
+        )
+        let teams = await closedTeams
+        let ownership = BackgroundItemOwnership(
+            installedApps: installedApps, remembered: remembered,
+            teamOfProgram: { teams[$0] ?? BackgroundItemOwnership.ProgramTeams.shared.team(of: $0) }
         )
 
         var items = await settlingWhereJobsLoadFrom(
@@ -610,22 +608,42 @@ public enum BackgroundItems {
         return URL(filePath: app, directoryHint: .isDirectory)
     }
 
-    /// The team of each system daemon's program this account can't open, as `teamOfDaemon` reads it, keyed by program.
+    /// The team of each system daemon's program this account can't open, keyed by program: asked in as few questions as
+    /// the helper takes, and none after a stop or after a question left unanswered.
     static func teamsOfClosedPrograms(
         in environment: SearchEnvironment, exclusions: Exclusions,
-        asking teamOfDaemon: @Sendable (String) async -> String?
+        asking teamsOfDaemons: (@Sendable ([String]) async -> [String: String]?)?
     ) async -> [String: String] {
-        var teams: [String: String] = [:]
+        guard let teamsOfDaemons else { return [:] }
+        var labels: [String: String] = [:]
         for (folder, kind, _) in jobFolders(in: environment) where kind == .daemon {
             for plist in plists(in: folder) where !exclusions.excludes(plist) {
-                guard let job = JobDefinition(contentsOf: plist), let program = job.program, teams[program] == nil,
-                      FileAccess.isClosedByItsPermissions(URL(filePath: program)),
-                      let team = await teamOfDaemon(job.label)
+                guard let job = JobDefinition(contentsOf: plist), let program = job.program, labels[program] == nil,
+                      FileAccess.isClosedByItsPermissions(URL(filePath: program))
                 else { continue }
-                teams[program] = team
+                labels[program] = job.label
+            }
+        }
+        let programs = Dictionary(labels.map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        let asked = programs.keys.sorted()
+        var teams: [String: String] = [:]
+        for start in stride(from: 0, to: asked.count, by: HelperRequest.maximumItems) {
+            let part = Array(asked[start..<min(start + HelperRequest.maximumItems, asked.count)])
+            guard let answer = await whileTheScanRuns({ await teamsOfDaemons(part) }) ?? nil else { break }
+            for (label, team) in answer {
+                if let program = programs[label] { teams[program] = team }
             }
         }
         return teams
+    }
+
+    /// What `ask` answers while the scan runs: once the scan is stopped the wait ends with nil, and the answer, which
+    /// comes on a task of its own, goes to nobody.
+    private static func whileTheScanRuns<T: Sendable>(_ ask: @escaping @Sendable () async -> T) async -> T? {
+        guard !Task.isCancelled else { return nil }
+        let answer = SlowRead.Answer<T>()
+        Task { answer.give(await ask()) }
+        return await answer.wait(nil)
     }
 
     private static func plists(in folder: URL) -> [URL] {

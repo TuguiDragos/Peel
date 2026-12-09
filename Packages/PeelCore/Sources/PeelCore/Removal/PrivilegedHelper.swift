@@ -416,16 +416,17 @@ public enum PrivilegedHelper {
         return failure.map { .stayed(TrashFailure(url: folder, reason: .failed($0))) } ?? .moved
     }
 
-    /// The team that signed the program the system daemon `label` runs, which the helper reads as root for an account
-    /// kept out of that program's folder: nil when the helper doesn't answer, refuses, or finds no team.
+    /// The team that signed the program each of the system daemons `labels` runs, keyed by label, which the helper
+    /// reads as root for an account kept out of those programs' folders: nil when the helper doesn't answer.
     @concurrent
-    public static func teamOfDaemonProgram(_ label: String) async -> String? {
+    public static func teamsOfDaemonPrograms(_ labels: [String]) async -> [String: String]? {
         // Reading asks for no approval, so the helper answers an administrator alone.
         await request(
-            connecting: helperConnection, fallback: String?.none, refused: String?.none, approval: { Data() }
+            connecting: helperConnection, fallback: [String: String]?.none, refused: [String: String]?.none,
+            approval: { Data() }
         ) { helper, _, finish in
-            helper.teamOfDaemonProgram(version: HelperIdentity.protocolVersion, label: label) { team in
-                finish(team)
+            helper.teamsOfDaemonPrograms(version: HelperIdentity.protocolVersion, labels: labels) { teams in
+                finish(teams)
             }
         }
     }
@@ -475,6 +476,8 @@ public enum PrivilegedHelper {
         }
         let back = #selector((any PeelHelperProtocol).restoreItems(version:approval:fromTrashPaths:toPaths:withReply:))
         interface.setClasses(strings, for: back, argumentIndex: 0, ofReply: true)
+        let teams = #selector((any PeelHelperProtocol).teamsOfDaemonPrograms(version:labels:withReply:))
+        interface.setClasses(strings, for: teams, argumentIndex: 0, ofReply: true)
         return interface
     }
 
