@@ -885,6 +885,36 @@ struct IntelInspectorTests {
         #expect(scan.findings.map(\.kind) == [.backgroundItem], "listed \(scan.findings.map(\.name))")
     }
 
+    /// A job whose program is itself a link, as a cask links its commands, runs the program the link leads to, so its
+    /// row names that program and its size.
+    @Test func aJobWhoseProgramIsALinkListsTheProgramItLeadsTo() async throws {
+        let directory = try TemporaryDirectory()
+        let program = try directory.file("root/usr/local/bin/zzsvc", contents: intelHeader(fileType: 2))
+        try directory.setPermissions(0o755, of: program)
+        let bin = try directory.directory("home/.local/bin")
+        let link = bin.appending(path: "zzsvc-link")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: program)
+        let job = BackgroundItem(
+            label: "org.example.zzsvc", kind: .agent, source: .userLibrary, plistURL: nil,
+            program: link.path(percentEncoded: false), runsAtLoad: true, keepsAlive: false,
+            ownerBundleIdentifier: nil, ownerName: nil, ownerURL: nil, isOrphan: false, state: .loaded,
+            isDisabled: false
+        )
+        let measured = PathPattern.comparablePath(of: program)
+
+        let scan = await IntelInspector.scan(
+            installedApps: [],
+            backgroundItems: BackgroundItems.Scan(items: [job]),
+            exclusions: .none,
+            environment: environment(in: directory),
+            measure: { PathPattern.comparablePath(of: $0) == measured ? 25_000 : 0 }
+        )
+
+        let finding = try #require(scan.findings.first)
+        #expect(PathPattern.comparablePath(of: finding.url) == measured)
+        #expect(finding.size == 25_000)
+    }
+
     @Test func readsThePlugInFoldersItself() async throws {
         let directory = try TemporaryDirectory()
         _ = try bundle(directory, "home/Library/Audio/Plug-Ins/VST3/Old.vst3", cpuTypes: [intel])
