@@ -1428,6 +1428,18 @@ struct OrphanScannerTests {
         #expect(items.allSatisfy { $0.namedAfter == nil }, "\(items.filter { $0.namedAfter != nil }.map(\.url))")
     }
 
+    @Test func learnsNoNameFromAWordRealIdentifiersEndWith() async throws {
+        let directory = try TemporaryDirectory()
+        for (maker, word) in [("alpha", "Client"), ("beta", "Desktop"), ("gamma", "mac"), ("delta", "macos"), ("eta", "main")] {
+            try directory.file("home/Library/Caches/com.zz\(maker).\(word)/cache.db")
+            try directory.file("home/Library/Application Support/\(word.capitalized)/state.db")
+        }
+
+        let items = await scanner(in: directory).scan(installedApps: installed).groups.flatMap(\.items)
+
+        #expect(items.allSatisfy { $0.namedAfter == nil }, "\(items.filter { $0.namedAfter != nil }.map(\.url))")
+    }
+
     @Test func aFolderAnInstalledAppsNameHoldsAsWholeWordsIsNoOrphan() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Caches/Atlas/cache.db")

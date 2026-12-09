@@ -764,6 +764,10 @@ public struct OrphanScanner: Sendable {
 
     /// The name an item bears for an app, compared without case, spaces, or punctuation, so `rancher-desktop` is
     /// Rancher Desktop's. Nil for a name too short or too generic to tell.
+    /// Words real identifiers end with that name no app, as in `com.spotify.client`, `com.figma.Desktop` and
+    /// `com.postmanlabs.mac`: a folder bearing one says nothing of the app that left.
+    static let wordsNamingNoApp: Set<String> = ["client", "desktop", "mac", "macos", "main"]
+
     static func nameKey(of fileName: String) -> String? {
         let key = Naming.folderName(fileName)
         return Naming.isSignificant(key) ? key : nil
@@ -784,7 +788,8 @@ public struct OrphanScanner: Sendable {
         var twice: Set<String> = []
         for identifier in identifiers {
             let parts = identifier.split(separator: ".")
-            guard parts.count == 3, let key = nameKey(of: String(parts[2])), !makers.contains(key), known[key] == nil
+            guard parts.count == 3, let key = nameKey(of: String(parts[2])), !wordsNamingNoApp.contains(key),
+                  !makers.contains(key), known[key] == nil
             else { continue }
             if let other = names[key], other.lowercased() != identifier.lowercased() { twice.insert(key) }
             names[key] = names[key] ?? identifier
