@@ -173,6 +173,28 @@ public struct UninstallsItself: Sendable, Hashable {
         home: [String]()
     )
 
+    /// IDrive's daemon `IDriveDaemon` opens its uninstaller once `/Applications/IDrive.app` is gone, which asks to
+    /// remove IDrive and its components and, on Continue, deletes what is below (its own `IDUninstaller.sh`).
+    private static let iDrive = (
+        identifier: "com.prosoftnet.IDrive",
+        path: "Applications/IDrive.app",
+        daemon: "Library/LaunchDaemons/com.prosoftnet.idrivedaemon.plist"
+    )
+
+    private static let iDriveRemoves = (
+        root: [
+            "Library/LaunchDaemons/com.prosoftnet.idwebdaemon.plist",
+            "Library/LaunchDaemons/com.prosoftnet.DaemonHelper.plist",
+            "Library/LaunchDaemons/com.prosoftnet.idrivedaemon.plist",
+            "Library/LaunchDaemons/com.prosoftnet.idsyncdaemon.plist",
+            "Library/LaunchDaemons/com.prosoftnet.idwifimanager.plist",
+            "Library/LaunchAgents/com.iDrive.IDFinderPluginApp.plist",
+            "Library/Application Support/IDriveforMac/IDriveHelperTools",
+            "Library/Application Support/IDriveforMac/IDriveSchedulerState",
+        ],
+        home: [String]()
+    )
+
     /// An app Peel knows by name, with the launchd job that runs its uninstaller.
     private typealias Known = (uninstallsItself: UninstallsItself, job: LaunchdCleanup.Job)
 
@@ -181,7 +203,7 @@ public struct UninstallsItself: Sendable, Hashable {
     public static func of(_ app: InstalledApp, environment: SearchEnvironment = .current) async -> UninstallsItself? {
         let known = mullvad(app, environment: environment) ?? citrix(app, environment: environment)
             ?? teamViewer(app, environment: environment) ?? blueStacks(app, environment: environment)
-            ?? noMachine(app, environment: environment)
+            ?? noMachine(app, environment: environment) ?? iDrive(app, environment: environment)
         if let known, await isLoaded(known.job) { return known.uninstallsItself }
         return await watched(app, environment: environment)
     }
@@ -198,6 +220,23 @@ public struct UninstallsItself: Sendable, Hashable {
             app: app,
             uninstaller: .logsOut(command: script.wordForTheShell(home: environment.homeDirectory)),
             removed: paths(mullvadRemoves, in: environment)
+        )
+        return (uninstaller, daemon.job)
+    }
+
+    private static func iDrive(_ app: InstalledApp, environment: SearchEnvironment) -> Known? {
+        let place = environment.rootDirectory.appending(path: iDrive.path)
+        guard
+            app.bundleIdentifier == iDrive.identifier,
+            PathPattern.comparablePath(of: app.url) == PathPattern.comparablePath(of: place),
+            let daemon = job(in: iDrive.daemon, environment: environment),
+            let program = daemon.definition.program, FileManager.default.isExecutableFile(atPath: program)
+        else { return nil }
+        let uninstaller = UninstallsItself(
+            app: app,
+            uninstaller: .removesItsComponents,
+            removed: paths(iDriveRemoves, in: environment),
+            needed: [PathPattern.comparablePath(of: URL(filePath: program))]
         )
         return (uninstaller, daemon.job)
     }

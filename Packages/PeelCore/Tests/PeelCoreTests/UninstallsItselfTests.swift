@@ -587,6 +587,41 @@ struct UninstallsItselfTests {
         }
     }
 
+    @Test(.launchdHasEveryJob) func leavesToIDrivesUninstallerWhatItDeletesAndOffersTheRest() async throws {
+        let directory = try TemporaryDirectory()
+        let bundle = try directory.directory("root/Applications/IDrive.app")
+        let tools = "root/Library/Application Support/IDriveforMac/IDriveHelperTools"
+        let program = try directory.file("\(tools)/IDriveDaemon.app/Contents/MacOS/IDriveDaemon")
+        try directory.setPermissions(0o755, of: "\(tools)/IDriveDaemon.app/Contents/MacOS/IDriveDaemon")
+        let daemon = try directory.file(
+            "root/Library/LaunchDaemons/com.prosoftnet.idrivedaemon.plist",
+            contents: PropertyListSerialization.data(
+                fromPropertyList: ["Label": "IDriveDaemon", "ProgramArguments": [program.path(percentEncoded: false)]],
+                format: .xml, options: 0
+            )
+        )
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let app = InstalledApp(url: bundle, bundleIdentifier: "com.prosoftnet.IDrive", name: "IDrive")
+        let elsewhere = InstalledApp(
+            url: try directory.directory("root/Applications/Backup/IDrive.app"), bundleIdentifier: "com.prosoftnet.IDrive",
+            name: "IDrive"
+        )
+
+        let iDrive = try #require(await UninstallsItself.of(app, environment: environment))
+
+        #expect(iDrive.uninstaller == .removesItsComponents)
+        for url in [daemon, directory.url.appending(path: tools), program] {
+            #expect(iDrive.holdBack(for: url) == .leftToItsUninstaller, "\(url.path())")
+        }
+        let folder = directory.url.appending(path: "root/Library/Application Support/IDriveforMac")
+        #expect(iDrive.holdBack(for: folder) == .neededWhenTheAppLeaves)
+        #expect(iDrive.holdBack(for: directory.url.appending(path: "home/Library/Application Support/IDriveforMac")) == nil)
+        #expect(await UninstallsItself.of(elsewhere, environment: environment) == nil)
+    }
+
     @Test(.launchdHasEveryJob) func leavesToNoMachinesUninstallWhatItDeletesAndOffersTheRest() async throws {
         let noMachine = try NoMachine()
         let deletedByIt = [
