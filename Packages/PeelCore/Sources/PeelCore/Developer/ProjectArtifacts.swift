@@ -151,6 +151,8 @@ public enum ProjectArtifacts {
         /// Why a folder of this kind is never suggested, whatever the scan saw inside: what it keeps besides its build.
         var heldBack: HoldBack?
         var isFoundOnlyByItsTag = false
+        /// Known whatever its name with no file of its tool beside it, so read from its own listing.
+        var isKnownByItself: Bool { name == "*" && markers.isEmpty && !isFoundOnlyByItsTag }
         /// The tool clones its dependencies inside and clones them again, so a repository there is not the person's.
         var remakesItsClones = false
 
@@ -195,6 +197,13 @@ public enum ProjectArtifacts {
         /// A file whose name begins and ends so, as Serverless Components names a deployment's state
         /// `Template.<name>.json`.
         case holdsAFileNamed(prefix: String, suffix: String)
+
+        /// Whether a folder whose entries are `names` can hold this, so a proof that needs a name is read only once the
+        /// name is there.
+        func mayHold(among names: Set<String>) -> Bool {
+            guard case .holds(let name) = self else { return true }
+            return PathComponents.of(name).first.map(names.contains) ?? false
+        }
 
         func holds(at url: URL) -> Bool {
             switch self {
@@ -1296,6 +1305,18 @@ public enum ProjectArtifacts {
             if let keeper = look.keptInStepBy {
                 keptInStep.append((folder, keeper))
             }
+            // A folder that is an artifact itself is read as any other and goes no further.
+            if let itself = look.itself, key(of: folder) != key(of: root), !exclusions.holds(folder) {
+                let above = folder.deletingLastPathComponent()
+                let url = above.appending(path: itself.name)
+                let project = await project(
+                    above: above, within: top ?? root, listing: listing, budget: budget, known: &projectFolders
+                )
+                pending.append(Pending(
+                    url: url, project: project, found: itself, contents: await measure(url), device: here?.device
+                ))
+                continue
+            }
 
             for artifact in look.found {
                 let url = folder.appending(path: artifact.name)
@@ -1463,6 +1484,8 @@ public enum ProjectArtifacts {
         /// The folders in it the walk goes on into.
         var folders: [URL] = []
         var keptInStepBy: SyncKeeper?
+        /// The folder itself, when it is of a kind known whatever its name or tagged as a cache.
+        var itself: Found?
     }
 
     /// What the walk's read of one folder gave: what it holds and the volume it is on, that it holds more than the
@@ -1518,8 +1541,11 @@ public enum ProjectArtifacts {
         let listed = Dictionary(entries.map { ($0.lastPathComponent, $0) }, uniquingKeysWith: { first, _ in first })
         var artifactNames: Set<String> = []
         var found: [Found] = []
+        // A kind known whatever its name is read from the listing of a folder the walk goes into, and only a folder it
+        // passes by is asked here.
         for definition in definitions where !definition.isFoundOnlyByItsTag {
             let candidates = definition.candidates(among: names, in: folder)
+                .filter { !definition.isKnownByItself || isSkipped($0) }
             guard !candidates.isEmpty, definition.hasMarker(besides: names, in: folder) else { continue }
             for name in candidates {
                 let url = listed[name] ?? folder.appending(path: name)
@@ -1532,11 +1558,11 @@ public enum ProjectArtifacts {
                 ))
             }
         }
-        for entry in entries where !artifactNames.contains(entry.lastPathComponent) {
+        for entry in entries where isSkipped(entry.lastPathComponent) {
+            guard !artifactNames.contains(entry.lastPathComponent) else { continue }
             guard isRealFolder(entry), isTaggedAsACache(entry) else { continue }
             guard !exclusions.excludes(entry), !exclusions.holds(entry) else { continue }
             artifactNames.insert(entry.lastPathComponent)
-            // A kind known by its tool's own files, whatever the name, still names the folder away from its project.
             let definition = definitions.first { $0.name == "*" && $0.proof?.holds(at: entry) == true }
             found.append(Found(name: entry.lastPathComponent, definition: definition, isTaggedAsACache: true))
         }
@@ -1544,7 +1570,21 @@ public enum ProjectArtifacts {
             !artifactNames.contains(entry.lastPathComponent) && isRealFolder(entry) && !exclusions.excludes(entry)
                 && !isSkipped(entry.lastPathComponent)
         }
-        return Look(entries: entries.count, found: found, folders: folders)
+        return Look(entries: entries.count, found: found, folders: folders, itself: itself(folder, names: names))
+    }
+
+    /// `folder` as an artifact of a kind known whatever its name, or tagged as a cache, from the names it holds.
+    private static func itself(_ folder: URL, names: Set<String>) -> Found? {
+        let isTagged = names.contains("CACHEDIR.TAG") && isTaggedAsACache(folder)
+        let known = definitions.first { definition in
+            guard definition.isKnownByItself, let proof = definition.proof else { return false }
+            return proof.mayHold(among: names) && proof.holds(at: folder)
+        }
+        if let known { return Found(name: folder.lastPathComponent, definition: known, isTaggedAsACache: isTagged) }
+        guard isTagged else { return nil }
+        // A kind known by its tool's own files, whatever the name, still names the folder away from its project.
+        let definition = definitions.first { $0.name == "*" && $0.proof?.holds(at: folder) == true }
+        return Found(name: folder.lastPathComponent, definition: definition, isTaggedAsACache: true)
     }
 
     /// A hidden folder is usually a tool's own store, such as `~/.npm` with its many `node_modules`, which belong
