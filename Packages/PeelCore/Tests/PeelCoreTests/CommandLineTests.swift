@@ -2081,6 +2081,20 @@ struct CommandLineTests {
         #expect(collected.notes == "Only the first 2000 files are shown, yours before those an app keeps in a Library folder, each largest first. Narrow the search to see the rest.\n")
     }
 
+    /// The disks Spotlight leaves out are named as an English list, as File Search names them.
+    @Test func searchNamesTheDisksSpotlightLeavesOutAsAList() throws {
+        var results = FileSearchResults()
+        results.unindexedDisks = ["Guest", "PrivProbe"]
+        results.staleDisks = ["One", "Two", "Three"]
+        let search = try #require(try PeelCommand.parseAsRoot(["search", "--name", "report"]) as? SearchCommand)
+        let collected = Output.Collected()
+
+        try Output.$collected.withValue(collected) { try search.report(results) }
+
+        #expect(collected.notes.contains("Spotlight isn't indexing Guest and PrivProbe, so nothing there was searched."))
+        #expect(collected.notes.contains("One, Two, and Three"))
+    }
+
     @Test func searchSaysALengthBesideASizeThatFreesLess() throws {
         var results = FileSearchResults()
         results.files = [FoundFile(

@@ -1354,7 +1354,7 @@ struct SearchCommand: AsyncParsableCommand {
             throw CommandFailure("Spotlight didn't answer, so Peel can't say what is on this Mac. Try the search again.")
         }
         guard !results.isNothingIndexed else {
-            let unindexed = results.unindexedDisks.map(Output.plain).joined(separator: ", ")
+            let unindexed = Output.list(results.unindexedDisks.map(Output.plain))
             throw CommandFailure("Spotlight isn't indexing \(unindexed), so Peel can't find anything there. To search a disk, remove it from System Settings > Spotlight > Search Privacy if it is listed there, or turn its indexing on with `sudo mdutil -i on` and its path.")
         }
         try report(results)
@@ -1389,11 +1389,11 @@ struct SearchCommand: AsyncParsableCommand {
             if reason == .syncs { results.syncedBy.compactMap(\.note).forEach(Output.note) }
         }
         if !results.unindexedDisks.isEmpty {
-            let unindexed = results.unindexedDisks.map(Output.plain).joined(separator: ", ")
+            let unindexed = Output.list(results.unindexedDisks.map(Output.plain))
             Output.note("Spotlight isn't indexing \(unindexed), so nothing there was searched.")
         }
         if !results.staleDisks.isEmpty {
-            let stale = results.staleDisks.map(Output.plain).joined(separator: ", ")
+            let stale = Output.list(results.staleDisks.map(Output.plain))
             Output.note("Spotlight has stopped updating its index of \(stale), as it does when a disk is full, so files added or changed since may be missing.")
         }
     }
