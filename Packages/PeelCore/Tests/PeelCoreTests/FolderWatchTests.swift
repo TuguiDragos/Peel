@@ -99,17 +99,20 @@ struct FolderWatchTests {
         let directory = try TemporaryDirectory()
         let silent = try directory.directory("Silent")
         let answering = try directory.directory("Answering")
-        let released = DispatchSemaphore(value: 0)
-        defer { released.signal() }
-        let asked = ContinuousClock.now
+        let disk = DispatchSemaphore(value: 0)
+        defer { disk.signal() }
+        let answered = Mutex(false)
 
         let changes = FolderWatch.changes(in: [silent, answering], starting: FSEventStreamStart, orEvery: 600) {
             folder, since, context in
-            if folder == silent { _ = released.wait(timeout: .now() + 30) }
+            if folder == silent {
+                _ = disk.wait(timeout: .now() + 3_600)
+                answered.withLock { $0 = true }
+            }
             return FolderWatch.stream(for: folder, since: since, with: context)
         }
 
-        #expect(ContinuousClock.now - asked < .seconds(10), "making the watch waited for a disk that does not answer")
+        #expect(!answered.withLock { $0 }, "making the watch waited for a disk that does not answer")
         try FileManager.default.createDirectory(at: answering.appending(path: "New.app"), withIntermediateDirectories: false)
         #expect(await firstChange(of: changes, within: Self.patience), "the folder that answers went unwatched")
     }
