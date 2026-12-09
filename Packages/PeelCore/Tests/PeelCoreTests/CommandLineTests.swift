@@ -1467,7 +1467,10 @@ struct CommandLineTests {
         #expect(result.failures.map(\.url) == [bundle])
         #expect(result.failures.map(\.reason) == [.notPermitted])
         #expect(FileManager.default.fileExists(atPath: cache.path(percentEncoded: false)), "a leftover moved although the app stayed")
-        #expect(await AppManagement.state(after: result, appBundles: [bundle]) == .missing)
+        let state = await AppManagement.state(
+            after: result, appBundles: [bundle], ownTeam: "PEELTEAM01", teamOf: { _ in "OTHERTEAM1" }
+        )
+        #expect(state == .missing)
     }
 
     /// Peel's own removal unregisters the helper and the login item first, which only the app does.

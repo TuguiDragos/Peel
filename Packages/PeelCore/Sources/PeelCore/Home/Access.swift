@@ -204,10 +204,10 @@ public enum CommandLineTool {
 public enum AppManagement {
     public static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles")!
 
-    /// What a removal shows about App Management, or nil when it shows nothing. A bundle Peel moved means granted
-    /// only when it is signed by another team than Peel's: App Management keeps apps of one team from changing
-    /// another's (WWDC 2022, "What's new in privacy"), so an unsigned app, or one of Peel's own team, moves without
-    /// it. A bundle macOS refused to move from a folder the user can write to, when nothing locks it, means missing.
+    /// What a removal shows about App Management, or nil when it shows nothing. App Management keeps apps of one team
+    /// from changing another's (WWDC 2022, "What's new in privacy"), so only a bundle signed by another team than
+    /// Peel's says anything: moved by Peel, it means granted; refused from a folder the user can write to, when nothing
+    /// locks it, missing.
     /// Bundles the root helper moved don't count, since the helper doesn't need Peel's permission. Reading a signature
     /// asks `trustd`, so it never runs on the main thread.
     @concurrent
@@ -237,7 +237,9 @@ public enum AppManagement {
             return .granted
         }
         for failure in result.failures where asked.contains(failure.url) && failure.reason == .notPermitted {
-            if isRefusedForWantOfPermission(failure.url) { return .missing }
+            if isRefusedForWantOfPermission(failure.url), teamOf(failure.url).map({ $0 != ownTeam }) == true {
+                return .missing
+            }
         }
         return nil
     }
