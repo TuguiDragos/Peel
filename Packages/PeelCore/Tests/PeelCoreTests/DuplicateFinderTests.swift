@@ -16,6 +16,18 @@ struct DuplicateFinderTests {
         #expect(DuplicateScan.canChange(copies[1], among: copies, selected: [copies[0], copies[1]]), "a selected copy can always go back")
     }
 
+    @Test func theStepThatLooksForFilesCountsWhatItReadBelowTheSmallestSize() async throws {
+        let folder = try TemporaryDirectory()
+        for index in 0..<300 { try folder.file("empty-\(index)", bytes: 0) }
+        let reports = Mutex<[(found: Int, read: Int)]>([])
+
+        _ = try await DuplicateFinder(homeDirectory: folder.url).scan(.everySize(in: [folder.url])) { progress in
+            if case .collecting(let found, let read) = progress { reports.withLock { $0.append((found, read)) } }
+        }
+
+        #expect(reports.withLock { $0 }.contains { $0.found == 0 && $0.read >= 256 })
+    }
+
     @Test func foldersOfSparseFilesLongerThanAnyTotalCanHoldAreCompared() async throws {
         let folder = try TemporaryDirectory()
         for index in 0..<300 {

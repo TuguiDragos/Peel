@@ -216,7 +216,7 @@ struct AttackDuplicateTests {
         let found = Mutex(0)
 
         let scan = try await DuplicateFinder(homeDirectory: home).scan(.everySize(in: [home])) { progress in
-            if case .collecting(let files) = progress { found.withLock { $0 = files } }
+            if case .collecting(let files, _) = progress { found.withLock { $0 = files } }
         }
 
         #expect(scan.groups.isEmpty, "ATTACK SUCCEEDED: a file inside a media library was offered")

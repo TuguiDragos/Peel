@@ -22,7 +22,8 @@ public struct DuplicateScanOptions: Sendable, Hashable {
 
 public enum DuplicateScanProgress: Sendable, Hashable {
     case listing(foldersFound: Int)
-    case collecting(filesFound: Int)
+    /// `lookedAt` counts every item read, since the files found can stay at zero below the smallest size.
+    case collecting(filesFound: Int, lookedAt: Int)
     case comparing(filesCompared: Int, filesToCompare: Int)
     case verifying(bytesRead: Int64, bytesToRead: Int64)
 }

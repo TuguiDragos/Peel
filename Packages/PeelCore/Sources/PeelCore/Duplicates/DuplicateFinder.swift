@@ -361,7 +361,7 @@ public struct DuplicateFinder: Sendable {
                 visited += 1
                 if visited.isMultiple(of: 256) {
                     guard !isGivenUp() else { throw CancellationError() }
-                    progress(.collecting(filesFound: walked.count))
+                    progress(.collecting(filesFound: walked.count, lookedAt: visited))
                 }
                 autoreleasepool {
                     if ProjectArtifacts.isMarker(url.lastPathComponent) {
@@ -403,7 +403,7 @@ public struct DuplicateFinder: Sendable {
         }
         guard !isGivenUp() else { throw CancellationError() }
         let outsideProjects = projects.isEmpty ? walked : walked.filter { !Self.isInside(projects, $0.url) }
-        progress(.collecting(filesFound: outsideProjects.count))
+        progress(.collecting(filesFound: outsideProjects.count, lookedAt: visited))
         return (outsideProjects, unreadable.urls)
     }
 

@@ -1168,7 +1168,8 @@ struct DuplicatesCommand: AsyncParsableCommand {
     static func progress(_ report: DuplicateScanProgress) -> String {
         switch report {
         case .listing(let found): "Looking through folders: \(Output.number(found)) found"
-        case .collecting(let found): "Looking for files: \(Output.number(found)) found"
+        case .collecting(let found, let read):
+            "Looking for files: \(Output.number(found)) found, looked at \(Output.count(read, "item", "items"))"
         case .comparing(let compared, let total): "Comparing files: \(Output.number(compared)) of \(Output.number(total))"
         case .verifying(let read, let total): "Reading contents: \(Output.size(read)) of \(Output.size(total))"
         }

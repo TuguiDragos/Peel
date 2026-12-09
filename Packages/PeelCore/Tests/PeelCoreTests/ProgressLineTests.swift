@@ -96,7 +96,10 @@ struct ProgressLineTests {
 
     @Test func duplicatesSayWhichStepTheyAreOn() {
         #expect(DuplicatesCommand.progress(.listing(foldersFound: 1_234)) == "Looking through folders: 1234 found")
-        #expect(DuplicatesCommand.progress(.collecting(filesFound: 12_345)) == "Looking for files: 12345 found")
+        #expect(
+            DuplicatesCommand.progress(.collecting(filesFound: 12_345, lookedAt: 1_000_000))
+                == "Looking for files: 12345 found, looked at 1000000 items"
+        )
         #expect(DuplicatesCommand.progress(.comparing(filesCompared: 120, filesToCompare: 3_400)) == "Comparing files: 120 of 3400")
         #expect(
             DuplicatesCommand.progress(.verifying(bytesRead: 1_200_000_000, bytesToRead: 3_400_000_000))

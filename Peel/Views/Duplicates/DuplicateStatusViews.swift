@@ -57,7 +57,9 @@ struct DuplicateScanProgressView: View {
     private var count: some View {
         switch progress {
         case .listing(let found): Text("Folders found: \(found, format: .number)")
-        case .collecting(let found): Text("Files found: \(found, format: .number)")
+        case .collecting(let found, let read):
+            Text("Files found: \(found, format: .number)")
+            Text("Looked at ^[\(read) item](inflect: true)")
         case .comparing(let compared, let total): Text("\(compared, format: .number) of \(total, format: .number)")
         case .verifying(let read, let total): Text("\(read.byteCount) of \(total.byteCount)")
         case nil: EmptyView()
