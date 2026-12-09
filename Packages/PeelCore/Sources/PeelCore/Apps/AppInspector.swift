@@ -339,6 +339,28 @@ public enum AppInspector {
         return ownIcon(ofAppAt: url) ?? NSWorkspace.shared.icon(for: .applicationBundle)
     }
 
+    /// A folder's icon, read on a thread of its own within `budget`: the folder can be on a network disk that stopped
+    /// answering, and then the icon of any folder stands for it.
+    public static func icon(ofFolderAt url: URL, within budget: TimeInterval = FileSize.budget) async -> NSImage {
+        await icon(ofFolderAt: url, within: budget) { NSWorkspace.shared.icon(forFile: $0.path(percentEncoded: false)) }
+    }
+
+    static func icon(
+        ofFolderAt url: URL, within budget: TimeInterval, reading read: @escaping @Sendable (URL) -> NSImage
+    ) async -> NSImage {
+        let answer = await SlowRead.answer(within: budget) { _ in ReadIcon(read(url)) }
+        return answer?.image ?? NSWorkspace.shared.icon(for: .folder)
+    }
+
+    /// An image read on one thread and drawn on another.
+    private final class ReadIcon: @unchecked Sendable {
+        let image: NSImage
+
+        init(_ image: NSImage) {
+            self.image = image
+        }
+    }
+
     static func ownIcon(ofAppAt url: URL) -> NSImage? {
         guard let bundle = Bundle(url: AppBundleLayout(of: url).signedBundle), let info = bundle.infoDictionary else {
             return nil

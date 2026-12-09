@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 @testable import PeelCore
 import PeelPrivileged
+import Synchronization
 import Testing
 import UniformTypeIdentifiers
 
@@ -718,5 +719,20 @@ struct AppInspectorTests {
         #expect(AppInspector.inspect(pocket) == nil)
         #expect(AppInspector.whyUnreadable(pocket) == .builtForAnotherPlatform)
         #expect(AppInspector.whyUnreadable(empty) == .noInfo)
+    }
+
+    @Test func aFolderWhoseDiskDoesNotAnswerHasTheIconOfAnyFolder() async throws {
+        let disk = DispatchSemaphore(value: 0)
+        defer { disk.signal() }
+        let answered = Mutex(false)
+
+        let icon = await AppInspector.icon(ofFolderAt: URL(filePath: "/nowhere/Silent"), within: 0.2) { url in
+            _ = disk.wait(timeout: .now() + 3_600)
+            answered.withLock { $0 = true }
+            return NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false))
+        }
+
+        #expect(!answered.withLock { $0 }, "the icon waited for a disk that does not answer")
+        #expect(icon.size.width > 0)
     }
 }

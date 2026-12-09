@@ -7,9 +7,11 @@ import UniformTypeIdentifiers
 /// item itself rather than a color Peel chose.
 struct AppIcon: View {
     let url: URL
+    /// A folder the person chose for apps, which can be on a disk that doesn't answer.
+    var isAChosenFolder = false
 
     var body: some View {
-        Image(nsImage: IconCache.icon(for: url))
+        Image(nsImage: isAChosenFolder ? IconCache.icon(forChosenFolder: url) : IconCache.icon(for: url))
             .resizable()
             .aspectRatio(contentMode: .fit)
             .accessibilityIgnoresInvertColors()
@@ -87,8 +89,15 @@ enum IconCache {
         return cache
     }()
 
+    /// A folder chosen for apps, built away from the main thread too.
+    nonisolated private static let chosenFolders = AppIconStore(
+        make: { await AppInspector.icon(ofFolderAt: $0) }, arrived: { IconArrivals.shared.arrived() }
+    )
+
     /// What a row shows for an app until its own icon is built.
     @MainActor static let anyApp = NSWorkspace.shared.icon(for: .applicationBundle)
+    /// What a row shows for a chosen folder until its own icon is built.
+    @MainActor static let anyFolder = NSWorkspace.shared.icon(for: .folder)
 
     @MainActor
     static func icon(for url: URL) -> NSImage {
@@ -104,6 +113,13 @@ enum IconCache {
         return apps.icon(for: url) ?? anyApp
     }
 
+    @MainActor
+    static func icon(forChosenFolder url: URL) -> NSImage {
+        _ = IconStyle.shared.revision
+        _ = IconArrivals.shared.count
+        return chosenFolders.icon(for: url) ?? anyFolder
+    }
+
     /// Builds the icons a list shows before it scrolls, and keeps them until they are forgotten.
     @concurrent
     static func warm(_ urls: [URL]) async {
@@ -113,6 +129,7 @@ enum IconCache {
     @MainActor
     static func forgetAll() {
         apps.forgetAll()
+        chosenFolders.forgetAll()
         files.removeAllObjects()
     }
 
