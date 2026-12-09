@@ -223,7 +223,8 @@ public enum Plugins {
         remembered: [RememberedApp] = [],
         measure: @escaping FileSize.Measure
     ) async -> PluginScan {
-        let (apps, goneApps) = OrphanScanner.split(remembered, installedApps: installedApps)
+        let (outOfSight, goneApps) = await RememberedApp.split(remembered, installedApps: installedApps)
+        let apps = installedApps + outOfSight
         let claimants = apps.map(Claimant.init)
         var unreadable: [URL] = []
         let found = installed(in: environment, unreadable: &unreadable)

@@ -85,8 +85,10 @@ public enum BackgroundItems {
             inTheUserDomain: Launchctl.parseSystemServices(await userDomainPrint.output).map { Set($0.keys) }
         )
         let teams = await closedTeams
+        // An app Peel cannot look for now stays installed, and only one that left can have left a job behind.
+        let (outOfSight, gone) = await RememberedApp.split(remembered, installedApps: installedApps)
         let ownership = BackgroundItemOwnership(
-            installedApps: installedApps, remembered: remembered,
+            installedApps: installedApps + outOfSight, remembered: gone,
             teamOfProgram: { teams[$0] ?? BackgroundItemOwnership.ProgramTeams.shared.team(of: $0) }
         )
 

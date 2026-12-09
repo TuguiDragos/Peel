@@ -56,7 +56,7 @@ public struct BackgroundItemOwnership: Sendable {
     }
 
     /// `teamOfProgram` names the team that signed each program, read from its code signature unless the helper read it
-    /// as root, or stands in for both in a test.
+    /// as root, or stands in for both in a test. `remembered` holds the apps that left (`RememberedApp.split`).
     init(
         installedApps: [InstalledApp], remembered: [RememberedApp] = [],
         teamOfProgram: @escaping @Sendable (String) -> String?
@@ -179,8 +179,6 @@ public struct BackgroundItemOwnership: Sendable {
             $0.teamIdentifier == team && byIdentifier[$0.bundleIdentifier.lowercased()] == nil
         }
         guard !gone.isEmpty else { return nil }
-        let mounted = MountedDisks.now()
-        guard gone.allSatisfy({ $0.stillInstalled(on: mounted) == nil }) else { return nil }
         if let named = AppMemory.app(for: job.label, in: gone) { return named }
         let associated = Set(job.associated.map { $0.lowercased() })
         if let named = gone.first(where: { associated.contains($0.bundleIdentifier.lowercased()) }) { return named }

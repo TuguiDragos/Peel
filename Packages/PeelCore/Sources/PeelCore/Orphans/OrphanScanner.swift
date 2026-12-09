@@ -98,7 +98,8 @@ public struct OrphanScanner: Sendable {
         leftForAnAdministrator records: [LeftForAnAdministrator.Record] = []
     ) async -> OrphanScan {
         let systemApps = if let systemApps { systemApps } else { await AppCatalog.systemApps.value }
-        let (installedApps, gone) = Self.split(remembered, installedApps: installedApps)
+        let (outOfSight, gone) = await RememberedApp.split(remembered, installedApps: installedApps)
+        let installedApps = installedApps + outOfSight
         let goneApps = gone.map { $0.bundleIdentifier.lowercased() }
         let knownToMacOS = AppsKnownToMacOS()
         let toolsFolders = self.toolsFolders
@@ -472,20 +473,6 @@ public struct OrphanScanner: Sendable {
         return .found(found, cutShort: nil, unreadable: [])
     }
 
-    /// The apps installed now, with those `remembered` holds that are only out of sight, and the remembered apps
-    /// that are gone. `remembered` also holds the apps installed now, and only an app that is gone can have left
-    /// files behind.
-    static func split(
-        _ remembered: [RememberedApp], installedApps: [InstalledApp]
-    ) -> (installed: [InstalledApp], gone: [RememberedApp]) {
-        let listed = Set(installedApps.compactMap { $0.bundleIdentifier?.lowercased() })
-        let unlisted = remembered.filter { !listed.contains($0.bundleIdentifier.lowercased()) }
-        let mounted = MountedDisks.now()
-        let outOfSight = unlisted.compactMap { $0.stillInstalled(on: mounted) }
-        let here = listed.union(outOfSight.compactMap { $0.bundleIdentifier?.lowercased() })
-        return (installedApps + outOfSight, unlisted.filter { !here.contains($0.bundleIdentifier.lowercased()) })
-    }
-
     /// Checks `items` again against `installedApps` and the apps Peel remembers, and returns the ones that are still
     /// orphaned.
     @concurrent
@@ -494,7 +481,8 @@ public struct OrphanScanner: Sendable {
         tools: InstalledTools = .notKnown
     ) async -> [OrphanItem] {
         let systemApps = if let systemApps { systemApps } else { await AppCatalog.systemApps.value }
-        let (installedApps, gone) = Self.split(remembered, installedApps: installedApps)
+        let (outOfSight, gone) = await RememberedApp.split(remembered, installedApps: installedApps)
+        let installedApps = installedApps + outOfSight
         let ownership = AppOwnership(
             installedApps: installedApps + systemApps,
             goneApps: gone.map { $0.bundleIdentifier },

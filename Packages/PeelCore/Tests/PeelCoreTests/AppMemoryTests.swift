@@ -1,5 +1,6 @@
 import Foundation
 @testable import PeelCore
+import Synchronization
 import Testing
 
 struct AppMemoryTests {
@@ -350,5 +351,78 @@ struct AppMemoryTests {
             .wasLastSeenInATemporaryCopy(temporaryFolder: temporary))
         #expect(!seen(at: "/Applications/Example.app").wasLastSeenInATemporaryCopy(temporaryFolder: temporary))
         #expect(!seen(at: "/Volumes/Backup/Example.app").wasLastSeenInATemporaryCopy(temporaryFolder: temporary))
+    }
+
+    private func remembered(_ name: String, at folder: String) -> RememberedApp {
+        RememberedApp(
+            bundleIdentifier: "org.example.\(name.lowercased())", name: name, teamIdentifier: nil, lastSeen: .now,
+            lastPath: "\(folder)/\(name).app"
+        )
+    }
+
+    @Test func aFolderWhoseAppsDoNotAnswerCostsOneWaitAndTheyStayOutOfSight() async throws {
+        let apps = (0..<40).map { remembered("App\($0)", at: "/nowhere/NAS/Apps") }
+        let asked = Mutex(0)
+        let disk = DispatchSemaphore(value: 0)
+        defer { for _ in 0..<40 { disk.signal() } }
+
+        let split = await RememberedApp.split(apps, installedApps: [], within: 0.2) { _, _ in
+            asked.withLock { $0 += 1 }
+            _ = disk.wait(timeout: .now() + 3_600)
+            return nil
+        }
+
+        #expect(split.gone.isEmpty, "an app whose place did not answer was taken for gone")
+        #expect(split.outOfSight.count == 40)
+        #expect(asked.withLock { $0 } <= max(ProcessInfo.processInfo.activeProcessorCount, 2))
+    }
+
+    @Test func anAppInAnotherFolderIsJudgedWhileOneDoesNotAnswer() async throws {
+        let silent = remembered("Tunewell", at: "/nowhere/NAS/Apps")
+        let left = remembered("Gone", at: "/nowhere/Local")
+        let disk = DispatchSemaphore(value: 0)
+        defer { disk.signal() }
+        let answered = Mutex(false)
+
+        let split = await RememberedApp.split([silent, left], installedApps: [], within: 3) { app, _ in
+            guard app == silent else { return nil }
+            _ = disk.wait(timeout: .now() + 3_600)
+            answered.withLock { $0 = true }
+            return nil
+        }
+
+        #expect(split.gone == [left])
+        #expect(split.outOfSight.map(\.bundleIdentifier) == ["org.example.tunewell"])
+        #expect(!answered.withLock { $0 }, "the split waited for a disk that does not answer")
+    }
+
+    @Test func whetherAnAppLeftIsAskedOutsideTheLock() async throws {
+        let directory = try TemporaryDirectory()
+        let memory = AppMemory(url: directory.url.appending(path: "apps.json"))
+        let seen = Date(timeIntervalSince1970: 1_800_000_000)
+        await memory.remember([app("Tunewell", "org.example.tunewell")], now: seen)
+        let disk = DispatchSemaphore(value: 0)
+        defer { disk.signal() }
+        let asked = Mutex(false)
+        let answered = Mutex(false)
+
+        let left = seen.addingTimeInterval(3_600)
+        let remembering = Task {
+            await memory.remember([], gone: ["org.example.tunewell"], now: left, within: 3_600) { _, _ in
+                asked.withLock { $0 = true }
+                _ = disk.wait(timeout: .now() + 3_600)
+                answered.withLock { $0 = true }
+                return nil
+            }
+        }
+        while !asked.withLock({ $0 }) {
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        let loaded = await memory.load()
+
+        #expect(!answered.withLock { $0 }, "reading the memory waited for an app being asked about")
+        #expect(loaded.map(\.goneSince) == [nil])
+        disk.signal()
+        #expect(await remembering.value.map(\.goneSince) == [left])
     }
 }

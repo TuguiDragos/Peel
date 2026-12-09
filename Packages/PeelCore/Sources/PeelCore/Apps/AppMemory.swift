@@ -59,14 +59,77 @@ extension RememberedApp {
         for place in places where !place.isOutOfSight {
             if let app = AppInspector.inspect(place.url), app.bundleIdentifier == bundleIdentifier { return app }
         }
-        return places.first { $0.isOutOfSight || AppInspector.isClosed($0.url) }.map(\.url).map {
-            InstalledApp(
-                url: $0, bundleIdentifier: bundleIdentifier, name: name, teamIdentifier: teamIdentifier,
-                applicationGroups: applicationGroups ?? [], embeddedBundleIdentifiers: embeddedBundleIdentifiers ?? [],
-                isSignedByTheAppStore: isSignedByTheAppStore == true, productFolders: productFolders ?? []
-            )
-        }
+        return places.first { $0.isOutOfSight || AppInspector.isClosed($0.url) }.map(\.url).map(outOfSight(at:))
     }
+
+    /// The app as Peel remembers it, at a place it cannot look at now.
+    func outOfSight(at url: URL) -> InstalledApp {
+        InstalledApp(
+            url: url, bundleIdentifier: bundleIdentifier, name: name, teamIdentifier: teamIdentifier,
+            applicationGroups: applicationGroups ?? [], embeddedBundleIdentifiers: embeddedBundleIdentifiers ?? [],
+            isSignedByTheAppStore: isSignedByTheAppStore == true, productFolders: productFolders ?? []
+        )
+    }
+
+    /// The apps of `remembered` that are only out of sight, as installed apps, and those that are gone. An app among
+    /// `installedApps` is neither, and only an app that is gone can have left files behind.
+    public static func split(
+        _ remembered: [RememberedApp], installedApps: [InstalledApp], within budget: TimeInterval = FileSize.budget
+    ) async -> (outOfSight: [InstalledApp], gone: [RememberedApp]) {
+        await split(remembered, installedApps: installedApps, within: budget) { $0.stillInstalled(on: $1) }
+    }
+
+    static func split(
+        _ remembered: [RememberedApp], installedApps: [InstalledApp], within budget: TimeInterval,
+        lookingUp lookUp: @escaping @Sendable (RememberedApp, MountedDisks) -> InstalledApp?
+    ) async -> (outOfSight: [InstalledApp], gone: [RememberedApp]) {
+        let listed = Set(installedApps.compactMap { $0.bundleIdentifier?.lowercased() })
+        let unlisted = remembered.filter { !listed.contains($0.bundleIdentifier.lowercased()) }
+        let outOfSight = await lookedFor(unlisted, within: budget, lookingUp: lookUp).compactMap(\.self)
+        let here = Set(outOfSight.compactMap { $0.bundleIdentifier?.lowercased() })
+        return (outOfSight, unlisted.filter { !here.contains($0.bundleIdentifier.lowercased()) })
+    }
+
+    /// Each of `apps` as it is now, each looked for on a thread of its own within `budget`, a few at a time: one whose
+    /// place does not answer is out of sight, and so are the others last seen in its folder, which are not asked.
+    private static func lookedFor(
+        _ apps: [RememberedApp], within budget: TimeInterval,
+        lookingUp lookUp: @escaping @Sendable (RememberedApp, MountedDisks) -> InstalledApp?
+    ) async -> [InstalledApp?] {
+        guard !apps.isEmpty else { return [] }
+        let mounted = MountedDisks.now()
+        var found = [InstalledApp?](repeating: nil, count: apps.count)
+        var stalled: Set<String> = []
+        await withTaskGroup(of: (index: Int, app: InstalledApp?, answered: Bool).self) { group in
+            var pending = apps.indices.makeIterator()
+            func askNext() {
+                while let index = pending.next() {
+                    let app = apps[index]
+                    guard !stalled.contains(app.folder), !Task.isCancelled else {
+                        found[index] = app.outOfSight(at: app.lastPlace)
+                        continue
+                    }
+                    group.addTask {
+                        let answer = await SlowRead.answer(within: budget) { _ in lookUp(app, mounted) }
+                        return answer.map { (index, $0, true) } ?? (index, app.outOfSight(at: app.lastPlace), false)
+                    }
+                    return
+                }
+            }
+            for _ in 0..<max(ProcessInfo.processInfo.activeProcessorCount, 2) {
+                askNext()
+            }
+            while let result = await group.next() {
+                if !result.answered { stalled.insert(apps[result.index].folder) }
+                found[result.index] = result.app
+                askNext()
+            }
+        }
+        return found
+    }
+
+    private var folder: String { (lastPath as NSString).deletingLastPathComponent }
+    private var lastPlace: URL { URL(filePath: lastPath, directoryHint: .isDirectory) }
 }
 
 public struct AppMemory: Sendable {
@@ -100,22 +163,33 @@ public struct AppMemory: Sendable {
     @discardableResult
     @concurrent
     public func remember(_ apps: [InstalledApp], gone: Set<String> = [], now: Date = .now) async -> [RememberedApp] {
-        FileLock.whileHeld(beside: url) { remember(apps, gone: gone, now: now, onTopOf: read()) }
+        await remember(apps, gone: gone, now: now, within: FileSize.budget) { $0.stillInstalled(on: $1) }
+    }
+
+    /// Whether an app left asks its place's disk, which may not answer, so that is asked before the lock is taken.
+    func remember(
+        _ apps: [InstalledApp], gone: Set<String>, now: Date, within budget: TimeInterval,
+        lookingUp lookUp: @escaping @Sendable (RememberedApp, MountedDisks) -> InstalledApp?
+    ) async -> [RememberedApp] {
+        let asked = gone.isEmpty ? [] : await load().filter {
+            gone.contains($0.bundleIdentifier) && $0.goneSince == nil
+        }
+        let split = await RememberedApp.split(asked, installedApps: [], within: budget, lookingUp: lookUp)
+        let left = Set(split.gone.map(\.bundleIdentifier))
+        return FileLock.whileHeld(beside: url) { remember(apps, left: left, now: now, onTopOf: read()) }
     }
 
     /// `known` is nil when the file cannot be read or reached. Its contents are then unknown, so it is never
     /// written over, and the apps currently installed are still returned for this run.
     private func remember(
-        _ apps: [InstalledApp], gone: Set<String>, now: Date, onTopOf known: [RememberedApp]?
+        _ apps: [InstalledApp], left: Set<String>, now: Date, onTopOf known: [RememberedApp]?
     ) -> [RememberedApp] {
         var byIdentifier = Dictionary(
             (known ?? []).map { ($0.bundleIdentifier, $0) },
             uniquingKeysWith: { first, _ in first }
         )
-        let mounted = MountedDisks.now()
-        for identifier in gone {
-            guard var app = byIdentifier[identifier], app.goneSince == nil, app.stillInstalled(on: mounted) == nil
-            else { continue }
+        for identifier in left {
+            guard var app = byIdentifier[identifier], app.goneSince == nil else { continue }
             app.goneSince = now
             byIdentifier[identifier] = app
         }
