@@ -118,6 +118,11 @@ struct ByteSize: ExpressibleByArgument, Equatable {
 
 /// Refuses an empty path, which `URL(argument:)` reads as the folder the command runs from: a script whose variable was
 /// never set has to stop rather than work there.
+func refuseEmptyPaths(_ paths: [String]) throws {
+    guard paths.contains(where: \.isEmpty) else { return }
+    throw ValidationError("A path can't be empty. Write . for the current folder.")
+}
+
 /// What `read` answers, read on a thread of its own, or nil when it doesn't come within `budget`: a path on a network
 /// volume that stopped answering would hold the command for as long as its server stays away.
 func answeredInTime<T: Sendable>(
@@ -134,11 +139,6 @@ func answeredInTime<T: Sendable>(
     thread.start()
     guard answered.wait(timeout: .now() + budget) == .success else { return nil }
     return answer.withLock { $0 }
-}
-
-func refuseEmptyPaths(_ paths: [String]) throws {
-    guard paths.contains(where: \.isEmpty) else { return }
-    throw ValidationError("A path can't be empty. Write . for the current folder.")
 }
 
 /// Returns whether `url` is an existing folder, so a wrong path gets an error rather than an empty result.
