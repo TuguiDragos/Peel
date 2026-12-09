@@ -234,7 +234,7 @@ struct AppFoldersTests {
 
         let judged = try #require(
             await AppFolders(url: list, home: directory.url).judged(within: 3) { folder in
-                if folder.lastPathComponent == "Silent" { _ = never.wait(timeout: .now() + 30) }
+                if folder.lastPathComponent == "Silent" { _ = never.wait(timeout: .now() + 3_600) }
                 return nil
             }
         )

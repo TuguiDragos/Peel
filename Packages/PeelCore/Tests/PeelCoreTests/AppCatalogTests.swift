@@ -156,7 +156,7 @@ struct AppCatalogTests {
         let scan = await AppCatalog.scan(
             choices: AppFolders(url: list, home: directory.url), home: directory.url, within: 3
         ) { _ in
-            _ = released.wait(timeout: .now() + 30)
+            _ = released.wait(timeout: .now() + 3_600)
             return nil
         }
 
