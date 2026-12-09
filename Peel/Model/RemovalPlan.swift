@@ -257,7 +257,7 @@ final class RemovalPlan {
 
     @concurrent
     private nonisolated static func look(inside app: InstalledApp) async -> URL? {
-        VendorRemoval.uninstaller(for: app)
+        await VendorRemoval.uninstaller(for: app)
     }
 
     /// Moves what `request` asked about with `service`, whatever has been selected since.

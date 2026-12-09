@@ -83,10 +83,13 @@ struct AppFoldersSection: View {
             isPresented: $isChoosing, allowedContentTypes: [.folder], allowsMultipleSelection: true
         ) { result in
             guard let urls = try? result.get() else { return }
-            refused = urls.compactMap { url in AppFolders.refusal(of: url).map { .init(folder: url, refusal: $0) } }
-            let adding = urls.filter { url in !refused.contains { $0.folder == url } }
-            guard !adding.isEmpty else { return }
-            library.addFolders(adding)
+            Task {
+                let refusals = await AppFolders.refusals(of: urls)
+                refused = refusals
+                let adding = urls.filter { url in !refusals.contains { $0.folder == url } }
+                guard !adding.isEmpty else { return }
+                library.addFolders(adding)
+            }
         }
         .alert(
             refused.count == 1 ? "That folder can’t be added." : "These folders can’t be added.",

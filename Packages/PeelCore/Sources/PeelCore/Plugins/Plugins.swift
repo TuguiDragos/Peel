@@ -209,7 +209,7 @@ public enum Plugins {
         await scan(
             environment: environment,
             exclusions: exclusions,
-            installedApps: await AppCatalog.installedApps(in: AppCatalog.directories(in: environment)),
+            installedApps: await AppCatalog.installedApps(in: await AppCatalog.directories(in: environment)),
             remembered: await AppMemory(url: AppMemory.url(inHome: environment.homeDirectory)).load(),
             measure: FileSize.measure
         )

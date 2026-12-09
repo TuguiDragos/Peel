@@ -222,7 +222,7 @@ public enum PackageReceipts {
         let apps = if let installedApps {
             await installedApps()
         } else {
-            await AppCatalog.installedApps(in: AppCatalog.directories(in: environment))
+            await AppCatalog.installedApps(in: await AppCatalog.directories(in: environment))
         }
         return found.map { read in
             var receipt = read.receipt

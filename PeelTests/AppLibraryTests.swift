@@ -1603,6 +1603,40 @@ private nonisolated final class TestClock: Sendable {
         #expect(library.whyListOfFoldersUnreadable == nil)
     }
 
+    @Test func theChosenFoldersAreJudgedByTheReadingsAndNotWhenTheLibraryIsMade() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        let tools = folder.appending(path: "Tools", directoryHint: .isDirectory)
+        let other = folder.appending(path: "Other", directoryHint: .isDirectory)
+        for chosen in [tools, other] {
+            try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)
+        }
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        made.defaults.set(false, forKey: SettingsKey.checksForAppUpdates)
+        let system = URL(filePath: "/System/Applications", directoryHint: .isDirectory)
+        let list = AppFolders(url: folder.appending(path: "app-folders.json"))
+        try JSONEncoder().encode([system, tools].map { $0.path(percentEncoded: false) }).write(to: list.url)
+
+        let library = AppLibrary(
+            defaults: made.defaults,
+            releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "release-notes.json")),
+            appFolders: list,
+            appMemory: AppMemory(url: folder.appending(path: "apps.json"))
+        )
+        #expect(library.folders?.map(\.lastPathComponent) == ["Applications", "Tools"], "it asked their disks")
+
+        await library.load()
+        #expect(library.folders?.map(\.lastPathComponent) == ["Tools"])
+        #expect(library.foldersLeftOut.map(\.refusal) == [.tooBroad])
+
+        library.addFolders([other])
+        #expect(library.folders?.map(\.lastPathComponent) == ["Tools", "Other"])
+        #expect(library.foldersLeftOut.map(\.refusal) == [.tooBroad], "an edit lost it without a word")
+        library.removeFolders([system])
+        #expect(library.foldersLeftOut.isEmpty)
+    }
+
     @Test func onlyTheReadingsThePersonAskedForAreToldToVoiceOver() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

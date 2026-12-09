@@ -7,11 +7,8 @@ public enum VendorRemoval {
     /// An uninstaller for `app`: one inside its bundle or beside it, or else one named for the app in the
     /// folders where makers keep their uninstallers. Outside the bundle, a name says nothing of who made it, and other
     /// programs can write those folders, so one counts only when `isTheMakers` says so.
-    public static func uninstaller(
-        for app: InstalledApp,
-        applicationsFolders: [URL] = AppCatalog.defaultDirectories
-    ) -> URL? {
-        uninstaller(for: app, applicationsFolders: applicationsFolders, isTheMakers: isSignedByTheSameTeam)
+    public static func uninstaller(for app: InstalledApp) async -> URL? {
+        uninstaller(for: app, applicationsFolders: await AppCatalog.directories(), isTheMakers: isSignedByTheSameTeam)
     }
 
     static func uninstaller(

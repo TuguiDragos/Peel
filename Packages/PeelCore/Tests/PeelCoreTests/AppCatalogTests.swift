@@ -137,6 +137,35 @@ struct AppCatalogTests {
         #expect(!scan.needsFullDiskAccess)
     }
 
+    @Test func aChosenFolderWhoseDiskDoesNotAnswerIsNotWalkedAndStaysListed() async throws {
+        let directory = try TemporaryDirectory()
+        let silent = try directory.directory("Silent")
+        try directory.file(
+            "Silent/Tunewell.app/Contents/Info.plist",
+            contents: PropertyListSerialization.data(
+                fromPropertyList: ["CFBundleIdentifier": "org.example.tunewell", "CFBundleName": "Tunewell"],
+                format: .xml, options: 0
+            )
+        )
+        let list = try directory.file(
+            "app-folders.json", contents: JSONEncoder().encode([silent.path(percentEncoded: false)])
+        )
+        let released = DispatchSemaphore(value: 0)
+        defer { released.signal() }
+
+        let scan = await AppCatalog.scan(
+            choices: AppFolders(url: list, home: directory.url), home: directory.url, within: 3
+        ) { _ in
+            _ = released.wait(timeout: .now() + 30)
+            return nil
+        }
+
+        #expect(!scan.apps.contains { $0.name == "Tunewell" }, "a folder whose disk did not answer was read")
+        #expect(scan.unreadable.map(\.lastPathComponent).contains("Silent"))
+        #expect(scan.chosenFolders?.map(\.lastPathComponent) == ["Silent"], "Settings could not take it off")
+        #expect(scan.foldersLeftOut.isEmpty)
+    }
+
     @Test func aChosenFolderWhoseAppsDoNotAnswerCostsOneWaitAndIsSaid() async throws {
         let directory = try TemporaryDirectory()
         let folder = try directory.directory("Tools")

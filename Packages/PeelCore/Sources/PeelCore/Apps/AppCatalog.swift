@@ -9,8 +9,8 @@ public struct AppScan: Sendable, Equatable {
     public let unreadable: [URL]
     /// Whether Full Disk Access would open what could not be read.
     public let needsFullDiskAccess: Bool
-    /// The folders the person chose that the reading looked in, beside the Applications folders, or nil when their
-    /// list is there and could not be read.
+    /// The folders the person chose that the reading looked in or whose disk did not answer, beside the Applications
+    /// folders, or nil when their list is there and could not be read.
     public let chosenFolders: [URL]?
     /// Why their list could not be read, when Peel knows.
     public let whyListOfFoldersUnreadable: FileProblem?
@@ -39,16 +39,12 @@ public struct AppScan: Sendable, Equatable {
 }
 
 public enum AppCatalog {
-    /// Where Peel looks for apps: the Applications folders and the folders the person chose (`AppFolders`).
-    public static var defaultDirectories: [URL] {
-        directories(in: .current)
-    }
-
-    /// Where Peel looks for apps in `environment`: its Applications folders and the folders chosen in its home.
-    static func directories(in environment: SearchEnvironment) -> [URL] {
+    /// Where Peel looks for apps in `environment`: its Applications folders and the folders chosen in its home that
+    /// `AppFolders.judged(within:)` takes.
+    static func directories(in environment: SearchEnvironment = .current) async -> [URL] {
         let home = environment.homeDirectory
-        let chosen = AppFolders(url: AppFolders.url(inHome: home), home: home).load() ?? []
-        return standardDirectories(home: environment.homeDirectory, root: environment.rootDirectory) + chosen
+        let chosen = await AppFolders(url: AppFolders.url(inHome: home), home: home).judged()?.taken ?? []
+        return standardDirectories(home: home, root: environment.rootDirectory) + chosen
     }
 
     static var standardDirectories: [URL] {
@@ -136,7 +132,12 @@ public enum AppCatalog {
             .max { $0.path.count < $1.path.count }?.app
     }
 
-    public static func installedApps(in directories: [URL] = defaultDirectories) async -> [InstalledApp] {
+    /// The apps in the Applications folders and in the folders the person chose.
+    public static func installedApps() async -> [InstalledApp] {
+        await installedApps(in: directories())
+    }
+
+    public static func installedApps(in directories: [URL]) async -> [InstalledApp] {
         await scan(in: directories).apps
     }
 
@@ -144,18 +145,28 @@ public enum AppCatalog {
     /// looked in (`chosenFolders`, nil when their list cannot be read). `home` is the account each app is read for.
     @concurrent
     public static func scan(choices: AppFolders = AppFolders(), home: URL = .homeDirectory) async -> AppScan {
-        let chosen = choices.load()
+        await scan(choices: choices, home: home, within: FileSize.budget) { [home] in
+            AppFolders.refusal(of: $0, home: home)
+        }
+    }
+
+    /// A chosen folder whose disk does not answer within `budget` is not walked, and is among what could not be read.
+    static func scan(
+        choices: AppFolders, home: URL, within budget: TimeInterval,
+        judging judge: @escaping @Sendable (URL) -> AppFolders.Refusal?
+    ) async -> AppScan {
+        let judged = await choices.judged(within: budget, judging: judge)
         let found = await scan(
-            in: chosen.map(directories(adding:)) ?? standardDirectories, within: FileSize.budget,
+            in: directories(adding: judged?.taken ?? []), within: FileSize.budget,
             walking: { appBundles(in: $0, unless: $1) }, reading: { Reading.of($0, home: home) }
         )
         return AppScan(
             apps: found.apps,
-            unreadable: found.unreadable,
+            unreadable: found.unreadable + (judged?.notAnswered ?? []),
             needsFullDiskAccess: found.needsFullDiskAccess,
-            chosenFolders: chosen,
-            whyListOfFoldersUnreadable: chosen == nil ? choices.whyUnreadable() : nil,
-            foldersLeftOut: choices.leftOut()
+            chosenFolders: judged?.listed,
+            whyListOfFoldersUnreadable: judged == nil ? choices.whyUnreadable() : nil,
+            foldersLeftOut: judged?.leftOut ?? []
         )
     }
 

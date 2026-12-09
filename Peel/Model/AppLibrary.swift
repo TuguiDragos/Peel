@@ -375,8 +375,7 @@ final class AppLibrary {
             whyFoldersNotSaved = nil
         }
         folderChanges += 1
-        folders = appFolders.load()
-        foldersLeftOut = appFolders.leftOut()
+        showSavedFolders()
         return answer
     }
 
@@ -392,8 +391,15 @@ final class AppLibrary {
             whyFoldersNotSaved = why
         }
         folderChanges += 1
-        folders = appFolders.load()
-        foldersLeftOut = appFolders.leftOut()
+        showSavedFolders()
+    }
+
+    /// Shows the list as saved, less what the last reading left out, until the reading that follows the change judges
+    /// it: judging a folder asks its disk, which may not answer.
+    private func showSavedFolders() {
+        let saved = appFolders.load()
+        foldersLeftOut = foldersLeftOut.filter { saved?.contains($0.folder) == true }
+        folders = saved?.filter { folder in !foldersLeftOut.contains { $0.folder == folder } }
     }
 
     /// Shows the list of chosen folders the reading looked in, so Settings and the pages say the same of it, unless

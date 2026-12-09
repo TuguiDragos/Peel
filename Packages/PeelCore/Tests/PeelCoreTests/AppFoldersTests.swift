@@ -134,20 +134,34 @@ struct AppFoldersTests {
         #expect(AppFolders.refusal(of: tools, home: directory.url) == nil)
     }
 
-    @Test func leavesOutAFolderInTheTrashChosenBefore() throws {
+    @Test func leavesOutAFolderInTheTrashChosenBefore() async throws {
         let directory = try TemporaryDirectory()
         let inTheTrash = try directory.directory(".Trash/Apps")
         let tools = try directory.directory("Tools")
         let saved = [inTheTrash, tools].map { $0.path(percentEncoded: false) }
         let list = try directory.file("app-folders.json", contents: JSONEncoder().encode(saved))
+        let folders = AppFolders(url: list, home: directory.url)
 
-        #expect(AppFolders(url: list, home: directory.url).load()?.map(\.lastPathComponent) == ["Tools"])
+        #expect(folders.load()?.map(\.lastPathComponent) == ["Apps", "Tools"], "reading the list asked the disk")
+        let judged = try #require(await folders.judged())
+        #expect(judged.taken.map(\.lastPathComponent) == ["Tools"])
+        #expect(judged.leftOut.map(\.refusal) == [.inATrash])
     }
 
-    @Test func leavesOutAFolderNowRefusedThatWasChosenBefore() throws {
+    @Test func leavesOutAFolderNowRefusedThatWasChosenBefore() async throws {
         let directory = try TemporaryDirectory()
         let tools = try directory.directory("Tools")
         let saved = ["/System/Applications", tools.path(percentEncoded: false)]
+        let list = try directory.file("app-folders.json", contents: JSONEncoder().encode(saved))
+
+        let judged = try #require(await AppFolders(url: list, home: directory.url).judged())
+        #expect(judged.taken.map(\.lastPathComponent) == ["Tools"])
+    }
+
+    @Test func aFolderAsWideAsTheHomeIsLeftOutWithoutAskingItsDisk() throws {
+        let directory = try TemporaryDirectory()
+        let tools = try directory.directory("Tools")
+        let saved = ["/", directory.url.path(percentEncoded: false), tools.path(percentEncoded: false)]
         let list = try directory.file("app-folders.json", contents: JSONEncoder().encode(saved))
 
         #expect(AppFolders(url: list, home: directory.url).load()?.map(\.lastPathComponent) == ["Tools"])
@@ -169,7 +183,7 @@ struct AppFoldersTests {
         )
     }
 
-    @Test func namesWhatItLeavesOutAndKeepsItUntilItIsTakenOff() throws {
+    @Test func namesWhatItLeavesOutAndKeepsItUntilItIsTakenOff() async throws {
         let directory = try TemporaryDirectory()
         let tools = try directory.directory("Tools")
         let other = try directory.directory("Other")
@@ -178,35 +192,60 @@ struct AppFoldersTests {
         let folders = AppFolders(url: list, home: directory.url)
 
         let backup = URL(filePath: "/System/Applications", directoryHint: .isDirectory)
-        #expect(folders.leftOut() == [AppFolders.LeftOut(folder: backup, refusal: .tooBroad)])
+        #expect(await folders.judged()?.leftOut == [AppFolders.LeftOut(folder: backup, refusal: .tooBroad)])
 
         #expect(folders.add([other]) == .saved)
-        #expect(folders.leftOut().map(\.refusal) == [.tooBroad], "an edit lost it without a word")
-        #expect(folders.load()?.map(\.lastPathComponent) == ["Tools", "Other"])
+        #expect(await folders.judged()?.leftOut.map(\.refusal) == [.tooBroad], "an edit lost it without a word")
+        #expect(await folders.judged()?.taken.map(\.lastPathComponent) == ["Tools", "Other"])
 
         #expect(folders.remove([URL(filePath: "/System/Applications")]) == .saved)
-        #expect(folders.leftOut().isEmpty)
+        #expect(await folders.judged()?.leftOut.isEmpty == true)
     }
 
-    @Test func aFolderPeelReadsAnywayIsNotLeftOut() throws {
+    @Test func aFolderPeelReadsAnywayIsNotLeftOut() async throws {
         let directory = try TemporaryDirectory()
         let inside = directory.url.appending(path: "Applications/Tools", directoryHint: .isDirectory)
         let list = try directory.file(
             "app-folders.json", contents: JSONEncoder().encode([inside.path(percentEncoded: false)])
         )
 
-        #expect(AppFolders(url: list, home: directory.url).leftOut().isEmpty)
+        let judged = try #require(await AppFolders(url: list, home: directory.url).judged())
+        #expect(judged.leftOut.isEmpty && judged.listed.isEmpty)
     }
 
-    @Test func aMissingListLeavesOutNothingAndMakesNothing() throws {
+    @Test func aMissingListLeavesOutNothingAndMakesNothing() async throws {
         let directory = try TemporaryDirectory()
         let folder = directory.url.appending(path: "Peel")
 
-        #expect(AppFolders(url: folder.appending(path: "app-folders.json"), home: directory.url).leftOut().isEmpty)
+        let list = AppFolders(url: folder.appending(path: "app-folders.json"), home: directory.url)
+        #expect(await list.judged() == AppFolders.Judged(taken: [], notAnswered: [], leftOut: [], listed: []))
         #expect(folder.isMissing)
     }
 
-    @Test func aReadingOfAnotherHomeLeavesOutAFolderInThatHomesTrash() throws {
+    @Test func aFolderWhoseDiskDoesNotAnswerStaysListedAndIsNotRead() async throws {
+        let directory = try TemporaryDirectory()
+        let silent = try directory.directory("Silent")
+        let tools = try directory.directory("Tools")
+        let list = try directory.file(
+            "app-folders.json", contents: JSONEncoder().encode([silent, tools].map { $0.path(percentEncoded: false) })
+        )
+        let never = DispatchSemaphore(value: 0)
+        defer { never.signal() }
+
+        let judged = try #require(
+            await AppFolders(url: list, home: directory.url).judged(within: 3) { folder in
+                if folder.lastPathComponent == "Silent" { _ = never.wait(timeout: .now() + 30) }
+                return nil
+            }
+        )
+
+        #expect(judged.taken.map(\.lastPathComponent) == ["Tools"])
+        #expect(judged.notAnswered.map(\.lastPathComponent) == ["Silent"])
+        #expect(judged.listed.map(\.lastPathComponent) == ["Silent", "Tools"], "Settings could not take it off")
+        #expect(judged.leftOut.isEmpty, "a disk that did not answer refused nothing")
+    }
+
+    @Test func aReadingOfAnotherHomeLeavesOutAFolderInThatHomesTrash() async throws {
         let directory = try TemporaryDirectory()
         let saved = [try directory.directory(".Trash/Apps"), try directory.directory("Tools")]
             .map { $0.path(percentEncoded: false) }
@@ -216,7 +255,7 @@ struct AppFoldersTests {
             rootDirectory: directory.url.appending(path: "root")
         )
 
-        let read = AppCatalog.directories(in: environment).map(\.lastPathComponent)
+        let read = await AppCatalog.directories(in: environment).map(\.lastPathComponent)
 
         #expect(read.contains("Tools"))
         #expect(!read.contains("Apps"))

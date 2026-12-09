@@ -29,6 +29,17 @@ public struct AppFolders: Sendable {
         }
     }
 
+    /// What `judged(within:)` makes of the list, each part in the order of the list.
+    public struct Judged: Sendable, Equatable {
+        /// The folders a reading of the apps looks in.
+        public let taken: [URL]
+        /// The folders whose disk did not answer in time. They stay on the list and are not read.
+        public let notAnswered: [URL]
+        public let leftOut: [LeftOut]
+        /// The folders taken and those that did not answer: the list Settings shows, so either can be taken off.
+        public let listed: [URL]
+    }
+
     public let url: URL
     let home: URL
 
@@ -49,7 +60,8 @@ public struct AppFolders: Sendable {
         PeelFolder.url(inHome: home).appending(path: "app-folders.json")
     }
 
-    /// The folders chosen, or nil when the file is there and cannot be read: the apps in them are then not known.
+    /// The folders chosen, less what their paths alone refuse, or nil when the file is there and cannot be read: the
+    /// apps in them are then not known. Nothing here asks a folder's disk, which `judged(within:)` does.
     public func load() -> [URL]? {
         // Taking the lock makes its file, and a read leaves Peel's folder as it found it.
         guard !url.isMissing else { return [] }
@@ -62,16 +74,67 @@ public struct AppFolders: Sendable {
         return FileLock.whileReading(beside: url) { url.isMissing ? nil : readProblem() }
     }
 
-    /// The folders the list holds that are no longer read, and why. One Peel reads anyway, as part of an Applications
-    /// folder, loses nothing.
-    public func leftOut() -> [LeftOut] {
-        guard !url.isMissing else { return [] }
-        return FileLock.whileReading(beside: url) {
-            (saved() ?? []).compactMap { path in
-                let folder = URL(filePath: path, directoryHint: .isDirectory)
-                let refusal = Self.refusal(of: folder, home: home)
-                return refusal.flatMap { $0 == .alreadyLookedIn ? nil : LeftOut(folder: folder, refusal: $0) }
+    /// Judges each folder on the list on a thread of its own within `budget`: one on a network disk that stopped
+    /// answering holds whatever asks it. Nil when the list cannot be read. One Peel reads anyway is in no part.
+    @concurrent
+    public func judged(within budget: TimeInterval = FileSize.budget) async -> Judged? {
+        await judged(within: budget) { [home] in Self.refusal(of: $0, home: home) }
+    }
+
+    func judged(within budget: TimeInterval, judging judge: @escaping @Sendable (URL) -> Refusal?) async -> Judged? {
+        guard let folders = load() else { return nil }
+        var taken: [URL] = []
+        var notAnswered: [URL] = []
+        var leftOut: [LeftOut] = []
+        var listed: [URL] = []
+        for (folder, answer) in zip(folders, await Self.answers(for: folders, within: budget, judging: judge)) {
+            switch answer {
+            case nil:
+                notAnswered.append(folder)
+                listed.append(folder)
+            case .taken?:
+                taken.append(folder)
+                listed.append(folder)
+            case .refused(.alreadyLookedIn)?:
+                break
+            case .refused(let refusal)?:
+                leftOut.append(LeftOut(folder: folder, refusal: refusal))
             }
+        }
+        return Judged(taken: taken, notAnswered: notAnswered, leftOut: leftOut, listed: listed)
+    }
+
+    /// Why each of `folders` would not be taken, judged as `judged(within:)` judges the list. One whose disk does not
+    /// answer in time is taken, and the reading of the apps after it is added judges it again.
+    @concurrent
+    public static func refusals(
+        of folders: [URL], home: URL = .homeDirectory, within budget: TimeInterval = FileSize.budget
+    ) async -> [LeftOut] {
+        let answers = await answers(for: folders, within: budget) { refusal(of: $0, home: home) }
+        return zip(folders, answers).compactMap { folder, answer in
+            guard case .refused(let refusal)? = answer else { return nil }
+            return LeftOut(folder: folder, refusal: refusal)
+        }
+    }
+
+    private enum Answer: Sendable {
+        case taken
+        case refused(Refusal)
+    }
+
+    /// Each folder's answer, or nil for one that did not answer within `budget`.
+    private static func answers(
+        for folders: [URL], within budget: TimeInterval, judging judge: @escaping @Sendable (URL) -> Refusal?
+    ) async -> [Answer?] {
+        await withTaskGroup(of: (index: Int, answer: Answer?).self) { group in
+            for (index, folder) in folders.enumerated() {
+                group.addTask {
+                    (index, await SlowRead.answer(within: budget) { _ in judge(folder).map(Answer.refused) ?? .taken })
+                }
+            }
+            var answers = [Answer?](repeating: nil, count: folders.count)
+            for await (index, answer) in group { answers[index] = answer }
+            return answers
         }
     }
 
@@ -101,8 +164,8 @@ public struct AppFolders: Sendable {
         }
     }
 
-    /// Why `folder` is not taken, compared without case since the disk folds it.
-    public static func refusal(of folder: URL, home: URL = .homeDirectory) -> Refusal? {
+    /// Why `folder` is not taken, compared without case since the disk folds it. It asks the folder's disk.
+    static func refusal(of folder: URL, home: URL = .homeDirectory) -> Refusal? {
         refusal(of: folder, home: home) { $0.isInTheCloud }
     }
 
@@ -115,14 +178,8 @@ public struct AppFolders: Sendable {
                 return refusal
             }
         }
-        let path = folded(folder)
-        let library = folded(home) + "/library"
-        let broad = [
-            "/", "/users", "/volumes", "/library", "/library/application support", folded(home), library,
-            library + "/application support",
-        ]
-        if broad.contains(path) { return .tooBroad }
-        let names = PathComponents.of(path)
+        if isTooBroad(byPath: folder, home: home) { return .tooBroad }
+        let names = PathComponents.of(folded(folder))
         if let refusal = refusal(ofTheTopOfADisk: folder, home: home) { return refusal }
         // macOS's own folders hold no app of anyone else's.
         // `/System/Volumes/Data` is every folder of the data volume again, under another name, so such a folder is
@@ -169,6 +226,16 @@ public struct AppFolders: Sendable {
         return holds ? .holdsASystemOrABackup : nil
     }
 
+    /// Whether the path alone says `folder` is a whole disk, the home folder, a Library or its Application Support.
+    private static func isTooBroad(byPath folder: URL, home: URL) -> Bool {
+        let library = folded(home) + "/library"
+        let broad = [
+            "/", "/users", "/volumes", "/library", "/library/application support", folded(home), library,
+            library + "/application support",
+        ]
+        return broad.contains(folded(folder))
+    }
+
     private static func folded(_ url: URL) -> String {
         PathPattern.comparablePath(of: url).lowercased()
     }
@@ -197,10 +264,10 @@ public struct AppFolders: Sendable {
         BoundedRead.data(at: url).flatMap { try? JSONDecoder().decode([String].self, from: $0) }
     }
 
-    /// The folders saved, less any refused now, which a list saved before the folder was refused can hold.
+    /// The folders saved, less any their paths alone refuse, which a list saved before a rule came can hold.
     private func read() -> [URL]? {
         guard let paths = saved() else { return nil }
         return paths.map { URL(filePath: $0, directoryHint: .isDirectory) }
-            .filter { Self.refusal(of: $0, home: home) == nil }
+            .filter { !Self.isTooBroad(byPath: $0, home: home) }
     }
 }

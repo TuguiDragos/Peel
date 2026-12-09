@@ -305,7 +305,8 @@ public enum Installers {
         }
         // The folders Peel reads apps from come first, and each folder is looked in once.
         let shared = root.appending(path: "Users/Shared", directoryHint: .isDirectory).path(percentEncoded: false)
-        let appFolders = AppCatalog.directories(in: SearchEnvironment(homeDirectory: home, rootDirectory: root)).map {
+        let environment = SearchEnvironment(homeDirectory: home, rootDirectory: root)
+        let appFolders = await AppCatalog.directories(in: environment).map {
             let path = $0.path(percentEncoded: false)
             return Folder(url: $0, isSharedWithEveryone: PathComponents.isPath(path, atOrInside: shared))
         }
@@ -359,7 +360,7 @@ public enum Installers {
             items += await backups(in: backupFolder, measure: measure, crowded: &crowded)
         }
 
-        let reach = HelperReach(environment: SearchEnvironment(homeDirectory: home, rootDirectory: root))
+        let reach = HelperReach(environment: environment)
         items = items.map { item in
             var item = item
             let path = PathPattern.comparablePath(of: item.url)
