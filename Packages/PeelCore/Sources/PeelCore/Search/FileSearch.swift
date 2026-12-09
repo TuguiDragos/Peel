@@ -129,7 +129,7 @@ public enum FileSearch {
         var transportStreams: Set<String> = []
     }
 
-    /// Runs a Spotlight query and returns what it found, or nil when it could not run or was stopped.
+    /// Runs a Spotlight query and returns what it found, or nil when it could not run, got no answer, or was stopped.
     typealias Gather = @concurrent @Sendable (sending MDQuery) async -> Found?
 
     /// Moves `files` to the Trash as one removal. A file written again under the same name after it was
@@ -428,58 +428,137 @@ public enum FileSearch {
     }
 }
 
-/// One Spotlight query, run without blocking a thread and stopped with the task that waits for it. It is only ever
-/// touched on its own serial queue, where Spotlight also delivers its results.
-private final class SpotlightGathering: @unchecked Sendable {
-    private let query: MDQuery
-    private let queue = DispatchQueue(label: "com.tuguidragos.Peel.FileSearch")
-    // Touched only on `queue`.
-    private var continuation: CheckedContinuation<FileSearch.Found?, Never>?
-    private var observer: (any NSObjectProtocol)?
-    private var isOver = false
-    /// Set as soon as the task is canceled, not on `queue`, where the cancel would wait behind the reading of paths.
-    private let isCanceled = Atomic(false)
-    private let readsTypes: Bool
+/// One Spotlight query, stopped with the task that waits for it. The query is touched only on `queue`, where Spotlight
+/// also delivers its results. The task is answered once, by whatever comes first: the finished query, its stop, or
+/// `silence` with no sign from Spotlight, since on macOS 27 a query's start waits for the Spotlight server.
+final class SpotlightGathering: @unchecked Sendable {
+    /// One queue for every search, so a Spotlight server that never answers holds one thread, and a search waiting
+    /// behind it never asks.
+    static let queue = DispatchQueue(label: "com.tuguidragos.Peel.FileSearch")
 
-    init(_ query: MDQuery, readsTypes: Bool) {
+    private enum Waiting {
+        case notYet
+        case waiting(CheckedContinuation<FileSearch.Found?, Never>)
+        case answered
+    }
+
+    private let query: MDQuery
+    private let readsTypes: Bool
+    private let silence: Duration
+    private let queue: DispatchQueue
+    private let execute: @Sendable (MDQuery) -> Bool
+    private let waiting = Mutex(Waiting.notYet)
+    /// When Spotlight last gave a sign, in nanoseconds of uptime.
+    private let lastSign = Atomic<UInt64>(0)
+    // Touched only on `queue`.
+    private var observers: [any NSObjectProtocol] = []
+    private var isStopped = false
+
+    init(
+        _ query: MDQuery, readsTypes: Bool, silence: Duration = .seconds(15),
+        queue: DispatchQueue = SpotlightGathering.queue,
+        execute: @escaping @Sendable (MDQuery) -> Bool = { MDQueryExecute($0, 0) }
+    ) {
         self.query = query
         self.readsTypes = readsTypes
+        self.silence = silence
+        self.queue = queue
+        self.execute = execute
     }
 
     func found() async -> FileSearch.Found? {
         await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
-                queue.async { self.start(continuation) }
+                let isWaiting = waiting.withLock { state in
+                    guard case .notYet = state else { return false }
+                    state = .waiting(continuation)
+                    return true
+                }
+                guard isWaiting else { return continuation.resume(returning: nil) }
+                heardFromSpotlight()
+                endAfterSilence(silence)
+                queue.async { self.start() }
             }
         } onCancel: {
-            isCanceled.store(true, ordering: .relaxed)
-            queue.async { self.end(with: nil) }
+            answer(nil)
+            queue.async { self.stop() }
         }
     }
 
-    private func start(_ continuation: CheckedContinuation<FileSearch.Found?, Never>) {
-        // Canceled before it started.
-        guard !isOver else { return continuation.resume(returning: nil) }
-        self.continuation = continuation
+    private var isAnswered: Bool {
+        waiting.withLock { state in
+            guard case .answered = state else { return false }
+            return true
+        }
+    }
+
+    /// Answers the waiting task, unless it was answered already.
+    private func answer(_ found: FileSearch.Found?) {
+        let waiter = waiting.withLock { state -> CheckedContinuation<FileSearch.Found?, Never>? in
+            defer { state = .answered }
+            guard case .waiting(let continuation) = state else { return nil }
+            return continuation
+        }
+        waiter?.resume(returning: found)
+    }
+
+    private func heardFromSpotlight() {
+        lastSign.store(DispatchTime.now().uptimeNanoseconds, ordering: .relaxed)
+    }
+
+    /// Ends the search as unanswered once Spotlight has given no sign for `silence`.
+    private func endAfterSilence(_ wait: Duration) {
+        let nanoseconds = Int(wait / .nanoseconds(1))
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + .nanoseconds(nanoseconds)) { [self] in
+            guard !isAnswered else { return }
+            let now = DispatchTime.now().uptimeNanoseconds
+            let last = lastSign.load(ordering: .relaxed)
+            let quiet = Duration.nanoseconds(now > last ? now - last : 0)
+            guard quiet >= silence else { return endAfterSilence(silence - quiet) }
+            answer(nil)
+            queue.async { self.stop() }
+        }
+    }
+
+    private func start() {
+        // Stopped, or out of time behind another search, before it began.
+        guard !isAnswered else { return }
         MDQuerySetDispatchQueue(query, queue)
-        observer = NotificationCenter.default.addObserver(
-            forName: Notification.Name(kMDQueryDidFinishNotification as String), object: query, queue: nil
-        ) { [weak self] _ in
-            guard let self else { return }
-            end(with: results())
+        observers = [
+            observe(kMDQueryProgressNotification) { [weak self] in self?.heardFromSpotlight() },
+            observe(kMDQueryDidFinishNotification) { [weak self] in self?.finish() },
+        ]
+        let started = execute(query)
+        heardFromSpotlight()
+        if !started {
+            answer(nil)
+            stop()
         }
-        if !MDQueryExecute(query, 0) {
-            end(with: nil)
+    }
+
+    private func observe(_ name: CFString, _ act: @escaping @Sendable () -> Void) -> any NSObjectProtocol {
+        NotificationCenter.default.addObserver(forName: Notification.Name(name as String), object: query, queue: nil) {
+            _ in act()
         }
+    }
+
+    private func finish() {
+        if !isAnswered {
+            answer(results())
+        }
+        stop()
     }
 
     /// Reads each result's path from the result itself, since a query's value lists never carry `kMDItemPath`.
-    /// Nil once the task is canceled.
+    /// Nil once the task was answered.
     private func results() -> FileSearch.Found? {
         MDQueryDisableUpdates(query)
         var found = FileSearch.Found()
         for index in 0..<MDQueryGetResultCount(query) {
-            if index.isMultiple(of: 256), isCanceled.load(ordering: .relaxed) { return nil }
+            if index.isMultiple(of: 256) {
+                guard !isAnswered else { return nil }
+                heardFromSpotlight()
+            }
             guard let pointer = MDQueryGetResultAtIndex(query, index) else { continue }
             let item = Unmanaged<MDItem>.fromOpaque(pointer).takeUnretainedValue()
             guard let path = MDItemCopyAttribute(item, kMDItemPath) as? String else { continue }
@@ -492,15 +571,12 @@ private final class SpotlightGathering: @unchecked Sendable {
         return found
     }
 
-    /// Stops the query and answers the waiting task, once.
-    private func end(with found: FileSearch.Found?) {
-        guard !isOver else { return }
-        isOver = true
+    /// Stops the query, once, and lets go of its notifications.
+    private func stop() {
+        guard !isStopped else { return }
+        isStopped = true
         MDQueryStop(query)
-        if let observer {
-            NotificationCenter.default.removeObserver(observer)
-        }
-        continuation?.resume(returning: found)
-        continuation = nil
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
     }
 }

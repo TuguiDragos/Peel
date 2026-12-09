@@ -1,3 +1,4 @@
+import CoreServices
 import Foundation
 import Synchronization
 @testable import PeelCore
@@ -29,6 +30,73 @@ struct FileSearchTests {
         #expect(stop.took < Unanswered.returnsForTheCancel)
         #expect(stop.askedBefore == 1)
         #expect(stop.askedAfter == 0)
+    }
+
+    /// On macOS 27 a query's start waits for the Spotlight server, so a start that never returns ends the search once
+    /// Spotlight has been silent for the search's budget.
+    @Test func aSearchSpotlightNeverAnswersEndsAfterItsSilence() async throws {
+        let start = SilentStart()
+        let gathering = SpotlightGathering(
+            try Self.query(), readsTypes: false, silence: .milliseconds(200), queue: DispatchQueue(label: "test"),
+            execute: start.execute
+        )
+
+        let found = await gathering.found()
+        let startHadReturned = start.hasReturned
+        start.released.signal()
+
+        #expect(found == nil)
+        #expect(!startHadReturned)
+    }
+
+    @Test func stoppingASearchAnswersWhileSpotlightIsSilent() async throws {
+        let start = SilentStart()
+        let gathering = SpotlightGathering(
+            try Self.query(), readsTypes: false, silence: .seconds(3_600), queue: DispatchQueue(label: "test"),
+            execute: start.execute
+        )
+        let searching = Task { await gathering.found() }
+        for await _ in start.started { break }
+
+        searching.cancel()
+        let found = await searching.value
+        let startHadReturned = start.hasReturned
+        start.released.signal()
+
+        #expect(found == nil)
+        #expect(!startHadReturned)
+    }
+
+    /// A Spotlight server that never answers holds one thread: a search waiting behind it never asks.
+    @Test func aSearchBehindOneSpotlightNeverStartedAsksNothing() async throws {
+        let start = SilentStart()
+        let queue = DispatchQueue(label: "test")
+        let asked = Mutex(0)
+        let first = SpotlightGathering(
+            try Self.query(), readsTypes: false, silence: .seconds(3_600), queue: queue, execute: start.execute
+        )
+        let second = SpotlightGathering(
+            try Self.query(), readsTypes: false, silence: .milliseconds(200), queue: queue, execute: { _ in
+                asked.withLock { $0 += 1 }
+                return false
+            }
+        )
+        let firstSearch = Task { await first.found() }
+        for await _ in start.started { break }
+
+        let found = await second.found()
+        start.released.signal()
+        _ = await firstSearch.value
+        await withCheckedContinuation { continuation in queue.async { continuation.resume() } }
+
+        #expect(found == nil)
+        #expect(asked.withLock { $0 } == 0)
+    }
+
+    private static func query() throws -> MDQuery {
+        var criteria = FileSearchCriteria()
+        criteria.name = "report"
+        return try #require(FileSearch.makeQuery(for: criteria))
     }
 
     @Test func aStoppedSearchStopsJudgingWhatItFound() async throws {
@@ -670,5 +738,28 @@ struct FileSearchTests {
         #expect(result.trashed.count == 2)
         #expect(result.failures.isEmpty)
         #expect(Set(journal.entries().map(\.batch)).count == 1)
+    }
+}
+
+
+/// A query's start that waits, as `MDQueryExecute` does while the Spotlight server doesn't answer, until the test lets
+/// it go. It lets itself go after an hour, so a search that answers only once its start returns shows it.
+private final class SilentStart: Sendable {
+    let released = DispatchSemaphore(value: 0)
+    let started: AsyncStream<Void>
+    private let starting: AsyncStream<Void>.Continuation
+    private let returned = Atomic(false)
+
+    init() {
+        (started, starting) = AsyncStream.makeStream()
+    }
+
+    var hasReturned: Bool { returned.load(ordering: .relaxed) }
+
+    func execute(_ query: MDQuery) -> Bool {
+        starting.yield()
+        _ = released.wait(timeout: .now() + 3_600)
+        returned.store(true, ordering: .relaxed)
+        return false
     }
 }
