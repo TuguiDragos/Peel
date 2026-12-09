@@ -2071,7 +2071,7 @@ struct LeftoverScannerTests {
         )
         try directory.file("root/Users/Shared/Apps/Tunewell.app/Contents/Info.plist")
         let alias = try directory.directory("home/Applications").appending(path: "Tunewell alias")
-        try URL.writeBookmarkData(try app.url.bookmarkData(options: .suitableForBookmarkFile), to: alias)
+        try directory.finderAlias(to: app.url, at: alias)
 
         let scan = await LeftoverScanner(environment: environment(in: directory)).scan(app, installedApps: [app])
 

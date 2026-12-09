@@ -66,7 +66,8 @@ struct OrphanScannerTests {
         let app = try directory.directory("Apps/Gone.app")
         try directory.file("Apps/Gone.app/Contents/Info.plist")
         let alias = try directory.directory("Applications").appending(path: "Gone alias")
-        try URL.writeBookmarkData(try app.bookmarkData(options: .suitableForBookmarkFile), to: alias)
+        // Into the app, so the place the alias notes, which Peel reads once the app is gone, is inside Gone.app.
+        try directory.finderAlias(to: app.appending(path: "Contents/Info.plist"), at: alias)
         #expect(OrphanScanner.goneApp(behind: alias) == nil)
 
         try FileManager.default.removeItem(at: app)

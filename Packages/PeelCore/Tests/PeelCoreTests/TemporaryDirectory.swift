@@ -13,6 +13,15 @@ struct TemporaryDirectory: ~Copyable {
         try? FileManager.default.removeItem(at: url)
     }
 
+    /// Writes a Finder alias at `alias` that leads to `target`. Making the alias of something named as an app registers
+    /// it with Launch Services, so it is made while the target has another name, which the alias follows back.
+    func finderAlias(to target: URL, at alias: URL) throws {
+        let aside = target.deletingLastPathComponent().appending(path: target.lastPathComponent + "-aside")
+        try FileManager.default.moveItem(at: target, to: aside)
+        defer { try? FileManager.default.moveItem(at: aside, to: target) }
+        try URL.writeBookmarkData(try aside.bookmarkData(options: .suitableForBookmarkFile), to: alias)
+    }
+
     @discardableResult
     func file(_ path: String, bytes: Int = 16) throws -> URL {
         let fileURL = url.appending(path: path)
