@@ -87,4 +87,107 @@ struct HelperRepairAnswerTests {
         #expect(await helper.install() == nil)
         #expect(seen.loginItemsOpened == 1)
     }
+
+    private final class Registration {
+        var status: PrivilegedHelper.Status
+        var approvals = 0
+        var performed: [HelperModel.Action] = []
+
+        init(_ status: PrivilegedHelper.Status) {
+            self.status = status
+        }
+    }
+
+    /// A model for an account that isn't an administrator, on a Mac where macOS asks first while it has no record of
+    /// the helper; registering leaves `afterRegistering`, and unregistering works when `unregisters`.
+    private func installing(
+        _ registration: Registration, afterRegistering: PrivilegedHelper.Status,
+        approval: PrivilegedHelper.ChangeApproval = .approved, unregisters: Bool = true, seen: Seen
+    ) -> HelperModel {
+        HelperModel(
+            performing: { action in
+                registration.performed.append(action)
+                switch action {
+                case .install:
+                    registration.status = afterRegistering
+                    if afterRegistering == .requiresApproval { throw NotPermitted() }
+                case .uninstall:
+                    guard unregisters else { throw NotPermitted() }
+                    registration.status = .notRegistered
+                case .repair:
+                    break
+                }
+            },
+            announcing: { seen.spoken.append($0) },
+            status: registration.status,
+            reading: {
+                HelperModel.Reading(
+                    status: registration.status, isAdministrator: false, isResponding: nil,
+                    isRegisteredByAnotherCopy: false
+                )
+            },
+            approving: {
+                registration.approvals += 1
+                return approval
+            },
+            openingLoginItems: { seen.loginItemsOpened += 1 },
+            asksMacOSFirst: { isAdministrator, status in !isAdministrator && status == .notFound }
+        )
+    }
+
+    @Test func aFirstInstallMacOSAsksForAsksPeelForNothing() async {
+        let seen = Seen()
+        let registration = Registration(.notFound)
+        let helper = installing(registration, afterRegistering: .requiresApproval, seen: seen)
+        await helper.checkConnection()
+
+        #expect(helper.macOSAsksFirst)
+        #expect(await helper.install() == nil)
+        #expect(registration.approvals == 0)
+        #expect(registration.performed == [.install])
+        #expect(seen.loginItemsOpened == 1)
+        #expect(helper.standing == .waitingForApproval)
+    }
+
+    @Test func anInstallMacOSRemembersAnApprovalForIsApprovedByPeelFirst() async {
+        let seen = Seen()
+        let registration = Registration(.notRegistered)
+        let helper = installing(registration, afterRegistering: .enabled, approval: .refused, seen: seen)
+
+        let failure = await helper.install()
+
+        #expect(failure?.action == .install)
+        #expect(registration.approvals == 1)
+        #expect(registration.performed.isEmpty)
+    }
+
+    @Test func aHelperMacOSLetsRunWithoutAskingIsUnregisteredUnlessApproved() async {
+        for approval in [PrivilegedHelper.ChangeApproval.approved, .canceled, .refused] {
+            let seen = Seen()
+            let registration = Registration(.notFound)
+            let helper = installing(registration, afterRegistering: .enabled, approval: approval, seen: seen)
+
+            let failure = await helper.install()
+
+            #expect(registration.approvals == 1, "\(approval)")
+            let performed: [HelperModel.Action] = approval == .approved ? [.install] : [.install, .uninstall]
+            #expect(registration.performed == performed, "\(approval)")
+            #expect(helper.status == (approval == .approved ? .enabled : .notRegistered), "\(approval)")
+            #expect((failure?.action == .install) == (approval == .refused), "\(approval)")
+        }
+    }
+
+    @Test func aHelperThatCannotBeUnregisteredAgainIsAFailedUninstall() async {
+        let seen = Seen()
+        let registration = Registration(.notFound)
+        let helper = installing(
+            registration, afterRegistering: .enabled, approval: .refused, unregisters: false, seen: seen
+        )
+
+        let failure = await helper.install()
+
+        #expect(failure?.action == .uninstall)
+        #expect(failure?.reason == "Operation not permitted")
+        #expect(helper.status == .enabled)
+    }
 }

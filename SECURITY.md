@@ -118,7 +118,10 @@ have, and anything that destroys data that cannot be recovered.
   own ledger to the Trash for Remove Peel.
 - Anything that leaves a root daemon installed, running, or reachable after Remove Peel, or that
   lets an account that is not an administrator install, replace, or remove it without an
-  administrator's approval. A Peel dragged to the Trash leaves its helper registered, as
+  administrator's approval. On macOS 27, while macOS has no record of the helper, such an account
+  installs it without Peel's own approval, since macOS asks an administrator before the helper runs;
+  should macOS let it run without asking, Peel asks then and unregisters it unless an administrator
+  approves. A Peel dragged to the Trash leaves its helper registered, as
   [GUIDE.md](GUIDE.md#uninstall-peel) says, until it is put back and removed with Remove Peel.
 
 **Destruction of data.**

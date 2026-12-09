@@ -19,6 +19,10 @@ public enum PrivilegedHelper {
         case notRegistered
         case requiresApproval
         case enabled
+        /// macOS has no record of the helper: never registered on this Mac, or forgotten since. A copy signed otherwise
+        /// than the one that registered it reads it so too.
+        case notFound
+        /// An answer Peel doesn't know.
         case unavailable
 
         /// Whether macOS has the helper registered: enabled, or waiting for the person's approval.
@@ -38,7 +42,7 @@ public enum PrivilegedHelper {
             self = switch status {
             case .enabled: isResponding == false ? .notAnswering : .ready
             case .requiresApproval: .waitingForApproval
-            case .notRegistered, .unavailable: .notInstalled
+            case .notRegistered, .notFound, .unavailable: .notInstalled
             }
         }
     }
@@ -55,11 +59,15 @@ public enum PrivilegedHelper {
     }
 
     public static var status: Status {
-        switch service.status {
+        status(of: service.status)
+    }
+
+    static func status(of status: SMAppService.Status) -> Status {
+        switch status {
         case .notRegistered: .notRegistered
         case .requiresApproval: .requiresApproval
         case .enabled: .enabled
-        case .notFound: .unavailable
+        case .notFound: .notFound
         @unknown default: .unavailable
         }
     }
@@ -178,6 +186,50 @@ public enum PrivilegedHelper {
         }
         await consent.end()
         return try result.get()
+    }
+
+    /// Whether macOS asks an administrator before a helper this account installs can run: on macOS 27, for an account
+    /// that isn't an administrator, while macOS has no record of the helper. It turns it on only in Login Items.
+    public static func macOSAsksFirst(isAdministrator: Bool, status: Status) -> Bool {
+        guard #available(macOS 27, *) else { return false }
+        return macOSAsksFirst(isAdministrator: isAdministrator, status: status, onMacOS27: true)
+    }
+
+    static func macOSAsksFirst(isAdministrator: Bool, status: Status, onMacOS27: Bool) -> Bool {
+        onMacOS27 && !isAdministrator && status == .notFound
+    }
+
+    /// Installs the helper once approved or, when `macOSAsksFirst`, at once, since macOS asks then; one macOS lets run
+    /// anyway stays only once an administrator approves. Answers the approval and what was thrown.
+    public static func install(
+        _ register: () async throws -> Void,
+        approval: () async -> ChangeApproval,
+        unregister: () async throws -> Void,
+        status: () async -> Status,
+        macOSAsksFirst: Bool
+    ) async -> (approval: ChangeApproval, error: (any Error)?) {
+        guard macOSAsksFirst else {
+            do {
+                return (try await changeAsAnAdministrator(register, approval: approval), nil)
+            } catch {
+                return (.approved, error)
+            }
+        }
+        var thrown: (any Error)?
+        do {
+            try await register()
+        } catch {
+            thrown = error
+        }
+        guard await status() == .enabled else { return (.approved, thrown) }
+        let answer = await approval()
+        guard answer != .approved else { return (answer, thrown) }
+        do {
+            try await unregister()
+            return (answer, nil)
+        } catch {
+            return (answer, error)
+        }
     }
 
     /// Runs `change` for an administrator, or once one approves it: macOS lets any account unregister the helper.

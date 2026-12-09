@@ -875,6 +875,8 @@ struct HelperSettingsView: View {
         switch helper.standing {
         case .notInstalled where helper.isRegisteredByAnotherCopy:
             Text(helper.standing.whyItCannotAct(registeredByAnotherCopy: true))
+        case .notInstalled where helper.macOSAsksFirst:
+            Text("On this account, macOS asks for an administrator name and password when you allow the helper.")
         case .notInstalled:
             helper.isAdministrator
                 ? nil

@@ -158941,6 +158941,7 @@
         }
       }
     },
+    "On this account, macOS asks for an administrator name and password when you allow the helper." : {},
     "On this disk, macOS would keep each mark in a ._ file beside its folder, so Peel does not mark them." : {
       "localizations" : {
         "cs" : {

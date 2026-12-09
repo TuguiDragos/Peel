@@ -589,8 +589,9 @@ and takes you straight to the right place in System Settings, or, for the comman
 
 Install the helper from Home, or with Install Helper in Settings > Helper, then allow it in System Settings > General >
 Login Items & Extensions. From an account that isn't an administrator, Peel asks for an administrator's name and
-password before it installs, repairs, or uninstalls the helper, and macOS may ask again when you allow it. Once it
-works, such an account uses it too: macOS asks for an administrator's name and password once for each action that
+password before it installs, repairs, or uninstalls the helper, and macOS may ask again when you allow it. On macOS
+27, while macOS has no record of the helper, as before it is first installed, only macOS asks, when you allow it. Once
+it works, such an account uses it too: macOS asks for an administrator's name and password once for each action that
 needs it. If Home says the helper isn't answering, choose Repair there, or Repair Helper in Settings > Helper. If it
 keeps waiting for approval, the questions in [README.md](README.md#frequently-asked-questions) say what to do.
 

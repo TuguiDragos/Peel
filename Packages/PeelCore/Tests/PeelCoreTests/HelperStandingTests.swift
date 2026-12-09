@@ -1,4 +1,5 @@
 @testable import PeelCore
+import ServiceManagement
 import Testing
 
 struct HelperStandingTests {
@@ -64,6 +65,91 @@ struct HelperStandingTests {
         #expect(standing(.enabled, false) == .notAnswering)
         #expect(standing(.requiresApproval, nil) == .waitingForApproval)
         #expect(standing(.notRegistered, nil) == .notInstalled)
+        #expect(standing(.notFound, nil) == .notInstalled)
         #expect(standing(.unavailable, nil) == .notInstalled)
+    }
+
+    @Test func aHelperMacOSHasNoRecordOfReadsAsNotFound() {
+        #expect(PrivilegedHelper.status(of: .notFound) == .notFound)
+        #expect(PrivilegedHelper.status(of: .notRegistered) == .notRegistered)
+    }
+
+    @Test func onlyAFirstInstallOnMacOS27FromAnotherAccountLeavesTheApprovalToMacOS() {
+        #expect(PrivilegedHelper.macOSAsksFirst(isAdministrator: false, status: .notFound, onMacOS27: true))
+        #expect(!PrivilegedHelper.macOSAsksFirst(isAdministrator: false, status: .notFound, onMacOS27: false))
+        #expect(!PrivilegedHelper.macOSAsksFirst(isAdministrator: true, status: .notFound, onMacOS27: true))
+        for status in [PrivilegedHelper.Status.notRegistered, .requiresApproval, .enabled, .unavailable] {
+            #expect(!PrivilegedHelper.macOSAsksFirst(isAdministrator: false, status: status, onMacOS27: true))
+        }
+    }
+
+    @Test func anInstallMacOSAsksForIsNeitherApprovedFirstNorUnregistered() async {
+        struct NotPermitted: Error {}
+        var status = PrivilegedHelper.Status.notFound
+        var asked = false
+        var unregistered = false
+
+        let answer = await PrivilegedHelper.install(
+            {
+                status = .requiresApproval
+                throw NotPermitted()
+            },
+            approval: {
+                asked = true
+                return .refused
+            },
+            unregister: { unregistered = true }, status: { status }, macOSAsksFirst: true
+        )
+
+        #expect(answer.approval == .approved)
+        #expect(answer.error is NotPermitted)
+        #expect(!asked)
+        #expect(!unregistered)
+    }
+
+    @Test func aHelperMacOSLetsRunWithoutAskingStaysOnlyOnceApproved() async {
+        for given in [PrivilegedHelper.ChangeApproval.approved, .canceled, .refused] {
+            var status = PrivilegedHelper.Status.notFound
+            var unregistered = false
+
+            let answer = await PrivilegedHelper.install(
+                { status = .enabled }, approval: { given },
+                unregister: {
+                    unregistered = true
+                    status = .notRegistered
+                },
+                status: { status }, macOSAsksFirst: true
+            )
+
+            #expect(answer.approval == given)
+            #expect(answer.error == nil)
+            #expect(unregistered == (given != .approved))
+        }
+    }
+
+    @Test func aHelperThatCannotBeUnregisteredAgainSaysWhy() async {
+        struct StillThere: Error {}
+        var status = PrivilegedHelper.Status.notFound
+
+        let answer = await PrivilegedHelper.install(
+            { status = .enabled }, approval: { .refused }, unregister: { throw StillThere() }, status: { status },
+            macOSAsksFirst: true
+        )
+
+        #expect(answer.approval == .refused)
+        #expect(answer.error is StillThere)
+    }
+
+    @Test func anInstallMacOSDoesNotAskForIsApprovedFirst() async {
+        for given in [PrivilegedHelper.ChangeApproval.approved, .canceled, .refused] {
+            var registered = false
+
+            let answer = await PrivilegedHelper.install(
+                { registered = true }, approval: { given }, unregister: {}, status: { .enabled }, macOSAsksFirst: false
+            )
+
+            #expect(answer.approval == given)
+            #expect(registered == (given == .approved))
+        }
     }
 }

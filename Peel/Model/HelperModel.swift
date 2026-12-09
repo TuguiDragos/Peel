@@ -53,6 +53,12 @@ final class HelperModel {
     @ObservationIgnored private let reading: () async -> Reading
     @ObservationIgnored private let approving: () async -> PrivilegedHelper.ChangeApproval
     @ObservationIgnored private let openingLoginItems: () -> Void
+    @ObservationIgnored private let asksMacOSFirst: (_ isAdministrator: Bool, _ status: PrivilegedHelper.Status) -> Bool
+
+    /// Whether installing the helper leaves the approval to macOS (`PrivilegedHelper.macOSAsksFirst`).
+    var macOSAsksFirst: Bool {
+        asksMacOSFirst(isAdministrator, status)
+    }
 
     /// What a check of the helper reads: its status, whether this account is an administrator, whether the helper
     /// answers, and whether another copy of Peel registered it.
@@ -69,7 +75,8 @@ final class HelperModel {
         status: PrivilegedHelper.Status = PrivilegedHelper.status,
         reading: @escaping () async -> Reading = HelperModel.read,
         approving: @escaping () async -> PrivilegedHelper.ChangeApproval = PrivilegedHelper.approvalToChange,
-        openingLoginItems: @escaping () -> Void = PrivilegedHelper.openLoginItemsSettings
+        openingLoginItems: @escaping () -> Void = PrivilegedHelper.openLoginItemsSettings,
+        asksMacOSFirst: @escaping (Bool, PrivilegedHelper.Status) -> Bool = PrivilegedHelper.macOSAsksFirst
     ) {
         self.performing = performing
         self.announcing = announcing
@@ -77,6 +84,7 @@ final class HelperModel {
         self.reading = reading
         self.approving = approving
         self.openingLoginItems = openingLoginItems
+        self.asksMacOSFirst = asksMacOSFirst
     }
 
     /// Asks macOS and the helper, the helper only once it is registered.
@@ -96,7 +104,7 @@ final class HelperModel {
     /// Whether launchd is asked if another copy registered the helper: while macOS says this copy has not, or, for a
     /// copy signed otherwise, that it can't find the helper at all.
     static func asksWhetherAnotherCopyRegistered(_ status: PrivilegedHelper.Status) -> Bool {
-        status == .notRegistered || status == .unavailable
+        status == .notRegistered || status == .notFound || status == .unavailable
     }
 
     /// What each change asks of macOS.
@@ -128,6 +136,10 @@ final class HelperModel {
         if approval == .approved, status == .requiresApproval {
             openingLoginItems()
         }
+        // A helper macOS let run without asking, which nobody approved and Peel could not unregister again.
+        if approval != .approved, let error {
+            return Failure(action: .uninstall, reason: error.localizedDescription)
+        }
         guard let error, status != .requiresApproval, status != .enabled else { return told(.install, approval, nil) }
         return Failure(action: .install, reason: error.localizedDescription)
     }
@@ -156,18 +168,27 @@ final class HelperModel {
         changing = action
         defer { changing = nil }
         checks.changeStarts()
-        var approval = PrivilegedHelper.ChangeApproval.approved
-        var error: (any Error)?
-        do {
-            approval = try await PrivilegedHelper.changeAsAnAdministrator(
-                { try await performing(action) }, approval: approving
+        var answer: (approval: PrivilegedHelper.ChangeApproval, error: (any Error)?) = (.approved, nil)
+        if action == .install {
+            // Who asks is decided from what macOS answers now, never from the last check.
+            let now = await reading()
+            answer = await PrivilegedHelper.install(
+                { try await performing(.install) }, approval: approving,
+                unregister: { try await performing(.uninstall) }, status: { await reading().status },
+                macOSAsksFirst: asksMacOSFirst(now.isAdministrator, now.status)
             )
-        } catch let thrown {
-            error = thrown
+        } else {
+            do {
+                answer.approval = try await PrivilegedHelper.changeAsAnAdministrator(
+                    { try await performing(action) }, approval: approving
+                )
+            } catch let thrown {
+                answer.error = thrown
+            }
         }
         checks.changeEnds()
         await checkConnection()
-        return (approval, error)
+        return answer
     }
 
     /// Tells VoiceOver the new state after a change. A failure or a refusal has an alert, a cancel nothing.
