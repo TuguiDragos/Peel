@@ -29,6 +29,7 @@ public struct OrphanScanner: Sendable {
     private let installedByApple: LeftoverScanner.InstalledByApple
     private let teamOfProgram: @Sendable (String) -> String?
     private let readOpenFiles: @Sendable () -> OpenFiles
+    private let hasFullDiskAccess: @Sendable (_ home: URL) -> Bool
 
     public init(environment: SearchEnvironment = .current, exclusions: Exclusions = .none) {
         self.init(
@@ -50,8 +51,12 @@ public struct OrphanScanner: Sendable {
         knownPlaces: @escaping @Sendable (String) -> [URL] = AppInspector.applicationURLs(forBundleIdentifier:),
         isOnAnotherDisk: @escaping @Sendable (URL) -> Bool = Disks.isOnAnotherDisk,
         teamOfProgram: @escaping @Sendable (String) -> String? = BackgroundItemOwnership.ProgramTeams.shared.team(of:),
-        openFiles: @escaping @Sendable () -> OpenFiles = { OpenFiles() }
+        openFiles: @escaping @Sendable () -> OpenFiles = { OpenFiles() },
+        hasFullDiskAccess: @escaping @Sendable (_ home: URL) -> Bool = {
+            FullDiskAccess.currentState(home: $0) == .granted
+        }
     ) {
+        self.hasFullDiskAccess = hasFullDiskAccess
         self.teamOfProgram = teamOfProgram
         readOpenFiles = openFiles
         self.environment = environment
@@ -127,9 +132,11 @@ public struct OrphanScanner: Sendable {
         let results = await withTaskGroup(of: (location: SearchLocation, result: LocationResult).self) { group in
             let home = environment.homeDirectory.path(percentEncoded: false)
             let root = environment.rootDirectory.path(percentEncoded: false)
-            // Safari's web app container is another app's container, which macOS asks about, and is read only for one
-            // of its web apps.
-            for location in environment.locations where location.kind != .safariWebApps && isRead(location) {
+            // Safari's web app container is another app's container, which macOS asks about unless Peel has Full Disk
+            // Access, so it is read only with it.
+            let readsWebApps = hasFullDiskAccess(environment.homeDirectory)
+            for location in environment.locations where (location.kind != .safariWebApps || readsWebApps)
+                && isRead(location) {
                 _ = group.addTaskUnlessCancelled { [exclusions, nestedFolderLimit, walk] in
                     // A browser's manifest is an app's only through the program it names (`servesAProgram`).
                     guard location.kind != .nativeMessagingHosts else {

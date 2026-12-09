@@ -1519,6 +1519,39 @@ struct OrphanScannerTests {
         #expect(groups.first?.items.map(\.url.lastPathComponent) == ["\(gone).plist"])
     }
 
+    @Test func findsTheDataASafariWebAppThatLeftKeptOnlyWithFullDiskAccess() async throws {
+        let directory = try TemporaryDirectory()
+        let gone = "com.apple.Safari.WebApp.0E4F6A2C-1B3D-4E5F-8A9B-0C1D2E3F4A5B"
+        let kept = "com.apple.Safari.WebApp.1A2B3C4D-0000-4000-8000-000000000000"
+        let containers = "home/Library/Containers/com.apple.Safari.WebApp/Data/Library/Containers"
+        try directory.file("home/Library/Preferences/\(gone).plist", bytes: 4096)
+        try directory.file("\(containers)/\(gone)/Data/Library/Cookies/Cookies.binarycookies", bytes: 4096)
+        try directory.directory("\(containers)/\(kept)")
+        let wiki = RememberedApp(
+            bundleIdentifier: gone, name: "Wiki", teamIdentifier: nil,
+            lastSeen: .now.addingTimeInterval(-24 * 60 * 60), lastPath: "/Users/x/Applications/Wiki.app"
+        )
+        let news = InstalledApp(
+            url: URL(filePath: "/Users/x/Applications/News Site.app"), bundleIdentifier: kept, name: "News Site",
+            webApp: .safari
+        )
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        func found(withFullDiskAccess: Bool) async -> Set<String> {
+            let scanner = OrphanScanner(
+                environment: environment, isRegisteredApp: AppOwnership.launchServicesKnowsApp(withBundleIdentifier:),
+                hasFullDiskAccess: { _ in withFullDiskAccess }
+            )
+            let groups = await scanner.scan(installedApps: installed + [news], remembered: [wiki]).groups
+            return Set(groups.flatMap(\.items).map(\.url.lastPathComponent))
+        }
+
+        #expect(await found(withFullDiskAccess: false) == ["\(gone).plist"])
+        #expect(await found(withFullDiskAccess: true) == ["\(gone).plist", gone])
+    }
+
     @Test func reportsOnlyUnclaimedAppItems() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Preferences/com.gone.app.plist")
