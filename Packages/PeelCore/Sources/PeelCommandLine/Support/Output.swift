@@ -100,6 +100,50 @@ enum Output {
         return String(decoding: try encoder.encode(value), as: UTF8.self) + "\n"
     }
 
+    /// The columns of the terminal standard output shows in, or nil when it goes elsewhere, where nothing is cut.
+    static var terminalColumns: Int? {
+        guard collected == nil, isatty(STDOUT_FILENO) == 1 else { return nil }
+        var size = winsize()
+        guard ioctl(STDOUT_FILENO, TIOCGWINSZ, &size) == 0, size.ws_col > 0 else { return nil }
+        return Int(size.ws_col)
+    }
+
+    /// `rows` with the cells of `column` cut so that the table `table(_:)` prints fits in `columns` terminal cells,
+    /// though never narrower than the column's heading.
+    static func fitting(_ rows: [[String]], cutting column: Int, in columns: Int) -> [[String]] {
+        let locale = newlocale(LC_CTYPE_MASK, "UTF-8", nil)
+        defer { if let locale { freelocale(locale) } }
+        let widths = rows.map { $0.map { cells(plain($0), in: locale) } }
+        let count = rows.map(\.count).max() ?? 0
+        let widest = (0..<count).map { index in widths.map { index < $0.count ? $0[index] : 0 }.max() ?? 0 }
+        guard column < count else { return rows }
+        let others = widest.enumerated().filter { $0.offset != column }.map(\.element).reduce(0, +) + 2 * (count - 1)
+        let room = columns - others
+        guard widest[column] > room, room >= widths.first.map({ column < $0.count ? $0[column] : 0 }) ?? 0 else {
+            return rows
+        }
+        return rows.map { row in
+            row.enumerated().map { $0.offset == column ? cut(plain($0.element), toCells: room) : $0.element }
+        }
+    }
+
+    /// `text` cut to `width` terminal cells, ending in `...` when it is cut.
+    static func cut(_ text: String, toCells width: Int) -> String {
+        let locale = newlocale(LC_CTYPE_MASK, "UTF-8", nil)
+        defer { if let locale { freelocale(locale) } }
+        guard cells(text, in: locale) > width else { return text }
+        let room = max(width - 3, 0)
+        var kept = ""
+        var used = 0
+        for character in text {
+            let taken = cells(String(character), in: locale)
+            guard used + taken <= room else { break }
+            kept.append(character)
+            used += taken
+        }
+        return kept + "..."
+    }
+
     /// Prints rows as a table, padding every column but the last to the width of its widest cell, in one write.
     static func table(_ rows: [[String]], indent: String = "") {
         write(paddedCells(rows).map { indent + $0 + "\n" }.joined())

@@ -225,7 +225,9 @@ struct HistoryCommand: AsyncParsableCommand {
             let hasMoved = outcome.noLongerListed > 0 || RemovalTotals.read(beside: log.url).items > 0
             Output.line(hasMoved ? "History lists no removals." : "Peel hasn't moved anything to the Trash yet.")
         } else {
-            Output.table(Self.rows(for: batches))
+            // Cut only in a terminal: a script reads every name whole.
+            let rows = Self.rows(for: batches)
+            Output.table(Output.terminalColumns.map { Output.fitting(rows, cutting: 2, in: $0) } ?? rows)
         }
         // Said where the list reaches History's oldest removal, below which the older ones would be.
         let reachesTheEnd = batches.count == all.count

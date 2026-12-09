@@ -41,6 +41,21 @@ struct HistoryCommandTests {
         ), original)
     }
 
+    /// A removal from many pages is named by the first few and how many more, which a terminal of 80 columns can't fit
+    /// beside the other columns: there the name is cut, and elsewhere it stays whole.
+    @Test func cutsTheNameOfARemovalToTheTerminal() {
+        let rows = [
+            ["ID", "WHEN", "WHAT", "ITEMS", "SIZE", "STATE"],
+            ["0123abcd", "2026-11-26", "app27, app26, app17, app3, and 26 more pages", "30", "1.2 MB", "in the Trash"],
+        ]
+
+        let fitted = Output.fitting(rows, cutting: 2, in: 80)
+
+        #expect(Output.paddedCells(fitted).allSatisfy { $0.count <= 80 })
+        #expect(fitted[1][2].hasSuffix("..."))
+        #expect(Output.fitting(rows, cutting: 2, in: 200) == rows)
+    }
+
     @Test func writesEveryColumnOfARemoval() throws {
         let directory = try TemporaryDirectory()
         let removal = try removal(in: directory)
