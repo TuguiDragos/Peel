@@ -270,7 +270,14 @@ enum Output {
 
     /// The sentence that says the permissions kept Peel out of `items`, or nil when they didn't.
     static func whyNotRead(_ items: [URL]) -> String? {
-        let closed = items.count(where: FileAccess.isClosedByItsPermissions)
+        whyNotRead(items, within: FileSize.budget, asking: FileAccess.isClosedByItsPermissions)
+    }
+
+    /// One of `items` that does not answer within `budget` is not counted.
+    static func whyNotRead(
+        _ items: [URL], within budget: TimeInterval, asking isClosed: @escaping @Sendable (URL) -> Bool
+    ) -> String? {
+        let closed = answersInTime(for: items, within: budget, isClosed).count { $0 == true }
         if closed == 0 { return nil }
         if closed < items.count { return "The permissions of some of them don't let your account read them." }
         return closed == 1

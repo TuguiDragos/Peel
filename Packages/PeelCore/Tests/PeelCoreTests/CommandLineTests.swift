@@ -2,6 +2,7 @@ import ArgumentParser
 import Foundation
 @testable import PeelCommandLine
 @testable import PeelCore
+import Synchronization
 import Testing
 
 struct CommandLineTests {
@@ -996,6 +997,23 @@ struct CommandLineTests {
         #expect(Output.day(noon, timeZone: .current) == Inventory.day(noon))
         // Zero is written as a number: with `spellsOutZero` on, its default, it would read "Zero kB".
         #expect(Output.size(0) == "0 bytes")
+    }
+
+    @Test func theNoteOnWhatWasNotReadDoesNotWaitForADiskThatDoesNotAnswer() {
+        let disk = DispatchSemaphore(value: 0)
+        defer { disk.signal() }
+        let answered = Mutex(false)
+        let silent = URL(filePath: "/nowhere/Silent")
+
+        let why = Output.whyNotRead([silent, URL(filePath: "/nowhere/Closed")], within: 3) {
+            guard $0 == silent else { return true }
+            _ = disk.wait(timeout: .now() + 3_600)
+            answered.withLock { $0 = true }
+            return true
+        }
+
+        #expect(why == "The permissions of some of them don't let your account read them.")
+        #expect(!answered.withLock { $0 }, "the note waited for a disk that does not answer")
     }
 
     /// Names and paths come from other developers' bundles. A newline would split a row into two for a script

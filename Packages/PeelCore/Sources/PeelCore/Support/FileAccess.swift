@@ -41,10 +41,23 @@ public enum FileAccess {
         accessError == EPERM && !isLocked
     }
 
-    /// How many of `items` their permissions keep this account from reading. A task of its own, since a disk that
-    /// stopped answering holds the question.
-    @concurrent public static func closedByPermissions(among items: [URL]) async -> Int {
-        items.count(where: isClosedByItsPermissions)
+    /// How many of `items` their permissions keep this account from reading, each asked on a thread of its own within
+    /// `budget`: one on a disk that stopped answering is not counted.
+    @concurrent public static func closedByPermissions(
+        among items: [URL], within budget: TimeInterval = FileSize.budget
+    ) async -> Int {
+        await closedByPermissions(among: items, within: budget, asking: isClosedByItsPermissions)
+    }
+
+    static func closedByPermissions(
+        among items: [URL], within budget: TimeInterval, asking isClosed: @escaping @Sendable (URL) -> Bool
+    ) async -> Int {
+        await withTaskGroup(of: Bool.self) { group in
+            for item in items {
+                group.addTask { await SlowRead.answer(within: budget) { _ in isClosed(item) } == true }
+            }
+            return await group.reduce(0) { $0 + ($1 ? 1 : 0) }
+        }
     }
 
     /// Whether the permissions keep this account from reading `url`: `access(2)` then fails with `EACCES`, while

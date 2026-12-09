@@ -128,17 +128,27 @@ func refuseEmptyPaths(_ paths: [String]) throws {
 func answeredInTime<T: Sendable>(
     within budget: TimeInterval = FileSize.budget, _ read: @escaping @Sendable () -> T
 ) -> T? {
-    let answer = Mutex<T?>(nil)
-    let answered = DispatchSemaphore(value: 0)
-    let thread = Thread {
-        let value = read()
-        answer.withLock { $0 = value }
-        answered.signal()
+    answersInTime(for: [()], within: budget) { _ in read() }[0]
+}
+
+/// What `read` answers for each of `items`, each read on a thread of its own, as `answeredInTime` reads one.
+func answersInTime<Item: Sendable, T: Sendable>(
+    for items: [Item], within budget: TimeInterval = FileSize.budget, _ read: @escaping @Sendable (Item) -> T
+) -> [T?] {
+    let answers = Mutex([T?](repeating: nil, count: items.count))
+    let group = DispatchGroup()
+    for (index, item) in items.enumerated() {
+        group.enter()
+        let thread = Thread {
+            let value = read(item)
+            answers.withLock { $0[index] = value }
+            group.leave()
+        }
+        thread.stackSize = 512 * 1_024
+        thread.start()
     }
-    thread.stackSize = 512 * 1_024
-    thread.start()
-    guard answered.wait(timeout: .now() + budget) == .success else { return nil }
-    return answer.withLock { $0 }
+    _ = group.wait(timeout: .now() + budget)
+    return answers.withLock { $0 }
 }
 
 /// Returns whether `url` is an existing folder, so a wrong path gets an error rather than an empty result.
