@@ -636,9 +636,11 @@ Finder, which asks for an administrator too. Finder moves only the app: the file
 so does its login item unless you turn off Open Peel at login first, and the helper's folder in `/private/var/db`,
 when it has one, stays for an administrator to remove.
 
-If you dragged Peel to the Trash instead, its helper stays registered: System Settings > General > Login Items &
-Extensions still lists Peel among the apps with background activity. Put Peel back from the Trash in Finder, open it,
-and choose Remove Peel.
+If you dragged Peel to the Trash instead, its helper stays registered, and so does its login item when Open Peel at
+login was on: System Settings > General > Login Items & Extensions still lists Peel among the apps with background
+activity, and under Open at Login, though macOS doesn't open Peel from the Trash. Put Peel back from the Trash in
+Finder, open it, and choose Remove Peel. To take only the login item away, select Peel under Open at Login and click
+the Remove button.
 
 After Remove Peel, what Peel changed for you stays as it is: tweaks, Terminal's theme and its options, the shell and
 ssh settings, `~/.hushlogin`, Git's settings, the build folders you left out of Time Machine, and the background items
