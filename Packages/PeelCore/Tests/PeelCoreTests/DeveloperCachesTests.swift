@@ -33,6 +33,24 @@ struct DeveloperCachesTests {
         #expect(folder.rows(in: directory.url.appending(path: "Gone")).isEmpty)
     }
 
+    @Test func aToolTheTableNamesKeepsTheElectronCachesOfItsApp() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        try directory.directory("Applications/ComfyUI.app/Contents/Frameworks/Electron Framework.framework")
+        try directory.file("home/Library/Application Support/Comfy Desktop/Local State")
+        let comfy = InstalledApp(
+            url: directory.url.appending(path: "Applications/ComfyUI.app", directoryHint: .isDirectory),
+            bundleIdentifier: "com.todesktop.241012ess7yxs0e", name: "ComfyUI", bundleName: "Comfy Desktop"
+        )
+
+        let table = DeveloperCaches.table(for: [comfy], home: home)
+
+        let tool = try #require(table.first { $0.id == "comfyui" })
+        #expect(tool.folders.contains { $0.path == "Library/Application Support/Comfy Desktop/Cache" })
+        #expect(tool.folders.contains { $0.path == "ComfyUI-Shared/models" })
+        #expect(table.count == DeveloperCaches.definitions.count)
+    }
+
     @Test func anAppTheTableNamesGetsNoSecondToolFromTheElectronRule() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)

@@ -184,7 +184,7 @@ public enum DeveloperCaches {
         let name: String
         let systemImage: String
         let appBundleIdentifiers: [String]
-        let folders: [Folder]
+        var folders: [Folder]
         /// The tool's own folder inside a folder its vendor shares with other products, such as
         /// `Library/Caches/Google/AndroidStudio*`. Space leaves only that part of the vendor's folder to Developer.
         var ownFolders: [String] = []
@@ -1653,9 +1653,8 @@ public enum DeveloperCaches {
         in environment: SearchEnvironment = .current, exclusions: Exclusions = .none
     ) async -> [DeveloperEnvironment] {
         let apps = await AppCatalog.installedApps(in: AppCatalog.directories(in: environment))
-        let electron = electronDefinitions(for: apps, home: environment.homeDirectory)
         return await scan(
-            definitions + electron, homeDirectory: environment.homeDirectory,
+            table(for: apps, home: environment.homeDirectory), homeDirectory: environment.homeDirectory,
             userCacheDirectory: environment.userCacheDirectory,
             userTemporaryDirectory: environment.userTemporaryDirectory, rootDirectory: environment.rootDirectory,
             exclusions: exclusions
@@ -1689,29 +1688,52 @@ public enum DeveloperCaches {
     /// and Chromium name as caches, and VS Code's own for an editor built on VS Code, and an app a definition of the
     /// table already covers is left to that definition.
     static func electronDefinitions(for apps: [InstalledApp], home: URL) -> [Definition] {
+        electronRule(for: apps, home: home).made
+    }
+
+    /// The table, where a tool the table names an Electron app for lists that app's caches too, then a tool for each
+    /// other Electron app (`electronDefinitions`).
+    static func table(for apps: [InstalledApp], home: URL) -> [Definition] {
+        let rule = electronRule(for: apps, home: home)
+        return definitions.map { definition in
+            guard let more = rule.adding[definition.id] else { return definition }
+            var extended = definition
+            extended.folders += more
+            return extended
+        } + rule.made
+    }
+
+    private static func electronRule(
+        for apps: [InstalledApp], home: URL
+    ) -> (made: [Definition], adding: [String: [Folder]]) {
         let covered = Set(definitions.flatMap(\.folders).compactMap { folder -> String? in
             let names = PathComponents.of(folder.path)
             guard names.count > 2, names[0] == "Library", names[1] == "Application Support" else { return nil }
             return names[2].lowercased()
         })
-        let named = Set(definitions.flatMap(\.appBundleIdentifiers).map { $0.lowercased() })
+        let named = Dictionary(
+            definitions.flatMap { tool in tool.appBundleIdentifiers.map { ($0.lowercased(), tool.id) } },
+            uniquingKeysWith: { first, _ in first }
+        )
         let electron = "https://github.com/electron/electron/blob/df79406cecfd393f38d5a18b83379d4ba85cc29b/shell/browser/"
         let chromium = "https://github.com/chromium/chromium/blob/54cc36437b23cee8aaffa1289c8bc31bf2f520b9/"
         let codeCache = chromium + "content/browser/storage_partition_impl.cc#L1587-L1595"
         let exists = { (url: URL) in FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) }
         // One tool for each folder of data, which waits for every copy of an app and every app keeping its data there.
         var made: [(folder: String, definition: Definition)] = []
+        var adding: [String: [Folder]] = [:]
         for app in apps {
             guard let identifier = app.bundleIdentifier, let bundleName = app.bundleName,
-                  !covered.contains(bundleName.lowercased()), !named.contains(identifier.lowercased()),
+                  !covered.contains(bundleName.lowercased()),
                   exists(app.url.appending(path: "Contents/Frameworks/Electron Framework.framework"))
             else { continue }
+            let namer = named[identifier.lowercased()]
             let editor = vsCodeProductName(of: app)
             let name = editor ?? bundleName
             guard !name.isEmpty, !name.contains("/"), name != ".", name != "..", !covered.contains(name.lowercased())
             else { continue }
             guard exists(home.appending(path: "Library/Application Support/\(name)/Local State")) else { continue }
-            if let index = made.firstIndex(where: { $0.folder == name.lowercased() }) {
+            if namer == nil, let index = made.firstIndex(where: { $0.folder == name.lowercased() }) {
                 let shared = made[index].definition
                 guard !shared.appBundleIdentifiers.contains(identifier) else { continue }
                 made[index].definition = Definition(
@@ -1740,12 +1762,18 @@ public enum DeveloperCaches {
             ] + ["ShaderCache", "GrShaderCache", "GraphiteDawnCache", "GPUPersistentCache"].map {
                 Folder("\(data)/\($0)", .cache, source: electron + "electron_browser_client.cc#L1206-L1222")
             } + (editor == nil ? [] : vsCodesOwnFolders(in: data))
+            // A tool the table names keeps the app's Electron caches in its own row, so it shows once.
+            if let namer {
+                let listed = Set((adding[namer] ?? []).map(\.path))
+                adding[namer, default: []] += folders.filter { !listed.contains($0.path) }
+                continue
+            }
             made.append((name.lowercased(), Definition(
                 id: "electron.\(identifier)", name: app.name, systemImage: "macwindow",
                 appBundleIdentifiers: [identifier], folders: folders
             )))
         }
-        return made.map(\.definition)
+        return (made.map(\.definition), adding)
     }
 
     /// `nameShort` in the app's `product.json`, the name VS Code keeps its data under.
