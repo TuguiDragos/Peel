@@ -174,6 +174,27 @@ struct BackgroundItemOwnershipTests {
         #expect(row(team: "UGHXR79U6M", installed: [another, more])?.makersUninstallerForWhatIsLeft != nil)
     }
 
+    @Test func whatAScriptStartsNamesNoMakersStepForWhatIsLeft() throws {
+        let directory = try TemporaryDirectory()
+        let script = try directory.file("root/Library/Application Support/Example/launch.sh").path(percentEncoded: false)
+        let plist = try PropertyListSerialization.data(
+            fromPropertyList: ["Label": "com.crashplan.service", "ProgramArguments": [script]], format: .xml, options: 0
+        )
+        try directory.file("root/Library/LaunchDaemons/com.crashplan.service.plist", contents: plist)
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let running = try #require(RunningProgram.path(of: getpid()))
+        let ownership = BackgroundItemOwnership(installedApps: [], teamOfProgram: { $0 == running ? "UGHXR79U6M" : nil })
+        let loaded = BackgroundItems.Loaded(system: ["com.crashplan.service": getpid()], systemDisabled: [:])
+
+        let row = try #require(BackgroundItems.declared(in: environment, ownership: ownership, loaded: loaded).first)
+
+        #expect(row.state == .running(pid: getpid()))
+        #expect(row.makersUninstallerForWhatIsLeft == nil)
+    }
+
     @Test func neverCallsGoneAProgramWhosePathHoldsANul() throws {
         let ownership = BackgroundItemOwnership(installedApps: []) { _ in nil }
         let job = try #require(JobDefinition(["Label": "org.example.cut", "Program": "/bin/sh\u{0}gone"]))
@@ -264,6 +285,26 @@ struct BackgroundItemOwnershipTests {
     @Test func believesWhatMacOSSaysRegisteredTheJob() {
         let owner = ownership.owner(label: "org.unrelated.label", registeredBy: "com.other.tool", associated: [], program: nil)
         #expect(owner?.bundleIdentifier == "com.other.tool")
+    }
+
+    @Test func whatAScriptStartsConfirmsNoOwner() {
+        let started = "/Library/Application Support/Example/example-one"
+        let ownership = BackgroundItemOwnership(
+            installedApps: [app("com.example.app", "Example", team: "ABCDE12345"), app("com.other.tool", "Tool")],
+            teamOfProgram: { $0 == started ? "ABCDE12345" : nil }
+        )
+        let script = "/Library/Application Support/Example/launch.sh"
+
+        let associated = ownership.owner(
+            label: "org.example.one", associated: ["com.example.app"], program: script, running: started
+        )
+        let named = ownership.owner(label: "com.example.app.helper", associated: [], program: script, running: started)
+
+        #expect(associated?.isOnlyItsMaker == true)
+        #expect(associated?.isConfirmed == false)
+        #expect(named?.bundleIdentifier == "com.example.app")
+        #expect(named?.isConfirmed == false)
+        #expect(ownership.owner(label: "com.example.app.helper", associated: [], program: started)?.isConfirmed == true)
     }
 
     @Test func aJobWhoseScriptStartsTheMakersProgramIsThatMakersApp() {

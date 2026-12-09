@@ -393,7 +393,7 @@ public enum BackgroundItems {
                     ))
                 }
                 if owner?.isInstalled != true || item.appThatLeft != nil,
-                   let team = ownership.team(ofProgram: job.program, running: running) {
+                   let team = job.program.flatMap(ownership.team(ofProgram:)) {
                     let installed = ownership.installedApps(signedBy: team)
                     item.makersUninstallerForWhatIsLeft = item.appThatLeft
                         .flatMap { MakersUninstaller.ofWhatIsLeft(by: $0, installed: installed) }
