@@ -16,14 +16,14 @@ struct OrphanList: View {
 
     static let nothingYet: LocalizedStringResource = "What removed apps left behind appears here: files named for an app that is not installed, and files of apps Peel saw removed."
 
-    /// Whether the page says that the list of what the person gave to apps and tools can't be read: the groups it
-    /// names are then listed again.
     /// Why the page leaves out what is in a place a link keeps elsewhere.
     static func keptElsewhere(_ scan: OrphanScan) -> String {
         let folders = RemovalFailureAlert.listedFolders(scan.keptElsewhere.map(\.abbreviatedPath))
         return String(localized: "Peel does not follow a link to a folder kept elsewhere, so it leaves out what is in \(folders).")
     }
 
+    /// Whether the page says that the list of what the person gave to apps and tools can't be read: the groups it
+    /// names are then listed again.
     static func saysOwnersCannotBeRead(owners: [String: OrphanOwner]?) -> Bool {
         owners == nil
     }

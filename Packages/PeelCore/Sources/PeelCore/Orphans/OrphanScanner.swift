@@ -762,12 +762,12 @@ public struct OrphanScanner: Sendable {
     /// Where a name an identifier taught (`learnedNames`) is looked for.
     static let learnedPlaces = namedPlaces.subtracting([.library])
 
-    /// The name an item bears for an app, compared without case, spaces, or punctuation, so `rancher-desktop` is
-    /// Rancher Desktop's. Nil for a name too short or too generic to tell.
     /// Words real identifiers end with that name no app, as in `com.spotify.client`, `com.figma.Desktop` and
     /// `com.postmanlabs.mac`: a folder bearing one says nothing of the app that left.
     static let wordsNamingNoApp: Set<String> = ["client", "desktop", "mac", "macos", "main"]
 
+    /// The name an item bears for an app, compared without case, spaces, or punctuation, so `rancher-desktop` is
+    /// Rancher Desktop's. Nil for a name too short or too generic to tell.
     static func nameKey(of fileName: String) -> String? {
         let key = Naming.folderName(fileName)
         return Naming.isSignificant(key) ? key : nil

@@ -396,9 +396,6 @@ struct RemovalHygieneTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: backups.path(percentEncoded: false)).isEmpty)
     }
 
-    /// Putting settings back clears each domain first, because `defaults import` merges. A saved copy that is not
-    /// a readable property list would put nothing back after the settings in use were cleared, so it is refused
-    /// before anything is cleared.
     /// An app excluded after the exclusions were read, as `peel exclusions add` excludes one while Peel is in front,
     /// keeps its saved settings from going back.
     @Test func theSettingsOfAnAppExcludedSinceStayAsTheyAre() async throws {
@@ -432,6 +429,9 @@ struct RemovalHygieneTests {
         #expect(asked.withLock { $0 }.isEmpty)
     }
 
+    /// Putting settings back clears each domain first, because `defaults import` merges. A saved copy that is not
+    /// a readable property list would put nothing back after the settings in use were cleared, so it is refused
+    /// before anything is cleared.
     @Test func aCopyThatCannotBeReadClearsNothing() async throws {
         let directory = try TemporaryDirectory()
         let backups = try directory.directory("Backups")
