@@ -93,6 +93,16 @@ struct DocumentedPlacesTests {
         }
     }
 
+    @Test func holdsBackTheClipboardHistoryAndChatsOfRaycast() async throws {
+        let app = try MakersApp(identifier: "com.raycast.macos", name: "Raycast")
+        try app.directory.file("home/Library/Application Support/com.raycast.macos/clipboard.db")
+
+        let row = try #require(await app.rows()[app.path("home/Library/Application Support/com.raycast.macos")])
+
+        #expect(row.match.heldBack == .holdsWorkMadeWithTheApp)
+        #expect(!row.match.isRecommended)
+    }
+
     @Test func holdsBackTheConversationsOfOtherChatApps() async throws {
         let apps = [
             ("app.5ire.desktop", "5ire", "home/Library/Application Support/5ire", "Database/PG_VERSION"),

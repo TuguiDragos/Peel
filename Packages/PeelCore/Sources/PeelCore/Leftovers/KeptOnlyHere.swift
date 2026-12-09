@@ -189,6 +189,9 @@ enum KeptOnlyHere {
         ("Library/Application Support/com.prakashjoshipax.VoiceInk", "Recordings", .holdsWorkMadeWithTheApp),
         // Buzz's `buzz/db/db.py`: its transcriptions.
         ("Library/Application Support/Buzz", "Buzz.sqlite", .holdsWorkMadeWithTheApp),
+        // Raycast's manual, "Cloud Sync": the clipboard history always stays on the Mac, and the notes and AI chats too
+        // while Cloud Sync is off.
+        ("Library/Application Support/com.raycast.macos", nil, .holdsWorkMadeWithTheApp),
         // Msty's "Share Msty Data Between Devices using Workspaces": the conversations, in `msty.db`.
         ("Library/Application Support/Msty", nil, .holdsWorkMadeWithTheApp),
         // Msty Studio's "Privacy FAQ": the chat history stays on the device, in its workspaces.
