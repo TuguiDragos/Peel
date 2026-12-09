@@ -110,6 +110,8 @@ public enum AppInspector {
         /// The Info.plist sits at the bundle's top, where an app for iPhone, iPad, Apple TV, Apple Watch, or Apple
         /// Vision Pro keeps it: a Mac app keeps it in `Contents`.
         case builtForAnotherPlatform
+        /// The disk it is on didn't answer in time, as a network volume that stopped answering does.
+        case didNotAnswer
     }
 
     /// Whether `url` is an app bundle itself: a folder named as an app, not a link to one nor a file named like one,

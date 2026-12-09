@@ -1288,30 +1288,24 @@ final class AppLibrary {
     @discardableResult
     func reveal(_ urls: [URL]) async -> Bool {
         var chosen: Set<InstalledApp.ID> = []
-        var unread: [URL] = []
+        var unread: [CouldNotShow] = []
         for url in urls {
-            if let id = await listed(url) {
-                chosen.insert(id)
-            } else {
-                unread.append(url)
+            switch await AppCatalog.requested(url, among: apps) {
+            case .listed(let app): chosen.insert(app.id)
+            case .read(let app): chosen.insert(await listedFromElsewhere(app))
+            case .unreadable(let reason): unread.append(CouldNotShow(url: url, reason: reason))
             }
         }
         if let first = unread.first {
-            couldNotShow = CouldNotShow(url: first, reason: AppInspector.whyUnreadable(first))
+            couldNotShow = first
         }
         guard !chosen.isEmpty else { return false }
         selection = chosen
         return true
     }
 
-    private func listed(_ url: URL) async -> InstalledApp.ID? {
-        let bundleURL = await PathPattern.followedOnDisk(url)
-        // Looked up on disk, since a trailing slash, another case, or a link can name a bundle already listed.
-        // Listed twice, the app would be its own rival and share every file with itself.
-        if let existing = await Self.find(bundleURL, among: apps) {
-            return existing.id
-        }
-        guard bundleURL.isNamedAsAnApp, let app = await Self.inspect(bundleURL) else { return nil }
+    /// Lists an app something outside the list asked for, and returns it.
+    private func listedFromElsewhere(_ app: InstalledApp) async -> InstalledApp.ID {
         // Its page shows at once, so its icon is built first, or the page would start with any app's icon.
         await IconCache.warm([app.url])
         let vanished = await AppCatalog.gone(revealed.map(\.url))
@@ -1328,10 +1322,6 @@ final class AppLibrary {
         AppInspector.inspect(url)
     }
 
-    @concurrent
-    private nonisolated static func find(_ url: URL, among apps: [InstalledApp]) async -> InstalledApp? {
-        AppCatalog.app(at: url, among: apps)
-    }
 
     /// The name of the app `reference` names (`InstalledApp.reference`): the listed app's, or the one Finder shows
     /// for an app macOS knows elsewhere by that identifier, such as a helper or a Nightly build on another disk. The

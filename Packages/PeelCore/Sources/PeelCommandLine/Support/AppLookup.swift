@@ -33,6 +33,7 @@ enum AppLookup {
             case .infoKeptByPrivacy: "macOS keeps your terminal app from reading the Info.plist in \(path). Allow it in System Settings > Privacy & Security > Files and Folders, or give it Full Disk Access."
             case .infoDamaged: "The Info.plist in \(path) isn't a property list Peel can read, so Peel can't read it as an app."
             case .builtForAnotherPlatform: "\(path) is built for another Apple platform, not for the Mac, so Peel has nothing to uninstall."
+            case .didNotAnswer: "The disk that holds \(path) didn't answer in time, so Peel can't read it as an app."
             }
         }
     }

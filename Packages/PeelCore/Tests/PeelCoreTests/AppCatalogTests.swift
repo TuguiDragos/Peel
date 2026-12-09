@@ -19,6 +19,23 @@ struct AppCatalogTests {
         #expect(lookedOnMain.withLock { $0 } == false, "the window waits for a disk that may not answer")
     }
 
+    @Test func aRequestToShowAnAppIsAnsweredOnAThreadOfItsOwnWithinItsBudget() async throws {
+        let directory = try TemporaryDirectory()
+        let disk = DispatchSemaphore(value: 0)
+        defer { disk.signal() }
+        let answered = Mutex(false)
+
+        let silent = await AppCatalog.requested(directory.url.appending(path: "Silent.app"), among: [], within: 0.2) { _, _ in
+            _ = disk.wait(timeout: .now() + 3_600)
+            answered.withLock { $0 = true }
+            return .unreadable(.gone)
+        }
+
+        #expect(silent == .unreadable(.didNotAnswer))
+        #expect(!answered.withLock { $0 })
+        #expect(await AppCatalog.requested(directory.url.appending(path: "Gone.app"), among: []) == .unreadable(.gone))
+    }
+
     @Test func readsAFolderGivenAsALink() throws {
         let directory = try TemporaryDirectory()
         try directory.directory("elsewhere/Example.app")

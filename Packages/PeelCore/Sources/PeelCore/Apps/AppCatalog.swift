@@ -94,6 +94,38 @@ public enum AppCatalog {
         return apps.first { PathPattern.comparablePath(of: PathPattern.canonical($0.url)) == real }
     }
 
+    /// What asking to show an app finds: one of the listed apps, the app read from its bundle, or why it can't be read.
+    public enum Requested: Sendable, Equatable {
+        case listed(InstalledApp)
+        case read(InstalledApp)
+        case unreadable(AppInspector.Unreadable)
+    }
+
+    /// Answers a request to show the app at `url` on a thread of its own, within `budget`: a network volume that
+    /// stopped answering would hold whoever asks, and its disk is then one that didn't answer.
+    public static func requested(
+        _ url: URL, among apps: [InstalledApp], within budget: TimeInterval = FileSize.budget
+    ) async -> Requested {
+        await requested(url, among: apps, within: budget, reading: read)
+    }
+
+    /// `reading` stands in for the disk, as one that never answers, which no test can make.
+    static func requested(
+        _ url: URL, among apps: [InstalledApp], within budget: TimeInterval,
+        reading: @escaping @Sendable (URL, [InstalledApp]) -> Requested
+    ) async -> Requested {
+        await SlowRead.answer(within: budget) { _ in reading(url, apps) } ?? .unreadable(.didNotAnswer)
+    }
+
+    /// `url` followed on the disk, so a `..` after a link leads where the kernel goes, and looked up on it, since a
+    /// trailing slash, another case, or a link can name a bundle already listed, which would then be its own rival.
+    static func read(_ url: URL, among apps: [InstalledApp]) -> Requested {
+        let bundle = url.standardizedFileURL
+        if let listed = app(at: bundle, among: apps) { return .listed(listed) }
+        if bundle.isNamedAsAnApp, let read = AppInspector.inspect(bundle) { return .read(read) }
+        return .unreadable(AppInspector.whyUnreadable(url))
+    }
+
     /// The app `url` is, or the one it sits inside, such as the app that holds a plug-in. When apps sit inside
     /// each other, the innermost one.
     public static func app(holding url: URL, among apps: [InstalledApp]) -> InstalledApp? {

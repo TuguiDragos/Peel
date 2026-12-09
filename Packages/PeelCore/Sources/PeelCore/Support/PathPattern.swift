@@ -23,13 +23,6 @@ public enum PathPattern {
         return isUnderALink ? String(path.dropFirst("/private".count)) : path
     }
 
-    /// `url` with `.` and `..` followed on the disk, as the kernel follows them through a link, for a path someone gave
-    /// Peel; asked away from the caller's actor, since a network disk that went silent holds whoever asks.
-    @concurrent
-    public static func followedOnDisk(_ url: URL) async -> URL {
-        url.standardizedFileURL
-    }
-
     /// Whether `path` is inside the copy macOS runs an app from while it is still marked as downloaded (App
     /// Translocation).
     public static func isInATranslocatedCopy(_ path: String) -> Bool {
