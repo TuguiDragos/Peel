@@ -138,7 +138,7 @@ public struct OrphanScanner: Sendable {
                     }
                     return (location, await Self.scan(
                         location, ownership: ownership, jobs: jobs, linkedApps: linkedApps, goneNames: goneNames,
-                        goneFolders: goneFolders, home: home, root: root,
+                        goneFolders: goneFolders, home: home, root: root, userCache: environment.userCacheDirectory,
                         exclusions: exclusions, nestedFolderLimit: nestedFolderLimit, walk: walk
                     ))
                 }
@@ -895,10 +895,15 @@ public struct OrphanScanner: Sendable {
     }
 
     /// Where a name proves nothing by itself, so only what came with an app Peel saw go is listed: the folders of
-    /// code macOS loads, which an installer can fill with no app, the temporary folder, where every program that
-    /// runs writes files named as it likes, and the top of the home folder, where the person names their own files.
-    static func listsOnlyWhatCameWithAnApp(_ kind: SearchLocation.Kind) -> Bool {
-        kind.isLoadedCode || kind == .temporaryItems || kind == .homeFolder
+    /// code macOS loads, which an installer can fill with no app, the account's temporary and cache folders, where
+    /// every program that runs writes files named as it likes, and the top of the home folder, where the person names
+    /// their own files.
+    static func listsOnlyWhatCameWithAnApp(_ location: SearchLocation, userCache: URL?) -> Bool {
+        let kind = location.kind
+        let isTheUserCache = userCache.map {
+            PathPattern.comparablePath(of: $0) == PathPattern.comparablePath(of: location.url)
+        } == true
+        return kind.isLoadedCode || kind == .temporaryItems || kind == .homeFolder || isTheUserCache
     }
 
     private enum LocationResult: Sendable {
@@ -929,6 +934,7 @@ public struct OrphanScanner: Sendable {
         goneFolders: GoneFolders,
         home: String,
         root: String,
+        userCache: URL?,
         exclusions: Exclusions,
         nestedFolderLimit: Int,
         walk: @escaping LeftoverScanner.Measure
@@ -968,7 +974,7 @@ public struct OrphanScanner: Sendable {
                 ownership: ownership,
                 jobs: jobs,
                 linkedApps: linkedApps,
-                onlyWhatCameWithAnApp: listsOnlyWhatCameWithAnApp(location.kind)
+                onlyWhatCameWithAnApp: listsOnlyWhatCameWithAnApp(location, userCache: userCache)
             )
             if listing == .notListed {
                 listing = await goneApp(named: url, kind: location.kind, goneNames: goneNames, ownership: ownership)

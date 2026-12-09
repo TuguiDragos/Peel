@@ -41,6 +41,26 @@ struct OrphanScannerTests {
         #expect(scan.crowdedFolders.map(\.url.lastPathComponent) == ["home"])
     }
 
+    /// Every program that runs keeps caches in the account's own cache folder, named as it likes, so there, as in the
+    /// temporary folder, only what came with an app Peel saw go is listed; the same name in Caches still is.
+    @Test func theAccountsCacheFolderListsOnlyWhatCameWithAnAppThatLeft() async throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        try directory.directory("var/C/org.example.nobody")
+        try directory.directory("home/Library/Caches/org.example.nobody")
+        let environment = SearchEnvironment(
+            homeDirectory: home, rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory),
+            userCacheDirectory: directory.url.appending(path: "var/C", directoryHint: .isDirectory),
+            userTemporaryDirectory: directory.url.appending(path: "var/T", directoryHint: .isDirectory)
+        )
+
+        let scan = await OrphanScanner(environment: environment) { _ in false }.scan(installedApps: [])
+        let listed = scan.groups.flatMap(\.items).map { $0.url.path(percentEncoded: false) }
+
+        #expect(!listed.contains { $0.contains("/var/C/") }, "\(listed)")
+        #expect(listed.contains { $0.hasSuffix("/Library/Caches/org.example.nobody") || $0.hasSuffix("/Library/Caches/org.example.nobody/") }, "\(listed)")
+    }
+
     @Test func aFinderAliasLeadsToTheAppThatWentAsALinkDoes() throws {
         let directory = try TemporaryDirectory()
         let app = try directory.directory("Apps/Gone.app")
@@ -1546,7 +1566,12 @@ struct OrphanScannerTests {
             systemApps: []
         )
 
-        let scan = await scanner.scan(installedApps: installed)
+        let gone = RememberedApp(
+            bundleIdentifier: "com.gone.app", name: "Gone", teamIdentifier: nil, lastSeen: .now,
+            lastPath: "/Applications/Gone.app"
+        )
+
+        let scan = await scanner.scan(installedApps: installed, remembered: [gone])
 
         #expect(scan.groups.map(\.identifier) == ["com.gone.app"])
         #expect(scan.groups.first?.items.map(\.url.lastPathComponent) == ["com.apple.WebKit.Networking+com.gone.app"])
