@@ -62,10 +62,8 @@ struct RefusalDetailView: View {
         }
         .scrollBarBelowSectionHeaders()
         .task(id: batch.id) {
-            let records = batch.records
-            stillThere = await Task.detached {
-                Set(records.filter { !$0.url.isMissing }.map(\.id))
-            }.value
+            let present = await URL.present(among: batch.records.map(\.url)) ?? []
+            stillThere = Set(batch.records.filter { present.contains($0.url) }.map(\.id))
         }
         .toolbar(removing: .title)
     }

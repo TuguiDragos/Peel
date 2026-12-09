@@ -24,6 +24,13 @@ struct FileSizeTests {
         #expect(!answered.withLock { $0 })
     }
 
+    @Test func saysWhichPlacesHoldSomethingOnAThreadOfItsOwn() async throws {
+        let directory = try TemporaryDirectory()
+        let file = try directory.file("here", bytes: 1)
+
+        #expect(await URL.present(among: [file, directory.url.appending(path: "gone")]) == [file])
+    }
+
     /// What is measured is looked at by its own name as well as by what is inside it: a wallet's file or Terraform's
     /// state measured on its own, a `keystore` folder, and a repository's own folder.
     @Test func theMeasuredItemsOwnNameCounts() async throws {

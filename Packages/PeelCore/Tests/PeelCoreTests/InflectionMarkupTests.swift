@@ -81,8 +81,10 @@ struct InflectionMarkupTests {
             let path = String(file.path(percentEncoded: false).dropFirst(root.count))
             guard path.hasPrefix("Peel/") else { continue }
             let lines = try String(contentsOf: file, encoding: .utf8).split(separator: "\n")
+            let isAView = path.hasPrefix("Peel/Views/")
             for (index, line) in lines.enumerated() where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//")
-                && (line.contains(".standardizedFileURL") || path.hasPrefix("Peel/Views/") && line.contains("fileExists(")) {
+                && (line.contains(".standardizedFileURL")
+                    || isAView && (line.contains("fileExists(") || line.contains(/(url|\))\.isMissing/))) {
                 found.append("\(path):\(index + 1)")
             }
         }

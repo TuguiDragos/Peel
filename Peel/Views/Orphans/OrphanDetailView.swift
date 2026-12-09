@@ -205,8 +205,7 @@ private struct WhereSeenNote: View {
             }
             .frame(width: NoteCard.width)
             .task(id: app.lastPath) {
-                let path = app.lastPath
-                isStillThere = await Task.detached { !URL(filePath: path).isMissing }.value
+                isStillThere = await URL.present(among: [URL(filePath: app.lastPath)])?.isEmpty == false
             }
         }
     }

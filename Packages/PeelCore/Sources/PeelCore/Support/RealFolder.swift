@@ -34,6 +34,12 @@ extension URL {
         return lstat(path(percentEncoded: false), &info) != 0 && errno == ENOENT
     }
 
+    /// Which of `urls` have something at their path, asked on a thread of its own within `budget`: nil when the disk
+    /// doesn't answer in time, as a network volume that stopped answering, which would hold whoever asks.
+    public static func present(among urls: [URL], within budget: TimeInterval = FileSize.budget) async -> Set<URL>? {
+        await SlowRead.answer(within: budget) { _ in Set(urls.filter { !$0.isMissing }) }
+    }
+
     /// True for a path on a disk under `/Volumes` that is not connected, where nothing can be told about what it holds.
     var isOnADiskNotConnected: Bool {
         let names = PathComponents.of(path(percentEncoded: false))
