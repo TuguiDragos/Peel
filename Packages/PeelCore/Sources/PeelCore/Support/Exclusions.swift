@@ -124,6 +124,13 @@ public struct Exclusions: Sendable, Codable, Hashable {
         }
     }
 
+    func adding(_ other: Exclusions) -> Exclusions {
+        var both = self
+        both.add(Array(other.paths))
+        both.bundleIdentifiers.formUnion(other.bundleIdentifiers)
+        return both
+    }
+
     /// Takes `urls` off the list, however each entry was written. Returns whether anything came off.
     @discardableResult
     public mutating func remove(_ urls: [URL]) -> Bool {
@@ -399,7 +406,11 @@ public struct ExclusionStore: Sendable {
     }
 
     public static var defaultURL: URL {
-        PeelFolder.url.appending(path: "exclusions.json")
+        url(inHome: .homeDirectory)
+    }
+
+    static func url(inHome home: URL) -> URL {
+        PeelFolder.url(inHome: home).appending(path: "exclusions.json")
     }
 
     /// What `change(_:)` did.
@@ -449,7 +460,7 @@ public struct ExclusionStore: Sendable {
         }
     }
 
-    private func read() -> Exclusions {
+    func read() -> Exclusions {
         guard !url.isMissing else { return .none }
         guard let data = BoundedRead.data(at: url) else { return .unreadable(because: BoundedRead.whyUnreadable(url)) }
         guard let saved = try? JSONDecoder().decode(Exclusions.self, from: data) else {

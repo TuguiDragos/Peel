@@ -797,6 +797,59 @@ struct TrashServiceTests {
         #expect(registered.withLock { $0 } == [app.path(percentEncoded: false)])
     }
 
+    /// An exclusion saved while a removal runs, as `peel exclusions add` saves one, keeps what has not moved yet.
+    @Test func anExclusionSavedDuringAMoveKeepsWhatHasNotMovedYet() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let folder = try directory.directory("home/Projects")
+        let files = try (1...3).map { try directory.file("home/Projects/file\($0).txt") }
+        let trash = try directory.directory("home/.Trash")
+        let saved = ExclusionStore.url(inHome: home)
+        let service = TrashService(
+            environment: SearchEnvironment(homeDirectory: home, rootDirectory: directory.url.appending(path: "root"))
+        ) { url in
+            let destination = trash.appending(path: url.lastPathComponent)
+            try FileManager.default.moveItem(at: url, to: destination)
+            if !saved.isThere {
+                try FileManager.default.createDirectory(
+                    at: saved.deletingLastPathComponent(), withIntermediateDirectories: true
+                )
+                try JSONEncoder().encode(Exclusions(paths: [folder])).write(to: saved)
+            }
+            return destination
+        }
+
+        let result = await service.trash(files)
+
+        #expect(result.trashed.map(\.originalURL) == [files[0]])
+        #expect(result.failures.map(\.reason) == [.guarded(.excluded), .guarded(.excluded)])
+    }
+
+    /// An exclusion saved after the exclusions were read, as `peel exclusions add` saves one while Peel is in front,
+    /// keeps an item from going back there.
+    @Test func anExclusionSavedSinceKeepsAnItemFromGoingBack() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let folder = try directory.directory("home/Projects")
+        let file = try directory.file("home/Projects/report.txt")
+        let trash = try directory.directory("home/.Trash")
+        let service = TrashService(
+            environment: SearchEnvironment(homeDirectory: home, rootDirectory: directory.url.appending(path: "root"))
+        ) { url in
+            let destination = trash.appending(path: url.lastPathComponent)
+            try FileManager.default.moveItem(at: url, to: destination)
+            return destination
+        }
+        let moved = await service.trash([file]).trashed
+        let store = ExclusionStore(url: ExclusionStore.url(inHome: home))
+        _ = await store.change { $0.add([folder]) }
+
+        let restored = await service.restore(moved)
+
+        #expect(restored.failures == [.notAllowed(.excluded)])
+        #expect(!file.isThere)
+    }
+
     @Test func aFolderOnlyNamedLikeAnAppIsNotRegisteredWhenPutBack() async throws {
         let directory = try TemporaryDirectory()
         let data = try directory.directory("home/Library/WebKit/org.example.tool.app")

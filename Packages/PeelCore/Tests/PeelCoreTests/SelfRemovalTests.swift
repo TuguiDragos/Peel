@@ -643,7 +643,7 @@ struct SelfRemovalTests {
         let folder = try directory.directory("home/Library/Application Support/Peel")
         try directory.file("home/Library/Application Support/Peel/Terminal/zshrc")
         try directory.file("home/Library/Application Support/Peel/Terminal/ssh_config")
-        try directory.file("home/Library/Application Support/Peel/exclusions.json")
+        try directory.file("home/Library/Application Support/Peel/exclusions.json", contents: Data("{}".utf8))
         try directory.file("home/Library/Application Support/Peel/.hidden")
 
         let result = await SelfRemoval.move([app], app: app, folder: folder, using: try service(in: directory)) { _ in
@@ -667,7 +667,7 @@ struct SelfRemovalTests {
         let app = try directory.directory("home/Applications/Peel.app")
         let folder = try directory.directory("home/Library/Application Support/Peel")
         try directory.file("home/Library/Application Support/Peel/Terminal/zshrc")
-        try directory.file("home/Library/Application Support/Peel/exclusions.json")
+        try directory.file("home/Library/Application Support/Peel/exclusions.json", contents: Data("{}".utf8))
         let copies = try directory.directory("home/Library/Application Support/Peel/Preference Backups")
         try directory.file("home/Library/Application Support/Peel/Preference Backups/org.example.app.plist")
         let service = try service(in: directory, exclusions: Exclusions(paths: [copies]))
@@ -686,7 +686,7 @@ struct SelfRemovalTests {
         let app = try directory.directory("home/Applications/Peel.app")
         let folder = try directory.directory("home/Library/Application Support/Peel")
         try directory.file("home/Library/Application Support/Peel/Terminal/zshrc")
-        try directory.file("home/Library/Application Support/Peel/exclusions.json")
+        try directory.file("home/Library/Application Support/Peel/exclusions.json", contents: Data("{}".utf8))
         let gathered = folder.appending(path: "Peel", directoryHint: .isDirectory)
         let trash = try directory.directory("Trash")
         let environment = SearchEnvironment(
@@ -716,7 +716,7 @@ struct SelfRemovalTests {
         let folder = try directory.directory("home/Library/Application Support/Peel")
         try directory.file("home/Library/Application Support/Peel/Terminal/zshrc")
         try directory.file("home/Library/Application Support/Peel/Peel")
-        try directory.file("home/Library/Application Support/Peel/exclusions.json")
+        try directory.file("home/Library/Application Support/Peel/exclusions.json", contents: Data("{}".utf8))
 
         let result = await SelfRemoval.move([app], app: app, folder: folder, using: try service(in: directory)) { _ in }
 

@@ -449,6 +449,7 @@ public struct TrashService: Sendable {
     /// The home folder this service moves for, which Put Back judges guarded places in.
     public var homeDirectory: URL { environment.homeDirectory }
     private let exclusions: Exclusions
+    private let savedExclusions: SavedExclusions
     private let judging: Judging
     private let stopJobs: StopJobs
     private let startJob: StartJob
@@ -565,6 +566,7 @@ public struct TrashService: Sendable {
     ) {
         self.environment = environment
         self.exclusions = exclusions
+        savedExclusions = SavedExclusions(given: exclusions, environment: environment)
         judging = Judging {
             let removalGuard = makingTheGuard()
             return (removalGuard, movingJudgedBy(removalGuard))
@@ -643,8 +645,10 @@ public struct TrashService: Sendable {
         }
     }
 
-    func excludes(_ app: InstalledApp) -> Bool { removalGuard.excludes(app) }
-    func excludes(ownerOf item: BackgroundItem) -> Bool { removalGuard.excludes(ownerOf: item) }
+    func excludes(_ app: InstalledApp) -> Bool { removalGuard.excludes(app) || savedExclusions.excludes(app) }
+    func excludes(ownerOf item: BackgroundItem) -> Bool {
+        removalGuard.excludes(ownerOf: item) || savedExclusions.excludes(ownerOf: item)
+    }
 
     private func readingOfOpenFiles() async -> OpenFiles.Fresh {
         OpenFiles.Fresh(attachedImages: await AttachedDiskImages.paths(), jobs: await runningJobs())
@@ -659,7 +663,7 @@ public struct TrashService: Sendable {
     /// Why `url` would not move, or nil when it would. A plan can show this before anything moves, since the move
     /// asks the same guard.
     public func refusal(of url: URL) -> TrashFailure.Reason? {
-        if let refusal = removalGuard.refusal(of: url) { return .guarded(refusal) }
+        if let refusal = removalGuard.refusal(of: url) ?? savedExclusions.refusal(of: url) { return .guarded(refusal) }
         return historyRefusal
     }
 
@@ -771,6 +775,10 @@ public struct TrashService: Sendable {
             }
             if let refusal = refusing?(url) {
                 result.failures.append(TrashFailure(url: url, reason: refusal))
+                return
+            }
+            if let refusal = savedExclusions.refusal(of: url) {
+                result.failures.append(TrashFailure(url: url, reason: .guarded(refusal)))
                 return
             }
             if let held = openFiles.refusal(of: url, lettingItsProgramsRun: apps.contains(url)) {
@@ -1115,7 +1123,9 @@ public struct TrashService: Sendable {
             for start in stride(from: 0, to: batch.count, by: limit) {
                 var request: [URL] = []
                 for url in batch[start..<min(start + limit, batch.count)] {
-                    if let held = openFiles.refusal(of: url, lettingItsProgramsRun: apps.contains(url)) {
+                    if let refusal = savedExclusions.refusal(of: url) {
+                        result.failures.append(TrashFailure(url: url, reason: .guarded(refusal)))
+                    } else if let held = openFiles.refusal(of: url, lettingItsProgramsRun: apps.contains(url)) {
                         result.failures.append(TrashFailure(url: url, reason: held))
                     } else {
                         request.append(url)
@@ -1374,7 +1384,8 @@ public struct TrashService: Sendable {
         // The record comes from a file any process of the user can rewrite, so it is a request, not a fact.
         // Putting an item back must not move a file that is not in a Trash, or write where removal is refused.
         guard isInATrash(item.trashedURL) else { return .notInATrash }
-        if let refusal = removalGuard.refusal(ofPuttingBack: item.trashedURL, at: item.originalURL) {
+        if let refusal = removalGuard.refusal(ofPuttingBack: item.trashedURL, at: item.originalURL)
+            ?? savedExclusions.refusal(ofPuttingBack: item.trashedURL, at: item.originalURL) {
             return .notAllowed(refusal)
         }
         guard item.isInTheTrash else { return .missingFromTrash }
