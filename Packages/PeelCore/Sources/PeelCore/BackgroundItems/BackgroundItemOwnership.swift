@@ -208,10 +208,6 @@ public struct BackgroundItemOwnership: Sendable {
         teamOfProgram(program)
     }
 
-    func team(ofProgram program: String?, running: String?) -> String? {
-        program.flatMap(teamOfProgram) ?? running.flatMap(teamOfProgram)
-    }
-
     func isListed(_ owner: Owner) -> Bool {
         owner.bundleIdentifier.map { byIdentifier[$0.lowercased()] != nil } ?? false
     }
