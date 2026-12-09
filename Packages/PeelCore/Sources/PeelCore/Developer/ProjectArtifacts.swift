@@ -1514,13 +1514,15 @@ public enum ProjectArtifacts {
             return Look(entries: 0, found: [], keptInStepBy: keepers.keeper(of: folder))
         }
         let names = Set(entries.map(\.lastPathComponent))
+        // An entry of the listing carries what the listing read of it, so asking it again costs the disk nothing.
+        let listed = Dictionary(entries.map { ($0.lastPathComponent, $0) }, uniquingKeysWith: { first, _ in first })
         var artifactNames: Set<String> = []
         var found: [Found] = []
         for definition in definitions where !definition.isFoundOnlyByItsTag {
             let candidates = definition.candidates(among: names, in: folder)
             guard !candidates.isEmpty, definition.hasMarker(besides: names, in: folder) else { continue }
             for name in candidates {
-                let url = folder.appending(path: name)
+                let url = listed[name] ?? folder.appending(path: name)
                 guard isRealFolder(url), definition.proof?.holds(at: url) ?? true else { continue }
                 guard !exclusions.excludes(url), !exclusions.holds(url) else { continue }
                 guard artifactNames.insert(name).inserted else { continue }
@@ -1632,16 +1634,14 @@ public enum ProjectArtifacts {
         return tag.starts(with: signature)
     }
 
-    /// Not a link, a cloud placeholder, or a package: an Electron app ships `package.json` beside `node_modules`
-    /// inside its bundle.
+    /// Not a link, a cloud placeholder, or a package, as an Electron app ships `package.json` beside `node_modules`.
+    /// Only a name with an extension is asked whether it is a package: a network disk answers that in a few trips.
     static func isRealFolder(_ url: URL) -> Bool {
-        let values = try? url.resourceValues(forKeys: [
-            .isDirectoryKey, .isSymbolicLinkKey, .isUbiquitousItemKey, .isPackageKey,
-        ])
-        guard values?.isDirectory == true, values?.isSymbolicLink != true, values?.isPackage != true else {
+        let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .isUbiquitousItemKey])
+        guard values?.isDirectory == true, values?.isSymbolicLink != true, values?.isUbiquitousItem != true else {
             return false
         }
-        return values?.isUbiquitousItem != true
+        return url.pathExtension.isEmpty || (try? url.resourceValues(forKeys: [.isPackageKey]))?.isPackage != true
     }
 
     /// `folder` as one holding more than `limit` entries, counted by its file system, or where it keeps no count,
@@ -1656,9 +1656,7 @@ public enum ProjectArtifacts {
 
     static func contents(of folder: URL) -> [URL]? {
         try? FileManager.default.contentsOfDirectory(
-            at: folder,
-            includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey, .isUbiquitousItemKey, .isPackageKey],
-            options: []
+            at: folder, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey, .isUbiquitousItemKey]
         )
     }
 }

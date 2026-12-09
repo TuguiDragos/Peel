@@ -2150,4 +2150,17 @@ struct ProjectArtifactsTests {
         #expect(activity.isCertain)
         #expect(try #require(activity.date).timeIntervalSinceNow > -60)
     }
+
+    @Test func aFolderIsAPackageByItsExtensionAndItsBitAloneIsNotAsked() throws {
+        let directory = try TemporaryDirectory()
+        let marked = try directory.directory("Marked")
+        let app = try directory.directory("Tool.app")
+        var finderInfo = [UInt8](repeating: 0, count: 32)
+        finderInfo[8] = 0x20
+        #expect(setxattr(marked.path(percentEncoded: false), "com.apple.FinderInfo", finderInfo, 32, 0, 0) == 0)
+        #expect(try marked.resourceValues(forKeys: [.isPackageKey]).isPackage == true, "the bit was not set")
+
+        #expect(ProjectArtifacts.isRealFolder(URL(filePath: marked.path(percentEncoded: false))))
+        #expect(!ProjectArtifacts.isRealFolder(URL(filePath: app.path(percentEncoded: false))))
+    }
 }
