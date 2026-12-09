@@ -9,6 +9,7 @@ import SwiftUI
 final class PeelAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         DockPresence.shared.start()
+        SelectAllKey.install()
     }
 
     /// The URLs Peel is given at once after the first, which SwiftUI hands to `onOpenURL`: the other apps dropped
