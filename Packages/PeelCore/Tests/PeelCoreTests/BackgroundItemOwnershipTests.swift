@@ -123,6 +123,28 @@ struct BackgroundItemOwnershipTests {
         #expect(row(remembering: [])?.appThatLeft == nil)
     }
 
+    @Test func aJobRunByAHelperNoListShowsNamesTheStepOfItsProduct() throws {
+        let directory = try TemporaryDirectory()
+        let helper = "root/Library/PrivilegedHelperTools/com.wacom.DataStoreMgr.app"
+        try directory.file("\(helper)/Contents/Info.plist", contents: PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleIdentifier": "com.wacom.DataStoreMgr"], format: .xml, options: 0))
+        let program = try directory.file("\(helper)/Contents/MacOS/DataStoreMgr").path(percentEncoded: false)
+        let plist = try PropertyListSerialization.data(
+            fromPropertyList: ["Label": "com.wacom.DataStoreMgr", "ProgramArguments": [program]], format: .xml, options: 0
+        )
+        try directory.file("root/Library/LaunchDaemons/com.wacom.DataStoreMgr.plist", contents: plist)
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let ownership = BackgroundItemOwnership(installedApps: [], teamOfProgram: { $0 == program ? "EG27766DY7" : nil })
+
+        let row = try #require(BackgroundItems.declared(in: environment, ownership: ownership).first)
+
+        #expect(row.ownerBundleIdentifier == "com.wacom.DataStoreMgr")
+        #expect(row.makersUninstallerOfItsPart?.maker == "Wacom")
+    }
+
     @Test func aJobOfAMakersProductNamesTheMakersStep() throws {
         let directory = try TemporaryDirectory()
         let program = try directory.file("root/Library/Application Support/Example/engine").path(percentEncoded: false)

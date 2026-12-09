@@ -386,6 +386,12 @@ public enum BackgroundItems {
                     item.appThatLeft == nil && ownership.noAppOfItsMakerIsInstalled(running: job)
                 item.isOwnerOnlyItsMaker = owner?.isOnlyItsMaker == true
                 item.managedBy = ownership.managedAgent(label: job.label, program: job.program, owner: owner)
+                if let owner, let url = owner.url, !ownership.isListed(owner),
+                   let team = ownership.team(ofProgram: job.program, running: running) {
+                    item.makersUninstallerOfItsPart = MakersUninstaller.of(InstalledApp(
+                        url: url, bundleIdentifier: owner.bundleIdentifier, name: owner.name ?? "", teamIdentifier: team
+                    ))
+                }
                 if owner?.isInstalled != true || item.appThatLeft != nil,
                    let team = ownership.team(ofProgram: job.program, running: running) {
                     let installed = ownership.installedApps(signedBy: team)

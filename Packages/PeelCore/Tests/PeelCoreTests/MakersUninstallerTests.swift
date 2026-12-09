@@ -148,6 +148,9 @@ struct MakersUninstallerTests {
                 == .uninstaller(URL(filePath: "/Applications/Wacom Tablet.localized/Wacom Tablet Utility.app", directoryHint: .isDirectory))
         )
         #expect(MakersUninstaller.of(agent("com.wacom.Wacom-Display-Settings", team: "EG27766DY7"))?.maker == "Wacom")
+        for helper in ["com.wacom.TabletDriver", "com.wacom.DataStoreMgr", "com.wacom.UpdateHelper"] {
+            #expect(MakersUninstaller.of(agent(helper, team: "EG27766DY7"))?.maker == "Wacom", "\(helper)")
+        }
         #expect(MakersUninstaller.of(agent("com.canonical.multipassGui", team: "ABCDE12345")) == nil)
         #expect(
             step(agent("com.backblaze.Backblaze", team: "G4K4BQ7S8J"))

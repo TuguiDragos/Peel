@@ -106,6 +106,9 @@ public struct BackgroundItem: Sendable, Hashable, Identifiable {
     public var appThatLeft: RememberedApp?
     public var noAppOfItsMakerIsInstalled = false
     public var makersUninstallerForWhatIsLeft: MakersUninstaller?
+    /// The maker's uninstaller of the product whose part runs the job, when that part is a bundle no list shows, such
+    /// as a helper a driver keeps in a hidden folder.
+    public var makersUninstallerOfItsPart: MakersUninstaller?
     public var managedBy: ManagedAgent?
 
     public var isOwnerInstalled: Bool { ownerURL != nil }

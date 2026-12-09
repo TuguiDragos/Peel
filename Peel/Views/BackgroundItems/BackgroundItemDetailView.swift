@@ -397,6 +397,7 @@ struct BackgroundItemDetailView: View {
                 ?? (item.ownerBundleIdentifier != nil && app.bundleIdentifier == item.ownerBundleIdentifier)
         }
         if let app, case .byItsMaker(let uninstaller)? = app.removedElsewhere { return (app.name, uninstaller, false) }
+        if let part = item.makersUninstallerOfItsPart { return (item.ownerName ?? part.maker, part, false) }
         return item.makersUninstallerForWhatIsLeft.map { (item.appThatLeft?.name ?? $0.maker, $0, true) }
     }
 

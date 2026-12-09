@@ -254,7 +254,12 @@ public struct MakersUninstaller: Sendable, Hashable {
             "https://support.wacom.com/hc/en-us/articles/1500006264541-How-do-I-uninstall-manually-and-re-install-the-Wacom-driver-on-macOS-for-a-Pen-Tablet-Pen-Display-or-Pen-Computer"
         ),
         (
-            "EG27766DY7", ["com.wacom.wacomcenter", "com.wacom.wacom-display-settings"], "Wacom",
+            // With the apps the driver's own package installs to run its jobs (`Install Wacom Tablet.pkg`).
+            "EG27766DY7", [
+                "com.wacom.wacomcenter", "com.wacom.wacom-display-settings", "com.wacom.tabletdriver",
+                "com.wacom.wacomtablet", "com.wacom.upgradehelper", "com.wacom.wacomexperienceprogram",
+                "com.wacom.wacomtouchdriver", "com.wacom.updatehelper", "com.wacom.datastoremgr", "com.wacom.iomanager",
+            ], "Wacom",
             .uninstaller("/Applications/Wacom Tablet.localized/Wacom Tablet Utility.app"),
             "https://support.wacom.com/hc/en-us/articles/1500006264541-How-do-I-uninstall-manually-and-re-install-the-Wacom-driver-on-macOS-for-a-Pen-Tablet-Pen-Display-or-Pen-Computer"
         ),
