@@ -12,6 +12,10 @@ struct PathPatternTests {
         #expect(PathPattern.comparablePath(of: URL(filePath: "/Users/me/a/../b/./c/", directoryHint: .isDirectory))
             == "/Users/me/b/c")
         #expect(PathPattern.comparablePath(of: URL(filePath: "/private/variable")) == "/private/variable")
+        #expect(PathPattern.comparablePath(of: URL(filePath: "/Users//Shared")) == "/Users/Shared")
+        #expect(PathPattern.comparablePath(of: URL(filePath: "/Users/Shared//../x")) == "/Users/x")
+        let base = URL(filePath: "/Users/Shared/", directoryHint: .isDirectory)
+        #expect(PathPattern.comparablePath(of: URL(filePath: "sub/../x", relativeTo: base)) == "/Users/Shared/x")
     }
 
     @Test func resolvesPlainPathsAgainstTheHomeItIsGiven() throws {

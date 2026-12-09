@@ -5,11 +5,18 @@ internal import PeelPrivileged
 /// Works with paths Peel is given: expands `~` and shell wildcards into the files that exist, and finds the
 /// names and spellings one file answers to, so paths can be compared safely.
 public enum PathPattern {
-    /// A path with no trailing slash, worked out from its names, `/var`, `/tmp` and `/etc` written short as macOS links
-    /// them: `standardizedFileURL` asks the disk, which waits for its server when a network volume stops answering.
+    /// A path read from its names as the kernel reads them (`//` as `/`, `..` taking the name before it), `/var`,
+    /// `/tmp` and `/etc` short as macOS links them: asking the disk would wait for a network disk that went silent.
     public static func comparablePath(of url: URL) -> String {
-        var path = url.standardized.path(percentEncoded: false)
-        while path.count > 1, path.hasSuffix("/") { path.removeLast() }
+        var names: [String] = []
+        for name in PathComponents.of(url.path(percentEncoded: false)) {
+            switch name {
+            case ".": continue
+            case "..": _ = names.popLast()
+            default: names.append(name)
+            }
+        }
+        let path = "/" + names.joined(separator: "/")
         let isUnderALink = ["/private/var", "/private/tmp", "/private/etc"].contains {
             path == $0 || path.utf8.starts(with: ($0 + "/").utf8)
         }
