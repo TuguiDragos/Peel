@@ -25,6 +25,20 @@ struct HomebrewChoiceTests {
         #expect(HomebrewChoice.refusal(of: brew, user: getuid() + 1) == .ownedByAnotherAccount(owner: NSUserName()))
     }
 
+    @Test func takesTheUsualPlaceWhoseLinkLeadsToTheBrewChosen() throws {
+        let directory = try TemporaryDirectory()
+        let brew = try program("usr/local/Homebrew/bin/brew", in: directory)
+        let usual = directory.url.appending(path: "usr/local/bin/brew")
+        try directory.directory("usr/local/bin")
+        try FileManager.default.createSymbolicLink(
+            atPath: usual.path(percentEncoded: false), withDestinationPath: "../Homebrew/bin/brew"
+        )
+        let elsewhere = try program("opt/other/bin/brew", in: directory)
+
+        #expect(HomebrewChoice.asChosen(brew, usualPlaces: [usual]) == usual)
+        #expect(HomebrewChoice.asChosen(elsewhere, usualPlaces: [usual]) == elsewhere)
+    }
+
     @Test func keepsTheChoiceUntilItIsForgotten() throws {
         let directory = try TemporaryDirectory()
         let brew = try program("opt/brew/bin/brew", in: directory)

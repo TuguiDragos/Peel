@@ -84,6 +84,20 @@ public struct HomebrewChoice: Sendable {
         }
     }
 
+    /// What was chosen when a file panel hands back `brew`. A panel shows the file a link leads to, so when a usual
+    /// place is a link to that very file, as `/usr/local/bin/brew` is to `/usr/local/Homebrew/bin/brew` on an Intel
+    /// Mac, the usual place was chosen.
+    public static func asChosen(_ brew: URL) -> URL {
+        asChosen(brew, usualPlaces: Homebrew.usualPlaces)
+    }
+
+    static func asChosen(_ brew: URL, usualPlaces: [URL]) -> URL {
+        let file = brew.resolvingSymlinksInPath().path(percentEncoded: false)
+        return usualPlaces.first { place in
+            place.isSymbolicLink && place.resolvingSymlinksInPath().path(percentEncoded: false) == file
+        } ?? brew
+    }
+
     /// Why `brew` cannot be the one Peel runs, or nil. A link is followed, since the file it leads to is what runs.
     public static func refusal(of brew: URL, user: uid_t = getuid()) -> Refusal? {
         guard brew.lastPathComponent == "brew" else { return .notBrew }

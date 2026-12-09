@@ -59,7 +59,7 @@ struct HomebrewSection: View {
             titled("Homebrew", Self.note)
         }
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.item]) { result in
-            guard let url = try? result.get() else { return }
+            guard let url = (try? result.get()).map(HomebrewChoice.asChosen) else { return }
             if let why = HomebrewChoice.refusal(of: url) {
                 refusal = why
             } else {
