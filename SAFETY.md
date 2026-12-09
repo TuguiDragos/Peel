@@ -207,11 +207,11 @@ is. An app is code, which loses nothing when it moves, so a program that only re
 app's Safari extension, does not keep it in place; one that runs from it or writes in it does. A folder only named
 like an app, such as the web data or the cache an app keeps under its identifier, is no app, so a program reading
 there keeps it in place. A program running from an app that uninstalls itself once it is moved, as Mullvad VPN, Citrix
-Workspace, TeamViewer, BlueStacks, and NoMachine do, doesn't keep that app in place, since their own uninstaller stops
-it; one writing in it still does. A launch job that waits for an app to leave, which macOS starts as soon as the app
-moves, keeps its file and its program where they are through that uninstall, since moving either would stop it halfway.
-When nothing but an app's own background programs, the launch agents and daemons that run from inside it, keeps the app
-in place, an uninstall stops them first and then moves the app, and starts them again if it still stays.
+Workspace, TeamViewer, BlueStacks, NoMachine, and IDrive do, doesn't keep that app in place, since their own uninstaller
+stops it; one writing in it still does. A launch job that waits for an app to leave, which macOS starts as soon as the
+app moves, keeps its file and its program where they are through that uninstall, since moving either would stop it
+halfway. When nothing but an app's own background programs, the launch agents and daemons that run from inside it, keeps
+the app in place, an uninstall stops them first and then moves the app, and starts them again if it still stays.
 Peel itself counts too: whatever Peel runs from, and any folder holding it, stays, since only Remove Peel moves Peel.
 Of programs that run as another account or as root, macOS's own among them, only the program can be seen, never the
 files it holds open, which is why Space also leaves macOS's own caches unselected, and in the Library at the top of
@@ -286,9 +286,13 @@ stop the cleanup halfway. NoMachine's own service runs as an administrator, with
 Applications folder: it ends NoMachine's programs and deletes its launch jobs, its audio drivers, its printing backend,
 `/etc/NX`, and its receipts, and it can delete the app from the Trash too; then NoMachine Uninstall asks for an
 administrator's password and deletes the accounts NoMachine made and its folder in Application Support. What it removes
-is listed and never moved by Peel, since moving the service's file would stop it halfway. Each of the five counts only
-while macOS has the job that runs its uninstaller: with the app's background items turned off in System Settings,
-nothing of it runs, and Peel lists what that uninstaller would remove as it lists any other app's files.
+is listed and never moved by Peel, since moving the service's file would stop it halfway. Once IDrive leaves the
+Applications folder, its daemon opens the IDrive uninstaller, which asks to remove IDrive and its components and, on
+Continue, deletes its launch daemons, its Finder agent, and the helper tools the daemon runs from. What it removes and
+the folder holding that daemon's program are listed and never moved by Peel, since moving them would stop the cleanup
+halfway. Each of the six counts only while macOS has the job that runs its uninstaller: with the app's background items
+turned off in System Settings, nothing of it runs, and Peel lists what that uninstaller would remove as it lists any
+other app's files.
 
 If the record itself is damaged, it is set aside under another name rather than overwritten, because it is
 the only way back from a removal. If it can't be read at all, Peel moves nothing, since what it moved then couldn't
