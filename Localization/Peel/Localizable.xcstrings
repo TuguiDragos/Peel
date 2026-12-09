@@ -85059,6 +85059,7 @@
         }
       }
     },
+    "If Peel is off in System Settings > Privacy & Security > App Management, turn it on there. Peel learns whether macOS lets it move an app from another developer only when it moves one." : {},
     "If Peel isn’t allowed under App Management, macOS won’t let it move another developer’s app to the Trash." : {
       "localizations" : {
         "cs" : {
@@ -174010,6 +174011,7 @@
         }
       }
     },
+    "Peel checks App Management again at the next uninstall" : {},
     "Peel clears what %@ was allowed to access, such as the camera or the microphone, so it asks you again. History cannot bring that back." : {
       "localizations" : {
         "cs" : {
@@ -328811,6 +328813,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Peel要求取得「%@」的設定時，macOS沒有回應。"
+          }
+        }
+      }
+    },
+    "macOS did not let Peel move %@ to the Trash on %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS did not let Peel move %1$@ to the Trash on %2$@."
           }
         }
       }

@@ -81,6 +81,25 @@ struct HomeAppManagementTests {
         #expect(home.status(of: .appManagement) == "Not known yet")
     }
 
+    @Test func keepsTheRefusedAppAndTheDayUntilAnotherAnswer() throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let frontmost = FrontmostApp(observing: false)
+        let before = Date.now
+        HomeModel(helper: .notAsking(), defaults: madeUp.defaults, frontmost: frontmost)
+            .record(appManagement: .missing, refusedApp: "Editor")
+        let after = Date.now
+
+        let home = HomeModel(helper: .notAsking(), defaults: madeUp.defaults, frontmost: frontmost)
+        #expect(home.appManagementRefusal?.app == "Editor")
+        #expect(home.appManagementRefusal.map { (before...after).contains($0.day) } == true)
+
+        home.record(appManagement: .granted)
+        #expect(home.appManagementRefusal == nil)
+        let afterTheAnswer = HomeModel(helper: .notAsking(), defaults: madeUp.defaults, frontmost: frontmost)
+        #expect(afterTheAnswer.appManagementRefusal == nil)
+    }
+
     @Test func neverHavingAskedIsNotWaiting() throws {
         let madeUp = try MadeUpDefaults()
         defer { madeUp.forget() }

@@ -267,7 +267,7 @@ struct HomePermissionsContent: View {
             let others = waiting.others.map { String(localized: $0.title) }.formatted(.list(type: .and))
             Notice(
                 title: Text(waiting.title(others: others)),
-                detail: waiting.detail(others: others).map { Text(verbatim: $0) },
+                detail: waiting.detail(others: others, refusal: home.appManagementRefusal).map { Text(verbatim: $0) },
                 kind: .note,
                 isAlbum: true
             ) {

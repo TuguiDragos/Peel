@@ -228,19 +228,33 @@ extension MissingPermissionsNotice {
 }
 
 extension HomeModel.Permission.Waiting {
-    /// The title of Home's note while required permissions wait in System Settings: the step, with the others named
-    /// by `others`.
+    /// The title of Home's note while required permissions wait: the step, with the others named by `others`. App
+    /// Management alone waits for the next uninstall.
     func title(others: String) -> LocalizedStringResource {
-        allowsPeel ? "Allow Peel in Login Items & Extensions" : "Check \(others) in System Settings"
+        if allowsPeel { return "Allow Peel in Login Items & Extensions" }
+        return self.others.isEmpty
+            ? "Peel checks App Management again at the next uninstall" : "Check \(others) in System Settings"
     }
 
-    /// What its circled i says while Peel waits there too: the whole path, and the others, or nil otherwise.
-    func detail(others: String) -> String? {
-        guard allowsPeel else { return nil }
-        return [
-            String(localized: PrivilegedHelper.Standing.whereToAllow),
-            self.others.isEmpty ? nil : String(localized: "Check \(others) in System Settings."),
-        ].compactMap(\.self).joined(separator: "\n")
+    /// What its circled i says: while Peel waits there too, the whole path and the others; while App Management waits,
+    /// the refusal it waits after, when Peel knows it, and what to do.
+    func detail(others: String, refusal: HomeModel.AppManagementRefusal?) -> String? {
+        let lines = [
+            allowsPeel ? String(localized: PrivilegedHelper.Standing.whereToAllow) : nil,
+            allowsPeel && !self.others.isEmpty ? String(localized: "Check \(others) in System Settings.") : nil,
+            appManagement ? [refusal?.sentence, Self.appManagementStep].compactMap(\.self).joined(separator: " ") : nil,
+        ].compactMap(\.self)
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
+    private static var appManagementStep: String {
+        String(localized: "If Peel is off in System Settings > Privacy & Security > App Management, turn it on there. Peel learns whether macOS lets it move an app from another developer only when it moves one.")
+    }
+}
+
+extension HomeModel.AppManagementRefusal {
+    var sentence: String {
+        String(localized: "macOS did not let Peel move \(app) to the Trash on \(day.formatted(date: .long, time: .omitted)).")
     }
 }
 

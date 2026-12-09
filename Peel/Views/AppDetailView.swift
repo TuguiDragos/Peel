@@ -723,7 +723,7 @@ struct AppDetailView: View {
                     appBundles: [plan.app.url],
                     movedByTheHelper: plan.privilegedURLs
                 ) {
-                    home.record(appManagement: state)
+                    home.record(appManagement: state, refusedApp: plan.app.name)
                 }
                 return result
             }

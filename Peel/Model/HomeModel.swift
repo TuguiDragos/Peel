@@ -26,15 +26,20 @@ final class HomeModel {
             }
         }
 
-        /// What Home asks in System Settings of the permissions still waiting there. macOS lists the helper under Login
-        /// Items & Extensions as Peel itself, so it is never named by its title.
+        /// The permissions still waiting. macOS lists the helper under Login Items & Extensions as Peel itself, and App
+        /// Management waits only after a refusal, for the next uninstall, so neither is one of `others`.
         struct Waiting: Equatable {
             let allowsPeel: Bool
             let others: [Permission]
+            let appManagement: Bool
         }
 
         static func inSystemSettings(_ waiting: [Permission]) -> Waiting {
-            Waiting(allowsPeel: waiting.contains(.helper), others: waiting.filter { $0 != .helper })
+            Waiting(
+                allowsPeel: waiting.contains(.helper),
+                others: waiting.filter { $0 != .helper && $0 != .appManagement },
+                appManagement: waiting.contains(.appManagement)
+            )
         }
 
         var title: LocalizedStringResource {
@@ -93,6 +98,8 @@ final class HomeModel {
     }
 
     private static let appManagementKey = "appManagementState"
+    private static let refusedAppKey = "appManagementRefusedApp"
+    private static let refusedOnKey = "appManagementRefusedOn"
     private static let modelNameKey = "modelName."
 
     let helper: HelperModel
@@ -110,6 +117,9 @@ final class HomeModel {
     /// macOS refused this permission at a removal and the person has had the chance to change it since. macOS has no
     /// API for it, so only the next removal can say.
     private(set) var appManagementAwaitsARemoval = false
+    /// The app macOS refused to move for want of App Management, and the day, while that refusal stands. Nil for one
+    /// recorded before Peel kept them.
+    private(set) var appManagementRefusal: AppManagementRefusal?
     /// How many times System Settings had come forward when macOS refused, while the refusal stands.
     private var systemSettingsShowsAtRefusal: Int?
     /// Full Disk Access only applies to a new process, so Peel offers to reopen itself.
@@ -151,6 +161,10 @@ final class HomeModel {
         let stored = AccessState(stored: defaults.string(forKey: Self.appManagementKey))
         appManagementAwaitsARemoval = stored == .missing
         appManagement = stored == .missing ? .unknown : stored
+        if stored == .missing, let app = defaults.string(forKey: Self.refusedAppKey),
+           let day = defaults.object(forKey: Self.refusedOnKey) as? Date {
+            appManagementRefusal = AppManagementRefusal(app: app, day: day)
+        }
     }
 
     /// What each row shows. The helper's row is the helper model's, as it changes, from Home's first read on.
@@ -325,10 +339,13 @@ final class HomeModel {
         device = device?.named(name)
     }
 
-    func record(appManagement state: AccessState) {
+    func record(appManagement state: AccessState, refusedApp: String? = nil) {
         appManagementSeenThisLaunch = state
         appManagementAwaitsARemoval = false
         systemSettingsShowsAtRefusal = state == .missing ? frontmost.systemSettingsShows : nil
+        appManagementRefusal = state == .missing ? refusedApp.map { AppManagementRefusal(app: $0, day: .now) } : nil
+        defaults.set(appManagementRefusal?.app, forKey: Self.refusedAppKey)
+        defaults.set(appManagementRefusal?.day, forKey: Self.refusedOnKey)
         guard state != appManagement else { return }
         appManagement = state
         defaults.set(state.stored, forKey: Self.appManagementKey)
@@ -438,6 +455,13 @@ final class HomeModel {
 
     static var commandLineStanding: CommandLineTool.Standing {
         CommandLineTool.standingOnThePath(embedded: Bundle.main.bundleURL.appending(path: "Contents/Helpers/peel"))
+    }
+}
+
+extension HomeModel {
+    struct AppManagementRefusal: Equatable {
+        let app: String
+        let day: Date
     }
 }
 
