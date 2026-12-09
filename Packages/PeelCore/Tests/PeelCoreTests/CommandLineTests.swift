@@ -1713,22 +1713,25 @@ struct CommandLineTests {
     /// Nothing moves without an answer. Where `peel` cannot ask, it needs `--yes` or `--dry-run`, which leave
     /// nothing to ask.
     @Test func asksBeforeMovingAnythingUnlessItIsToldNotTo() throws {
-        // ArgumentParser runs `validate()` while it parses, which is where the rule has to live: only there
-        // does it know which subcommand to print the usage of.
+        // Checked once the app is known, so an app Peel refuses anyway says so before `--yes` is asked for.
+        let asking = try #require(try PeelCommand.parseAsRoot(["uninstall", "Editor"]) as? UninstallCommand)
         if Output.canAsk {
-            #expect(throws: Never.self) { try PeelCommand.parseAsRoot(["uninstall", "Editor"]) }
+            #expect(throws: Never.self) { try asking.requireAnAnswer() }
         } else {
-            #expect(throws: (any Error).self) { try PeelCommand.parseAsRoot(["uninstall", "Editor"]) }
+            #expect(throws: (any Error).self) { try asking.requireAnAnswer() }
         }
-        _ = try #require(try PeelCommand.parseAsRoot(["uninstall", "Editor", "--yes"]) as? UninstallCommand)
-        _ = try #require(try PeelCommand.parseAsRoot(["uninstall", "Editor", "--dry-run"]) as? UninstallCommand)
+        let yes = try #require(try PeelCommand.parseAsRoot(["uninstall", "Editor", "--yes"]) as? UninstallCommand)
+        let dryRun = try #require(try PeelCommand.parseAsRoot(["uninstall", "Editor", "--dry-run"]) as? UninstallCommand)
+        #expect(throws: Never.self) { try yes.requireAnAnswer() }
+        #expect(throws: Never.self) { try dryRun.requireAnAnswer() }
         // Answering no is not success: with `CleanExit`, `peel uninstall Foo && next-step` would run `next-step`.
         #expect(Output.declined != ExitCode.success)
     }
 
     @Test func asksForYesWhenTheJSONLeavesNoPlanToAnswer() throws {
+        let json = try #require(try PeelCommand.parseAsRoot(["uninstall", "Editor", "--json"]) as? UninstallCommand)
         #expect {
-            try PeelCommand.parseAsRoot(["uninstall", "Editor", "--json"])
+            try json.requireAnAnswer()
         } throws: { error in
             PeelCommand.message(for: error).contains("--json")
         }

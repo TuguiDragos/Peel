@@ -316,7 +316,7 @@ enum Output {
     static var canAsk: Bool { isatty(STDIN_FILENO) == 1 && isatty(STDOUT_FILENO) == 1 && isatty(STDERR_FILENO) == 1 }
 
     /// Throws when the user can't be asked. Commands call this from `validate()`, where ArgumentParser knows which
-    /// subcommand was typed and so prints that subcommand's usage.
+    /// subcommand was typed and so prints that subcommand's usage; `peel uninstall` calls it once the app is known.
     static func requireConfirmable() throws {
         guard canAsk else { throw ValidationError("Add --yes to confirm when Peel can't ask.") }
     }

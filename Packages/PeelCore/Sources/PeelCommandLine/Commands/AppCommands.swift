@@ -500,13 +500,14 @@ struct UninstallCommand: AsyncParsableCommand {
         )
     }
 
-    func validate() throws {
-        if !yes, !dryRun {
-            if output.json {
-                throw ValidationError("With --json, Peel shows no plan to answer. Add --yes, or --dry-run to see what would go.")
-            }
-            try Output.requireConfirmable()
+    /// Nothing moves without an answer: where Peel can't ask, `--yes` gives it. Checked once the app is known, so an
+    /// app Peel refuses anyway says so first.
+    func requireAnAnswer() throws {
+        guard !yes, !dryRun else { return }
+        if output.json {
+            throw ValidationError("With --json, Peel shows no plan to answer. Add --yes, or --dry-run to see what would go.")
         }
+        try Output.requireConfirmable()
     }
 
     /// Throws while the app or one of its helpers is running: a process left running writes its settings
@@ -840,6 +841,7 @@ struct UninstallCommand: AsyncParsableCommand {
                 throw refusal
             }
         }
+        try requireAnAnswer()
         if resetPrivacy {
             try Self.refuseIfPrivacyCannotBeReset(target)
         }
