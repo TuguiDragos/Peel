@@ -236,6 +236,10 @@ final class SelfUninstall {
         if keyStays {
             lines.append(String(localized: "The key named Peel History is still in your keychain: delete it in Keychain Access.", bundle: words))
         }
+        if let identifier = Bundle.main.bundleIdentifier {
+            // Once nothing more can write Peel's settings: the alert below is modal, and Peel then quits at once.
+            SelfRemoval.trashSettingsWrittenAgain(of: identifier, leaving: stayed, exclusions: exclusions)
+        }
         guard lines.isEmpty else {
             tell(.leftBehind(lines.joined(separator: "\n\n")), words)
             return

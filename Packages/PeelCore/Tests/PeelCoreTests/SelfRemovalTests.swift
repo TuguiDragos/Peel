@@ -280,6 +280,55 @@ struct SelfRemovalTests {
         #expect(query[kSecAttrAccount as String] as? String == "seal")
     }
 
+    @Test func trashesTheSettingsFileASettingWroteBackOnceNothingMoreCanWrite() throws {
+        let directory = try TemporaryDirectory()
+        let file = try directory.file("home/Library/Preferences/org.example.peel.plist")
+        let trash = try directory.directory("Trash")
+        var steps: [String] = []
+
+        SelfRemoval.trashSettingsWrittenAgain(
+            of: "org.example.peel",
+            leaving: [],
+            exclusions: .none,
+            environment: settingsEnvironment(in: directory),
+            flush: { steps.append("flush \($0)") },
+            move: {
+                steps.append("move \($0.lastPathComponent)")
+                try FileManager.default.moveItem(at: $0, to: trash.appending(path: $0.lastPathComponent))
+            }
+        )
+
+        #expect(steps == ["flush org.example.peel", "move org.example.peel.plist"])
+        #expect(!file.isThere)
+    }
+
+    @Test(arguments: ["stayed", "excluded", "missing"])
+    func leavesASettingsFileThatStayedIsExcludedOrIsNotThere(because reason: String) throws {
+        let directory = try TemporaryDirectory()
+        let file = directory.url.appending(path: "home/Library/Preferences/org.example.peel.plist")
+        if reason != "missing" { _ = try directory.file("home/Library/Preferences/org.example.peel.plist") }
+        var moved: [URL] = []
+
+        SelfRemoval.trashSettingsWrittenAgain(
+            of: "org.example.peel",
+            leaving: reason == "stayed" ? [TrashFailure(url: file, reason: .notPermitted)] : [],
+            exclusions: reason == "excluded" ? Exclusions(paths: [file]) : .none,
+            environment: settingsEnvironment(in: directory),
+            flush: { _ in },
+            move: { moved.append($0) }
+        )
+
+        #expect(moved.isEmpty)
+        #expect(file.isThere == (reason != "missing"))
+    }
+
+    private func settingsEnvironment(in directory: borrowing TemporaryDirectory) -> SearchEnvironment {
+        SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+    }
+
     @Test func removesPeelWithNoHelperRegistered() async throws {
         let directory = try TemporaryDirectory()
         let log = StepLog(helperIsRegistered: false)

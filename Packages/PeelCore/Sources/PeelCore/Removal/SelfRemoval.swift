@@ -159,6 +159,25 @@ public enum SelfRemoval {
         return statfs(url.path(percentEncoded: false), &info) == 0 && info.f_flags & UInt32(MNT_RDONLY) != 0
     }
 
+    /// Moves Peel's settings file to the Trash again once nothing more can write it, since a setting written while
+    /// Remove Peel ran writes it back whole. One that stayed, or that the guard keeps, is left.
+    public static func trashSettingsWrittenAgain(
+        of identifier: String,
+        leaving stayed: [TrashFailure],
+        exclusions: Exclusions,
+        environment: SearchEnvironment = .current,
+        flush: (String) -> Void = { _ = CFPreferencesAppSynchronize($0 as CFString) },
+        move: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
+    ) {
+        flush(identifier)
+        let file = environment.homeDirectory.appending(path: "Library/Preferences/\(identifier).plist")
+        let path = PathPattern.comparablePath(of: file)
+        guard !file.isMissing, !stayed.contains(where: { PathPattern.comparablePath(of: $0.url) == path }),
+              RemovalGuard(environment: environment, exclusions: exclusions).refusal(of: file) == nil
+        else { return }
+        try? move(file)
+    }
+
     public enum Stay: Equatable {
         /// On this account the helper goes first, from Settings > Helper.
         case helperIsNotThisAccounts
