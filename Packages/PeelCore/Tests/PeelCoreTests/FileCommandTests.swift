@@ -230,6 +230,16 @@ struct FileCommandTests {
         #expect(ByteSize(argument: "100KB")?.bytes == DuplicateScanOptions.defaultMinimumSize)
     }
 
+    /// `/Users/Shared` is a folder every Mac has that the command may scan, and nothing here writes in it.
+    @Test func duplicatesTakesTheFoldersWhoseCopiesStay() throws {
+        let options = try (command(["duplicates", "--keep", "/Users/Shared"]) as DuplicatesCommand).options(for: [])
+
+        #expect(options.keptFolders.map(\.lastPathComponent) == ["Shared"])
+        #expect(throws: (any Error).self) {
+            try PeelCommand.parseAsRoot(["duplicates", "--keep", "/Users/Shared/\(UUID().uuidString)"])
+        }
+    }
+
     /// One copy of every group is always kept, whether the group is of folders or of files.
     @Test func keepsOneCopyOfEveryDuplicateGroup() async throws {
         let directory = try TemporaryDirectory()

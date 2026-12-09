@@ -46,6 +46,10 @@ struct DuplicateGroupView: View {
     private var copiesNote: LocalizedStringResource {
         if group.everyCopySyncs {
             "These copies sync to your other devices, so Peel lists them and never moves one: the Trash would take it from every device."
+        } else if group.holdsACopyInAFolderYouKeep, group.holdsASyncedCopy || group.holdsACopyWithWhatOthersLack {
+            "Selected copies go to the Trash. A copy marked Stays is in a folder you keep, syncs to your other devices, or has Finder tags, a Finder comment, or a resource fork the others don’t, and is never moved."
+        } else if group.holdsACopyInAFolderYouKeep {
+            "Selected copies go to the Trash. A copy marked Stays is in a folder you keep and is never moved, so every other copy may go."
         } else if group.holdsASyncedCopy, group.holdsACopyWithWhatOthersLack {
             "Selected copies go to the Trash. A copy marked Stays syncs to your other devices, or has Finder tags, a Finder comment, or a resource fork the others don’t, and is never moved."
         } else if group.holdsASyncedCopy {
@@ -270,12 +274,13 @@ extension DuplicateFile {
         Self.syncSymbol(throughACloud: syncsThroughACloud)
     }
 
-    /// The mark of why a copy stays: how it syncs, the Developer page's hammer for a tool's own copy, or a tag for
-    /// the Finder tags, comment, or resource fork the others lack.
+    /// The mark of why a copy stays: how it syncs, the Developer page's hammer for a tool's own copy, a pin for a copy
+    /// in a folder the person keeps, or a tag for the Finder tags, comment, or resource fork the others lack.
     var stayingSymbol: String {
         switch heldBack {
         case .inTheCloud: syncSymbol
         case .holdsWhatAToolKeeps: "hammer"
+        case .inAFolderYouKeep: "pin"
         default: "tag"
         }
     }

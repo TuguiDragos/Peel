@@ -937,11 +937,19 @@ struct DuplicatesCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "duplicates",
         abstract: "Find folders and files with identical contents.",
-        discussion: "Without folders, Peel scans Desktop, Documents, Downloads, Pictures, Movies, and Music. The first copy of each group is the one Peel suggests keeping. A copy in a folder that syncs to your other devices, such as iCloud Drive, is listed as one that stays and is never moved, and so is a copy with Finder tags, a Finder comment, or a resource fork the others lack. A copy that stays still holds the same contents, so every other copy in its group can go. A folder is a copy of another only when every file under it matches, so what a folder already speaks for isn't listed again on its own."
+        discussion: "Without folders, Peel scans Desktop, Documents, Downloads, Pictures, Movies, and Music. The first copy of each group is the one Peel suggests keeping. A copy in a folder that syncs to your other devices, such as iCloud Drive, is listed as one that stays and is never moved, and so is a copy with Finder tags, a Finder comment, or a resource fork the others lack. A copy that stays still holds the same contents, so every other copy in its group can go. A folder is a copy of another only when every file under it matches, so what a folder already speaks for isn't listed again on its own. A copy in a folder given with --keep stays too, and with it every other copy may go; such a folder, and a folder around it, is never offered whole."
     )
 
     @Argument(help: "Folders to scan.", completion: .directory)
     var folders: [String] = []
+
+    @Option(
+        help: ArgumentHelp(
+            "A folder whose copies always stay. Peel looks in it too. Repeat it for more folders.", valueName: "folder"
+        ),
+        completion: .directory
+    )
+    var keep: [String] = []
 
     @Option(help: "Only files of this kind.")
     var kind: KindArgument?
@@ -959,7 +967,7 @@ struct DuplicatesCommand: AsyncParsableCommand {
     struct Record: Encodable {
         let size: Int64
         let reclaimableSize: Int64
-        /// The copies that may move, the kept one first unless a copy in `stays` keeps the bytes.
+        /// The copies that may move, the kept one first unless a copy in `stays` or `inKeptFolders` keeps the bytes.
         let files: [String]
         /// The copies that sync to other devices, listed and never moved.
         let synced: [String]
@@ -969,6 +977,8 @@ struct DuplicatesCommand: AsyncParsableCommand {
         let stays: [String]
         /// The copies in a folder a developer tool keeps and looks in by name, each with the tool, never moved.
         let keptByTools: [KeptRecord]
+        /// The copies in a folder given with `--keep`, never moved.
+        let inKeptFolders: [String]
     }
 
     struct KeptRecord: Encodable {
@@ -1003,11 +1013,11 @@ struct DuplicatesCommand: AsyncParsableCommand {
     /// Checks the folders here rather than in `run()`: only while it parses does ArgumentParser know which
     /// subcommand's usage to print. The finder needs no exclusions, since they don't decide what can be scanned.
     func validate() throws {
-        try refuseEmptyPaths(folders)
+        try refuseEmptyPaths(folders + keep)
         try removal.validate(removing: remove, with: output)
         // One finder for every folder: each new finder resolves the home folder's links again.
         let finder = DuplicateFinder()
-        let urls = folders.map(URL.init(argument:))
+        let urls = (folders + keep).map(URL.init(argument:))
         let missing = urls.filter { !isAFolder($0) }
         guard missing.isEmpty else {
             throw ValidationError("\(missing.map(Output.path).joined(separator: ", ")): no such folder")
@@ -1058,6 +1068,7 @@ struct DuplicatesCommand: AsyncParsableCommand {
 
     func options(for folders: [URL]) -> DuplicateScanOptions {
         var options = DuplicateScanOptions(folders: folders)
+        options.keptFolders = keep.map(URL.init(argument:))
         if let kind { options.kind = kind.fileKind }
         if let minimumSize { options.minimumSize = minimumSize.bytes }
         return options
@@ -1095,6 +1106,12 @@ struct DuplicatesCommand: AsyncParsableCommand {
             }
             notes.append("\(Output.count(keptByTools.count, "copy is", "copies are")) in a folder a developer tool keeps and looks in by name (\(tools.joined(separator: ", "))), so Peel lists \(asCopies(keptByTools.count)).")
         }
+        let inKeptFolders = scan.groups.reduce(0) { total, group in
+            total + group.files.count { $0.heldBack == .inAFolderYouKeep }
+        }
+        if inKeptFolders > 0 {
+            notes.append("\(Output.count(inKeptFolders, "copy is", "copies are")) in a folder you keep, so Peel lists \(asCopies(inKeptFolders)).")
+        }
         return notes
     }
 
@@ -1129,7 +1146,8 @@ struct DuplicatesCommand: AsyncParsableCommand {
                     stays: group.files.filter { $0.heldBack == .keepsWhatTheOthersLack }.map { Output.path($0.url) },
                     keptByTools: group.files.filter { $0.heldBack == .holdsWhatAToolKeeps }.compactMap { file in
                         file.keptBy.map { KeptRecord(path: Output.path(file.url), tool: $0) }
-                    }
+                    },
+                    inKeptFolders: group.files.filter { $0.heldBack == .inAFolderYouKeep }.map { Output.path($0.url) }
                 )
             },
             unreadableLocations: scan.unreadableLocations.map(Output.path),
@@ -1166,7 +1184,7 @@ struct DuplicatesCommand: AsyncParsableCommand {
     /// One row per copy of a file: one Peel never moves is marked "stays", the first that may move "keep", unless a
     /// copy that stays keeps the bytes and every other may go, and one in /Users/Shared, never suggested, "shared".
     static func rows(for group: DuplicateGroup) -> [[String]] {
-        let kept = group.holdsACopyWithWhatOthersLack ? nil : group.movableFiles.first?.url
+        let kept = group.holdsACopyThatKeepsTheBytes ? nil : group.movableFiles.first?.url
         return group.files.map { file in
             let word = file.heldBack != nil ? "stays"
                 : file.url == kept ? "keep" : file.isSharedWithEveryone ? "shared" : ""
@@ -1186,7 +1204,7 @@ struct DuplicatesCommand: AsyncParsableCommand {
             }
         }
         let files = scan.groups.flatMap { group in
-            let kept = group.holdsACopyWithWhatOthersLack ? nil : group.movableFiles.first?.url
+            let kept = group.holdsACopyThatKeepsTheBytes ? nil : group.movableFiles.first?.url
             return group.files.compactMap { file in
                 let word = file.heldBack?.rawValue
                     ?? (file.url == kept ? "keep" : file.isSharedWithEveryone ? "sharedWithEveryone" : nil)

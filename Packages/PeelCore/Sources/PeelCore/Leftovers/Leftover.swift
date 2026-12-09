@@ -221,6 +221,8 @@ public enum HoldBack: String, Sendable, Hashable {
     /// A duplicate with Finder tags, a Finder comment, or a resource fork the other copies lack, which moving it
     /// would lose.
     case keepsWhatTheOthersLack
+    /// A duplicate in a folder the person chose to keep in Duplicates.
+    case inAFolderYouKeep
     /// A download in iCloud Drive that Keep Downloaded keeps on this Mac, which iCloud downloads again once it is
     /// removed.
     case keptDownloaded
@@ -245,6 +247,7 @@ public enum HoldBack: String, Sendable, Hashable {
             || self == .signInPlugIn
             || self == .holdsAnExclusion
             || self == .inTheCloud || self == .holdsAnotherAppsData || self == .keepsWhatTheOthersLack
+            || self == .inAFolderYouKeep
     }
 
     /// Why what a walk saw leaves a folder to be chosen by hand: a wallet, a signing key, or a repository inside may

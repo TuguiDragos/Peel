@@ -10,12 +10,21 @@ enum DuplicateRow: Hashable {
 @Observable
 final class DuplicateLibrary {
     private static let foldersKey = "duplicateFolders"
+    private static let keptFoldersKey = "duplicateKeptFolders"
 
     /// The folders to scan. It has no initial value, so what `init` reads is not saved again: only a change is,
     /// and the default folders stay a default until the user changes the list.
     var folders: [URL] {
         didSet {
             defaults.set(folders.map { $0.path(percentEncoded: false) }, forKey: Self.foldersKey)
+            let stillScanned = keptFolders.intersection(folders)
+            if stillScanned != keptFolders { keptFolders = stillScanned }
+        }
+    }
+    /// The folders whose copies always stay, always among `folders`.
+    var keptFolders: Set<URL> {
+        didSet {
+            defaults.set(keptFolders.map { $0.path(percentEncoded: false) }.sorted(), forKey: Self.keptFoldersKey)
         }
     }
     @ObservationIgnored private let defaults: UserDefaults
@@ -54,11 +63,14 @@ final class DuplicateLibrary {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        if let paths = defaults.stringArray(forKey: Self.foldersKey) {
-            folders = paths.map { URL(filePath: $0, directoryHint: .isDirectory) }
-        } else {
-            folders = DuplicateFinder().defaultFolders
-        }
+        let saved = { (key: String) in defaults.stringArray(forKey: key)?.map(Self.folder(atPath:)) }
+        let folders = saved(Self.foldersKey) ?? DuplicateFinder().defaultFolders
+        self.folders = folders
+        keptFolders = Set(saved(Self.keptFoldersKey) ?? []).intersection(folders)
+    }
+
+    private static func folder(atPath path: String) -> URL {
+        URL(filePath: path, directoryHint: .isDirectory)
     }
 
     var selectedGroup: DuplicateGroup? {
@@ -120,6 +132,14 @@ final class DuplicateLibrary {
     /// A scan clears the list, so none starts while a move to the Trash is taking what it lists.
     var canScan: Bool { !folders.isEmpty && !isRemoving }
 
+    var scanOptions: DuplicateScanOptions {
+        var options = DuplicateScanOptions(folders: folders)
+        options.keptFolders = folders.filter(keptFolders.contains)
+        options.kind = kind
+        options.minimumSize = minimumSize
+        return options
+    }
+
     /// Starts a new scan. The previous one is canceled but not waited for, since a read stuck on a network
     /// share would hold back every later scan. Whatever it returns is dropped by its `generation`.
     func startScan() {
@@ -174,9 +194,7 @@ final class DuplicateLibrary {
         wasStopped = false
         progress = nil
         isOnFiles = kind != .any
-        var options = DuplicateScanOptions(folders: folders)
-        options.kind = kind
-        options.minimumSize = minimumSize
+        let options = scanOptions
         // Read at launch, so only a scan asked for in its first moments waits for them.
         if !ExclusionsStore.shared.exclusions.isKnown, !ExclusionsStore.shared.exclusions.isUnreadable {
             await ExclusionsStore.shared.load()

@@ -545,6 +545,7 @@ extension HoldBack {
         case .crashReport: "a crash report, which the app's developer may still ask for"
         case .inTheCloud: "syncs to your other devices through iCloud or another app, so moving it would remove it from them too"
         case .keepsWhatTheOthersLack: "has Finder tags, a comment, or a resource fork the other copies don't"
+        case .inAFolderYouKeep: "in a folder you keep"
         case .keptDownloaded: "Keep Downloaded is on for it in Finder, so iCloud downloads it again"
         case .inAnAppsICloudFolder: "in an app's own iCloud folder, which the app may expect to find on this Mac"
         case .opensOnlyOnline: "holds passwords or a wallet's keys, which would open again only online"

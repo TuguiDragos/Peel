@@ -13,6 +13,8 @@ struct FolderDuplicates: Sendable {
     private let managed: Set<String>
     private let neverProjects: Set<String>
     private let toolsFolders: DeveloperCaches.FoldersLeftToDeveloper?
+    /// The folders the person keeps, as `DuplicateFinder.path(of:)` writes them.
+    private let keptFolders: Set<String>
     private let isDataless: @Sendable (URL) -> Bool
     private let synced = SyncedFolders()
 
@@ -21,12 +23,14 @@ struct FolderDuplicates: Sendable {
         exclusions: Exclusions = .none,
         neverProjects: Set<String> = [],
         toolsFolders: DeveloperCaches.FoldersLeftToDeveloper? = nil,
+        keptFolders: Set<String> = [],
         isDataless: @escaping @Sendable (URL) -> Bool = { FileSize.isDataless($0) }
     ) {
         self.managed = managed
         self.exclusions = exclusions
         self.neverProjects = neverProjects
         self.toolsFolders = toolsFolders
+        self.keptFolders = keptFolders
         self.isDataless = isDataless
     }
 
@@ -328,6 +332,15 @@ struct FolderDuplicates: Sendable {
         return toolsFolders.holdsWhatAToolKeeps(url) || toolsFolders.toolKeeping(url) != nil
     }
 
+    /// Whether `url` is, holds, or sits inside a folder the person keeps: offered whole, it would take a copy they
+    /// keep. Its files are compared one by one instead.
+    private func touchesAFolderYouKeep(_ url: URL) -> Bool {
+        guard !keptFolders.isEmpty else { return false }
+        let path = DuplicateFinder.path(of: url)
+        return keptFolders.contains { PathComponents.isPath($0, atOrInside: path) }
+            || DuplicateFinder.isInside(keptFolders, url)
+    }
+
     /// Returns every whole, non-empty folder whose shape matches another's. A folder reached twice (through a
     /// link, or as a chosen folder inside another) counts once, known by its inode as a file is. `minimumSize`
     /// is a floor on the bytes a folder holds, as it is for a file.
@@ -336,7 +349,8 @@ struct FolderDuplicates: Sendable {
         var seen = Set<FileIdentity.Link>()
 
         func visit(_ folder: Folder) {
-            if folder.isWhole, !folder.isNeverOffered, !touchesWhatAToolKeeps(folder.url), folder.fileCount > 0,
+            if folder.isWhole, !folder.isNeverOffered, !touchesWhatAToolKeeps(folder.url),
+               !touchesAFolderYouKeep(folder.url), folder.fileCount > 0,
                folder.totalHeld >= minimumSize, seen.insert(folder.identity.link).inserted {
                 let key = ShapeKey(shape: shape(of: folder), fileCount: folder.fileCount, size: folder.size)
                 byShape[key, default: []].append(folder)

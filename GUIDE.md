@@ -194,7 +194,9 @@ reaches only through a link, is named at the top of the page and left out, since
   tags, a Finder comment, or a resource fork the others lack is marked Stays and never moved, since moving it would
   lose them, and the others can all go. A group where each copy has something the others lack isn't listed. A copy in a
   folder a developer tool keeps, such as a model in Ollama's or Hugging Face's store, is marked Stays with the tool's
-  name, since the tool looks for it there by name. After a
+  name, since the tool looks for it there by name. In Scan Settings, Keep its copies beside a folder keeps every copy
+  in it where it is: such a copy is marked Stays and never moved, the others of its group can all go, and that folder,
+  or one around it, is never offered whole; `peel duplicates --keep <folder>` does the same. After a
   scan you start, Peel selects every copy in each group but the one it suggests keeping: one on the disk your home
   folder is on, then one outside `/Users/Shared`, then one outside Downloads, then one whose name doesn't end like a
   copy's, such as `photo copy.jpg` or `photo (1).jpg`, then the one that frees the least when it moves, such as a

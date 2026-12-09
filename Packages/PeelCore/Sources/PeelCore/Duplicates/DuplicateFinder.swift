@@ -196,11 +196,15 @@ public struct DuplicateFinder: Sendable {
         let environment = SearchEnvironment(homeDirectory: homeDirectory, rootDirectory: URL(filePath: "/"))
         let removalGuard = RemovalGuard(environment: environment, exclusions: exclusions)
         let toolsFolders = DeveloperCaches.FoldersLeftToDeveloper(home: homeDirectory)
-        let skipped = options.folders.compactMap { folder in
+        // A folder kept is searched too, or its copies of what is elsewhere would never be found.
+        let chosenPaths = Set(options.folders.map(Self.path(of:)))
+        let chosen = options.folders + options.keptFolders.filter { !chosenPaths.contains(Self.path(of: $0)) }
+        let kept = Set(options.keptFolders.map { Self.path(of: $0.resolvingSymlinksInPath()) })
+        let skipped = chosen.compactMap { folder in
             reasonToSetAside(folder).map { DuplicateScan.FolderSetAside(url: folder, reason: $0) }
         }
         let skippedPaths = Set(skipped.map { Self.path(of: $0.url) })
-        let scannable = options.folders.filter { !skippedPaths.contains(Self.path(of: $0)) }
+        let scannable = chosen.filter { !skippedPaths.contains(Self.path(of: $0)) }
         let neverProjects = Self.neverProjects(chosen: scannable, home: homeDirectory)
         // Saved even when the scan is stopped: the digests computed by then are still correct.
         let known = digestMemory?.load()
@@ -213,6 +217,7 @@ public struct DuplicateFinder: Sendable {
                 exclusions: exclusions,
                 neverProjects: neverProjects,
                 toolsFolders: toolsFolders,
+                keptFolders: kept,
                 isDataless: isDataless
             ).groups(
                 in: scannable,
@@ -281,7 +286,7 @@ public struct DuplicateFinder: Sendable {
         guard !Task.isCancelled else { throw CancellationError() }
 
         let groups = (finalGroups + Self.grouped(verified)).compactMap {
-            makeGroup($0, toolsFolders: toolsFolders)
+            makeGroup($0, toolsFolders: toolsFolders, kept: kept)
         }.sorted {
             ($0.reclaimableSize, $0.size, $1.id) > ($1.reclaimableSize, $1.size, $0.id)
         }
@@ -462,9 +467,9 @@ public struct DuplicateFinder: Sendable {
 
     /// The group of `members`, the copy Peel suggests keeping first, or nil when fewer than two can be compared or
     /// none could move. A copy with Finder tags, a Finder comment, or a resource fork the others lack stays: the first
-    /// with each such set, unless a copy that syncs already keeps it.
+    /// with each such set, unless a copy that stays already keeps it.
     private func makeGroup(
-        _ members: [HashedCandidate], toolsFolders: DeveloperCaches.FoldersLeftToDeveloper
+        _ members: [HashedCandidate], toolsFolders: DeveloperCaches.FoldersLeftToDeveloper, kept: Set<String>
     ) -> DuplicateGroup? {
         let order = KeepOrder(home: homeDirectory)
         // A copy whose extras can't be read isn't known to be like the others.
@@ -483,6 +488,9 @@ public struct DuplicateFinder: Sendable {
             guard let tool = toolsFolders.toolKeeping(copies[index].item.url) else { continue }
             copies[index].item.heldBack = .holdsWhatAToolKeeps
             copies[index].item.keptBy = tool
+        }
+        for index in copies.indices where copies[index].item.heldBack == nil {
+            if Self.isInside(kept, copies[index].item.url) { copies[index].item.heldBack = .inAFolderYouKeep }
         }
         if Set(copies.map(\.extras)).count > 1 {
             var kept = Set(copies.filter { $0.item.heldBack != nil }.map(\.extras))

@@ -289,6 +289,54 @@ struct DuplicateFinderTests {
         #expect(result.folderGroups.isEmpty)
     }
 
+    /// The kept copy ranks last by Peel's own order, in Downloads, so without the folder it would be suggested.
+    @Test func aCopyInAFolderYouKeepStaysAndEveryOtherMayGo() async throws {
+        let directory = try TemporaryDirectory()
+        let photo = randomData(count: 4_000)
+        try directory.file("home/Desktop/photo.jpg", contents: photo)
+        try directory.file("home/Documents/photo.jpg", contents: photo)
+        try directory.file("home/Downloads/Keep/photo.jpg", contents: photo)
+        let edited = randomData(count: 4_000)
+        try directory.file("home/Downloads/Keep/edited.jpg", contents: edited)
+        try directory.file("home/Downloads/Keep/Edits/edited.jpg", contents: edited)
+
+        let result = try await scan(directory, folders: ["home/Desktop", "home/Documents"]) {
+            $0.keptFolders = [directory.url.appending(path: "home/Downloads/Keep", directoryHint: .isDirectory)]
+        }
+
+        let name = { (url: URL) in url.pathComponents.drop { $0 != "home" }.dropFirst().joined(separator: "/") }
+        let copies: Set<String> = ["Desktop/photo.jpg", "Documents/photo.jpg", "Downloads/Keep/photo.jpg"]
+        let held: [URL] = result.groups.flatMap(\.files).filter { $0.heldBack == .inAFolderYouKeep }.map(\.url)
+        let suggested: Set<String> = Set(result.suggestedSelection.map(name))
+        #expect(names(result).map { Set($0) } == [copies])
+        #expect(held.map(name) == ["Downloads/Keep/photo.jpg"])
+        #expect(suggested == ["Desktop/photo.jpg", "Documents/photo.jpg"])
+        #expect(result.folderGroups.isEmpty)
+    }
+
+    /// B was made first, so Peel's own order keeps it and offers A, which holds the folder kept.
+    @Test func aFolderYouKeepIsNeverOfferedWholeNorIsAFolderAroundIt() async throws {
+        let directory = try TemporaryDirectory()
+        let song = randomData(count: 4_000)
+        let cover = randomData(count: 4_000)
+        for copy in ["B", "A"] {
+            try directory.file("home/Archive/\(copy)/Keep/song.mp3", contents: song)
+            try directory.file("home/Archive/\(copy)/cover.jpg", contents: cover)
+        }
+
+        let result = try await scan(directory) {
+            $0.keptFolders = [directory.url.appending(path: "home/Archive/A/Keep", directoryHint: .isDirectory)]
+        }
+
+        let name = { (url: URL) in url.pathComponents.drop { $0 != "home" }.dropFirst().joined(separator: "/") }
+        let held: [URL] = result.groups.flatMap(\.files).filter { $0.heldBack == .inAFolderYouKeep }.map(\.url)
+        let suggested: [String] = result.suggestedSelection.map(name)
+        #expect(result.folderGroups.isEmpty)
+        #expect(held.map(name) == ["Archive/A/Keep/song.mp3"])
+        #expect(suggested.contains("Archive/B/Keep/song.mp3"))
+        #expect(!suggested.contains { $0.hasPrefix("Archive/A/Keep") })
+    }
+
     @Test func aCopyWithAFinderCommentTheOthersLackStays() async throws {
         let directory = try TemporaryDirectory()
         let report = randomData(count: 4_000)

@@ -615,7 +615,9 @@ another package, or anything hidden counts only toward the folder around it, a d
 them, such as a Logic Pro or Scrivener project, even once the app is gone, while a folder holding a repository, a
 project, `node_modules`, or a library is never compared, nor any folder above it. A copy in a folder a developer tool
 keeps, such as a model in Ollama's, LM Studio's, or Hugging Face's store, stays, with the tool's name, since the tool
-looks for it by name, and no folder that is, holds, or sits in one is offered. A copy with Finder tags, a Finder
+looks for it by name, and no folder that is, holds, or sits in one is offered. A copy in a folder you keep, chosen in
+Scan Settings or with `peel duplicates --keep`, stays the same way, and no folder that is, holds, or sits in one is
+offered. A copy with Finder tags, a Finder
 comment, or a resource fork the others lack is listed and never selected or moved, since moving it would take that away;
 it keeps the bytes for the others, which can all go, and a group where each copy has something the others lack isn't
 listed. Folders that differ in them, inside or on the folder itself, aren't listed together, and a folder kept only in

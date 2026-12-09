@@ -15396,6 +15396,7 @@
         }
       }
     },
+    "A copy in this folder is never moved, and Peel suggests moving its copies elsewhere." : {},
     "A file, not a link, is at %@, so it may not be Peel’s, and Peel offers no command that would replace it." : {
       "localizations" : {
         "cs" : {
@@ -111656,6 +111657,7 @@
         }
       }
     },
+    "Keep its copies" : {},
     "Keep key passphrases in your keychain" : {
       "localizations" : {
         "cs" : {
@@ -116555,6 +116557,7 @@
         }
       }
     },
+    "Left alone: this copy is in a folder whose copies you keep, as you chose in Scan Settings." : {},
     "Left alone: this folder holds too many items to read quickly, so nothing inside it is listed." : {
       "localizations" : {
         "cs" : {
@@ -227433,6 +227436,8 @@
         }
       }
     },
+    "Selected copies go to the Trash. A copy marked Stays is in a folder you keep and is never moved, so every other copy may go." : {},
+    "Selected copies go to the Trash. A copy marked Stays is in a folder you keep, syncs to your other devices, or has Finder tags, a Finder comment, or a resource fork the others don’t, and is never moved." : {},
     "Selected copies go to the Trash. A copy marked Stays syncs to your other devices, or has Finder tags, a Finder comment, or a resource fork the others don’t, and is never moved." : {
       "comment" : "The note behind the circled i of Copies in Duplicates, when one copy syncs to other devices and one stays for its Finder tags, Finder comment, or resource fork. Stays is the badge on those copies' rows.",
       "localizations" : {

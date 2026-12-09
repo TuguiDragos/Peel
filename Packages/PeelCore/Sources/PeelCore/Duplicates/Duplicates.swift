@@ -5,6 +5,9 @@ public struct DuplicateScanOptions: Sendable, Hashable {
     public static let defaultMinimumSize: Int64 = 100_000
 
     public var folders: [URL]
+    /// Folders whose copies always stay, searched as well. A copy in one is never moved, and the copies of its group
+    /// outside them may all go, since it keeps the same bytes on this Mac.
+    public var keptFolders: [URL] = []
     public var kind = FileKind.any
     /// The fewest bytes a file holds, or a folder holds in all, to be compared. Never less than one: a copy of
     /// nothing frees nothing.
@@ -92,16 +95,26 @@ public struct DuplicateGroup: Sendable, Hashable, Identifiable {
         files.contains { $0.heldBack == .inTheCloud }
     }
 
-    /// True when a copy stays for the Finder tags, comment, or resource fork the others lack. It keeps the same bytes
-    /// on this Mac, so every copy that may move can go.
+    /// True when a copy stays for the Finder tags, comment, or resource fork the others lack.
     public var holdsACopyWithWhatOthersLack: Bool {
         files.contains { $0.heldBack == .keepsWhatTheOthersLack }
     }
 
+    public var holdsACopyInAFolderYouKeep: Bool {
+        files.contains { $0.heldBack == .inAFolderYouKeep }
+    }
+
+    /// True when a copy stays on this Mac with the same bytes, for what the others lack or in a folder the person
+    /// keeps, so every copy that may move can go. A copy that syncs or that a tool keeps is not one: another device
+    /// or the tool can remove it.
+    public var holdsACopyThatKeepsTheBytes: Bool {
+        holdsACopyWithWhatOthersLack || holdsACopyInAFolderYouKeep
+    }
+
     /// The copies Peel suggests moving: every one that may move but the first, which it keeps, or every one when a
-    /// copy stays for what the others lack, and never one every account on this Mac may use.
+    /// copy that stays keeps the bytes, and never one every account on this Mac may use.
     public var suggestedFiles: [DuplicateFile] {
-        (holdsACopyWithWhatOthersLack ? movableFiles : Array(movableFiles.dropFirst()))
+        (holdsACopyThatKeepsTheBytes ? movableFiles : Array(movableFiles.dropFirst()))
             .filter { !$0.isSharedWithEveryone }
     }
 

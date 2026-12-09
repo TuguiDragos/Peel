@@ -1135,6 +1135,8 @@ extension HoldBack {
             "Left alone: this syncs to your other devices through iCloud or another app, and moving it to the Trash would also remove it from them."
         case .keepsWhatTheOthersLack:
             "Left alone: this copy has Finder tags, a Finder comment, or a resource fork the others don’t, which moving it would lose."
+        case .inAFolderYouKeep:
+            "Left alone: this copy is in a folder whose copies you keep, as you chose in Scan Settings."
         case .keptDownloaded:
             "Not selected: Keep Downloaded is on for it in Finder, so iCloud downloads it again."
         case .inAnAppsICloudFolder:

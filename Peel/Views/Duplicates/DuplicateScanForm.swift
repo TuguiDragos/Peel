@@ -110,6 +110,10 @@ private struct FolderRow: View {
                 Text(verbatim: name)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                Toggle("Keep its copies", isOn: isKept)
+                    .toggleStyle(.checkbox)
+                    .controlSize(.small)
+                    .help(Text("A copy in this folder is never moved, and Peel suggests moving its copies elsewhere."))
                 if let reason {
                     StatusLabel(title: Text(verbatim: reason.explanation))
                         .font(.caption)
@@ -131,5 +135,14 @@ private struct FolderRow: View {
         }
         .help(folder.abbreviatedPath)
         .task(id: folder) { reason = await duplicates.reasonToSetAside(folder) }
+    }
+
+    private var isKept: Binding<Bool> {
+        Binding(
+            get: { duplicates.keptFolders.contains(folder) },
+            set: { isKept in
+                if isKept { duplicates.keptFolders.insert(folder) } else { duplicates.keptFolders.remove(folder) }
+            }
+        )
     }
 }
