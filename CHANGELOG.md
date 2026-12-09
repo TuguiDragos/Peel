@@ -17,6 +17,18 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - Write a Review, at the end of the Help menu, opens a short form on GitHub where you can tell others what you
   think of Peel.
 
+#### Duplicates
+
+- In Scan Settings, Keep its copies beside a folder keeps every copy in it where it is: such a copy is marked Stays and
+  never moved, the other copies of its group can all go, and a folder that is, holds, or sits in it is never offered
+  whole.
+
+#### `peel`
+
+- `peel space` lists the areas Space measures, each by an identifier, and `peel space <area>` what one of them holds.
+  With `--remove`, it moves what the app would suggest of that area.
+- `peel duplicates --keep <folder>` keeps every copy in that folder, as Keep its copies does, and looks in it too.
+
 ### Changed
 
 #### Home
@@ -156,6 +168,12 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   or under them moves. A page that listed nothing the last time shows a bar across its middle instead, as Duplicates
   does, and so does a scan waiting for the answer to a question of macOS, which it says under the bar. A launch
   agent's editor shows the bar while it opens.
+
+#### `peel`
+
+- `peel orphans`, `peel caches`, `peel projects`, and `peel duplicates` take `--json` with `--remove`, beside `--yes` or
+  `--dry-run`, and report each item and why it stays, what moved, and what failed and why, as `peel uninstall --json`
+  does. They refused it.
 
 ### Fixed
 
