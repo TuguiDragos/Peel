@@ -141,6 +141,9 @@ public struct TrashFailure: Sendable, Hashable {
         /// Listed as an orphan, but an app installed since the scan claims it.
         case claimedSinceScan
         case lastCopy
+        /// Read again, it holds other bytes than the copy that stays, though neither changed since the scan: what the
+        /// scan knew of their bytes was wrong.
+        case notTheSameBytes
         case notPermitted
         /// It is locked, as Finder's Get Info locks an item, so it cannot move until the lock is taken off.
         case locked
@@ -211,8 +214,8 @@ extension TrashFailure.Reason {
         switch self {
         case .historyUnreadable, .historyCannotBeWritten, .peelRemovesItself, .needsHelper, .noTrashOnThisDisk,
              .noRoomOnItsDisk, .diskNotConnected, .linkOnTheWay: false
-        case .guarded, .changedSinceScan, .changeNotKnown, .claimedSinceScan, .lastCopy, .notPermitted, .locked,
-             .movedWithoutATrace,
+        case .guarded, .changedSinceScan, .changeNotKnown, .claimedSinceScan, .lastCopy, .notTheSameBytes,
+             .notPermitted, .locked, .movedWithoutATrace,
              .somethingElseMoved, .heldOpen, .heldOpenByAJob, .heldOpenWithoutADockIcon, .peelRunsFromIt,
              .heldByAnotherAccount,
              .openForAnotherUser,
@@ -238,6 +241,7 @@ extension TrashFailure.Reason {
         case .changeNotKnown: "change-not-known"
         case .claimedSinceScan: "claimed-since-scan"
         case .lastCopy: "last-copy"
+        case .notTheSameBytes: "not-the-same-bytes"
         case .notPermitted: "not-permitted"
         case .locked: "locked"
         case .needsHelper: "needs-helper"
@@ -293,6 +297,7 @@ extension TrashFailure.Reason {
         case "change-not-known": self = .changeNotKnown
         case "claimed-since-scan": self = .claimedSinceScan
         case "last-copy": self = .lastCopy
+        case "not-the-same-bytes": self = .notTheSameBytes
         case "not-permitted": self = .notPermitted
         case "locked": self = .locked
         case "needs-helper": self = .needsHelper

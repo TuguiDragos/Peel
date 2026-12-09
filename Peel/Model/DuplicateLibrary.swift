@@ -361,12 +361,15 @@ extension DuplicateLibrary: CarriesSelection {
             selectedURLs.filter { part.sizes.keys.contains($0) },
             folders: selectedFolders.filter { part.sizes.keys.contains($0) },
             from: scan,
-            using: TrashService(exclusions: ExclusionsStore.shared.exclusions)
+            using: TrashService(exclusions: ExclusionsStore.shared.exclusions),
+            correcting: DigestMemory()
         )
-        let trashed = Set(result.trashed.map(\.originalURL))
+        // What turned out not to hold the bytes it was kept with is no copy of it either.
+        let gone = Set(result.trashed.map(\.originalURL))
+            .union(result.failures.filter { $0.reason == .notTheSameBytes }.map(\.url))
         // Reads the list again, since an exclusion can have narrowed it while the move ran.
         guard let latest = self.scan else { return result }
-        narrow(latest, leavingOut: trashed)
+        narrow(latest, leavingOut: gone)
         return result
     }
 

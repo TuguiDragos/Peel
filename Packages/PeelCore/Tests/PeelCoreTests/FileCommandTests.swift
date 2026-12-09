@@ -751,7 +751,7 @@ struct FileCommandTests {
         func folder(_ path: String) -> DuplicateFolder {
             DuplicateFolder(
                 url: URL(filePath: path, directoryHint: .isDirectory), fileCount: 1, size: 100, reclaimableSize: 100,
-                contents: "", neverProjects: []
+                contents: "", entries: "", neverProjects: []
             )
         }
         let scan = DuplicateScan(
@@ -1131,7 +1131,7 @@ struct FileCommandTests {
         let folders = DuplicateFolderGroup(id: "c", folders: ["/Users/me/Photos", "/Users/Shared/Photos"].map { path in
             DuplicateFolder(
                 url: URL(filePath: path, directoryHint: .isDirectory), fileCount: 1, size: 100, reclaimableSize: 100,
-                contents: "", neverProjects: []
+                contents: "", entries: "", neverProjects: []
             )
         })
         let onlyFolders = DuplicateScan(

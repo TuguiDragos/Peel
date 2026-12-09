@@ -45,6 +45,22 @@ public struct DigestMemory: Sendable {
         }
     }
 
+    /// Puts each full digest read in place of a remembered one of the same file that says otherwise, and forgets that
+    /// file's sample with it: any process of the account can write the memory.
+    func correct(_ reads: some Sequence<(identity: FileIdentity, digest: ContentDigest)>) {
+        FileLock.whileHeld(beside: url) {
+            var entries = read()
+            var isChanged = false
+            for (identity, digest) in reads {
+                let key = KnownDigests.Key(identity)
+                guard let entry = entries[key], let full = entry.full, full != digest else { continue }
+                entries[key] = KnownDigests.Entry(sample: nil, full: digest, lastUsed: entry.lastUsed)
+                isChanged = true
+            }
+            if isChanged { write(entries) }
+        }
+    }
+
     private static func day(of date: Date) -> UInt32 {
         UInt32(clamping: Int(date.timeIntervalSinceReferenceDate / 86_400))
     }

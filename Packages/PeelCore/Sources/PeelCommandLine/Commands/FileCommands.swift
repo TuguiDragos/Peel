@@ -1289,7 +1289,8 @@ struct DuplicatesCommand: AsyncParsableCommand {
                 Set(files.map(\.url)).intersection(wanted),
                 folders: Set(folders.map(\.url)).intersection(wanted),
                 from: scan,
-                using: service
+                using: service,
+                correcting: DigestMemory()
             )
         }
     }

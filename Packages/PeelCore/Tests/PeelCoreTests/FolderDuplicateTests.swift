@@ -532,6 +532,35 @@ struct FolderDuplicateRemovalTests {
         #expect(FileManager.default.fileExists(atPath: copy.path(percentEncoded: false)))
     }
 
+    @Test func movesNoFolderThatOnlyRememberedDigestsMadeAlike() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let photos = [
+            try directory.file("home/Documents/Trip/photo.jpg", contents: Data(repeating: 1, count: 300_000)),
+            try directory.file("home/Pictures/Trip/photo.jpg", contents: Data(repeating: 2, count: 300_000)),
+        ]
+        let memory = DigestMemory(url: directory.url.appending(path: "digests.bin"))
+        let known = memory.load()
+        let madeUp = try #require(ContentDigest(bytes: [UInt8](repeating: 7, count: 32)))
+        for url in photos {
+            let identity = try #require(FileIdentity.of(url))
+            known.keep(sample: madeUp, of: identity)
+            known.keep(full: madeUp, of: identity)
+        }
+        memory.save(known)
+        let scan = try await DuplicateFinder(homeDirectory: home, digestMemory: memory).scan(.everySize(in: [home]))
+        let copy = try #require(scan.folderGroups.first?.folders.last?.url)
+
+        let result = await DuplicateRemoval.trash(
+            [], folders: [copy], from: scan, using: try service(in: directory), correcting: memory
+        )
+
+        #expect(result.trashed.isEmpty)
+        #expect(result.failures.map(\.reason) == [.notTheSameBytes])
+        let again = try await DuplicateFinder(homeDirectory: home, digestMemory: memory).scan(.everySize(in: [home]))
+        #expect(again.folderGroups.isEmpty && again.groups.isEmpty)
+    }
+
     @Test func refusesWhenTheKeptCopyChanged() async throws {
         let directory = try TemporaryDirectory()
         let (scan, kept, copy) = try await duplicates(in: directory)

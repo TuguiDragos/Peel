@@ -10,7 +10,7 @@ struct DuplicateFolderGroupBadgesTests {
         let folders = ["a", "b"].map { name in
             DuplicateFolder(
                 url: URL(filePath: "/org.example/\(name)"), fileCount: 12_345, size: 1_234_567_890,
-                reclaimableSize: 1_234_567_890, contents: "", neverProjects: []
+                reclaimableSize: 1_234_567_890, contents: "", entries: "", neverProjects: []
             )
         }
         let badges = DuplicateFolderGroupBadges(group: DuplicateFolderGroup(id: "org.example", folders: folders))

@@ -149,6 +149,8 @@ public struct DuplicateFolder: Sendable, Hashable, Identifiable {
     /// A digest of every entry's name and file identity when scanned, checked again before the move so a folder
     /// that changed since is refused.
     let contents: String
+    /// The same, with every status change time in it, so a file rewritten under its old dates since is seen.
+    let entries: String
     /// The folders the scan never took for projects (`DuplicateFinder.neverProjects`), so the check before the
     /// move lists the folder the same way.
     let neverProjects: Set<String>

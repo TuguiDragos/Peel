@@ -230,7 +230,7 @@ struct ExplainingCheckboxTests {
         let folders = ["Hxe", "Hxf"].map { name in
             DuplicateFolder(
                 url: URL(filePath: "/org.example/\(name)"), fileCount: 2, size: 4_000, reclaimableSize: 4_000,
-                contents: "", neverProjects: []
+                contents: "", entries: "", neverProjects: []
             )
         }
         let row = DuplicateFolderRow(

@@ -761,6 +761,7 @@ extension TrashFailure.Reason {
         case .changeNotKnown: "couldn't tell in time whether it changed since the scan"
         case .claimedSinceScan: "claimed by an app that is installed now"
         case .lastCopy: "last copy"
+        case .notTheSameBytes: "not the same bytes as the copy that stays"
         case .notPermitted: "not permitted"
         case .locked: "locked; unlock it in Finder's Get Info"
         case .needsHelper: "needs administrator access"

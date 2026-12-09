@@ -123,10 +123,14 @@ struct FolderDuplicates: Sendable {
 
     /// What each of `folders` holds, its bytes read again with no memory, and its entries then, status change times
     /// included; a folder anything in which can't be read is left out. Every folder is listed first and the files of
-    /// all of them read in one round, so a folder that holds one large file doesn't hold up the others.
+    /// all of them read in one round, so a folder that holds one large file doesn't hold up the others. The files' own
+    /// digests come with it.
     static func readAgain(
         _ folders: some Sequence<DuplicateFolder>
-    ) async -> [URL: (contents: SHA256.Digest, entries: SHA256.Digest)] {
+    ) async -> (
+        folders: [URL: (contents: SHA256.Digest, entries: SHA256.Digest)],
+        files: [(identity: FileIdentity, digest: ContentDigest)]
+    ) {
         typealias Listed = (url: URL, finder: FolderDuplicates, tree: Folder, entries: SHA256.Digest)
         let listed = folders.compactMap { folder -> Listed? in
             let finder = FolderDuplicates(neverProjects: folder.neverProjects)
@@ -145,7 +149,7 @@ struct FolderDuplicates: Sendable {
                 ($0, folder.entries)
             }
         }
-        return answers
+        return (answers, read.map { ($0.item.identity, $0.digest) })
     }
 
     /// `folder`'s entries as they are now, status change times included.
@@ -450,13 +454,14 @@ struct FolderDuplicates: Sendable {
     }
 
     private func duplicate(_ folder: Folder, frees: Int64) -> DuplicateFolder? {
-        guard let contents = identity(of: folder) else { return nil }
+        guard let contents = identity(of: folder), let entries = identity(of: folder, exactly: true) else { return nil }
         return DuplicateFolder(
             url: folder.url,
             fileCount: folder.fileCount,
             size: folder.size,
             reclaimableSize: frees,
             contents: contents.hexadecimal,
+            entries: entries.hexadecimal,
             neverProjects: neverProjects
         )
     }

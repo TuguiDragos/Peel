@@ -948,7 +948,7 @@ struct DuplicateFinderTests {
         func folder(_ path: String) -> DuplicateFolder {
             DuplicateFolder(
                 url: URL(filePath: path, directoryHint: .isDirectory), fileCount: 1, size: 100, reclaimableSize: 100,
-                contents: "", neverProjects: []
+                contents: "", entries: "", neverProjects: []
             )
         }
         let files = DuplicateGroup(id: "a", files: [file("/Users/me/Downloads/a.dmg"), file("/Users/me/Desktop/a.dmg")])
@@ -980,7 +980,7 @@ struct DuplicateFinderTests {
         func folder(_ name: String) -> DuplicateFolder {
             DuplicateFolder(
                 url: URL(filePath: "/Volumes/Share/\(name)", directoryHint: .isDirectory), fileCount: 1, size: 100,
-                reclaimableSize: .max, contents: "", neverProjects: []
+                reclaimableSize: .max, contents: "", entries: "", neverProjects: []
             )
         }
         let files = DuplicateGroup(id: "a", files: ["one", "two", "three"].map(file))
@@ -999,7 +999,7 @@ struct DuplicateFinderTests {
         func folder(_ path: String) -> DuplicateFolder {
             DuplicateFolder(
                 url: URL(filePath: path, directoryHint: .isDirectory), fileCount: 1, size: 100, reclaimableSize: 100,
-                contents: "", neverProjects: []
+                contents: "", entries: "", neverProjects: []
             )
         }
         let shared = DuplicateFolderGroup(id: "a", folders: [folder("/Users/me/Photos"), folder("/Users/Shared/Photos")])
@@ -1606,13 +1606,17 @@ struct DuplicateRemovalTests {
 
         let service = try service(in: directory)
 
-        let result = await DuplicateRemoval.trash(scan.suggestedSelection, from: scan, using: service)
+        let result = await DuplicateRemoval.trash(
+            scan.suggestedSelection, from: scan, using: service, correcting: memory
+        )
 
         #expect(result.trashed.isEmpty)
-        #expect(result.failures.map(\.reason) == [.lastCopy])
+        #expect(result.failures.map(\.reason) == [.notTheSameBytes])
         for url in [contract, taxes] {
             #expect(FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
         }
+        let again = try await DuplicateFinder(homeDirectory: home, digestMemory: memory).scan(.everySize(in: [home]))
+        #expect(again.groups.isEmpty)
     }
 
     @Test func refusesCopiesChangedSinceTheScan() async throws {
