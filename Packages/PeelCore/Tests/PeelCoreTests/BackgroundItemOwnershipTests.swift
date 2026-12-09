@@ -244,6 +244,23 @@ struct BackgroundItemOwnershipTests {
         #expect(owner?.bundleIdentifier == "com.other.tool")
     }
 
+    @Test func aJobWhoseScriptStartsTheMakersProgramIsThatMakersApp() {
+        let ownership = BackgroundItemOwnership(
+            installedApps: [app("com.example.app", "Example", team: "ABCDE12345"), app("com.other.tool", "Tool")],
+            teamOfProgram: { $0 == "/Library/Application Support/Example/example-one" ? "ABCDE12345" : nil }
+        )
+        let script = "/Library/Application Support/Example/launch.sh"
+
+        let owner = ownership.owner(
+            label: "org.example.one", associated: [], program: script,
+            running: "/Library/Application Support/Example/example-one"
+        )
+
+        #expect(owner?.bundleIdentifier == "com.example.app")
+        #expect(owner?.isOnlyItsMaker == true)
+        #expect(ownership.owner(label: "org.example.one", associated: [], program: script, running: "/bin/sh") == nil)
+    }
+
     /// A label, or the bundle a program sits in, is a name anyone can give, so it proves an app's job only when the
     /// program is signed by that app's team or sits inside that very app. Otherwise the owner is a name alone, and
     /// the page says so.

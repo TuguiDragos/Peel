@@ -75,17 +75,20 @@ public struct BackgroundItemOwnership: Sendable {
     ///
     /// `registeredBy` comes from macOS and is trusted. `associated` is the plist's `AssociatedBundleIdentifiers`,
     /// which anyone writing the plist can fill in: like macOS, this trusts an entry only when the program is
-    /// signed by the same team as the app it names. Otherwise the next clue is tried.
+    /// signed by the same team as the app it names. Otherwise the next clue is tried. `running` is the program the
+    /// job's process runs now, whose team counts when the program the plist names has none, as a script that starts
+    /// the maker's program.
     public func owner(
         label: String,
         registeredBy: String? = nil,
         associated: [String],
-        program: String?
+        program: String?,
+        running: String? = nil
     ) -> Owner? {
         if let registeredBy, !registeredBy.isEmpty {
             return owner(forIdentifier: registeredBy)
         }
-        let team = program.flatMap(teamOfProgram)
+        let team = team(ofProgram: program, running: running)
         if let team,
            let app = associated.lazy.compactMap({ byIdentifier[$0.lowercased()] })
                .first(where: { $0.teamIdentifier == team }) {
@@ -202,6 +205,10 @@ public struct BackgroundItemOwnership: Sendable {
 
     func team(ofProgram program: String) -> String? {
         teamOfProgram(program)
+    }
+
+    func team(ofProgram program: String?, running: String?) -> String? {
+        program.flatMap(teamOfProgram) ?? running.flatMap(teamOfProgram)
     }
 
     func installedApps(signedBy team: String) -> [InstalledApp] {

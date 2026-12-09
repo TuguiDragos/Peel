@@ -354,7 +354,11 @@ public enum BackgroundItems {
                     )
                     continue
                 }
-                let owner = ownership.owner(label: job.label, associated: job.associated, program: job.program)
+                let state = loaded.state(of: job.label, kind)
+                let running = if case .running(let pid) = state { RunningProgram.path(of: pid) } else { String?.none }
+                let owner = ownership.owner(
+                    label: job.label, associated: job.associated, program: job.program, running: running
+                )
                 var item = BackgroundItem(
                     label: job.label,
                     kind: kind,
@@ -370,7 +374,7 @@ public enum BackgroundItems {
                         label: job.label, program: job.program,
                         runs: BackgroundItemOwnership.runs(of: job.arguments, besides: job.program), owner: owner
                     ),
-                    state: loaded.state(of: job.label, kind),
+                    state: state,
                     isDisabled: loaded.override(of: job.label, kind) ?? job.isDisabled,
                     isOwnerConfirmed: owner?.isConfirmed ?? false,
                     unusualCommand: UnusualCommand(arguments: job.arguments)
@@ -383,7 +387,7 @@ public enum BackgroundItems {
                 item.isOwnerOnlyItsMaker = owner?.isOnlyItsMaker == true
                 item.managedBy = ownership.managedAgent(label: job.label, program: job.program, owner: owner)
                 if owner?.isInstalled != true || item.appThatLeft != nil,
-                   let team = job.program.flatMap(ownership.team(ofProgram:)) {
+                   let team = ownership.team(ofProgram: job.program, running: running) {
                     let installed = ownership.installedApps(signedBy: team)
                     item.makersUninstallerForWhatIsLeft = item.appThatLeft
                         .flatMap { MakersUninstaller.ofWhatIsLeft(by: $0, installed: installed) }
@@ -527,14 +531,15 @@ public enum BackgroundItems {
         guard isAnApps || (path != nil && !isMacOSs), path.map(exclusions.excludes) != true else { return .nothing }
         let job = path.flatMap(JobDefinition.init(contentsOf:))
         let program = details.program ?? job?.program
+        let state = loaded.state(of: candidate.label, candidate.kind)
+        let running = if case .running(let pid) = state { RunningProgram.path(of: pid) } else { String?.none }
         let owner = ownership.owner(
             label: candidate.label,
             registeredBy: details.parentBundleIdentifier,
             associated: job?.associated ?? [],
-            program: program
+            program: program,
+            running: running
         )
-        let state = loaded.state(of: candidate.label, candidate.kind)
-        let running = if case .running(let pid) = state { RunningProgram.path(of: pid) } else { String?.none }
         // Launch Services no longer finds an app in the Trash, while macOS still starts what it registered from there.
         let declaringApp = owner?.url ?? running.flatMap(Self.appInTheTrash(runningFrom:))
         let registered = details.managedBy == serviceManagement
