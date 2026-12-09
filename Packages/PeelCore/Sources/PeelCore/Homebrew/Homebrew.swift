@@ -59,6 +59,9 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// True for a cask whose `uninstall` stanza runs a step with `sudo`: `pkgutil`, `delete`, `kext`, or a script
     /// run with `sudo`.
     public let uninstallNeedsAnAdministrator: Bool
+    /// The login items a cask's `uninstall` stanza removes, which Homebrew asks System Events to do: from Peel, which
+    /// may not send Apple Events, that step fails and the login item stays.
+    public let uninstallLoginItems: [String]
     /// True for a cask whose app updates itself (`auto_updates`). Homebrew counts such a cask outdated only while its
     /// settings let it upgrade one, and then by the version in the app's own bundle.
     public let appUpdatesItself: Bool
@@ -269,6 +272,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         retirement: HomebrewRetirement? = nil,
         upgradeNeedsAnAdministrator: Bool = false,
         uninstallNeedsAnAdministrator: Bool = false,
+        uninstallLoginItems: [String] = [],
         appUpdatesItself: Bool = false
     ) {
         self.name = name
@@ -295,6 +299,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         self.retirement = retirement
         self.upgradeNeedsAnAdministrator = upgradeNeedsAnAdministrator
         self.uninstallNeedsAnAdministrator = uninstallNeedsAnAdministrator
+        self.uninstallLoginItems = uninstallLoginItems
         self.appUpdatesItself = appUpdatesItself
     }
 }
@@ -533,6 +538,7 @@ struct CaskArtifact: Decodable, Sendable {
     let otherTargets: [String]
     let uninstallPatterns: [String]
     let uninstallDeletes: [String]
+    let uninstallLoginItems: [String]
     let leftoverPatterns: [String]
     let emptyFolderPatterns: [String]
     /// Bundle identifiers the cask tells macOS to quit. The surest sign a cask really is a given app.
@@ -569,6 +575,7 @@ struct CaskArtifact: Decodable, Sendable {
             (Self.removalKeys + ["rmdir"]).flatMap { stanza[$0]?.strings ?? [] }
         }
         uninstallDeletes = (raw["uninstall"]?.dictionaries ?? []).flatMap { $0["delete"]?.strings ?? [] }
+        uninstallLoginItems = (raw["uninstall"]?.dictionaries ?? []).flatMap { $0["login_item"]?.strings ?? [] }
 
         var patterns: [String] = []
         var emptyFolders: [String] = []
@@ -1588,6 +1595,7 @@ public enum Homebrew {
                 } ?? false,
                 uninstallNeedsAnAdministrator: cask.artifacts?.contains(where: \.uninstallNeedsAnAdministrator)
                     ?? false,
+                uninstallLoginItems: cask.artifacts?.flatMap(\.uninstallLoginItems) ?? [],
                 appUpdatesItself: cask.autoUpdates ?? false
             )
             let listed = cask.isWithoutDefinition ? cask.tap.map(package.listedWithoutDefinition) ?? package : package

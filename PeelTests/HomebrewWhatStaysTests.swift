@@ -34,6 +34,13 @@ struct HomebrewWhatStaysTests {
         #expect(said(postgres) == nil, "a cask Peel uninstalls says it in its question")
     }
 
+    @Test func aCaskThatRemovesALoginItemSaysWhereToRemoveItIfItStays() {
+        let rectangle = HomebrewPackage(name: "rectangle", kind: .cask, uninstallLoginItems: ["Rectangle"])
+
+        #expect(HomebrewDetailView.WhatStays(name: "rectangle", loginItems: rectangle.uninstallLoginItems).text != nil)
+        #expect(HomebrewDetailView.WhatStays(name: "rectangle").text == nil)
+    }
+
     @Test func aCaskThatDeletesWhatMayExistOnlyHereSaysSoBesideItsCommand() {
         let gpt4All = HomebrewPackage(name: "gpt4all", kind: .cask, uninstallNeedsAnAdministrator: true)
         let folder = URL(

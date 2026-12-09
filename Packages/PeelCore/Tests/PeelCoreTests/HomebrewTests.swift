@@ -668,7 +668,7 @@ struct HomebrewTests {
         let json = """
         {"formulae": [], "casks": [{"token": "sample", "version": "1", "outdated": false, "artifacts": [
           {"uninstall": [{"quit": "org.example.sample", "trash": "~/Library/Application Support/Sample",
-                          "delete": ["/Library/Sample"], "rmdir": "/Library/Empty"}]},
+                          "delete": ["/Library/Sample"], "rmdir": "/Library/Empty", "login_item": "Sample"}]},
           {"app": ["Sample.app"], "target": "/Applications/Sample.app"},
           {"binary": ["/Applications/Sample.app/Contents/MacOS/sample", {"target": "sample"}],
            "target": "/opt/homebrew/bin/sample"},
@@ -686,6 +686,7 @@ struct HomebrewTests {
         ])
         #expect(cask.uninstallPatterns == ["~/Library/Application Support/Sample", "/Library/Sample", "/Library/Empty"])
         #expect(cask.uninstallDeletes == ["/Library/Sample"])
+        #expect(cask.uninstallLoginItems == ["Sample"])
     }
 
     @Test func namesWhatACasksUninstallDeletesThatMayExistOnlyHere() throws {

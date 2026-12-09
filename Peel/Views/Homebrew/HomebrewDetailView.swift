@@ -423,7 +423,8 @@ struct HomebrewDetailView: View {
     private var whatStays: Text? {
         WhatStays(
             name: package.name, deletesForGood: deletesForGood, dataFolders: inUse?.dataFolders ?? [],
-            trustedRoot: TrustedRoot.of(package), commandToRunFirst: commandToRunFirst, leftInTheSystem: leftInTheSystem
+            trustedRoot: TrustedRoot.of(package), commandToRunFirst: commandToRunFirst,
+            leftInTheSystem: leftInTheSystem, loginItems: package.uninstallLoginItems
         ).text
     }
 
@@ -451,6 +452,9 @@ struct HomebrewDetailView: View {
         var trustedRoot: TrustedRoot?
         var commandToRunFirst: CommandToRunFirst?
         var leftInTheSystem: LeftInTheSystem?
+        /// The login items the cask removes, which Homebrew can't remove from Peel: only Terminal may ask macOS to let
+        /// it script System Events.
+        var loginItems: [String] = []
 
         var text: Text? {
             var lines: [Text] = []
@@ -472,6 +476,9 @@ struct HomebrewDetailView: View {
             if let leftInTheSystem {
                 lines.append(leftInTheSystem.whatStays(after: name))
                 lines.append(leftInTheSystem.step)
+            }
+            if !loginItems.isEmpty {
+                lines.append(Text("Homebrew may not remove \(name) from your login items from here. If it still opens at login, remove it in System Settings > General > Login Items & Extensions."))
             }
             guard let first = lines.first else { return nil }
             return lines.dropFirst().reduce(first) { Text("\($0)\n\n\($1)") }
