@@ -37,6 +37,10 @@ struct UninstallQuestionTests {
         #expect(several.removesDockTiles)
     }
 
+    @Test func theDockOptionSaysWhatTakingAnIconOutDoes() {
+        #expect(UninstallQuestion.dockRestart.key == Tweak.Restart.dock.sentence?.key)
+    }
+
     @Test func oneAppIsNamedWithTheSizeAndItsFilesAreCounted() {
         let size: Int64 = 190_700_000
         let words = UninstallQuestion.words(app: "Northwind", files: 44, total: SizeTotal([size]))

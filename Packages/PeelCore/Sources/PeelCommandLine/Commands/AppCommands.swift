@@ -550,7 +550,7 @@ struct UninstallCommand: AsyncParsableCommand {
     /// What the plan says about the app's icon in the Dock, which History puts back with the app.
     static func dockNote(for app: InstalledApp, isInTheDock: Bool, keeping: Bool) -> String? {
         guard isInTheDock, !keeping else { return nil }
-        return "Peel takes \(Output.plain(app.name))'s icon out of the Dock once it is in the Trash, and puts it back if you put the app back. Add --keep-in-dock to leave it."
+        return "Peel takes \(Output.plain(app.name))'s icon out of the Dock once it is in the Trash, and puts it back if you put the app back. Either restarts the Dock, which brings minimized windows back onto the screen. Add --keep-in-dock to leave it."
     }
 
     /// The folders of the app or its maker that the move leaves empty, which go with what the plan lists.

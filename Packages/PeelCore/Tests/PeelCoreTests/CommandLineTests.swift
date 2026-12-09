@@ -243,6 +243,7 @@ struct CommandLineTests {
         #expect(!UninstallCommand.takesOutDockIcon(of: app, after: TrashResult(), keeping: false))
         let note = UninstallCommand.dockNote(for: app, isInTheDock: true, keeping: false)
         #expect(note?.contains("--keep-in-dock") == true)
+        #expect(note?.contains("restarts the Dock, which brings minimized windows back") == true)
         #expect(UninstallCommand.dockNote(for: app, isInTheDock: false, keeping: false) == nil)
         #expect(UninstallCommand.dockNote(for: app, isInTheDock: true, keeping: true) == nil)
     }

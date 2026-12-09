@@ -31,6 +31,8 @@ enum UninstallQuestion {
     static let fieldInset: CGFloat = 4
     /// Where the words of a field start, which is where the notes' words start.
     static let wordsInset: CGFloat = fieldInset + 2
+    /// The Dock option's help: taking an icon out restarts the Dock, as Tweaks says of the settings that do.
+    static let dockRestart: LocalizedStringResource = "The Dock restarts, which brings minimized windows back onto the screen."
 
     /// One app goes: its name and size, then how many of its files go with it.
     static func words(app: String, files: Int, total: SizeTotal) -> Words {
@@ -211,6 +213,7 @@ private struct UninstallQuestionDetails: View {
                     }
                     if let dock {
                         Toggle("Remove from the Dock", isOn: dock)
+                            .help(Text(UninstallQuestion.dockRestart))
                     }
                 }
                 .toggleStyle(.checkbox)
