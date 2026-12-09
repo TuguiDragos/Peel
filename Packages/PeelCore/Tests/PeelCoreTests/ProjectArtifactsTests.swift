@@ -111,6 +111,87 @@ struct ProjectArtifactsTests {
         #expect(returned - stopped < .seconds(FileSize.budget / 2))
     }
 
+    /// A network disk whose server went away answers no read, so each folder asked after the first would cost a whole
+    /// budget and a thread held until the server comes back.
+    @Test func aVolumeOnAnotherComputerThatStopsAnsweringIsAskedNothingMore() async throws {
+        let directory = try TemporaryDirectory()
+        for index in 1...20 {
+            try directory.file("Code/Project \(index)/package.json", contents: Data("{}".utf8))
+        }
+        let root = directory.url.appending(path: "Code", directoryHint: .isDirectory)
+        let never = DispatchSemaphore(value: 0)
+        defer { for _ in 1...20 { never.signal() } }
+        let unanswered = Mutex(0)
+
+        let walked = await ProjectArtifacts.artifacts(
+            in: root, exclusions: .none, measure: { _ in nil }, budget: 0.05,
+            listing: { folder in
+                guard folder != root else { return ProjectArtifacts.contents(of: folder) }
+                unanswered.withLock { $0 += 1 }
+                _ = never.wait(timeout: .now() + 30)
+                return nil
+            },
+            isLocal: { _ in false }
+        )
+
+        #expect(unanswered.withLock { $0 } == 1)
+        #expect(walked.stoppedAnswering == [root])
+        #expect(walked.unreadable.isEmpty)
+    }
+
+    @Test func aLocalFolderThatDoesNotAnswerIsNamedAndTheWalkGoesOn() async throws {
+        let directory = try TemporaryDirectory()
+        for index in 1...3 {
+            try directory.file("Code/Project \(index)/package.json", contents: Data("{}".utf8))
+        }
+        let root = directory.url.appending(path: "Code", directoryHint: .isDirectory)
+        let never = DispatchSemaphore(value: 0)
+        defer { never.signal() }
+        let listed = Mutex(0)
+
+        let walked = await ProjectArtifacts.artifacts(
+            in: root, exclusions: .none, measure: { _ in nil }, budget: 0.05,
+            listing: { folder in
+                listed.withLock { $0 += 1 }
+                guard folder.lastPathComponent == "Project 2" else { return ProjectArtifacts.contents(of: folder) }
+                _ = never.wait(timeout: .now() + 30)
+                return nil
+            }
+        )
+
+        #expect(listed.withLock { $0 } == 4)
+        #expect(walked.unreadable.map(\.lastPathComponent) == ["Project 2"])
+        #expect(walked.stoppedAnswering.isEmpty)
+    }
+
+    @Test func whatAScanFoundOnADiskThatStoppedAnsweringIsLeftOutAndTheDiskNamed() async throws {
+        let directory = try TemporaryDirectory()
+        for index in 1...3 {
+            try directory.file("Code/Project \(index)/package.json", contents: Data("{}".utf8))
+            try directory.file("Code/Project \(index)/node_modules/left-pad/index.js", contents: Data("//".utf8))
+        }
+        let root = directory.url.appending(path: "Code", directoryHint: .isDirectory)
+        let never = DispatchSemaphore(value: 0)
+        defer { for _ in 1...3 { never.signal() } }
+
+        let scan = await ProjectArtifacts.scan(
+            roots: [root], exclusions: .none, measure: { _ in nil }, within: 0.05,
+            listing: { folder in
+                guard folder.lastPathComponent == "Project 2" else {
+                    return ProjectArtifacts.contents(of: folder)?.sorted { $0.lastPathComponent < $1.lastPathComponent }
+                }
+                _ = never.wait(timeout: .now() + 30)
+                return nil
+            },
+            isLocal: { _ in false }
+        )
+
+        #expect(scan.artifacts.isEmpty)
+        #expect(scan.unreadableLocations.isEmpty)
+        #expect(scan.refusedRoots.map(\.url) == [root])
+        #expect(scan.refusedRoots.map(\.reason) == [.unreachable(.didNotAnswer)])
+    }
+
     @Test func suggestsTheProjectFoldersThatExistInTheHomeFolder() async throws {
         let directory = try TemporaryDirectory()
         try directory.directory("Developer")

@@ -12,6 +12,17 @@ public enum PathPattern {
         return path
     }
 
+    /// `comparablePath(of:)` from the names alone, `/var`, `/tmp` and `/etc` written short as macOS links them, since
+    /// `standardizedFileURL` asks the disk, which waits for its server on a network volume that stopped answering.
+    public static func comparablePathFromItsNames(of url: URL) -> String {
+        var path = url.standardized.path(percentEncoded: false)
+        while path.count > 1, path.hasSuffix("/") { path.removeLast() }
+        let isUnderALink = ["/private/var", "/private/tmp", "/private/etc"].contains {
+            path == $0 || path.utf8.starts(with: ($0 + "/").utf8)
+        }
+        return isUnderALink ? String(path.dropFirst("/private".count)) : path
+    }
+
     /// Whether `path` is inside the copy macOS runs an app from while it is still marked as downloaded (App
     /// Translocation).
     public static func isInATranslocatedCopy(_ path: String) -> Bool {

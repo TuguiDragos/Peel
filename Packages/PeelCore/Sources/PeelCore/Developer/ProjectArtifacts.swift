@@ -942,7 +942,8 @@ public enum ProjectArtifacts {
         /// True when macOS kept Peel out of one of them for want of Full Disk Access.
         public var needsFullDiskAccess = false
         /// The folders not searched, each with the reason: chosen ones in the order they were given, then one gone
-        /// by the end of the scan, then one inside them that another app keeps in step.
+        /// by the end of the scan, then one whose disk stopped answering during it, then one inside them that another
+        /// app keeps in step.
         public var refusedRoots: [(url: URL, reason: Refusal)] = []
     }
 
@@ -951,22 +952,30 @@ public enum ProjectArtifacts {
         await scan(roots: roots, exclusions: exclusions, measure: LeftoverScanner.walk)
     }
 
-    /// `budget` is how long each read may take, as in production unless a test gives more.
+    /// `budget` is how long each read may take, as in production unless a test gives more. `listing` and `isLocal`
+    /// stand in for the walk's listing and kind of volume in a test.
     @concurrent
     static func scan(
         roots: [URL], exclusions: Exclusions, measure: @escaping LeftoverScanner.Measure,
-        within budget: TimeInterval = FileSize.budget
+        within budget: TimeInterval = FileSize.budget,
+        listing: @escaping @Sendable (URL) -> [URL]? = contents(of:),
+        isLocal: @escaping @Sendable (URL) -> Bool = isOnALocalVolume(_:)
     ) async -> Scan {
         await withTaskGroup(of: Walked.self) { group in
             var refused: [(url: URL, reason: Refusal)] = []
             var searched: [(root: URL, folder: URL)] = []
+            let keepers = SyncedFolders()
             for root in roots {
-                if let reason = refusal(for: root) {
-                    refused.append((root, reason))
-                    continue
+                // On a thread of its own, since a chosen folder on a disk that stopped answering holds whoever asks.
+                let judged = await SlowRead.answer(within: budget) { _ in
+                    // Listing a link as a URL answers "Not a directory", so the walk starts from where it leads.
+                    refusal(for: root, home: .homeDirectory, keepers: keepers).map(Judgement.refused)
+                        ?? .searched(root.isSymbolicLink ? PathPattern.canonical(root) : root)
                 }
-                // Listing a link as a URL answers "Not a directory", so the walk starts from where it leads.
-                searched.append((root, root.isSymbolicLink ? PathPattern.canonical(root) : root))
+                switch judged ?? .refused(.unreachable(.didNotAnswer)) {
+                case .refused(let reason): refused.append((root, reason))
+                case .searched(let folder): searched.append((root, folder))
+                }
             }
             let folders = searched.map(\.folder)
             for folder in folders {
@@ -974,7 +983,10 @@ public enum ProjectArtifacts {
                 let top = folders.filter { PathComponents.isPath(key(of: folder), atOrInside: key(of: $0)) }
                     .min { key(of: $0).count < key(of: $1).count }
                 group.addTask {
-                    await artifacts(in: folder, within: top, exclusions: exclusions, measure: measure, budget: budget)
+                    await artifacts(
+                        in: folder, within: top, exclusions: exclusions, measure: measure, budget: budget,
+                        listing: listing, isLocal: isLocal
+                    )
                 }
             }
             var found: [ProjectArtifact] = []
@@ -983,31 +995,54 @@ public enum ProjectArtifacts {
             var unreadable: [URL] = []
             var crowded: [CrowdedFolder] = []
             var keptInStep: [(url: URL, reason: Refusal)] = []
+            var stopped: [URL] = []
             for await result in group {
                 wasCutShort = wasCutShort || result.wasCutShort
                 unreadable += result.unreadable
                 crowded += result.crowded
                 keptInStep += result.keptInStep.map { ($0.url, .inTheCloud($0.keeper)) }
+                stopped += result.stoppedAnswering.filter { !stopped.contains($0) }
                 for artifact in result.artifacts where seen.insert(artifact.url).inserted {
                     found.append(artifact)
                 }
             }
-            // A disk taken away during the scan: what it held can't be moved, and the walk said nothing of it.
-            let gone = searched.filter { $0.root.isMissing }
-            let kept = found.filter { artifact in
-                !gone.contains { PathComponents.isPath(key(of: artifact.url), atOrInside: key(of: $0.folder)) }
+            // A disk taken away, or gone silent, during the scan: what it held can't be moved, and the walk said
+            // nothing of it.
+            var gone: [(root: URL, folder: URL, reach: FolderReach)] = []
+            for (root, folder) in searched
+            where !stopped.contains(where: { PathComponents.isPath(key(of: folder), atOrInside: key(of: $0)) }) {
+                let reach = await SlowRead.answer(within: budget) { _ in
+                    root.isMissing ? FolderReach.problem(with: root) ?? .gone : nil
+                }
+                switch reach {
+                case nil: stopped.append(folder)
+                case let reach??: gone.append((root, folder, reach))
+                case .some(nil): break
+                }
+            }
+            let leftOut = gone.map(\.folder) + stopped
+            let isLeftOut = { (url: URL) in
+                leftOut.contains { PathComponents.isPath(key(of: url), atOrInside: key(of: $0)) }
+            }
+            let kept = found.filter { !isLeftOut($0.url) }
+            let unread = unreadable.filter { !isLeftOut($0) }
+            let needsFullDiskAccess = await SlowRead.answer(within: budget) { _ in
+                unread.contains { FullDiskAccess.canList($0) == .missing }
             }
             return Scan(
                 artifacts: holdingBackWhatIsShared(await holdingBackWhatGitTracks(kept, within: budget))
                     .sorted { SizeTotal([$0.size]) > SizeTotal([$1.size]) },
                 wasCutShort: wasCutShort,
-                unreadableLocations: unreadable.sorted {
+                unreadableLocations: unread.sorted {
                     PathPattern.comparablePath(of: $0) < PathPattern.comparablePath(of: $1)
                 },
                 crowded: crowded.eachOnce,
-                needsFullDiskAccess: unreadable.contains { FullDiskAccess.canList($0) == .missing },
+                needsFullDiskAccess: needsFullDiskAccess ?? false,
                 refusedRoots: refused
-                    + gone.map { ($0.root, .unreachable(FolderReach.problem(with: $0.root) ?? .gone)) }
+                    + gone.map { ($0.root, .unreachable($0.reach)) }
+                    + stopped.map { place in
+                        (searched.first { $0.folder == place }?.root ?? place, .unreachable(.didNotAnswer))
+                    }
                     + keptInStep.sorted { key(of: $0.url) < key(of: $1.url) }
             )
         }
@@ -1124,10 +1159,11 @@ public enum ProjectArtifacts {
     ) async -> [Refusal?] {
         var taken = listed
         var reasons: [Refusal?] = []
+        let keepers = SyncedFolders()
         for root in roots {
             let others = taken
             let answer = await SlowRead.answer(within: FileSize.budget) { _ in
-                refusal(for: root, home: home) ?? overlap(of: root, with: others)
+                refusal(for: root, home: home, keepers: keepers) ?? overlap(of: root, with: others)
             }
             let reason = answer ?? .unreachable(.didNotAnswer)
             reasons.append(reason)
@@ -1139,6 +1175,11 @@ public enum ProjectArtifacts {
     /// Why `root` cannot be searched, or nil. Every spelling of the path is checked: `/users/me` and
     /// `/System/Volumes/Data/Users/me` are the same home folder, and a link into a cloud folder is that cloud folder.
     public static func refusal(for root: URL, home: URL = .homeDirectory) -> Refusal? {
+        refusal(for: root, home: home, keepers: SyncedFolders())
+    }
+
+    /// `keepers` is made by whoever asks, since the sync apps it knows are looked up when it is made.
+    static func refusal(for root: URL, home: URL, keepers: SyncedFolders) -> Refusal? {
         // The kernel's name for the folder: links resolved, each name as the disk holds it, as the walk sees names.
         let kernelName = PathPattern.canonical(root).path(percentEncoded: false)
         let spellings = ([PathPattern.comparablePath(of: root), kernelName]
@@ -1169,15 +1210,16 @@ public enum ProjectArtifacts {
         }
 
         if let problem = FolderReach.problem(with: root) { return .unreachable(problem) }
-        if let keeper = SyncedFolders().keeper(of: root) { return .inTheCloud(keeper) }
+        if let keeper = keepers.keeper(of: root) { return .inTheCloud(keeper) }
         if root.isOrIsInsideAPackage { return .inAPackage }
         return PathComponents.of(kernelName).lazy.compactMap(skipped).first.map(Refusal.neverSearched)
     }
 
     /// Walks `root` for artifacts. Each folder is counted and read on a thread of its own, within `budget`, since a
     /// folder on a network volume that stopped answering would otherwise hold one of the threads every scan
-    /// shares, where a Stop cannot reach it. A project is looked for up to `top`, by default `root`. `listing` and
-    /// `counting` stand in for the listing and the count in a test.
+    /// shares, where a Stop cannot reach it. Once the root, or a folder on a volume that isn't local, doesn't answer,
+    /// nothing more is asked of that volume. A project is looked for up to `top`, by default `root`. `listing`,
+    /// `counting` and `isLocal` stand in for the listing, the count and the kind of volume in a test.
     static func artifacts(
         in root: URL,
         within top: URL? = nil,
@@ -1186,51 +1228,73 @@ public enum ProjectArtifacts {
         budget: TimeInterval = FileSize.budget,
         entryLimit: Int = ScanReads.entryLimit,
         listing: @escaping @Sendable (URL) -> [URL]? = contents(of:),
-        counting: @escaping @Sendable (URL, Int) -> CrowdedFolder? = crowded(_:limit:)
+        counting: @escaping @Sendable (URL, Int) -> CrowdedFolder? = crowded(_:limit:),
+        isLocal: @escaping @Sendable (URL) -> Bool = isOnALocalVolume(_:)
     ) async -> Walked {
         var pending: [Pending] = []
         var unreadable: [URL] = []
         var crowded: [CrowdedFolder] = []
         var keptInStep: [(url: URL, keeper: SyncKeeper)] = []
         let keepers = SyncedFolders()
-        var queue = [root]
+        // Each folder with the volume of the folder it was listed in.
+        var queue: [(url: URL, volume: Volume?)] = [(root, nil)]
         // An index, since `removeFirst` would make the walk quadratic.
         var next = 0
         var visited = 0
-        var reached: Set<String> = []
         var projectFolders: [String: Bool] = [:]
+        var localities: [dev_t: Bool] = [:]
+        // The first folder read on each volume, which stands for the volume once it stops answering.
+        var firstRead: [dev_t: URL] = [:]
+        var silent: Set<dev_t> = []
+        var stoppedAnswering: [URL] = []
 
         while next < queue.count, visited < maximumFolders, !Task.isCancelled {
-            let folder = queue[next]
+            let (folder, volume) = queue[next]
             next += 1
-            visited += 1
             // The folders already walked are let go now and then, so a long walk does not keep them all.
             if next >= 4_096 {
                 queue.removeFirst(next)
                 next = 0
             }
+            if let volume, silent.contains(volume.device) { continue }
+            visited += 1
+            let known = localities
             let answer = await SlowRead.answer(within: budget) { _ in
-                counting(folder, entryLimit).map(Read.tooFull)
-                    ?? look(in: folder, exclusions: exclusions, keepers: keepers, listing: listing).map(Read.looked)
+                read(folder, entryLimit: entryLimit, exclusions: exclusions, keepers: keepers, listing: listing,
+                     counting: counting) { known[$0] ?? isLocal(folder) }
             }
             let look: Look
-            switch answer ?? nil {
+            let here: Volume?
+            switch answer {
             case .tooFull(let tooFull)?:
                 crowded.append(tooFull)
                 continue
-            case .looked(let found)?:
+            case .looked(let found, let read)?:
                 look = found
-            // A folder that went away during the walk held nothing; one still there and not read is not known.
+                here = read
+            case .gone?:
+                continue
+            case .unreadable?:
+                unreadable.append(folder)
+                continue
+            // No answer in time: a folder on this Mac is left unread, while the root, or a folder on a volume on
+            // another computer, says that volume stopped answering.
             case nil:
-                if !folder.isMissing { unreadable.append(folder) }
+                if let volume, volume.isLocal {
+                    unreadable.append(folder)
+                } else {
+                    if let volume { silent.insert(volume.device) }
+                    stoppedAnswering.append(volume.flatMap { firstRead[$0.device] } ?? folder)
+                }
                 continue
             }
-            ScanCount.current?.add(look.entries.count)
-            if look.isKeptInStep, let keeper = keepers.keeper(of: folder) {
-                keptInStep.append((folder, keeper))
+            if let here {
+                localities[here.device] = here.isLocal
+                firstRead[here.device] = firstRead[here.device] ?? folder
             }
-            for artifact in look.found {
-                reached.insert(Self.key(of: folder.appending(path: artifact.name)))
+            ScanCount.current?.add(look.entries)
+            if let keeper = look.keptInStepBy {
+                keptInStep.append((folder, keeper))
             }
 
             for artifact in look.found {
@@ -1240,22 +1304,21 @@ public enum ProjectArtifacts {
                     : await project(
                         above: folder, within: top ?? root, listing: listing, budget: budget, known: &projectFolders
                     )
-                pending.append(Pending(url: url, project: project, found: artifact, contents: await measure(url)))
+                pending.append(Pending(
+                    url: url, project: project, found: artifact, contents: await measure(url), device: here?.device
+                ))
             }
 
-            for entry in look.entries where !reached.contains(Self.key(of: entry)) {
-                guard isRealFolder(entry), !exclusions.excludes(entry), !isSkipped(entry.lastPathComponent) else {
-                    continue
-                }
-                queue.append(entry)
-            }
+            queue += look.folders.map { ($0, here) }
         }
+        let answered = pending.filter { $0.device.map { !silent.contains($0) } ?? true }
         return Walked(
-            artifacts: await withLastActivity(pending, below: root.deletingLastPathComponent(), within: budget),
+            artifacts: await withLastActivity(answered, below: root.deletingLastPathComponent(), within: budget),
             wasCutShort: next < queue.count,
             unreadable: unreadable,
             crowded: crowded,
-            keptInStep: keptInStep
+            keptInStep: keptInStep,
+            stoppedAnswering: stoppedAnswering
         )
     }
 
@@ -1266,6 +1329,8 @@ public enum ProjectArtifacts {
         let unreadable: [URL]
         let crowded: [CrowdedFolder]
         let keptInStep: [(url: URL, keeper: SyncKeeper)]
+        /// Where the walk first read each volume that then stopped answering, or the root that never answered.
+        let stoppedAnswering: [URL]
     }
 
     private struct Pending: Sendable {
@@ -1273,6 +1338,19 @@ public enum ProjectArtifacts {
         let project: URL
         let found: Found
         let contents: FolderContents?
+        let device: dev_t?
+    }
+
+    /// The volume a folder is on, as the walk read it.
+    private struct Volume: Sendable {
+        let device: dev_t
+        let isLocal: Bool
+    }
+
+    /// Whether `url` is on a volume stored on this Mac, as Foundation tells it. One it can't tell counts as local, so
+    /// only a volume known to be on another computer is passed over once it stops answering.
+    static func isOnALocalVolume(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.volumeIsLocalKey]))?.volumeIsLocal ?? true
     }
 
     /// Builds write into artifacts while nobody works on a project, so its last change passes by every one inside.
@@ -1379,15 +1457,41 @@ public enum ProjectArtifacts {
 
     /// What one folder holds and which of its entries are artifacts.
     private struct Look: Sendable {
-        let entries: [URL]
+        /// How many entries the folder holds.
+        let entries: Int
         let found: [Found]
-        var isKeptInStep = false
+        /// The folders in it the walk goes on into.
+        var folders: [URL] = []
+        var keptInStepBy: SyncKeeper?
     }
 
-    /// What the walk's read of one folder gave: what it holds, or that it holds more than the walk reads.
+    /// What the walk's read of one folder gave: what it holds and the volume it is on, that it holds more than the
+    /// walk reads, that it went away, which leaves nothing to read, or that it is there and could not be read.
     private enum Read: Sendable {
-        case looked(Look)
+        case looked(Look, Volume?)
         case tooFull(CrowdedFolder)
+        case gone
+        case unreadable
+    }
+
+    /// A chosen folder judged before its walk: why it isn't searched, or the folder the walk starts from.
+    private enum Judgement: Sendable {
+        case refused(Refusal)
+        case searched(URL)
+    }
+
+    /// Reads one folder for the walk, on the walk's reading thread. `isLocal` tells the kind of a volume by its device.
+    private static func read(
+        _ folder: URL, entryLimit: Int, exclusions: Exclusions, keepers: SyncedFolders, listing: (URL) -> [URL]?,
+        counting: (URL, Int) -> CrowdedFolder?, isLocal: (dev_t) -> Bool
+    ) -> Read {
+        if let tooFull = counting(folder, entryLimit) { return .tooFull(tooFull) }
+        guard let look = look(in: folder, exclusions: exclusions, keepers: keepers, listing: listing) else {
+            return folder.isMissing ? .gone : .unreadable
+        }
+        var info = stat()
+        guard lstat(folder.path(percentEncoded: false), &info) == 0 else { return .looked(look, nil) }
+        return .looked(look, Volume(device: info.st_dev, isLocal: isLocal(info.st_dev)))
     }
 
     private struct Found: Sendable {
@@ -1399,13 +1503,16 @@ public enum ProjectArtifacts {
         var remakesItsClones: Bool { isTaggedAsACache && definition?.remakesItsClones == true }
     }
 
-    /// Lists `folder` and finds the artifacts in it, or nil when it cannot be listed.
+    /// Lists `folder` and finds the artifacts in it and the folders the walk goes on into, or nil when it cannot be
+    /// listed.
     private static func look(
         in folder: URL, exclusions: Exclusions, keepers: SyncedFolders, listing: (URL) -> [URL]?
     ) -> Look? {
         guard let entries = listing(folder) else { return nil }
         // What a folder another app keeps in step holds would go from the other devices too.
-        guard !keepers.marksAFolder(entries) else { return Look(entries: [], found: [], isKeptInStep: true) }
+        guard !keepers.marksAFolder(entries) else {
+            return Look(entries: 0, found: [], keptInStepBy: keepers.keeper(of: folder))
+        }
         let names = Set(entries.map(\.lastPathComponent))
         var artifactNames: Set<String> = []
         var found: [Found] = []
@@ -1431,7 +1538,11 @@ public enum ProjectArtifacts {
             let definition = definitions.first { $0.name == "*" && $0.proof?.holds(at: entry) == true }
             found.append(Found(name: entry.lastPathComponent, definition: definition, isTaggedAsACache: true))
         }
-        return Look(entries: entries, found: found)
+        let folders = entries.filter { entry in
+            !artifactNames.contains(entry.lastPathComponent) && isRealFolder(entry) && !exclusions.excludes(entry)
+                && !isSkipped(entry.lastPathComponent)
+        }
+        return Look(entries: entries.count, found: found, folders: folders)
     }
 
     /// A hidden folder is usually a tool's own store, such as `~/.npm` with its many `node_modules`, which belong
@@ -1510,9 +1621,7 @@ public enum ProjectArtifacts {
     }
 
     static func key(of url: URL) -> String {
-        var path = url.standardizedFileURL.path(percentEncoded: false)
-        while path.count > 1, path.hasSuffix("/") { path.removeLast() }
-        return path
+        PathPattern.comparablePathFromItsNames(of: url)
     }
 
     /// A cache directory tag is how a tool says everything inside can be made again (Cache Directory Tagging
