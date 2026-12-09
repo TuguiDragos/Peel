@@ -72,6 +72,23 @@ struct InflectionMarkupTests {
         #expect(found.isEmpty, "A fixed blue follows no theme; use Color.accentColor: \(found)")
     }
 
+    /// `standardizedFileURL` and `fileExists` ask the disk, and on a network disk that stopped answering the app's main
+    /// thread would wait for its server: what the app shows reads such facts from the models, read off that thread.
+    @Test func whatTheAppShowsNeverAsksTheDiskForAPath() throws {
+        let root = LineLengthTests.repository.path(percentEncoded: false)
+        var found: [String] = []
+        for file in try LineLengthTests.swiftFiles() {
+            let path = String(file.path(percentEncoded: false).dropFirst(root.count))
+            guard path.hasPrefix("Peel/") else { continue }
+            let lines = try String(contentsOf: file, encoding: .utf8).split(separator: "\n")
+            for (index, line) in lines.enumerated() where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//")
+                && (line.contains(".standardizedFileURL") || path.hasPrefix("Peel/Views/") && line.contains("fileExists(")) {
+                found.append("\(path):\(index + 1)")
+            }
+        }
+        #expect(found.isEmpty, "Asks the disk where the app draws: \(found)")
+    }
+
     @Test func aPathThePersonSeesOrCopiesEndsWithoutASlash() throws {
         let raw = ".path(percentEncoded: false)"
         let shown = ["Text(verbatim:", "setString(", "explanation)\""]

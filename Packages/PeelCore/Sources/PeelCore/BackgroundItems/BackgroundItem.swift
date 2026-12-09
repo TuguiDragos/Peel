@@ -85,6 +85,8 @@ public struct BackgroundItem: Sendable, Hashable, Identifiable {
     /// True for a job launchd runs from a file no longer on disk, removed while it was loaded: launchd forgets it at
     /// the next logout or restart, and nothing loads it again.
     public var isFileGone = false
+    /// True while the program the job runs is on the disk, which Finder can then show.
+    public var isProgramOnDisk = false
     /// True for a job of an app the person excluded in Settings, which Peel lists and never acts on.
     public var isExcluded = false
     /// True while the exclusions aren't known: any job may be an excluded app's, so none is acted on.

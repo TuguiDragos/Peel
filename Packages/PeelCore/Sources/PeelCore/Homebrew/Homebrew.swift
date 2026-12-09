@@ -748,7 +748,7 @@ public enum Homebrew {
 
     static func leavesChangesToTerminal(running executable: URL?) -> Bool {
         guard let executable, executable != standIn else { return false }
-        let path = executable.standardizedFileURL.path(percentEncoded: false)
+        let path = executable.standardized.path(percentEncoded: false)
         return !usualPlaces.contains { $0.path(percentEncoded: false) == path }
     }
 
@@ -772,7 +772,7 @@ public enum Homebrew {
         hasRosetta: Bool
     ) -> String {
         guard let executable, executable != standIn else { return "brew" }
-        let path = executable.standardizedFileURL.path(percentEncoded: false)
+        let path = executable.standardized.path(percentEncoded: false)
         let started = launch(of: URL(filePath: path), [], isAppleSilicon: isAppleSilicon, hasRosetta: hasRosetta)
         if started.program == "/usr/bin/arch" {
             return (["arch"] + started.arguments).map(\.wordForTheShell).joined(separator: " ")

@@ -172,6 +172,8 @@ struct OrphanDetailView: View {
 private struct WhereSeenNote: View {
     let app: RememberedApp
     @State private var isOpen = false
+    /// Read off the main thread once the note opens, since the place may be on a disk that stopped answering.
+    @State private var isStillThere = false
 
     var body: some View {
         Button { isOpen = true } label: {
@@ -192,7 +194,7 @@ private struct WhereSeenNote: View {
                     footnote: Text(verbatim: (app.lastPath as NSString).abbreviatingWithTildeInPath)
                 )
                 ActionRow {
-                    if !URL(filePath: app.lastPath).isMissing {
+                    if isStillThere {
                         Button("Show in Finder") {
                             NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: app.lastPath)])
                         }
@@ -202,6 +204,10 @@ private struct WhereSeenNote: View {
                 .padding([.horizontal, .bottom], 14)
             }
             .frame(width: NoteCard.width)
+            .task(id: app.lastPath) {
+                let path = app.lastPath
+                isStillThere = await Task.detached { !URL(filePath: path).isMissing }.value
+            }
         }
     }
 }

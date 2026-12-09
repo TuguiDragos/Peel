@@ -1621,7 +1621,7 @@ public enum ProjectArtifacts {
     }
 
     static func key(of url: URL) -> String {
-        PathPattern.comparablePathFromItsNames(of: url)
+        PathPattern.comparablePath(of: url)
     }
 
     /// A cache directory tag is how a tool says everything inside can be made again (Cache Directory Tagging

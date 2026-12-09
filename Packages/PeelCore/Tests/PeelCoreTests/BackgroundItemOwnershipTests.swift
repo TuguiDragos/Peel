@@ -158,6 +158,25 @@ struct BackgroundItemOwnershipTests {
         #expect(try row(runningAScript: true, signed: ["DataStoreMgr.app", running])?.makersUninstallerOfItsPart == nil)
     }
 
+    @Test func aScanSaysWhetherTheProgramOfEachJobIsOnTheDisk() async throws {
+        let directory = try TemporaryDirectory()
+        let program = try directory.file("root/Library/Example/agent").path(percentEncoded: false)
+        let gone = directory.url.appending(path: "root/Library/Example/gone").path(percentEncoded: false)
+        for (label, runs) in [("org.example.there", program), ("org.example.gone", gone)] {
+            try directory.file("root/Library/LaunchDaemons/\(label).plist", contents: PropertyListSerialization.data(
+                fromPropertyList: ["Label": label, "ProgramArguments": [runs]], format: .xml, options: 0))
+        }
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+
+        let items = await BackgroundItems.scan(environment: environment).items
+
+        #expect(items.first { $0.label == "org.example.there" }?.isProgramOnDisk == true)
+        #expect(items.first { $0.label == "org.example.gone" }?.isProgramOnDisk == false)
+    }
+
     @Test func aJobOfAMakersProductNamesTheMakersStep() throws {
         let directory = try TemporaryDirectory()
         let program = try directory.file("root/Library/Application Support/Example/engine").path(percentEncoded: false)

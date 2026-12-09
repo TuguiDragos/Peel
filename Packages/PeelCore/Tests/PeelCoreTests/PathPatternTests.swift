@@ -3,6 +3,17 @@ import Foundation
 import Testing
 
 struct PathPatternTests {
+    @Test func aComparablePathIsWorkedOutFromItsNamesAlone() {
+        let missing = "folders/org.example.missing-\(UUID().uuidString)/item"
+
+        #expect(PathPattern.comparablePath(of: URL(filePath: "/private/var/\(missing)")) == "/var/\(missing)")
+        #expect(PathPattern.comparablePath(of: URL(filePath: "/var/\(missing)")) == "/var/\(missing)")
+        #expect(PathPattern.comparablePath(of: URL(filePath: "/private/tmp")) == "/tmp")
+        #expect(PathPattern.comparablePath(of: URL(filePath: "/Users/me/a/../b/./c/", directoryHint: .isDirectory))
+            == "/Users/me/b/c")
+        #expect(PathPattern.comparablePath(of: URL(filePath: "/private/variable")) == "/private/variable")
+    }
+
     @Test func resolvesPlainPathsAgainstTheHomeItIsGiven() throws {
         let directory = try TemporaryDirectory()
         try directory.file("Library/Caches/tool/file", bytes: 16)

@@ -153,7 +153,7 @@ final class ProjectLibrary {
     }
 
     private func isListed(_ url: URL) -> Bool {
-        folders.contains { $0.standardizedFileURL == url.standardizedFileURL }
+        folders.contains { PathPattern.comparablePath(of: $0) == PathPattern.comparablePath(of: url) }
     }
 
     func clearRefusals() {

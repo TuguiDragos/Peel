@@ -98,7 +98,7 @@ public struct Exclusions: Sendable, Codable, Hashable {
         self.paths = Set(
             paths.lazy
                 .filter { $0.isFileURL && $0.path(percentEncoded: false).hasPrefix("/") }
-                .map { $0.standardizedFileURL }
+                .map { $0.standardized }
         )
         self.bundleIdentifiers = bundleIdentifiers
         spellings = Self.spellings(of: self.paths)
@@ -120,7 +120,7 @@ public struct Exclusions: Sendable, Codable, Hashable {
     /// Adds `urls`, leaving out any already on the list under another spelling, as `/private/var` is `/var`.
     public mutating func add(_ urls: [URL]) {
         for url in urls where !paths.contains(where: { Self.isSamePlace($0, url) }) {
-            paths.insert(url.standardizedFileURL)
+            paths.insert(url.standardized)
         }
     }
 

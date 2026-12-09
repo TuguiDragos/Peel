@@ -17,6 +17,7 @@ struct VolumeTrashesTests {
         let folders = VolumeTrashes.folders(forAppsAt: [app, calculator, app], home: .homeDirectory)
 
         let top = try #require(PrivilegedPathPolicy.resolvedPath(disk.url.path(percentEncoded: false)))
-        #expect(folders.map(PathPattern.comparablePath) == [top + "/.Trashes/\(getuid())"])
+        let trash = PathPattern.comparablePath(of: URL(filePath: top + "/.Trashes/\(getuid())"))
+        #expect(folders.map(PathPattern.comparablePath) == [trash])
     }
 }

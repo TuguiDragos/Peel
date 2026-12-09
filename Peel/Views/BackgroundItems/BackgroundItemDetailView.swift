@@ -432,7 +432,7 @@ struct BackgroundItemDetailView: View {
     /// The job's file, or once it is gone the program it runs, while that is on the disk: Finder shows nothing else.
     static func finderURL(of item: BackgroundItem) -> URL? {
         (item.isFileGone ? nil : item.plistURL)
-            ?? item.program.flatMap { FileManager.default.fileExists(atPath: $0) ? URL(filePath: $0) : nil }
+            ?? item.program.flatMap { item.isProgramOnDisk ? URL(filePath: $0) : nil }
     }
 
     private var isBusy: Bool {

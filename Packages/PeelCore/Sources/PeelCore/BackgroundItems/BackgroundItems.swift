@@ -127,6 +127,7 @@ public enum BackgroundItems {
             var item = item
             if item.state == .unknown, item.stateNotKnown == nil { item.stateNotKnown = loaded.whyNotKnown(item.kind) }
             item.loginItemsStatus = LoginItemsStatus.of(item)
+            item.isProgramOnDisk = item.program.map { FileManager.default.fileExists(atPath: $0) } ?? false
             return item
         }
         if items.contains(where: { $0.managedBy?.dependsOnDeviceManagement == true }) {
