@@ -342,9 +342,12 @@ struct AppInspectorTests {
         try FileManager.default.copyItem(at: icns, to: directory.url.appending(path: "Drawn.app/Contents/Resources/Drawn.icns"))
         try plist(["CFBundleIdentifier": "org.example.plain"], at: "Plain.app/Contents/Info.plist", in: directory)
 
-        let drawn = AppInspector.icon(ofAppAt: directory.url.appending(path: "Drawn.app", directoryHint: .isDirectory))
+        let drawnApp = directory.url.appending(path: "Drawn.app", directoryHint: .isDirectory)
+        let drawn = AppInspector.icon(ofAppAt: drawnApp)
         let plain = AppInspector.icon(ofAppAt: directory.url.appending(path: "Plain.app", directoryHint: .isDirectory))
 
+        // The icon read from the files apart, so a run that finds the icon empty says which step it was.
+        #expect(AppInspector.ownIcon(ofAppAt: drawnApp)?.tiffRepresentation != nil, "the icon read from the app's files")
         #expect(try #require(drawn.tiffRepresentation) == (try #require(NSImage(contentsOf: icns)?.tiffRepresentation)))
         #expect(sizes(of: plain) == sizes(of: NSWorkspace.shared.icon(for: .applicationBundle)))
     }
