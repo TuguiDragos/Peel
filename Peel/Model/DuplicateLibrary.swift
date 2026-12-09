@@ -108,11 +108,9 @@ final class DuplicateLibrary {
 
     /// Adds the folders Peel can scan and returns the others, each with why.
     func add(_ urls: [URL]) async -> [DuplicateScan.FolderSetAside] {
-        let finder = finder
-        // Off the main actor, as `reasonToSetAside`: a folder on a network volume can be slow to answer.
-        let judged = await Task.detached { urls.map { (url: $0, reason: finder.refusal(of: $0)) } }.value
+        let reasons = await finder.refusals(of: urls)
         var refused: [DuplicateScan.FolderSetAside] = []
-        for (url, reason) in judged {
+        for (url, reason) in zip(urls, reasons) {
             if let reason {
                 refused.append(DuplicateScan.FolderSetAside(url: url, reason: reason))
             } else if !folders.contains(url) {
@@ -122,11 +120,10 @@ final class DuplicateLibrary {
         return refused
     }
 
-    /// Why a scan would set `folder` aside, or nil. Asked off the main actor: it looks at the disk, and a folder on
-    /// a network volume can be slow to answer.
+    /// Why a scan would set `folder` aside, or nil, asked on a thread of its own: it looks at the disk, and a folder on
+    /// a network volume that stopped answering would hold whatever thread asked.
     func reasonToSetAside(_ folder: URL) async -> DuplicateFinder.Refusal? {
-        let finder = finder
-        return await Task.detached { finder.reasonToSetAside(folder) }.value
+        await finder.reasonsToSetAside([folder]).first ?? nil
     }
 
     /// A scan clears the list, so none starts while a move to the Trash is taking what it lists.

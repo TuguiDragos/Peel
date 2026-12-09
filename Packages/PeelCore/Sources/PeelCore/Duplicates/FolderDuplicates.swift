@@ -111,7 +111,11 @@ struct FolderDuplicates: Sendable {
         var contents = samples.filter { !FileDigest.isSampled(size: $0.key.size) }
         contents.merge(Self.table(read)) { _, verified in verified }
 
-        return build(grouped(alike, by: contents), keepOrder: keepOrder, removalGuard: removalGuard)
+        let groups = grouped(alike, by: contents)
+        // The guard asks the disk about every folder, so it is asked away from the scan's task, as the listing is.
+        return try await DuplicateFinder.walk { isGivenUp throws(CancellationError) in
+            try build(groups, keepOrder: keepOrder, removalGuard: removalGuard, isGivenUp: isGivenUp)
+        }
     }
 
     /// Whether `folder` still holds exactly what the scan compared, listed again the same way. The exclusions and
@@ -423,8 +427,9 @@ struct FolderDuplicates: Sendable {
     private func build(
         _ groups: [(digest: SHA256.Digest, folders: [Folder])],
         keepOrder: DuplicateFinder.KeepOrder,
-        removalGuard: RemovalGuard
-    ) -> [DuplicateFolderGroup] {
+        removalGuard: RemovalGuard,
+        isGivenUp: () -> Bool
+    ) throws(CancellationError) -> [DuplicateFolderGroup] {
         // The shallowest groups go first. A group whose folders all sit inside offered ones can never be a row, nor
         // change which folders are inside an offered one, so the guard is not asked about it.
         let shallowestFirst = groups.map { (depth: Self.depth(of: $0.folders), group: $0) }
@@ -432,6 +437,7 @@ struct FolderDuplicates: Sendable {
         var allowed: [(digest: SHA256.Digest, folders: [Folder])] = []
         var offered: Set<String> = []
         for group in shallowestFirst where !group.folders.allSatisfy({ DuplicateFinder.isInside(offered, $0.url) }) {
+            guard !isGivenUp() else { throw CancellationError() }
             let folders = group.folders.filter { removalGuard.allowsRemoval(of: $0.url) }
             guard folders.count > 1 else { continue }
             allowed.append((group.digest, folders))

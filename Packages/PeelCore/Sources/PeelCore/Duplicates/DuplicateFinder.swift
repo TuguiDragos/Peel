@@ -18,6 +18,8 @@ public struct DuplicateFinder: Sendable {
     private let exclusions: Exclusions
     private let digestMemory: DigestMemory?
     private let isDataless: @Sendable (URL) -> Bool
+    private let setAside: (@Sendable (URL) -> Refusal?)?
+    private let budget: TimeInterval
 
     /// Without a `digestMemory`, every file is read and no digest is saved, so tests never touch the user's
     /// saved digests.
@@ -31,17 +33,22 @@ public struct DuplicateFinder: Sendable {
         }
     }
 
-    /// `isDataless` stands in for a folder a file provider keeps only in the cloud, which no test can make.
+    /// `isDataless` stands in for a folder a file provider keeps only in the cloud, and `setAside` for what the disk
+    /// says of a chosen folder before the walk, as a disk that never answers, which no test can make.
     init(
         homeDirectory: URL,
         exclusions: Exclusions,
         digestMemory: DigestMemory?,
-        isDataless: @escaping @Sendable (URL) -> Bool
+        isDataless: @escaping @Sendable (URL) -> Bool,
+        setAside: (@Sendable (URL) -> Refusal?)? = nil,
+        budget: TimeInterval = FileSize.budget
     ) {
         self.exclusions = exclusions
         self.homeDirectory = homeDirectory.resolvingSymlinksInPath()
         self.digestMemory = digestMemory
         self.isDataless = isDataless
+        self.setAside = setAside
+        self.budget = budget
     }
 
     public var defaultFolders: [URL] {
@@ -102,6 +109,39 @@ public struct DuplicateFinder: Sendable {
         }
         let isReadOnly = (try? folder.resourceValues(forKeys: [.volumeIsReadOnlyKey]).volumeIsReadOnly) == true
         return isReadOnly ? .readOnlyDisk : nil
+    }
+
+    /// `refusal(of:)` for each of `folders`, each asked on a thread of its own within the budget a measure has, so a
+    /// folder on a network volume that stopped answering is refused as one that didn't answer and holds no thread.
+    public func refusals(of folders: [URL]) async -> [Refusal?] {
+        await judged(folders, by: refusal(of:)).map(\.reason)
+    }
+
+    /// `reasonToSetAside(_:)` for each of `folders`, asked as `refusals(of:)` asks.
+    public func reasonsToSetAside(_ folders: [URL]) async -> [Refusal?] {
+        await judged(folders, by: reasonToSetAside).map(\.reason)
+    }
+
+    /// What a scan learns of a chosen folder before its walk: why it is set aside, or the path it leads to.
+    private struct Judged: Sendable {
+        let reason: Refusal?
+        let resolved: String
+    }
+
+    /// Asks `question` about each of `folders` on a thread of its own, within `budget`: one that doesn't answer in
+    /// time, as a network volume that stopped answering, is one that didn't answer.
+    private func judged(_ folders: [URL], by question: @escaping @Sendable (URL) -> Refusal?) async -> [Judged] {
+        var judged: [Judged] = []
+        for folder in folders {
+            let answer = await SlowRead.answer(within: budget) { _ in
+                let reason = question(folder)
+                return Judged(
+                    reason: reason, resolved: Self.path(of: reason == nil ? folder.resolvingSymlinksInPath() : folder)
+                )
+            }
+            judged.append(answer ?? Judged(reason: .unreachable(.didNotAnswer), resolved: Self.path(of: folder)))
+        }
+        return judged
     }
 
     /// Why a scan would set `folder` aside, or nil: what `refusal(of:)` refuses, a folder that is not there, or a
@@ -199,13 +239,18 @@ public struct DuplicateFinder: Sendable {
         // A folder kept is searched too, or its copies of what is elsewhere would never be found.
         let chosenPaths = Set(options.folders.map(Self.path(of:)))
         let chosen = options.folders + options.keptFolders.filter { !chosenPaths.contains(Self.path(of: $0)) }
-        let kept = Set(options.keptFolders.map { Self.path(of: $0.resolvingSymlinksInPath()) })
-        let skipped = chosen.compactMap { folder in
-            reasonToSetAside(folder).map { DuplicateScan.FolderSetAside(url: folder, reason: $0) }
+        // Each chosen folder is asked about on a thread of its own: one on a network volume that stopped answering is
+        // set aside once the budget is spent, and holds none of the threads every task shares.
+        let judged = zip(chosen, await judged(chosen, by: setAside ?? { reasonToSetAside($0) })).map { ($0, $1) }
+        guard !Task.isCancelled else { throw CancellationError() }
+        let skipped = judged.compactMap { folder, judged in
+            judged.reason.map { DuplicateScan.FolderSetAside(url: folder, reason: $0) }
         }
-        let skippedPaths = Set(skipped.map { Self.path(of: $0.url) })
-        let scannable = chosen.filter { !skippedPaths.contains(Self.path(of: $0)) }
-        let neverProjects = Self.neverProjects(chosen: scannable, home: homeDirectory)
+        let searched = judged.filter { $0.1.reason == nil }
+        let scannable = searched.map(\.0)
+        let resolved = Dictionary(judged.map { (Self.path(of: $0.0), $0.1.resolved) }) { first, _ in first }
+        let kept = Set(options.keptFolders.map { resolved[Self.path(of: $0)] ?? Self.path(of: $0) })
+        let neverProjects = Self.neverProjects(resolved: searched.map(\.1.resolved), home: homeDirectory)
         // Saved even when the scan is stopped: the digests computed by then are still correct.
         let known = digestMemory?.load()
         defer { if let known { digestMemory?.save(known) } }
@@ -263,12 +308,17 @@ public struct DuplicateFinder: Sendable {
         }
         guard !Task.isCancelled else { throw CancellationError() }
         let synced = SyncedFolders()
-        let sampledGroups = try Self.movable(
-            Self.grouped(sampled),
-            names: names,
-            refusal: removalGuard.refusal(of:),
-            syncKeeper: { Self.isInACloudFolder(Self.path(of: $0)) ? .cloud : synced.keeper(of: $0) }
-        )
+        let everyName = names
+        // The guard asks the disk about every copy, so it is asked away from the scan's task, as the walk is.
+        let sampledGroups = try await Self.walk { isGivenUp throws(CancellationError) in
+            try Self.movable(
+                Self.grouped(sampled),
+                names: everyName,
+                refusal: removalGuard.refusal(of:),
+                syncKeeper: { Self.isInACloudFolder(Self.path(of: $0)) ? .cloud : synced.keeper(of: $0) },
+                isGivenUp: isGivenUp
+            )
+        }
         let finalGroups = sampledGroups.filter { !FileDigest.isSampled(size: $0[0].item.identity.size) }
 
         let toVerify = sampledGroups.filter { FileDigest.isSampled(size: $0[0].item.identity.size) }
@@ -285,17 +335,24 @@ public struct DuplicateFinder: Sendable {
         }
         guard !Task.isCancelled else { throw CancellationError() }
 
-        let groups = (finalGroups + Self.grouped(verified)).compactMap {
-            makeGroup($0, toolsFolders: toolsFolders, kept: kept)
-        }.sorted {
-            ($0.reclaimableSize, $0.size, $1.id) > ($1.reclaimableSize, $1.size, $0.id)
+        // What each copy keeps and frees is read from the disk too.
+        let unreadable = collected.unreadableLocations
+        let made = try await Self.walk { isGivenUp throws(CancellationError) in
+            var groups: [DuplicateGroup] = []
+            for members in finalGroups + Self.grouped(verified) {
+                guard !isGivenUp() else { throw CancellationError() }
+                if let group = makeGroup(members, toolsFolders: toolsFolders, kept: kept) { groups.append(group) }
+            }
+            return (groups: groups, needsFullDiskAccess: unreadable.contains { FullDiskAccess.canList($0) == .missing })
         }
         return DuplicateScan(
-            groups: groups,
+            groups: made.groups.sorted {
+                ($0.reclaimableSize, $0.size, $1.id) > ($1.reclaimableSize, $1.size, $0.id)
+            },
             folderGroups: folderGroups,
-            unreadableLocations: collected.unreadableLocations,
+            unreadableLocations: unreadable,
             skippedLocations: skipped,
-            needsFullDiskAccess: collected.unreadableLocations.contains { FullDiskAccess.canList($0) == .missing },
+            needsFullDiskAccess: made.needsFullDiskAccess,
             unreadFiles: unread.all
         )
     }
@@ -417,7 +474,8 @@ public struct DuplicateFinder: Sendable {
         _ groups: [[HashedCandidate]],
         names: [FileIdentity.Link: [Candidate]],
         refusal: (URL) -> GuardRefusal?,
-        syncKeeper: (URL) -> SyncKeeper?
+        syncKeeper: (URL) -> SyncKeeper?,
+        isGivenUp: () -> Bool
     ) throws(CancellationError) -> [[HashedCandidate]] {
         var asked = 0
         var movable: [[HashedCandidate]] = []
@@ -428,7 +486,7 @@ public struct DuplicateFinder: Sendable {
                 for name in names[member.item.identity.link] ?? [member.item] {
                     asked += 1
                     if asked.isMultiple(of: 256) {
-                        guard !Task.isCancelled else { throw CancellationError() }
+                        guard !isGivenUp() else { throw CancellationError() }
                     }
                     if refusal(name.url) == nil {
                         kept.append((item: name, digest: member.digest))
@@ -552,12 +610,9 @@ public struct DuplicateFinder: Sendable {
     /// Folders never treated as a project, even with a build file in them: the chosen folders, the home folder,
     /// and the folders every account starts with. Treated as a project, one of these would leave all its files
     /// out of the scan.
-    static func neverProjects(chosen: [URL], home: URL) -> Set<String> {
-        let home = path(of: home.resolvingSymlinksInPath())
-        return Set(
-            chosen.map { path(of: $0.resolvingSymlinksInPath()) } + [home]
-                + ProtectedData.accountFolders.map { home + "/" + $0 }
-        )
+    static func neverProjects(resolved chosen: [String], home: URL) -> Set<String> {
+        let home = path(of: home)
+        return Set(chosen + [home] + ProtectedData.accountFolders.map { home + "/" + $0 })
     }
 
     static func managedPaths(home: URL) -> Set<String> {
@@ -634,8 +689,7 @@ public struct DuplicateFinder: Sendable {
     }
 
     static func path(of url: URL) -> String {
-        let path = url.standardizedFileURL.path(percentEncoded: false)
-        return path.count > 1 && path.hasSuffix("/") ? String(path.dropLast()) : path
+        PathPattern.comparablePath(of: url)
     }
 }
 

@@ -240,7 +240,8 @@ struct DuplicateFinderTests {
                 default: return nil
                 }
             },
-            syncKeeper: { $0.lastPathComponent == "synced" ? .cloud : nil }
+            syncKeeper: { $0.lastPathComponent == "synced" ? .cloud : nil },
+            isGivenUp: { false }
         )
 
         #expect(asked == ["a", "b", "refused", "linked", "other", "alone", "partner", "synced", "twin"])
@@ -1169,6 +1170,77 @@ struct DuplicateFinderTests {
             try #require(FileManager.default.fileExists(atPath: url.path(percentEncoded: false)), "this disk does not fold \(path)")
             #expect(!finder.canScan(url), "\(path) was offered")
         }
+    }
+
+    @Test func aStoppedScanLeavesItsQuestionAboutAFolderThatNeverAnswersToAThreadOfItsOwn() async throws {
+        let directory = try TemporaryDirectory()
+        let contents = Data((0..<4_000).map { _ in UInt8.random(in: 0...255) })
+        try directory.file("home/Copies/a.bin", contents: contents)
+        try directory.file("home/Copies/b.bin", contents: contents)
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let copies = home.appending(path: "Copies", directoryHint: .isDirectory)
+        let disk = DispatchSemaphore(value: 0)
+        defer { for _ in 1...4 { disk.signal() } }
+        let asked = Mutex<[String]>([])
+        let answered = Mutex(0)
+        // Holds the thread that asks, as a call into a network disk that stopped answering does.
+        let silent = DuplicateFinder(
+            homeDirectory: home, exclusions: .none, digestMemory: nil, isDataless: { _ in false },
+            setAside: { _ in
+                asked.withLock { $0.append(String(cString: __dispatch_queue_get_label(nil))) }
+                _ = disk.wait(timeout: .now() + 3_600)
+                answered.withLock { $0 += 1 }
+                return nil
+            },
+            budget: 3_600
+        )
+
+        for attempt in 1...4 {
+            let finished = Mutex(false)
+            let scan = Task(priority: .userInitiated) {
+                _ = try? await silent.scan(.everySize(in: [copies]))
+                finished.withLock { $0 = true }
+                return answered.withLock { $0 }
+            }
+            while asked.withLock({ $0.count }) < attempt {
+                try #require(!finished.withLock { $0 }, "the scan finished without asking about its folder")
+                try await Task.sleep(for: .milliseconds(2))
+            }
+            try #require(asked.withLock { $0.last?.contains("cooperative") } == false)
+            scan.cancel()
+            #expect(await scan.value == 0)
+        }
+        let found = try await DuplicateFinder(homeDirectory: home).scan(.everySize(in: [copies]))
+
+        #expect(found.groups.count == 1)
+    }
+
+    @Test func aChosenFolderThatDoesNotAnswerInTimeIsSetAsideAndTheOthersAreScanned() async throws {
+        let directory = try TemporaryDirectory()
+        let contents = Data((0..<4_000).map { _ in UInt8.random(in: 0...255) })
+        try directory.file("home/Copies/a.bin", contents: contents)
+        try directory.file("home/Copies/b.bin", contents: contents)
+        let silentFolder = try directory.directory("home/Silent")
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let disk = DispatchSemaphore(value: 0)
+        defer { disk.signal() }
+        let finder = DuplicateFinder(
+            homeDirectory: home, exclusions: .none, digestMemory: nil, isDataless: { _ in false },
+            setAside: { folder in
+                guard folder.lastPathComponent == "Silent" else { return nil }
+                _ = disk.wait(timeout: .now() + 3_600)
+                return nil
+            },
+            budget: 3
+        )
+
+        let scan = try await finder.scan(
+            .everySize(in: [silentFolder, home.appending(path: "Copies", directoryHint: .isDirectory)])
+        )
+
+        #expect(scan.skippedLocations.map(\.url.lastPathComponent) == ["Silent"])
+        #expect(scan.skippedLocations.map(\.reason) == [.unreachable(.didNotAnswer)])
+        #expect(scan.groups.count == 1)
     }
 
     @Test func keepsTheCopyOnTheHomeDisk() async throws {
