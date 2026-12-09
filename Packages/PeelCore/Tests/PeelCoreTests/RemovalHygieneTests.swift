@@ -399,6 +399,39 @@ struct RemovalHygieneTests {
     /// Putting settings back clears each domain first, because `defaults import` merges. A saved copy that is not
     /// a readable property list would put nothing back after the settings in use were cleared, so it is refused
     /// before anything is cleared.
+    /// An app excluded after the exclusions were read, as `peel exclusions add` excludes one while Peel is in front,
+    /// keeps its saved settings from going back.
+    @Test func theSettingsOfAnAppExcludedSinceStayAsTheyAre() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let backups = try directory.directory("Backups")
+        let folder = try directory.directory("Backups/com.example.app 2026-09-24 101500")
+        let settings = try PropertyListSerialization.data(fromPropertyList: ["key": "value"], format: .xml, options: 0)
+        try settings.write(to: folder.appending(path: "com.example.app.plist"))
+        _ = await ExclusionStore(url: ExclusionStore.url(inHome: home)).change {
+            $0.bundleIdentifiers.insert("com.example.app")
+        }
+        let asked = Mutex<[[String]]>([])
+        let service = TrashService(
+            environment: SearchEnvironment(homeDirectory: home, rootDirectory: directory.url.appending(path: "root"))
+        ) { _ in throw CocoaError(.fileWriteNoPermission) }
+
+        let restored = await PreferenceBackup.restore(
+            from: folder,
+            of: "com.example.app",
+            in: backups,
+            through: service,
+            run: { arguments in
+                asked.withLock { $0.append(arguments) }
+                return Self.exporting(arguments)
+            },
+            isOpen: { false }
+        )
+
+        #expect(restored == .excluded)
+        #expect(asked.withLock { $0 }.isEmpty)
+    }
+
     @Test func aCopyThatCannotBeReadClearsNothing() async throws {
         let directory = try TemporaryDirectory()
         let backups = try directory.directory("Backups")

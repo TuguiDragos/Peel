@@ -195,6 +195,8 @@ public enum PreferenceBackup {
         run: Run,
         isOpen: @Sendable () async -> Bool
     ) async -> Restored {
+        // An exclusion saved since the page read the list, as by `peel`, counts too.
+        let exclusions = SavedExclusions.adding(to: exclusions, home: service.environment.homeDirectory)
         if let refusal = refusal(ofPuttingBack: bundleIdentifier, installedAt: apps, exclusions: exclusions) {
             return refusal
         }

@@ -37,6 +37,13 @@ final class SavedExclusions: Sendable {
         file = ExclusionStore.url(inHome: environment.homeDirectory)
     }
 
+    /// `given` with what is saved for `home` now beyond it, or the saved list as it is when it can't be read, for a
+    /// change judged once, at its moment.
+    static func adding(to given: Exclusions, home: URL) -> Exclusions {
+        let saved = ExclusionStore(url: ExclusionStore.url(inHome: home)).read()
+        return saved.isUnreadable ? saved : given.adding(saved)
+    }
+
     func refusal(of url: URL) -> GuardRefusal? {
         judge?.refusal(of: url)
     }
