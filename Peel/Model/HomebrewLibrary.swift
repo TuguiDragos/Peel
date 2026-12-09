@@ -592,9 +592,11 @@ final class HomebrewLibrary {
     /// this returns nil at once. `showsResult` is false for a page that shows the result itself, so the
     /// Homebrew page opens no sheet about it later. `reopen` opens what was quit for the command as soon as it ends.
     @discardableResult
-    func run(_ command: Command, showsResult: Bool = true, reopening reopen: () -> Void = {}) async -> CommandResult? {
+    func run(
+        _ command: Command, showsResult: Bool = true, reopening reopen: () async -> Void = {}
+    ) async -> CommandResult? {
         guard runningCommand == nil, !isForgetting, command.onlyLooks || mayChange else {
-            reopen()
+            await reopen()
             return nil
         }
         runningCommand = command
@@ -616,7 +618,7 @@ final class HomebrewLibrary {
             // Inside the guard: a quit of Peel asked for meanwhile ends as soon as this does.
             outcome = await QuitGuard.shared.run(stoppingWith: stop) {
                 let outcome = await task.value
-                reopen()
+                await reopen()
                 return outcome
             }
         }

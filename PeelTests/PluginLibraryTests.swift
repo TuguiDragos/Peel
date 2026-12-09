@@ -75,7 +75,7 @@ struct PluginLibraryTests {
         library.selection = plugins[0].id
         try FileManager.default.removeItem(at: plugins[0].url)
 
-        library.leaveOutWhatLeft()
+        await library.leaveOutWhatLeft()
 
         #expect(library.plugins?.map(\.name) == ["Delay"])
         #expect(library.selection == nil)

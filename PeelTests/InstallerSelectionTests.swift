@@ -51,7 +51,7 @@ struct InstallerSelectionTests {
         library.selectedURLs = [items[0].url, items[1].url]
         try FileManager.default.removeItem(at: items[1].url)
 
-        library.leaveOutWhatLeft()
+        await library.leaveOutWhatLeft()
 
         #expect(library.scan?.items.map(\.name) == ["Kept.dmg"])
         #expect(library.selectedURLs == [items[0].url])
@@ -59,7 +59,7 @@ struct InstallerSelectionTests {
         #expect(scans.withLock { $0 } == 1)
 
         try FileManager.default.removeItem(at: items[0].url)
-        library.leaveOutWhatLeft()
+        await library.leaveOutWhatLeft()
 
         #expect(library.scan?.items.isEmpty == true)
         #expect(library.selection == nil)

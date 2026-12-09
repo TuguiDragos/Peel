@@ -20,7 +20,7 @@ extension View {
 
     /// Takes off a page what has left the disk, moved by another page or in Finder: when the page appears, when History
     /// changes, and when Peel comes forward.
-    func leavesOutWhatLeft(_ leaveOut: @escaping () -> Void) -> some View {
+    func leavesOutWhatLeft(_ leaveOut: @escaping () async -> Void) -> some View {
         modifier(WhatLeft(leaveOut: leaveOut))
     }
 
@@ -48,13 +48,13 @@ private struct PutBackRescan: ViewModifier {
 
 private struct WhatLeft: ViewModifier {
     @Environment(RemovalHistoryStore.self) private var history
-    let leaveOut: () -> Void
+    let leaveOut: () async -> Void
 
     func body(content: Content) -> some View {
         content
-            .task(id: history.revision) { leaveOut() }
+            .task(id: history.revision) { await leaveOut() }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-                leaveOut()
+                Task { await leaveOut() }
             }
     }
 }

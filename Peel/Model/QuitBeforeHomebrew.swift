@@ -27,11 +27,12 @@ struct QuitBeforeHomebrew {
         self.reopening = reopening
     }
 
-    func reopen() {
+    func reopen() async {
+        let present = await URL.present(among: reopening) ?? []
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = false
-        for url in reopening where !url.isMissing {
-            NSWorkspace.shared.openApplication(at: url, configuration: configuration)
+        for url in reopening where present.contains(url) {
+            NSWorkspace.shared.openApplication(at: url, configuration: configuration, completionHandler: nil)
         }
     }
 }

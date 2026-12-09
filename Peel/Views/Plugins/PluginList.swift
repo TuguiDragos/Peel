@@ -110,7 +110,7 @@ struct PluginList: View {
             guard plugins.plugins == nil, !plugins.scanRun.isWaitedFor, !plugins.scanRun.wasStopped else { return }
             await plugins.refresh()
         }
-        .leavesOutWhatLeft { plugins.leaveOutWhatLeft() }
+        .leavesOutWhatLeft { await plugins.leaveOutWhatLeft() }
         .rescanOnExclusionChange("PluginList") { await plugins.refresh() }
         .rescanAfterPutBack(.plugins) { await plugins.refresh() }
     }

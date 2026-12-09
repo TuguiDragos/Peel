@@ -40,9 +40,11 @@ final class PluginLibrary {
     }
 
     /// Takes off the list what has left the disk since the scan, moved by another page's removal or in Finder.
-    func leaveOutWhatLeft() {
-        guard let plugins, plugins.contains(where: \.url.isMissing) else { return }
-        self.plugins = plugins.filter { !$0.url.isMissing }
+    func leaveOutWhatLeft() async {
+        guard let asked = plugins?.map(\.url), let present = await URL.present(among: asked) else { return }
+        let gone = Set(asked).subtracting(present)
+        guard let plugins, plugins.contains(where: { gone.contains($0.url) }) else { return }
+        self.plugins = plugins.filter { !gone.contains($0.url) }
         if selectedPlugin == nil { selection = nil }
     }
 

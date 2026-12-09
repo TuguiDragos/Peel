@@ -279,7 +279,7 @@ struct AppPageHeader: View {
 
     /// Upgrades the app with Homebrew, which can take a while. The button shows progress while it runs, the
     /// line under it shows the result, and a notification reports it too, in case the user has moved on.
-    private func upgrade(_ cask: HomebrewPackage, reopening reopen: () -> Void) async {
+    private func upgrade(_ cask: HomebrewPackage, reopening reopen: () async -> Void) async {
         let app = plan.app
         library.record(nil, of: app)
         // Nil when Homebrew is already running a command. The button is disabled then, so this is only a safeguard.

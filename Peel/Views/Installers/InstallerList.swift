@@ -124,7 +124,7 @@ struct InstallerList: View {
             guard library.hasLoaded else { return }
             await installers.refreshUnlessScanned(within: InstallerLibrary.scanAgainAfter, installedApps: library.apps)
         }
-        .leavesOutWhatLeft { installers.leaveOutWhatLeft() }
+        .leavesOutWhatLeft { await installers.leaveOutWhatLeft() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             guard library.hasLoaded else { return }
             Task {

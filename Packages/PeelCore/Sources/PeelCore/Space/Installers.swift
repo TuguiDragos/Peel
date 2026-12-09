@@ -155,9 +155,9 @@ public struct InstallerScan: Sendable {
     }
 
     /// The scan without what is no longer on the disk.
-    public var withoutWhatLeft: InstallerScan {
+    public func without(_ gone: Set<URL>) -> InstallerScan {
         InstallerScan(
-            items: items.filter { !$0.url.isMissing }, unreadableLocations: unreadableLocations,
+            items: items.filter { !gone.contains($0.url) }, unreadableLocations: unreadableLocations,
             needsFullDiskAccess: needsFullDiskAccess, keptElsewhere: keptElsewhere, crowded: crowded
         )
     }

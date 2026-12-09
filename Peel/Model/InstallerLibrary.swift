@@ -78,9 +78,12 @@ final class InstallerLibrary {
     }
 
     /// Takes off the page what has left the disk since the scan, moved by another page's removal or in Finder.
-    func leaveOutWhatLeft() {
-        guard let scan, scan.items.contains(where: \.url.isMissing) else { return }
-        let left = scan.withoutWhatLeft
+    func leaveOutWhatLeft() async {
+        guard let asked = scan?.items.map(\.url), let present = await URL.present(among: asked) else { return }
+        let gone = Set(asked).subtracting(present)
+        // Read again, since a scan may have landed while the disk answered.
+        guard let scan, scan.items.contains(where: { gone.contains($0.url) }) else { return }
+        let left = scan.without(gone)
         self.scan = left
         selectedURLs.formIntersection(left.items.map(\.url))
         if let selection, left.items(in: selection).isEmpty {
