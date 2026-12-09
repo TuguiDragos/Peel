@@ -6,7 +6,7 @@ public import Foundation
 /// only an item this ledger knows, and only to the place it took it from. The ledger sits in a folder only
 /// root can use, outside every folder the helper serves, so the helper can never be asked to move it.
 public final class HelperLedger: Sendable {
-    private struct Entry: Codable {
+    fileprivate struct Entry: Codable, Sendable {
         let path: String
         let identity: ItemIdentity
         /// The UUID of the volume the item was on. Its device number follows the order volumes mount in, so an
@@ -205,15 +205,24 @@ public final class HelperLedger: Sendable {
 
     public struct Unreadable: Error {}
 
-    /// The place `item` was taken from, when this helper took it on behalf of `user`.
-    public func origin(of item: OpenItem, movedBy user: uid_t) throws(Unreadable) -> String? {
-        guard let entries = Self.lock.withLock({ read() }) else { throw Unreadable() }
-        guard let identity = item.identity else { return nil }
-        let volume = Self.volume(of: item)
-        return entries.last { $0.names(identity, on: volume) && $0.user == user }?.path
+    /// What the ledger holds, read once, so a batch of Put Backs reads it once rather than once an item.
+    public struct Snapshot: Sendable {
+        fileprivate let entries: [Entry]
+
+        /// The place `item` was taken from, when this helper took it on behalf of `user`.
+        public func origin(of item: OpenItem, movedBy user: uid_t) -> String? {
+            guard let identity = item.identity else { return nil }
+            let volume = HelperLedger.volume(of: item)
+            return entries.last { $0.names(identity, on: volume) && $0.user == user }?.path
+        }
     }
 
-    private static func volume(of item: OpenItem) -> String? {
+    public func snapshot() throws(Unreadable) -> Snapshot {
+        guard let entries = Self.lock.withLock({ read() }) else { throw Unreadable() }
+        return Snapshot(entries: entries)
+    }
+
+    fileprivate static func volume(of item: OpenItem) -> String? {
         var info = statfs()
         guard fstatfs(item.parent.descriptor, &info) == 0 else { return nil }
         let mount = withUnsafeBytes(of: info.f_mntonname) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }

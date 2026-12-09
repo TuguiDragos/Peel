@@ -85,32 +85,44 @@ public enum HelperOperations {
         return (items, failed)
     }
 
-    /// Nil once the item at `trashPath` is back at `destination`, otherwise why it isn't.
+    /// Why each item stayed in the Trash, keyed by its path there; empty once every item is back at its destination.
+    /// `trashPaths` and `destinations` pair up in order, which is the order the items go back in.
     public static func putBack(
         account: uid_t?,
         version: Int,
         approval: Data,
-        from trashPath: String,
-        to destination: String,
+        from trashPaths: [String],
+        to destinations: [String],
         caller: Caller,
         policy: (HelperRequest.Caller) -> PrivilegedPathPolicy,
         ledger: () -> HelperLedger? = { HelperLedger() }
-    ) -> String? {
-        switch HelperRequest.admit(version: version, paths: [trashPath, destination], caller: { caller(approval) }) {
-        case .success(let admitted):
-            let refusal = HelperPutBack.run(
-                trashPath, to: destination, for: admitted.user, policy: policy(admitted), ledger: ledger
-            )
-            if let refusal {
-                HelperLog.left(trashPath, by: "Put Back", for: admitted.user, because: refusal)
-            } else {
-                HelperLog.note("Put Back", for: admitted.user, "done")
-            }
-            return refusal
-        case .failure(let refused):
-            HelperLog.note("Put Back", for: account, "refused. \(refused.rawValue)")
-            return refused.rawValue
+    ) -> [String: String] {
+        let request = "Put Back"
+        func refusal(_ reason: HelperRefusal, for user: uid_t?) -> [String: String] {
+            HelperLog.note(request, for: user, "refused. \(reason.rawValue)")
+            let asked = trashPaths.prefix(HelperRequest.maximumItems)
+            return Dictionary(asked.map { ($0, reason.rawValue) }) { one, _ in one }
         }
+        guard trashPaths.count == destinations.count else { return refusal(.invalidRequest, for: account) }
+        let admitted: HelperRequest.Caller
+        switch HelperRequest.admit(
+            version: version, items: trashPaths.count, paths: trashPaths + destinations, caller: { caller(approval) }
+        ) {
+        case .success(let account): admitted = account
+        case .failure(let refused): return refusal(refused, for: account)
+        }
+        let answers = HelperPutBack.run(
+            zip(trashPaths, destinations).map { HelperPutBack.Request($0, to: $1) },
+            for: admitted.user, policy: policy(admitted), ledger: ledger
+        )
+        var left: [String: String] = [:]
+        for (path, answer) in zip(trashPaths, answers) {
+            guard let answer else { continue }
+            left[path] = answer
+            HelperLog.left(path, by: request, for: admitted.user, because: answer)
+        }
+        HelperLog.note(request, for: admitted.user, "\(trashPaths.count - left.count) back, \(left.count) left")
+        return left
     }
 
     /// Nil once the helper's ledger is in the caller's Trash, otherwise why it isn't. No approval counts here: only an
@@ -240,6 +252,11 @@ public enum HelperOperations {
                 classes(NSDictionary.self, NSString.self), for: trash, argumentIndex: index, ofReply: true
             )
         }
+        let back = #selector((any PeelHelperProtocol).restoreItems(version:approval:fromTrashPaths:toPaths:withReply:))
+        for index in 2...3 {
+            interface.setClasses(classes(NSArray.self, NSString.self), for: back, argumentIndex: index, ofReply: false)
+        }
+        interface.setClasses(classes(NSDictionary.self, NSString.self), for: back, argumentIndex: 0, ofReply: true)
         return interface
     }
 

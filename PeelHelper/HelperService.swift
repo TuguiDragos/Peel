@@ -51,19 +51,20 @@ final class HelperService: NSObject, PeelHelperProtocol {
         lifetime.requestFinished()
     }
 
-    func restoreItem(
+    func restoreItems(
         version: Int,
         approval: Data,
-        fromTrashPath trashPath: String,
-        toPath destination: String,
-        withReply finish: @escaping @Sendable (String?) -> Void
+        fromTrashPaths trashPaths: [String],
+        toPaths destinations: [String],
+        withReply finish: @escaping @Sendable ([String: String]) -> Void
     ) {
         lifetime.requestStarted()
-        tracked(finish)(HelperOperations.putBack(
-            account: Self.account, version: version, approval: approval, from: trashPath, to: destination,
+        finish(HelperOperations.putBack(
+            account: Self.account, version: version, approval: approval, from: trashPaths, to: destinations,
             caller: Self.caller(approval:),
             policy: { PrivilegedPathPolicy(homeDirectory: $0.homeDirectory) }
         ))
+        lifetime.requestFinished()
     }
 
     func moveLedgerToTrash(version: Int, withReply finish: @escaping @Sendable (String?) -> Void) {

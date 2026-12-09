@@ -1272,12 +1272,37 @@ public struct TrashService: Sendable {
 
     private func putBack(_ items: [TrashedItem], canUseHelper: Bool) async -> Restored {
         var restored = Restored()
-        for item in items {
-            let answer = await putBack(item, canUseHelper: canUseHelper)
+        let helperCanAct = canUseHelper && PrivilegedHelper.status == .enabled
+        // Items the helper puts back one after another go in one request, which reads and writes its ledger once.
+        var run: [TrashedItem] = []
+        func note(_ answer: PutBackAnswer) {
             restored.failures.append(answer.failure)
             restored.movedAside.append(answer.movedAside)
             if let notStarted = answer.jobNotStarted { restored.jobsNotStarted.append(notStarted) }
         }
+        func sendRun() async {
+            guard !run.isEmpty else { return }
+            let answers = await PrivilegedHelper.restore(run)
+            for (item, answer) in zip(run, answers) {
+                if let answer {
+                    note((.failed(answer), nil, nil))
+                } else {
+                    note(await putBackFinished(item, movedAside: nil, canUseHelper: canUseHelper))
+                }
+            }
+            run.removeAll()
+        }
+        for item in items {
+            if helperCanAct, !item.replacementStandsInItsPlace, Self.needsTheHelper(toPutBack: item),
+               refusal(ofPuttingBack: item, canUseHelper: canUseHelper) == nil {
+                run.append(item)
+                if run.count == HelperRequest.maximumItems { await sendRun() }
+                continue
+            }
+            await sendRun()
+            note(await putBack(item, canUseHelper: canUseHelper))
+        }
+        await sendRun()
         let back = zip(items, restored.failures).filter { $0.1 == nil }.map(\.0.originalURL)
         FileSize.forgetAnswers(holding: back)
         if !back.isEmpty {
@@ -1297,13 +1322,13 @@ public struct TrashService: Sendable {
         await putBack(item, canUseHelper: canUseHelper).failure
     }
 
+    private typealias PutBackAnswer = (
+        failure: RestoreFailure?, movedAside: TrashedItem?, jobNotStarted: (label: String, answer: String)?
+    )
+
     /// Puts `item` back, first moving to the Trash the version in its place, which comes back as the item moved
     /// aside. Should `item` not go back after all, that version goes back to its place.
-    private func putBack(
-        _ item: TrashedItem, canUseHelper: Bool
-    ) async -> (
-        failure: RestoreFailure?, movedAside: TrashedItem?, jobNotStarted: (label: String, answer: String)?
-    ) {
+    private func putBack(_ item: TrashedItem, canUseHelper: Bool) async -> PutBackAnswer {
         var movedAside: TrashedItem?
         if item.replacementStandsInItsPlace {
             if let refusal = refusal(ofPuttingBack: item, canUseHelper: canUseHelper) { return (refusal, nil, nil) }
@@ -1320,6 +1345,13 @@ public struct TrashService: Sendable {
             let replacementBack = await putBack(movedAside, canUseHelper: canUseHelper)
             return (failure, replacementBack.failure == nil ? nil : movedAside, nil)
         }
+        return await putBackFinished(item, movedAside: movedAside, canUseHelper: canUseHelper)
+    }
+
+    /// What follows `item` back in its place: its line in the journal goes, and the job it stopped starts again.
+    private func putBackFinished(
+        _ item: TrashedItem, movedAside: TrashedItem?, canUseHelper: Bool
+    ) async -> PutBackAnswer {
         journal?.forget([item])
         // The job this put back stopped is the item's own, or the one the version moved aside ran. The label comes
         // from History, which any process of the user can rewrite, so the job starts only as the file now back in
@@ -1444,7 +1476,7 @@ public struct TrashService: Sendable {
             }
         }
         guard canUseHelper, PrivilegedHelper.status == .enabled else { return .needsHelper }
-        guard let failure = await PrivilegedHelper.restore(item) else { return nil }
+        guard let failure = await PrivilegedHelper.restore([item]).first ?? nil else { return nil }
         return .failed(failure)
     }
 

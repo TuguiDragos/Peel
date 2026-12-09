@@ -7,7 +7,7 @@ public enum HelperIdentity {
     public static let launchdPlistName = "com.tuguidragos.Peel.Helper.plist"
     /// Raise it whenever the helper changes, so Peel never works with a helper of another version. The helper
     /// refuses requests that carry any other version.
-    public static let protocolVersion = 27
+    public static let protocolVersion = 28
 }
 
 /// The complete set of privileged operations. The helper validates every argument itself.
@@ -39,14 +39,15 @@ public enum HelperIdentity {
         withReply reply: @escaping @Sendable (String?) -> Void
     )
 
-    /// Moves an item back from the user's Trash, when the helper's own ledger says it moved that item from
-    /// exactly there. Replies with nil on success, or a failure description.
-    func restoreItem(
+    /// Moves items back from the user's Trash, in order, each only when the helper's own ledger says it moved that
+    /// item from exactly there. `trashPaths` and `destinations` pair up. Replies with why each item that stayed did,
+    /// keyed by its path in the Trash.
+    func restoreItems(
         version: Int,
         approval: Data,
-        fromTrashPath trashPath: String,
-        toPath destination: String,
-        withReply reply: @escaping @Sendable (String?) -> Void
+        fromTrashPaths trashPaths: [String],
+        toPaths destinations: [String],
+        withReply reply: @escaping @Sendable ([String: String]) -> Void
     )
 
     /// Moves the helper's own ledger to the user's Trash, for Remove Peel just before it unregisters the helper, which

@@ -428,25 +428,30 @@ public enum PrivilegedHelper {
         }
     }
 
-    /// Returns nil on success, or a failure description.
+    /// Puts `items` back in one request, in order, so at most `HelperRequest.maximumItems` of them: the helper refuses
+    /// more. For each item, nil once it is back, or why it stayed.
     @concurrent
-    static func restore(_ item: TrashedItem) async -> String? {
-        await withHelper(fallback: Self.unavailable, refused: HelperRefusal.notAuthorized.rawValue) {
-            helper, approval, finish in
-            helper.restoreItem(
+    static func restore(_ items: [TrashedItem]) async -> [String?] {
+        let trashPaths = items.map { $0.trashedURL.path(percentEncoded: false) }
+        let destinations = items.map { $0.originalURL.path(percentEncoded: false) }
+        let all = { (sentence: String) in Dictionary(trashPaths.map { ($0, sentence) }) { one, _ in one } }
+        let refused = all(HelperRefusal.notAuthorized.rawValue)
+        let left = await withHelper(fallback: all(Self.unavailable), refused: refused) { helper, approval, finish in
+            helper.restoreItems(
                 version: HelperIdentity.protocolVersion,
                 approval: approval,
-                fromTrashPath: item.trashedURL.path(percentEncoded: false),
-                toPath: item.originalURL.path(percentEncoded: false)
-            ) { failure in
-                finish(failure)
+                fromTrashPaths: trashPaths,
+                toPaths: destinations
+            ) { left in
+                finish(left)
             }
         }
+        return trashPaths.map { left[$0] }
     }
 
     /// The helper's interface as Peel calls it. NSXPC checks the classes of a reply where it is decoded, which is
-    /// here, so the two dictionaries the trash method answers with are held to strings on this side: anything else
-    /// would stop Peel when Swift reads them.
+    /// here, so the dictionaries the trash and Put Back methods answer with are held to strings on this side: anything
+    /// else would stop Peel when Swift reads them.
     static func remoteInterface() -> NSXPCInterface {
         let interface = NSXPCInterface(with: (any PeelHelperProtocol).self)
         let trash = #selector((any PeelHelperProtocol).moveItemsToTrash(version:approval:atPaths:withReply:))
@@ -454,6 +459,8 @@ public enum PrivilegedHelper {
         for index in 0...1 {
             interface.setClasses(strings, for: trash, argumentIndex: index, ofReply: true)
         }
+        let back = #selector((any PeelHelperProtocol).restoreItems(version:approval:fromTrashPaths:toPaths:withReply:))
+        interface.setClasses(strings, for: back, argumentIndex: 0, ofReply: true)
         return interface
     }
 

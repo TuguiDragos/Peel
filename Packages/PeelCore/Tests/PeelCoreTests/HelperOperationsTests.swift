@@ -229,6 +229,45 @@ struct HelperOperationsTests {
         #expect(FileManager.default.fileExists(atPath: item))
     }
 
+    /// Put Back of a batch, a folder and what was inside it among the rest, reads the ledger once and writes it once,
+    /// as the move to the Trash does, rather than once an item.
+    @Test func putsABatchBackWritingTheLedgerOnce() throws {
+        let directory = try TemporaryDirectory()
+        try directory.directory("home/.Trash")
+        try directory.directory("root/Library/Caches")
+        let policy = served(directory)
+        let writes = Writes()
+        let counting: @Sendable (Int32) -> Bool = { _ in writes.add() }
+        let made = HelperLedger(at: directory.url.appending(path: "private/moved.plist"), ahead: counting)
+        let ledger = try #require(made)
+        let folder = try directory.directory("root/Library/Caches/org.example.folder").path(percentEncoded: false)
+        let inside = try directory.file("root/Library/Caches/org.example.folder/inside", contents: Data("in".utf8))
+            .path(percentEncoded: false)
+        let caches = try (0..<48).map { try cache("org.example.cache\($0)", in: directory) }
+        let insideMoved = HelperOperations.moveToTrash(
+            account: getuid(), version: HelperIdentity.protocolVersion, approval: Data(), paths: [inside],
+            caller: account(directory), policy: { _ in policy }, ledger: { ledger }
+        )
+        let rest = HelperOperations.moveToTrash(
+            account: getuid(), version: HelperIdentity.protocolVersion, approval: Data(), paths: [folder] + caches,
+            caller: account(directory), policy: { _ in policy }, ledger: { ledger }
+        )
+        let moved = rest.moved.merging(insideMoved.moved) { one, _ in one }
+        let order = [folder, inside] + caches
+        writes.reset()
+
+        let left = HelperOperations.putBack(
+            account: getuid(), version: HelperIdentity.protocolVersion, approval: Data(),
+            from: order.compactMap { moved[$0] }, to: order,
+            caller: account(directory), policy: { _ in policy }, ledger: { ledger }
+        )
+
+        #expect(moved.count == 50)
+        #expect(left.isEmpty)
+        #expect(order.allSatisfy { FileManager.default.fileExists(atPath: $0) })
+        #expect(writes.count == 1)
+    }
+
     @Test func putsNothingBackForARequestOfAnotherVersion() throws {
         let directory = try TemporaryDirectory()
         let policy = served(directory)
@@ -236,11 +275,11 @@ struct HelperOperationsTests {
 
         let refusal = HelperOperations.putBack(
             account: getuid(),
-            version: HelperIdentity.protocolVersion + 1, approval: Data(), from: "/tmp/in-the-trash", to: "/tmp/back",
+            version: HelperIdentity.protocolVersion + 1, approval: Data(), from: ["/tmp/in-the-trash"], to: ["/tmp/back"],
             caller: { _ in asked.withLock { $0 = true }; return .failure(.notAllowed) }, policy: { _ in policy }
         )
 
-        #expect(refusal == HelperRefusal.outOfDate.rawValue)
+        #expect(refusal == ["/tmp/in-the-trash": HelperRefusal.outOfDate.rawValue])
         #expect(!asked.withLock { $0 }, "the account was asked about before the version")
     }
 
@@ -333,5 +372,21 @@ struct HelperOperationsTests {
             let strings = [ObjectIdentifier(NSDictionary.self), ObjectIdentifier(NSString.self)]
             #expect(classes(index, ofReply: true) == Set(strings))
         }
+    }
+}
+
+/// How many times the ledger was written, counted where it waits for the drive.
+private final class Writes: Sendable {
+    private let made = Mutex(0)
+
+    var count: Int { made.withLock { $0 } }
+
+    func add() -> Bool {
+        made.withLock { $0 += 1 }
+        return true
+    }
+
+    func reset() {
+        made.withLock { $0 = 0 }
     }
 }
