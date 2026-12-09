@@ -562,6 +562,24 @@ private nonisolated final class TestClock: Sendable {
         #expect(library.couldNotShow == CouldNotShow(url: plain, reason: .notAnApp))
     }
 
+    @Test func aRequestThroughALinkAndTheFolderAboveItOpensTheAppTheDiskFinds() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        _ = try soldApp(in: folder.appending(path: "Real"))
+        _ = try soldApp(in: folder)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let inner = folder.appending(path: "Real/Inner", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: inner, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: folder.appending(path: "Link"), withDestinationURL: inner)
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let library = library(with: made.defaults, notesIn: folder)
+        let throughTheLink = folder.appending(path: "Link").path(percentEncoded: false) + "/../Sold.app"
+
+        #expect(await library.reveal([URL(filePath: throughTheLink, directoryHint: .isDirectory)]))
+        let shown = try #require(library.apps.first { library.selection.contains($0.id) })
+        #expect(shown.url.deletingLastPathComponent().lastPathComponent == "Real")
+    }
+
     @Test func anOlderAppStoreAnswerLeavesTheUpdateItFound() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         let bundle = try soldApp(in: folder)

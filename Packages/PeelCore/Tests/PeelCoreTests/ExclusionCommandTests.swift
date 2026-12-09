@@ -52,6 +52,20 @@ struct ExclusionCommandTests {
         #expect(await saved(store).excludes(folder.appending(path: "inside.txt")))
     }
 
+    @Test func aPathThroughALinkAndTheFolderAboveItKeepsTheFolderTheDiskFinds() async throws {
+        let directory = try TemporaryDirectory()
+        let store = store(in: directory)
+        let real = try directory.directory("home/Real")
+        let inner = try directory.directory("home/Real/Inner")
+        let link = directory.url.appending(path: "home/Link")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: inner)
+
+        try await add([link.path(percentEncoded: false) + "/.."], in: store)
+
+        #expect(await saved(store).excludes(real.appending(path: "inside.txt")))
+        #expect(await !saved(store).excludes(directory.url.appending(path: "home/inside.txt")))
+    }
+
     /// `--app Editor` reaches the same app every other command would, and the list keeps its identifier.
     @Test func addsAnAppByNameAndKeepsItsIdentifier() async throws {
         let directory = try TemporaryDirectory()

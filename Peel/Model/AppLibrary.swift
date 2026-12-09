@@ -1305,7 +1305,7 @@ final class AppLibrary {
     }
 
     private func listed(_ url: URL) async -> InstalledApp.ID? {
-        let bundleURL = url.standardized
+        let bundleURL = await PathPattern.followedOnDisk(url)
         // Looked up on disk, since a trailing slash, another case, or a link can name a bundle already listed.
         // Listed twice, the app would be its own rival and share every file with itself.
         if let existing = await Self.find(bundleURL, among: apps) {
