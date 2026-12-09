@@ -11,12 +11,19 @@ public enum RunningCopies {
         /// False for a process of another account, root's included, which neither the person nor Peel may signal
         /// (`kill(2)` answers `EPERM`).
         public let mayBeQuit: Bool
+        /// True for an app with its icon in the Dock (`NSApplication.ActivationPolicy.regular`), as the apps people
+        /// open are.
+        let isRegularApp: Bool
 
-        public init(identifier: pid_t, bundleIdentifier: String?, bundleURL: URL?, mayBeQuit: Bool = true) {
+        public init(
+            identifier: pid_t, bundleIdentifier: String?, bundleURL: URL?, mayBeQuit: Bool = true,
+            isRegularApp: Bool = true
+        ) {
             self.identifier = identifier
             self.bundleIdentifier = bundleIdentifier
             self.bundleURL = bundleURL
             self.mayBeQuit = mayBeQuit
+            self.isRegularApp = isRegularApp
         }
 
         /// Whether this is an app extension inside `app`, which its host keeps running and nobody quits.
@@ -27,12 +34,14 @@ public enum RunningCopies {
             )
         }
 
-        /// True for part of macOS, which starts it again when needed: anything in `/System` but the apps people open.
+        /// True for part of macOS, which starts it again when needed: anything in `/System` but the apps people open,
+        /// which have their icon in the Dock. macOS 27 starts Siri AI from `/System/Applications` with none.
         var isPartOfMacOS: Bool {
             guard let bundleURL else { return false }
             let path = PathPattern.comparablePath(of: bundleURL)
-            return PathComponents.isPath(path, inside: "/System")
-                && !["/System/Applications", "/System/Volumes/Data"].contains { PathComponents.isPath(path, inside: $0) }
+            guard PathComponents.isPath(path, inside: "/System") else { return false }
+            if PathComponents.isPath(path, inside: "/System/Volumes/Data") { return false }
+            return !PathComponents.isPath(path, inside: "/System/Applications") || !isRegularApp
         }
 
         /// The name a person knows it by: its bundle's name as Finder shows it, else its identifier.
@@ -57,7 +66,8 @@ public enum RunningCopies {
                 identifier: running.processIdentifier,
                 bundleIdentifier: running.bundleIdentifier,
                 bundleURL: running.bundleURL,
-                mayBeQuit: kill(running.processIdentifier, 0) == 0 || errno != EPERM
+                mayBeQuit: kill(running.processIdentifier, 0) == 0 || errno != EPERM,
+                isRegularApp: running.activationPolicy == .regular
             )
         }
     }

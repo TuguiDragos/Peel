@@ -4,6 +4,22 @@ import Synchronization
 import Testing
 
 struct RunningCopiesTests {
+    /// macOS 27.3 starts Siri AI at login from `/System/Applications`, with no Dock icon, while Mail there is opened by
+    /// people.
+    @Test func anAppOfMacOSWithNoDockIconIsPartOfMacOS() {
+        let siri = RunningCopies.Process(
+            identifier: 1, bundleIdentifier: "com.apple.campo",
+            bundleURL: URL(filePath: "/System/Applications/Siri AI.app", directoryHint: .isDirectory), isRegularApp: false
+        )
+        let mail = RunningCopies.Process(
+            identifier: 2, bundleIdentifier: "com.apple.mail",
+            bundleURL: URL(filePath: "/System/Applications/Mail.app", directoryHint: .isDirectory)
+        )
+
+        #expect(siri.isPartOfMacOS)
+        #expect(!mail.isPartOfMacOS)
+    }
+
     @Test func aProcessInsideAnotherAppQuitsWithIt() {
         let firefox = URL(filePath: "/Applications/Firefox.app")
         let content = firefox.appending(path: "Contents/MacOS/plugin-container.app")
