@@ -26,15 +26,23 @@ export_directory="$work/export"
 app="$export_directory/Peel.app"
 lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 
-# Takes out of Launch Services every copy of an app under the build folder that it knows, as Xcode's steps may
-# register the ones they make.
+# Every copy of an app under the build folder that Launch Services knows, a path a line. The list is read whole first,
+# since `grep -q` on the pipe would end `lsregister` early, which `pipefail` reads as no copy.
+copies_known() {
+    local dump
+    dump="$("$lsregister" -dump 2> /dev/null)" || true
+    local -a paths=(${(f)"$(print -r -- "$dump" | sed -nE 's/^path: +(.+) \(0x[0-9a-f]+\)$/\1/p' | sort -u)"})
+    local -a copies=(${(M)paths:#$PWD/$build/*.app})
+    if (( ${#copies} )); then print -rl -- "${copies[@]}"; fi
+}
+
+# Takes out of Launch Services every copy it knows under the build folder, as Xcode's steps may register the ones
+# they make. `lsregister -u` fails for a path it no longer holds, which the check at the end catches.
 forget_copies() {
     local known
-    for known in ${(f)"$("$lsregister" -dump 2> /dev/null | sed -nE 's/^path: +(.+) \(0x[0-9a-f]+\)$/\1/p' | sort -u)"}
-    do
-        [[ "$known" == "$PWD/$build/"* ]] && "$lsregister" -u "$known"
+    for known in ${(f)"$(copies_known)"}; do
+        "$lsregister" -u "$known" > /dev/null 2>&1 || true
     done
-    return 0
 }
 
 if ! command -v uv > /dev/null; then
@@ -320,7 +328,17 @@ build/SparkleTools/Build/Products/Release/generate_appcast --account peel --crit
 swift Scripts/check_appcast.swift "$feed/appcast.xml" "$app" "$image" "$download"
 
 forget_copies
-if "$lsregister" -dump 2> /dev/null | grep -qF "$PWD/$build/"; then
+# A copy no longer on the disk is a record nothing can open; one still there could take the helper from the copy in use.
+still=()
+for known in ${(f)"$(copies_known)"}; do
+    if [[ -e "$known" ]]; then
+        still+=("$known")
+    else
+        echo "Launch Services still lists $known, which is no longer on the disk, so nothing can open it"
+    fi
+done
+if (( ${#still} )); then
+    print -rl -- "${still[@]}"
     echo "REFUSED: Launch Services still knows a copy of Peel under $build, beside the one in use"
     exit 1
 fi
