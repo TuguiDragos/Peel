@@ -151,7 +151,8 @@ private enum ExtensionPoint {
 
     var word: LocalizedStringResource {
         switch self {
-        // System Settings' own names for the categories it lists extensions under.
+        // What each point plugs into, as macOS names it. System Settings may list it under another category: it
+        // lists Finder Sync under File Providers.
         case .finder: "Finder"
         case .fileProviders: "File Providers"
         case .sharing: "Sharing"
