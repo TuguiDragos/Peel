@@ -159,7 +159,8 @@ struct PeelCommands: Commands {
             .disabled(!InventoryExport.canExport(library: library, homebrew: homebrew) || sheetInFront.isShowing)
         }
 
-        // Without a shortcut of its own: Select All in Edit belongs to the text field being typed in.
+        // No shortcut of its own: Command-A stays on macOS's Select All, which `SelectAllKey` turns into this one
+        // outside a text field while the page offers these commands.
         CommandGroup(after: .pasteboard) {
             Divider()
             Menu("Select") {

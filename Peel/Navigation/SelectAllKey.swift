@@ -1,7 +1,7 @@
 import AppKit
 
-/// Command-A outside a text field does what Edit > Select > Select All does on the page. macOS gives the key to its own
-/// Select All, which selects the words of a field or the rows of a list and never the checkboxes of Peel's lists.
+/// Command-A outside a text field is the page's Select All while the page offers its Select commands, even with that
+/// Select All off; otherwise it stays macOS's Select All, which selects the words of a field or the rows of a list.
 @MainActor
 enum SelectAllKey {
     static func install() {
@@ -11,30 +11,37 @@ enum SelectAllKey {
         }
     }
 
+    /// Caps Lock changes nothing, and the letter is also read as typed with Command held: a Cyrillic, Greek, Hebrew,
+    /// Arabic, or Thai layout gives another letter for that key alone.
     static func isCommandA(_ event: NSEvent) -> Bool {
-        event.charactersIgnoringModifiers?.lowercased() == "a"
-            && event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command
+        event.modifierFlags.intersection([.shift, .control, .option, .command]) == .command
+            && [event.characters, event.charactersIgnoringModifiers].contains { $0?.lowercased() == "a" }
     }
 
-    /// Presses the page's Select All when nobody types in a text field and the page offers it, and answers whether it
-    /// did. A text field keeps the key for its words.
+    /// Answers whether the page takes the key, which it does while nobody types in a text field and any of its Select
+    /// commands is on, and presses Select All only while that one is on.
     static func pressPagesSelectAll(firstResponder: NSResponder?, in menu: NSMenu) -> Bool {
-        guard !(firstResponder is NSText), let item = pagesSelectAll(in: menu), let owner = item.menu else {
-            return false
+        guard !(firstResponder is NSText) else { return false }
+        // SwiftUI fills a menu of the menu bar only when AppKit asks its delegate, as before it matches a shortcut.
+        for top in menu.items {
+            if let submenu = top.submenu { submenu.delegate?.menuNeedsUpdate?(submenu) }
         }
+        guard let item = pagesSelectAll(in: menu), let owner = item.menu else { return false }
         owner.update()
-        guard item.isEnabled else { return false }
-        owner.performActionForItem(at: owner.index(of: item))
+        guard owner.items.contains(where: \.isEnabled) else { return false }
+        if item.isEnabled {
+            owner.performActionForItem(at: owner.index(of: item))
+        }
         return true
     }
 
-    /// The page's Select All: in Edit > Select, the item right before Deselect All (`SelectCommands.items`).
+    /// The page's Select All, once Edit > Select is up to date: the item before Deselect All (`SelectCommands.items`).
     static func pagesSelectAll(in menu: NSMenu) -> NSMenuItem? {
         let title = String(localized: "Select")
         for top in menu.items {
-            guard let select = top.submenu?.items.first(where: { $0.title == title })?.submenu,
-                  select.items.count >= 2
-            else { continue }
+            guard let select = top.submenu?.items.first(where: { $0.title == title })?.submenu else { continue }
+            select.delegate?.menuNeedsUpdate?(select)
+            guard select.items.count >= 2 else { continue }
             return select.items[select.items.count - 2]
         }
         return nil

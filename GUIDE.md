@@ -66,10 +66,12 @@ and how to get it, [SAFETY.md](SAFETY.md) what it protects, [PRIVACY.md](PRIVACY
   what it left once it has. If the app is still open after 10 seconds, Peel offers Force Quit, which loses what the
   app hasn't saved.
 - **The Select menu** has Select Recommended, Select All, and Deselect All. Select All selects everything you can
-  select, what Peel holds back included, and asks first when that takes anything Peel doesn't recommend. In
-  Duplicates it has no Select All, since one copy of every group always stays. Command-A does what Select All does,
-  unless you are typing in a text field, where it selects the words. On an app's page and on the page of several apps,
-  the arrow keys choose a row and Space selects or deselects it, as a click on the row does.
+  select, what Peel holds back included, and asks first when that takes anything Peel doesn't recommend. In Duplicates
+  it has no Select All, since one copy of every group always stays. Command-A does what Select All does, and nothing
+  once everything is selected, unless you are typing in a text field, where it selects the words. Where a page has
+  nothing to select, Command-A works as in any Mac app: in the list of apps, it chooses every app. On an app's page and
+  on the page of several apps, the arrow keys choose a row and Space selects or deselects it, as a click on the row
+  does.
 - **Several ways in.** Choose an app in the list, drop one or more on Peel's Dock icon, select several apps at once, or
   Control-click an app in Finder and choose Uninstall with Peel, once the Finder extension is on in System
   Settings. An app no page of Peel moves, such as Peel itself or an app its maker's uninstaller removes, can't be
