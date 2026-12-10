@@ -1195,17 +1195,20 @@ public enum ProjectArtifacts {
         "package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb", "deno.lock",
     ]
 
-    /// Holds back each `node_modules` of a project with no lockfile beside it or above it, up to the folder its walk
-    /// started from, where a workspace keeps one: installing again would bring the newest versions its packages allow.
+    /// Holds back each `node_modules` of a project with no lockfile beside it, or in a workspace's folder above it up
+    /// to the folder its walk started from: installing again would bring the newest versions its packages allow.
     static func holdingBackWhatHasNoLockfile(_ artifacts: [ProjectArtifact]) -> [ProjectArtifact] {
         var lockedFolders: [String: Bool] = [:]
-        func holdsALockfile(_ folder: URL) -> Bool {
+        var workspaces: [String: Bool] = [:]
+        func holdsALockfile(_ folder: URL, isTheProject: Bool) -> Bool {
             let path = key(of: folder)
-            if let known = lockedFolders[path] { return known }
-            var info = stat()
-            let found = lockfiles.contains { lstat(path + "/" + $0, &info) == 0 }
-            lockedFolders[path] = found
-            return found
+            if lockedFolders[path] == nil {
+                var info = stat()
+                lockedFolders[path] = lockfiles.contains { lstat(path + "/" + $0, &info) == 0 }
+            }
+            guard lockedFolders[path] == true, !isTheProject else { return lockedFolders[path] == true }
+            if workspaces[path] == nil { workspaces[path] = declaresAWorkspace(folder) }
+            return workspaces[path] == true
         }
         return artifacts.map { artifact in
             guard artifact.heldBack == nil, artifact.name == "node_modules", artifact.tool == "npm" else {
@@ -1213,7 +1216,7 @@ public enum ProjectArtifacts {
             }
             let top = artifact.foundBelow.map(key(of:))
             var folder = artifact.project
-            while !holdsALockfile(folder) {
+            while !holdsALockfile(folder, isTheProject: folder == artifact.project) {
                 guard let top, PathComponents.isPath(key(of: folder), inside: top) else {
                     var held = artifact
                     held.heldBack = .installedWithoutALockfile
@@ -1222,6 +1225,21 @@ public enum ProjectArtifacts {
                 folder = folder.deletingLastPathComponent()
             }
             return artifact
+        }
+    }
+
+    /// Whether `folder` declares a workspace, the one folder above a project whose lockfile a package manager takes:
+    /// `workspaces` in its `package.json`, a `pnpm-workspace.yaml`, or `workspace` in its `deno.json` or `deno.jsonc`.
+    static func declaresAWorkspace(_ folder: URL) -> Bool {
+        var info = stat()
+        guard lstat(folder.appending(path: "pnpm-workspace.yaml").path(percentEncoded: false), &info) != 0 else {
+            return true
+        }
+        return [("package.json", "workspaces"), ("deno.json", "workspace"), ("deno.jsonc", "workspace")].contains {
+            guard let data = BoundedRead.data(at: folder.appending(path: $0.0), maximum: 1_000_000),
+                  let settings = try? JSONSerialization.jsonObject(with: data, options: .json5Allowed) as? [String: Any]
+            else { return false }
+            return settings[$0.1].map { !($0 is NSNull) } ?? false
         }
     }
 

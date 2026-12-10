@@ -1822,6 +1822,7 @@ struct ProjectArtifactsTests {
             try directory.file("Code/\(project)/node_modules/left-pad/index.js", bytes: 16)
         }
         try directory.file("Code/mono/package.json")
+        try directory.file("Code/mono/pnpm-workspace.yaml")
         try directory.file("Code/mono/pnpm-lock.yaml")
         try directory.file("Code/mono/packages/app/package.json")
         try directory.file("Code/mono/packages/app/node_modules/left-pad/index.js", bytes: 16)
@@ -1834,6 +1835,40 @@ struct ProjectArtifactsTests {
 
         let held = Dictionary(uniqueKeysWithValues: found.map { ($0.project.lastPathComponent, $0.heldBack) })
         #expect(held == ["locked": nil, "loose": .installedWithoutALockfile, "bunny": nil, "app": nil])
+    }
+
+    @Test func aLockfileAboveCountsOnlyInTheFolderOfADeclaredWorkspace() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("Code/package.json", contents: Data(#"{ "name": "code" }"#.utf8))
+        try directory.file("Code/package-lock.json")
+        try directory.file("Code/node_modules/left-pad/index.js", bytes: 16)
+        let roots = [
+            "npm": ("package.json", #"{ "workspaces": ["packages/*"] }"#, "package-lock.json"),
+            "pnpm": ("pnpm-workspace.yaml", "packages:\n  - packages/*\n", "pnpm-lock.yaml"),
+            "deno": ("deno.jsonc", "// members\n{ \"workspace\": [\"./packages/web\"] }", "deno.lock"),
+        ]
+        for (root, (declaration, text, lockfile)) in roots {
+            try directory.file("Code/\(root)/\(declaration)", contents: Data(text.utf8))
+            try directory.file("Code/\(root)/\(lockfile)")
+            try directory.file("Code/\(root)/packages/web/package.json")
+            try directory.file("Code/\(root)/packages/web/node_modules/left-pad/index.js", bytes: 16)
+        }
+        try directory.file("Code/stray/package.json")
+        try directory.file("Code/stray/node_modules/left-pad/index.js", bytes: 16)
+        try age(directory.url, days: 60)
+        let code = directory.url.appending(path: "Code", directoryHint: .isDirectory)
+
+        let found = await ProjectArtifacts.scan(
+            roots: [code], exclusions: .none, measure: LeftoverScanner.walk, jobFolders: []
+        ).artifacts
+
+        let held = Dictionary(uniqueKeysWithValues: found.map { (ProjectArtifacts.key(of: $0.project), $0.heldBack) })
+        let path = { (folder: String) in
+            ProjectArtifacts.key(of: code.appending(path: folder, directoryHint: .isDirectory))
+        }
+        #expect(held[path("stray")] == .some(.installedWithoutALockfile))
+        #expect(held[ProjectArtifacts.key(of: code)] == .some(nil))
+        for root in roots.keys { #expect(held[path("\(root)/packages/web")] == .some(nil), "\(root)") }
     }
 
     @Test func aLaunchJobThatStartsItsProjectThroughAShellKeepsItsArtifacts() async throws {
