@@ -50,6 +50,23 @@ struct SelfUninstallTests {
         #expect(!ran.withLock { $0 })
         #expect(told.withLock { $0.count } == 1)
     }
+
+    @Test func namesTheShellLineThatStillRunsPeelOnceItMoved() async throws {
+        let home = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let app = URL(filePath: "/Applications/Peel.app", directoryHint: .isDirectory)
+        let line = "peel() { '\(app.appending(path: "Contents/Helpers/peel").path)' \"$@\"; }"
+        try "export EDITOR=vi\n\(line)\n".write(to: home.appending(path: ".zshrc"), atomically: true, encoding: .utf8)
+
+        let named = await SelfUninstall.shellLines(namingPeelAt: app, home: home, in: nil)
+        let other = URL(filePath: "/Applications/Other.app", directoryHint: .isDirectory)
+        let untouched = await SelfUninstall.shellLines(namingPeelAt: other, home: home, in: nil)
+
+        #expect(named.count == 1)
+        #expect(named.first?.contains(".zshrc, line 2") == true)
+        #expect(untouched.isEmpty)
+    }
 }
 
 @MainActor

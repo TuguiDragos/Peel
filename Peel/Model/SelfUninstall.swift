@@ -230,6 +230,7 @@ final class SelfUninstall {
             },
             limit: nil
         )
+        lines += await Self.shellLines(namingPeelAt: bundleURL, in: words)
         if opensAtLogin {
             lines.append(String(localized: "Peel is still set to open at login: remove it in System Settings > General > Login Items & Extensions.", bundle: words))
         }
@@ -245,6 +246,15 @@ final class SelfUninstall {
             return
         }
         Self.quit()
+    }
+
+    /// The lines of the shell startup files that still name Peel once it moved from `app`, such as the one that runs
+    /// its command, which Peel gives an account that is not an administrator, in the words of `words`.
+    static func shellLines(namingPeelAt app: URL, home: URL = .homeDirectory, in words: Bundle?) async -> [String] {
+        let references = await ShellReferences.find(naming: [app], home: home)
+        guard !references.isEmpty else { return [] }
+        let places = references.map { String(localized: "\($0.file.abbreviatedPath), line \($0.line)", bundle: words) }
+        return [String(localized: "Your shell startup files still name what moved, at \(places.formatted(.list(type: .and))). If a new Terminal window shows an error, remove or change those lines: Peel reads these files and never changes them.", bundle: words)]
     }
 
     /// Why Peel stays and what to do. An account that is not an administrator is told only the steps it can take.
