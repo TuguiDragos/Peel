@@ -450,6 +450,25 @@ struct DeveloperCachesTests {
         #expect(Set(listed) == Set(caches))
     }
 
+    @Test func listsTheLogsOfOpenClawAndNothingElseOfItsFolder() async throws {
+        let directory = try TemporaryDirectory()
+        let logs = [
+            ".openclaw/logs/openclaw-2026-12-09.log", ".openclaw/logs/openclaw-2026-12-09.log.1",
+            ".openclaw-work/logs/openclaw-work-2026-12-09.log",
+        ]
+        for log in logs + [".openclaw/openclaw.json", ".openclaw/workspace/notes.md"] {
+            try directory.file(log, bytes: 4_096)
+        }
+
+        let environments = await scanned(directory.url)
+
+        let home = directory.url.appending(path: ".openclaw").deletingLastPathComponent().path(percentEncoded: false)
+        let listed = try #require(environments.first { $0.id == "openclaw" }).locations.map {
+            $0.url.path(percentEncoded: false).replacingOccurrences(of: home, with: "")
+        }
+        #expect(Set(listed) == Set(logs))
+    }
+
     @Test func listsTheCachesOfVesktopInTheSessionFolderItMoves() async throws {
         let directory = try TemporaryDirectory()
         let data = "Library/Application Support/Vesktop"
