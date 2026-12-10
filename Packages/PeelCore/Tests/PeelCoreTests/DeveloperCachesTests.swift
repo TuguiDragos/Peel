@@ -2486,6 +2486,29 @@ struct DeveloperCachesTests {
         #expect(locations.allSatisfy { $0.kind == .environments && !$0.isRecommended })
     }
 
+    @Test func listsTheReleasesCodexKeptAndNeverTheOnesItSelects() async throws {
+        let directory = try TemporaryDirectory()
+        let standalone = ".codex/packages/standalone"
+        let daemon = ".codex/packages/app-server-daemon"
+        for release in ["\(standalone)/releases/0.1.0", "\(standalone)/releases/0.2.0", "\(daemon)/releases/0.3.0",
+                        "\(daemon)/releases/0.4.0", "\(daemon)/releases/.staging.1"] {
+            try directory.file("\(release)/codex", bytes: 400_000)
+        }
+        for (link, target) in [("\(standalone)/current", "releases/0.2.0"), ("\(daemon)/current", "releases/0.4.0"),
+                               ("\(daemon)/.migration-current", "releases/0.3.0")] {
+            try FileManager.default.createSymbolicLink(
+                atPath: directory.url.appending(path: link).path(percentEncoded: false), withDestinationPath: target
+            )
+        }
+        let codex = DeveloperCaches.definitions.filter { $0.id == "codex" }
+
+        let locations = await DeveloperCaches.scan(codex, homeDirectory: directory.url).flatMap(\.locations)
+        let releases = locations.filter { $0.url.deletingLastPathComponent().lastPathComponent == "releases" }
+
+        #expect(releases.map(\.url.lastPathComponent) == ["0.1.0"])
+        #expect(releases.allSatisfy { $0.kind == .environments && !$0.isRecommended })
+    }
+
     @Test func aLauncherThatIsNotTheInstallersLinkKeepsEveryVersion() async throws {
         let directory = try TemporaryDirectory()
         try directory.file(".local/share/claude/versions/2.1.200", bytes: 400_000)
