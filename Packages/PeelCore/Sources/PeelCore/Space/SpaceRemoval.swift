@@ -335,7 +335,7 @@ public enum SpaceRemoval {
                 process.bundleIdentifier?.split(separator: ".").last.map(String.init),
                 bundle,
             ].compactMap(\.self) + (process.bundleURL.map(AppInspector.applicationGroups) ?? [])
-                + updaterFolders(of: process)
+                + updaterFolders(of: process) + [chromiumCacheFolder(of: process)].compactMap(\.self)
             for spelling in spellings where Naming.isSignificant(spelling) {
                 names[Naming.normalized(spelling)] = displayed
             }
@@ -355,6 +355,22 @@ public enum SpaceRemoval {
     public static func quit(of apps: [String], running: [RunningCopies.Process]) async -> [String] {
         let open = Set(running.compactMap(\.name))
         return apps.filter { !open.contains($0) }
+    }
+
+    /// The folder of `~/Library/Caches` Chromium keeps a browser's caches in: the first part of the `CrProductDirName`
+    /// its Info.plist gives, else Google's for a Google Chrome build (`chrome/common/chrome_paths_mac.mm`).
+    static func chromiumCacheFolder(of process: RunningCopies.Process) -> String? {
+        guard let contents = process.bundleURL?.appending(path: "Contents", directoryHint: .isDirectory) else {
+            return nil
+        }
+        let info = BoundedRead.propertyList(at: contents.appending(path: "Info.plist"))
+        if let product = info?["CrProductDirName"] as? String {
+            return product.split(separator: "/").first.map(String.init)
+        }
+        let frameworks = contents.appending(path: "Frameworks", directoryHint: .isDirectory)
+        let isGooglesBuild = ["Google Chrome Framework.framework", "Google Chrome for Testing Framework.framework"]
+            .contains { frameworks.appending(path: $0, directoryHint: .isDirectory).isRealFolder }
+        return isGooglesBuild ? "Google" : nil
     }
 
     /// Squirrel's folder, named for the app's identifier, electron-updater's, named in its `app-update.yml`, and

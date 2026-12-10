@@ -672,6 +672,38 @@ struct SpaceRemovalTests {
         #expect(plan.appsToQuit == ["Spotify"])
     }
 
+    @Test func leavesTheCachesOfAnOpenChromiumBrowserUnderItsMakersFolder() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Caches/ExampleSoftware/Example-Browser/Default/Cache/data_0")
+        try directory.file("home/Library/Caches/com.gone.app/old.db")
+        let contents = try directory.directory("Applications/Example Browser.app/Contents")
+        let info = ["CFBundleIdentifier": "org.example.browser", "CrProductDirName": "ExampleSoftware/Example-Browser"]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            .write(to: contents.appending(path: "Info.plist"))
+        let browser = RunningCopies.Process(
+            identifier: 1, bundleIdentifier: "org.example.browser", bundleURL: contents.deletingLastPathComponent()
+        )
+
+        let plan = await SpaceRemoval.plan(
+            for: item(directory), environment: environment(directory),
+            running: SpaceRemoval.namesOfRunningApps([browser])
+        )
+
+        #expect(plan.removable.map(\.lastPathComponent) == ["com.gone.app"])
+        #expect(plan.inUse.map(\.url.lastPathComponent) == ["ExampleSoftware"])
+    }
+
+    @Test func aGoogleChromeBuildKeepsItsCachesUnderGoogle() throws {
+        let directory = try TemporaryDirectory()
+        let chrome = try directory.directory("Applications/Chrome Example.app")
+        try directory.directory("Applications/Chrome Example.app/Contents/Frameworks/Google Chrome Framework.framework")
+        let other = try directory.directory("Applications/Other Example.app/Contents")
+        let process = { (url: URL) in RunningCopies.Process(identifier: 1, bundleIdentifier: nil, bundleURL: url) }
+
+        #expect(SpaceRemoval.chromiumCacheFolder(of: process(chrome)) == "Google")
+        #expect(SpaceRemoval.chromiumCacheFolder(of: process(other.deletingLastPathComponent())) == nil)
+    }
+
     @Test func leavesAGroupContainersCachesAloneWhileAnAppSharingItIsOpen() async throws {
         let directory = try TemporaryDirectory()
         let groups = "home/Library/Group Containers"
