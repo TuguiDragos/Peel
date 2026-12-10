@@ -56,6 +56,23 @@ struct InflectionMarkupTests {
         #expect(found.isEmpty, "Use .untilItIsAHang: \(found.sorted())")
     }
 
+    /// A notice in a grouped form draws no box of its own only where the form says it is one, through `groupedForm()`.
+    @Test func everyGroupedFormGoesThroughGroupedForm() throws {
+        let root = LineLengthTests.repository.path(percentEncoded: false)
+        var found: [String] = []
+        for file in try LineLengthTests.swiftFiles() {
+            let path = String(file.path(percentEncoded: false).dropFirst(root.count))
+            guard path.hasPrefix("Peel/") else { continue }
+            let lines = try String(contentsOf: file, encoding: .utf8).split(separator: "\n")
+            for (index, line) in lines.enumerated() where line.contains("formStyle(.grouped)")
+                && !line.trimmingCharacters(in: .whitespaces).hasPrefix("//")
+                && !line.contains(".environment(\\.isInAGroupedForm, true)") {
+                found.append("\(path):\(index + 1)")
+            }
+        }
+        #expect(found.isEmpty, "Use groupedForm(): \(found)")
+    }
+
     @Test func aMarkThatStandsForTheThemeIsNeverAFixedBlue() throws {
         let blue = try Regex(#"\.blue\b"#)
         let root = LineLengthTests.repository.path(percentEncoded: false)
