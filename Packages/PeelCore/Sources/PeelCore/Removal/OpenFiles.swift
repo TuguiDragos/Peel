@@ -201,12 +201,18 @@ struct OpenFiles {
 
     /// The scripts a process runs when its program is one that runs a script named as an argument (Node.js, Deno,
     /// Bun, Python, Ruby or Perl): it loads from beside each as long as it runs, as a program runs from its own file.
+    /// A relative name counts when it names a file in the folder the process works in.
     private static func scripts(runBy pid: pid_t, program: String?) -> [String] {
         guard let name = program.map({ URL(filePath: $0).lastPathComponent }),
               ["node", "deno", "bun", "ruby", "perl"].contains(name) || name.hasPrefix("python")
         else { return [] }
-        return (arguments(of: pid) ?? []).dropFirst().filter { $0.hasPrefix("/") }.map {
-            PathPattern.canonicalWithoutOpening(URL(filePath: $0)).path(percentEncoded: false)
+        let arguments = (arguments(of: pid) ?? []).dropFirst()
+        let folder = arguments.contains { !$0.hasPrefix("/") } ? currentFolder(of: pid) : nil
+        return arguments.compactMap { argument in
+            var info = stat()
+            let path = argument.hasPrefix("/") ? argument : folder.map { $0 + "/" + argument }
+            guard let path, argument.hasPrefix("/") || lstat(path, &info) == 0 else { return nil }
+            return PathPattern.canonicalWithoutOpening(URL(filePath: path)).path(percentEncoded: false)
         }
     }
 

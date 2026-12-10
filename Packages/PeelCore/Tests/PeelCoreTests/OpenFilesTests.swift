@@ -341,6 +341,37 @@ struct OpenFilesTests {
         #expect(refusal == .heldOpen(by: ["node"]))
     }
 
+    @Test func aScriptNamedFromTheFolderItsProgramWorksInHoldsIt() throws {
+        let directory = try TemporaryDirectory()
+        let script = Data("$| = 1; print qq(ready\\n); <STDIN>;\n".utf8)
+        let project = try directory.directory("Code/web")
+        let other = try directory.directory("Elsewhere")
+        try directory.directory("Code/web/bin")
+        for file in ["Code/web/server.pl", "Code/web/bin/serve.pl", "Elsewhere/server.pl"] {
+            try script.write(to: directory.url.appending(path: file))
+        }
+        func holders(running script: String, from folder: URL, of item: URL) throws -> [String] {
+            let perl = Process()
+            perl.executableURL = URL(filePath: "/usr/bin/perl")
+            perl.arguments = [script]
+            perl.currentDirectoryURL = folder
+            let input = Pipe()
+            let output = Pipe()
+            perl.standardInput = input
+            perl.standardOutput = output
+            try perl.run()
+            defer { perl.terminate() }
+            #expect(try output.fileHandleForReading.read(upToCount: 6) == Data("ready\n".utf8))
+            return OpenFiles().holders(of: item)
+        }
+
+        #expect(try holders(running: "server.pl", from: project, of: project) == ["perl"])
+        #expect(try holders(running: "./bin/serve.pl", from: project, of: project.appending(path: "bin")) == ["perl"])
+        let bin = project.appending(path: "bin", directoryHint: .isDirectory)
+        #expect(try holders(running: "../server.pl", from: bin, of: project.appending(path: "server.pl")) == ["perl"])
+        #expect(try holders(running: "server.pl", from: other, of: project).isEmpty)
+    }
+
     @Test func knowsEachBuildToolsDaemonByHowTheToolStartsIt() {
         let gradle = ["/jdk/bin/java", "-Xmx512m", "-cp", "/x/gradle-launcher-9.2.jar",
                       "org.gradle.launcher.daemon.bootstrap.GradleDaemon", "9.2"]
