@@ -285,8 +285,8 @@ A handful of ideas carry most of the weight. Each is enforced in one place and t
   anything that syncs to other devices (`SyncedFolders`): what iCloud or a File Provider keeps, and what sits in a
   folder Syncthing, Resilio Sync, Synology Drive Client, MEGA, Nextcloud, or Dropbox outside File Provider keeps in step
   while that app is on this Mac (`SyncApp.isOnThisMac`), since the Trash would take it from those devices too.
-  Nextcloud's journal has no fixed name and is looked for with the guard's own look, so a folder too full for that look
-  is read for it only by the whole look of a move in the app. It looks a level or two inside a folder for a library, a
+  Nextcloud's journal has no fixed name, so each folder on the way is read whole for it, name by name and keeping none,
+  once per scan, under a move's whole look when there is one. It looks a level or two inside a folder for a library, a
   wallet, or work kept only in a cache, and refuses a folder holding a folder macOS won't let Peel list, unless only the
   helper can move it, which looks inside as root (`ProtectedData.Finding`).
 - **The user's exclusions reach every scanner.** An excluded item never appears (but an excluded app's jobs, which

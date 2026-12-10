@@ -181,24 +181,30 @@ struct WholeLookTests {
         #expect(kept.failures.map(\.reason) == [.guarded(.tooManyToLookThrough)])
     }
 
-    @Test(.fillsAFolderPastALimit) func nextcloudsJournalInAFolderTooFullIsReadOnlyByAMovesWholeLook() async throws {
+    @Test(.fillsAFolderPastALimit) func everythingUnderAFolderTooFullThatNextcloudKeepsInStepStays() async throws {
         let directory = try TemporaryDirectory()
-        let big = try tooFull(in: directory).appending(path: "big", directoryHint: .isDirectory)
+        let big = try tooFull(in: directory, also: ["Album"]).appending(path: "big", directoryHint: .isDirectory)
         try directory.file("home/Library/Caches/net.example.client/big/.sync_8a1f2c3d4e5b.db")
-
-        let kept = try await SyncApp.$standIn.withValue({ $0 == .nextcloud }) {
-            let synced = SyncedFolders()
-            #expect(synced.keeper(of: big) == nil)
-            let found = ProtectedData.WholeLook.$current.withValue(ProtectedData.WholeLook()) { synced.keeper(of: big) }
-            #expect(found.map { if case .app(.nextcloud, _) = $0 { true } else { false } } == true)
-            let service = try service(in: directory)
-            return await MoveCount.$current.withValue(MoveCount()) { await service.trash([big]) }
+        let photo = try directory.file("home/Library/Caches/net.example.client/big/Album/photo.jpg")
+        func isNextclouds(_ keeper: SyncKeeper?) -> Bool {
+            if case .app(.nextcloud, _)? = keeper { true } else { false }
         }
 
-        #expect(kept.trashed.isEmpty)
-        guard case .guarded(.inTheCloud(.app(.nextcloud, _)))? = kept.failures.first?.reason else {
-            Issue.record("not kept for Nextcloud: \(kept.failures.map(\.reason))")
-            return
+        let (inTheApp, byPeel) = try await SyncApp.$standIn.withValue({ $0 == .nextcloud }) {
+            let synced = SyncedFolders()
+            #expect(isNextclouds(synced.keeper(of: big)))
+            #expect(isNextclouds(synced.keeper(of: photo)))
+            let service = try service(in: directory)
+            let inTheApp = await MoveCount.$current.withValue(MoveCount()) { await service.trash([photo]) }
+            return (inTheApp, await service.trash([photo]))
+        }
+
+        for kept in [inTheApp, byPeel] {
+            #expect(kept.trashed.isEmpty)
+            guard case .guarded(.inTheCloud(.app(.nextcloud, _)))? = kept.failures.first?.reason else {
+                Issue.record("not kept for Nextcloud: \(kept.failures.map(\.reason))")
+                continue
+            }
         }
     }
 }

@@ -138,7 +138,7 @@ public enum SyncApp: String, Sendable, Hashable, CaseIterable {
 /// What syncs to the person's other devices, where moving it to the Trash would remove it there too: what iCloud and
 /// File Provider keep (`isUbiquitousItem`), and what sits in a folder another app on this Mac keeps in step, known by
 /// the entry the app writes at that folder's root. Each folder and each app are asked once for the life of an
-/// instance, but for a folder too full for a look, which a move asks again under its whole look.
+/// instance, but for a folder whose read a move's Stop ended.
 final class SyncedFolders: Sendable {
     private let answers = Mutex<[String: SyncKeeper?]>([:])
     private let lookUp: @Sendable (SyncApp) -> Bool
@@ -197,15 +197,18 @@ final class SyncedFolders: Sendable {
             }
             return .app(app, marker: URL(filePath: folder + "/" + marker))
         }.first
-        // Nextcloud's journal is found by reading the folder, only while Nextcloud is on this Mac, through the look the
-        // guard reads with: a folder too full for it is read only under a move's whole look.
+        // Nextcloud's journal has no fixed name, so while Nextcloud is on this Mac the folder is read whole, name by
+        // name, keeping none: under a move's whole look when there is one, whose bar counts them and Stop ends it.
         var journal: URL?
         var unlisted: ProtectedData.Unlisted?
         if marked == nil, isOnThisMac(.nextcloud) {
-            unlisted = ProtectedData.eachName(in: folder, followingLinks: true) { name in
-                guard SyncApp.isNextcloudsJournal(name) else { return true }
-                journal = URL(filePath: folder + "/" + name)
-                return false
+            let look = ProtectedData.WholeLook.current ?? ProtectedData.WholeLook()
+            unlisted = ProtectedData.WholeLook.$current.withValue(look) {
+                ProtectedData.eachName(in: folder, followingLinks: true) { name in
+                    guard SyncApp.isNextcloudsJournal(name) else { return true }
+                    journal = URL(filePath: folder + "/" + name)
+                    return false
+                }
             }
         }
         let keeper = marked ?? journal.map { .app(.nextcloud, marker: $0) } ?? keeper(ofFolder: names.dropLast())

@@ -77,7 +77,6 @@ struct DocumentationTests {
             ("GUIDE.md", "changed in the last \(days) days"),
             ("GUIDE.md", "An area smaller than \(spaceFloor) MB isn't listed,"),
             ("SAFETY.md", "holding more than \(looked) items, too many for that quick look"),
-            ("SAFETY.md", "a folder holding more than \(looked) items is read only when you move that very folder"),
             ("GUIDE.md", "more items than a scan reads, \(listed), is one row left alone"),
             ("GUIDE.md", "Not Moved keeps the latest \(refused) items"),
             ("SAFETY.md", "keeps the latest \(refused) items"),
