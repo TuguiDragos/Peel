@@ -78,7 +78,7 @@ struct LeftoverScannerTests {
         #expect(!plan.scan.leftovers.contains { $0.url.lastPathComponent == ".org.example.app.plist" })
     }
 
-    @Test func leavesTheAppsFolderThatHoldsItsBackupsForThePersonToSelect() async throws {
+    @Test(.spotlightNamesNoOtherApp) func leavesTheAppsFolderThatHoldsItsBackupsForThePersonToSelect() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Application Support/Quillworks/Backups/My Novel.bak.zip", bytes: 64)
         try directory.file("home/Library/Application Support/Quillworks/Settings.plist", bytes: 64)
@@ -581,7 +581,7 @@ struct LeftoverScannerTests {
     /// A name found inside a folder counts only when every folder on the way is named for the app or its maker, by
     /// the maker's part of its identifier or the developer its signature names. Inside any other folder, such as
     /// macOS's own sync store or a command-line tool's settings, the name is all there is.
-    @Test func aNameInsideAFolderOfNeitherTheAppNorItsMakerIsNotEnough() async throws {
+    @Test(.spotlightNamesNoOtherApp) func aNameInsideAFolderOfNeitherTheAppNorItsMakerIsNotEnough() async throws {
         let app = InstalledApp(
             url: URL(filePath: "/Applications/Hollow.app"),
             bundleIdentifier: "org.night-owl.hollow",
@@ -1189,7 +1189,7 @@ struct LeftoverScannerTests {
     /// Both parts matter: the folder is shown but not selected, and a nested entry such as `~/.config/jotter` is
     /// still listed. So the scanner decides this, not the matcher: `nested(in:)` takes only matches that are
     /// `likely` or better, and weaker evidence from the matcher would drop nested entries from the list entirely.
-    @Test func aHiddenHomeEntryOnANameIsShownAndNeverSelected() async throws {
+    @Test(.spotlightNamesNoOtherApp) func aHiddenHomeEntryOnANameIsShownAndNeverSelected() async throws {
         let jotter = InstalledApp(
             url: URL(filePath: "/Applications/Jotter.app"),
             bundleIdentifier: "com.example.jotter",
@@ -1854,7 +1854,7 @@ struct LeftoverScannerTests {
         #expect(found["net.example.nagger.plist"]?.reason == .launchdJob)
     }
 
-    @Test func findsAJobWhoseProgramIsInAFolderOfTheAppsOwn() async throws {
+    @Test(.spotlightNamesNoOtherApp) func findsAJobWhoseProgramIsInAFolderOfTheAppsOwn() async throws {
         let directory = try TemporaryDirectory()
         let helper = try directory.file("home/Library/Application Support/Tunewell/TunewellHelper")
         let stranger = directory.url.appending(path: "home/Library/Application Support/Stranger/Helper")
@@ -2753,7 +2753,7 @@ struct LeftoverScannerTests {
         #expect(manifests["com.example.bridge.json"]?.match.isRecommended == true)
     }
 
-    @Test func findsTheFoldersAnAppNamesAfterTheLastPartOfItsIdentifier() async throws {
+    @Test(.spotlightNamesNoOtherApp) func findsTheFoldersAnAppNamesAfterTheLastPartOfItsIdentifier() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Application Support/Eltima Software/Folx3/Folx3Data.storedata")
         try directory.file("home/Library/Logs/Folx3.log")
@@ -2768,7 +2768,7 @@ struct LeftoverScannerTests {
         #expect(found["Folx3"]?.heldBack == .holdsTorrents)
     }
 
-    @Test func aFolderHoldingVirtualMachinesOrBottlesIsNotSelected() async throws {
+    @Test(.spotlightNamesNoOtherApp) func aFolderHoldingVirtualMachinesOrBottlesIsNotSelected() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Application Support/Tidewater/Sonoma.vbvm/Disk.img")
         try directory.file("home/Library/Application Support/Tidewater Bottles/Steam/drive_c/windows/win.ini")
@@ -2916,7 +2916,7 @@ struct LeftoverScannerTests {
         """.utf8)
     }
 
-    @Test func anUninstallLeavesWhatMacOSKeepsUnderTheAppsName() async throws {
+    @Test(.spotlightNamesNoOtherApp) func anUninstallLeavesWhatMacOSKeepsUnderTheAppsName() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Application Support/Knowledge/knowledgeC.db")
         try directory.file("home/Library/Caches/Knowledge/cache.db")
@@ -2959,4 +2959,20 @@ struct LeftoverScannerTests {
         let tide = try #require(plan.scan.leftovers.first { $0.url.lastPathComponent == "Tide" })
         #expect(tide.match.heldBack == .couldNotLookInside)
     }
+}
+
+/// Says for the test what Spotlight answers about the apps of a maker, since no test can turn its indexing on or off.
+struct SpotlightAnswer: TestTrait, TestScoping {
+    let identifiers: Set<String>?
+
+    func provideScope(
+        for test: Test, testCase: Test.Case?, performing function: @concurrent @Sendable () async throws -> Void
+    ) async throws {
+        let identifiers = identifiers
+        try await AppInspector.$spotlightStandIn.withValue({ _ in identifiers }) { try await function() }
+    }
+}
+
+extension Trait where Self == SpotlightAnswer {
+    static var spotlightNamesNoOtherApp: Self { Self(identifiers: []) }
 }

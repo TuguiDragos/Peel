@@ -155,10 +155,10 @@ struct AppInspectorTests {
     /// could change the query asks nothing.
     @Test func aPrefixThatCouldChangeTheQueryAsksNothing() async {
         for prefix in ["com.example\" || kMDItemFSName == \"*", "com.example *", "", "com.example.\\"] {
-            #expect(await AppInspector.indexedIdentifiers(beginningWith: [prefix]).isEmpty, "\(prefix)")
-            #expect(await AppInspector.indexedIdentifiers(beginningWith: ["com.apple.", prefix]).isEmpty, "\(prefix)")
+            #expect(await AppInspector.indexedIdentifiers(beginningWith: [prefix]) == [], "\(prefix)")
+            #expect(await AppInspector.indexedIdentifiers(beginningWith: ["com.apple.", prefix]) == [], "\(prefix)")
         }
-        #expect(await AppInspector.indexedIdentifiers(beginningWith: []).isEmpty)
+        #expect(await AppInspector.indexedIdentifiers(beginningWith: []) == [])
     }
 
     /// Reads `/usr/bin/true`, the real binary the `universal` fixture above is modeled on.

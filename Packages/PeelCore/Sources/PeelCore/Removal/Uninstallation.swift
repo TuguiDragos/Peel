@@ -131,6 +131,7 @@ public struct Uninstallation: Sendable {
             exclusions: exclusions
         )
         scan = scan.holdingBack(placesOthersKeep: matcher.placesOthersKeep(home: environment.homeDirectory))
+        if !matcher.makersAreKnown { scan = scan.holdingBackWhatRestsOnAName() }
         scan.crowdedFolders = concerning(scan.crowdedFolders, onTheWayTo: scan.leftovers)
         let uninstallsItself = await UninstallsItself.of(app, environment: environment)
         if let uninstallsItself {

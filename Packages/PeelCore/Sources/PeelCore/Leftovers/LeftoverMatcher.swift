@@ -9,6 +9,9 @@ struct LeftoverMatcher: Sendable {
     private let others: [Profile]
     private let bundlePath: String
     private let registeredApp: RegisteredApp
+    /// False when Spotlight could not name the maker's other apps, so one outside the list may share a folder that only
+    /// a name claims.
+    var makersAreKnown = true
 
     init(
         app: InstalledApp,

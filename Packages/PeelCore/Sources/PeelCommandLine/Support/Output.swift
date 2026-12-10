@@ -542,6 +542,7 @@ extension HoldBack {
         case .listedByAnotherPackage: "another installed package lists it too"
         case .holdsWhatOthersPut: "holds files something besides this package put there"
         case .namedLikeTheApp: "claimed on the app's name alone"
+        case .makersAppsNotKnown: "Spotlight did not answer, so another app of this maker may use it"
         case .holdsAnExclusion: "holds something you excluded"
         case .notMeasured: "not measured in time"
         case .couldNotBeRead: "macOS wouldn't let Peel read inside"

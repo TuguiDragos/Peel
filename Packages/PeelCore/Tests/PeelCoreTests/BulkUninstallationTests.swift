@@ -510,7 +510,7 @@ struct BulkUninstallationTests {
         #expect(asked.withLock { $0.filter { $0.value > 1 }.keys.sorted() } == [])
     }
 
-    @Test func appsChosenTogetherFindWhatEachFindsAlone() async throws {
+    @Test(.spotlightNamesNoOtherApp) func appsChosenTogetherFindWhatEachFindsAlone() async throws {
         let directory = try TemporaryDirectory()
         let (apps, environment) = try fiveAppsWithTheirFiles(in: directory)
         func rows(_ uninstallation: Uninstallation) -> [String] {

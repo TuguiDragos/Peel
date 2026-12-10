@@ -147590,6 +147590,7 @@
         }
       }
     },
+    "Not selected: Spotlight did not answer, so Peel could not look for other apps of this maker outside your Applications folders, which may use this too." : {},
     "Not selected: Xcode didn’t record when %@ was last opened, so its build data may still be needed." : {
       "localizations" : {
         "cs" : {

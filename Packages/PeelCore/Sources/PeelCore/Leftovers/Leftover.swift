@@ -86,6 +86,8 @@ public enum HoldBack: String, Sendable, Hashable {
     /// Claimed on nothing but the app's name (or an identifier that is only a word), in the home folder or at the
     /// top of a Library, where a name alone is only a guess.
     case namedLikeTheApp
+    /// Claimed on a name while Spotlight could not name the maker's other apps, one of which may share it.
+    case makersAppsNotKnown
     /// Something the user excluded is inside, so the whole item stays.
     case holdsAnExclusion
     /// The folder did not answer in time, so neither its size nor what it holds is known.
@@ -527,6 +529,21 @@ public struct LeftoverScan: Sendable {
                 let keepers = Set(places.filter { PathComponents.isPath($0.place, atOrInside: item) }.map(\.app))
                 guard !keepers.isEmpty else { return leftover }
                 return leftover.sharing(with: keepers.sorted()).heldBack(.holdsAnotherAppsData)
+            },
+            unreadableLocations: unreadableLocations,
+            cutShortLocations: cutShortLocations,
+            crowdedFolders: crowdedFolders,
+            needsFullDiskAccess: needsFullDiskAccess
+        )
+    }
+
+    /// The same scan, each item claimed only on a name, with no other reason, left for the person while the maker's
+    /// other apps are not known.
+    func holdingBackWhatRestsOnAName() -> LeftoverScan {
+        LeftoverScan(
+            leftovers: leftovers.map { leftover in
+                guard leftover.match.heldBack == nil, leftover.match.restsOnAName else { return leftover }
+                return leftover.heldBack(.makersAppsNotKnown)
             },
             unreadableLocations: unreadableLocations,
             cutShortLocations: cutShortLocations,

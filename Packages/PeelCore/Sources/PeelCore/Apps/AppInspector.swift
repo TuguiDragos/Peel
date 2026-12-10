@@ -58,14 +58,42 @@ public enum AppInspector {
     }
 
     /// The identifiers of the apps Spotlight has indexed whose identifier begins with one of `prefixes`, wherever they
-    /// are, such as every app of one maker. Empty when Spotlight is off, has none, or does not answer within `budget`,
-    /// and when a prefix is not made of an identifier's characters, since each goes into the query as it is.
+    /// are, such as every app of one maker. Nil when Spotlight does not answer within `budget`, or does not find the
+    /// home folder, which it misses while it does not index the volume the person's apps are on. Empty when a prefix is
+    /// not made of an identifier's characters, since each goes into the query as it is.
     static func indexedIdentifiers(
         beginningWith prefixes: [String],
         within budget: TimeInterval = spotlightBudget
-    ) async -> Set<String> {
+    ) async -> Set<String>? {
+        if let spotlightStandIn { return spotlightStandIn(prefixes) }
         guard let query = spotlightQuery(forIdentifiersBeginningWith: prefixes) else { return [] }
-        return await SlowRead.answer(within: budget) { _ in identifiers(answering: query) } ?? []
+        let home = URL.homeDirectory
+        return await SlowRead.answer(within: budget) { _ in
+            indexes(home) ? identifiers(answering: query) : nil
+        } ?? nil
+    }
+
+    /// What Spotlight answers in a test, which can neither turn it off nor make it answer.
+    @TaskLocal static var spotlightStandIn: (@Sendable ([String]) -> Set<String>?)?
+
+    /// Whether Spotlight finds `folder` itself in the folder above it, which it does only while it indexes the volume.
+    static func indexes(_ folder: URL) -> Bool {
+        let name = folder.lastPathComponent
+        let path = PathPattern.comparablePath(of: folder)
+        guard !name.isEmpty, name.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "._-".contains($0)) }),
+              let query = MDQueryCreate(
+                kCFAllocatorDefault, "kMDItemFSName == \"\(name)\" && kMDItemContentType == \"public.folder\"" as CFString,
+                nil, nil
+              )
+        else { return false }
+        MDQuerySetSearchScope(query, [folder.deletingLastPathComponent().path(percentEncoded: false)] as CFArray, 0)
+        guard MDQueryExecute(query, CFOptionFlags(kMDQuerySynchronous.rawValue)) else { return false }
+        return (0..<MDQueryGetResultCount(query)).contains { index in
+            guard let result = MDQueryGetResultAtIndex(query, index) else { return false }
+            let item = Unmanaged<MDItem>.fromOpaque(result).takeUnretainedValue()
+            guard let found = MDItemCopyAttribute(item, kMDItemPath) as? String else { return false }
+            return PathPattern.comparablePath(of: URL(filePath: found)) == path
+        }
     }
 
     static func spotlightQuery(forIdentifiersBeginningWith prefixes: [String]) -> String? {

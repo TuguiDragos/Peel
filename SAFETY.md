@@ -371,7 +371,9 @@ Only matches Peel is `certain` or `likely` about, and only when nothing else ins
   of the app uses: one macOS knows anywhere, such as an older copy in Downloads or one on another disk, named by where
   it is. An app of the same maker kept outside the Applications folders, such as a Nightly build on another disk, counts
   like one inside them, and so does one Peel saw installed before: the files named for a Nightly you removed are its,
-  not this app's, and Orphaned Files lists them under it. What is named for another app of the same maker that macOS
+  not this app's, and Orphaned Files lists them under it. Spotlight names those apps, so while it does not answer, or
+  does not index the disk your home folder is on, what only the app's name claims is left unselected, since such an app
+  may use it too. What is named for another app of the same maker that macOS
   knows anywhere, such as a build Xcode keeps, is that app's and is not listed. A browser's folder another installed
   browser reads too is shared with it: every build of Brave reads the native messaging manifests other apps, such as a
   password manager, leave in Chrome's folders, so uninstalling Chrome leaves them while Brave is installed.

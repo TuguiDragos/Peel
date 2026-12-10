@@ -83,19 +83,25 @@ public struct LeftoverScanner: Sendable {
     func matcher(for app: InstalledApp, rivals: Rivals) async -> LeftoverMatcher {
         let elsewhere = await appsElsewhere(like: app, besides: rivals.apps)
         let places = rivals.places
-        return LeftoverMatcher(app: app, rivals: rivals.profiles + elsewhere.map(LeftoverMatcher.Profile.init)) {
+        let profiles = rivals.profiles + elsewhere.apps.map(LeftoverMatcher.Profile.init)
+        var matcher = LeftoverMatcher(app: app, rivals: profiles) {
             AppInspector.applicationURL(forBundleIdentifier: $0) ?? places[$0.lowercased()]
         }
+        matcher.makersAreKnown = elsewhere.makersAreKnown
+        return matcher
     }
 
     /// The apps macOS knows, outside `known`, that may use `app`'s files: every other copy of it, such as an older one
     /// kept in Downloads or one on another disk, and the apps of the same maker, such as a Nightly build beside it.
     /// Spotlight names the maker's apps and Launch Services says where each is installed, so a copy inside a backup
-    /// never counts.
-    private func appsElsewhere(like app: InstalledApp, besides known: [InstalledApp]) async -> [InstalledApp] {
-        guard let identifier = app.bundleIdentifier else { return [] }
+    /// never counts. The maker's apps are not known while Spotlight does not answer.
+    private func appsElsewhere(
+        like app: InstalledApp, besides known: [InstalledApp]
+    ) async -> (apps: [InstalledApp], makersAreKnown: Bool) {
+        guard let identifier = app.bundleIdentifier else { return ([], true) }
         let own = identifier.lowercased()
-        let makers = await AppInspector.indexedIdentifiers(beginningWith: Self.makersPrefixes(of: identifier))
+        let indexed = await AppInspector.indexedIdentifiers(beginningWith: Self.makersPrefixes(of: identifier))
+        let makers = indexed ?? []
         let identifiers = [identifier] + makers.filter { $0.lowercased() != own }.sorted()
         let wanted = Set(identifiers.map { $0.lowercased() })
         let bundle = PathPattern.comparablePath(of: PathPattern.canonical(app.url))
@@ -103,11 +109,12 @@ public struct LeftoverScanner: Sendable {
             known.filter { $0.bundleIdentifier.map { wanted.contains($0.lowercased()) } ?? false }
                 .map { PathPattern.comparablePath(of: PathPattern.canonical($0.url)) }
         )
-        return identifiers.flatMap(AppInspector.applicationURLs).filter { url in
+        let apps = identifiers.flatMap(AppInspector.applicationURLs).filter { url in
             let path = PathPattern.comparablePath(of: PathPattern.canonical(url))
             return !listed.contains(path) && !PathComponents.isPath(path, atOrInside: bundle)
                 && environment.keepsOnItsOwn(appAt: path)
         }.compactMap(AppInspector.inspect)
+        return (apps, indexed != nil)
     }
 
     /// How the identifiers of the maker's apps begin, its Mac Catalyst builds' included. None for Apple's own apps:

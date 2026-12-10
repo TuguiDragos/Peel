@@ -383,7 +383,8 @@ struct UninstallationTests {
         #expect(plan.otherCopies.map(PathPattern.comparablePath) == [PathPattern.comparablePath(of: kept.url)])
     }
 
-    @Test func listsAFolderOfMachinesByItsItemsSoOnlyItsMachinesStayUnselected() async throws {
+    @Test(.spotlightNamesNoOtherApp)
+    func listsAFolderOfMachinesByItsItemsSoOnlyItsMachinesStayUnselected() async throws {
         let directory = try TemporaryDirectory()
         let app = InstalledApp(
             url: try directory.directory("root/Applications/Tidewater.app"), bundleIdentifier: "org.example.tidewater",
@@ -412,6 +413,38 @@ struct UninstallationTests {
         #expect(rows["\(support)/Tidewater/_GuestImage"]?.isRecommended == true)
         #expect(rows["\(support)/org.example.tidewater"]?.heldBack == .holdsVirtualMachines)
         #expect(rows["\(support)/org.example.tidewater/Ventura.vbvm"] == nil)
+    }
+
+    @Test func whatOnlyANameClaimsWaitsWhileSpotlightCannotNameTheMakersApps() async throws {
+        let directory = try TemporaryDirectory()
+        let app = InstalledApp(
+            url: try directory.directory("root/Applications/Tidewater.app"), bundleIdentifier: "org.example.tidewater",
+            name: "Tidewater"
+        )
+        try directory.file("home/Library/Application Support/Tidewater/state.db", bytes: 64)
+        try directory.file("home/Library/Application Support/org.example.tidewater/prefs.db", bytes: 64)
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let support = PathPattern.comparablePath(
+            of: environment.homeDirectory.appending(path: "Library/Application Support")
+        )
+        func rows(whenSpotlightAnswers answer: Set<String>?) async -> [String: LeftoverMatch] {
+            let plan = await AppInspector.$spotlightStandIn.withValue({ _ in answer }) {
+                await Uninstallation.prepare(app, installedApps: [app], environment: environment)
+            }
+            return Dictionary(uniqueKeysWithValues: plan.scan.leftovers.map {
+                (PathPattern.comparablePath(of: $0.url), $0.match)
+            })
+        }
+
+        let silent = await rows(whenSpotlightAnswers: nil)
+        let answered = await rows(whenSpotlightAnswers: [])
+
+        #expect(silent["\(support)/Tidewater"]?.heldBack == .makersAppsNotKnown)
+        #expect(silent["\(support)/org.example.tidewater"]?.isRecommended == true)
+        #expect(answered["\(support)/Tidewater"]?.isRecommended == true)
     }
 
     @Test func holdsBackAnAudioPlugInOtherAppsLoad() async throws {
