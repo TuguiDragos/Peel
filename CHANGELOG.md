@@ -16,6 +16,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - Command-0, or Peel in the Window menu, opens the main window again once it is closed.
 - Write a Review, at the end of the Help menu, opens a short form on GitHub where you can tell others what you
   think of Peel.
+- Command-A, outside a text field, selects every row of the page, as Select All in Edit > Select does, and asks first
+  when that takes what Peel does not recommend. It works with any keyboard layout and with Caps Lock on.
 
 #### Orphaned Files
 
@@ -122,6 +124,11 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   its sentence, with Copy beside it, so the sentence no longer repeats the command.
 - An app shown to Peel from outside the app folders, by a link, Finder, or the Dock, is checked for updates only when
   you ask, with Rescan or on its page.
+- In the question Move to Trash asks, the help of Remove from the Dock says that the Dock restarts, which brings
+  minimized windows back onto the screen, and so do the guide and the plan `peel uninstall` prints.
+- The list keeps the order you chose in Sort and Filter when Peel opens again.
+- A reset offers the settings and caches in the container of an app that keeps what exists only on this Mac in one
+  folder there, such as MacWhisper, and still leaves that folder alone.
 
 #### Orphaned Files
 
@@ -144,6 +151,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   Needs Terminal, since the note above them says that every upgrade and uninstall goes there.
 - On a package's page, why Uninstall or Upgrade is off, and what is under way, stands on the line of the buttons,
   right before the button it is about.
+- Upgrade All and Forget All are in the File menu too, as Upgrade All Packages and Forget All Casks Not Found on This
+  Mac, where the keyboard reaches them.
 
 #### Space
 
@@ -154,6 +163,10 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - An area macOS keeps closed until Peel has Full Disk Access reads Unknown at the end of its row, as any size Peel
   does not know, where it said Needs Full Disk Access. The note above the list says why, and the area's page offers to
   turn it on.
+
+#### Installers and Backups
+
+- Open Storage Settings, on the page of iPhone and iPad Backups, is in the File menu too, where the keyboard reaches it.
 
 #### iCloud Drive
 
@@ -203,6 +216,11 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   after it: macOS 27 gives the access to Peel while it runs.
 - The note of App Management says that macOS lists Peel there by itself only after it refuses a move, and how to add
   Peel with + before then.
+- After macOS refuses to move an app for want of App Management, Home names that app and the day and says that Peel
+  checks again at the next uninstall, instead of asking at every launch to check System Settings. A refused move
+  counts as App Management only for an app another team signs, on Home, in the alert after a removal, and in
+  `peel uninstall`.
+- Home no longer slides into place when Peel opens, at the moment the window learns its title bar.
 
 #### Menu bar
 
@@ -329,6 +347,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - An update feed whose name does not resolve, or whose server refuses the connection, is shown as a failed check at
   once, with the reason, here and in `peel updates`, instead of being waited on for 30 seconds and taken for a Mac
   with no network.
+- A reset no longer offers a folder of a container that holds backups or a virtual machine, nor anything in a
+  container where an app may keep what exists only on this Mac anywhere inside it, as BBEdit does, and it no longer
+  asks for Full Disk Access to look inside such a container.
 
 #### Orphaned Files
 
@@ -386,6 +407,9 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - When Git can't read Homebrew's repository, as when another account owns it, the list of apps still offers a Brewfile
   and Homebrew still offers Scan for Vulnerabilities. Homebrew then says only ">=4.3.0" for its version, which Peel
   read as older than every release.
+- A cask whose app updates itself, which Homebrew counts as outdated by the version in its bundle, shows that version
+  in the list of updates instead of the same version twice, and its page says why Homebrew sees an update and what
+  Upgrade installs.
 
 #### Space
 
