@@ -192,7 +192,8 @@ struct BackgroundItemOwnershipTests {
         let disk = DispatchSemaphore(value: 0)
         defer { disk.signal() }
         let answered = Mutex(false)
-        let reading = ProgramReading(budget: 0.5, mounts: { MountTable(mounts: []) }) { _ in
+        let reading = ProgramReading(budget: 0.5, mounts: { MountTable(mounts: []) }) { program in
+            guard program == silent else { return .notKnown }
             _ = disk.wait(timeout: .now() + 3_600)
             answered.withLock { $0 = true }
             return .notKnown
