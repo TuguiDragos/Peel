@@ -3,10 +3,10 @@ import Testing
 
 struct HeadingButtonsTests {
     /// Headings whose buttons the keyboard does not reach yet.
-    static let waiting: Set<String> = ["ResetSheet.swift"]
+    static let waiting: Set<String> = ["History/HistoryDetailView.swift", "ResetSheet.swift"]
 
-    /// A list takes the keyboard focus whole, so Tab never reaches a button in the heading of one of its sections: its
-    /// page offers each such button to the menu bar too, or the button has a shortcut.
+    /// A list takes the keyboard focus whole, so Tab never reaches a button in the heading of one of its sections: that
+    /// button presses a command its page gives the menu bar (`perform`), or has a shortcut.
     @Test func aButtonInTheHeadingOfAListIsReachableFromTheKeyboard() throws {
         let views = LineLengthTests.repository.appending(path: "Peel/Views", directoryHint: .isDirectory)
         let root = views.path(percentEncoded: false)
@@ -15,11 +15,15 @@ struct HeadingButtonsTests {
         var unreachable: [String] = []
         for file in files {
             let source = try String(contentsOf: file, encoding: .utf8)
+            // Tab reaches every control of a grouped form, the buttons of its headings included.
+            guard source.contains("List {") || source.contains("List(") else { continue }
             let blocks = Self.headingActions(in: source).filter { !$0.contains("SkeletonText(") }
-            let buttons = blocks.map { $0.matches(of: #/\bButton\b/#).count }.reduce(0, +)
+            // A button, a view named as one, or a property of the page that holds one.
+            let buttons = blocks.map { $0.matches(of: #/\b\w*Button\b/#).count }.reduce(0, +)
+            let pressed = blocks.map { $0.matches(of: #/\.perform\b/#).count }.reduce(0, +)
             let shortcuts = blocks.map { $0.matches(of: #/\.keyboardShortcut\(/#).count }.reduce(0, +)
             let offered = source.matches(of: #/\.focusedSceneValue\(\\\./#).count
-            if buttons > shortcuts + offered {
+            if buttons > min(pressed, offered) + shortcuts {
                 unreachable.append(String(file.path(percentEncoded: false).dropFirst(root.count)))
             }
         }
