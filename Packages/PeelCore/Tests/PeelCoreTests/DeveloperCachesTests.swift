@@ -483,6 +483,28 @@ struct DeveloperCachesTests {
         #expect(Set(listed) == Set(profiles.flatMap { profile in caches.map { "\(profile)/\($0)" } }))
     }
 
+    @Test func neverListsTheProfilesPlaywrightMCPKeptBesideTheBrowsers() async throws {
+        let directory = try TemporaryDirectory()
+        let browsers = "Library/Caches/ms-playwright"
+        for path in [
+            "chromium-1200/chrome-mac-arm64/Chromium.app/Contents/Info.plist", "ffmpeg-1011/ffmpeg-mac",
+            "mcp-chrome-profile/Default/Cookies", "mcp-chrome-profile/Default/Login Data",
+            "mcp-chrome-profile/Default/Cache/Cache_Data/index", "mcp-chrome-1a2b3c4/Default/Cookies",
+        ] {
+            try directory.file("\(browsers)/\(path)", bytes: 4_096)
+        }
+
+        let environments = await scanned(directory.url)
+
+        let home = directory.url.path(percentEncoded: false)
+        let listed = environments.filter { $0.id.hasPrefix("playwright") }.flatMap(\.locations).map {
+            String($0.url.path(percentEncoded: false).dropFirst(home.count))
+        }
+        #expect(Set(listed) == [
+            "\(browsers)/chromium-1200", "\(browsers)/ffmpeg-1011", "\(browsers)/mcp-chrome-profile/Default/Cache",
+        ])
+    }
+
     @Test func listsTheCachesOfTheChromeThatPlaywrightMCPDrivesAndNeverItsSignIns() async throws {
         let directory = try TemporaryDirectory()
         let profiles = "Library/Caches/ms-playwright-mcp"
@@ -986,6 +1008,8 @@ struct DeveloperCachesTests {
             // Docker keeps its sign-ins, Handy recordings and history, `llm` keys and logs, and exo its node's key.
             ".docker", "Library/Application Support/com.pais.handy", "Library/Application Support/io.datasette.llm",
             ".exo",
+            // Playwright MCP keeps browser profiles, with their sign-ins, among the browsers or in a folder of its own.
+            "Library/Caches/ms-playwright", "Library/Caches/ms-playwright-mcp",
         ]
         // CocoaPods' spec repositories hold the ones a person added, which can carry unpushed work: only the copies of
         // the public index are listed, the CDN's `trunk` and the Git clone CocoaPods names `master` or `cocoapods`,

@@ -782,7 +782,12 @@ public enum DeveloperCaches {
             Folder(".cache/prisma", .downloads, source: "https://github.com/prisma/prisma/blob/e92bc46e8fff73e3985f86f23393b7e3f0e90010/packages/fetch-engine/src/utils.ts#L38-L40"),
         ]),
         Definition(id: "playwright", name: "Playwright", systemImage: "globe", appBundleIdentifiers: [], folders: [
-            Folder("Library/Caches/ms-playwright", .environments, source: "https://github.com/microsoft/playwright/blob/7ad3fba1aad9471c7e46d67a11b0e710a5d77ea8/docs/src/browsers.md#L958"),
+            // Each browser on its own: Playwright MCP kept its profiles here, with their sign-ins, as `mcp-*`.
+            Folder(
+                "Library/Caches/ms-playwright/*/", .environments,
+                source: "https://github.com/microsoft/playwright/blob/7ad3fba1aad9471c7e46d67a11b0e710a5d77ea8/docs/src/browsers.md#L958",
+                leavesOut: "mcp-"
+            ),
             // A browser's profile and a run's artifacts, which Playwright removes when the browser closes.
             Folder(
                 "playwright_*dev_profile-*/", .cache,
@@ -1691,12 +1696,15 @@ public enum DeveloperCaches {
                 }
             }
         ),
-        // Playwright MCP keeps a browser profile for each channel and project folder, Chrome by default
-        // (`packages/playwright-core/src/tools/mcp/browserFactory.ts` of microsoft/playwright at commit 1ae6ed1b).
+        // Playwright MCP keeps a browser profile for each channel and project folder, Chrome by default, and kept them
+        // among the browsers before microsoft/playwright 2fc9d1c3 (`tools/mcp/browserFactory.ts` at 1ae6ed1b).
         Definition(
-            id: "playwright-mcp", name: "Playwright MCP", systemImage: "globe", appBundleIdentifiers: chromeIdentifiers,
-            folders: chromiumFolders(in: "Library/Caches/ms-playwright-mcp/mcp-chrome-*")
-                + chromiumCachesInTheProfile(in: "Library/Caches/ms-playwright-mcp/mcp-chrome-*")
+            id: "playwright-mcp", name: "Playwright MCP", systemImage: "globe",
+            appBundleIdentifiers: chromeIdentifiers + ["com.google.chrome.for.testing"],
+            folders: ["ms-playwright-mcp", "ms-playwright"].flatMap { folder in
+                let profiles = "Library/Caches/\(folder)/mcp-chrome-*"
+                return chromiumFolders(in: profiles) + chromiumCachesInTheProfile(in: profiles)
+            }
         ),
     ]
 
