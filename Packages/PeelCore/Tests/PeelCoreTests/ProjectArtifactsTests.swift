@@ -192,6 +192,17 @@ struct ProjectArtifactsTests {
         #expect(scan.refusedRoots.map(\.reason) == [.unreachable(.didNotAnswer)])
     }
 
+    @Test func suggestsTheOtherFoldersPeopleKeepProjectsIn() async throws {
+        let directory = try TemporaryDirectory()
+        for name in ["dev", "workspace", "repos"] {
+            try directory.directory(name)
+        }
+
+        let suggested = await ProjectArtifacts.suggestedRoots(home: directory.url)
+
+        #expect(suggested.map(\.lastPathComponent) == ["dev", "workspace", "repos"])
+    }
+
     @Test func suggestsTheProjectFoldersThatExistInTheHomeFolder() async throws {
         let directory = try TemporaryDirectory()
         try directory.directory("Developer")

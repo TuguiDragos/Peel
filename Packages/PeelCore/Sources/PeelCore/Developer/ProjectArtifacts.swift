@@ -1366,7 +1366,7 @@ public enum ProjectArtifacts {
     /// in, suggested until one is chosen: each only when it is a real folder there, and the person still confirms it.
     @concurrent
     public static func suggestedRoots(home: URL = .homeDirectory) async -> [URL] {
-        ["Developer", "Projects", "Code", "src", codexWorktrees].compactMap { name in
+        ["Developer", "Projects", "Code", "src", "dev", "workspace", "repos", codexWorktrees].compactMap { name in
             let url = home.appending(path: name, directoryHint: .isDirectory)
             return url.isRealFolder && refusal(for: url, home: home) == nil ? url : nil
         }
