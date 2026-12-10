@@ -467,8 +467,9 @@ struct DeveloperCachesTests {
     @Test func listsTheCachesOfTheChromeThatChromeDevToolsMCPDrives() async throws {
         let directory = try TemporaryDirectory()
         let profiles = [".cache/chrome-devtools-mcp/chrome-profile", ".cache/chrome-devtools-mcp-cli/chrome-profile-canary"]
+        let caches = ["ShaderCache", "Default/GPUCache", "Default/Cache", "Default/Code Cache"]
         for profile in profiles {
-            for path in ["ShaderCache/data_0", "Default/GPUCache/data_0", "Default/Cookies"] {
+            for path in caches.map({ "\($0)/data_0" }) + ["Default/Cookies"] {
                 try directory.file("\(profile)/\(path)", bytes: 4_096)
             }
         }
@@ -479,7 +480,7 @@ struct DeveloperCachesTests {
         let listed = try #require(environments.first { $0.id == "chrome-devtools-mcp" }).locations.map {
             String($0.url.path(percentEncoded: false).dropFirst(home.count))
         }
-        #expect(Set(listed) == Set(profiles.flatMap { ["\($0)/ShaderCache", "\($0)/Default/GPUCache"] }))
+        #expect(Set(listed) == Set(profiles.flatMap { profile in caches.map { "\(profile)/\($0)" } }))
     }
 
     @Test func listsTheCachesOfTheChromeThatPlaywrightMCPDrivesAndNeverItsSignIns() async throws {

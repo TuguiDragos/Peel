@@ -1663,7 +1663,10 @@ public enum DeveloperCaches {
             id: "chrome-devtools-mcp", name: "Chrome DevTools MCP", systemImage: "globe",
             appBundleIdentifiers: chromeIdentifiers,
             folders: ["chrome-devtools-mcp", "chrome-devtools-mcp-cli"].flatMap { tool in
-                ["", "-canary", "-beta", "-dev"].flatMap { chromiumFolders(in: ".cache/\(tool)/chrome-profile\($0)") }
+                ["", "-canary", "-beta", "-dev"].flatMap { channel in
+                    let userData = ".cache/\(tool)/chrome-profile\(channel)"
+                    return chromiumFolders(in: userData) + chromiumCachesInTheProfile(in: userData)
+                }
             }
         ),
         // Playwright MCP keeps a browser profile for each channel and project folder, Chrome by default
