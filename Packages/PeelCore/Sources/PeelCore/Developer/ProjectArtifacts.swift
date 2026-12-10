@@ -852,6 +852,10 @@ public enum ProjectArtifacts {
             source: "https://guides.rubyonrails.org/command_line.html"
         ),
         Definition(
+            name: ".lake/build", markers: ["lakefile.lean", "lakefile.toml"], tool: "Lake", isGeneric: false,
+            source: "https://github.com/leanprover/lean4/blob/97fe6dd85ffeed2451c4a5cd759c0520f4b5cfe5/src/lake/README.md#L110-L117"
+        ),
+        Definition(
             name: ".terragrunt-cache", markers: ["terragrunt.hcl"], tool: "Terragrunt", isGeneric: false,
             source: "https://docs.terragrunt.com/features/units/terragrunt-cache/"
         ),

@@ -912,6 +912,22 @@ struct ProjectArtifactsTests {
         #expect(found.allSatisfy { $0.isRecommended && $0.tool == "AWS SAM" })
     }
 
+    @Test func findsTheBuildOfALakeProjectAndNotTheDependenciesItCloned() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("proofs/lakefile.toml", bytes: 16)
+        try directory.file("proofs/Proofs/Basic.lean", bytes: 16)
+        try directory.file("proofs/.lake/build/lib/lean/Proofs.olean", bytes: 400_000)
+        try directory.file("proofs/.lake/packages/mathlib/lakefile.lean", bytes: 16)
+        try directory.file("proofs/.lake/packages/mathlib/.lake/build/lib/lean/Mathlib.olean", bytes: 400_000)
+        try age(directory.url, days: 60)
+
+        let found = await ProjectArtifacts.scan(roots: [directory.url]).artifacts
+
+        #expect(found.map { "\($0.project.lastPathComponent)/\($0.name)" } == ["proofs/.lake/build"])
+        #expect(found.first?.tool == "Lake")
+        #expect(found.first?.isRecommended == true)
+    }
+
     @Test func findsRailsCacheInsideItsTemporaryFolderAndOnlyThere() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("shop/config/application.rb", bytes: 16)
