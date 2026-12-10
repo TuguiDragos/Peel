@@ -531,6 +531,19 @@ struct SpaceInventoryTests {
         #expect(folders("logs").contains("org.example.chat/Data/Library/Logs"))
     }
 
+    @Test func findsTheLogsOfEveryGroupContainerButApples() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("Library/Group Containers/ABCDE12345.org.example.shared/Library/Logs/sync.log", bytes: 8_000)
+        try directory.file("Library/Group Containers/group.com.apple.notes/Library/Logs/notes.log", bytes: 8_000)
+
+        let report = await SpaceInventory.scan(
+            home: directory.url, root: directory.url, minimumSize: 1, measure: LeftoverScanner.walk
+        )
+
+        let logs = report.items.first { $0.id == "logs" }?.urls.map { $0.pathComponents.suffix(3).joined(separator: "/") }
+        #expect(logs == ["ABCDE12345.org.example.shared/Library/Logs"])
+    }
+
     @Test func findsTheCopiesMailKeepsOfTheAttachmentsYouOpen() async throws {
         let directory = try TemporaryDirectory()
         let container = "Library/Containers/com.apple.mail/Data/Library/Mail Downloads"

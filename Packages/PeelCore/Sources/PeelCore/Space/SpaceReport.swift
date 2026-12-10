@@ -509,6 +509,7 @@ public enum SpaceInventory {
             paths: ["Library/Logs", "Library/Logs/DiagnosticReports"],
             handling: .trash,
             containerFolders: ["Data/Library/Logs"],
+            groupContainerFolder: "Library/Logs",
             onlyFilesIn: ["Library/Logs/DiagnosticReports"]
         ),
         Definition(
