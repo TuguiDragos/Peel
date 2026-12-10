@@ -40,10 +40,13 @@ extension URL {
         await SlowRead.answer(within: budget) { _ in Set(urls.filter { !$0.isMissing }) }
     }
 
-    /// True for a path on a disk under `/Volumes` that is not connected, where nothing can be told about what it holds.
+    /// True for a path on a disk under `/Volumes` that is not connected, or on a share the automounter has not mounted,
+    /// as one named in `/etc/fstab` whose server does not answer: nothing can be told about what it holds.
     var isOnADiskNotConnected: Bool {
-        let names = PathComponents.of(path(percentEncoded: false))
-        return names.count >= 2 && names[0] == "Volumes" && URL(filePath: "/Volumes/\(names[1])").isMissing
+        let path = path(percentEncoded: false)
+        let names = PathComponents.of(path)
+        if names.count >= 2, names[0] == "Volumes", URL(filePath: "/Volumes/\(names[1])").isMissing { return true }
+        return MountTable.now().isBehindAnUnmountedTrigger(path)
     }
 
     /// True for a folder that is there in its own right: a symbolic link to one does not count.

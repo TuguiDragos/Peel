@@ -1,0 +1,48 @@
+import Foundation
+@testable import PeelCore
+import PeelPrivileged
+import Testing
+
+struct MountTableTests {
+    @Test func aPlaceOnAShareTheAutomounterHasNotMountedIsOnADiskNotConnected() async throws {
+        let mounted = try await Self.mountedNow()
+        #expect(MountTable.now().mounts.contains { $0.place.isEmpty })
+        let triggers = mounted.filter { $0.type == "autofs" }.map(\.place).filter { place in
+            !mounted.contains { $0.place == place && $0.type != "autofs" }
+        }
+        for trigger in triggers {
+            #expect(URL(filePath: trigger + "/org.example.nobody/tool").isOnADiskNotConnected, "\(trigger)")
+        }
+        #expect(!URL.homeDirectory.appending(path: "org.example.nobody/tool").isOnADiskNotConnected)
+    }
+
+    @Test func onlyATriggerWithNothingMountedOnItHidesWhatIsThere() {
+        let table = MountTable(mounts: [
+            .init(place: [], isTheAutomounters: false),
+            .init(place: ["Users", "me", "auto"], isTheAutomounters: true),
+            .init(place: ["net"], isTheAutomounters: true),
+            .init(place: ["net", "host", "export"], isTheAutomounters: false),
+            .init(place: ["Users", "me", "mounted"], isTheAutomounters: true),
+            .init(place: ["Users", "me", "mounted"], isTheAutomounters: false),
+        ])
+
+        #expect(table.isBehindAnUnmountedTrigger("/Users/me/auto/share/tool"))
+        #expect(table.isBehindAnUnmountedTrigger("/net/other/export/tool"))
+        #expect(!table.isBehindAnUnmountedTrigger("/net/host/export/tool"))
+        #expect(!table.isBehindAnUnmountedTrigger("/Users/me/mounted/tool"))
+        #expect(!table.isBehindAnUnmountedTrigger("/Users/me/automatic/tool"))
+        #expect(!table.isBehindAnUnmountedTrigger("/Users/me/Documents"))
+    }
+
+    /// Each file system `mount(8)` lists, by where it is mounted and its type.
+    private static func mountedNow() async throws -> [(place: String, type: String)] {
+        let output = try await Subprocess.run("/sbin/mount", [], timeout: nil).get()
+        return output.text.split(separator: "\n").compactMap { line in
+            guard let on = line.range(of: " on "), let open = line.range(of: " (", options: .backwards) else {
+                return nil
+            }
+            let type = line[open.upperBound...].prefix { $0 != "," && $0 != ")" }
+            return (String(line[on.upperBound..<open.lowerBound]), String(type))
+        }
+    }
+}
