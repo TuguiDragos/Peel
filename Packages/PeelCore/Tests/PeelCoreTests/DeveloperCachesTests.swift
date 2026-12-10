@@ -544,6 +544,18 @@ struct DeveloperCachesTests {
         #expect(Set(listed) == Set(caches))
     }
 
+    @Test func listsTheServerLogsOfLMStudioAndNothingElseOfItsFolder() async throws {
+        let directory = try TemporaryDirectory()
+        for path in [".lmstudio/server-logs/2026-12/2026-12-10.1.log", ".lmstudio/conversations/1.conversation.json",
+                     ".lmstudio/settings.json"] {
+            try directory.file(path, bytes: 4_096)
+        }
+
+        let environments = await scanned(directory.url)
+
+        #expect(environments.first { $0.id == "lmstudio" }?.locations.map(\.url.lastPathComponent) == ["server-logs"])
+    }
+
     /// Opera is built on Chromium and keeps the same caches in the folder Opera itself names.
     @Test func listsOperasCachesAsChromiumNamesThem() async throws {
         let directory = try TemporaryDirectory()
