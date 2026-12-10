@@ -305,8 +305,9 @@ or whose last change Peel couldn't tell, installed packages (a Python or conda e
 can write, a Meson build folder, which also keeps the options its build was set up with, Serverless Components'
 `.serverless` while it holds a deployment's state, a `.gradle` that keeps the JDK Android Studio chose for the
 project, a folder Git tracks files in, such as a `Pods` folder kept in the repository, which is part of the project, a
-folder with a repository, a wallet, a key, or Terraform's state inside, one Peel couldn't measure or read, and one in
-`/Users/Shared`, which belongs to every account.
+folder with a repository, a wallet, a key, or Terraform's state inside, one Peel couldn't measure or read, one in
+`/Users/Shared`, which belongs to every account, and the folders of a project a launch agent or daemon runs from or in,
+whether or not it runs.
 Until you choose a folder, Peel offers `~/Developer`, `~/Projects`, `~/Code`, or `~/src` when you have one, and adds
 it only when you say so. A chosen folder Peel can't search, such as one on a disk that isn't connected, is named at
 the top of the page with the reason, never taken for one with nothing built in it. Peel never searches a hidden

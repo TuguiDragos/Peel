@@ -68,6 +68,10 @@ public enum HoldBack: String, Sendable, Hashable {
     case keepsWhatItDeployed
     /// Only a `CACHEDIR.TAG` says it is a cache, and a person writes one too, so backups leave their own data out.
     case markedOnlyByACacheTag
+    /// A launchd job runs from or in the project, so it may need the folder even while it isn't running.
+    case usedByALaunchJob
+    /// Reading the launchd jobs took longer than its budget, so whether one needs the folder is not known.
+    case launchJobsNotReadInTime
     /// `/Users/Shared`, which belongs to every account on the Mac rather than to one app.
     case sharedWithEveryone
     /// A folder a package made, offered whole while it holds what something else put there: another package's

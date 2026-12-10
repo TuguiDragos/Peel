@@ -650,7 +650,7 @@ public enum BackgroundItems {
         return await answer.wait(nil)
     }
 
-    private static func plists(in folder: URL) -> [URL] {
+    static func plists(in folder: URL) -> [URL] {
         let contents = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         return contents.filter { $0.pathExtension == "plist" }
     }
@@ -675,6 +675,9 @@ struct JobDefinition {
     let loadsOnlyAtTheLoginWindow: Bool
     let watchPaths: [String]
     let exitTimeOut: Int?
+    let workingDirectory: String?
+    /// The values of `EnvironmentVariables`.
+    let environment: [String]
 
     init?(contentsOf url: URL) {
         guard
@@ -702,5 +705,19 @@ struct JobDefinition {
         loadsOnlyAtTheLoginWindow = !types.isEmpty && types.allSatisfy { $0 == "LoginWindow" }
         watchPaths = (plist["WatchPaths"] as? [Any])?.compactMap { $0 as? String } ?? []
         exitTimeOut = plist["ExitTimeOut"] as? Int
+        workingDirectory = plist["WorkingDirectory"] as? String
+        environment = (plist["EnvironmentVariables"] as? [String: Any])?.values.compactMap { $0 as? String } ?? []
+    }
+
+    /// The absolute paths the job runs from or with: its program, each argument that is a path or ends in one after an
+    /// equals sign, its working directory, and each path in its environment, such as a part of `PATH`.
+    var pathsItUses: [String] {
+        let fromArguments = arguments.compactMap { argument -> String? in
+            guard !argument.hasPrefix("/") else { return argument }
+            return argument.split(separator: "=", maxSplits: 1).dropFirst().first.map(String.init)
+        }
+        let fromEnvironment = environment.flatMap { $0.split(separator: ":").map(String.init) }
+        let named = [program, workingDirectory].compactMap(\.self)
+        return (named + fromArguments + fromEnvironment).filter { $0.hasPrefix("/") }
     }
 }

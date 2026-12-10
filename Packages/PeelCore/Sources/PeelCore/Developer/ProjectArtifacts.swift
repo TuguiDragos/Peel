@@ -967,6 +967,7 @@ public enum ProjectArtifacts {
     static func scan(
         roots: [URL], exclusions: Exclusions, measure: @escaping LeftoverScanner.Measure,
         within budget: TimeInterval = FileSize.budget,
+        jobFolders: [URL] = launchJobFolders(home: .homeDirectory),
         listing: @escaping @Sendable (URL) -> [URL]? = contents(of:),
         isLocal: @escaping @Sendable (URL) -> Bool = isOnALocalVolume(_:)
     ) async -> Scan {
@@ -1038,9 +1039,11 @@ public enum ProjectArtifacts {
             let needsFullDiskAccess = await SlowRead.answer(within: budget) { _ in
                 unread.contains { FullDiskAccess.canList($0) == .missing }
             }
+            let jobPaths = await pathsLaunchJobsUse(in: jobFolders, within: budget)
+            let tracked = await holdingBackWhatGitTracks(kept, within: budget)
+            let held = holdingBackWhatLaunchJobsUse(tracked, paths: jobPaths)
             return Scan(
-                artifacts: holdingBackWhatIsShared(await holdingBackWhatGitTracks(kept, within: budget))
-                    .sorted { SizeTotal([$0.size]) > SizeTotal([$1.size]) },
+                artifacts: holdingBackWhatIsShared(held).sorted { SizeTotal([$0.size]) > SizeTotal([$1.size]) },
                 wasCutShort: wasCutShort,
                 unreadableLocations: unread.sorted {
                     PathPattern.comparablePath(of: $0) < PathPattern.comparablePath(of: $1)
@@ -1054,6 +1057,40 @@ public enum ProjectArtifacts {
                     }
                     + keptInStep.sorted { key(of: $0.url) < key(of: $1.url) }
             )
+        }
+    }
+
+    /// The folders of the launchd jobs that may run a project: the person's own agents, and every account's agents
+    /// and daemons.
+    static func launchJobFolders(home: URL) -> [URL] {
+        [home.appending(path: "Library/LaunchAgents", directoryHint: .isDirectory)]
+            + ["/Library/LaunchAgents", "/Library/LaunchDaemons"].map { URL(filePath: $0, directoryHint: .isDirectory) }
+    }
+
+    /// The paths the launchd jobs in `folders` run from or with, compared as the walk's folders are, or nil when
+    /// reading them took longer than `budget`. A file launchd could not load as a job is passed over.
+    static func pathsLaunchJobsUse(in folders: [URL], within budget: TimeInterval) async -> [String]? {
+        await SlowRead.answer(within: budget) { _ in
+            folders.flatMap(BackgroundItems.plists(in:)).compactMap(JobDefinition.init(contentsOf:))
+                .flatMap(\.pathsItUses)
+                .map { key(of: PathPattern.canonicalWithoutOpening(URL(filePath: $0))) }
+        }
+    }
+
+    /// Holds back each artifact of a project a launchd job runs from or in, which the job may need even while it isn't
+    /// running, and, when the jobs couldn't be read in time, each artifact nothing else holds back.
+    static func holdingBackWhatLaunchJobsUse(_ artifacts: [ProjectArtifact], paths: [String]?) -> [ProjectArtifact] {
+        artifacts.map { artifact in
+            guard artifact.heldBack == nil else { return artifact }
+            var held = artifact
+            if let paths {
+                let project = key(of: artifact.project)
+                guard paths.contains(where: { PathComponents.isPath($0, atOrInside: project) }) else { return artifact }
+                held.heldBack = .usedByALaunchJob
+            } else {
+                held.heldBack = .launchJobsNotReadInTime
+            }
+            return held
         }
     }
 

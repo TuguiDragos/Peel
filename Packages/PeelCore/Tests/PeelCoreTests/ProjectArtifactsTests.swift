@@ -1754,6 +1754,68 @@ struct ProjectArtifactsTests {
         #expect(ProjectArtifacts.refusal(for: URL(filePath: "/System/Volumes/Data/Users/x"), home: home) == .tooBroad)
     }
 
+    @Test func aProjectALaunchJobRunsFromOrInKeepsItsArtifacts() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("Code/tool/Package.swift")
+        try directory.file("Code/tool/.build/release/tool", bytes: 16)
+        try directory.file("Code/web/package.json")
+        try directory.file("Code/web/server.js")
+        try directory.file("Code/web/node_modules/left-pad/index.js", bytes: 16)
+        try directory.file("Code/free/package.json")
+        try directory.file("Code/free/node_modules/left-pad/index.js", bytes: 16)
+        let code = directory.url.appending(path: "Code", directoryHint: .isDirectory)
+        let agents = try directory.directory("LaunchAgents")
+        func job(_ label: String, _ keys: [String: Any]) throws {
+            let plist = keys.merging(["Label": label]) { $1 }
+            try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+                .write(to: agents.appending(path: "\(label).plist"))
+        }
+        try job("org.example.tool", ["ProgramArguments": [code.appending(path: "tool/.build/release/tool").path]])
+        try job("org.example.web", [
+            "ProgramArguments": ["/usr/bin/env", "node", "server.js"],
+            "WorkingDirectory": code.appending(path: "web").path,
+        ])
+        try job("org.example.elsewhere", [
+            "Program": "/usr/bin/true", "EnvironmentVariables": ["PATH": "/usr/bin:/bin"],
+        ])
+        try age(directory.url, days: 60)
+
+        let found = await ProjectArtifacts.scan(
+            roots: [code], exclusions: .none, measure: LeftoverScanner.walk, jobFolders: [agents]
+        ).artifacts
+
+        let held = Dictionary(uniqueKeysWithValues: found.map { ($0.project.lastPathComponent, $0.heldBack) })
+        #expect(held == ["tool": .usedByALaunchJob, "web": .usedByALaunchJob, "free": nil])
+    }
+
+    @Test func aLaunchJobNamesAProjectByAnArgumentOrItsEnvironment() throws {
+        let job = try #require(JobDefinition([
+            "Label": "org.example.job",
+            "ProgramArguments": ["/usr/bin/env", "--config=/Users/x/app/config.json", "relative/path"],
+            "EnvironmentVariables": ["NODE_PATH": "/Users/x/app/node_modules:/opt/lib", "MODE": "production"],
+        ]))
+
+        let paths: Set = ["/usr/bin/env", "/Users/x/app/config.json", "/Users/x/app/node_modules", "/opt/lib"]
+        #expect(Set(job.pathsItUses) == paths)
+    }
+
+    @Test func eachArtifactWaitsWhileTheLaunchJobsWereNotReadInTime() {
+        func artifact(_ path: String, heldBack: HoldBack? = nil) -> ProjectArtifact {
+            let url = URL(filePath: path, directoryHint: .isDirectory)
+            return ProjectArtifact(
+                url: url, project: url.deletingLastPathComponent(), name: url.lastPathComponent, tool: "npm", size: 20,
+                lastActivity: nil, hasGenericName: false, isEnvironment: false, heldBack: heldBack
+            )
+        }
+        let artifacts = [
+            artifact("/Users/x/Code/app/node_modules"), artifact("/Users/x/Code/kit/Pods", heldBack: .trackedByGit),
+        ]
+
+        let held = ProjectArtifacts.holdingBackWhatLaunchJobsUse(artifacts, paths: nil).map(\.heldBack)
+
+        #expect(held == [.launchJobsNotReadInTime, .trackedByGit])
+    }
+
     @Test func holdsBackWhatIsInTheFolderEveryAccountShares() {
         func artifact(_ path: String, heldBack: HoldBack? = nil) -> ProjectArtifact {
             let url = URL(filePath: path, directoryHint: .isDirectory)

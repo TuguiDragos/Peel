@@ -534,6 +534,8 @@ extension HoldBack {
         case .keepsItsSetup: "keeps the options its build was set up with"
         case .keepsWhatItDeployed: "keeps the state of what the project deployed"
         case .markedOnlyByACacheTag: "only a cache tag marks it, and Peel can't tell what wrote it"
+        case .usedByALaunchJob: "a launch agent or daemon runs something in this project"
+        case .launchJobsNotReadInTime: "reading the launch agents and daemons took too long"
         case .sharedWithEveryone: "belongs to everyone on this Mac"
         case .listedByAnotherPackage: "another installed package lists it too"
         case .holdsWhatOthersPut: "holds files something besides this package put there"

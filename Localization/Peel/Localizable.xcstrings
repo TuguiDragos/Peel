@@ -147908,6 +147908,7 @@
         }
       }
     },
+    "Not selected: a launch agent or daemon on this Mac runs something in this project, so it may need this folder even when it is not running." : {},
     "Not selected: a password database or its key file is inside. Once the Trash is emptied, the passwords are gone for good unless you have a backup." : {
       "localizations" : {
         "cs" : {
@@ -151838,6 +151839,7 @@
         }
       }
     },
+    "Not selected: reading the launch agents and daemons on this Mac took too long, so one of them may need this folder. Rescan to try again." : {},
     "Not selected: reading which files Git tracks here took too long, so this folder may be part of the project. Rescan to try again." : {
       "comment" : "The note beside a row in Build Artifacts. Peel reads Git's own list of the files it tracks, and that read ran out of time. Rescan is the toolbar button that scans the page again.",
       "localizations" : {
