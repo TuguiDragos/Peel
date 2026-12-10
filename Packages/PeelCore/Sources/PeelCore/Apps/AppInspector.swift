@@ -111,13 +111,18 @@ public enum AppInspector {
         guard let query = MDQueryCreate(kCFAllocatorDefault, query as CFString, nil, nil),
               MDQueryExecute(query, CFOptionFlags(kMDQuerySynchronous.rawValue))
         else { return nil }
-        return Set((0..<MDQueryGetResultCount(query)).compactMap { index in
-            guard let result = MDQueryGetResultAtIndex(query, index) else { return nil }
-            return MDItemCopyAttribute(
-                Unmanaged<MDItem>.fromOpaque(result).takeUnretainedValue(),
-                kMDItemCFBundleIdentifier
-            ) as? String
+        return identifiers(given: (0..<MDQueryGetResultCount(query)).map { index in
+            MDQueryGetResultAtIndex(query, index).flatMap { result in
+                let item = Unmanaged<MDItem>.fromOpaque(result).takeUnretainedValue()
+                return MDItemCopyAttribute(item, kMDItemCFBundleIdentifier) as? String
+            }
         })
+    }
+
+    /// The identifiers Spotlight gave for a query's results, or nil when one came without its own: Spotlight can list
+    /// every result and still not give their attributes to a process it keeps waiting.
+    static func identifiers(given identifiers: [String?]) -> Set<String>? {
+        identifiers.contains(nil) ? nil : Set(identifiers.compactMap(\.self))
     }
 
     /// How long a scan waits for Spotlight. It answers a query on one attribute at once unless it is rebuilding its

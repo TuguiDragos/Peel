@@ -132,6 +132,14 @@ struct AppInspectorTests {
         #expect(answer == nil)
     }
 
+    @Test func anAnswerWithAResultWhoseIdentifierDidNotComeIsNoAnswer() {
+        #expect(AppInspector.identifiers(given: ["org.example.one", nil, "org.example.two"]) == nil)
+        #expect(AppInspector.identifiers(given: ["org.example.one", "org.example.two"]) == [
+            "org.example.one", "org.example.two",
+        ])
+        #expect(AppInspector.identifiers(given: []) == [])
+    }
+
     /// Spotlight names the apps whose identifier begins with any prefix asked, wherever they are: every Mac has the
     /// dictation input method in its input methods folder, outside the Applications folders, and TextEdit. The test
     /// waits for a Mac where macOS's own `mdfind` finds TextEdit, and holds Peel's answer to what `mdfind` names.
