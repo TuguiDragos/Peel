@@ -1737,7 +1737,7 @@ private nonisolated final class TestClock: Sendable {
         #expect(await next.next() == ["Followed"], "a reading that found nothing new ran nothing")
     }
 
-    @Test(.timeLimit(.minutes(1))) func aReadingWaitsForTheListOfFoldersAwayFromTheMainActor() async throws {
+    @Test(.untilItIsAHang) func aReadingWaitsForTheListOfFoldersAwayFromTheMainActor() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
