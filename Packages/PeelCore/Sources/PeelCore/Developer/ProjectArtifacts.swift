@@ -1368,7 +1368,8 @@ public enum ProjectArtifacts {
     public static func suggestedRoots(home: URL = .homeDirectory) async -> [URL] {
         ["Developer", "Projects", "Code", "src", "dev", "workspace", "repos", codexWorktrees].compactMap { name in
             let url = home.appending(path: name, directoryHint: .isDirectory)
-            return url.isRealFolder && refusal(for: url, home: home) == nil ? url : nil
+            guard url.isRealFolder, refusal(for: url, home: home) == nil else { return nil }
+            return PathPattern.spelledOnDisk(url)
         }
     }
 

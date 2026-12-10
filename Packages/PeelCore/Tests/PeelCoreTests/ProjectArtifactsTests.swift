@@ -192,15 +192,22 @@ struct ProjectArtifactsTests {
         #expect(scan.refusedRoots.map(\.reason) == [.unreachable(.didNotAnswer)])
     }
 
-    @Test func suggestsTheOtherFoldersPeopleKeepProjectsIn() async throws {
+    @Test func suggestsTheFoldersPeopleKeepProjectsInAsTheDiskSpellsThem() async throws {
         let directory = try TemporaryDirectory()
-        for name in ["dev", "workspace", "repos"] {
-            try directory.directory(name)
+        let volume = try await ScratchVolume(
+            fileSystem: "APFS", mountedAt: directory.url.appending(path: "Volume", directoryHint: .isDirectory)
+        )
+        let home = volume.url.appending(path: "me", directoryHint: .isDirectory)
+        let names = ["projects", "code", "Dev", "Workspace", "Repos"]
+        for name in names {
+            try directory.directory("Volume/me/\(name)")
         }
 
-        let suggested = await ProjectArtifacts.suggestedRoots(home: directory.url)
+        let suggested = await ProjectArtifacts.suggestedRoots(home: home)
 
-        #expect(suggested.map(\.lastPathComponent) == ["dev", "workspace", "repos"])
+        #expect(suggested.map { $0.path(percentEncoded: false) } == names.map {
+            home.appending(path: $0, directoryHint: .isDirectory).path(percentEncoded: false)
+        })
     }
 
     @Test func suggestsTheProjectFoldersThatExistInTheHomeFolder() async throws {
