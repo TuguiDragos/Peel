@@ -145,6 +145,7 @@ struct SpaceList: View {
             if #available(macOS 27, *) { Task { await space.readAppleIntelligence() } }
             Task { await space.readDisks() }
         }
+        .task(id: space.scansShown) { await space.askAgainForWhatRanOutOfTime() }
         .rescanOnExclusionChange("SpaceList") { await space.refresh() }
         .rescanAfterPutBack(.space) { await space.refresh() }
     }

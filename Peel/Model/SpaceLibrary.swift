@@ -32,18 +32,39 @@ final class SpaceLibrary: RowSelection {
     /// How many plans of each area have started, so that a plan that started earlier and ended later is dropped: it can
     /// name folders a move has taken since.
     @ObservationIgnored private var plansStarted: [SpaceItem.ID: Int] = [:]
+    /// How many scans the page showed, which it follows to ask again for what ran out of time.
+    private(set) var scansShown = 0
+    @ObservationIgnored private var askedAgainAfterScan = 0
     private let makePlan: @Sendable (SpaceItem, Exclusions, [RunningCopies.Process]) async -> SpaceRemoval.Plan
     private let findModels: @Sendable (Exclusions) async -> [DeveloperEnvironment.Location]
+    private let scan: @Sendable (Set<String>, Exclusions) async -> SpaceReport
+    private let askAgainDelay: Duration
 
     init(
         makingPlans makePlan: @escaping @Sendable (SpaceItem, Exclusions, [RunningCopies.Process]) async
             -> SpaceRemoval.Plan = { await SpaceRemoval.plan(for: $0, exclusions: $1, running: $2) },
         measuringModels findModels: @escaping @Sendable (Exclusions) async -> [DeveloperEnvironment.Location] = {
             await DeveloperCaches.models(exclusions: $0)
-        }
+        },
+        scanning scan: @escaping @Sendable (Set<String>, Exclusions) async -> SpaceReport = {
+            await SpaceInventory.scan(keeping: $0, exclusions: $1)
+        },
+        askingAgainAfter askAgainDelay: Duration = .seconds(30)
     ) {
         self.makePlan = makePlan
         self.findModels = findModels
+        self.scan = scan
+        self.askAgainDelay = askAgainDelay
+    }
+
+    /// Scans once more after the scan the page showed, without the page turning busy, when a folder of an area ran
+    /// out of time: its walk goes on, and the answer it lands is kept for the question that follows.
+    func askAgainForWhatRanOutOfTime() async {
+        let shown = scansShown
+        guard askedAgainAfterScan != shown, report?.items.contains(where: \.ranOutOfTime) == true,
+              (try? await Task.sleep(for: askAgainDelay)) != nil, shown == scansShown else { return }
+        askedAgainAfterScan = shown
+        await refresh(replanning: [], keepingTheOpenArea: true, quietly: true)
     }
 
     var selectedItem: SpaceItem? {
@@ -162,11 +183,11 @@ final class SpaceLibrary: RowSelection {
     /// its plan was made, so what is carried from them follows what is on disk. The plans are part of the scan, so
     /// an area's page stays busy until it shows what is there now. The area open on its page stays listed, however
     /// small a move left it, until the person asks for a Rescan.
-    private func refresh(replanning: Set<SpaceItem.ID>, keepingTheOpenArea: Bool) async {
+    private func refresh(replanning: Set<SpaceItem.ID>, keepingTheOpenArea: Bool, quietly: Bool = false) async {
         let exclusions = ExclusionsStore.shared.exclusions
         let keeping = keepingTheOpenArea ? Set([selection].compactMap(\.self)) : []
-        let answer = await scanRun.run {
-            let result = await SpaceInventory.scan(keeping: keeping, exclusions: exclusions)
+        let work = { @MainActor @Sendable in
+            let result = await self.scan(keeping, exclusions)
             var made: [(item: SpaceItem, plan: MadePlan)] = []
             for item in result.items where self.plans[item.id] != nil && !Task.isCancelled {
                 let planned = self.plannedFor[item.id]
@@ -176,10 +197,12 @@ final class SpaceLibrary: RowSelection {
             }
             return (result, made, await DiskSpace.readEach())
         }
+        let answer = quietly ? await scanRun.runQuietly(work) : await scanRun.run(work)
         guard let (result, made, disks) = answer else { return }
         // Together, so the page never shows the areas without the disks' bands.
         report = result
         self.disks = disks
+        if !quietly { scansShown += 1 }
         for id in plans.keys.filter({ id in !result.items.contains { $0.id == id } }) {
             selectedURLs.subtract(plans[id]?.removable ?? [])
             plans[id] = nil

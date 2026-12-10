@@ -101,7 +101,9 @@ the Homebrew page's uninstall and cleanups are Homebrew's own.
 3. **Measure.** `FileSize` walks each folder on a thread of its own, with a time budget. A size is what moving
    the item would free: a file that shares its blocks with an APFS clone counts only what it holds alone, and one
    with another name outside the folder counts nothing. A folder that doesn't answer in time, or that macOS won't
-   open, even a folder inside it, has an unknown size, never zero, and every list shows it that way.
+   open, even a folder inside it, has an unknown size, never zero, and every list shows it that way. A walk that
+   runs out of time goes on, and its answer waits for the next question, which Applications and Space ask once more
+   30 seconds later.
 4. **Plan.** The page shows every match with its reason. Only `certain` and `likely` matches that nothing else
    claims are selected for the user (`Uninstallation.suggestedSelection`), and nothing is selected for an app
    that would stay. The user can change the selection freely, and what they choose stays through the page's

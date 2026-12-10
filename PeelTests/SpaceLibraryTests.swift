@@ -76,4 +76,48 @@ struct SpaceLibraryTests {
 
         #expect(space.plans["caches"]?.removable == [newer])
     }
+
+    @Test func asksOnceMoreWithoutTurningBusyForAnAreaThatRanOutOfTime() async {
+        let library = Mutex<SpaceLibrary?>(nil)
+        let scans = Mutex<[Bool]>([])
+        let space = SpaceLibrary(measuringModels: { _ in [] }, scanning: { _, _ in
+            let busy = await MainActor.run { library.withLock { $0 }?.scanRun.isRunning ?? false }
+            let first = scans.withLock { scans in
+                scans.append(busy)
+                return scans.count == 1
+            }
+            return Self.report(ranOutOfTime: first)
+        }, askingAgainAfter: .zero)
+        library.withLock { $0 = space }
+        await space.refresh()
+
+        await space.askAgainForWhatRanOutOfTime()
+        await space.askAgainForWhatRanOutOfTime()
+
+        #expect(scans.withLock { $0 } == [true, false])
+        #expect(space.report?.items.first?.ranOutOfTime == false)
+        #expect(space.scansShown == 1)
+    }
+
+    @Test func asksNothingMoreWhenEveryAreaWasMeasured() async {
+        let scans = Mutex(0)
+        let space = SpaceLibrary(measuringModels: { _ in [] }, scanning: { _, _ in
+            scans.withLock { $0 += 1 }
+            return Self.report(ranOutOfTime: false)
+        }, askingAgainAfter: .zero)
+        await space.refresh()
+
+        await space.askAgainForWhatRanOutOfTime()
+
+        #expect(scans.withLock { $0 } == 1)
+    }
+
+    private nonisolated static func report(ranOutOfTime: Bool) -> SpaceReport {
+        var item = SpaceItem(
+            id: "caches", category: .library, urls: [URL(filePath: "/Users/x/Library/Caches")],
+            size: SizeTotal(known: ranOutOfTime ? 0 : 60_000_000, isComplete: !ranOutOfTime), handling: .trash
+        )
+        item.ranOutOfTime = ranOutOfTime
+        return SpaceReport(items: [item], snapshots: [], needsFullDiskAccess: false)
+    }
 }
