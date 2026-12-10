@@ -5,9 +5,9 @@ import Synchronization
 import Testing
 
 struct FolderWatchTests {
-    /// Each wait returns at the first change, so only a broken watch waits this long. The watch answers at utility
-    /// quality, which gets no thread while every thread of Swift's pool is busy at a higher one, as for most of a
-    /// whole test run on a Mac with few processors.
+    /// Each wait returns at the first change, so only a broken watch, or an FSEvents service far behind, waits this
+    /// long. The watch answers at utility quality, which gets no thread while every thread of Swift's pool is busy at a
+    /// higher one, as for most of a whole test run on a Mac with few processors.
     private static let patience = Duration.seconds(600)
 
     /// The stream keeps the last change, so one that lands before anyone reads is not lost.
@@ -15,22 +15,26 @@ struct FolderWatchTests {
         let directory = try TemporaryDirectory()
         try directory.directory("watched")
         let folder = directory.url.appending(path: "watched", directoryHint: .isDirectory)
+        let witness = try Witness(quality: .utility)
         let changes = FolderWatch.changes(in: [folder])
 
         try FileManager.default.createDirectory(at: folder.appending(path: "New.app"), withIntermediateDirectories: false)
+        try witness.change()
 
-        #expect(await firstChange(of: changes, within: Self.patience), "no change arrived")
+        expectHeard(await firstChange(of: changes, within: Self.patience), besides: witness, "no change arrived")
     }
 
     @Test func saysWhenSomethingLeavesAFolder() async throws {
         let directory = try TemporaryDirectory()
         try directory.directory("watched/Old.app")
         let folder = directory.url.appending(path: "watched", directoryHint: .isDirectory)
+        let witness = try Witness(quality: .utility)
         let changes = FolderWatch.changes(in: [folder])
 
         try FileManager.default.removeItem(at: folder.appending(path: "Old.app"))
+        try witness.change()
 
-        #expect(await firstChange(of: changes, within: Self.patience), "no change arrived")
+        expectHeard(await firstChange(of: changes, within: Self.patience), besides: witness, "no change arrived")
     }
 
     @Test func hearsWhatChangesWhereALinkLeads() async throws {
@@ -41,20 +45,26 @@ struct FolderWatchTests {
             withDestinationPath: "elsewhere"
         )
         let link = directory.url.appending(path: "Applications", directoryHint: .isDirectory)
+        let witness = try Witness(quality: .utility)
         let changes = FolderWatch.changes(in: [link])
 
         try FileManager.default.createDirectory(at: target.appending(path: "New.app"), withIntermediateDirectories: false)
+        try witness.change()
 
-        #expect(await firstChange(of: changes, within: Self.patience), "no change arrived")
+        expectHeard(await firstChange(of: changes, within: Self.patience), besides: witness, "no change arrived")
     }
 
     /// The control: without this, a watcher that reported constantly would pass the tests above.
     @Test func staysSilentWhileNothingHappens() async throws {
         let directory = try TemporaryDirectory()
+        let witness = try Witness(quality: .utility)
         // The fixture's own change is heard first, so the watch under test cannot take it for its first.
         let setup = FolderWatch.changes(in: [directory.url])
         try directory.directory("watched/Untouched.app")
-        try #require(await firstChange(of: setup, within: Self.patience), "the fixture's own change was never heard")
+        try witness.change()
+        let heard = await firstChange(of: setup, within: Self.patience)
+        expectHeard(heard, besides: witness, "the fixture's own change was never heard")
+        guard heard else { return }
         let folder = directory.url.appending(path: "watched", directoryHint: .isDirectory)
         let changes = FolderWatch.changes(in: [folder])
 
@@ -66,22 +76,26 @@ struct FolderWatchTests {
     @Test func hearsAChangeTwoFoldersDown() async throws {
         let directory = try TemporaryDirectory()
         let vendor = try directory.directory("watched/Vendor")
+        let witness = try Witness(quality: .utility)
         let changes = FolderWatch.changes(in: [directory.url.appending(path: "watched", directoryHint: .isDirectory)])
 
         try FileManager.default.createDirectory(at: vendor.appending(path: "New.app/Contents"), withIntermediateDirectories: true)
+        try witness.change()
 
-        #expect(await firstChange(of: changes, within: Self.patience), "no change arrived")
+        expectHeard(await firstChange(of: changes, within: Self.patience), besides: witness, "no change arrived")
     }
 
     /// `~/Applications` does not exist on a new Mac, and the first app put into it must still be noticed.
     @Test func hearsOfAFolderThatIsMadeLater() async throws {
         let directory = try TemporaryDirectory()
         let later = directory.url.appending(path: "Applications", directoryHint: .isDirectory)
+        let witness = try Witness(quality: .utility)
         let changes = FolderWatch.changes(in: [later])
 
         try FileManager.default.createDirectory(at: later.appending(path: "New.app"), withIntermediateDirectories: true)
+        try witness.change()
 
-        #expect(await firstChange(of: changes, within: Self.patience), "no change arrived")
+        expectHeard(await firstChange(of: changes, within: Self.patience), besides: witness, "no change arrived")
     }
 
     /// Apple says an event stream ought always to start, and to fall back to looking again from time to time when
@@ -113,8 +127,11 @@ struct FolderWatchTests {
         }
 
         #expect(!answered.withLock { $0 }, "making the watch waited for a disk that does not answer")
+        let witness = try Witness(quality: .utility)
         try FileManager.default.createDirectory(at: answering.appending(path: "New.app"), withIntermediateDirectories: false)
-        #expect(await firstChange(of: changes, within: Self.patience), "the folder that answers went unwatched")
+        try witness.change()
+        let heard = await firstChange(of: changes, within: Self.patience)
+        expectHeard(heard, besides: witness, "the folder that answers went unwatched")
     }
 
     private static let callback = Atomic<Int>(0)
@@ -157,17 +174,22 @@ struct FolderWatchTests {
         try #require(FSEventStreamStart(stream))
         var isReleased = false
         defer { if !isReleased { Self.mayReturn.signal() } }
+        let witness = try Witness(quality: .userInitiated)
         _ = try directory.file("change.txt")
+        try witness.change()
         let deadline = ContinuousClock.now + Self.patience
         while Self.callback.load(ordering: .sequentiallyConsistent) == 0, .now < deadline {
             try await Task.sleep(for: .milliseconds(1))
         }
         let running = Self.callback.load(ordering: .sequentiallyConsistent)
-        try #require(running == 1, "no callback came")
 
         FSEventStreamStop(stream)
         FSEventStreamInvalidate(stream)
         FSEventStreamRelease(stream)
+        guard running == 1 else {
+            expectHeard(false, besides: witness, "no callback came")
+            return
+        }
 
         let goneWhileRunning = Self.listenerIsGone.load(ordering: .sequentiallyConsistent)
         #expect(!goneWhileRunning, "it went while the callback was running")
@@ -181,6 +203,80 @@ struct FolderWatchTests {
         let gone = Self.listenerIsGone.load(ordering: .sequentiallyConsistent)
         #expect(callback == 2)
         #expect(gone, "the stream never let it go")
+    }
+
+    /// Records a change that was not heard, unless the witness heard nothing either: then FSEvents gave this process
+    /// nothing in the time the test waited, which says nothing about the watch.
+    private func expectHeard(
+        _ heard: Bool, besides witness: Witness, _ comment: Comment, sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        let witnessHeard = witness.hasHeard
+        withKnownIssue("FSEvents gave this process nothing in time") {
+            #expect(heard, comment, sourceLocation: sourceLocation)
+        } when: {
+            !heard && !witnessHeard
+        }
+    }
+
+    /// An event stream on a folder of its own, with nothing of Peel in it, told of a file written beside a change a
+    /// test makes. Registering with the FSEvents service waits for its answer, so that happens on a queue of its own.
+    private final class Witness {
+        private final class Heard: Sendable {
+            let value = Atomic<Bool>(false)
+        }
+
+        private struct Stream: @unchecked Sendable {
+            let reference: FSEventStreamRef
+        }
+
+        private let directory: TemporaryDirectory
+        private let heard: Heard
+        private let stream: Stream
+        private let queue = DispatchQueue(label: "FolderWatchTests.Witness")
+
+        init(quality: DispatchQoS.QoSClass) throws {
+            let directory = try TemporaryDirectory()
+            let heard = Heard()
+            var context = FSEventStreamContext(
+                version: 0, info: Unmanaged.passUnretained(heard).toOpaque(), retain: nil, release: nil,
+                copyDescription: nil
+            )
+            let made = FSEventStreamCreate(
+                nil,
+                { _, info, _, _, _, _ in
+                    guard let info else { return }
+                    Unmanaged<Heard>.fromOpaque(info).takeUnretainedValue().value
+                        .store(true, ordering: .sequentiallyConsistent)
+                },
+                &context,
+                [directory.url.path(percentEncoded: false)] as CFArray,
+                FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
+                0.05,
+                FSEventStreamCreateFlags(kFSEventStreamCreateFlagNone)
+            )
+            let stream = Stream(reference: try #require(made))
+            FSEventStreamSetDispatchQueue(stream.reference, DispatchQueue.global(qos: quality))
+            self.directory = directory
+            self.heard = heard
+            self.stream = stream
+            queue.async { _ = FSEventStreamStart(stream.reference) }
+        }
+
+        var hasHeard: Bool { heard.value.load(ordering: .sequentiallyConsistent) }
+
+        func change() throws {
+            _ = try directory.file("change.txt")
+        }
+
+        deinit {
+            let stream = stream, heard = heard
+            queue.async {
+                FSEventStreamStop(stream.reference)
+                FSEventStreamInvalidate(stream.reference)
+                FSEventStreamRelease(stream.reference)
+                withExtendedLifetime(heard) {}
+            }
+        }
     }
 
     private func firstChange(of changes: AsyncStream<Void>, within limit: Duration) async -> Bool {
