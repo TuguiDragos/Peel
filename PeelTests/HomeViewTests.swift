@@ -31,9 +31,39 @@ struct HomeViewTests {
         #expect(Self.firstLineOfInk(in: window) == nil)
     }
 
+    @Test func theHalvesDoNotMoveWhenTheTitleBarComesWithAChangeOfState() async throws {
+        let page = try await HomePage()
+        defer { page.forget() }
+        let bar = Bar()
+        let window = Self.window(showing: BarHost(bar: bar, page: page.view))
+        #expect(Self.firstLineOfInk(in: window) == nil)
+
+        bar.height = 52
+        page.home.record(appManagement: .missing, refusedApp: "Example")
+        let first = Self.firstLineOfInk(in: window)
+        let still = Self.firstLineOfInk(in: Self.window(showing: page.view.environment(\.titleBarHeight, 52)))
+
+        #expect(first != nil)
+        #expect(first == still, "the halves were drawn on their way from where they stand without the title bar")
+    }
+
+    @Observable final class Bar {
+        var height: CGFloat?
+    }
+
+    private struct BarHost: View {
+        let bar: Bar
+        let page: AnyView
+
+        var body: some View {
+            page.environment(\.titleBarHeight, bar.height)
+        }
+    }
+
     /// Home with what it shows read before it is drawn, so nothing it shows changes after its first frame.
     private struct HomePage {
         let view: AnyView
+        let home: HomeModel
         private let madeUp: MadeUpDefaults
         private let folder: URL
 
@@ -51,6 +81,7 @@ struct HomeViewTests {
             )
             await home.refresh()
             await home.readFreeSpace()
+            self.home = home
             view = AnyView(
                 HomeView()
                     .environment(home)

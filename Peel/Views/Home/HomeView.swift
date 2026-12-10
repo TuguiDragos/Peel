@@ -10,14 +10,16 @@ struct HomeView: View {
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
-                HomeHalves(page: proxy.size, barHeight: barHeight ?? 0) {
-                    HomeContent()
-                    HomePermissionsContent()
+                // Built once the window's title bar is known, so no frame shows the halves off its middle, even when
+                // the bar comes with a change their motion would animate them through.
+                if let barHeight {
+                    HomeHalves(page: proxy.size, barHeight: barHeight) {
+                        HomeContent()
+                        HomePermissionsContent()
+                    }
+                    .motion(.step, .movement, value: home.states)
+                    .motion(.step, .movement, value: helper.changing)
                 }
-                .motion(.step, .movement, value: home.states)
-                .motion(.step, .movement, value: helper.changing)
-                // Drawn once the window's title bar is known, so no frame shows the halves off its middle.
-                .opacity(barHeight == nil ? 0 : 1)
             }
         }
         .navigationTitle(Text(Tool.home.title))
