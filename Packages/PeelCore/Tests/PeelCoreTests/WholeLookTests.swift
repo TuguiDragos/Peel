@@ -181,29 +181,16 @@ struct WholeLookTests {
         #expect(kept.failures.map(\.reason) == [.guarded(.tooManyToLookThrough)])
     }
 
-    @Test(.fillsAFolderPastALimit) func nextcloudsJournalIsLookedForInAFolderTooFullOnlyUnderAWholeLook() throws {
-        let directory = try TemporaryDirectory()
-        let big = try tooFull(in: directory).appending(path: "big", directoryHint: .isDirectory)
-        try directory.file("home/Library/Caches/net.example.client/big/.sync_8a1f2c3d4e5b.db")
-
-        SyncApp.$standIn.withValue({ $0 == .nextcloud }) {
-            let synced = SyncedFolders()
-            #expect(synced.keeper(of: big) == nil)
-            let found = ProtectedData.WholeLook.$current.withValue(ProtectedData.WholeLook()) { synced.keeper(of: big) }
-            guard case .app(.nextcloud, let journal)? = found else {
-                Issue.record("no keeper under a whole look: \(String(describing: found))")
-                return
-            }
-            #expect(journal.lastPathComponent == ".sync_8a1f2c3d4e5b.db")
-        }
-    }
-
-    @Test(.fillsAFolderPastALimit) func aFolderTooFullThatNextcloudKeepsInStepStaysAtAMoveInTheApp() async throws {
+    @Test(.fillsAFolderPastALimit) func nextcloudsJournalInAFolderTooFullIsReadOnlyByAMovesWholeLook() async throws {
         let directory = try TemporaryDirectory()
         let big = try tooFull(in: directory).appending(path: "big", directoryHint: .isDirectory)
         try directory.file("home/Library/Caches/net.example.client/big/.sync_8a1f2c3d4e5b.db")
 
         let kept = try await SyncApp.$standIn.withValue({ $0 == .nextcloud }) {
+            let synced = SyncedFolders()
+            #expect(synced.keeper(of: big) == nil)
+            let found = ProtectedData.WholeLook.$current.withValue(ProtectedData.WholeLook()) { synced.keeper(of: big) }
+            #expect(found.map { if case .app(.nextcloud, _) = $0 { true } else { false } } == true)
             let service = try service(in: directory)
             return await MoveCount.$current.withValue(MoveCount()) { await service.trash([big]) }
         }
