@@ -1402,6 +1402,16 @@ public enum DeveloperCaches {
         Definition(id: "conan", name: "Conan", systemImage: "gearshape.2", appBundleIdentifiers: [], folders: [
             Folder(".conan2/p", .environments, source: "https://github.com/conan-io/conan/blob/342f0391c096133f5775a9d7cf48a0e6f31ffd35/conan/internal/cache/cache.py#L27-L28"),
         ]),
+        // Arduino IDE runs arduino-cli, which keeps what its Boards and Library Managers downloaded in `staging` and
+        // the compiled cores in its build cache, apart from what they installed.
+        Definition(
+            id: "arduino", name: "Arduino", systemImage: "cpu", appBundleIdentifiers: ["cc.arduino.IDE2"],
+            folders: [
+                Folder("Library/Arduino15/staging", .downloads, source: "https://github.com/arduino/arduino-cli/blob/5a581b94989427bfc554b5688d84acec265e159e/docs/configuration.md#L73-L79"),
+                Folder("Library/Caches/arduino", .buildData, source: "https://github.com/arduino/arduino-cli/blob/5a581b94989427bfc554b5688d84acec265e159e/docs/configuration.md#L40-L47"),
+            ],
+            programs: ["arduino-cli"]
+        ),
         Definition(id: "pants", name: "Pants", systemImage: "gearshape.2", appBundleIdentifiers: [], folders: [
             Folder(".cache/pants/lmdb_store", .buildData, source: "https://github.com/pantsbuild/pants/blob/e20cd55c4cdbdc93ce67a62c3a08d670138f78d8/docs/docs/using-pants/troubleshooting-common-issues.mdx#L159"),
             Folder(".cache/pants/named_caches", .downloads, source: "https://github.com/pantsbuild/pants/blob/e20cd55c4cdbdc93ce67a62c3a08d670138f78d8/docs/docs/using-pants/troubleshooting-common-issues.mdx#L160"),

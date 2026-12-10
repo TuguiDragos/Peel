@@ -2323,6 +2323,26 @@ struct DeveloperCachesTests {
         #expect(locations.allSatisfy { $0.kind == .cache && $0.isRecommended })
     }
 
+    @Test func listsTheArchivesArduinoStagedAndItsBuildCacheAndNothingItInstalled() async throws {
+        let directory = try TemporaryDirectory()
+        for path in [
+            "Library/Arduino15/staging/packages/avr-gcc-7.3.0-arm64-apple-darwin.tar.bz2",
+            "Library/Arduino15/staging/libraries/Servo-1.2.2.zip",
+            "Library/Arduino15/packages/arduino/hardware/avr/1.8.6/platform.txt",
+            "Library/Arduino15/package_index.json", "Library/Caches/arduino/cores/abc/core.a",
+        ] {
+            try directory.file(path, bytes: 4_096)
+        }
+
+        let environments = await scanned(directory.url)
+
+        let arduino = try #require(environments.first { $0.id == "arduino" })
+        let home = directory.url.path(percentEncoded: false)
+        let listed = arduino.locations.map { String($0.url.path(percentEncoded: false).dropFirst(home.count)) }
+        #expect(Set(listed) == ["Library/Arduino15/staging", "Library/Caches/arduino"])
+        #expect(arduino.locations.allSatisfy { $0.isRecommended })
+    }
+
     @Test func offersTheTracesInstrumentsLeftInTheTemporaryFolderAndHoldsBackOneStillWritten() async throws {
         let directory = try TemporaryDirectory()
         let temporary = try directory.directory("var/T")
