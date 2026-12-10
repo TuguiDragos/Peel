@@ -296,6 +296,57 @@ struct AppResetTests {
         #expect(reset.size(of: reset.suggestedSelection).known >= 4096)
     }
 
+    /// BBEdit keeps its notes and unsaved documents somewhere in its container, so nothing in it is offered, whatever
+    /// else holds the container back.
+    @Test func nothingInAContainerKeptWholeForTheWorkInItIsOfferedBesideDocuments() async throws {
+        let directory = try TemporaryDirectory()
+        let bbedit = app("com.barebones.bbedit", name: "BBEdit")
+        let library = "Library/Containers/com.barebones.bbedit/Data/Library"
+        try directory.file("Library/Containers/com.barebones.bbedit/Data/Documents/notes.txt", bytes: 4096)
+        try directory.file("\(library)/Caches/cache", bytes: 4096)
+        try directory.file("\(library)/Preferences/com.barebones.bbedit.plist", bytes: 4096)
+
+        let reset = await AppReset.prepare(bbedit, installedApps: [bbedit], environment: home(directory))
+
+        #expect(reset.items.map(\.url.lastPathComponent).isEmpty)
+    }
+
+    @Test func aFolderInAContainerHoldingBackupsOrAVirtualMachineIsNotOffered() async throws {
+        let directory = try TemporaryDirectory()
+        let library = "Library/Containers/com.example.app/Data/Library"
+        try directory.file("Library/Containers/com.example.app/Data/Documents/letter.txt", bytes: 4096)
+        try directory.file("\(library)/Caches/Backups/save.dat", bytes: 4096)
+        try directory.file("\(library)/Logs/machine.utm/disk.img", bytes: 4096)
+        try directory.file("\(library)/WebKit/site", bytes: 4096)
+
+        let reset = await AppReset.prepare(app(), installedApps: [app()], environment: home(directory))
+
+        #expect(reset.items.map(\.url.lastPathComponent) == ["WebKit"])
+    }
+
+    /// `KeptOnlyHere.reason(for:)` answers for what is at or inside a place, so a place deeper inside a folder a reset
+    /// takes from a container would go with that folder.
+    @Test func noPlaceKeptOnlyHereSitsDeeperInsideAFolderAResetTakesFromAContainer() {
+        let taken = AppReset.containerFolders.map { $0.path.lowercased().split(separator: "/") }
+        for place in KeptOnlyHere.places where place.folder.hasPrefix("Library/Containers/") {
+            let inside = (place.inside ?? "").lowercased().split(separator: "/")
+            let holder = taken.first { inside.count > $0.count && inside.starts(with: $0) }
+            #expect(holder == nil, "\(place.folder) keeps \(place.inside ?? "") inside what a reset takes")
+        }
+    }
+
+    @Test func aResetLooksInsideNoContainerTheWholeOfWhichMayKeepWhatExistsOnlyHere() {
+        let home = URL(filePath: "/Users/someone", directoryHint: .isDirectory)
+        let root = URL(filePath: "/", directoryHint: .isDirectory)
+        func looksInside(_ identifier: String) -> Bool {
+            AppReset.looksInside(home.appending(path: "Library/Containers/\(identifier)"), home: home, root: root)
+        }
+        #expect(!looksInside("io.ente.auth.mac"))
+        #expect(!looksInside("com.barebones.bbedit"))
+        #expect(looksInside("com.goodsnooze.MacWhisper"))
+        #expect(looksInside("com.example.app"))
+    }
+
     /// A reset never takes code macOS loads, even a plug-in that is certainly the app's.
     @Test func neverClearsAPlugIn() async throws {
         let directory = try TemporaryDirectory()

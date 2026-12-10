@@ -256,6 +256,8 @@ public struct AppReset: Sendable {
 
         var needsFullDiskAccess = false
         for container in usable.filter({ $0.kind == .containers }) {
+            guard looksInside(container.url, home: environment.homeDirectory, root: environment.rootDirectory)
+            else { continue }
             let library = container.url.appending(path: "Data/Library", directoryHint: .isDirectory)
             // A container without `Data/Library` is a stub, not one macOS hides from Peel. Only a refusal
             // (`missing`) means Full Disk Access would help.
@@ -269,6 +271,7 @@ public struct AppReset: Sendable {
                 of: app,
                 exclusions: exclusions,
                 home: environment.homeDirectory,
+                root: environment.rootDirectory,
                 foundBelow: container.foundBelow,
                 measure: measure
             )
@@ -287,6 +290,7 @@ public struct AppReset: Sendable {
         of app: InstalledApp,
         exclusions: Exclusions,
         home: URL,
+        root: URL,
         foundBelow: URL? = nil,
         measure: LeftoverScanner.Measure
     ) async -> [Item] {
@@ -295,13 +299,13 @@ public struct AppReset: Sendable {
         for folder in containerFolders {
             let url = container.appending(path: folder.path, directoryHint: .isDirectory)
             guard isReached(folder.path, throughRealFoldersOf: container), !exclusions.excludes(url),
-                  !exclusions.holds(url), !holdsKeys(url, home: home)
+                  !exclusions.holds(url), !holdsKeys(url, home: home), !isKeptOnlyHere(url, home: home, root: root)
             else { continue }
-            // What the uninstall would hold back is never offered: a wallet or a repository inside, or a folder that
-            // was not measured or not read.
+            // What the uninstall would hold back is never offered: a wallet, a repository, backups, or a virtual
+            // machine inside, or a folder that was not measured or not read.
             let identity = ScanIdentity(ofItemAt: url)
             let seen = await measure(url)
-            guard let seen, HoldBack.seen(in: seen) == nil else { continue }
+            guard let seen, HoldBack.seen(in: seen) == nil, KeptOnlyHere.reason(seenIn: seen) == nil else { continue }
             items.append(Item(
                 url: url, kind: folder.kind, group: folder.group, size: seen.size, foundBelow: foundBelow,
                 scanIdentity: identity
@@ -319,7 +323,7 @@ public struct AppReset: Sendable {
         )) ?? []
         for file in contents where names.contains(file.lastPathComponent.lowercased()) {
             guard (try? file.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true,
-                  !exclusions.excludes(file)
+                  !exclusions.excludes(file), !isKeptOnlyHere(file, home: home, root: root)
             else { continue }
             let identity = ScanIdentity(ofItemAt: file)
             let seen = await measure(file)
@@ -341,6 +345,19 @@ public struct AppReset: Sendable {
             guard url.isRealFolder else { return false }
         }
         return true
+    }
+
+    /// Never where the app may keep what exists only on this Mac anywhere in the container: nothing there is offered,
+    /// so Full Disk Access would show nothing more.
+    static func looksInside(_ container: URL, home: URL, root: URL) -> Bool {
+        let library = container.appending(path: "Data/Library", directoryHint: .isDirectory)
+        return !isKeptOnlyHere(library, home: home, root: root)
+    }
+
+    /// True at or inside a place where an app may keep what exists only on this Mac (`KeptOnlyHere`).
+    private static func isKeptOnlyHere(_ url: URL, home: URL, root: URL) -> Bool {
+        let path = { (url: URL) in url.path(percentEncoded: false) }
+        return KeptOnlyHere.reason(for: path(url), home: path(home), root: path(root)) != nil
     }
 
     /// True for a folder that holds a wallet's or a key's file `ProtectedData` names, or a browser profile with a
