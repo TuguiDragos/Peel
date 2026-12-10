@@ -1617,9 +1617,7 @@ public enum DeveloperCaches {
         // blog Opera's (blogs.opera.com/desktop/2023/08). Their disk caches are in `Library/Caches`, which Space
         // empties.
         Definition(
-            id: "chrome", name: "Google Chrome", systemImage: "globe",
-            appBundleIdentifiers: ["com.google.Chrome", "com.google.Chrome.beta", "com.google.Chrome.dev",
-                                   "com.google.Chrome.canary"],
+            id: "chrome", name: "Google Chrome", systemImage: "globe", appBundleIdentifiers: chromeIdentifiers,
             folders: ["Chrome", "Chrome Beta", "Chrome Dev", "Chrome Canary"].flatMap {
                 chromiumFolders(in: "Library/Application Support/Google/\($0)")
             }
@@ -1663,12 +1661,22 @@ public enum DeveloperCaches {
         // github.com/ChromeDevTools/chrome-devtools-mcp), so it waits for Chrome to quit.
         Definition(
             id: "chrome-devtools-mcp", name: "Chrome DevTools MCP", systemImage: "globe",
-            appBundleIdentifiers: ["com.google.Chrome", "com.google.Chrome.beta", "com.google.Chrome.dev",
-                                   "com.google.Chrome.canary"],
+            appBundleIdentifiers: chromeIdentifiers,
             folders: ["chrome-devtools-mcp", "chrome-devtools-mcp-cli"].flatMap { tool in
                 ["", "-canary", "-beta", "-dev"].flatMap { chromiumFolders(in: ".cache/\(tool)/chrome-profile\($0)") }
             }
         ),
+        // Playwright MCP keeps a browser profile for each channel and project folder, Chrome by default
+        // (`packages/playwright-core/src/tools/mcp/browserFactory.ts` of microsoft/playwright at commit 1ae6ed1b).
+        Definition(
+            id: "playwright-mcp", name: "Playwright MCP", systemImage: "globe", appBundleIdentifiers: chromeIdentifiers,
+            folders: chromiumFolders(in: "Library/Caches/ms-playwright-mcp/mcp-chrome-*")
+                + chromiumCachesInTheProfile(in: "Library/Caches/ms-playwright-mcp/mcp-chrome-*")
+        ),
+    ]
+
+    private static let chromeIdentifiers = [
+        "com.google.Chrome", "com.google.Chrome.beta", "com.google.Chrome.dev", "com.google.Chrome.canary",
     ]
 
     /// The identifiers of apps built on IntelliJ, each also as its early access build, whose identifier IntelliJ's
@@ -1700,6 +1708,22 @@ public enum DeveloperCaches {
         ] + ["GPUCache", "DawnWebGPUCache", "DawnGraphiteCache"].map {
             Folder("\(userData)/*/\($0)", .cache, source: gpu)
         } + [Folder("\(userData)/*/DawnCache", .cache, source: formerWebGPUCache)] + chromiumModels(in: userData)
+    }
+
+    /// The HTTP and code caches of the default profile of a user data folder outside Application Support, where
+    /// Chrome keeps them in the profile itself (`GetUserCacheDirectory` in `chrome/common/chrome_paths_mac.mm`).
+    private static func chromiumCachesInTheProfile(in userData: String) -> [Folder] {
+        let chromium = "https://github.com/chromium/chromium/blob/54cc36437b23cee8aaffa1289c8bc31bf2f520b9/"
+        return [
+            Folder(
+                "\(userData)/Default/Cache", .cache,
+                source: chromium + "chrome/browser/net/profile_network_context_service.cc#L1382-L1399"
+            ),
+            Folder(
+                "\(userData)/Default/Code Cache", .cache,
+                source: chromium + "content/browser/storage_partition_impl.cc#L1587-L1589"
+            ),
+        ]
     }
 
     /// The on-device models the component updater installs again when a feature asks for one, and the models the

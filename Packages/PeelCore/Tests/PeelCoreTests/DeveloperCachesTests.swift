@@ -482,6 +482,29 @@ struct DeveloperCachesTests {
         #expect(Set(listed) == Set(profiles.flatMap { ["\($0)/ShaderCache", "\($0)/Default/GPUCache"] }))
     }
 
+    @Test func listsTheCachesOfTheChromeThatPlaywrightMCPDrivesAndNeverItsSignIns() async throws {
+        let directory = try TemporaryDirectory()
+        let profiles = "Library/Caches/ms-playwright-mcp"
+        for path in [
+            "mcp-chrome-1a2b3c4/ShaderCache/data_0", "mcp-chrome-1a2b3c4/Default/GPUCache/data_0",
+            "mcp-chrome-1a2b3c4/Default/Cache/Cache_Data/index", "mcp-chrome-1a2b3c4/Default/Code Cache/js/index",
+            "mcp-chrome-1a2b3c4/Default/Cookies", "mcp-chrome-1a2b3c4/Default/Login Data",
+            "mcp-msedge-5d6e7f8/Default/Cache/Cache_Data/index", "mcp-firefox-9a8b7c6/cache2/entries/data",
+        ] {
+            try directory.file("\(profiles)/\(path)", bytes: 4_096)
+        }
+
+        let environments = await scanned(directory.url)
+
+        let home = directory.url.path(percentEncoded: false)
+        let listed = try #require(environments.first { $0.id == "playwright-mcp" }).locations.map {
+            String($0.url.path(percentEncoded: false).dropFirst(home.count))
+        }
+        let chrome = "\(profiles)/mcp-chrome-1a2b3c4"
+        let caches = ["ShaderCache", "Default/GPUCache", "Default/Cache", "Default/Code Cache"]
+        #expect(Set(listed) == Set(caches.map { "\(chrome)/\($0)" }))
+    }
+
     @Test func neverListsAFolderInsideAnotherItAlreadyLists() async throws {
         let directory = try TemporaryDirectory()
         let chrome = "Library/Application Support/Google/Chrome"
