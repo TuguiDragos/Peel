@@ -35,6 +35,12 @@ public struct AppReset: Sendable {
         "com.apple.Photos",
     ]
 
+    /// Why an uninstall holds a container back that a reset looks past, judging each folder inside it on its own.
+    static let lookedPast: Set<HoldBack> = [
+        .holdsDocuments, .holdsKeys, .holdsLocalMail, .holdsMessageHistory, .holdsPasswordsOrCodes,
+        .holdsVPNConnections, .holdsSignIns, .holdsTorrents, .holdsWorkMadeWithTheApp, .holdsVirtualMachines,
+    ]
+
     /// The only folders a reset clears inside a sandboxed app's container. The container also holds the user's
     /// documents, so it is never offered whole. Everything else in it stays: `Documents`, `Autosave Information`
     /// (unsaved work), `Application Support`, the app's own stores such as Stickies' notes, and the symbolic
@@ -232,16 +238,15 @@ public struct AppReset: Sendable {
             installedApps: installedApps
         )
         let keepsAppData = app.bundleIdentifier.map(dataIsNeverOffered.contains) ?? false
-        // A container held back because of the documents or a wallet's keys inside it is still looked into: a reset
-        // never touches `Documents`, never offers a folder that holds keys, and the settings beside them are what a
-        // reset is for.
+        // A container held back for the documents, a wallet's keys, or what the app keeps only on this Mac is still
+        // looked into: a reset never offers what holds them, and the settings beside them are what a reset is for.
         let usable = scan.leftovers.filter { leftover in
             // Only `certain`, never `likely`: a reset ends in `defaults delete`, and a display name or an unlisted
             // prefix may also belong to something else (an app called Yarn, and the Yarn command-line tool). Another
             // copy of the app shares its settings, and a reset waits for every copy to quit.
             let isCertainlyTheApps = leftover.match.confidence == .certain && leftover.match.sharedWith.isEmpty
             let isOffered = leftover.match.heldBack == nil
-                || (leftover.kind == .containers && [.holdsDocuments, .holdsKeys].contains(leftover.match.heldBack))
+                || (leftover.kind == .containers && leftover.match.heldBack.map(lookedPast.contains) == true)
             return isCertainlyTheApps && isOffered && !leftover.requiresPrivileges
         }
 

@@ -347,6 +347,21 @@ struct AppResetTests {
         #expect(looksInside("com.example.app"))
     }
 
+    /// MacWhisper keeps its transcripts in its container's Application Support, so a reset still clears the settings
+    /// and caches beside them.
+    @Test func aContainerHeldBackForWhatItKeepsOnlyHereStillHasItsSettingsOffered() async throws {
+        let directory = try TemporaryDirectory()
+        let macWhisper = app("com.goodsnooze.MacWhisper", name: "MacWhisper")
+        let library = "Library/Containers/com.goodsnooze.MacWhisper/Data/Library"
+        try directory.file("\(library)/Application Support/MacWhisper/transcripts.db", bytes: 4096)
+        try directory.file("\(library)/Caches/cache", bytes: 4096)
+        try directory.file("\(library)/Preferences/com.goodsnooze.MacWhisper.plist", bytes: 4096)
+
+        let reset = await AppReset.prepare(macWhisper, installedApps: [macWhisper], environment: home(directory))
+
+        #expect(Set(reset.items.map(\.url.lastPathComponent)) == ["Caches", "com.goodsnooze.MacWhisper.plist"])
+    }
+
     /// A reset never takes code macOS loads, even a plug-in that is certainly the app's.
     @Test func neverClearsAPlugIn() async throws {
         let directory = try TemporaryDirectory()
