@@ -1413,7 +1413,7 @@ public enum DeveloperCaches {
             id: "arduino", name: "Arduino", systemImage: "cpu", appBundleIdentifiers: ["cc.arduino.IDE2"],
             folders: [
                 Folder("Library/Arduino15/staging", .downloads, source: "https://github.com/arduino/arduino-cli/blob/5a581b94989427bfc554b5688d84acec265e159e/docs/configuration.md#L73-L79"),
-                Folder("Library/Caches/arduino", .buildData, source: "https://github.com/arduino/arduino-cli/blob/5a581b94989427bfc554b5688d84acec265e159e/docs/configuration.md#L40-L47"),
+                Folder("Library/Caches/arduino", .buildData, source: "https://github.com/arduino/arduino-cli/blob/5a581b94989427bfc554b5688d84acec265e159e/docs/configuration.md#L66-L71"),
             ],
             programs: ["arduino-cli"]
         ),
