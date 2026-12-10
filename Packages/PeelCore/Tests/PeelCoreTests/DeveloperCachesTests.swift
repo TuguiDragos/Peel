@@ -520,6 +520,30 @@ struct DeveloperCachesTests {
         #expect(Set(listed) == Set(caches))
     }
 
+    @Test func listsTheCachesOfVivaldiYandexAndBrowserOSAsChromiumNamesThem() async throws {
+        let directory = try TemporaryDirectory()
+        let support = "Library/Application Support"
+        let caches = [
+            "Vivaldi/ShaderCache", "Vivaldi/Default/GPUCache", "Vivaldi Snapshot/Profile 1/DawnGraphiteCache",
+            "Yandex/YandexBrowser/GrShaderCache", "Yandex/YandexBrowser/Default/GPUCache",
+            "BrowserOS/GraphiteDawnCache", "BrowserOS/Default/DawnWebGPUCache",
+        ]
+        for cache in caches {
+            try directory.file("\(support)/\(cache)/data_0", bytes: 4_096)
+        }
+        for kept in ["Vivaldi/Default/History", "Yandex/YandexBrowser/Default/Login Data", "BrowserOS/Local State"] {
+            try directory.file("\(support)/\(kept)", bytes: 4_096)
+        }
+
+        let environments = await scanned(directory.url)
+
+        let folder = directory.url.appending(path: support).path(percentEncoded: false) + "/"
+        let listed = environments.filter { ["vivaldi", "yandex", "browseros"].contains($0.id) }.flatMap(\.locations).map {
+            $0.url.path(percentEncoded: false).replacingOccurrences(of: folder, with: "")
+        }
+        #expect(Set(listed) == Set(caches))
+    }
+
     /// Opera is built on Chromium and keeps the same caches in the folder Opera itself names.
     @Test func listsOperasCachesAsChromiumNamesThem() async throws {
         let directory = try TemporaryDirectory()

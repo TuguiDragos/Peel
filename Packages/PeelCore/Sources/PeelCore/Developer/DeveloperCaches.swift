@@ -1704,6 +1704,22 @@ public enum DeveloperCaches {
             id: "helium", name: "Helium", systemImage: "globe", appBundleIdentifiers: ["net.imput.helium"],
             folders: chromiumFolders(in: "Library/Application Support/net.imput.helium")
         ),
+        // The help pages of Vivaldi and Yandex name their folders, the patches of BrowserOS its own
+        // (browseros-ai/BrowserOS at cc21bc6e24ea), and their casks the identifiers.
+        Definition(
+            id: "vivaldi", name: "Vivaldi", systemImage: "globe",
+            appBundleIdentifiers: ["com.vivaldi.Vivaldi", "com.vivaldi.Vivaldi.snapshot"],
+            folders: ["Vivaldi", "Vivaldi Snapshot"].flatMap { chromiumFolders(in: "Library/Application Support/\($0)") }
+        ),
+        Definition(
+            id: "yandex", name: "Yandex Browser", systemImage: "globe",
+            appBundleIdentifiers: ["ru.yandex.desktop.yandex-browser"],
+            folders: chromiumFolders(in: "Library/Application Support/Yandex/YandexBrowser")
+        ),
+        Definition(
+            id: "browseros", name: "BrowserOS", systemImage: "globe", appBundleIdentifiers: ["com.browseros.BrowserOS"],
+            folders: chromiumFolders(in: "Library/Application Support/BrowserOS")
+        ),
         // Electron names the folder after `name` in package.json, and Vesktop keeps its session in `sessionData` there
         // (Vencord/Vesktop at 55987580de68d2a74a59c3121fc437a5ceccd345); releases before 1.5.0 used `VencordDesktop`.
         Definition(

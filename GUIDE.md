@@ -273,12 +273,12 @@ reaches only through a link, is named at the top of the page and left out, since
 <br>
 
 **Developer:** the caches of Xcode, package managers, build systems, editors, cloud and virtual machine tools, game
-engines, and AI models. It also lists the graphics caches of Chrome, Chromium, Brave, Opera, Edge, and Helium, the
-last update Google's updater downloaded for each of its apps, the web caches of apps built on Electron, such as Slack
-or Discord, and the browser profiles a Playwright run left in the temporary folder when it ended early. It never lists
-what a browser or an app keeps for you, a profile a browser still has open, a toolchain, or anything holding an
-account. Bazel's build data is found from Bazel 9 on: earlier versions keep it in `/private/var/tmp`, where Peel
-doesn't look.
+engines, and AI models. It also lists the graphics caches of Chrome, Chromium, Brave, Opera, Edge, Helium, Vivaldi,
+Yandex Browser, and BrowserOS, the last update Google's updater downloaded for each of its apps, the web caches of apps
+built on Electron, such as Slack or Discord, and the browser profiles a Playwright run left in the temporary folder when
+it ended early. It never lists what a browser or an app keeps for you, a profile a browser still has open, a toolchain,
+or anything holding an account. Bazel's build data is found from Bazel 9 on: earlier versions keep it in
+`/private/var/tmp`, where Peel doesn't look.
 A cache you moved to another disk and left as a link, or one Peel reaches only through a link on its way, such as a
 `~/.cache` that leads to another folder, is named on its tool's page, and Peel doesn't follow the link.
 LM Studio's and Jan's models are listed one to a row, and under a store of models, while Ollama's, Hugging Face's, or
