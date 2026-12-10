@@ -450,6 +450,25 @@ struct DeveloperCachesTests {
         #expect(Set(listed) == Set(caches))
     }
 
+    @Test func listsTheCachesOfVesktopInTheSessionFolderItMoves() async throws {
+        let directory = try TemporaryDirectory()
+        let data = "Library/Application Support/Vesktop"
+        let caches = ["sessionData/Cache", "sessionData/Code Cache", "sessionData/GPUCache"]
+        for cache in caches {
+            try directory.file("\(data)/\(cache)/data_0", bytes: 4_096)
+        }
+        try directory.file("\(data)/sessionData/Local State", bytes: 4_096)
+        try directory.file("\(data)/settings/settings.json", bytes: 4_096)
+
+        let environments = await scanned(directory.url)
+
+        let folder = directory.url.appending(path: data).path(percentEncoded: false) + "/"
+        let listed = try #require(environments.first { $0.id == "vesktop" }).locations.map {
+            $0.url.path(percentEncoded: false).replacingOccurrences(of: folder, with: "")
+        }
+        #expect(Set(listed) == Set(caches))
+    }
+
     @Test func listsTheCachesOfEdgeAndHeliumAsChromiumNamesThem() async throws {
         let directory = try TemporaryDirectory()
         let support = "Library/Application Support"

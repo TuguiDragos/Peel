@@ -1698,6 +1698,12 @@ public enum DeveloperCaches {
             id: "helium", name: "Helium", systemImage: "globe", appBundleIdentifiers: ["net.imput.helium"],
             folders: chromiumFolders(in: "Library/Application Support/net.imput.helium")
         ),
+        // Vesktop moves Electron's session data into `sessionData` in its data folder (src/main/constants.ts), and its
+        // package.json names the app (Vencord/Vesktop at 55987580de68d2a74a59c3121fc437a5ceccd345).
+        Definition(
+            id: "vesktop", name: "Vesktop", systemImage: "macwindow", appBundleIdentifiers: ["dev.vencord.vesktop"],
+            folders: electronCaches(in: "Library/Application Support/Vesktop/sessionData")
+        ),
         // chrome-devtools-mcp drives Chrome in a user data folder of its own, one per channel, for its server and its
         // command line alike (src/browser.ts at commit 9a47b657d7b17b9bc64508530c93d55e8033e2a6 of
         // github.com/ChromeDevTools/chrome-devtools-mcp), so it waits for Chrome to quit.
@@ -1868,9 +1874,6 @@ public enum DeveloperCaches {
             definitions.flatMap { tool in tool.appBundleIdentifiers.map { ($0.lowercased(), tool.id) } },
             uniquingKeysWith: { first, _ in first }
         )
-        let electron = "https://github.com/electron/electron/blob/df79406cecfd393f38d5a18b83379d4ba85cc29b/shell/browser/"
-        let chromium = "https://github.com/chromium/chromium/blob/54cc36437b23cee8aaffa1289c8bc31bf2f520b9/"
-        let codeCache = chromium + "content/browser/storage_partition_impl.cc#L1587-L1595"
         let exists = { (url: URL) in FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) }
         // One tool for each folder of data, which waits for every copy of an app and every app keeping its data there.
         var made: [(folder: String, definition: Definition)] = []
@@ -1896,25 +1899,7 @@ public enum DeveloperCaches {
                 continue
             }
             let data = "Library/Application Support/\(PathPattern.literal(name))"
-            // Each persistent session an app opens keeps the same caches in a folder of its own.
-            let partitions = "\(data)/Partitions/*"
-            let partition = electron + "electron_browser_context.cc#L384-L390"
-            let folders = [
-                Folder("\(data)/Cache", .cache, source: electron + "net/network_context_service.cc#L94-L95"),
-                Folder("\(data)/Code Cache", .cache, source: codeCache),
-                Folder("\(partitions)/Cache", .cache, source: partition),
-                Folder("\(partitions)/Code Cache", .cache, source: partition),
-            ] + ["GPUCache", "DawnWebGPUCache", "DawnGraphiteCache"].flatMap { cache in
-                [
-                    Folder("\(data)/\(cache)", .cache, source: chromium + "gpu/ipc/common/gpu_disk_cache_type.cc#L43-L50"),
-                    Folder("\(partitions)/\(cache)", .cache, source: partition),
-                ]
-            } + [
-                Folder("\(data)/DawnCache", .cache, source: formerWebGPUCache),
-                Folder("\(partitions)/DawnCache", .cache, source: formerWebGPUCache),
-            ] + ["ShaderCache", "GrShaderCache", "GraphiteDawnCache", "GPUPersistentCache"].map {
-                Folder("\(data)/\($0)", .cache, source: electron + "electron_browser_client.cc#L1206-L1222")
-            } + (editor == nil ? [] : vsCodesOwnFolders(in: data))
+            let folders = electronCaches(in: data) + (editor == nil ? [] : vsCodesOwnFolders(in: data))
             // A tool the table names keeps the app's Electron caches in its own row, so it shows once.
             if let namer {
                 let listed = Set((adding[namer] ?? []).map(\.path))
@@ -1927,6 +1912,32 @@ public enum DeveloperCaches {
             )))
         }
         return (made.map(\.definition), adding)
+    }
+
+    /// The caches Electron and Chromium name in an Electron app's session data folder `data`.
+    private static func electronCaches(in data: String) -> [Folder] {
+        let electron = "https://github.com/electron/electron/blob/df79406cecfd393f38d5a18b83379d4ba85cc29b/shell/browser/"
+        let chromium = "https://github.com/chromium/chromium/blob/54cc36437b23cee8aaffa1289c8bc31bf2f520b9/"
+        let codeCache = chromium + "content/browser/storage_partition_impl.cc#L1587-L1595"
+        // Each persistent session an app opens keeps the same caches in a folder of its own.
+        let partitions = "\(data)/Partitions/*"
+        let partition = electron + "electron_browser_context.cc#L384-L390"
+        return [
+            Folder("\(data)/Cache", .cache, source: electron + "net/network_context_service.cc#L94-L95"),
+            Folder("\(data)/Code Cache", .cache, source: codeCache),
+            Folder("\(partitions)/Cache", .cache, source: partition),
+            Folder("\(partitions)/Code Cache", .cache, source: partition),
+        ] + ["GPUCache", "DawnWebGPUCache", "DawnGraphiteCache"].flatMap { cache in
+            [
+                Folder("\(data)/\(cache)", .cache, source: chromium + "gpu/ipc/common/gpu_disk_cache_type.cc#L43-L50"),
+                Folder("\(partitions)/\(cache)", .cache, source: partition),
+            ]
+        } + [
+            Folder("\(data)/DawnCache", .cache, source: formerWebGPUCache),
+            Folder("\(partitions)/DawnCache", .cache, source: formerWebGPUCache),
+        ] + ["ShaderCache", "GrShaderCache", "GraphiteDawnCache", "GPUPersistentCache"].map {
+            Folder("\(data)/\($0)", .cache, source: electron + "electron_browser_client.cc#L1206-L1222")
+        }
     }
 
     /// `nameShort` in the app's `product.json`, the name VS Code keeps its data under.
