@@ -761,6 +761,52 @@ struct DeveloperCachesTests {
         #expect(definitions.first?.appBundleIdentifiers == ["org.example.chat", "org.example.chat-beta"])
     }
 
+    @Test func listsTheCachesOfAnElectronAppInTheFolderItsPackageNames() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        try directory.directory("Applications/Tune.app/Contents/Frameworks/Electron Framework.framework")
+        let package = try JSONSerialization.data(withJSONObject: ["name": "desktop", "version": "1.0.0"])
+        try ObsidianLoaderTests.archive(["package.json": package, "main.js": Data("start()".utf8)])
+            .write(to: directory.file("Applications/Tune.app/Contents/Resources/app.asar"))
+        let tune = InstalledApp(
+            url: directory.url.appending(path: "Applications/Tune.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.tune", name: "Tune", bundleName: "Tune"
+        )
+        for path in ["Local State", "GPUCache/data_0", "Cache/data_0", "Local Storage/leveldb/000003.log"] {
+            try directory.file("home/Library/Application Support/desktop/\(path)", bytes: 4_096)
+        }
+
+        let environments = await DeveloperCaches.scan(
+            DeveloperCaches.electronDefinitions(for: [tune], home: home), homeDirectory: home
+        )
+
+        let listed = environments.first { $0.appBundleIdentifiers == ["org.example.tune"] }?.locations
+        #expect(Set(listed?.map(\.url.lastPathComponent) ?? []) == ["GPUCache", "Cache"])
+    }
+
+    @Test func listsTheCachesOfASandboxedElectronAppInItsContainer() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        try directory.directory("Applications/Notes Hub.app/Contents/Frameworks/Electron Framework.framework")
+        let hub = InstalledApp(
+            url: directory.url.appending(path: "Applications/Notes Hub.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.noteshub", name: "Notes Hub", bundleName: "Notes Hub"
+        )
+        let data = "Library/Containers/org.example.noteshub/Data/Library/Application Support/Notes Hub"
+        for path in ["Local State", "GPUCache/data_0", "Code Cache/js/index", "IndexedDB/x.leveldb/000003.log"] {
+            try directory.file("home/\(data)/\(path)", bytes: 4_096)
+        }
+
+        let environments = await DeveloperCaches.scan(
+            DeveloperCaches.electronDefinitions(for: [hub], home: home), homeDirectory: home
+        )
+
+        let listed = environments.first { $0.appBundleIdentifiers == ["org.example.noteshub"] }?.locations ?? []
+        let folder = home.appending(path: data).path(percentEncoded: false) + "/"
+        #expect(Set(listed.map { $0.url.path(percentEncoded: false).replacingOccurrences(of: folder, with: "") })
+            == ["GPUCache", "Code Cache"])
+    }
+
     @Test func listsVSCodesOwnFoldersForAnEditorBuiltOnItAndNeverItsBackups() async throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)

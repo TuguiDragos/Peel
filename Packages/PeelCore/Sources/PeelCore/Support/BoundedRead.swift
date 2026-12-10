@@ -64,6 +64,28 @@ enum BoundedRead {
         return Data(buffer[0..<filled])
     }
 
+    /// The `count` bytes of the regular file at `url` from `offset`, or nil when it holds fewer, whatever its size.
+    static func bytes(of url: URL, from offset: Int, count: Int) -> Data? {
+        guard offset >= 0, count >= 0 else { return nil }
+        guard count > 0 else { return Data() }
+        guard case .success(let (descriptor, _)) = openRegularFile(at: url, maximum: .max) else { return nil }
+        defer { close(descriptor) }
+
+        var buffer = [UInt8](repeating: 0, count: count)
+        var filled = 0
+        while filled < count {
+            let read = buffer.withUnsafeMutableBytes { bytes in
+                pread(descriptor, bytes.baseAddress! + filled, count - filled, off_t(offset + filled))
+            }
+            if read > 0 {
+                filled += read
+            } else if read == 0 || errno != EINTR {
+                return nil
+            }
+        }
+        return Data(buffer)
+    }
+
     /// Why `data(at:maximum:)` finds nothing at `url`, asked again: macOS's answer to opening it, or what stands
     /// there. Nil when it opens as a regular file of at most `maximum` bytes.
     static func whyUnreadable(_ url: URL, maximum: Int = maximumBytes) -> FileProblem? {

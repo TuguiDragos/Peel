@@ -535,7 +535,8 @@ macOS asks the user to approve it once. It talks to the app over XPC.
   or tool version in use, nothing holding an account or a token, and of a folder that keeps work beside a cache only
   the cache. A folder a tool's configuration moved is found where it went (`Relocation`, read by `ToolSettings` from
   the file the tool's `config set` or its own settings write, or from Homebrew's `brew.env` files, never by running
-  the tool), the apps built on Electron by a rule over the installed apps (`electronDefinitions`), and some folders are
+  the tool), the apps built on Electron by a rule over the installed apps (`electronDefinitions`, in the data folder
+  Electron names from the app's `package.json`, inside its container when it has a sandbox), and some folders are
   listed entry by entry: each workspace Xcode built in DerivedData, each archive, an editor's state for a project that
   is gone, and the versions an installer keeps beside the one it runs. `Location.isRecommended` is what Peel suggests:
   build data, downloads, caches, and logs, once measured and not held back (a secret inside, a clone of another

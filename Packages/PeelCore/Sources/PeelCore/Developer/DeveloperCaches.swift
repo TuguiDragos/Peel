@@ -1893,11 +1893,21 @@ public enum DeveloperCaches {
             else { continue }
             let namer = named[identifier.lowercased()]
             let editor = vsCodeProductName(of: app)
-            let name = editor ?? bundleName
-            guard !name.isEmpty, !name.contains("/"), name != ".", name != "..", !covered.contains(name.lowercased())
-            else { continue }
-            guard exists(home.appending(path: "Library/Application Support/\(name)/Local State")) else { continue }
-            if namer == nil, let index = made.firstIndex(where: { $0.folder == name.lowercased() }) {
+            var names: [String] = []
+            for name in editor.map({ [$0] }) ?? [electronName(of: app), bundleName].compactMap(\.self)
+            where !name.isEmpty && !name.contains("/") && name != "." && name != ".." && !names.contains(name) {
+                names.append(name)
+            }
+            guard !names.isEmpty, !names.contains(where: { covered.contains($0.lowercased()) }) else { continue }
+            // A sandboxed app has its Application Support in its container.
+            let places = names.flatMap { name in
+                ["Library/Application Support/\(name)"] + (Identifier.isValid(identifier)
+                    ? ["Library/Containers/\(identifier)/Data/Library/Application Support/\(name)"] : [])
+            }
+            guard let place = places.first(where: { exists(home.appending(path: "\($0)/Local State")) }) else {
+                continue
+            }
+            if namer == nil, let index = made.firstIndex(where: { $0.folder == place.lowercased() }) {
                 let shared = made[index].definition
                 guard !shared.appBundleIdentifiers.contains(identifier) else { continue }
                 made[index].definition = Definition(
@@ -1906,7 +1916,7 @@ public enum DeveloperCaches {
                 )
                 continue
             }
-            let data = "Library/Application Support/\(PathPattern.literal(name))"
+            let data = PathComponents.of(place).map(PathPattern.literal).joined(separator: "/")
             let folders = electronCaches(in: data) + (editor == nil ? [] : vsCodesOwnFolders(in: data))
             // A tool the table names keeps the app's Electron caches in its own row, so it shows once.
             if let namer {
@@ -1914,7 +1924,7 @@ public enum DeveloperCaches {
                 adding[namer, default: []] += folders.filter { !listed.contains($0.path) }
                 continue
             }
-            made.append((name.lowercased(), Definition(
+            made.append((place.lowercased(), Definition(
                 id: "electron.\(identifier)", name: app.name, systemImage: "macwindow",
                 appBundleIdentifiers: [identifier], folders: folders
             )))
@@ -1946,6 +1956,18 @@ public enum DeveloperCaches {
         ] + ["ShaderCache", "GrShaderCache", "GraphiteDawnCache", "GPUPersistentCache"].map {
             Folder("\(data)/\($0)", .cache, source: electron + "electron_browser_client.cc#L1206-L1222")
         }
+    }
+
+    /// The name Electron gives the app and its data folder: `productName`, else `name`, in the `package.json` of its
+    /// `app.asar`, else of its `app` folder (`shell/browser/app_package.cc`).
+    private static func electronName(of app: InstalledApp) -> String? {
+        let resources = app.url.appending(path: "Contents/Resources", directoryHint: .isDirectory)
+        let package = ElectronArchive.file(named: "package.json", inArchiveAt: resources.appending(path: "app.asar"))
+            ?? BoundedRead.data(at: resources.appending(path: "app/package.json"), maximum: 1 << 20)
+        guard let package, let manifest = (try? JSONSerialization.jsonObject(with: package)) as? [String: Any],
+              let name = manifest["productName"] as? String ?? manifest["name"] as? String
+        else { return nil }
+        return name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// `nameShort` in the app's `product.json`, the name VS Code keeps its data under.

@@ -122,6 +122,18 @@ struct ObsidianLoaderTests {
         #expect(read.runningVersion == nil)
     }
 
+    @Test func readsAFileOfAnArchiveOnDiskFromItsIndexAlone() throws {
+        let directory = try TemporaryDirectory()
+        let package = Data(#"{"name":"desktop"}"#.utf8)
+        let archive = try directory.file("app.asar")
+        try Self.archive(["main.js": Data(count: 4_096), "package.json": package]).write(to: archive)
+
+        #expect(ElectronArchive.file(named: "package.json", inArchiveAt: archive) == package)
+        #expect(ElectronArchive.file(named: "package.json", inArchiveAt: archive, maximumIndex: 8) == nil)
+        #expect(ElectronArchive.file(named: "package.json", inArchiveAt: archive, maximumFile: 4) == nil)
+        #expect(ElectronArchive.file(named: "index.js", inArchiveAt: archive) == nil)
+    }
+
     @Test func readsAnArchiveThatIsPartOfMoreData() throws {
         let archive = try Self.archive(["package.json": Data("{}".utf8)])
         let part = (Data("before".utf8) + archive + Data("after".utf8)).dropFirst(6).dropLast(5)
