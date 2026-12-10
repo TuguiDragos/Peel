@@ -324,7 +324,8 @@ public enum SpaceRemoval {
     /// Maps each name an open app answers to, normalized, to the app's display name. The names are the bundle
     /// identifier, its last part, and the bundle's file name, since many cache and log folders carry the app's
     /// name rather than its identifier (`Firefox`, `Zed`), the application groups its signature claims, whose
-    /// group containers it shares with other apps of its maker, and the folders its updater fills while it runs.
+    /// group containers it shares with other apps of its maker, the folders its updater fills while it runs, and its
+    /// maker's name.
     static func namesOfRunningApps(_ running: [RunningCopies.Process]) -> [String: String] {
         var names: [String: String] = [:]
         for process in running {
@@ -339,8 +340,19 @@ public enum SpaceRemoval {
             for spelling in spellings where Naming.isSignificant(spelling) {
                 names[Naming.normalized(spelling)] = displayed
             }
+            // A folder named for the maker is shared by all of its apps, so the name counts even when many folders
+            // carry it, as `Adobe` does.
+            if let maker = makersFolder(of: process), Naming.isLongEnough(Naming.normalized(maker)) {
+                names[Naming.normalized(maker)] = displayed
+            }
         }
         return names
+    }
+
+    /// The name of the maker in the identifier of an open app, which the folder its apps share goes by: `adobe` for
+    /// `com.adobe.Photoshop`.
+    static func makersFolder(of process: RunningCopies.Process) -> String? {
+        process.bundleIdentifier.flatMap(Identifier.vendor(of:))?.split(separator: ".").last.map(String.init)
     }
 
     /// The names Peel's own folders go by, from its own process among `running`. Space leaves them alone: Peel runs

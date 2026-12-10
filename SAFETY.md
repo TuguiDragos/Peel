@@ -500,8 +500,9 @@ Never selected for you, even when found:
   Siri's logs) or in the container of one of Apple's apps.
 - On the Space page, a cache in `~/Library/Caches`, in the folder macOS gives your account for caches, or in an app's
   container, that something wrote to in the last 15 minutes: Peel knows an open app's caches only by the app's names,
-  and by the folder a Chromium browser keeps its caches in, which its maker names (`BraveSoftware` for Brave, `Google`
-  for Google Chrome), and a program may still be using one under a name of its own, such as an extension that runs
+  by the folder named for its maker, which the maker's apps share (`Adobe` while an Adobe app is open), and by the
+  folder a Chromium browser keeps its caches in, which its maker names (`BraveSoftware` for Brave, `Google` for Google
+  Chrome), and a program may still be using one under a name of its own, such as an extension that runs
   without its app. On the Developer page, the same holds for the folders a Spring Boot server makes in the temporary
   folder each time it starts, and for the newest one while something still listens on its port, however long ago it
   was written, and for Oh My Zsh's completions while a zsh is open, which loads them from there as it needs them.

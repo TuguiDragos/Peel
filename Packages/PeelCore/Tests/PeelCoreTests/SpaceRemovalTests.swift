@@ -693,6 +693,21 @@ struct SpaceRemovalTests {
         #expect(plan.inUse.map(\.url.lastPathComponent) == ["ExampleSoftware"])
     }
 
+    @Test func leavesTheFolderNamedForTheMakerOfAnOpenAppAlone() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Caches/Adobe/Shared/data_0")
+        try directory.file("home/Library/Caches/Elsewhere/old.db")
+        let photo = RunningCopies.Process(identifier: 1, bundleIdentifier: "com.adobe.examplephoto", bundleURL: nil)
+
+        let plan = await SpaceRemoval.plan(
+            for: item(directory), environment: environment(directory),
+            running: SpaceRemoval.namesOfRunningApps([photo])
+        )
+
+        #expect(plan.removable.map(\.lastPathComponent) == ["Elsewhere"])
+        #expect(plan.inUse.map(\.url.lastPathComponent) == ["Adobe"])
+    }
+
     @Test func aGoogleChromeBuildKeepsItsCachesUnderGoogle() throws {
         let directory = try TemporaryDirectory()
         let chrome = try directory.directory("Applications/Chrome Example.app")
