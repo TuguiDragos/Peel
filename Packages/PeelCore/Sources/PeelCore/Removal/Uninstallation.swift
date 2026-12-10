@@ -93,7 +93,8 @@ public struct Uninstallation: Sendable {
                     app: app,
                     exclusions: exclusions,
                     matcher: matcher,
-                    environment: environment
+                    environment: environment,
+                    keepers: scanner.keepers
                 )
             )
             scan = naming(whatWasLeftUnreadBy: evidence, in: scan, exclusions: exclusions, environment: environment)
@@ -101,19 +102,19 @@ public struct Uninstallation: Sendable {
         scan = scan.adding(
             await receiptLeftovers(
                 for: app, receipts: receipts, installedApps: installedApps, exclusions: exclusions,
-                environment: environment, pkgutil: answers.answer
+                environment: environment, keepers: scanner.keepers, pkgutil: answers.answer
             )
         )
         scan = scan.adding(
             await leftoversOfManagedAreas(
                 of: app, matcher: matcher, exclusions: exclusions, environment: environment,
-                listed: scan.leftovers.map(\.url)
+                keepers: scanner.keepers, listed: scan.leftovers.map(\.url)
             )
         )
         scan = scan.adding(
             await leftoversItsMakerDocuments(
                 of: app, matcher: matcher, exclusions: exclusions, environment: environment,
-                listed: scan.leftovers.map(\.url)
+                keepers: scanner.keepers, listed: scan.leftovers.map(\.url)
             )
         )
         scan = scan.adding(
@@ -122,13 +123,15 @@ public struct Uninstallation: Sendable {
                 casks: casks,
                 installedApps: installedApps,
                 exclusions: exclusions,
-                environment: environment
+                environment: environment,
+                keepers: scanner.keepers
             )
         )
         scan = await scan.splittingFoldersOfMachines(
             home: environment.homeDirectory.path(percentEncoded: false),
             root: environment.rootDirectory.path(percentEncoded: false),
-            exclusions: exclusions
+            exclusions: exclusions,
+            keepers: scanner.keepers
         )
         scan = scan.holdingBack(placesOthersKeep: matcher.placesOthersKeep(home: environment.homeDirectory))
         if !matcher.makersAreKnown { scan = scan.holdingBackWhatRestsOnAName() }
@@ -168,6 +171,7 @@ public struct Uninstallation: Sendable {
         matcher: LeftoverMatcher,
         exclusions: Exclusions,
         environment: SearchEnvironment,
+        keepers: SyncedFolders,
         listed: [URL] = [],
         areas: [SpaceInventory.Definition] = SpaceInventory.definitions
     ) async -> [Leftover] {
@@ -190,7 +194,8 @@ public struct Uninstallation: Sendable {
                     ),
                     parent: ParentAccess(url.deletingLastPathComponent()),
                     home: home.path(percentEncoded: false),
-                    root: environment.rootDirectory.path(percentEncoded: false)
+                    root: environment.rootDirectory.path(percentEncoded: false),
+                    syncKeeper: keepers.keeper(of:)
                 )
                 .heldBack(managedBy.leftBehind)
                 leftovers.append(exclusions.holdBack(for: url).map(leftover.heldBack) ?? leftover)
@@ -206,6 +211,7 @@ public struct Uninstallation: Sendable {
         matcher: LeftoverMatcher,
         exclusions: Exclusions,
         environment: SearchEnvironment,
+        keepers: SyncedFolders,
         listed: [URL] = []
     ) async -> [Leftover] {
         let home = environment.homeDirectory
@@ -226,7 +232,8 @@ public struct Uninstallation: Sendable {
                 ),
                 parent: ParentAccess(url.deletingLastPathComponent()),
                 home: home.path(percentEncoded: false),
-                root: environment.rootDirectory.path(percentEncoded: false)
+                root: environment.rootDirectory.path(percentEncoded: false),
+                syncKeeper: keepers.keeper(of:)
             )
             leftovers.append(exclusions.holdBack(for: url).map(leftover.heldBack) ?? leftover)
         }
@@ -254,11 +261,12 @@ public struct Uninstallation: Sendable {
         installedApps: [InstalledApp],
         exclusions: Exclusions,
         environment: SearchEnvironment,
+        keepers: SyncedFolders,
         pkgutil: @escaping PackageReceipts.Pkgutil = PackageReceipts.pkgutil
     ) async -> [Leftover] {
         var leftovers = await receiptLeftovers(
             for: app, receipts: receipts, installedApps: installedApps, exclusions: exclusions,
-            environment: environment, accountHome: nil, pkgutil: pkgutil, disk: pkgutil
+            environment: environment, keepers: keepers, accountHome: nil, pkgutil: pkgutil, disk: pkgutil
         )
         // A package installed for one account alone writes only in that account's home folder, and an account with
         // no package of its own has nothing to find.
@@ -270,7 +278,7 @@ public struct Uninstallation: Sendable {
             if !packages.isEmpty {
                 leftovers += await receiptLeftovers(
                     for: app, receipts: packages, installedApps: installedApps, exclusions: exclusions,
-                    environment: environment, accountHome: home, pkgutil: account, disk: pkgutil
+                    environment: environment, keepers: keepers, accountHome: home, pkgutil: account, disk: pkgutil
                 )
             }
         }
@@ -283,6 +291,7 @@ public struct Uninstallation: Sendable {
         installedApps: [InstalledApp],
         exclusions: Exclusions,
         environment: SearchEnvironment,
+        keepers: SyncedFolders,
         accountHome: URL?,
         pkgutil: PackageReceipts.Pkgutil,
         disk: PackageReceipts.Pkgutil
@@ -310,7 +319,8 @@ public struct Uninstallation: Sendable {
                     match: LeftoverMatch(reason: .installerReceipt, confidence: .certain, sharedWith: []),
                     parent: ParentAccess(url.deletingLastPathComponent()),
                     home: environment.homeDirectory.path(percentEncoded: false),
-                    root: environment.rootDirectory.path(percentEncoded: false)
+                    root: environment.rootDirectory.path(percentEncoded: false),
+                    syncKeeper: keepers.keeper(of:)
                 )
                 let heldForThePackage = leftMore && leftover.match.heldBack == nil
                 leftovers.append(heldForThePackage ? leftover.heldBack(.packageLeftMore) : leftover)
@@ -327,7 +337,8 @@ public struct Uninstallation: Sendable {
         casks: [HomebrewPackage],
         installedApps: [InstalledApp],
         exclusions: Exclusions,
-        environment: SearchEnvironment
+        environment: SearchEnvironment,
+        keepers: SyncedFolders
     ) async -> [Leftover] {
         guard
             let cask = CaskEvidence.installedCask(for: app, in: casks),
@@ -358,7 +369,8 @@ public struct Uninstallation: Sendable {
             match: LeftoverMatch(reason: .homebrewReceipt, confidence: .certain, sharedWith: sharedWith.sorted()),
             parent: ParentAccess(folder.deletingLastPathComponent()),
             home: home,
-            root: root
+            root: root,
+            syncKeeper: keepers.keeper(of:)
         )
         var leftovers = [exclusions.holdBack(for: folder).map(leftover.heldBack) ?? leftover]
         let receipt = PathPattern.comparablePath(of: folder)
@@ -373,7 +385,8 @@ public struct Uninstallation: Sendable {
                     ),
                     parent: ParentAccess(location.url),
                     home: home,
-                    root: root
+                    root: root,
+                    syncKeeper: keepers.keeper(of:)
                 ))
             }
         }
@@ -390,6 +403,7 @@ public struct Uninstallation: Sendable {
         exclusions: Exclusions,
         matcher: LeftoverMatcher,
         environment: SearchEnvironment,
+        keepers: SyncedFolders,
         installedByApple: @escaping @Sendable (URL) async -> Bool = { await PackageReceipts.isInstalledByApple($0) }
     ) async -> [Leftover] {
         var leftovers: [Leftover] = []
@@ -419,7 +433,8 @@ public struct Uninstallation: Sendable {
                 ),
                 parent: ParentAccess(item.url.deletingLastPathComponent()),
                 home: environment.homeDirectory.path(percentEncoded: false),
-                root: environment.rootDirectory.path(percentEncoded: false)
+                root: environment.rootDirectory.path(percentEncoded: false),
+                syncKeeper: keepers.keeper(of:)
             )
             leftovers.append(exclusions.holdBack(for: item.url).map(leftover.heldBack) ?? leftover)
         }

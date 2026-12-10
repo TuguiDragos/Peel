@@ -1451,7 +1451,8 @@ struct LeftoverScannerTests {
             parent: ParentAccess(folder.deletingLastPathComponent()),
             home: directory.url.appending(path: "home").path(percentEncoded: false),
             root: directory.url.appending(path: "root").path(percentEncoded: false),
-            measure: { _ in FolderContents(size: 0, holdsRepository: false, couldNotBeRead: true) }
+            measure: { _ in FolderContents(size: 0, holdsRepository: false, couldNotBeRead: true) },
+            syncKeeper: SyncedFolders().keeper(of:)
         )
 
         #expect(leftover.match.heldBack == .holdsKeys)
@@ -1477,7 +1478,7 @@ struct LeftoverScannerTests {
                 parent: ParentAccess(url.deletingLastPathComponent()),
                 home: directory.url.appending(path: "home").path(percentEncoded: false),
                 root: directory.url.appending(path: "root").path(percentEncoded: false),
-                measure: unread
+                measure: unread, syncKeeper: SyncedFolders().keeper(of:)
             )
         }
 
@@ -1518,7 +1519,7 @@ struct LeftoverScannerTests {
             match: LeftoverMatch(reason: .bundleIdentifier, confidence: .certain, sharedWith: []),
             parent: ParentAccess(synced.deletingLastPathComponent()),
             home: directory.url.appending(path: "home").path(percentEncoded: false),
-            root: directory.url.appending(path: "root").path(percentEncoded: false)
+            root: directory.url.appending(path: "root").path(percentEncoded: false), syncKeeper: SyncedFolders().keeper(of:)
         )
 
         #expect(leftover.match.heldBack == nil)
@@ -1537,7 +1538,8 @@ struct LeftoverScannerTests {
                 match: LeftoverMatch(reason: .bundleIdentifier, confidence: .certain, sharedWith: []),
                 parent: ParentAccess(url.deletingLastPathComponent()),
                 home: directory.url.appending(path: "home").path(percentEncoded: false),
-                root: directory.url.appending(path: "root").path(percentEncoded: false)
+                root: directory.url.appending(path: "root").path(percentEncoded: false),
+                syncKeeper: SyncedFolders().keeper(of:)
             )
         }
 
@@ -1578,7 +1580,7 @@ struct LeftoverScannerTests {
             app: tunewell,
             exclusions: .none,
             matcher: LeftoverMatcher(app: tunewell, installedApps: [tunewell]),
-            environment: environment
+            environment: environment, keepers: SyncedFolders()
         )
 
         let merged = scan.adding(fromTheCask)

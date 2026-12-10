@@ -68,7 +68,8 @@ struct GoneAtNextStartupTests {
                 parent: ParentAccess(folder.deletingLastPathComponent()),
                 home: directory.url.appending(path: "home").path(percentEncoded: false),
                 root: directory.url.appending(path: "root").path(percentEncoded: false),
-                measure: { _ in FolderContents(size: 0, holdsRepository: false, couldNotBeRead: false) }
+                measure: { _ in FolderContents(size: 0, holdsRepository: false, couldNotBeRead: false) },
+                syncKeeper: SyncedFolders().keeper(of:)
             ).match.heldBack
         }
 

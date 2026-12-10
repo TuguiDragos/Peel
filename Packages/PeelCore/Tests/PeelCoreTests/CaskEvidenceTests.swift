@@ -346,7 +346,7 @@ struct CaskEvidenceTests {
             app: app,
             exclusions: .none,
             matcher: matcher,
-            environment: environment(home)
+            environment: environment(home), keepers: SyncedFolders()
         )
         #expect(leftovers.count == 2)
         #expect(leftovers.allSatisfy { $0.match.reason == .homebrewCask })
@@ -374,7 +374,7 @@ struct CaskEvidenceTests {
             environment: SearchEnvironment(
                 homeDirectory: home,
                 rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
-            ),
+            ), keepers: SyncedFolders(),
             installedByApple: { url in
                 asked.withLock { $0 += 1 }
                 return url.deletingLastPathComponent().lastPathComponent == "Example Kit"
@@ -411,7 +411,7 @@ struct CaskEvidenceTests {
             app: word,
             exclusions: .none,
             matcher: LeftoverMatcher(app: word, installedApps: [word]),
-            environment: environment(home)
+            environment: environment(home), keepers: SyncedFolders()
         )
         let found = Dictionary(uniqueKeysWithValues: leftovers.map { ($0.url.lastPathComponent, $0) })
 
@@ -453,7 +453,7 @@ struct CaskEvidenceTests {
             app: app,
             exclusions: .none,
             matcher: LeftoverMatcher(app: app, installedApps: [app]),
-            environment: environment(home)
+            environment: environment(home), keepers: SyncedFolders()
         )
 
         #expect(leftovers.first?.match.heldBack == .holdsRepository)
@@ -482,7 +482,7 @@ struct CaskEvidenceTests {
             app: app,
             exclusions: .none,
             matcher: matcher,
-            environment: environment(home)
+            environment: environment(home), keepers: SyncedFolders()
         )
 
         #expect(leftovers.first?.match.sharedWith == ["com.vendor.shared"])
@@ -507,7 +507,7 @@ struct CaskEvidenceTests {
             app: app,
             exclusions: .none,
             matcher: LeftoverMatcher(app: app, installedApps: [app]),
-            environment: environment(home)
+            environment: environment(home), keepers: SyncedFolders()
         )
 
         #expect(leftovers.map(\.url.lastPathComponent) == ["org.example.knowledge"])

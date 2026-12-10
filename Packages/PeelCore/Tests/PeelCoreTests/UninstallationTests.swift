@@ -86,6 +86,42 @@ struct UninstallationTests {
         withExtendedLifetime(disk) {}
     }
 
+    @Test func aPreparationAsksOnceWhetherNextcloudIsOnThisMacHoweverManyRowsItFinds() async throws {
+        let directory = try TemporaryDirectory()
+        let apps = try ["Tide", "Reef"].map { name in
+            let identifier = "org.example.\(name.lowercased())"
+            try directory.file("home/Library/Preferences/\(identifier).plist")
+            try directory.directory("home/Library/Caches/\(identifier)")
+            try directory.directory("home/Library/Application Support/\(identifier)")
+            let bundle = try directory.directory("root/Applications/\(name).app")
+            return InstalledApp(url: bundle, bundleIdentifier: identifier, name: name)
+        }
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let asked = Mutex(0)
+        let answering: @Sendable (SyncApp) -> Bool = { app in
+            if app == .nextcloud { asked.withLock { $0 += 1 } }
+            return false
+        }
+
+        let plan = await SyncApp.$standIn.withValue(answering) {
+            await Uninstallation.prepare(apps[0], installedApps: apps, environment: environment)
+        }
+        #expect(plan.scan.leftovers.count == 3)
+        #expect(asked.withLock { $0 } == 1)
+
+        asked.withLock { $0 = 0 }
+        let several = await SyncApp.$standIn.withValue(answering) {
+            await BulkUninstallation.prepare(
+                apps, installedApps: apps, systemExtensions: { [] }, environment: environment
+            )
+        }
+        #expect(several.items.count == 8)
+        #expect(asked.withLock { $0 } == 1)
+    }
+
     @Test func theHelperIsAskedForOnlyWhatThePageCanDoWithIt() {
         let receiptFile = leftover("org.example.app.bom", requiresPrivileges: true)
         let receiptPlist = leftover("org.example.app.plist", requiresPrivileges: true)
@@ -1565,7 +1601,7 @@ struct UninstallationTests {
             receipts: ["com.example.app.pkg", "com.example.app2.pkg", "com.other.thing"],
             installedApps: [app],
             exclusions: .none,
-            environment: environment,
+            environment: environment, keepers: SyncedFolders(),
             pkgutil: pkgutil
         )
 
@@ -1598,7 +1634,8 @@ struct UninstallationTests {
         }
 
         let found = await Uninstallation.receiptLeftovers(
-            for: app, receipts: [], installedApps: [app], exclusions: .none, environment: environment, pkgutil: pkgutil
+            for: app, receipts: [], installedApps: [app], exclusions: .none, environment: environment,
+            keepers: SyncedFolders(), pkgutil: pkgutil
         )
 
         #expect(found.map(\.url.lastPathComponent) == ["com.example.app.pkg.bom", "com.example.app.pkg.plist"])
@@ -1631,7 +1668,7 @@ struct UninstallationTests {
         let found = { (daemon: Bool) in
             await Uninstallation.receiptLeftovers(
                 for: example, receipts: ["com.example.app.pkg"], installedApps: [example], exclusions: .none,
-                environment: environment, pkgutil: asking(daemon)
+                environment: environment, keepers: SyncedFolders(), pkgutil: asking(daemon)
             )
         }
 
@@ -1663,7 +1700,7 @@ struct UninstallationTests {
             receipts: Set(receipts),
             installedApps: [synth, effects],
             exclusions: .none,
-            environment: environment
+            environment: environment, keepers: SyncedFolders()
         )
 
         #expect(found.map(\.url.lastPathComponent) == ["org.example.synth.app.pkg.plist"])
@@ -1707,7 +1744,7 @@ struct UninstallationTests {
             receipts: ["org.example.package.example.app", "org.example.suite"],
             installedApps: [example],
             exclusions: .none,
-            environment: environment,
+            environment: environment, keepers: SyncedFolders(),
             pkgutil: pkgutil
         )
 
@@ -1734,7 +1771,7 @@ struct UninstallationTests {
 
         _ = await Uninstallation.receiptLeftovers(
             for: example, receipts: [], installedApps: [example], exclusions: .none, environment: environment,
-            pkgutil: answers.answer
+            keepers: SyncedFolders(), pkgutil: answers.answer
         )
         _ = await PackageReceipts.receipts(
             installing: bundle, exclusions: .none, pkgutil: answers.answer, environment: environment,
@@ -1760,7 +1797,7 @@ struct UninstallationTests {
             receipts: ["com.example.appointments"],
             installedApps: [app],
             exclusions: .none,
-            environment: environment
+            environment: environment, keepers: SyncedFolders()
         )
 
         #expect(found.isEmpty)
@@ -1787,7 +1824,8 @@ struct UninstallationTests {
         let matcher = await LeftoverScanner(environment: environment, exclusions: exclusions)
             .matcher(for: app, installedApps: installedApps)
         return await Uninstallation.leftoversOfManagedAreas(
-            of: app, matcher: matcher, exclusions: exclusions, environment: environment, areas: areas
+            of: app, matcher: matcher, exclusions: exclusions, environment: environment, keepers: SyncedFolders(),
+            areas: areas
         )
     }
 

@@ -180,6 +180,40 @@ struct WholeLookTests {
         #expect(kept.trashed.isEmpty)
         #expect(kept.failures.map(\.reason) == [.guarded(.tooManyToLookThrough)])
     }
+
+    @Test(.fillsAFolderPastALimit) func nextcloudsJournalIsLookedForInAFolderTooFullOnlyUnderAWholeLook() throws {
+        let directory = try TemporaryDirectory()
+        let big = try tooFull(in: directory).appending(path: "big", directoryHint: .isDirectory)
+        try directory.file("home/Library/Caches/net.example.client/big/.sync_8a1f2c3d4e5b.db")
+
+        SyncApp.$standIn.withValue({ $0 == .nextcloud }) {
+            let synced = SyncedFolders()
+            #expect(synced.keeper(of: big) == nil)
+            let found = ProtectedData.WholeLook.$current.withValue(ProtectedData.WholeLook()) { synced.keeper(of: big) }
+            guard case .app(.nextcloud, let journal)? = found else {
+                Issue.record("no keeper under a whole look: \(String(describing: found))")
+                return
+            }
+            #expect(journal.lastPathComponent == ".sync_8a1f2c3d4e5b.db")
+        }
+    }
+
+    @Test(.fillsAFolderPastALimit) func aFolderTooFullThatNextcloudKeepsInStepStaysAtAMoveInTheApp() async throws {
+        let directory = try TemporaryDirectory()
+        let big = try tooFull(in: directory).appending(path: "big", directoryHint: .isDirectory)
+        try directory.file("home/Library/Caches/net.example.client/big/.sync_8a1f2c3d4e5b.db")
+
+        let kept = try await SyncApp.$standIn.withValue({ $0 == .nextcloud }) {
+            let service = try service(in: directory)
+            return await MoveCount.$current.withValue(MoveCount()) { await service.trash([big]) }
+        }
+
+        #expect(kept.trashed.isEmpty)
+        guard case .guarded(.inTheCloud(.app(.nextcloud, _)))? = kept.failures.first?.reason else {
+            Issue.record("not kept for Nextcloud: \(kept.failures.map(\.reason))")
+            return
+        }
+    }
 }
 
 private final class Switch: Sendable {

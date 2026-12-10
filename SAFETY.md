@@ -104,7 +104,9 @@ Homebrew, MacPorts, or Syncthing's guide for macOS puts it (`~/bin`). Only the a
 entry stays behind when the app goes and comes along when a folder is copied, so an entry whose app isn't here counts
 for nothing. The Trash would take it from your other devices too. Its row says so, File Search doesn't list it and says
 how many such files it left out, and Duplicates lists such a copy marked Stays, never selected and never moved. Where an
-app's entry is the reason, Peel names the app and the entry's path, in the app and from `peel`.
+app's entry is the reason, Peel names the app and the entry's path, in the app and from `peel`. Nextcloud's journal has
+no fixed name, so Peel reads the folder to find it; a folder holding more than 100,000 items is read only when you move
+that very folder in the app, so for a file directly inside one, Peel can't tell that it syncs.
 
 Also refused: work that an app keeps inside a *cache* folder and nowhere else. A JetBrains IDE and Android Studio keep a
 history of your changes in `LocalHistory`, beside their caches, which no repository may hold, Deno keeps `localStorage`

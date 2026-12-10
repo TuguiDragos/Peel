@@ -18,6 +18,9 @@ public struct LeftoverScanner: Sendable {
     private let nestedFolderLimit: Int
     private let nestedEntryLimit: Int
 
+    /// What keeps each folder in step with other devices, for the rows an uninstall adds to the scan.
+    var keepers: SyncedFolders { reads.keepers }
+
     public init(environment: SearchEnvironment = .current, exclusions: Exclusions = .none) {
         self.init(environment: environment, exclusions: exclusions, measure: Self.walk)
     }
@@ -177,7 +180,7 @@ public struct LeftoverScanner: Sendable {
         let rows = Self.merged(found)
         let jobsOfRows = await Self.jobs(
             jobs, runningFrom: rows, home: environment.homeDirectory.path(percentEncoded: false),
-            root: environment.rootDirectory.path(percentEncoded: false), measure: measure
+            root: environment.rootDirectory.path(percentEncoded: false), measure: measure, keepers: reads.keepers
         )
         // A folder another installed app reads too, or one around it, is that app's as well.
         let alsoRead = environment.locations.filter { !$0.alsoReadBy.isEmpty }
@@ -252,7 +255,8 @@ public struct LeftoverScanner: Sendable {
     /// The jobs among `jobs` whose program is at or inside a row that is the app's alone, as an updater kept in the
     /// app's Application Support folder: each goes with that row, as sure of whose it is, and held back with it.
     private static func jobs(
-        _ jobs: [UnclaimedJob], runningFrom rows: [Leftover], home: String, root: String, measure: @escaping Measure
+        _ jobs: [UnclaimedJob], runningFrom rows: [Leftover], home: String, root: String, measure: @escaping Measure,
+        keepers: SyncedFolders
     ) async -> [Leftover] {
         let own = rows.filter(\.match.isTheAppsAlone).map { (row: $0, path: PathPattern.comparablePath(of: $0.url)) }
         var taken: [Leftover] = []
@@ -262,7 +266,8 @@ public struct LeftoverScanner: Sendable {
             }
             let match = LeftoverMatch(reason: .launchdJob, confidence: row.match.confidence, sharedWith: [])
             let leftover = await leftover(
-                at: job.url, kind: job.kind, match: match, parent: job.parent, home: home, root: root, measure: measure
+                at: job.url, kind: job.kind, match: match, parent: job.parent, home: home, root: root, measure: measure,
+                syncKeeper: keepers.keeper(of:)
             )
             let heldBack = leftover.match.heldBack == nil ? row.match.heldBack : nil
             taken.append(heldBack.map(leftover.heldBack) ?? leftover)
@@ -337,7 +342,9 @@ public struct LeftoverScanner: Sendable {
         }
 
         let taken = await withoutWhatAppleInstalled(toMeasure, home: home, installedByApple: installedByApple)
-        let leftovers = await measured(taken, kind: location.kind, home: home, root: root, measure: measure)
+        let leftovers = await measured(
+            taken, kind: location.kind, home: home, root: root, measure: measure, keepers: reads.keepers
+        )
         let inside = await nested(
             in: nobodysFolders, of: location, matcher: matcher, home: home, root: root, bundle: bundle,
             exclusions: exclusions, measure: measure, reads: reads, installedByApple: installedByApple,
@@ -409,7 +416,9 @@ public struct LeftoverScanner: Sendable {
             }
         }
         let taken = await withoutWhatAppleInstalled(found, home: home, installedByApple: installedByApple)
-        return await measured(taken, kind: location.kind, home: home, root: root, measure: measure)
+        return await measured(
+            taken, kind: location.kind, home: home, root: root, measure: measure, keepers: reads.keepers
+        )
     }
 
     /// Looks inside the folders not taken as the app's. Only a match strong enough to name the app on its own
@@ -460,7 +469,7 @@ public struct LeftoverScanner: Sendable {
             return .lookInside
         }
         let taken = await withoutWhatAppleInstalled(search.found, home: home, installedByApple: installedByApple)
-        let found = await measured(taken, kind: kind, home: home, root: root, measure: measure)
+        let found = await measured(taken, kind: kind, home: home, root: root, measure: measure, keepers: reads.keepers)
         // A program keeps its files in a folder named by its identifier (Apple's File System Programming Guide), so
         // one the app has no claim on holds none of its files, even where Peel can't look inside, and neither does
         // another app's bundle.
@@ -536,12 +545,13 @@ public struct LeftoverScanner: Sendable {
 
     /// Measures what one location found, a few at a time, and keeps the order it was found in.
     private static func measured(
-        _ found: [Found], kind: SearchLocation.Kind, home: String, root: String, measure: @escaping Measure
+        _ found: [Found], kind: SearchLocation.Kind, home: String, root: String, measure: @escaping Measure,
+        keepers: SyncedFolders
     ) async -> [Leftover] {
         await found.concurrentMap(width: concurrentMeasurements) { item in
             await leftover(
                 at: item.url, kind: kind, match: item.match, parent: item.parent, home: home, root: root,
-                foldersAbove: item.foldersAbove, measure: measure
+                foldersAbove: item.foldersAbove, measure: measure, syncKeeper: keepers.keeper(of:)
             )
         }
     }
@@ -557,7 +567,7 @@ public struct LeftoverScanner: Sendable {
         root: String,
         foldersAbove: FoldersAbove = .itsOwn,
         measure: Measure = LeftoverScanner.walk,
-        syncKeeper: (URL) -> SyncKeeper? = SyncedFolders().keeper(of:)
+        syncKeeper: (URL) -> SyncKeeper?
     ) async -> Leftover {
         // The walk that measures the folder also reports whether it saw a repository or a wallet, so neither
         // check costs extra reading. A repository means the folder holds more than the app's state, such as work

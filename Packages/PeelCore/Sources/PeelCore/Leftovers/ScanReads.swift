@@ -31,6 +31,8 @@ final class ScanReads: Sendable {
         case reading([CheckedContinuation<Value, Never>])
     }
 
+    /// What keeps each folder in step with other devices, so each is read once for every app of the preparation.
+    let keepers = SyncedFolders()
     private let list: List
     private let guardRefuses: LeftoverScanner.Refuses
     private let listings = Mutex<[String: Entry<Listing>]>([:])

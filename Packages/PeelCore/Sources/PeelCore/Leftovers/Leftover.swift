@@ -593,6 +593,7 @@ public struct LeftoverScan: Sendable {
         home: String,
         root: String,
         exclusions: Exclusions,
+        keepers: SyncedFolders,
         refuses: @escaping LeftoverScanner.Refuses = { ProtectedData.refuses($0, home: $1) },
         measure: @escaping LeftoverScanner.Measure = LeftoverScanner.walk
     ) async -> LeftoverScan {
@@ -615,7 +616,7 @@ public struct LeftoverScan: Sendable {
             let items = await children.concurrentMap(width: LeftoverScanner.concurrentMeasurements) { [match] child in
                 await LeftoverScanner.leftover(
                     at: child, kind: leftover.kind, match: match, parent: ParentAccess(leftover.url), home: home,
-                    root: root, measure: measure
+                    root: root, measure: measure, syncKeeper: keepers.keeper(of:)
                 )
             }
             split += items.contains { $0.match.heldBack != .holdsVirtualMachines } ? items : [leftover]
