@@ -36,6 +36,7 @@ public enum SyncApp: String, Sendable, Hashable, CaseIterable {
     case synologyDrive
     case mega
     case dropbox
+    case nextcloud
 
     /// The app's name, as its maker writes it.
     public var name: String {
@@ -45,6 +46,7 @@ public enum SyncApp: String, Sendable, Hashable, CaseIterable {
         case .synologyDrive: "Synology Drive Client"
         case .mega: "MEGA"
         case .dropbox: "Dropbox"
+        case .nextcloud: "Nextcloud"
         }
     }
 
@@ -52,17 +54,25 @@ public enum SyncApp: String, Sendable, Hashable, CaseIterable {
     /// `markerName`), the share's identifier in Resilio Sync's `.sync` folder, Synology Drive Client's working folder,
     /// the ignore file MEGA writes in every new sync (`src/sync.cpp` in meganz/sdk), and the cache Dropbox keeps in
     /// its folder when it doesn't sync through File Provider (Dropbox's "How to clear the Dropbox cache folder").
-    var marker: String {
+    /// Nextcloud's has no fixed name (`isNextcloudsJournal(_:)`).
+    var marker: String? {
         switch self {
         case .syncthing: ".stfolder"
         case .resilioSync: ".sync/ID"
         case .synologyDrive: ".SynologyWorkingDirectory"
         case .mega: ".megaignore"
         case .dropbox: ".dropbox.cache"
+        case .nextcloud: nil
         }
     }
 
-    /// The identifiers of the app's bundles: those Homebrew's casks quit (`syncthing-app`, `resilio-sync`,
+    /// Whether `name` is the journal Nextcloud's client keeps hidden in the folder of every account it syncs, `.sync_`
+    /// and an identifier, then `.db` (Nextcloud's administration manual, desktop client troubleshooting).
+    static func isNextcloudsJournal(_ name: String) -> Bool {
+        name.hasPrefix(".sync_") && name.hasSuffix(".db") && name.count > ".sync_.db".count
+    }
+
+    /// The identifiers of the app's bundles: those Homebrew's casks quit (`syncthing-app`, `resilio-sync`, `nextcloud`,
     /// `synology-drive`, `megasync`, `dropbox`), Synctrain's (pixelspark/sushitrain) and MEGAcmd's (meganz/MEGAcmd).
     var bundleIdentifiers: [String] {
         switch self {
@@ -71,6 +81,7 @@ public enum SyncApp: String, Sendable, Hashable, CaseIterable {
         case .synologyDrive: ["com.synology.CloudStation"]
         case .mega: ["mega.mac", "megacmd.mac"]
         case .dropbox: ["com.getdropbox.dropbox"]
+        case .nextcloud: ["com.nextcloud.desktopclient"]
         }
     }
 
@@ -161,9 +172,11 @@ final class SyncedFolders: Sendable {
     /// already made.
     func marksAFolder(_ entries: [URL]) -> Bool {
         entries.contains { entry in
-            SyncApp.allCases.contains { app in
-                let parts = app.marker.split(separator: "/", maxSplits: 1).map(String.init)
-                guard entry.lastPathComponent == parts[0] else { return false }
+            if SyncApp.isNextcloudsJournal(entry.lastPathComponent), isOnThisMac(.nextcloud) { return true }
+            return SyncApp.allCases.contains { app in
+                guard let parts = app.marker?.split(separator: "/", maxSplits: 1).map(String.init),
+                      entry.lastPathComponent == parts[0]
+                else { return false }
                 var info = stat()
                 return (parts.count == 1 || lstat(entry.path(percentEncoded: false) + "/" + parts[1], &info) == 0)
                     && isOnThisMac(app)
@@ -177,10 +190,24 @@ final class SyncedFolders: Sendable {
         let folder = "/" + names.joined(separator: "/")
         if let known = answers.withLock({ $0[folder] }) { return known }
         var info = stat()
-        let keeper = SyncApp.allCases.first { lstat(folder + "/" + $0.marker, &info) == 0 && isOnThisMac($0) }
-            .map { SyncKeeper.app($0, marker: URL(filePath: folder + "/" + $0.marker)) }
+        let marked = SyncApp.allCases.lazy.compactMap { app -> SyncKeeper? in
+            guard let marker = app.marker, lstat(folder + "/" + marker, &info) == 0, self.isOnThisMac(app) else {
+                return nil
+            }
+            return .app(app, marker: URL(filePath: folder + "/" + marker))
+        }.first
+        let keeper = marked ?? nextcloudsJournal(in: folder).map { SyncKeeper.app(.nextcloud, marker: $0) }
             ?? keeper(ofFolder: names.dropLast())
         answers.withLock { $0[folder] = keeper }
         return keeper
+    }
+
+    /// Nextcloud's journal in `folder`, looked for only while Nextcloud is on this Mac, since its name is read from the
+    /// folder's listing.
+    private func nextcloudsJournal(in folder: String) -> URL? {
+        guard isOnThisMac(.nextcloud), let names = try? FileManager.default.contentsOfDirectory(atPath: folder) else {
+            return nil
+        }
+        return names.first(where: SyncApp.isNextcloudsJournal).map { URL(filePath: folder + "/" + $0) }
     }
 }

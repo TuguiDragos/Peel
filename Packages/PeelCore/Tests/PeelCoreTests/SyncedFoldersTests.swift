@@ -157,6 +157,32 @@ struct SyncedFoldersTests {
         #expect(SyncKeeper(detail: "rsync\n/Users/me/.stfolder") == .cloud)
     }
 
+    @Test func knowsAFolderNextcloudSyncsByItsJournalWhileNextcloudIsOnThisMac() throws {
+        let directory = try TemporaryDirectory()
+        let journal = try directory.file("home/Nextcloud/.sync_8a1f2c3d4e5b.db")
+        let report = try directory.file("home/Nextcloud/Work/report.pdf")
+        let twin = try directory.file("home/Local/Work/report.pdf")
+        let lookalike = try directory.file("home/Other/.sync_.db")
+        let note = try directory.file("home/Other/note.txt")
+        let marker = PathPattern.comparablePath(of: journal)
+
+        SyncApp.$standIn.withValue({ $0 == .nextcloud }) {
+            let synced = SyncedFolders()
+            guard case .app(.nextcloud, let found)? = synced.keeper(of: report) else {
+                Issue.record("no keeper for a file in a folder Nextcloud syncs")
+                return
+            }
+            #expect(PathPattern.comparablePath(of: found) == marker)
+            #expect(synced.keeper(of: twin) == nil)
+            #expect(synced.keeper(of: note) == nil)
+            #expect(synced.marksAFolder([journal, report.deletingLastPathComponent()]))
+            #expect(!synced.marksAFolder([lookalike, note]))
+        }
+        SyncApp.$standIn.withValue({ _ in false }) {
+            #expect(SyncedFolders().keeper(of: report) == nil)
+        }
+    }
+
     @Test func aSyncFolderWithoutResiliosIdentifierMarksNothing() throws {
         let directory = try TemporaryDirectory()
         try directory.file("Tool/.sync/settings.json")
