@@ -921,6 +921,7 @@ struct DeveloperCachesTests {
             ".zcompdump*", ".pnpm-store", "playwright_*dev_profile-*/", "playwright-artifacts-*/", "metro-cache/",
             "metro-file-map-*", "node-compile-cache/", "tfhub_modules/", ".electron", "gensim-data", "stanza_resources",
             ".u2net", ".create-expo-app", "tomcat.*.*/", "tomcat-docbase.*.*/", "jetty-docbase.*.*/", "MLXModels",
+            "instruments??????.ktrace",
         ]
         for definition in DeveloperCaches.definitions {
             for path in definition.folders.map(\.path) {
@@ -2320,6 +2321,29 @@ struct DeveloperCachesTests {
             "playwright_chromiumdev_profile-a1b2c3", "playwright-artifacts-d4e5f6",
         ])
         #expect(locations.allSatisfy { $0.kind == .cache && $0.isRecommended })
+    }
+
+    @Test func offersTheTracesInstrumentsLeftInTheTemporaryFolderAndHoldsBackOneStillWritten() async throws {
+        let directory = try TemporaryDirectory()
+        let temporary = try directory.directory("var/T")
+        let old = try directory.file("var/T/instrumentsAb3dEf.ktrace", bytes: 400_000)
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date.now.addingTimeInterval(-3600)], ofItemAtPath: old.path(percentEncoded: false)
+        )
+        for name in ["instrumentsGh5jKl.ktrace", "instrumentsXYZ.ktrace", "other.ktrace"] {
+            try directory.file("var/T/\(name)", bytes: 400_000)
+        }
+        let instruments = DeveloperCaches.definitions.filter { $0.id == "instruments" }
+
+        let locations = await DeveloperCaches.scan(
+            instruments, homeDirectory: directory.url.appending(path: "home"), userTemporaryDirectory: temporary,
+            openFiles: OpenFiles(excluding: nil)
+        ).flatMap(\.locations)
+
+        let byName = Dictionary(uniqueKeysWithValues: locations.map { ($0.url.lastPathComponent, $0) })
+        #expect(Set(byName.keys) == ["instrumentsAb3dEf.ktrace", "instrumentsGh5jKl.ktrace"])
+        #expect(byName["instrumentsAb3dEf.ktrace"].map { $0.kind == .logs && $0.isRecommended } == true)
+        #expect(byName["instrumentsGh5jKl.ktrace"].map { $0.heldBack == .writtenRecently && !$0.isRecommended } == true)
     }
 
     @Test func offersWhatSpringBootsServersLeftInTheTemporaryFolderAndHoldsBackOneStillWritten() async throws {

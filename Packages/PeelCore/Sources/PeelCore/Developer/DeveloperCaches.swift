@@ -633,6 +633,18 @@ public enum DeveloperCaches {
                 rowsDepth: 2, rowEnding: ".xcarchive", movedBy: .xcodeSetting("IDECustomDistributionArchivesLocation")
             ),
         ]),
+        // Instruments records into a file it makes in the temporary folder from this template (`mkstemps`).
+        Definition(
+            id: "instruments", name: "Instruments", systemImage: "waveform.path.ecg",
+            appBundleIdentifiers: ["com.apple.dt.Instruments"],
+            folders: [
+                Folder(
+                    "instruments??????.ktrace", .logs,
+                    source: "Xcode 27: DVTInstrumentsFoundation.framework (\"instrumentsXXXXXX.ktrace\" in NSTemporaryDirectory)",
+                    base: .userTemporary, holdsBackRecentWrites: true
+                ),
+            ]
+        ),
         // MobileBuildMCP was XcodeBuildMCP before it was renamed: each name's folders as each version wrote them, never
         // its state or locks.
         Definition(id: "mobilebuildmcp", name: "MobileBuildMCP", systemImage: "hammer", appBundleIdentifiers: [], folders: [
