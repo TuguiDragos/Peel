@@ -29,8 +29,10 @@ struct LineLengthTests {
         var long: [String] = []
         for folder in ["Scripts", "Logo", ".github/workflows"] {
             let root = Self.repository.appending(path: folder, directoryHint: .isDirectory)
-            for file in try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
-            where ["sh", "py", "yml"].contains(file.pathExtension) {
+            let scripts = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+                .filter { ["sh", "py", "yml"].contains($0.pathExtension) }
+            #expect(!scripts.isEmpty, "No script was read in \(folder)")
+            for file in scripts {
                 let lines = try String(contentsOf: file, encoding: .utf8)
                     .split(separator: "\n", omittingEmptySubsequences: false)
                 for (index, line) in lines.enumerated() where line.count > 120 {
@@ -58,6 +60,7 @@ struct LineLengthTests {
         for folder in folders {
             let root = repository.appending(path: folder, directoryHint: .isDirectory)
             let walk = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
+            let before = files.count
             for case let url as URL in walk {
                 if ["build", ".build"].contains(url.lastPathComponent) {
                     walk.skipDescendants()
@@ -65,6 +68,8 @@ struct LineLengthTests {
                     files.append(url)
                 }
             }
+            // A folder that moved reads nothing, and every rule over the sources would then pass on nothing.
+            try #require(files.count > before, "No Swift file was read in \(folder)")
         }
         return files
     }
