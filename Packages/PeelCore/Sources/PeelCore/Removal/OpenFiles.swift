@@ -102,6 +102,12 @@ struct OpenFiles {
         Set(holding(url, lettingItsProgramsRun: lettingItsProgramsRun).map(\.process)).sorted()
     }
 
+    /// Whether a program runs from inside `folder`, or runs a script there.
+    func runsSomething(inside folder: URL) -> Bool {
+        let names = PathComponents.of(PathPattern.canonical(folder).path(percentEncoded: false))
+        return holding(names, isAnApp: false, lettingItsProgramsRun: false).contains { $0.hold == .runs }
+    }
+
     /// Whether a process of this account runs a program called `name`, wherever it is.
     func runsAProgram(named name: String) -> Bool {
         programs.values.contains { URL(filePath: $0).lastPathComponent == name }

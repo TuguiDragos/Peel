@@ -1188,14 +1188,25 @@ public enum ProjectArtifacts {
         }
     }
 
-    /// Holds back each artifact a program holds open, listens in, or runs from right now, which the move would refuse.
+    /// Holds back each artifact a program holds open, listens in, or runs from right now, which the move would refuse,
+    /// and each artifact of a project a program runs from or runs a script in, which it may need while it runs.
     static func holdingBackWhatProgramsHold(
         _ artifacts: [ProjectArtifact], _ openFiles: OpenFiles
     ) -> [ProjectArtifact] {
-        artifacts.map { artifact in
-            guard artifact.heldBack == nil, !openFiles.holders(of: artifact.url).isEmpty else { return artifact }
+        var runsInProject: [String: Bool] = [:]
+        return artifacts.map { artifact in
+            guard artifact.heldBack == nil else { return artifact }
             var held = artifact
-            held.heldBack = .openInAProgram
+            if !openFiles.holders(of: artifact.url).isEmpty {
+                held.heldBack = .openInAProgram
+                return held
+            }
+            let project = key(of: artifact.project)
+            if runsInProject[project] == nil {
+                runsInProject[project] = openFiles.runsSomething(inside: artifact.project)
+            }
+            guard runsInProject[project] == true else { return artifact }
+            held.heldBack = .usedByARunningProgram
             return held
         }
     }

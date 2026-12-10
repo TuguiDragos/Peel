@@ -148121,6 +148121,7 @@
         }
       }
     },
+    "Not selected: a program running now runs something in this project, so it may need this folder while it runs." : {},
     "Not selected: a program that resumes downloads, such as a torrent client, may still finish this." : {
       "localizations" : {
         "cs" : {

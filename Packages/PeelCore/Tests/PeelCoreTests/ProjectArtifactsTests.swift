@@ -1788,6 +1788,25 @@ struct ProjectArtifactsTests {
         #expect(held == ["tool": .usedByALaunchJob, "web": .usedByALaunchJob, "free": nil])
     }
 
+    @Test func aProjectAProgramRunsFromRightNowKeepsItsArtifacts() async throws {
+        let directory = try TemporaryDirectory()
+        for name in ["web", "free"] {
+            try directory.file("Code/\(name)/package.json")
+            try directory.file("Code/\(name)/node_modules/left-pad/index.js", bytes: 16)
+        }
+        let server = try directory.runningProgram("Code/web/scripts/serve")
+        defer { server.terminate() }
+        try age(directory.url, days: 60)
+        let code = directory.url.appending(path: "Code", directoryHint: .isDirectory)
+
+        let found = await ProjectArtifacts.scan(
+            roots: [code], exclusions: .none, measure: LeftoverScanner.walk, jobFolders: []
+        ).artifacts
+
+        let held = Dictionary(uniqueKeysWithValues: found.map { ($0.project.lastPathComponent, $0.heldBack) })
+        #expect(held == ["web": .usedByARunningProgram, "free": nil])
+    }
+
     @Test func aLaunchJobThatStartsItsProjectThroughAShellKeepsItsArtifacts() async throws {
         let directory = try TemporaryDirectory()
         let named = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "juliet", "kilo"]

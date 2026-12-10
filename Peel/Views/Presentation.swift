@@ -1050,6 +1050,8 @@ extension HoldBack {
             "Not selected: only a cache tag marks this folder, and Peel cannot tell what wrote it or whether it can be made again."
         case .usedByALaunchJob:
             "Not selected: a launch agent or daemon on this Mac runs something in this project, so it may need this folder even when it is not running."
+        case .usedByARunningProgram:
+            "Not selected: a program running now runs something in this project, so it may need this folder while it runs."
         case .launchJobsNotReadInTime:
             "Not selected: reading the launch agents and daemons on this Mac took too long, so one of them may need this folder. Rescan to try again."
         case .sharedWithEveryone:

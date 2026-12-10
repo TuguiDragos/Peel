@@ -529,8 +529,9 @@ Never selected for you, even when found:
   Desktop when you uninstall them.
 - A copy Mail keeps of an attachment you opened, which you may have changed.
 - A file a program has open right now, and on Space, Orphaned Files, Developer, and Build Artifacts a folder a program
-  has something open in, runs from, or listens at a socket in, and a disk image that is open right now, or that Peel
-  can't tell is closed because macOS didn't say which are open.
+  has something open in, runs from, or listens at a socket in, on Build Artifacts every folder of a project a program
+  runs from, or runs a script in, right now, and a disk image that is open right now, or that Peel can't tell is closed
+  because macOS didn't say which are open.
 - An installer package an app keeps in Application Support, which the app may still need, and an update whose app is
   running, which may install it when the app quits.
 - An encrypted disk image, a disk image, package, or archive that isn't an installed app's installer and doesn't say
