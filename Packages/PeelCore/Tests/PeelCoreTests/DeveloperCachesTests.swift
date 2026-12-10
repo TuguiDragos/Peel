@@ -453,10 +453,11 @@ struct DeveloperCachesTests {
     @Test func listsTheLogsOfOpenClawAndNothingElseOfItsFolder() async throws {
         let directory = try TemporaryDirectory()
         let logs = [
-            ".openclaw/logs/openclaw-2026-12-09.log", ".openclaw/logs/openclaw-2026-12-09.log.1",
-            ".openclaw-work/logs/openclaw-work-2026-12-09.log",
+            ".openclaw/logs/openclaw-2026-12-09.log", ".openclaw/logs/openclaw-2026-12-09.1.log",
+            ".openclaw-work/logs/openclaw-work-2026-12-09.log", ".openclaw-work/logs/openclaw-work-2026-12-09.1.log",
         ]
-        for log in logs + [".openclaw/openclaw.json", ".openclaw/workspace/notes.md"] {
+        let kept = [".openclaw/openclaw.json", ".openclaw/workspace/notes.md", ".openclaw/logs/openclaw-2026-12-09.log.bak"]
+        for log in logs + kept {
             try directory.file(log, bytes: 4_096)
         }
 

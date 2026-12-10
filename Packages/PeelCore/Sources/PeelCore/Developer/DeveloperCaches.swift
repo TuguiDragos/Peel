@@ -1261,8 +1261,8 @@ public enum DeveloperCaches {
         // OpenClaw's gateway writes a log a day for each profile and prunes them only while it runs; the rest of its
         // folder is the person's, and without `logs` it writes elsewhere, so only the logs are listed.
         Definition(id: "openclaw", name: "OpenClaw", systemImage: "terminal", appBundleIdentifiers: [], folders: [
-            Folder(".openclaw/logs/openclaw-*.log*", .logs, source: "https://docs.openclaw.ai/logging"),
-            Folder(".openclaw-*/logs/openclaw-*.log*", .logs, source: "https://docs.openclaw.ai/logging"),
+            Folder(".openclaw/logs/openclaw-*.log", .logs, source: "https://docs.openclaw.ai/logging"),
+            Folder(".openclaw-*/logs/openclaw-*.log", .logs, source: "https://docs.openclaw.ai/logging"),
         ]),
         Definition(id: "codex", name: "Codex CLI", systemImage: "terminal", appBundleIdentifiers: [], folders: [
             Folder(".codex/log", .logs, source: "https://github.com/openai/codex/blob/dde5f8c5ae9b644c6882b3a48581ac317255d597/codex-rs/core/src/config/mod.rs#L4089-L4093"),
