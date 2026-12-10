@@ -239,6 +239,11 @@ public enum SpaceInventory {
     /// The identifier of every area its apps manage, which the app gives words for when those apps are gone.
     public static var managedAreaIdentifiers: [String] { definitions.filter { $0.managedBy != nil }.map(\.id) }
 
+    /// The places of the sound library GarageBand, Logic Pro, and MainStage share, under `root`.
+    static func soundLibraryPlaces(root: URL) -> [URL] {
+        definitions.first { $0.id == "sound-library" }?.urls(home: root, root: root, userCache: nil) ?? []
+    }
+
     static let definitions: [Definition] = [
         // CoreSimulator's daemon, simdiskimaged, keeps runtime images in both stores its sandbox lets it write to, the
         // second for runtimes mounted as cryptexes. Their mounted volumes are elsewhere and would count twice.

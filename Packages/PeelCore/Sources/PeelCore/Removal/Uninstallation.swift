@@ -142,6 +142,7 @@ public struct Uninstallation: Sendable {
         }
         scan = scan.holdingBack(signInPlugInsUnder: environment.rootDirectory)
             .holdingBack(plugInsOtherAppsLoadIn: environment)
+            .holdingBack(theSoundLibraryUnder: environment.rootDirectory)
         let reach = HelperReach(environment: environment)
         scan = await scan.holdingBack(beyond: reach, leaving: app.url).markingTheJobsLaunchdHasLoaded()
         let appRequiresPrivileges = FileAccess.requiresPrivilegesToRemove(app.url)

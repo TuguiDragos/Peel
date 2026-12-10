@@ -338,7 +338,8 @@ names in its own file says so, and what a formula keeps in Homebrew's `etc` or i
 TeX Live in `/usr/local/texlive` and the versions of the .NET SDK are shown the same way, each with its size, and those
 other than the year in use or with a newer version beside them say so. The sound library GarageBand, Logic Pro, and
 MainStage share, the folders macOS names in its own storage settings, is listed too: nothing in it is selected for you,
-nothing moves while one of those apps is open, and each app downloads what it needs again when you ask. In an area, a
+nothing moves while one of those apps is open, and each app downloads what it needs again when you ask. Uninstalling one
+of them leaves it unselected too, since the others use it. In an area, a
 folder holding more items than a scan reads, 20,000, is one row left alone and never read whole, and Installers and
 Backups and Build Artifacts name such a folder on their pages. A part of macOS is never asked to quit to empty a cache,
 since macOS starts it again. Where Developer knows part of a folder, Space says how much of it moves here and opens

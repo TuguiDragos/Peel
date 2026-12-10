@@ -562,6 +562,25 @@ public struct LeftoverScan: Sendable {
         )
     }
 
+    /// Holds back each row that is, holds, or sits inside a place of the sound library GarageBand, Logic Pro, and
+    /// MainStage share, unless something else already holds it back.
+    func holdingBack(theSoundLibraryUnder root: URL) -> LeftoverScan {
+        let places = SpaceInventory.soundLibraryPlaces(root: root).map { PathPattern.comparablePath(of: $0) }
+        return LeftoverScan(
+            leftovers: leftovers.map { leftover in
+                let path = PathPattern.comparablePath(of: leftover.url)
+                let isOfIt = places.contains {
+                    PathComponents.isPath(path, atOrInside: $0) || PathComponents.isPath($0, inside: path)
+                }
+                return leftover.match.heldBack == nil && isOfIt ? leftover.heldBack(.soundLibrary) : leftover
+            },
+            unreadableLocations: unreadableLocations,
+            cutShortLocations: cutShortLocations,
+            crowdedFolders: crowdedFolders,
+            needsFullDiskAccess: needsFullDiskAccess
+        )
+    }
+
     /// Holds back each audio plug-in other apps load on their own, unless something else already holds it back.
     func holdingBack(plugInsOtherAppsLoadIn environment: SearchEnvironment) -> LeftoverScan {
         let folders = Plugins.LoadedByOtherApps(environment: environment)
