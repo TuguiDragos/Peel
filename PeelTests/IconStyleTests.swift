@@ -3,7 +3,7 @@ import Foundation
 @testable import Peel
 import Testing
 
-@Suite(.serialized) struct IconStyleTests {
+@Suite(.serialized, .holdsTheIconCache) struct IconStyleTests {
     @Test func iconsAreMadeAgainWhenTheIconStyleChanges() async throws {
         let made = try MadeUpDefaults()
         defer { made.forget() }

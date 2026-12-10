@@ -524,7 +524,7 @@ private nonisolated final class TestClock: Sendable {
         #expect(!isListed())
     }
 
-    @Test func anAppShownFromElsewhereHasItsIconBeforeItsPageShows() async throws {
+    @Test(.holdsTheIconCache) func anAppShownFromElsewhereHasItsIconBeforeItsPageShows() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         let bundle = try soldApp(in: folder)
         defer { try? FileManager.default.removeItem(at: folder) }

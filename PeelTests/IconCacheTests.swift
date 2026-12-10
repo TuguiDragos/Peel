@@ -3,7 +3,7 @@ import Foundation
 @testable import Peel
 import Testing
 
-@MainActor
+@Suite(.holdsTheIconCache) @MainActor
 struct IconCacheTests {
     @Test func everyIconAListAskedForIsThereWhenItsRowDraws() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")

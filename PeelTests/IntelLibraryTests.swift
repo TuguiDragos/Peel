@@ -31,7 +31,7 @@ struct IntelLibraryTests {
         #expect(reads.wereShownAsAScan == [true, false], "a read again is announced to nobody")
     }
 
-    @Test func anAppInsideAnotherHasItsIconBeforeItsRowShows() async throws {
+    @Test(.holdsTheIconCache) func anAppInsideAnotherHasItsIconBeforeItsRowShows() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         let helper = folder.appending(path: "Owner.app/Contents/Helpers/Helper.app", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(
