@@ -195,6 +195,20 @@ struct RemovalJournalTests {
         #expect(journal.entries().isEmpty)
     }
 
+    @Test func aNameHoldingEveryCharacterComesBackFromTheJournalWhole() async throws {
+        let directory = try TemporaryDirectory()
+        let history = directory.url.appending(path: "Peel/removals.json")
+        let journal = RemovalJournal(beside: history)
+        let name = String(String.UnicodeScalarView((1...255).compactMap(Unicode.Scalar.init).filter { $0 != "/" }))
+        let moved = item(name, in: directory)
+        journal.note([moved], batch: UUID(), by: try endedProcess())
+
+        let records = try #require(await RemovalLog(url: history).load().records)
+
+        #expect(records.map(\.originalURL) == [moved.originalURL])
+        #expect(records.map(\.trashedURL) == [moved.trashedURL])
+    }
+
     /// The helper may move an item after Peel stopped waiting for it.
     @Test func aRefusalThatTheHelperMayStillMoveGoesOnceHistoryHasTheMove() async throws {
         let directory = try TemporaryDirectory()

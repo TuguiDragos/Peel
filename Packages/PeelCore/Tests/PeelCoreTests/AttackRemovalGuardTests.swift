@@ -436,6 +436,34 @@ struct AttackRemovalGuardTests {
         }
     }
 
+    @Test func everyProtectedKeyIsRefusedInEverySpelling() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        let guardian = RemovalGuard(
+            environment: SearchEnvironment(homeDirectory: home, rootDirectory: directory.url.appending(path: "root"))
+        )
+        let homePath = home.path(percentEncoded: false)
+        func spellings(of key: String) -> [String] {
+            let alternating = key.enumerated().map {
+                $0.offset.isMultiple(of: 2) ? $0.element.uppercased() : $0.element.lowercased()
+            }.joined()
+            return [key, key.uppercased(), alternating, key.replacingOccurrences(of: "/", with: "//"),
+                    key.replacingOccurrences(of: "/", with: "/./"), key + "/"]
+        }
+
+        for key in ProtectedData.homeKeys + ProtectedData.walletKeys {
+            for spelling in spellings(of: key) {
+                #expect(!guardian.allowsRemoval(of: URL(filePath: homePath + spelling)), "\(spelling) may be removed")
+            }
+        }
+        for cache in [".m2/repository", ".gradle/caches", "Library/Caches/org.example.app"] {
+            for spelling in spellings(of: cache) {
+                #expect(guardian.allowsRemoval(of: URL(filePath: homePath + spelling)), "\(spelling) is refused")
+            }
+        }
+    }
+
     @Test func nothingMovesOutOfAnApp() throws {
         let directory = try TemporaryDirectory()
         let home = try directory.directory("home")
