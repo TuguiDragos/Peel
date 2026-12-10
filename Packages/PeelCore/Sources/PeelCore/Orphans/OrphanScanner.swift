@@ -28,6 +28,7 @@ public struct OrphanScanner: Sendable {
     private let systemExtensions: AppExtensions.SystemExtensionsAnswer
     private let installedByApple: LeftoverScanner.InstalledByApple
     private let teamOfProgram: @Sendable (String) -> String?
+    private let programReading: ProgramReading
     private let readOpenFiles: @Sendable () -> OpenFiles
     private let hasFullDiskAccess: @Sendable (_ home: URL) -> Bool
 
@@ -51,6 +52,7 @@ public struct OrphanScanner: Sendable {
         knownPlaces: @escaping @Sendable (String) -> [URL] = AppInspector.applicationURLs(forBundleIdentifier:),
         isOnAnotherDisk: @escaping @Sendable (URL) -> Bool = Disks.isOnAnotherDisk,
         teamOfProgram: @escaping @Sendable (String) -> String? = BackgroundItemOwnership.ProgramTeams.shared.team(of:),
+        programReading: ProgramReading = ProgramReading(),
         openFiles: @escaping @Sendable () -> OpenFiles = { OpenFiles() },
         hasFullDiskAccess: @escaping @Sendable (_ home: URL) -> Bool = {
             FullDiskAccess.currentState(home: $0) == .granted
@@ -58,6 +60,7 @@ public struct OrphanScanner: Sendable {
     ) {
         self.hasFullDiskAccess = hasFullDiskAccess
         self.teamOfProgram = teamOfProgram
+        self.programReading = programReading
         readOpenFiles = openFiles
         self.environment = environment
         self.exclusions = exclusions
@@ -75,9 +78,18 @@ public struct OrphanScanner: Sendable {
         environment.locations.filter { $0.kind == .launchAgents || $0.kind == .launchDaemons }
     }
 
-    private func jobs(installedApps: [InstalledApp], gone: [RememberedApp]) -> BackgroundItemOwnership {
-        BackgroundItemOwnership(installedApps: installedApps, remembered: gone, teamOfProgram: teamOfProgram)
-            .knowingJobs(in: launchdFolders)
+    private func jobs(installedApps: [InstalledApp], gone: [RememberedApp]) async -> BackgroundItemOwnership {
+        let folders = launchdFolders
+        let programs = folders.flatMap { folder in
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder.url, includingPropertiesForKeys: nil))
+            return (files ?? []).filter { $0.pathExtension == "plist" }.compactMap(JobDefinition.init(contentsOf:))
+                .flatMap(BackgroundItemOwnership.programs(of:))
+        }
+        let ownership = BackgroundItemOwnership(
+            installedApps: installedApps, remembered: gone, teamOfProgram: teamOfProgram
+        )
+        return await ownership.knowing(programs: programs, reading: programReading)
+            .knowingJobs(in: folders)
     }
 
     /// Finds the items that no app claims, in every location, grouped by identifier.
@@ -113,7 +125,7 @@ public struct OrphanScanner: Sendable {
                 return true
             }
         )
-        let jobs = jobs(installedApps: installedApps + systemApps, gone: gone)
+        let jobs = await jobs(installedApps: installedApps + systemApps, gone: gone)
         let linkedApps = LinkedApps(remembered, gone: gone)
 
         let goneNames = Dictionary(
@@ -490,7 +502,7 @@ public struct OrphanScanner: Sendable {
             toolsFolders: toolsFolders,
             isRegisteredApp: isRegisteredApp
         )
-        let jobs = jobs(installedApps: installedApps + systemApps, gone: gone)
+        let jobs = await jobs(installedApps: installedApps + systemApps, gone: gone)
         let ofAppsThatLeft = Set(
             jobs.ofAppsThatLeft.flatMap { [$0.plist, $0.runs] }.map(PathPattern.comparablePath(of:))
         )

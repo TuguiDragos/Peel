@@ -515,6 +515,7 @@ struct OrphanScannerTests {
         nestedFolderLimit: Int = NestedSearch.folderLimit,
         systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = { [] },
         teams: [String: String] = [:],
+        programReading: ProgramReading = ProgramReading(),
         openFiles: @escaping @Sendable () -> OpenFiles = { OpenFiles() }
     ) -> OrphanScanner {
         let environment = SearchEnvironment(
@@ -528,6 +529,7 @@ struct OrphanScannerTests {
             nestedFolderLimit: nestedFolderLimit,
             systemExtensions: systemExtensions,
             teamOfProgram: { teams[$0] },
+            programReading: programReading,
             openFiles: openFiles
         )
     }
@@ -1834,6 +1836,33 @@ struct OrphanScannerTests {
 
         let scan = await scanner(in: directory).scan(installedApps: installed)
 
+        #expect(scan.groups.flatMap(\.items).map(\.url.lastPathComponent) == ["com.gone.app.helper.plist"])
+    }
+
+    @Test func aJobWhoseProgramIsOnAShareThatDoesNotAnswerIsNobodysLeftover() async throws {
+        let directory = try TemporaryDirectory()
+        let share = directory.url.appending(path: "root/Share").path(percentEncoded: false)
+        let silent = share + "/bin/helper"
+        let gone = directory.url.appending(path: "root/opt/gone/bin/helper").path(percentEncoded: false)
+        try directory.file("root/Library/LaunchDaemons/com.share.app.helper.plist", contents: job("com.share.app.helper", runs: [silent]))
+        try directory.file("root/Library/LaunchDaemons/com.gone.app.helper.plist", contents: job("com.gone.app.helper", runs: [gone]))
+        let mounts = MountTable(mounts: [
+            .init(place: [], isTheAutomounters: false),
+            .init(place: share.split(separator: "/").map(String.init), isTheAutomounters: false),
+        ])
+        let disk = DispatchSemaphore(value: 0)
+        defer { disk.signal() }
+        let answered = Mutex(false)
+        let reading = ProgramReading(budget: 0.5, mounts: { mounts }) { program in
+            guard program == silent else { return ProgramPlace(answered: true, isGone: true) }
+            _ = disk.wait(timeout: .now() + 3_600)
+            answered.withLock { $0 = true }
+            return ProgramPlace(answered: true, isGone: true)
+        }
+
+        let scan = await scanner(in: directory, programReading: reading).scan(installedApps: installed)
+
+        #expect(!answered.withLock { $0 }, "the scan waited for a place that does not answer")
         #expect(scan.groups.flatMap(\.items).map(\.url.lastPathComponent) == ["com.gone.app.helper.plist"])
     }
 

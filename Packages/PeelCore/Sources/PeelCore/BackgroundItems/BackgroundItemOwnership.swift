@@ -50,6 +50,11 @@ public struct BackgroundItemOwnership: Sendable {
     private var livePrograms: [(program: String, offeredAs: String?)] = []
     private let declared: DeclaredJobs
     private let remembered: [RememberedApp]
+    /// What was read of each program a job names, once (`knowing(programs:reading:)`). A program not in it is read
+    /// where it is asked about.
+    private var places: [String: ProgramPlace] = [:]
+    /// The teams the helper read as root, by program, for programs this account can't open.
+    var teamsReadAsRoot: [String: String] = [:]
 
     public init(installedApps: [InstalledApp], remembered: [RememberedApp] = []) {
         self.init(installedApps: installedApps, remembered: remembered, teamOfProgram: ProgramTeams.shared.team(of:))
@@ -89,13 +94,13 @@ public struct BackgroundItemOwnership: Sendable {
         if let registeredBy, !registeredBy.isEmpty {
             return owner(forIdentifier: registeredBy)
         }
-        let team = program.flatMap(teamOfProgram)
+        let team = program.flatMap(team(of:))
         if let team,
            let app = associated.lazy.compactMap({ byIdentifier[$0.lowercased()] })
                .first(where: { $0.teamIdentifier == team }) {
             return Owner(bundleIdentifier: app.bundleIdentifier, name: app.name, url: app.url)
         }
-        if let bundle = Self.bundle(holding: program) {
+        if let program, let bundle = appHolding(program, readingItsTeam: team != nil) {
             if let app = byIdentifier[bundle.identifier.lowercased()] {
                 return Owner(
                     bundleIdentifier: app.bundleIdentifier,
@@ -107,9 +112,9 @@ public struct BackgroundItemOwnership: Sendable {
             let url = URL(filePath: bundle.path, directoryHint: .isDirectory)
             return Owner(
                 bundleIdentifier: bundle.identifier,
-                name: AppInspector.displayName(of: url, identifier: bundle.identifier),
+                name: bundle.name,
                 url: AppInspector.isInATrash(url) ? nil : url,
-                isConfirmed: team != nil && teamOfProgram(bundle.path) == team
+                isConfirmed: team != nil && bundle.team == team
             )
         }
         if let app = appMatching(label: label) {
@@ -120,7 +125,7 @@ public struct BackgroundItemOwnership: Sendable {
                 isConfirmed: proves(program, app, team: team)
             )
         }
-        if let maker = team ?? running.flatMap(teamOfProgram), let candidates = byTeam[maker], candidates.count == 1 {
+        if let maker = team ?? running.flatMap(team(of:)), let candidates = byTeam[maker], candidates.count == 1 {
             return Owner(
                 bundleIdentifier: candidates[0].bundleIdentifier,
                 name: candidates[0].name,
@@ -152,7 +157,7 @@ public struct BackgroundItemOwnership: Sendable {
         guard let program, !program.isEmpty else { return true }
         // A NUL ends the path where the kernel reads it, so what launchd would run is not known.
         guard !program.utf8.contains(0) else { return false }
-        return !Self.exists(program) || runs.contains { !$0.utf8.contains(0) && !Self.exists($0) }
+        return !exists(program) || runs.contains { !$0.utf8.contains(0) && !exists($0) }
     }
 
     /// What a job's `arguments` run as code besides its `program`, each named by a whole path: the app `open` opens,
@@ -170,11 +175,10 @@ public struct BackgroundItemOwnership: Sendable {
         else { return nil }
         if let bundle = PathComponents.outermostApp(of: program) {
             guard !AppInspector.isInATrash(URL(filePath: bundle, directoryHint: .isDirectory)),
-                  Self.bundle(holding: program).map({ byIdentifier[$0.identifier.lowercased()] == nil }) ?? true
+                  identifierOfTheApp(holding: program).map({ byIdentifier[$0.lowercased()] == nil }) ?? true
             else { return nil }
         }
-        var info = stat()
-        guard stat(program, &info) == 0, let team = teamOfProgram(program), byTeam[team] == nil else { return nil }
+        guard isOnDisk(program), let team = team(of: program), byTeam[team] == nil else { return nil }
         let gone = remembered.filter {
             $0.teamIdentifier == team && byIdentifier[$0.bundleIdentifier.lowercased()] == nil
         }
@@ -200,13 +204,12 @@ public struct BackgroundItemOwnership: Sendable {
            AppInspector.isInATrash(URL(filePath: bundle, directoryHint: .isDirectory)) {
             return false
         }
-        var info = stat()
-        guard stat(program, &info) == 0, let team = teamOfProgram(program) else { return false }
+        guard isOnDisk(program), let team = team(of: program) else { return false }
         return byTeam[team] == nil
     }
 
     func team(ofProgram program: String) -> String? {
-        teamOfProgram(program)
+        team(of: program)
     }
 
     func isListed(_ owner: Owner) -> Bool {
@@ -226,7 +229,7 @@ public struct BackgroundItemOwnership: Sendable {
             return agent
         }
         let named = [label, owner?.bundleIdentifier].compactMap(\.self).filter(ManagedAgent.isInAFamily)
-        guard !named.isEmpty, let team = program.flatMap(teamOfProgram) else { return nil }
+        guard !named.isEmpty, let team = program.flatMap(team(of:)) else { return nil }
         return named.lazy.compactMap { ManagedAgent.of(team: team, identifier: $0) }.first
     }
 
@@ -235,7 +238,7 @@ public struct BackgroundItemOwnership: Sendable {
         let runs = Self.runs(of: job.arguments, besides: job.program)
         // A program still on disk, with what it runs, keeps its job whoever owns it, so the owner, which reads
         // signatures, is not needed.
-        if let program = job.program, !program.isEmpty, Self.exists(program), runs.allSatisfy(Self.exists) {
+        if let program = job.program, !program.isEmpty, exists(program), runs.allSatisfy(exists) {
             return false
         }
         let owner = owner(label: job.label, associated: job.associated, program: job.program)
@@ -271,10 +274,10 @@ public struct BackgroundItemOwnership: Sendable {
                 knowing.liveLabels.insert(job.label.lowercased())
                 // A launcher or an interpreter is the program, and what it runs is what the job needs.
                 for run in UnusualCommand.runs(job.arguments)
-                where run != job.program && run.hasPrefix("/") && Self.exists(run) {
+                where run != job.program && run.hasPrefix("/") && exists(run) {
                     knowing.livePrograms.append((PathPattern.comparablePath(of: URL(filePath: run)), offeredAs: nil))
                 }
-                guard let program = job.program, program.hasPrefix("/"), Self.exists(program) else { continue }
+                guard let program = job.program, program.hasPrefix("/"), exists(program) else { continue }
                 let path = PathPattern.comparablePath(of: URL(filePath: program))
                 guard let left = appThatLeft(running: job) else {
                     knowing.livePrograms.append((path, offeredAs: nil))
@@ -309,7 +312,110 @@ public struct BackgroundItemOwnership: Sendable {
     /// `man launchd.plist` says such a path "is resolved using _PATH_STDPATH", which `paths.h` defines as these four.
     private static let standardPath = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"]
 
-    private static func exists(_ program: String) -> Bool {
+    /// This ownership, knowing what each of `programs` is, each place read once on a thread of its own within the
+    /// budget: one that does not answer in time is not known, never gone, and the others on its disk are not asked.
+    func knowing(
+        programs: some Sequence<String>, reading: ProgramReading = ProgramReading()
+    ) async -> BackgroundItemOwnership {
+        var known = self
+        let asked = Set(programs).filter { $0.hasPrefix("/") && !$0.utf8.contains(0) && places[$0] == nil }.sorted()
+        guard !asked.isEmpty else { return known }
+        let mounts = reading.mounts()
+        let read = reading.read ?? { [self] program in self.read(program, mounts: mounts) }
+        let budget = reading.budget
+        var stalled: Set<[String]> = []
+        await withTaskGroup(of: (program: String, place: ProgramPlace?).self) { group in
+            var pending = asked.makeIterator()
+            func askNext() {
+                while let program = pending.next() {
+                    guard !stalled.contains(mounts.place(holding: program)), !Task.isCancelled else {
+                        known.places[program] = .notKnown
+                        continue
+                    }
+                    group.addTask { (program, await SlowRead.answer(within: budget) { _ in read(program) }) }
+                    return
+                }
+            }
+            for _ in 0..<max(ProcessInfo.processInfo.activeProcessorCount, 2) {
+                askNext()
+            }
+            while let result = await group.next() {
+                if result.place == nil { stalled.insert(mounts.place(holding: result.program)) }
+                known.places[result.program] = result.place ?? .notKnown
+                askNext()
+            }
+        }
+        return known
+    }
+
+    /// What a scan asks about a job: its program and what it runs besides.
+    static func programs(of job: JobDefinition) -> [String] {
+        [job.program].compactMap(\.self) + UnusualCommand.runs(job.arguments)
+            + runs(of: job.arguments, besides: job.program)
+    }
+
+    /// What `program` is, read from its place. Nothing is read past a disk that is not connected.
+    private func read(_ program: String, mounts: MountTable) -> ProgramPlace {
+        let url = URL(filePath: program)
+        guard !url.isOnADiskNotConnected(in: mounts) else { return .notKnown }
+        var info = stat()
+        let isOnDisk = stat(program, &info) == 0
+        let failure = isOnDisk ? 0 : errno
+        return ProgramPlace(
+            answered: true,
+            isGone: [ENOENT, ENOTDIR, ELOOP].contains(failure),
+            isOnDisk: isOnDisk,
+            isClosedByItsPermissions: FileAccess.isClosedByItsPermissions(url),
+            team: teamOfProgram(program),
+            app: appHolding(program, readingItsTeam: true)
+        )
+    }
+
+    /// The team that signed `program`, as the helper read it as root, as it was read once, or read now.
+    private func team(of program: String) -> String? {
+        if let team = teamsReadAsRoot[program] { return team }
+        if let place = places[program] { return place.team }
+        return teamOfProgram(program)
+    }
+
+    /// The outermost app `program` sits in, as read once, or read now.
+    private func appHolding(_ program: String, readingItsTeam: Bool) -> ProgramPlace.App? {
+        if let place = places[program] { return place.app }
+        guard let bundle = Self.bundle(holding: program) else { return nil }
+        guard byIdentifier[bundle.identifier.lowercased()] == nil else {
+            return ProgramPlace.App(path: bundle.path, identifier: bundle.identifier, name: nil, team: nil)
+        }
+        let url = URL(filePath: bundle.path, directoryHint: .isDirectory)
+        return ProgramPlace.App(
+            path: bundle.path,
+            identifier: bundle.identifier,
+            name: AppInspector.displayName(of: url, identifier: bundle.identifier),
+            team: readingItsTeam ? teamOfProgram(bundle.path) : nil
+        )
+    }
+
+    private func identifierOfTheApp(holding program: String) -> String? {
+        if let place = places[program] { return place.app?.identifier }
+        return Self.bundle(holding: program)?.identifier
+    }
+
+    func isOnDisk(_ program: String) -> Bool {
+        if let place = places[program] { return place.isOnDisk }
+        var info = stat()
+        return stat(program, &info) == 0
+    }
+
+    func isClosedByItsPermissions(_ program: String) -> Bool {
+        places[program]?.isClosedByItsPermissions ?? FileAccess.isClosedByItsPermissions(URL(filePath: program))
+    }
+
+    /// Whether `program` is still there for launchd to run, as read once, or read now.
+    private func exists(_ program: String) -> Bool {
+        if let place = places[program] { return !place.isGone }
+        return Self.existsNow(program)
+    }
+
+    private static func existsNow(_ program: String) -> Bool {
         guard !program.contains("/") else {
             // Gone only when nothing is there, on a disk that is connected: launchd runs a daemon as root, which
             // reaches a folder this account can't search, and a program on a disk that is away comes back with it.

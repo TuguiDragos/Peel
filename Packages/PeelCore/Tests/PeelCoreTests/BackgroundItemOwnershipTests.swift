@@ -180,6 +180,35 @@ struct BackgroundItemOwnershipTests {
         #expect(items.first { $0.label == "org.example.gone" }?.isProgramOnDisk == false)
     }
 
+    @Test func aScanReadsTheProgramOfEachJobWithinItsBudget() async throws {
+        let directory = try TemporaryDirectory()
+        let silent = directory.url.appending(path: "root/Share/agent").path(percentEncoded: false)
+        try directory.file("root/Library/LaunchDaemons/org.example.share.plist", contents: PropertyListSerialization.data(
+            fromPropertyList: ["Label": "org.example.share", "ProgramArguments": [silent]], format: .xml, options: 0))
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let disk = DispatchSemaphore(value: 0)
+        defer { disk.signal() }
+        let answered = Mutex(false)
+        let reading = ProgramReading(budget: 0.5, mounts: { MountTable(mounts: []) }) { _ in
+            _ = disk.wait(timeout: .now() + 3_600)
+            answered.withLock { $0 = true }
+            return .notKnown
+        }
+
+        let items = await BackgroundItems.scan(
+            installedApps: [], remembered: [], environment: environment, exclusions: .none, teamsOfDaemons: nil,
+            programReading: reading
+        ).items
+        let item = try #require(items.first { $0.label == "org.example.share" })
+
+        #expect(!answered.withLock { $0 }, "the scan waited for a place that does not answer")
+        #expect(!item.isOrphan)
+        #expect(!item.isProgramOnDisk)
+    }
+
     @Test func aJobOfAMakersProductNamesTheMakersStep() throws {
         let directory = try TemporaryDirectory()
         let program = try directory.file("root/Library/Application Support/Example/engine").path(percentEncoded: false)
@@ -257,6 +286,53 @@ struct BackgroundItemOwnershipTests {
 
         #expect(!ownership.isOrphan(job))
         #expect(!ownership.isOrphan(label: "org.example.copy", program: program, owner: nil))
+    }
+
+    @Test func aProgramWhosePlaceDoesNotAnswerIsNeverGoneAndNothingMoreIsReadThere() async throws {
+        let directory = try TemporaryDirectory()
+        let silent = directory.url.appending(path: "Share/agent").path(percentEncoded: false)
+        let asked = Mutex<[String]>([])
+        let disk = DispatchSemaphore(value: 0)
+        defer { disk.signal() }
+        let answered = Mutex(false)
+        let reading = ProgramReading(budget: 0.5, mounts: { MountTable(mounts: []) }) { _ in
+            _ = disk.wait(timeout: .now() + 3_600)
+            answered.withLock { $0 = true }
+            return .notKnown
+        }
+
+        let ownership = await BackgroundItemOwnership(installedApps: []) { program in
+            asked.withLock { $0.append(program) }
+            return nil
+        }.knowing(programs: [silent], reading: reading)
+        let job = try #require(JobDefinition(["Label": "org.example.silent", "Program": silent]))
+
+        #expect(!answered.withLock { $0 }, "the scan waited for a place that does not answer")
+        #expect(!ownership.isOrphan(job))
+        #expect(!ownership.isOrphan(label: "org.example.silent", program: silent, owner: nil))
+        #expect(!ownership.isOnDisk(silent))
+        #expect(ownership.owner(label: "org.example.silent", associated: [], program: silent) == nil)
+        #expect(asked.withLock { $0 }.isEmpty)
+    }
+
+    @Test func aProgramOnAShareTheAutomounterHasNotMountedIsNeverGoneAndIsNotReadThere() async throws {
+        let directory = try TemporaryDirectory()
+        let share = directory.url.appending(path: "auto").path(percentEncoded: false)
+        let program = share + "/agent"
+        let asked = Mutex<[String]>([])
+        let mounts = MountTable(mounts: [
+            .init(place: [], isTheAutomounters: false), .init(place: PathComponents.of(share), isTheAutomounters: true),
+        ])
+
+        let ownership = await BackgroundItemOwnership(installedApps: []) { program in
+            asked.withLock { $0.append(program) }
+            return nil
+        }.knowing(programs: [program], reading: ProgramReading(mounts: { mounts }))
+        let job = try #require(JobDefinition(["Label": "org.example.share", "Program": program]))
+
+        #expect(!ownership.isOrphan(job))
+        #expect(!ownership.isOnDisk(program))
+        #expect(asked.withLock { $0 }.isEmpty)
     }
 
     /// What the helper refuses, the page must not offer: both read the same label.

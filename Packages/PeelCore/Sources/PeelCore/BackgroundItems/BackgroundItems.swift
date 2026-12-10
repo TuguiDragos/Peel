@@ -67,14 +67,34 @@ public enum BackgroundItems {
         exclusions: Exclusions = .none,
         teamsOfDaemons: (@Sendable ([String]) async -> [String: String]?)? = nil
     ) async -> Scan {
-        // Asked beside launchd and not before it, so a helper that stopped answering holds the list up once.
-        async let closedTeams = teamsOfClosedPrograms(in: environment, exclusions: exclusions, asking: teamsOfDaemons)
+        await scan(
+            installedApps: installedApps, remembered: remembered, environment: environment, exclusions: exclusions,
+            teamsOfDaemons: teamsOfDaemons, programReading: ProgramReading()
+        )
+    }
+
+    static func scan(
+        installedApps: [InstalledApp],
+        remembered: [RememberedApp],
+        environment: SearchEnvironment,
+        exclusions: Exclusions,
+        teamsOfDaemons: (@Sendable ([String]) async -> [String: String]?)?,
+        programReading: ProgramReading
+    ) async -> Scan {
         let userDomain = "gui/\(getuid())"
         async let userList = Launchctl.run(["list"])
         async let systemPrint = Launchctl.run(["print", "system"])
         async let userDisabledOutput = Launchctl.run(["print-disabled", userDomain])
         // `launchctl list` names the jobs of the user's own domain too, which launchd keeps apart from the GUI one.
         async let userDomainPrint = Launchctl.run(["print", "user/\(getuid())"])
+
+        // An app Peel cannot look for now stays installed, and only one that left can have left a job behind.
+        let (outOfSight, gone) = await RememberedApp.split(remembered, installedApps: installedApps)
+        let jobs = declaredJobs(in: environment, exclusions: exclusions)
+        var read = await BackgroundItemOwnership(installedApps: installedApps + outOfSight, remembered: gone)
+            .knowing(programs: jobs.flatMap { BackgroundItemOwnership.programs(of: $0.job) }, reading: programReading)
+        // Asked beside launchd, so a helper that stopped answering holds the list up once.
+        read.teamsReadAsRoot = await teamsOfClosedPrograms(jobs, ownership: read, asking: teamsOfDaemons)
 
         let systemOutput = await systemPrint.output
         let loaded = Loaded(
@@ -84,13 +104,10 @@ public enum BackgroundItems {
             systemDisabled: Launchctl.parseDisabled(systemOutput),
             inTheUserDomain: Launchctl.parseSystemServices(await userDomainPrint.output).map { Set($0.keys) }
         )
-        let teams = await closedTeams
-        // An app Peel cannot look for now stays installed, and only one that left can have left a job behind.
-        let (outOfSight, gone) = await RememberedApp.split(remembered, installedApps: installedApps)
-        let ownership = BackgroundItemOwnership(
-            installedApps: installedApps + outOfSight, remembered: gone,
-            teamOfProgram: { teams[$0] ?? BackgroundItemOwnership.ProgramTeams.shared.team(of: $0) }
-        )
+        let running = jobs.compactMap { job, kind in
+            if case .running(let pid) = loaded.state(of: job.label, kind) { RunningProgram.path(of: pid) } else { nil }
+        }
+        let ownership = await read.knowing(programs: running, reading: programReading)
 
         var items = await settlingWhereJobsLoadFrom(
             declared(in: environment, ownership: ownership, exclusions: exclusions, loaded: loaded)
@@ -106,14 +123,18 @@ public enum BackgroundItems {
             for _ in 0..<concurrentDetailQueries {
                 guard let next = pending.next() else { break }
                 group.addTask {
-                    await appSubmittedItem(next, ownership: ownership, loaded: loaded, exclusions: exclusions)
+                    await appSubmittedItem(
+                        next, ownership: ownership, loaded: loaded, exclusions: exclusions, reading: programReading
+                    )
                 }
             }
             while let result = await group.next() {
                 results.append(result)
                 if !Task.isCancelled, let next = pending.next() {
                     group.addTask {
-                        await appSubmittedItem(next, ownership: ownership, loaded: loaded, exclusions: exclusions)
+                        await appSubmittedItem(
+                            next, ownership: ownership, loaded: loaded, exclusions: exclusions, reading: programReading
+                        )
                     }
                 }
             }
@@ -127,7 +148,6 @@ public enum BackgroundItems {
             var item = item
             if item.state == .unknown, item.stateNotKnown == nil { item.stateNotKnown = loaded.whyNotKnown(item.kind) }
             item.loginItemsStatus = LoginItemsStatus.of(item)
-            item.isProgramOnDisk = item.program.map { FileManager.default.fileExists(atPath: $0) } ?? false
             return item
         }
         if items.contains(where: { $0.managedBy?.dependsOnDeviceManagement == true }) {
@@ -345,6 +365,16 @@ public enum BackgroundItems {
         }
     }
 
+    /// The jobs the files in the three folders declare, read before anything is asked about their programs.
+    private static func declaredJobs(
+        in environment: SearchEnvironment, exclusions: Exclusions
+    ) -> [(job: JobDefinition, kind: BackgroundItem.Kind)] {
+        jobFolders(in: environment).flatMap { folder, kind, _ in
+            plists(in: folder).filter { !exclusions.excludes($0) }.compactMap(JobDefinition.init(contentsOf:))
+                .map { (job: $0, kind: kind) }
+        }
+    }
+
     /// Returns the jobs declared in `~/Library/LaunchAgents`, `/Library/LaunchAgents`, and `/Library/LaunchDaemons`.
     /// It takes the `launchctl` state as `loaded` instead of running `launchctl`, so a test can use folders it made.
     static func declared(
@@ -393,6 +423,7 @@ public enum BackgroundItems {
                 )
                 item.loadsInTheBackgroundSession = kind == .agent && job.loadsInTheBackground
                 item.loadsOnlyAtTheLoginWindow = kind == .agent && job.loadsOnlyAtTheLoginWindow
+                item.isProgramOnDisk = job.program.map(ownership.isOnDisk) ?? false
                 let left = ownership.appThatLeft(running: job)
                 item.appThatLeft = left?.app
                 item.isAppThatLeftOnlyItsMaker = left?.isOnlyItsMaker == true
@@ -513,15 +544,27 @@ public enum BackgroundItems {
         )
     }
 
+    /// The item for a loaded job no file in the three folders declares. launchd may have loaded its file from any disk,
+    /// so the whole item is read within the budget, and one that does not come is among what could not be read.
     private static func appSubmittedItem(
         _ candidate: (label: String, kind: BackgroundItem.Kind, target: String),
         ownership: BackgroundItemOwnership,
         loaded: Loaded,
-        exclusions: Exclusions
+        exclusions: Exclusions,
+        reading: ProgramReading
     ) async -> Undeclared {
         let printed = await Launchctl.run(["print", candidate.target])
         let answer = Launchctl.answer(status: printed.status, output: printed.output)
-        return undeclaredItem(candidate, answer: answer, ownership: ownership, loaded: loaded, exclusions: exclusions)
+        var programs: [String] = []
+        if case .details(let details) = answer, let program = details.program { programs.append(program) }
+        if case .running(let pid) = loaded.state(of: candidate.label, candidate.kind),
+           let running = RunningProgram.path(of: pid) {
+            programs.append(running)
+        }
+        let ownership = await ownership.knowing(programs: programs, reading: reading)
+        return await SlowRead.answer(within: reading.budget) { _ in
+            undeclaredItem(candidate, answer: answer, ownership: ownership, loaded: loaded, exclusions: exclusions)
+        } ?? .unreadable(candidate.kind)
     }
 
     /// The item for a loaded job no file in the three folders declares, from what `launchctl print` said of it: one
@@ -593,6 +636,7 @@ public enum BackgroundItems {
         item.isManagedByServiceManagement = details.managedBy == serviceManagement
         item.isSubmittedByItsApp = isSubmittedByApp && !item.isManagedByServiceManagement && !item.isSystemExtension
         item.isFileGone = !isAnApps && path?.isMissing == true
+        item.isProgramOnDisk = program.map(ownership.isOnDisk) ?? false
         item.isOwnerOnlyItsMaker = owner?.isOnlyItsMaker == true
         item.managedBy = ownership.managedAgent(label: candidate.label, program: program, owner: owner)
         item.loadsInTheBackgroundSession = candidate.kind == .agent && loaded.isInTheUserDomain(candidate.label)
@@ -615,18 +659,15 @@ public enum BackgroundItems {
     /// The team of each system daemon's program this account can't open, keyed by program: asked in as few questions as
     /// the helper takes, and none after a stop or after a question left unanswered.
     static func teamsOfClosedPrograms(
-        in environment: SearchEnvironment, exclusions: Exclusions,
+        _ jobs: [(job: JobDefinition, kind: BackgroundItem.Kind)], ownership: BackgroundItemOwnership,
         asking teamsOfDaemons: (@Sendable ([String]) async -> [String: String]?)?
     ) async -> [String: String] {
         guard let teamsOfDaemons else { return [:] }
         var labels: [String: String] = [:]
-        for (folder, kind, _) in jobFolders(in: environment) where kind == .daemon {
-            for plist in plists(in: folder) where !exclusions.excludes(plist) {
-                guard let job = JobDefinition(contentsOf: plist), let program = job.program, labels[program] == nil,
-                      FileAccess.isClosedByItsPermissions(URL(filePath: program))
-                else { continue }
-                labels[program] = job.label
-            }
+        for (job, kind) in jobs where kind == .daemon {
+            guard let program = job.program, labels[program] == nil, ownership.isClosedByItsPermissions(program)
+            else { continue }
+            labels[program] = job.label
         }
         let programs = Dictionary(labels.map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
         let asked = programs.keys.sorted()

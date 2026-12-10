@@ -43,10 +43,15 @@ extension URL {
     /// True for a path on a disk under `/Volumes` that is not connected, or on a share the automounter has not mounted,
     /// as one named in `/etc/fstab` whose server does not answer: nothing can be told about what it holds.
     var isOnADiskNotConnected: Bool {
+        isOnADiskNotConnected(in: nil)
+    }
+
+    /// `isOnADiskNotConnected`, with the mounts read once for whatever asks about many places.
+    func isOnADiskNotConnected(in mounts: MountTable?) -> Bool {
         let path = path(percentEncoded: false)
         let names = PathComponents.of(path)
         if names.count >= 2, names[0] == "Volumes", URL(filePath: "/Volumes/\(names[1])").isMissing { return true }
-        return MountTable.now().isBehindAnUnmountedTrigger(path)
+        return (mounts ?? .now()).isBehindAnUnmountedTrigger(path)
     }
 
     /// True for a folder that is there in its own right: a symbolic link to one does not count.

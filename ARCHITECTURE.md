@@ -549,7 +549,10 @@ macOS asks the user to approve it once. It talks to the app over XPC.
   disabled job that isn't loaded is listed from what launchd keeps disabled. Whose a job is comes from
   `BackgroundItemOwnership`: an app it runs from inside, else the app its label names, else the one installed app of
   the team that signed its program, said as only its maker (`isOnlyItsMaker`), a rule Orphaned Files reads too; a job
-  whose program the team of an app Peel saw go signed names that app (`appThatLeft`).
+  whose program the team of an app Peel saw go signed names that app (`appThatLeft`). What each program is, its team
+  and the app it sits in are read once per scan, each place on a thread of its own within the budget
+  (`BackgroundItemOwnership.knowing(programs:reading:)`), in Orphaned Files too: a place that does not answer, on a
+  disk that is not connected or on a share the automounter has not mounted (`MountTable`), is not known, never gone.
   Start, Stop, Enable, and Disable go to `launchctl`, a daemon's through the helper, never under a label macOS uses for
   its own jobs (`SystemDaemons`, `SystemAgents`), and a job ServiceManagement manages is turned off only in System
   Settings. A job file System Settings keeps from running (`LoginItemsStatus`, from

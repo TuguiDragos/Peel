@@ -10,12 +10,15 @@ struct MountTable: Sendable {
     }
 
     let mounts: [Mount]
+    /// False when the kernel's table could not be read: then no place can be told from one on a share the automounter
+    /// has not mounted.
+    var isKnown = true
 
     static func now() -> MountTable {
         var buffer: UnsafeMutablePointer<statfs>?
         let count = getmntinfo_r_np(&buffer, MNT_NOWAIT)
         defer { free(buffer) }
-        guard count > 0, let buffer else { return MountTable(mounts: []) }
+        guard count > 0, let buffer else { return MountTable(mounts: [], isKnown: false) }
         return MountTable(mounts: UnsafeBufferPointer(start: buffer, count: Int(count)).map { mount in
             Mount(
                 place: PathComponents.of(text(of: mount.f_mntonname)),
@@ -24,9 +27,17 @@ struct MountTable: Sendable {
         })
     }
 
+    /// Where the deepest file system holding `path` is mounted.
+    func place(holding path: String) -> [String] {
+        let names = PathComponents.of(path)
+        return mounts.map(\.place).filter { $0.count <= names.count && names.starts(with: $0) }
+            .max { $0.count < $1.count } ?? []
+    }
+
     /// Whether the deepest file system holding `path` is only the automounter's trigger: the share it stands for is
     /// not mounted now, and a look there waits for its server and then answers that nothing is there.
     func isBehindAnUnmountedTrigger(_ path: String) -> Bool {
+        guard isKnown else { return true }
         let names = PathComponents.of(path)
         var deepest = -1
         var onlyTriggers = false

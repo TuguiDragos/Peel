@@ -32,6 +32,7 @@ struct MountTableTests {
         #expect(!table.isBehindAnUnmountedTrigger("/Users/me/mounted/tool"))
         #expect(!table.isBehindAnUnmountedTrigger("/Users/me/automatic/tool"))
         #expect(!table.isBehindAnUnmountedTrigger("/Users/me/Documents"))
+        #expect(MountTable(mounts: [], isKnown: false).isBehindAnUnmountedTrigger("/Users/me/Documents"))
     }
 
     /// Each file system `mount(8)` lists, by where it is mounted and its type.
