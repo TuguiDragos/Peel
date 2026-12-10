@@ -1428,6 +1428,11 @@ public enum DeveloperCaches {
             Folder(".cache/gpt4all", .models, source: "https://github.com/nomic-ai/gpt4all/blob/b666d16db5aeab8b91aaf7963adcee9c643734d7/gpt4all-bindings/python/gpt4all/gpt4all.py#L36"),
             Folder("Library/Application Support/nomic.ai/GPT4All/*.gguf", .models, source: "https://github.com/nomic-ai/gpt4all/blob/b666d16db5aeab8b91aaf7963adcee9c643734d7/gpt4all-chat/src/mysettings.cpp#L78-L81", leavesOut: "incomplete"),
         ]),
+        Definition(
+            id: "buzz", name: "Buzz", systemImage: "brain", appBundleIdentifiers: ["com.chidiwilliams.buzz"], folders: [
+                Folder("Library/Caches/Buzz/models", .models, source: "https://github.com/chidiwilliams/buzz/blob/11009639446eb3b6dc886a8e50a1a2ca5ab22dbb/buzz/model_loader.py#L119-L121"),
+            ]
+        ),
         Definition(id: "tensorflow", name: "TensorFlow Datasets", systemImage: "brain", appBundleIdentifiers: [], folders: [
             Folder("tensorflow_datasets", .models, source: "https://github.com/tensorflow/datasets/blob/ff9ea5fdcba7cc4d25bac833ecb6659397694c12/tensorflow_datasets/core/constants.py#L36-L37"),
         ]),

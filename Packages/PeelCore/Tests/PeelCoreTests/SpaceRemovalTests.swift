@@ -928,6 +928,17 @@ struct SpaceRemovalTests {
         #expect(plan.removable.map(\.lastPathComponent) == ["com.gone.app"])
     }
 
+    @Test func leavesTheModelsBuzzKeepsInCachesToDeveloper() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Caches/Buzz/models/whisper/base.pt")
+        try directory.file("home/Library/Caches/com.gone.app/old.db")
+
+        let plan = await SpaceRemoval.plan(for: item(directory), environment: environment(directory), running: [:])
+
+        #expect(plan.removable.map(\.lastPathComponent) == ["com.gone.app"])
+        #expect(plan.leftToDeveloper.map(\.lastPathComponent) == ["Buzz"])
+    }
+
     @Test func holdsBackTheHomesOfRustupAndCargoMovedIntoCaches() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Caches/rustup/settings.toml")
