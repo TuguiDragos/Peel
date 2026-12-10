@@ -4,6 +4,51 @@ import Synchronization
 import Testing
 
 struct RemovalGuardTests {
+    @Test func refusesAnAddressThatIsNoFile() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let guardian = RemovalGuard(
+            environment: SearchEnvironment(homeDirectory: home, rootDirectory: directory.url.appending(path: "root"))
+        )
+        let cache = home.appending(path: "Library/Caches/org.example.app").path(percentEncoded: false)
+        let address = try #require(URL(string: "https://example.com\(cache)"))
+
+        #expect(guardian.refusal(of: address) == .protectedLocation)
+        #expect(guardian.refusal(of: URL(filePath: cache)) == nil)
+    }
+
+    @Test func refusesAnAppTheExclusionsNameByItsIdentifierWhateverItsName() throws {
+        let directory = try TemporaryDirectory()
+        let app = try directory.directory("Applications/Kept.app")
+        try FileManager.default.createDirectory(at: app.appending(path: "Contents"), withIntermediateDirectories: true)
+        let info = ["CFBundleIdentifier": "org.example.kept", "CFBundlePackageType": "APPL"]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            .write(to: app.appending(path: "Contents/Info.plist"))
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home"), rootDirectory: directory.url.appending(path: "root")
+        )
+
+        let kept = RemovalGuard(environment: environment, exclusions: Exclusions(bundleIdentifiers: ["org.example.kept"]))
+        let other = RemovalGuard(environment: environment, exclusions: Exclusions(bundleIdentifiers: ["org.example.other"]))
+
+        #expect(kept.refusal(of: app) == .excluded)
+        #expect(other.refusal(of: app) == nil)
+    }
+
+    @Test func refusesAFolderHoldingTheFolderOfAnExcludedApp() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        _ = try directory.file("home/Library/Application Support/Vendor/org.example.kept/settings.plist")
+        let environment = SearchEnvironment(homeDirectory: home, rootDirectory: directory.url.appending(path: "root"))
+        let vendor = home.appending(path: "Library/Application Support/Vendor", directoryHint: .isDirectory)
+
+        let kept = RemovalGuard(environment: environment, exclusions: Exclusions(bundleIdentifiers: ["org.example.kept"]))
+        let other = RemovalGuard(environment: environment, exclusions: Exclusions(bundleIdentifiers: ["org.example.other"]))
+
+        #expect(kept.refusal(of: vendor) == .excluded)
+        #expect(other.refusal(of: vendor) == nil)
+    }
+
     /// The protected trees sit in the same few folders, so each folder above them is read once.
     @Test func protectedObjectsReadEachPathOnce() throws {
         let directory = try TemporaryDirectory()
