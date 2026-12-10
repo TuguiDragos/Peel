@@ -448,6 +448,35 @@ struct ProjectArtifactsTests {
         #expect(scan.refusedRoots.map(\.reason) == [.unreachable(.gone)])
     }
 
+    @Test func suggestsAndTakesTheWorktreesOfCodexButNothingElseHiddenOnTheWay() async throws {
+        let directory = try TemporaryDirectory()
+        let worktrees = try directory.directory(".codex/worktrees")
+        let installed = try directory.directory(".codex/worktrees/1a2b/app/node_modules/org-example-dep")
+
+        #expect(await ProjectArtifacts.suggestedRoots(home: directory.url).map(\.lastPathComponent) == ["worktrees"])
+        #expect(ProjectArtifacts.refusal(for: worktrees, home: directory.url) == nil)
+        let codex = directory.url.appending(path: ".codex", directoryHint: .isDirectory)
+        #expect(ProjectArtifacts.refusal(for: codex, home: directory.url) == .neverSearched(.hidden(".codex")))
+        let npm = ProjectArtifacts.Skipped.filledBy(folder: "node_modules", tool: "npm")
+        #expect(ProjectArtifacts.refusal(for: installed, home: directory.url) == .neverSearched(npm))
+    }
+
+    @Test func findsTheBuildsInTheWorktreesKeptInARepositoryAndNothingElseBesideThem() async throws {
+        let directory = try TemporaryDirectory()
+        for path in [
+            "app/package.json", "app/.claude/settings.json", "app/.claude/worktrees/feature/package.json",
+            "app/.claude/worktrees/feature/node_modules/org-example-dep/index.js",
+            "app/.claude/other/package.json", "app/.claude/other/node_modules/org-example-dep/index.js",
+        ] {
+            try directory.file(path, bytes: 400_000)
+        }
+        try age(directory.url, days: 60)
+
+        let found = await ProjectArtifacts.scan(roots: [directory.url]).artifacts
+
+        #expect(found.map { "\($0.project.lastPathComponent)/\($0.name)" } == ["feature/node_modules"])
+    }
+
     /// An editor keeps an installed extension's `package.json` beside its `node_modules`, where the walk never goes.
     @Test func refusesAFolderTheWalkNeverEnters() async throws {
         let directory = try TemporaryDirectory()

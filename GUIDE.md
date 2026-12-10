@@ -310,11 +310,13 @@ folder with a repository, a wallet, a key, or Terraform's state inside, one Peel
 folders of a project a program runs from or runs a script in right now, those of a project a launch agent or daemon
 runs from or in, whether or not it runs, and a `node_modules` whose project has no lockfile, which installing again
 would fill with other versions.
-Until you choose a folder, Peel offers `~/Developer`, `~/Projects`, `~/Code`, or `~/src` when you have one, and adds
-it only when you say so. A chosen folder Peel can't search, such as one on a disk that isn't connected, is named at
-the top of the page with the reason, never taken for one with nothing built in it. Peel never searches a hidden
-folder, a Library, or a folder a tool fills, such as `node_modules`, where apps and tools keep what they install, so
-choosing one, or a folder inside one, is refused.
+Until you choose a folder, Peel offers `~/Developer`, `~/Projects`, `~/Code`, `~/src`, or `~/.codex/worktrees`, where
+the Codex app keeps its worktrees, when you have one, and adds it only when you say so. A chosen folder Peel can't
+search, such as one on a disk that isn't connected, is named at the top of the page with the reason, never taken for
+one with nothing built in it. Peel never searches a hidden folder, a Library, or a folder a tool fills, such as
+`node_modules`, where apps and tools keep what they install, so choosing one, or a folder inside one, is refused. Two
+hidden folders hold checkouts of your projects, so Peel searches them: `~/.codex/worktrees`, and the `.claude/worktrees`
+of a repository, where Claude Code keeps its worktrees.
 
 **Space:** what's taking up room, and which app it belongs to. When your home folder is on another disk than macOS,
 the head of the page shows each disk, the startup disk first, with the snapshots kept on it. An area smaller than

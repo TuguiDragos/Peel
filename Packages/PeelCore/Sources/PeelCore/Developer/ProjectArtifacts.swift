@@ -1362,11 +1362,11 @@ public enum ProjectArtifacts {
         return nil
     }
 
-    /// The folders in the home folder where people usually keep projects, suggested until one is chosen: each is
-    /// offered only when it is a real folder there, never a link, and the person still confirms it.
+    /// The folders in the home folder where people usually keep projects, and the one the Codex app keeps its worktrees
+    /// in, suggested until one is chosen: each only when it is a real folder there, and the person still confirms it.
     @concurrent
     public static func suggestedRoots(home: URL = .homeDirectory) async -> [URL] {
-        ["Developer", "Projects", "Code", "src"].compactMap { name in
+        ["Developer", "Projects", "Code", "src", codexWorktrees].compactMap { name in
             let url = home.appending(path: name, directoryHint: .isDirectory)
             return url.isRealFolder && refusal(for: url, home: home) == nil ? url : nil
         }
@@ -1434,8 +1434,18 @@ public enum ProjectArtifacts {
         if let problem = FolderReach.problem(with: root) { return .unreachable(problem) }
         if let keeper = keepers.keeper(of: root) { return .inTheCloud(keeper) }
         if root.isOrIsInsideAPackage { return .inAPackage }
-        return PathComponents.of(kernelName).lazy.compactMap(skipped).first.map(Refusal.neverSearched)
+        // The worktrees of the Codex app are checkouts of projects, though they sit in a hidden folder.
+        let names = PathComponents.of(kernelName)
+        let worktrees = PathComponents.of(
+            PathPattern.canonical(home.appending(path: codexWorktrees)).path(percentEncoded: false)
+        )
+        let searched = names.starts(with: worktrees) ? Array(names.dropFirst(worktrees.count)) : names
+        return searched.lazy.compactMap(skipped).first.map(Refusal.neverSearched)
     }
+
+    /// Where the Codex app makes its worktrees, `$CODEX_HOME/worktrees` with `~/.codex` as `CODEX_HOME`
+    /// (developers.openai.com/codex/app/worktrees).
+    static let codexWorktrees = ".codex/worktrees"
 
     /// Walks `root` for artifacts. Each folder is counted and read on a thread of its own, within `budget`, since a
     /// folder on a network volume that stopped answering would otherwise hold one of the threads every scan
@@ -1783,7 +1793,19 @@ public enum ProjectArtifacts {
             !artifactNames.contains(entry.lastPathComponent) && isRealFolder(entry) && !exclusions.excludes(entry)
                 && !isSkipped(entry.lastPathComponent)
         }
-        return Look(entries: entries.count, found: found, folders: folders, itself: itself(folder, names: names))
+        let checkouts = worktrees(in: folder, names: names, listing: listing)
+        return Look(
+            entries: entries.count, found: found, folders: folders + checkouts, itself: itself(folder, names: names)
+        )
+    }
+
+    /// The checkouts Claude Code keeps in `.claude/worktrees` at a repository's root
+    /// (code.claude.com/docs/en/worktrees), which the walk goes into; nothing else of the hidden `.claude` is read.
+    private static func worktrees(in folder: URL, names: Set<String>, listing: (URL) -> [URL]?) -> [URL] {
+        guard names.contains(".claude") else { return [] }
+        let worktrees = folder.appending(path: ".claude/worktrees", directoryHint: .isDirectory)
+        guard isRealFolder(worktrees), let entries = listing(worktrees) else { return [] }
+        return entries.filter(isRealFolder)
     }
 
     /// `folder` as an artifact of a kind known whatever its name, or tagged as a cache, from the names it holds.

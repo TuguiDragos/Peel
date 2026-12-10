@@ -597,7 +597,10 @@ writes there which remote cache the repository uses. Nx's `.nx` is offered only 
 the database beside it, which `nx reset` removes together, since a team can keep its release plans there. Build
 Artifacts never searches a hidden folder, a Library, or a folder a tool fills, such as `node_modules`: apps and tools
 keep there what they install, as an editor keeps each extension's `package.json` beside the `node_modules` it runs
-with. A folder chosen to search that is one of those, or sits inside one, is refused with the reason.
+with. A folder chosen to search that is one of those, or sits inside one, is refused with the reason. Two hidden
+folders are searched, since they hold checkouts of projects: `~/.codex/worktrees`, where the Codex app makes its
+worktrees, and a repository's `.claude/worktrees`, where Claude Code makes its own; inside them the same rules hold, and
+nothing else of `.claude` is read.
 
 Developer, Build Artifacts, Space, and Installers and Backups select nothing for you: opening a page selects nothing,
 and Select Recommended selects what Peel recommends there.
