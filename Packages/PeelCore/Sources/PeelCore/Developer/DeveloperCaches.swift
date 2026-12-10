@@ -1704,11 +1704,13 @@ public enum DeveloperCaches {
             id: "helium", name: "Helium", systemImage: "globe", appBundleIdentifiers: ["net.imput.helium"],
             folders: chromiumFolders(in: "Library/Application Support/net.imput.helium")
         ),
-        // Vesktop moves Electron's session data into `sessionData` in its data folder (src/main/constants.ts), and its
-        // package.json names the app (Vencord/Vesktop at 55987580de68d2a74a59c3121fc437a5ceccd345).
+        // Electron names the folder after `name` in package.json, and Vesktop keeps its session in `sessionData` there
+        // (Vencord/Vesktop at 55987580de68d2a74a59c3121fc437a5ceccd345); releases before 1.5.0 used `VencordDesktop`.
         Definition(
-            id: "vesktop", name: "Vesktop", systemImage: "macwindow", appBundleIdentifiers: ["dev.vencord.vesktop"],
-            folders: electronCaches(in: "Library/Application Support/Vesktop/sessionData")
+            id: "vesktop", name: "Vesktop", systemImage: "macwindow",
+            appBundleIdentifiers: ["dev.vencord.vesktop", "dev.vencord.desktop"],
+            folders: electronCaches(in: "Library/Application Support/vesktop/sessionData")
+                + electronCaches(in: "Library/Application Support/VencordDesktop")
         ),
         // chrome-devtools-mcp drives Chrome in a user data folder of its own, one per channel, for its server and its
         // command line alike (src/browser.ts at commit 9a47b657d7b17b9bc64508530c93d55e8033e2a6 of

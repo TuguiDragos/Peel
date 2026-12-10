@@ -469,19 +469,28 @@ struct DeveloperCachesTests {
         #expect(Set(listed) == Set(logs))
     }
 
-    @Test func listsTheCachesOfVesktopInTheSessionFolderItMoves() async throws {
+    @Test func listsTheCachesOfVesktopWhereItsReleasesKeepThem() async throws {
         let directory = try TemporaryDirectory()
-        let data = "Library/Application Support/Vesktop"
-        let caches = ["sessionData/Cache", "sessionData/Code Cache", "sessionData/GPUCache"]
-        for cache in caches {
-            try directory.file("\(data)/\(cache)/data_0", bytes: 4_096)
+        let volume = try await ScratchVolume(
+            fileSystem: "Case-sensitive APFS",
+            mountedAt: directory.url.appending(path: "Volume", directoryHint: .isDirectory)
+        )
+        let home = volume.url.appending(path: "me", directoryHint: .isDirectory)
+        let caches = [
+            "vesktop/sessionData/Cache", "vesktop/sessionData/Code Cache", "vesktop/sessionData/GPUCache",
+            "VencordDesktop/Cache", "VencordDesktop/Code Cache", "VencordDesktop/GPUCache",
+        ]
+        let kept = [
+            "vesktop/sessionData/Local State", "vesktop/settings/settings.json", "VencordDesktop/Local State",
+            "VencordDesktop/Local Storage/leveldb/000003.log",
+        ]
+        for path in caches.map({ "\($0)/data_0" }) + kept {
+            try directory.file("Volume/me/Library/Application Support/\(path)", bytes: 4_096)
         }
-        try directory.file("\(data)/sessionData/Local State", bytes: 4_096)
-        try directory.file("\(data)/settings/settings.json", bytes: 4_096)
 
-        let environments = await scanned(directory.url)
+        let environments = await scanned(home)
 
-        let folder = directory.url.appending(path: data).path(percentEncoded: false) + "/"
+        let folder = home.appending(path: "Library/Application Support").path(percentEncoded: false) + "/"
         let listed = try #require(environments.first { $0.id == "vesktop" }).locations.map {
             $0.url.path(percentEncoded: false).replacingOccurrences(of: folder, with: "")
         }
