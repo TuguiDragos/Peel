@@ -457,6 +457,20 @@ public enum DeveloperCaches {
             .flatMap { PathPattern.expand($0.path, home: home, from: .peel) }
     }
 
+    /// Whether `url` is a layer of an Ollama store, wherever `OLLAMA_MODELS` put it: a file named for its digest in the
+    /// store's `blobs`, beside its `manifests` (Ollama's `manifest/paths.go`). A layer serves every model using it.
+    static func isALayerOfAnOllamaStore(_ url: URL) -> Bool {
+        let name = url.lastPathComponent
+        guard name.count == 71, name.hasPrefix("sha256-"), name.dropFirst(7).allSatisfy(\.isHexDigit) else {
+            return false
+        }
+        let blobs = url.deletingLastPathComponent()
+        guard blobs.lastPathComponent == "blobs" else { return false }
+        var info = stat()
+        let manifests = blobs.deletingLastPathComponent().appending(path: "manifests")
+        return lstat(manifests.path(percentEncoded: false), &info) == 0
+    }
+
     /// Whether `folder` is the home of rustup or Cargo moved elsewhere (`RUSTUP_HOME`, `CARGO_HOME`), known by what
     /// each keeps there: rustup's `settings.toml` and `toolchains`, Cargo's `bin` and its record of what it installed.
     static func isARustHome(_ folder: URL) -> Bool {

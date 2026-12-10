@@ -353,6 +353,28 @@ struct FileSearchTests {
         #expect(heldBack["notes.txt"] == .some(nil))
     }
 
+    @Test func holdsBackTheLayersOfAnOllamaStoreWhereverItIs() throws {
+        let directory = try TemporaryDirectory()
+        let digest = "sha256-" + String(repeating: "3f", count: 32)
+        try directory.directory("Volumes/Models/ollama/manifests/registry.ollama.ai/library/llama3")
+        let layer = try directory.file("Volumes/Models/ollama/blobs/\(digest)", bytes: 10)
+        let note = try directory.file("Volumes/Models/ollama/blobs/notes.txt", bytes: 10)
+        let lookalike = try directory.file("home/Downloads/blobs/\(digest)", bytes: 10)
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory), rootDirectory: directory.url
+        )
+
+        let results = FileSearch.results(
+            from: [layer, note, lookalike].map { $0.path(percentEncoded: false) }, environment: environment,
+            refusal: { _ in nil }
+        )
+        let heldBack = Dictionary(uniqueKeysWithValues: results.files.map { ($0.url, $0.heldBack) })
+
+        #expect(heldBack[layer] == .holdsModels)
+        #expect(heldBack[note] == .some(nil))
+        #expect(heldBack[lookalike] == .some(nil))
+    }
+
     @Test func moviesLeaveOutTypeScriptModulesMacOSTypesAsAnAVCHDStream() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
