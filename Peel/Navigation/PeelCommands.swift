@@ -13,12 +13,13 @@ extension FocusedValues {
     @Entry var moveToTrash: MenuCommand?
     /// The page's Select commands, which a list's Select menu offers too, for the keyboard.
     @Entry var selectRows: SelectCommands?
-    /// Forget Receipt on a receipt's page, Forget All in Package Receipts, and Upgrade All and Forget All in Homebrew,
-    /// which sit in the headings of lists, where Tab never goes.
+    /// Forget Receipt on a receipt's page, Forget All in Package Receipts, Upgrade All and Forget All in Homebrew, and
+    /// Open System Settings on the page of device backups, which sit in the headings of lists, where Tab never goes.
     @Entry var forgetReceipt: MenuCommand?
     @Entry var forgetAllReceipts: MenuCommand?
     @Entry var upgradeAllPackages: MenuCommand?
     @Entry var forgetAllCasks: MenuCommand?
+    @Entry var openStorageSettings: MenuCommand?
     @Entry var isSidebarShown: Bool?
 }
 
@@ -77,6 +78,7 @@ struct PeelCommands: Commands {
     @FocusedValue(\.forgetAllReceipts) private var forgetAllReceipts
     @FocusedValue(\.upgradeAllPackages) private var upgradeAllPackages
     @FocusedValue(\.forgetAllCasks) private var forgetAllCasks
+    @FocusedValue(\.openStorageSettings) private var openStorageSettings
     @FocusedValue(\.isSidebarShown) private var isSidebarShown
 
     var body: some Commands {
@@ -150,7 +152,7 @@ struct PeelCommands: Commands {
                 .keyboardShortcut(.delete, modifiers: .command)
                 .disabled(moveToTrash?.isEnabled != true || textEditing.isEditing || sheetInFront.isShowing)
             let fromHeadings = MenuCommand.shown(
-                [forgetReceipt, forgetAllReceipts, upgradeAllPackages, forgetAllCasks],
+                [forgetReceipt, forgetAllReceipts, upgradeAllPackages, forgetAllCasks, openStorageSettings],
                 isOff: textEditing.isEditing || sheetInFront.isShowing
             )
             ForEach(fromHeadings.indices, id: \.self) { index in

@@ -222,8 +222,9 @@ reaches only through a link, is named at the top of the page and left out, since
   apps from, device firmware, Apple Configurator's included, downloads never finished, and updates apps downloaded and
   keep until they install them. Those five places are read where a link of theirs leads, while a folder of updates,
   firmware, or what an app keeps that Peel reaches through a link is named at the top of the page and left out.
-  Your iPhone and iPad backups are listed with their size once Peel has Full Disk Access, and never moved. Time
-  Machine's backups aren't here, and Space explains the snapshots macOS keeps on the disk. Each row shows a day: when
+  Your iPhone and iPad backups are listed with their size once Peel has Full Disk Access, and never moved: you delete
+  one in System Settings, which their page opens, as does Open Storage Settings in the File menu. Time Machine's
+  backups aren't here, and Space explains the snapshots macOS keeps on the disk. Each row shows a day: when
   the item came, when a download never finished or an update last changed, or for a backup, when it was made.
   Nothing is selected for
   you, and Select Recommended takes only what you can download again, such as an installed app's installer, one that

@@ -3,7 +3,7 @@ import Testing
 
 struct HeadingButtonsTests {
     /// Headings whose buttons the keyboard does not reach yet.
-    static let waiting: Set<String> = ["Installers/InstallerDetailView.swift", "ResetSheet.swift"]
+    static let waiting: Set<String> = ["ResetSheet.swift"]
 
     /// A list takes the keyboard focus whole, so Tab never reaches a button in the heading of one of its sections: its
     /// page offers each such button to the menu bar too, or the button has a shortcut.

@@ -17,6 +17,10 @@ struct InstallerDetailView: View {
         }
         let showsDays = rows.contains { !$0.isReadOnly && $0.date != nil }
         let isOnlyToRead = Self.isOnlyToRead(rows, of: kind, canUseHelper: helper.canAct)
+        // The button sits in the heading of a list, where Tab never goes, so File offers it too.
+        let storageSettings = kind == .deviceBackup ? MenuCommand(title: "Open Storage Settings", isEnabled: true) {
+            NSWorkspace.shared.open(Installers.storageSettingsURL)
+        } : nil
 
         List {
             Self.header(of: kind, count: rows.count, total: rows.figure(of: kind, canUseHelper: helper.canAct))
@@ -84,15 +88,14 @@ struct InstallerDetailView: View {
                     HeadingWithActions {
                         heading("How to Delete a Backup", Self.deleteBackupNote)
                     } actions: {
-                        Button("Open System Settings") {
-                            NSWorkspace.shared.open(Installers.storageSettingsURL)
-                        }
+                        Button("Open System Settings") { storageSettings?.perform() }
                     }
                 }
             }
         }
         .scrollBarBelowSectionHeaders()
         .dimmedWhileBusy(installers.isScanning)
+        .focusedSceneValue(\.openStorageSettings, storageSettings)
         .edgeBar(.bottom) {
             if kind != .deviceBackup,
                !rows.selectableRows(canUseHelper: helper.canAct).selectable.isEmpty
