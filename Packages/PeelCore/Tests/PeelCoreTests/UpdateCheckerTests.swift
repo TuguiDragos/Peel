@@ -101,6 +101,7 @@ private final class DroppedProtocol: URLProtocol, @unchecked Sendable {
 
     /// A session that waits for a network waits too for a server whose name doesn't resolve or that refuses the
     /// connection. With this Mac online, that is the server's failure, in macOS's words, and not a Mac offline.
+    /// macOS 27 says of a refused secure connection now that it could not connect, now that TLS failed.
     @Test func aFeedServerThatRefusesTheConnectionIsNoMacOffline() async throws {
         let feed = try #require(URL(string: "https://127.0.0.1:9/appcast.xml"))
         let checker = UpdateChecker(appStoreWindow: .forTheAppStore(), isOnline: { true })
@@ -108,16 +109,17 @@ private final class DroppedProtocol: URLProtocol, @unchecked Sendable {
             url: URL(filePath: "/Applications/Fed.app"), bundleIdentifier: "org.example.fed", name: "Fed",
             version: "1.0", updateFeed: .sparkle(feed)
         )
-        let withoutWaiting = URLSession(configuration: .ephemeral)
-        defer { withoutWaiting.finishTasksAndInvalidate() }
-        let words = await #expect(throws: (any Error).self) { try await withoutWaiting.data(from: feed) }
+        let network = try #require(Bundle(identifier: "com.apple.CFNetwork"))
+        let words = [URLError.Code.cannotConnectToHost, .secureConnectionFailed].map { code in
+            UpdateFailure.Cause.noAnswer(network.localizedString(forKey: "Err\(code.rawValue)", value: nil, table: nil))
+        }
 
         let answer = await checker.answer(for: app)
 
         #expect(answer.status == .failed && !answer.wasOffline && answer.reachedNoServer)
         let failure = try #require(answer.failure)
         #expect(failure.asked == .server("127.0.0.1"))
-        #expect(failure.cause == words.map { .noAnswer($0.localizedDescription) })
+        #expect(words.contains(failure.cause))
     }
 
     @Test func aRequestThatWaitsForANetworkThisMacLacksLearnsNothing() async {
