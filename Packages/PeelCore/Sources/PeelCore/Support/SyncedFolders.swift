@@ -148,7 +148,8 @@ final class SyncedFolders: Sendable {
         lookUp = SyncApp.standIn ?? SyncApp.isOnThisMac
     }
 
-    /// Whether `app` is on this Mac, asked only once a marker of its own was found.
+    /// Whether `app` is on this Mac, asked once a marker of its own was found, and for Nextcloud, whose journal has no
+    /// fixed name, before a folder is listed for it.
     private func isOnThisMac(_ app: SyncApp) -> Bool {
         if let known = appsOnThisMac.withLock({ $0[app] }) { return known }
         let isHere = lookUp(app)
