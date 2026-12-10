@@ -111,6 +111,7 @@ struct ProjectLibraryTests {
         let folder = root.appending(path: "\(name)/node_modules/left-pad", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try Data("{}".utf8).write(to: root.appending(path: "\(name)/package.json"))
+        try Data("{}".utf8).write(to: root.appending(path: "\(name)/package-lock.json"))
         try Data("//".utf8).write(to: folder.appending(path: "index.js"))
     }
 }

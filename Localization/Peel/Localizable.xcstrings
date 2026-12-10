@@ -153753,6 +153753,7 @@
         }
       }
     },
+    "Not selected: this project has no lockfile, so installing its packages again may bring other versions of them." : {},
     "Not selected: this project is too large for Peel to tell when it last changed." : {
       "localizations" : {
         "cs" : {

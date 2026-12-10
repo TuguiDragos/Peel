@@ -568,7 +568,9 @@ Git in a project. Nothing is selected either in a project a launch agent or daem
 running: its program, its working folder, or a path in an argument or in its environment lies in the project, the
 command a shell it starts is given included, where `~` and `$HOME` are an agent's home and a relative path is read from
 the working folder, so it may need what a build made there. While the agents and daemons can't be read in time, nothing
-is selected at all.
+is selected at all. A project's `node_modules` is not selected either when no lockfile (`package-lock.json`,
+`npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `bun.lockb`, or `deno.lock`) stands beside its
+`package.json` or in a folder above it, up to the folder you chose, since installing again would bring other versions.
 Installed packages are listed and never selected, since packages are often installed into them by hand: a Python
 environment (`.venv`, `venv`, `env`, PDM's `__pypackages__`, tox's `.tox`, Nox's `.nox`, and any folder that holds the
 `pyvenv.cfg` every environment has, wherever it is), a conda environment made in a folder (known by its

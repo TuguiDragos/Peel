@@ -1052,6 +1052,8 @@ extension HoldBack {
             "Not selected: a launch agent or daemon on this Mac runs something in this project, so it may need this folder even when it is not running."
         case .usedByARunningProgram:
             "Not selected: a program running now runs something in this project, so it may need this folder while it runs."
+        case .installedWithoutALockfile:
+            "Not selected: this project has no lockfile, so installing its packages again may bring other versions of them."
         case .launchJobsNotReadInTime:
             "Not selected: reading the launch agents and daemons on this Mac took too long, so one of them may need this folder. Rescan to try again."
         case .sharedWithEveryone:

@@ -72,6 +72,8 @@ public enum HoldBack: String, Sendable, Hashable {
     case usedByALaunchJob
     /// A program running now runs from the project, or runs a script there, so it may need the folder while it runs.
     case usedByARunningProgram
+    /// Packages installed with no lockfile beside the project or above it, so installing again may bring others.
+    case installedWithoutALockfile
     /// Reading the launchd jobs took longer than its budget, so whether one needs the folder is not known.
     case launchJobsNotReadInTime
     /// `/Users/Shared`, which belongs to every account on the Mac rather than to one app.

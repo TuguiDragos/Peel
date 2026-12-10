@@ -1045,7 +1045,8 @@ public enum ProjectArtifacts {
             let tracked = await holdingBackWhatGitTracks(open, within: budget)
             let held = holdingBackWhatLaunchJobsUse(tracked, jobs: jobs)
             return Scan(
-                artifacts: holdingBackWhatIsShared(held).sorted { SizeTotal([$0.size]) > SizeTotal([$1.size]) },
+                artifacts: holdingBackWhatHasNoLockfile(holdingBackWhatIsShared(held))
+                    .sorted { SizeTotal([$0.size]) > SizeTotal([$1.size]) },
                 wasCutShort: wasCutShort,
                 unreadableLocations: unread.sorted {
                     PathPattern.comparablePath(of: $0) < PathPattern.comparablePath(of: $1)
@@ -1185,6 +1186,42 @@ public enum ProjectArtifacts {
             guard named[project] == true else { return artifact }
             held.heldBack = .usedByALaunchJob
             return held
+        }
+    }
+
+    /// The files a package manager installs the same packages again from: npm's two, Yarn's, pnpm's, Bun's text and
+    /// binary ones, and Deno's (each manager's documentation of its lockfile).
+    static let lockfiles = [
+        "package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb", "deno.lock",
+    ]
+
+    /// Holds back each `node_modules` of a project with no lockfile beside it or above it, up to the folder its walk
+    /// started from, where a workspace keeps one: installing again would bring the newest versions its packages allow.
+    static func holdingBackWhatHasNoLockfile(_ artifacts: [ProjectArtifact]) -> [ProjectArtifact] {
+        var lockedFolders: [String: Bool] = [:]
+        func holdsALockfile(_ folder: URL) -> Bool {
+            let path = key(of: folder)
+            if let known = lockedFolders[path] { return known }
+            var info = stat()
+            let found = lockfiles.contains { lstat(path + "/" + $0, &info) == 0 }
+            lockedFolders[path] = found
+            return found
+        }
+        return artifacts.map { artifact in
+            guard artifact.heldBack == nil, artifact.name == "node_modules", artifact.tool == "npm" else {
+                return artifact
+            }
+            let top = artifact.foundBelow.map(key(of:))
+            var folder = artifact.project
+            while !holdsALockfile(folder) {
+                guard let top, PathComponents.isPath(key(of: folder), inside: top) else {
+                    var held = artifact
+                    held.heldBack = .installedWithoutALockfile
+                    return held
+                }
+                folder = folder.deletingLastPathComponent()
+            }
+            return artifact
         }
     }
 

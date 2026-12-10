@@ -258,6 +258,7 @@ struct ProjectArtifactsTests {
             atPath: onTheDisk.appending(path: "app/node_modules/left-pad/index.js").path, contents: Data("x".utf8)
         )
         try directory.file("Projects/app/package.json", bytes: 16)
+        try directory.file("Projects/app/package-lock.json", bytes: 16)
         try directory.file("Projects/app/node_modules/left-pad/index.js", bytes: 16)
 
         let exFAT = await ProjectArtifacts.scan(roots: [onTheDisk]).artifacts
@@ -279,6 +280,7 @@ struct ProjectArtifactsTests {
         try directory.file("Projects/old/Package.swift", bytes: 16)
         try directory.file("Projects/old/.build/checkouts/dep/.git/HEAD", bytes: 16)
         try directory.file("Projects/app/package.json", bytes: 16)
+        try directory.file("Projects/app/package-lock.json", bytes: 16)
         try directory.file("Projects/app/node_modules/left-pad/index.js", bytes: 16)
 
         let found = await ProjectArtifacts.scan(roots: [directory.url.appending(path: "Projects")]).artifacts
@@ -580,6 +582,7 @@ struct ProjectArtifactsTests {
         let directory = try TemporaryDirectory()
         for project in ["app", "tool"] {
             try directory.file("Code/\(project)/package.json", bytes: 16)
+            try directory.file("Code/\(project)/package-lock.json", bytes: 16)
             try directory.file("Code/\(project)/src/index.js", bytes: 16)
             try directory.file("Code/\(project)/node_modules/left-pad/index.js", bytes: 16)
         }
@@ -1394,6 +1397,7 @@ struct ProjectArtifactsTests {
     @Test func findsAnArtifactOnlyBesideTheFileThatMakesIt() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("Projects/site/package.json", bytes: 16)
+        try directory.file("Projects/site/package-lock.json", bytes: 16)
         try directory.file("Projects/site/node_modules/left-pad/index.js", bytes: 400_000)
         try directory.file("Projects/notes/node_modules/photos/holiday.jpg", bytes: 400_000)
         try age(directory.url, days: 60)
@@ -1620,10 +1624,11 @@ struct ProjectArtifactsTests {
 
     @Test func leavesProjectsAloneWhileSomeoneIsWorkingInThem() async throws {
         let directory = try TemporaryDirectory()
-        try directory.file("live/package.json", bytes: 16)
-        try directory.file("live/node_modules/dep/index.js", bytes: 400_000)
-        try directory.file("old/package.json", bytes: 16)
-        try directory.file("old/node_modules/dep/index.js", bytes: 400_000)
+        for project in ["live", "old"] {
+            try directory.file("\(project)/package.json", bytes: 16)
+            try directory.file("\(project)/package-lock.json", bytes: 16)
+            try directory.file("\(project)/node_modules/dep/index.js", bytes: 400_000)
+        }
         try age(directory.url, days: 60)
         try directory.file("live/src/main.js", bytes: 16)
 
@@ -1762,6 +1767,7 @@ struct ProjectArtifactsTests {
         try directory.file("Code/web/server.js")
         try directory.file("Code/web/node_modules/left-pad/index.js", bytes: 16)
         try directory.file("Code/free/package.json")
+        try directory.file("Code/free/package-lock.json")
         try directory.file("Code/free/node_modules/left-pad/index.js", bytes: 16)
         let code = directory.url.appending(path: "Code", directoryHint: .isDirectory)
         let agents = try directory.directory("LaunchAgents")
@@ -1792,6 +1798,7 @@ struct ProjectArtifactsTests {
         let directory = try TemporaryDirectory()
         for name in ["web", "free"] {
             try directory.file("Code/\(name)/package.json")
+            try directory.file("Code/\(name)/package-lock.json")
             try directory.file("Code/\(name)/node_modules/left-pad/index.js", bytes: 16)
         }
         let server = try directory.runningProgram("Code/web/scripts/serve")
@@ -1807,12 +1814,35 @@ struct ProjectArtifactsTests {
         #expect(held == ["web": .usedByARunningProgram, "free": nil])
     }
 
+    @Test func packagesInstalledWithNoLockfileAreLeftForYou() async throws {
+        let directory = try TemporaryDirectory()
+        for (project, lockfile) in [("locked", "package-lock.json"), ("loose", nil), ("bunny", "bun.lock")] {
+            try directory.file("Code/\(project)/package.json")
+            if let lockfile { try directory.file("Code/\(project)/\(lockfile)") }
+            try directory.file("Code/\(project)/node_modules/left-pad/index.js", bytes: 16)
+        }
+        try directory.file("Code/mono/package.json")
+        try directory.file("Code/mono/pnpm-lock.yaml")
+        try directory.file("Code/mono/packages/app/package.json")
+        try directory.file("Code/mono/packages/app/node_modules/left-pad/index.js", bytes: 16)
+        try age(directory.url, days: 60)
+        let code = directory.url.appending(path: "Code", directoryHint: .isDirectory)
+
+        let found = await ProjectArtifacts.scan(
+            roots: [code], exclusions: .none, measure: LeftoverScanner.walk, jobFolders: []
+        ).artifacts
+
+        let held = Dictionary(uniqueKeysWithValues: found.map { ($0.project.lastPathComponent, $0.heldBack) })
+        #expect(held == ["locked": nil, "loose": .installedWithoutALockfile, "bunny": nil, "app": nil])
+    }
+
     @Test func aLaunchJobThatStartsItsProjectThroughAShellKeepsItsArtifacts() async throws {
         let directory = try TemporaryDirectory()
         let named = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "juliet", "kilo"]
         let others = ["golf", "hotel", "web"]
         for name in named + others {
             try directory.file("Code/\(name)/package.json")
+            try directory.file("Code/\(name)/package-lock.json")
             try directory.file("Code/\(name)/node_modules/left-pad/index.js", bytes: 16)
         }
         try directory.file("Code/kilo/bin/serve")
@@ -1896,6 +1926,7 @@ struct ProjectArtifactsTests {
         try directory.file("Code/tool/Package.swift")
         try directory.file("Code/tool/.build/release/tool", bytes: 16)
         try directory.file("Code/free/package.json")
+        try directory.file("Code/free/package-lock.json")
         try directory.file("Code/free/node_modules/left-pad/index.js", bytes: 16)
         try age(directory.url, days: 60)
         let code = directory.url.appending(path: "Code", directoryHint: .isDirectory)
