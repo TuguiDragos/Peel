@@ -781,25 +781,22 @@ public enum DeveloperCaches {
         Definition(id: "prisma", name: "Prisma", systemImage: "cube", appBundleIdentifiers: [], folders: [
             Folder(".cache/prisma", .downloads, source: "https://github.com/prisma/prisma/blob/e92bc46e8fff73e3985f86f23393b7e3f0e90010/packages/fetch-engine/src/utils.ts#L38-L40"),
         ]),
-        Definition(id: "playwright", name: "Playwright", systemImage: "globe", appBundleIdentifiers: [], folders: [
-            // Each browser on its own: Playwright MCP kept its profiles here, with their sign-ins, as `mcp-*`.
-            Folder(
-                "Library/Caches/ms-playwright/*/", .environments,
-                source: "https://github.com/microsoft/playwright/blob/7ad3fba1aad9471c7e46d67a11b0e710a5d77ea8/docs/src/browsers.md#L958",
-                leavesOut: "mcp-"
-            ),
-            // A browser's profile and a run's artifacts, which Playwright removes when the browser closes.
-            Folder(
-                "playwright_*dev_profile-*/", .cache,
-                source: "https://github.com/microsoft/playwright/blob/7ad3fba1aad9471c7e46d67a11b0e710a5d77ea8/packages/playwright-core/src/server/browserType.ts#L171",
-                base: .userTemporary
-            ),
-            Folder(
-                "playwright-artifacts-*/", .cache,
-                source: "https://github.com/microsoft/playwright/blob/7ad3fba1aad9471c7e46d67a11b0e710a5d77ea8/packages/playwright-core/src/server/browserType.ts#L161",
-                base: .userTemporary
-            ),
-        ]),
+        Definition(
+            id: "playwright", name: "Playwright", systemImage: "globe", appBundleIdentifiers: [],
+            folders: playwrightBrowsers + [
+                // A browser's profile and a run's artifacts, which Playwright removes when the browser closes.
+                Folder(
+                    "playwright_*dev_profile-*/", .cache,
+                    source: "https://github.com/microsoft/playwright/blob/7ad3fba1aad9471c7e46d67a11b0e710a5d77ea8/packages/playwright-core/src/server/browserType.ts#L171",
+                    base: .userTemporary
+                ),
+                Folder(
+                    "playwright-artifacts-*/", .cache,
+                    source: "https://github.com/microsoft/playwright/blob/7ad3fba1aad9471c7e46d67a11b0e710a5d77ea8/packages/playwright-core/src/server/browserType.ts#L161",
+                    base: .userTemporary
+                ),
+            ]
+        ),
         Definition(id: "playwrightgo", name: "Playwright for Go", systemImage: "globe", appBundleIdentifiers: [], folders: [
             Folder("Library/Caches/ms-playwright-go", .environments, source: "https://github.com/playwright-community/playwright-go/blob/775648cd1805851a893029e5eed1c8a0962b4e30/run.go#L370-L372"),
         ]),
@@ -1715,6 +1712,18 @@ public enum DeveloperCaches {
     private static let chromeIdentifiers = [
         "com.google.Chrome", "com.google.Chrome.beta", "com.google.Chrome.dev", "com.google.Chrome.canary",
     ]
+
+    /// Each browser Playwright installed, in the folder its releases name for one: a browser it listed, with `_` for
+    /// `-`, then `-` and the revision. What else it keeps there, its profiles among them, is no browser.
+    private static let playwrightBrowsers = [
+        "android", "chromium", "chromium_headless_shell", "chromium_tip_of_tree", "chromium_tip_of_tree_headless_shell",
+        "chromium_with_symbols", "ffmpeg", "firefox", "firefox_beta", "webkit", "webkit_technology_preview", "winldd",
+    ].map { browser in
+        Folder(
+            "Library/Caches/ms-playwright/\(browser)-*/", .environments,
+            source: "https://github.com/microsoft/playwright/blob/be480cb5adbb37990e8c7042025ae2dedfdc330a/packages/playwright-core/src/server/registry/index.ts#L419-L483"
+        )
+    }
 
     /// The identifiers of apps built on IntelliJ, each also as its early access build, whose identifier IntelliJ's
     /// build ends in `-EAP` (`platform/build-scripts/resources/mac/Contents/Info.plist`).

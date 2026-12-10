@@ -505,6 +505,26 @@ struct DeveloperCachesTests {
         ])
     }
 
+    @Test func listsOnlyTheBrowsersPlaywrightInstalledAmongWhatItKeepsBesideThem() async throws {
+        let directory = try TemporaryDirectory()
+        let folder = "Library/Caches/ms-playwright"
+        let browsers = ["chromium-1200", "chromium_headless_shell-1200", "firefox-1490", "webkit-2215", "ffmpeg-1011"]
+        for browser in browsers {
+            try directory.file("\(folder)/\(browser)/INSTALLATION_COMPLETE", bytes: 4_096)
+        }
+        for path in ["daemon/1a2b3c/ud-default-chrome/Default/Cookies", "__dirlock/lock", ".links/1a2b3c", "notes/a"] {
+            try directory.file("\(folder)/\(path)", bytes: 4_096)
+        }
+
+        let environments = await scanned(directory.url)
+
+        let home = directory.url.path(percentEncoded: false)
+        let listed = try #require(environments.first { $0.id == "playwright" }).locations.map {
+            String($0.url.path(percentEncoded: false).dropFirst(home.count))
+        }
+        #expect(Set(listed) == Set(browsers.map { "\(folder)/\($0)" }))
+    }
+
     @Test func listsTheCachesOfTheChromeThatPlaywrightMCPDrivesAndNeverItsSignIns() async throws {
         let directory = try TemporaryDirectory()
         let profiles = "Library/Caches/ms-playwright-mcp"
