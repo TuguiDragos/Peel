@@ -2347,6 +2347,17 @@ struct DeveloperCachesTests {
         #expect(locations.allSatisfy { $0.kind == .cache && $0.isRecommended })
     }
 
+    @Test func listsTheBrowserCamoufoxDownloadedAndNeverRecommendsIt() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("Library/Caches/camoufox/Camoufox.app/Contents/Info.plist", bytes: 4_096)
+
+        let environments = await scanned(directory.url)
+
+        let camoufox = try #require(environments.first { $0.id == "camoufox" })
+        #expect(camoufox.locations.map(\.url.lastPathComponent) == ["camoufox"])
+        #expect(camoufox.locations.allSatisfy { $0.kind == .environments && !$0.isRecommended })
+    }
+
     @Test func listsTheArchivesArduinoStagedAndItsBuildCacheAndNothingItInstalled() async throws {
         let directory = try TemporaryDirectory()
         for path in [

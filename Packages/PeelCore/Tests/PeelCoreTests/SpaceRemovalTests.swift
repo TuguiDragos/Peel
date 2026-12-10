@@ -939,6 +939,17 @@ struct SpaceRemovalTests {
         #expect(plan.leftToDeveloper.map(\.lastPathComponent) == ["Buzz"])
     }
 
+    @Test func leavesTheBrowserCamoufoxDownloadedToDeveloper() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Caches/camoufox/Camoufox.app/Contents/Info.plist")
+        try directory.file("home/Library/Caches/com.gone.app/old.db")
+
+        let plan = await SpaceRemoval.plan(for: item(directory), environment: environment(directory), running: [:])
+
+        #expect(plan.removable.map(\.lastPathComponent) == ["com.gone.app"])
+        #expect(plan.leftToDeveloper.map(\.lastPathComponent) == ["camoufox"])
+    }
+
     @Test func leavesTheBuildCacheOfArduinoToDeveloper() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Caches/arduino/cores/abc/core.a")

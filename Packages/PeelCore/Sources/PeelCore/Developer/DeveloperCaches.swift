@@ -821,6 +821,10 @@ public enum DeveloperCaches {
                 ])
             ),
         ]),
+        // Camoufox's launcher keeps the browser it downloads in the cache folder platformdirs names for it.
+        Definition(id: "camoufox", name: "Camoufox", systemImage: "globe", appBundleIdentifiers: [], folders: [
+            Folder("Library/Caches/camoufox", .environments, source: "https://github.com/CamouBrowser/camoucore/blob/7f7fca768ee7905726d37edb5d9fb4b7ed8390b7/python/core/src/product.py#L47-L49"),
+        ]),
         Definition(id: "puppeteer", name: "Puppeteer", systemImage: "globe", appBundleIdentifiers: [], folders: [
             Folder(".cache/puppeteer", .environments, source: "https://github.com/puppeteer/puppeteer/blob/2e45a3af43231cd658285e4da5e7f53e40f24edf/packages/puppeteer/src/getConfiguration.ts#L162-L165"),
         ]),
