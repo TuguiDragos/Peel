@@ -1737,7 +1737,7 @@ private nonisolated final class TestClock: Sendable {
         #expect(await next.next() == ["Followed"], "a reading that found nothing new ran nothing")
     }
 
-    @Test func aReadingWaitsForTheListOfFoldersAwayFromTheMainActor() async throws {
+    @Test(.timeLimit(.minutes(1))) func aReadingWaitsForTheListOfFoldersAwayFromTheMainActor() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -1764,12 +1764,11 @@ private nonisolated final class TestClock: Sendable {
         }
 
         let reading = Task { await library.refresh() }
-        for _ in 0..<100 { await Task.yield() }
-        let stillReading = library.scanRun.isRunning
+        // The main actor hears the reading start while the lock still holds it.
+        for await running in Observations({ library.scanRun.isRunning }) where running { break }
         mainWasFree.signal()
         _ = await reading.value
         #expect(await releasedInTime)
-        #expect(stillReading)
     }
 }
 
