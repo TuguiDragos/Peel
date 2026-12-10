@@ -477,6 +477,43 @@ struct ProjectArtifactsTests {
         #expect(found.map { "\($0.project.lastPathComponent)/\($0.name)" } == ["feature/node_modules"])
     }
 
+    @Test func goesIntoNoWorktreeThroughALink() async throws {
+        let directory = try TemporaryDirectory()
+        for path in [
+            "elsewhere/shared-claude/worktrees/feature/package.json",
+            "elsewhere/shared-claude/worktrees/feature/node_modules/org-example-dep/index.js", "code/app/package.json",
+        ] {
+            try directory.file(path, bytes: 400_000)
+        }
+        try FileManager.default.createSymbolicLink(
+            at: directory.url.appending(path: "code/app/.claude"),
+            withDestinationURL: directory.url.appending(path: "elsewhere/shared-claude")
+        )
+        try age(directory.url, days: 60)
+
+        let code = directory.url.appending(path: "code", directoryHint: .isDirectory)
+        #expect(await ProjectArtifacts.scan(roots: [code]).artifacts.isEmpty)
+    }
+
+    @Test func goesIntoNoWorktreeThatIsExcluded() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("site/package.json", bytes: 16)
+        try directory.file("site/.claude/worktrees/draft/package.json", bytes: 16)
+        let draft = directory.url.appending(path: "site/.claude/worktrees/draft", directoryHint: .isDirectory)
+        let listed = Mutex<[String]>([])
+
+        _ = await ProjectArtifacts.artifacts(
+            in: directory.url, exclusions: Exclusions(paths: [draft]), measure: { _ in nil },
+            listing: { folder in
+                listed.withLock { $0.append(folder.lastPathComponent) }
+                return ProjectArtifacts.contents(of: folder)
+            }
+        )
+
+        #expect(listed.withLock { $0 }.contains("worktrees"))
+        #expect(!listed.withLock { $0 }.contains("draft"))
+    }
+
     /// An editor keeps an installed extension's `package.json` beside its `node_modules`, where the walk never goes.
     @Test func refusesAFolderTheWalkNeverEnters() async throws {
         let directory = try TemporaryDirectory()

@@ -1789,11 +1789,11 @@ public enum ProjectArtifacts {
             let definition = definitions.first { $0.name == "*" && $0.proof?.holds(at: entry) == true }
             found.append(Found(name: entry.lastPathComponent, definition: definition, isTaggedAsACache: true))
         }
-        let folders = entries.filter { entry in
-            !artifactNames.contains(entry.lastPathComponent) && isRealFolder(entry) && !exclusions.excludes(entry)
-                && !isSkipped(entry.lastPathComponent)
+        let isWalked = { (entry: URL) in
+            isRealFolder(entry) && !exclusions.excludes(entry) && !isSkipped(entry.lastPathComponent)
         }
-        let checkouts = worktrees(in: folder, names: names, listing: listing)
+        let folders = entries.filter { !artifactNames.contains($0.lastPathComponent) && isWalked($0) }
+        let checkouts = listed[".claude"].map { worktrees(in: $0, listing: listing).filter(isWalked) } ?? []
         return Look(
             entries: entries.count, found: found, folders: folders + checkouts, itself: itself(folder, names: names)
         )
@@ -1801,11 +1801,10 @@ public enum ProjectArtifacts {
 
     /// The checkouts Claude Code keeps in `.claude/worktrees` at a repository's root
     /// (code.claude.com/docs/en/worktrees), which the walk goes into; nothing else of the hidden `.claude` is read.
-    private static func worktrees(in folder: URL, names: Set<String>, listing: (URL) -> [URL]?) -> [URL] {
-        guard names.contains(".claude") else { return [] }
-        let worktrees = folder.appending(path: ".claude/worktrees", directoryHint: .isDirectory)
-        guard isRealFolder(worktrees), let entries = listing(worktrees) else { return [] }
-        return entries.filter(isRealFolder)
+    private static func worktrees(in claude: URL, listing: (URL) -> [URL]?) -> [URL] {
+        let worktrees = claude.appending(path: "worktrees", directoryHint: .isDirectory)
+        guard isRealFolder(claude), isRealFolder(worktrees) else { return [] }
+        return listing(worktrees) ?? []
     }
 
     /// `folder` as an artifact of a kind known whatever its name, or tagged as a cache, from the names it holds.
