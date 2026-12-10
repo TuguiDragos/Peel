@@ -115,6 +115,16 @@ enum KeptOnlyHere {
         ("Library/Application Support/minecraft", "screenshots", .holdsWorkMadeWithTheApp),
         // Prism Launcher's "Data Locations" and `MinecraftInstance.cpp`: each instance keeps its worlds in `saves`.
         ("Library/Application Support/PrismLauncher", "instances", .holdsWorkMadeWithTheApp),
+        // Emulators keep saves nothing else holds in their folder: RetroArch's, PCSX2's and PPSSPP's from their casks,
+        // RPCS3's from `fs::get_config_dir()`, Cemu's from `CemuApp.cpp`, Azahar's and Citra's from `common_paths.h`.
+        ("Library/Application Support/RetroArch", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/PCSX2", nil, .holdsWorkMadeWithTheApp),
+        (".config/ppsspp", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/rpcs3", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/Cemu", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/Azahar", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/Citra", nil, .holdsWorkMadeWithTheApp),
+        ("Library/Application Support/Lime3DS", nil, .holdsWorkMadeWithTheApp),
         // Chatbox's "Data Storage": the conversations stay on this device, and its team can't recover them. Its
         // repository's `docs/technical/storage-map.md` and its cask name the folder it uses by default on a Mac.
         ("Library/Application Support/chatbox", nil, .holdsWorkMadeWithTheApp),
