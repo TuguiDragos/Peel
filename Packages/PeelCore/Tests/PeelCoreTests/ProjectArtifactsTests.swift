@@ -1781,22 +1781,78 @@ struct ProjectArtifactsTests {
         try age(directory.url, days: 60)
 
         let found = await ProjectArtifacts.scan(
-            roots: [code], exclusions: .none, measure: LeftoverScanner.walk, jobFolders: [agents]
+            roots: [code], exclusions: .none, measure: LeftoverScanner.walk, jobFolders: [(agents, directory.url)]
         ).artifacts
 
         let held = Dictionary(uniqueKeysWithValues: found.map { ($0.project.lastPathComponent, $0.heldBack) })
         #expect(held == ["tool": .usedByALaunchJob, "web": .usedByALaunchJob, "free": nil])
     }
 
+    @Test func aLaunchJobThatStartsItsProjectThroughAShellKeepsItsArtifacts() async throws {
+        let directory = try TemporaryDirectory()
+        let named = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "juliet", "kilo"]
+        let others = ["golf", "hotel", "web"]
+        for name in named + others {
+            try directory.file("Code/\(name)/package.json")
+            try directory.file("Code/\(name)/node_modules/left-pad/index.js", bytes: 16)
+        }
+        try directory.file("Code/kilo/bin/serve")
+        let code = directory.url.appending(path: "Code", directoryHint: .isDirectory).path(percentEncoded: false)
+        try FileManager.default.createSymbolicLink(
+            at: directory.url.appending(path: "Link"), withDestinationURL: URL(filePath: code)
+        )
+        let agents = try directory.directory("LaunchAgents")
+        let daemons = try directory.directory("LaunchDaemons")
+        func job(_ label: String, in folder: URL, _ keys: [String: Any]) throws {
+            let plist = keys.merging(["Label": label]) { $1 }
+            try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+                .write(to: folder.appending(path: "\(label).plist"))
+        }
+        let shells = [
+            ("alpha", ["/bin/sh", "-c", "cd \(code)alpha && npm start"]),
+            ("bravo", ["/bin/zsh", "-lc", "exec \(code)bravo/run.sh"]),
+            ("charlie", ["/bin/bash", "-lc", "cd ~/Code/charlie && npm start"]),
+            ("delta", ["/bin/sh", "-c", "cd \"$HOME/Code/delta\" && ./run"]),
+            ("echo", ["/bin/sh", "-c", "NODE_ENV=production /usr/local/bin/node \(code)echo/server.js"]),
+            ("web2", ["/bin/sh", "-c", "cd \(code)web2 && npm start"]),
+        ]
+        for (name, arguments) in shells {
+            try job("org.example.\(name)", in: agents, ["ProgramArguments": arguments])
+        }
+        try job("org.example.foxtrot", in: agents, [
+            "ProgramArguments": ["/usr/bin/env", "node", "foxtrot/server.js"], "WorkingDirectory": code,
+        ])
+        try job("org.example.hotel", in: agents, [
+            "ProgramArguments": ["/usr/bin/env", "node", "server.js"], "WorkingDirectory": "~/Code/hotel",
+        ])
+        try job("org.example.name", in: agents, ["ProgramArguments": ["/usr/local/bin/serve", "--name=web"]])
+        try job("org.example.kilo", in: agents, [
+            "ProgramArguments": [directory.url.appending(path: "Link/kilo/bin/serve").path(percentEncoded: false)],
+        ])
+        try job("org.example.juliet", in: daemons, ["ProgramArguments": ["/bin/sh", "-c", "exec \(code)juliet/serve"]])
+        try job("org.example.golf", in: daemons, ["ProgramArguments": ["/bin/sh", "-c", "cd ~/Code/golf && make"]])
+        try age(directory.url, days: 60)
+
+        let found = await ProjectArtifacts.scan(
+            roots: [URL(filePath: code)], exclusions: .none, measure: LeftoverScanner.walk,
+            jobFolders: [(agents, directory.url), (daemons, nil)]
+        ).artifacts
+
+        let held = Dictionary(uniqueKeysWithValues: found.map { ($0.project.lastPathComponent, $0.heldBack) })
+        let expected = (named + others).map { ($0, named.contains($0) ? HoldBack.usedByALaunchJob : nil) }
+        #expect(held == Dictionary(uniqueKeysWithValues: expected))
+    }
+
     @Test func aLaunchJobNamesAProjectByAnArgumentOrItsEnvironment() throws {
-        let job = try #require(JobDefinition([
+        let job = ProjectArtifacts.LaunchJob(try #require(JobDefinition([
             "Label": "org.example.job",
             "ProgramArguments": ["/usr/bin/env", "--config=/Users/x/app/config.json", "relative/path"],
-            "EnvironmentVariables": ["NODE_PATH": "/Users/x/app/node_modules:/opt/lib", "MODE": "production"],
-        ]))
+            "EnvironmentVariables": ["NODE_PATH": "/opt/lib:/Users/x/tools/node_modules", "MODE": "production"],
+        ])), home: nil)
+        func names(_ path: String) -> Bool { job.names(.init(path)) }
 
-        let paths: Set = ["/usr/bin/env", "/Users/x/app/config.json", "/Users/x/app/node_modules", "/opt/lib"]
-        #expect(Set(job.pathsItUses) == paths)
+        #expect(names("/Users/x/app") && names("/Users/x/tools") && names("/opt/lib"))
+        #expect(!names("/Users/x/ap") && !names("/Users/x/relative") && !names("/Users/x/production"))
     }
 
     @Test func eachArtifactWaitsWhileTheLaunchJobsWereNotReadInTime() {
@@ -1811,7 +1867,7 @@ struct ProjectArtifactsTests {
             artifact("/Users/x/Code/app/node_modules"), artifact("/Users/x/Code/kit/Pods", heldBack: .trackedByGit),
         ]
 
-        let held = ProjectArtifacts.holdingBackWhatLaunchJobsUse(artifacts, paths: nil).map(\.heldBack)
+        let held = ProjectArtifacts.holdingBackWhatLaunchJobsUse(artifacts, jobs: nil).map(\.heldBack)
 
         #expect(held == [.launchJobsNotReadInTime, .trackedByGit])
     }

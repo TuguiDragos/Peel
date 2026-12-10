@@ -35,7 +35,7 @@ public enum ShellReferences {
         return references
     }
 
-    private static func comparable(_ text: String) -> [UInt8] {
+    static func comparable(_ text: String) -> [UInt8] {
         Array(text.lowercased().decomposedStringWithCanonicalMapping.utf8)
     }
 
@@ -99,17 +99,20 @@ public enum ShellReferences {
         return files.filter { seen.insert($0.path(percentEncoded: false)).inserted }
     }
 
-    /// A path as a shell line writes it: whole, or with `~` or `$HOME` for the home folder, each also with its
-    /// spaces escaped.
-    static func spellings(of url: URL, home: URL) -> [String] {
+    /// A path as a shell line writes it: whole, or with `~` or `$HOME` for `home` when one is given, each also with
+    /// its spaces escaped.
+    static func spellings(of url: URL, home: URL?) -> [String] {
         let path = trimmed(url.path(percentEncoded: false))
-        let homePath = trimmed(home.path(percentEncoded: false))
         var spellings = [path]
-        if path.hasPrefix(homePath + "/") {
+        if let homePath = home.map({ trimmed($0.path(percentEncoded: false)) }), path.hasPrefix(homePath + "/") {
             let rest = path.dropFirst(homePath.count)
             spellings += ["~" + rest, "$HOME" + rest, "${HOME}" + rest]
         }
-        return spellings + spellings.filter { $0.contains(" ") }.map { $0.replacingOccurrences(of: " ", with: "\\ ") }
+        return withEscapedSpaces(spellings)
+    }
+
+    static func withEscapedSpaces(_ spellings: [String]) -> [String] {
+        spellings + spellings.filter { $0.contains(" ") }.map { $0.replacingOccurrences(of: " ", with: "\\ ") }
     }
 
     private static func trimmed(_ path: String) -> String {

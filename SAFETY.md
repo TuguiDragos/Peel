@@ -564,8 +564,10 @@ includes `node_modules` and `Pods`, which `npm install` and `pod install` put ba
 is part of the project, so it is listed and never selected, and so is one in a repository whose list of tracked files
 Peel can't read, or can't read in time. Peel reads that list from Git's own index, as Git documents it, and never runs
 Git in a project. Nothing is selected either in a project a launch agent or daemon runs from or in, whether or not it is
-running: its program, an argument, its working folder, or a path in its environment lies in the project, so it may need
-what a build made there. While the agents and daemons can't be read in time, nothing is selected at all.
+running: its program, its working folder, or a path in an argument or in its environment lies in the project, the
+command a shell it starts is given included, where `~` and `$HOME` are an agent's home and a relative path is read from
+the working folder, so it may need what a build made there. While the agents and daemons can't be read in time, nothing
+is selected at all.
 Installed packages are listed and never selected, since packages are often installed into them by hand: a Python
 environment (`.venv`, `venv`, `env`, PDM's `__pypackages__`, tox's `.tox`, Nox's `.nox`, and any folder that holds the
 `pyvenv.cfg` every environment has, wherever it is), a conda environment made in a folder (known by its

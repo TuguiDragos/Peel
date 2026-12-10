@@ -100,6 +100,19 @@ struct UnusualCommandTests {
         }
     }
 
+    @Test func readsTheCommandStringAShellIsGiven() {
+        let cases: [([String], String?)] = [
+            (["/bin/zsh", "-lc", "cd ~/Code/web && npm start"], "cd ~/Code/web && npm start"),
+            (["/usr/bin/env", "MODE=1", "/bin/sh", "-c", "exec ./run"], "exec ./run"),
+            (["/bin/bash", "-o", "pipefail", "-c", "make serve"], "make serve"),
+            (["/bin/sh", "/opt/example/start.sh"], nil),
+            (["/usr/bin/python3", "-c", "print(1)"], nil),
+        ]
+        for (arguments, expected) in cases {
+            #expect(UnusualCommand.commandString(arguments) == expected, "\(arguments)")
+        }
+    }
+
     @Test func anOptionsValueIsNeitherTheScriptNorMoreOptions() {
         let code: [[String]] = [
             ["/usr/bin/osascript", "-l", "JavaScript", "-e", "run()"],

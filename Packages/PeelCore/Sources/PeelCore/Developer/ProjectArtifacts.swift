@@ -967,7 +967,7 @@ public enum ProjectArtifacts {
     static func scan(
         roots: [URL], exclusions: Exclusions, measure: @escaping LeftoverScanner.Measure,
         within budget: TimeInterval = FileSize.budget,
-        jobFolders: [URL] = launchJobFolders(home: .homeDirectory),
+        jobFolders: [LaunchJobFolder] = launchJobFolders(home: .homeDirectory),
         readOpenFiles: @escaping @Sendable () -> OpenFiles = { OpenFiles() },
         listing: @escaping @Sendable (URL) -> [URL]? = contents(of:),
         isLocal: @escaping @Sendable (URL) -> Bool = isOnALocalVolume(_:)
@@ -1040,10 +1040,10 @@ public enum ProjectArtifacts {
             let needsFullDiskAccess = await SlowRead.answer(within: budget) { _ in
                 unread.contains { FullDiskAccess.canList($0) == .missing }
             }
-            let jobPaths = await pathsLaunchJobsUse(in: jobFolders, within: budget)
+            let jobs = await launchJobs(in: jobFolders, within: budget)
             let open = holdingBackWhatProgramsHold(kept, readOpenFiles())
             let tracked = await holdingBackWhatGitTracks(open, within: budget)
-            let held = holdingBackWhatLaunchJobsUse(tracked, paths: jobPaths)
+            let held = holdingBackWhatLaunchJobsUse(tracked, jobs: jobs)
             return Scan(
                 artifacts: holdingBackWhatIsShared(held).sorted { SizeTotal([$0.size]) > SizeTotal([$1.size]) },
                 wasCutShort: wasCutShort,
@@ -1062,36 +1062,128 @@ public enum ProjectArtifacts {
         }
     }
 
+    /// A folder of launchd jobs, with the home `~` and `$HOME` name in a shell its jobs start: the person's own for
+    /// agents, which launchd runs in their session, and none for daemons.
+    typealias LaunchJobFolder = (url: URL, home: URL?)
+
     /// The folders of the launchd jobs that may run a project: the person's own agents, and every account's agents
     /// and daemons.
-    static func launchJobFolders(home: URL) -> [URL] {
-        [home.appending(path: "Library/LaunchAgents", directoryHint: .isDirectory)]
-            + ["/Library/LaunchAgents", "/Library/LaunchDaemons"].map { URL(filePath: $0, directoryHint: .isDirectory) }
+    static func launchJobFolders(home: URL) -> [LaunchJobFolder] {
+        [
+            (home.appending(path: "Library/LaunchAgents", directoryHint: .isDirectory), home),
+            (URL(filePath: "/Library/LaunchAgents", directoryHint: .isDirectory), home),
+            (URL(filePath: "/Library/LaunchDaemons", directoryHint: .isDirectory), nil),
+        ]
     }
 
-    /// The paths the launchd jobs in `folders` run from or with, compared as the walk's folders are, or nil when
-    /// reading them took longer than `budget`. A file launchd could not load as a job is passed over.
-    static func pathsLaunchJobsUse(in folders: [URL], within budget: TimeInterval) async -> [String]? {
+    /// The launchd jobs in `folders`, or nil when reading them took longer than `budget`. A file launchd could not load
+    /// as a job is passed over.
+    static func launchJobs(in folders: [LaunchJobFolder], within budget: TimeInterval) async -> [LaunchJob]? {
         await SlowRead.answer(within: budget) { _ in
-            folders.flatMap(BackgroundItems.plists(in:)).compactMap(JobDefinition.init(contentsOf:))
-                .flatMap(\.pathsItUses)
-                .map { key(of: PathPattern.canonicalWithoutOpening(URL(filePath: $0))) }
+            folders.flatMap { folder in
+                BackgroundItems.plists(in: folder.url).compactMap(JobDefinition.init(contentsOf:))
+                    .map { LaunchJob($0, home: folder.home) }
+            }
         }
     }
 
-    /// Holds back each artifact of a project a launchd job runs from or in, which the job may need even while it isn't
-    /// running, and, when the jobs couldn't be read in time, each artifact nothing else holds back.
-    static func holdingBackWhatLaunchJobsUse(_ artifacts: [ProjectArtifact], paths: [String]?) -> [ProjectArtifact] {
-        artifacts.map { artifact in
+    /// What a launchd job names, compared with a project's path as `ShellReferences` compares a path with a shell line.
+    struct LaunchJob: Sendable {
+        /// Its program, arguments, working folder, and environment values, as launchd hands them over, and the kernel's
+        /// name of each that is a path or ends in one after an equals sign.
+        let texts: [[UInt8]]
+        /// The command string a POSIX shell the job starts reads, where `~` and `$HOME` are `home`.
+        let shellCommand: [UInt8]?
+        let home: String?
+        /// The folder launchd starts the job in, from which a relative path it names is read.
+        let workingDirectory: String?
+        /// Every text in one, where a project's name is looked for before any of its spellings.
+        let joined: [UInt8]
+
+        init(_ job: JobDefinition, home: URL?) {
+            let given = [job.program, job.workingDirectory].compactMap(\.self) + job.arguments + job.environment
+            let paths = given.flatMap { text in
+                ([text] + text.split(separator: "=", maxSplits: 1).dropFirst().map(String.init))
+                    .flatMap { $0.split(separator: ":").map(String.init) }
+            }
+            let kernelNames = paths.filter { $0.hasPrefix("/") }.compactMap { path in
+                let name = key(of: PathPattern.canonicalWithoutOpening(URL(filePath: path)))
+                return name == path ? nil : name
+            }
+            texts = (given + kernelNames).map(ShellReferences.comparable)
+            shellCommand = UnusualCommand.commandString(job.arguments).map(ShellReferences.comparable)
+            self.home = home.map { key(of: $0) }
+            workingDirectory = job.workingDirectory.flatMap { folder in
+                folder.hasPrefix("/") ? key(of: PathPattern.canonicalWithoutOpening(URL(filePath: folder))) : nil
+            }
+            joined = Array(texts.joined(separator: [UInt8(ascii: "\n")]))
+        }
+
+        /// Whether the job names `project`, or something inside it.
+        func names(_ project: Project) -> Bool {
+            guard Self.holds(project.name, in: joined) else { return false }
+            if texts.contains(where: { text in project.ways.contains { ShellReferences.holdsWhole($0, in: text) } }) {
+                return true
+            }
+            if let home, let shellCommand {
+                let atHome = ShellReferences.spellings(of: URL(filePath: project.path), home: URL(filePath: home))
+                    .map(ShellReferences.comparable)
+                if atHome.contains(where: { ShellReferences.holdsWhole($0, in: shellCommand) }) { return true }
+            }
+            guard let workingDirectory, PathComponents.isPath(project.path, inside: workingDirectory) else {
+                return false
+            }
+            let relative = String(project.path.dropFirst(workingDirectory == "/" ? 1 : workingDirectory.count + 1))
+            let fromThere = ShellReferences.withEscapedSpaces([relative, "./" + relative])
+                .map(ShellReferences.comparable)
+            return texts.contains { text in fromThere.contains { ShellReferences.holdsWhole($0, in: text) } }
+        }
+
+        private static func holds(_ part: [UInt8], in text: [UInt8]) -> Bool {
+            text.withUnsafeBytes { haystack in
+                part.withUnsafeBytes { needle in
+                    guard let start = haystack.baseAddress, let target = needle.baseAddress else { return part.isEmpty }
+                    return memmem(start, text.count, target, part.count) != nil
+                }
+            }
+        }
+
+        /// A project's path as `key(of:)` gives it, the ways a job may write it (as it is, under `/private` too where
+        /// macOS links it, with its spaces escaped), and its own name up to a space, which each of them holds.
+        struct Project {
+            let path: String
+            let ways: [[UInt8]]
+            let name: [UInt8]
+
+            init(_ path: String) {
+                self.path = path
+                let isUnderALink = ["/var", "/tmp", "/etc"].contains { path == $0 || path.hasPrefix($0 + "/") }
+                ways = ([path] + (isUnderALink ? ["/private" + path] : []))
+                    .flatMap { ShellReferences.spellings(of: URL(filePath: $0), home: nil) }
+                    .map(ShellReferences.comparable)
+                name = ShellReferences.comparable(String(URL(filePath: path).lastPathComponent.prefix { $0 != " " }))
+            }
+        }
+    }
+
+    /// Holds back each artifact of a project a launchd job names, which the job may need even while it isn't running,
+    /// and, when the jobs couldn't be read in time, each artifact nothing else holds back.
+    static func holdingBackWhatLaunchJobsUse(_ artifacts: [ProjectArtifact], jobs: [LaunchJob]?) -> [ProjectArtifact] {
+        var named: [String: Bool] = [:]
+        return artifacts.map { artifact in
             guard artifact.heldBack == nil else { return artifact }
             var held = artifact
-            if let paths {
-                let project = key(of: artifact.project)
-                guard paths.contains(where: { PathComponents.isPath($0, atOrInside: project) }) else { return artifact }
-                held.heldBack = .usedByALaunchJob
-            } else {
+            guard let jobs else {
                 held.heldBack = .launchJobsNotReadInTime
+                return held
             }
+            let project = key(of: artifact.project)
+            if named[project] == nil {
+                let spelled = LaunchJob.Project(project)
+                named[project] = jobs.contains { $0.names(spelled) }
+            }
+            guard named[project] == true else { return artifact }
+            held.heldBack = .usedByALaunchJob
             return held
         }
     }

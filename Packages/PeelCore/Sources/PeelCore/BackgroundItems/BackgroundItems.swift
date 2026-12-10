@@ -708,16 +708,4 @@ struct JobDefinition {
         workingDirectory = plist["WorkingDirectory"] as? String
         environment = (plist["EnvironmentVariables"] as? [String: Any])?.values.compactMap { $0 as? String } ?? []
     }
-
-    /// The absolute paths the job runs from or with: its program, each argument that is a path or ends in one after an
-    /// equals sign, its working directory, and each path in its environment, such as a part of `PATH`.
-    var pathsItUses: [String] {
-        let fromArguments = arguments.compactMap { argument -> String? in
-            guard !argument.hasPrefix("/") else { return argument }
-            return argument.split(separator: "=", maxSplits: 1).dropFirst().first.map(String.init)
-        }
-        let fromEnvironment = environment.flatMap { $0.split(separator: ":").map(String.init) }
-        let named = [program, workingDirectory].compactMap(\.self)
-        return (named + fromArguments + fromEnvironment).filter { $0.hasPrefix("/") }
-    }
 }

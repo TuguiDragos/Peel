@@ -119,6 +119,16 @@ public enum UnusualCommand: String, Sendable, Hashable {
         executed(arguments).code
     }
 
+    /// The command string a POSIX shell among `arguments` is given with `-c`, past a launcher such as `env`.
+    static func commandString(_ arguments: [String]) -> String? {
+        let arguments = withoutLauncher(arguments)
+        guard let program = arguments.first else { return nil }
+        let name = (program as NSString).lastPathComponent
+        guard posixShells.contains(name) else { return nil }
+        let given = given(arguments, as: name)
+        return given.code ? given.operand : nil
+    }
+
     /// What `arguments` run as code: the program, past a launcher such as `env`, the script an interpreter runs, the
     /// jar or source file `java` runs, and the apps `open` opens; and beside them the documents `open` opens.
     private static func executed(_ arguments: [String]) -> (code: [String], documents: [String]) {
