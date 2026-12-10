@@ -343,6 +343,27 @@ private nonisolated final class TestClock: Sendable {
         #expect(library.selectedApp?.bundleIdentifier == "org.example.sold")
     }
 
+    @Test func remembersTheSortItWasLeftOn() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        func library() -> AppLibrary {
+            AppLibrary(
+                defaults: made.defaults,
+                releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "release-notes.json")),
+                appFolders: AppFolders(url: folder.appending(path: "app-folders.json")),
+                appMemory: AppMemory(url: folder.appending(path: "apps.json"))
+            )
+        }
+
+        #expect(library().sort == .name)
+        library().sort = .dateAdded
+        #expect(library().sort == .dateAdded)
+        made.defaults.set("byColor", forKey: SettingsKey.applicationsSort)
+        #expect(library().sort == .name, "a value no version wrote")
+    }
+
     @Test func knowsAnAppItListedBeforeByItsIdentifier() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         let listed = try caskApp("Listed", in: folder)

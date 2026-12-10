@@ -178,7 +178,10 @@ final class AppLibrary {
     private(set) var skippedVersions: [String: String] {
         didSet { updatesRevision += 1 }
     }
-    var sort = AppSort.name
+    /// The order of the list, kept across launches.
+    var sort: AppSort {
+        didSet { defaults.set(sort.rawValue, forKey: SettingsKey.applicationsSort) }
+    }
     var sources: Set<AppSource> = []
     /// The developer whose apps the list shows, or nil for all developers.
     var selectedDeveloper: String?
@@ -239,6 +242,7 @@ final class AppLibrary {
         self.appMemory = appMemory
         self.home = home
         folders = appFolders.load()
+        sort = defaults.string(forKey: SettingsKey.applicationsSort).flatMap(AppSort.init(rawValue:)) ?? .name
         ignoredApps = Set(defaults.stringArray(forKey: SettingsKey.ignoredUpdateApps) ?? [])
         skippedVersions = defaults.dictionary(forKey: SettingsKey.skippedUpdateVersions) as? [String: String] ?? [:]
         announced = AnnouncedUpdates(

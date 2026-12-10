@@ -124,6 +124,8 @@ enum SettingsKey {
     static let toldRefusalsNoLongerListed = "history.toldRefusalsNoLongerListed"
     /// The tools the person chose to show or leave out of the sidebar (`SidebarChoices`).
     static let sidebarTools = "sidebar.tools"
+    /// The order the Applications list was left in (`AppSort`).
+    static let applicationsSort = "applications.sort"
     /// The tools left out before each tool had a default, carried into `sidebarTools` once.
     private static let hiddenToolsBefore = "sidebar.hiddenTools"
     /// How many rows each part of each page listed the last time it showed what it found, for its skeleton.
