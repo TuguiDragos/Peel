@@ -86,19 +86,22 @@ struct UninstallationTests {
         withExtendedLifetime(disk) {}
     }
 
-    @Test func theSoundLibraryGarageBandSharesWithLogicStaysAtItsUninstall() async throws {
+    @Test(arguments: [[], nil] as [Set<String>?])
+    func theSoundLibraryTheAppsShareStaysAtTheUninstallOfOne(spotlight: Set<String>?) async throws {
         let directory = try TemporaryDirectory()
         try directory.file("root/Library/Application Support/GarageBand/Instrument Library/Sampler/Grand Piano.exs")
         let app = InstalledApp(
             url: try directory.directory("root/Applications/GarageBand.app"),
-            bundleIdentifier: "com.apple.garageband10", name: "GarageBand"
+            bundleIdentifier: "org.example.garageband", name: "GarageBand"
         )
         let environment = SearchEnvironment(
             homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
             rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
         )
 
-        let plan = await Uninstallation.prepare(app, installedApps: [app], environment: environment)
+        let plan = await AppInspector.$spotlightStandIn.withValue({ _ in spotlight }) {
+            await Uninstallation.prepare(app, installedApps: [app], environment: environment)
+        }
 
         let library = try #require(plan.scan.leftovers.first { $0.url.lastPathComponent == "GarageBand" })
         #expect(library.match.heldBack == .soundLibrary)

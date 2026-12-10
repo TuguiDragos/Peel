@@ -134,7 +134,6 @@ public struct Uninstallation: Sendable {
             keepers: scanner.keepers
         )
         scan = scan.holdingBack(placesOthersKeep: matcher.placesOthersKeep(home: environment.homeDirectory))
-        if !matcher.makersAreKnown { scan = scan.holdingBackWhatRestsOnAName() }
         scan.crowdedFolders = concerning(scan.crowdedFolders, onTheWayTo: scan.leftovers)
         let uninstallsItself = await UninstallsItself.of(app, environment: environment)
         if let uninstallsItself {
@@ -143,6 +142,8 @@ public struct Uninstallation: Sendable {
         scan = scan.holdingBack(signInPlugInsUnder: environment.rootDirectory)
             .holdingBack(plugInsOtherAppsLoadIn: environment)
             .holdingBack(theSoundLibraryUnder: environment.rootDirectory)
+        // Last of the reasons that wait for a row with none, so a row says the one that tells it apart.
+        if !matcher.makersAreKnown { scan = scan.holdingBackWhatRestsOnAName() }
         let reach = HelperReach(environment: environment)
         scan = await scan.holdingBack(beyond: reach, leaving: app.url).markingTheJobsLaunchdHasLoaded()
         let appRequiresPrivileges = FileAccess.requiresPrivilegesToRemove(app.url)
