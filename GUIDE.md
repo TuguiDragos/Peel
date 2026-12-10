@@ -73,9 +73,11 @@ and how to get it, [SAFETY.md](SAFETY.md) what it protects, [PRIVACY.md](PRIVACY
   on the page of several apps, the arrow keys choose a row and Space selects or deselects it, as a click on the row
   does.
 - **Several ways in.** Choose an app in the list, drop one or more on Peel's Dock icon, select several apps at once, or
-  Control-click an app in Finder and choose Uninstall with Peel, once the Finder extension is on in System
-  Settings. An app no page of Peel moves, such as Peel itself or an app its maker's uninstaller removes, can't be
-  selected with others: a click on its checkbox says so, and its page says how it goes. Finder offers it anywhere on
+  Control-click an app in Finder and choose Uninstall with Peel, once the Finder extension is on in System Settings. Of
+  the apps you drop, macOS hands Peel first those opened before, then asks about each one downloaded from the internet
+  and never opened, as it does the first time such an app opens, and after Cancel there it hands Peel none of the rest.
+  An app no page of Peel moves, such as Peel itself or an app its maker's uninstaller removes, can't be selected with
+  others: a click on its checkbox says so, and its page says how it goes. Finder offers it anywhere on
   the startup disk. On another
   disk or a network share that can be written
   to, it offers it for an app in the Applications folder there, or in yours when your home folder is there, so the
