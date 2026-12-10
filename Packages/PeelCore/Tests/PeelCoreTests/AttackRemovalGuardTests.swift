@@ -946,6 +946,8 @@ struct AttackRemovalGuardTests {
         try directory.file("home/Library/Caches/deno/deps/https/x.ts")
         try directory.file("home/Library/Caches/com.raycast.macos/Clipboard/8A2F.png")
         try directory.file("home/Library/Caches/com.raycast.macos/Images/icon.png")
+        try directory.file("home/Library/Caches/org.Zellij-Contributors.Zellij/contract_version_1/session_info/main/session-layout.kdl")
+        try directory.file("home/Library/Caches/org.Zellij-Contributors.Zellij/0.46.1/plugin.wasm")
         let guardian = RemovalGuard(
             environment: SearchEnvironment(homeDirectory: home, rootDirectory: directory.url.appending(path: "root"))
         )
@@ -955,13 +957,15 @@ struct AttackRemovalGuardTests {
             "Library/Caches/JetBrains/IntelliJIdea2026.2/LocalHistory", "Library/Caches/JetBrains/IntelliJIdea2026.2/LocalHistory/changes.storageData",
             "Library/Caches/deno", "Library/Caches/deno/location_data", "Library/Caches/deno/location_data/abc/kv.sqlite3",
             "Library/Caches/com.raycast.macos", "Library/Caches/com.raycast.macos/Clipboard",
+            "Library/Caches/org.Zellij-Contributors.Zellij", "Library/Caches/org.Zellij-Contributors.Zellij/contract_version_1",
+            "Library/Caches/org.Zellij-Contributors.Zellij/contract_version_1/session_info",
         ]
         for path in kept {
             #expect(!guardian.allowsRemoval(of: home.appending(path: path)), "\(path) may be removed")
         }
         let caches = [
             "Library/Caches/JetBrains/IntelliJIdea2026.2/caches", "Library/Caches/deno/deps",
-            "Library/Caches/com.raycast.macos/Images",
+            "Library/Caches/com.raycast.macos/Images", "Library/Caches/org.Zellij-Contributors.Zellij/0.46.1",
         ]
         for path in caches {
             #expect(guardian.allowsRemoval(of: home.appending(path: path)), "\(path) is refused")

@@ -110,9 +110,10 @@ that very folder in the app, so for a file directly inside one, Peel can't tell 
 
 Also refused: work that an app keeps inside a *cache* folder and nowhere else. A JetBrains IDE and Android Studio keep a
 history of your changes in `LocalHistory`, beside their caches, which no repository may hold, Deno keeps `localStorage`
-and its key-value databases in `location_data`, and Raycast keeps the images of your clipboard history in `Clipboard`
-inside its cache folder. Those folders, and any cache folder that holds one, stay: emptying "App Caches" in Space
-leaves them where they are.
+and its key-value databases in `location_data`, Raycast keeps the images of your clipboard history in `Clipboard`
+inside its cache folder, and Zellij keeps the sessions it can bring back after you quit in `session_info` inside its
+own. Those folders, and any cache folder that holds one, stay: emptying "App Caches" in Space leaves them where they
+are.
 
 Peel finds a library, a browser profile with a wallet, or such work by looking a level or two inside a folder. So a
 folder with a folder inside that macOS won't let Peel list stays too, since what is in there isn't known, and its row

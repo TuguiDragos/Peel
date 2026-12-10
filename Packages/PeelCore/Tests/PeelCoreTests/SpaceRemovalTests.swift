@@ -920,6 +920,7 @@ struct SpaceRemovalTests {
         try directory.file("home/Library/Caches/Google/AndroidStudio2026.1.4/caches/index.db")
         try directory.file("home/Library/Caches/JetBrains/IntelliJIdea2026.2/LocalHistory/changes.storageData")
         try directory.file("home/Library/Caches/deno/location_data/abc/kv.sqlite3")
+        try directory.file("home/Library/Caches/org.Zellij-Contributors.Zellij/0.43.1/session_info/work/session-layout.kdl")
         try directory.file("home/Library/Caches/com.gone.app/old.db")
 
         let plan = await SpaceRemoval.plan(for: item(directory), environment: environment(directory), running: [:])

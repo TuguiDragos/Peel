@@ -346,8 +346,9 @@ public enum ProtectedData: Sendable {
     /// Work that lives in a cache folder and nowhere else. A JetBrains IDE and Android Studio keep
     /// `LocalHistory` beside their caches: the edits they recorded, which are in no repository. Deno keeps
     /// `location_data` in its cache folder: `localStorage`, and the database behind `Deno.openKv()`. Raycast keeps
-    /// the images of its clipboard history, which it keeps on the Mac alone, in `Clipboard` inside its cache folder.
-    static let workKeptInCaches: Set<String> = ["localhistory", "location_data", "clipboard"]
+    /// the images of its clipboard history, which it keeps on the Mac alone, in `Clipboard` inside its cache folder,
+    /// and Zellij keeps each session it can bring back in `session_info`.
+    static let workKeptInCaches: Set<String> = ["localhistory", "location_data", "clipboard", "session_info"]
 
     /// Whether a path under a `Caches` folder is at or inside one of those folders, or holds one a level or two
     /// down, and whether a Library's `Caches` folder holds one three levels down, which is how deep they sit
