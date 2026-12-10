@@ -1,13 +1,19 @@
 public import Foundation
 
-/// How every search field matches text. Case, accents and width are ignored, so full-width letters typed with a
-/// Japanese, Chinese or Korean input method still match. The user's locale is tried first, then no locale: in
-/// Turkish, `I` folds to `ı`, so `iina` would miss IINA, and the second pass finds it.
+/// How every search field matches: every word typed, in any order, within one line of the text (a list's key puts each
+/// field on a line), so `visual code` finds Visual Studio Code. Case, accents and width (full-width letters) are
+/// ignored; the user's locale is tried first, then none, since in Turkish `I` folds to `ı` and `iina` would miss IINA.
 public enum SearchText {
     public static func matches(_ text: String, _ query: String, locale: Locale = .current) -> Bool {
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
-        return text.range(of: query, options: options, locale: locale) != nil
-            || text.range(of: query, options: options) != nil
+        let words = query.split(whereSeparator: \.isWhitespace)
+        guard !words.isEmpty else { return false }
+        return text.split(separator: "\n").contains { line in
+            words.allSatisfy { word in
+                line.range(of: word, options: options, locale: locale) != nil
+                    || line.range(of: word, options: options) != nil
+            }
+        }
     }
 
     /// The items whose key holds `query`, in their order, worked out off the main actor for keys that are long, such

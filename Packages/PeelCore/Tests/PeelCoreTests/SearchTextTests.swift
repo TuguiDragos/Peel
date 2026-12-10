@@ -25,6 +25,17 @@ import Testing
         #expect(SearchText.matches("Safari", "ｓａｆａｒｉ", locale: Locale(identifier: "ja_JP")))
     }
 
+    @Test func findsEveryWordTypedInAnyOrder() {
+        let name = "Visual Studio Code"
+
+        #expect(SearchText.matches(name, "visual code") && SearchText.matches(name, "code  visual "))
+        #expect(SearchText.matches(name, "Visual\u{3000}Code", locale: Locale(identifier: "ja_JP")))
+        #expect(SearchText.matches("İstanbul Radyo", "radyo istanbul", locale: Self.turkish))
+        #expect(SearchText.matches("Mail", "Mail ") && SearchText.matches("iCloud Drive\nConcerts", "concerts"))
+        #expect(!SearchText.matches(name, "visual xcode") && !SearchText.matches(name, "  "))
+        #expect(!SearchText.matches("iCloud Drive\nConcerts", "drive concerts"))
+    }
+
     private struct Entry: Identifiable, Equatable {
         let id: Int
     }
