@@ -173,6 +173,26 @@ struct GitIndexTests {
         #expect(GitIndex.repository(containing: project) == nil)
     }
 
+    @Test func aFolderSpelledOtherwiseOnDiskThanInTheIndexIsTracked() async throws {
+        let directory = try TemporaryDirectory()
+        let project = try makeProject(in: directory)
+        let decomposed = "Re\u{301}sume\u{301}"
+        _ = try directory.file("App/\(decomposed)/build/a.o")
+        _ = try directory.file("App/Build/out.o")
+        let git = try await GitFixture(home: directory.url.appending(path: "home"))
+        try await git.run("init", "-q", in: project)
+        try await git.run("-c", "core.precomposeunicode=true", "add", decomposed, "Build", in: project)
+        try FileManager.default.moveItem(at: project.appending(path: "Build"), to: project.appending(path: "Moving"))
+        try FileManager.default.moveItem(at: project.appending(path: "Moving"), to: project.appending(path: "build"))
+
+        let repository = try #require(GitIndex.repository(containing: project))
+        let written = try Data(contentsOf: repository.gitDirectory.appending(path: "index"))
+        #expect(written.firstRange(of: Data("Résumé".precomposedStringWithCanonicalMapping.utf8)) != nil)
+        let index = try #require(GitIndex.read(repository))
+        #expect(index.tracksSomething(atOrInside: project.appending(path: "\(decomposed)/build"), of: repository))
+        #expect(index.tracksSomething(atOrInside: project.appending(path: "build"), of: repository))
+    }
+
     private func makeProject(in directory: borrowing TemporaryDirectory) throws -> URL {
         _ = try directory.file("App/Podfile")
         _ = try directory.file("App/Pods/Foo/Foo.m")
