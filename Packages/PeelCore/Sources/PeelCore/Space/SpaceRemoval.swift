@@ -122,6 +122,7 @@ public enum SpaceRemoval {
             heldBack[child] = beyond ?? item.heldBack
                 ?? (macOSsOwn.contains(child) || children.keptByMacOS.contains(child)
                     ? .keptByMacOS : HoldBack.seen(in: contents))
+                ?? (DeveloperCaches.isARustHome(child) ? .holdsWhatAToolKeeps : nil)
                 ?? (openFiles.holders(of: child).isEmpty ? nil : .openInAProgram)
                 ?? (item.holdsBackRecentWrites && HoldBack.wasWrittenRecently(child, contents: contents)
                     ? .writtenRecently : nil)

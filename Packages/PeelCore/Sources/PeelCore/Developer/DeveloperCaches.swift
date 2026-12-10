@@ -457,6 +457,16 @@ public enum DeveloperCaches {
             .flatMap { PathPattern.expand($0.path, home: home, from: .peel) }
     }
 
+    /// Whether `folder` is the home of rustup or Cargo moved elsewhere (`RUSTUP_HOME`, `CARGO_HOME`), known by what
+    /// each keeps there: rustup's `settings.toml` and `toolchains`, Cargo's `bin` and its record of what it installed.
+    static func isARustHome(_ folder: URL) -> Bool {
+        let path = folder.path(percentEncoded: false)
+        var info = stat()
+        func holds(_ name: String) -> Bool { lstat(path + "/" + name, &info) == 0 }
+        return holds("settings.toml") && holds("toolchains")
+            || ["bin/cargo", ".crates.toml", ".crates2.json"].contains(where: holds)
+    }
+
     /// Whether the item at `path` is, sits inside, or holds one of the table's folders of models in `home`, which
     /// is never selected for the person. A folder it would hold counts only once it is there.
     static func holdsModels(_ path: String, home: String) -> Bool {

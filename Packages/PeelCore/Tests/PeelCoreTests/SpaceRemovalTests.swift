@@ -928,6 +928,23 @@ struct SpaceRemovalTests {
         #expect(plan.removable.map(\.lastPathComponent) == ["com.gone.app"])
     }
 
+    @Test func holdsBackTheHomesOfRustupAndCargoMovedIntoCaches() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Caches/rustup/settings.toml")
+        try directory.file("home/Library/Caches/rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc")
+        try directory.file("home/Library/Caches/cargo/bin/cargo")
+        try directory.file("home/Library/Caches/cargo-installs/.crates2.json")
+        try directory.file("home/Library/Caches/org.example.tool/settings.toml")
+
+        let plan = await SpaceRemoval.plan(for: item(directory), environment: environment(directory), running: [:])
+
+        let held = Dictionary(uniqueKeysWithValues: plan.removable.map { ($0.lastPathComponent, plan.heldBack[$0]) })
+        #expect(held["rustup"] == .some(.holdsWhatAToolKeeps))
+        #expect(held["cargo"] == .some(.holdsWhatAToolKeeps))
+        #expect(held["cargo-installs"] == .some(.holdsWhatAToolKeeps))
+        #expect(held["org.example.tool"] == .some(nil))
+    }
+
     @Test func saysWhyItLeavesAloneWhatTheGuardRefuses() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Caches/org.example.Editor/LocalHistory/changes.storageData")
