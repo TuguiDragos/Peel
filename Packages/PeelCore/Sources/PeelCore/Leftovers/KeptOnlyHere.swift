@@ -71,8 +71,8 @@ enum KeptOnlyHere {
         ("Library/Application Support/BraveSoftware/Brave-Origin-Nightly", "Default", .holdsPasswordsOrCodes),
         ("Library/Application Support/com.operasoftware.Opera", nil, .holdsPasswordsOrCodes),
         // Microsoft's "Native messaging" names Edge's folder for each channel and Vivaldi's team names Vivaldi's;
-        // Thorium's, Comet's, Arc's and Dia's come from their casks. Yandex Browser's help, "Profile for settings and
-        // data storing", keeps the profiles and their site logins in `YandexBrowser`.
+        // Thorium's, Comet's, Arc's, Dia's, DuckDuckGo's, Ardia's and SigmaOS's come from their casks. Yandex Browser's
+        // help, "Profile for settings and data storing", keeps the profiles and their site logins in `YandexBrowser`.
         ("Library/Application Support/Microsoft Edge", "Default", .holdsPasswordsOrCodes),
         ("Library/Application Support/Microsoft Edge Beta", "Default", .holdsPasswordsOrCodes),
         ("Library/Application Support/Microsoft Edge Dev", "Default", .holdsPasswordsOrCodes),
@@ -83,6 +83,11 @@ enum KeptOnlyHere {
         ("Library/Application Support/Yandex", "YandexBrowser", .holdsPasswordsOrCodes),
         ("Library/Application Support/Arc", nil, .holdsPasswordsOrCodes),
         ("Library/Application Support/Dia", nil, .holdsPasswordsOrCodes),
+        ("Library/Application Support/com.duckduckgo.macos.browser", nil, .holdsPasswordsOrCodes),
+        ("Library/Application Support/DuckDuckGo", nil, .holdsPasswordsOrCodes),
+        ("Library/Containers/com.duckduckgo.macos.browser", nil, .holdsPasswordsOrCodes),
+        ("Library/Application Support/Ardia", nil, .holdsPasswordsOrCodes),
+        ("Library/Containers/com.sigmaos.sigmaos.macos", nil, .holdsWorkMadeWithTheApp),
         // Helium's macOS patch `change-product-dir-name.patch` names its folder.
         ("Library/Application Support/net.imput.helium", "Default", .holdsPasswordsOrCodes),
         // Kagi's "Technical Information" for Orion: its profiles and bookmarks are in its folder.
