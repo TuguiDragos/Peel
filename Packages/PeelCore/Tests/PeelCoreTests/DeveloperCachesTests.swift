@@ -450,6 +450,29 @@ struct DeveloperCachesTests {
         #expect(Set(listed) == Set(caches))
     }
 
+    @Test func listsTheCachesOfEdgeAndHeliumAsChromiumNamesThem() async throws {
+        let directory = try TemporaryDirectory()
+        let support = "Library/Application Support"
+        let caches = [
+            "Microsoft Edge/ShaderCache", "Microsoft Edge Beta/Default/GPUCache", "Microsoft Edge Canary/GrShaderCache",
+            "net.imput.helium/GrShaderCache", "net.imput.helium/Default/DawnGraphiteCache",
+        ]
+        for cache in caches {
+            try directory.file("\(support)/\(cache)/data_0", bytes: 4_096)
+        }
+        for kept in ["Microsoft Edge/Default/History", "net.imput.helium/Default/Login Data"] {
+            try directory.file("\(support)/\(kept)", bytes: 4_096)
+        }
+
+        let environments = await scanned(directory.url)
+
+        let folder = directory.url.appending(path: support).path(percentEncoded: false) + "/"
+        let listed = environments.filter { ["edge", "helium"].contains($0.id) }.flatMap(\.locations).map {
+            $0.url.path(percentEncoded: false).replacingOccurrences(of: folder, with: "")
+        }
+        #expect(Set(listed) == Set(caches))
+    }
+
     /// Opera is built on Chromium and keeps the same caches in the folder Opera itself names.
     @Test func listsOperasCachesAsChromiumNamesThem() async throws {
         let directory = try TemporaryDirectory()

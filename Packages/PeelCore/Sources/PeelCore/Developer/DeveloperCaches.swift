@@ -1684,6 +1684,20 @@ public enum DeveloperCaches {
             id: "opera", name: "Opera", systemImage: "globe", appBundleIdentifiers: ["com.operasoftware.Opera"],
             folders: chromiumFolders(in: "Library/Application Support/com.operasoftware.Opera")
         ),
+        // Microsoft's native messaging guide names the folder of each Edge channel, and their casks the identifiers.
+        // Helium's patches name its folder and identifier (imputnet/helium-chromium at 033c8acf2678).
+        Definition(
+            id: "edge", name: "Microsoft Edge", systemImage: "globe",
+            appBundleIdentifiers: ["com.microsoft.edgemac", "com.microsoft.edgemac.Beta", "com.microsoft.edgemac.Dev",
+                                   "com.microsoft.edgemac.Canary"],
+            folders: ["Microsoft Edge", "Microsoft Edge Beta", "Microsoft Edge Dev", "Microsoft Edge Canary"].flatMap {
+                chromiumFolders(in: "Library/Application Support/\($0)")
+            }
+        ),
+        Definition(
+            id: "helium", name: "Helium", systemImage: "globe", appBundleIdentifiers: ["net.imput.helium"],
+            folders: chromiumFolders(in: "Library/Application Support/net.imput.helium")
+        ),
         // chrome-devtools-mcp drives Chrome in a user data folder of its own, one per channel, for its server and its
         // command line alike (src/browser.ts at commit 9a47b657d7b17b9bc64508530c93d55e8033e2a6 of
         // github.com/ChromeDevTools/chrome-devtools-mcp), so it waits for Chrome to quit.
