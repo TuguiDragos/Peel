@@ -968,6 +968,7 @@ public enum ProjectArtifacts {
         roots: [URL], exclusions: Exclusions, measure: @escaping LeftoverScanner.Measure,
         within budget: TimeInterval = FileSize.budget,
         jobFolders: [URL] = launchJobFolders(home: .homeDirectory),
+        readOpenFiles: @escaping @Sendable () -> OpenFiles = { OpenFiles() },
         listing: @escaping @Sendable (URL) -> [URL]? = contents(of:),
         isLocal: @escaping @Sendable (URL) -> Bool = isOnALocalVolume(_:)
     ) async -> Scan {
@@ -1040,7 +1041,8 @@ public enum ProjectArtifacts {
                 unread.contains { FullDiskAccess.canList($0) == .missing }
             }
             let jobPaths = await pathsLaunchJobsUse(in: jobFolders, within: budget)
-            let tracked = await holdingBackWhatGitTracks(kept, within: budget)
+            let open = holdingBackWhatProgramsHold(kept, readOpenFiles())
+            let tracked = await holdingBackWhatGitTracks(open, within: budget)
             let held = holdingBackWhatLaunchJobsUse(tracked, paths: jobPaths)
             return Scan(
                 artifacts: holdingBackWhatIsShared(held).sorted { SizeTotal([$0.size]) > SizeTotal([$1.size]) },
@@ -1090,6 +1092,18 @@ public enum ProjectArtifacts {
             } else {
                 held.heldBack = .launchJobsNotReadInTime
             }
+            return held
+        }
+    }
+
+    /// Holds back each artifact a program holds open, listens in, or runs from right now, which the move would refuse.
+    static func holdingBackWhatProgramsHold(
+        _ artifacts: [ProjectArtifact], _ openFiles: OpenFiles
+    ) -> [ProjectArtifact] {
+        artifacts.map { artifact in
+            guard artifact.heldBack == nil, !openFiles.holders(of: artifact.url).isEmpty else { return artifact }
+            var held = artifact
+            held.heldBack = .openInAProgram
             return held
         }
     }

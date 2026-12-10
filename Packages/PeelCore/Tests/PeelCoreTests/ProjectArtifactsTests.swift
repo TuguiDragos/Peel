@@ -1816,6 +1816,26 @@ struct ProjectArtifactsTests {
         #expect(held == [.launchJobsNotReadInTime, .trackedByGit])
     }
 
+    @Test func anArtifactAProgramHoldsIsLeftForYou() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("Code/tool/Package.swift")
+        try directory.file("Code/tool/.build/release/tool", bytes: 16)
+        try directory.file("Code/free/package.json")
+        try directory.file("Code/free/node_modules/left-pad/index.js", bytes: 16)
+        try age(directory.url, days: 60)
+        let code = directory.url.appending(path: "Code", directoryHint: .isDirectory)
+        let tool = code.appending(path: "tool/.build/release/tool")
+        let running = PathPattern.canonical(tool).path(percentEncoded: false)
+
+        let found = await ProjectArtifacts.scan(
+            roots: [code], exclusions: .none, measure: LeftoverScanner.walk, jobFolders: [],
+            readOpenFiles: { OpenFiles(holdingOpen: [running]) }
+        ).artifacts
+
+        let held = Dictionary(uniqueKeysWithValues: found.map { ($0.project.lastPathComponent, $0.heldBack) })
+        #expect(held == ["tool": .openInAProgram, "free": nil])
+    }
+
     @Test func holdsBackWhatIsInTheFolderEveryAccountShares() {
         func artifact(_ path: String, heldBack: HoldBack? = nil) -> ProjectArtifact {
             let url = URL(filePath: path, directoryHint: .isDirectory)
