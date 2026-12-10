@@ -501,10 +501,11 @@ public enum AppInspector {
             let item = MDItemCreateWithURL(kCFAllocatorDefault, url as CFURL),
             let names = MDItemCopyAttributeNames(item) as? [String]
         else { return (nil, false) }
-        let lastUsedDate = names.contains(kMDItemLastUsedDate as String)
-            ? MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date
-            : nil
-        return believed(lastUsedDate: lastUsedDate, isRecorded: names.contains(kMDItemContentType as String), now: now)
+        let holdsADate = names.contains(kMDItemLastUsedDate as String)
+        return believed(
+            lastUsedDate: holdsADate ? MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date : nil,
+            holdsADate: holdsADate, isRecorded: names.contains(kMDItemContentType as String), now: now
+        )
     }
 
     /// A date later than `now` was written with the clock set ahead and says nothing of when.
@@ -512,8 +513,12 @@ public enum AppInspector {
         date.flatMap { $0 <= now ? $0 : nil }
     }
 
-    /// A last use later than `now` counts as no record: the app shows no date and never counts as unused.
-    static func believed(lastUsedDate: Date?, isRecorded: Bool, now: Date) -> (lastUsedDate: Date?, isRecorded: Bool) {
+    /// A last use later than `now`, or one the item holds and Spotlight did not give, counts as no record: the app
+    /// shows no date and never counts as unused.
+    static func believed(
+        lastUsedDate: Date?, holdsADate: Bool, isRecorded: Bool, now: Date
+    ) -> (lastUsedDate: Date?, isRecorded: Bool) {
+        guard !holdsADate || lastUsedDate != nil else { return (nil, false) }
         guard lastUsedDate != nil, notLater(lastUsedDate, than: now) == nil else { return (lastUsedDate, isRecorded) }
         return (nil, false)
     }

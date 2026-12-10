@@ -12,12 +12,14 @@ struct AppInspectorTests {
         let later = now.addingTimeInterval(300 * 24 * 60 * 60)
         let earlier = now.addingTimeInterval(-3 * 24 * 60 * 60)
 
-        let ahead = AppInspector.believed(lastUsedDate: later, isRecorded: true, now: now)
+        let ahead = AppInspector.believed(lastUsedDate: later, holdsADate: true, isRecorded: true, now: now)
         #expect(ahead.lastUsedDate == nil && !ahead.isRecorded, "opened while the clock was set ahead")
-        let before = AppInspector.believed(lastUsedDate: earlier, isRecorded: true, now: now)
+        let before = AppInspector.believed(lastUsedDate: earlier, holdsADate: true, isRecorded: true, now: now)
         #expect(before.lastUsedDate == earlier && before.isRecorded)
-        let never = AppInspector.believed(lastUsedDate: nil, isRecorded: true, now: now)
+        let never = AppInspector.believed(lastUsedDate: nil, holdsADate: false, isRecorded: true, now: now)
         #expect(never.lastUsedDate == nil && never.isRecorded)
+        let notGiven = AppInspector.believed(lastUsedDate: nil, holdsADate: true, isRecorded: true, now: now)
+        #expect(notGiven.lastUsedDate == nil && !notGiven.isRecorded, "a date Spotlight holds and did not give")
         #expect(AppInspector.notLater(later, than: now) == nil)
         #expect(AppInspector.notLater(earlier, than: now) == earlier)
     }
