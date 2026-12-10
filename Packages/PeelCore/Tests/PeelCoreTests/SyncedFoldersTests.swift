@@ -1,5 +1,6 @@
 import Foundation
 @testable import PeelCore
+import Synchronization
 import Testing
 
 struct SyncedFoldersTests {
@@ -181,6 +182,26 @@ struct SyncedFoldersTests {
         SyncApp.$standIn.withValue({ _ in false }) {
             #expect(SyncedFolders().keeper(of: report) == nil)
         }
+    }
+
+    @Test func asksEachSyncAppOnceHoweverManyFoldersAskAtOnce() async throws {
+        let directory = try TemporaryDirectory()
+        let folders = try (0..<16).map { try directory.directory("folder-\($0)") }
+        let asked = Mutex(0)
+        // A lookup takes a moment, as one at Launch Services does, so the folders ask while it runs.
+        let synced = SyncApp.$standIn.withValue({ app in
+            if app == .nextcloud { asked.withLock { $0 += 1 } }
+            usleep(20_000)
+            return false
+        }) { SyncedFolders() }
+
+        await withTaskGroup(of: Void.self) { group in
+            for folder in folders {
+                group.addTask { _ = synced.keeper(of: folder) }
+            }
+        }
+
+        #expect(asked.withLock { $0 } == 1)
     }
 
     @Test func aSyncFolderWithoutResiliosIdentifierMarksNothing() throws {

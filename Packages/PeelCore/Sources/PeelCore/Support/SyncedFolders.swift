@@ -137,8 +137,8 @@ public enum SyncApp: String, Sendable, Hashable, CaseIterable {
 
 /// What syncs to the person's other devices, where moving it to the Trash would remove it there too: what iCloud and
 /// File Provider keep (`isUbiquitousItem`), and what sits in a folder another app on this Mac keeps in step, known by
-/// the entry the app writes at that folder's root. Each folder and each app are asked once for the life of an
-/// instance, but for a folder whose read a move's Stop ended.
+/// the entry the app writes at that folder's root. Each app is asked once for the life of an instance, and each folder
+/// once it has an answer, but for a folder whose read a move's Stop ended.
 final class SyncedFolders: Sendable {
     private let answers = Mutex<[String: SyncKeeper?]>([:])
     private let lookUp: @Sendable (SyncApp) -> Bool
@@ -149,12 +149,14 @@ final class SyncedFolders: Sendable {
     }
 
     /// Whether `app` is on this Mac, asked once a marker of its own was found, and for Nextcloud, whose journal has no
-    /// fixed name, before a folder is listed for it.
+    /// fixed name, before a folder is listed for it. Looked up under the lock, so folders asking at once wait for it.
     private func isOnThisMac(_ app: SyncApp) -> Bool {
-        if let known = appsOnThisMac.withLock({ $0[app] }) { return known }
-        let isHere = lookUp(app)
-        appsOnThisMac.withLock { $0[app] = isHere }
-        return isHere
+        appsOnThisMac.withLock { known in
+            if let isHere = known[app] { return isHere }
+            let isHere = lookUp(app)
+            known[app] = isHere
+            return isHere
+        }
     }
 
     func syncsToOtherDevices(_ url: URL) -> Bool {
