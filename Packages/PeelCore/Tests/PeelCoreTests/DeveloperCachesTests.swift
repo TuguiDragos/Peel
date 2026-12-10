@@ -81,6 +81,7 @@ struct DeveloperCachesTests {
 
         #expect(environment.runningApp == name)
         #expect(DeveloperCaches.definitions.first { $0.id == "ollama" }?.programs == ["ollama"])
+        #expect(DeveloperCaches.definitions.first { $0.id == "nuget" }?.programs == ["dotnet"])
     }
 
     /// The public scan in a home of the test's own, with no user cache folder, so no real cache is read.

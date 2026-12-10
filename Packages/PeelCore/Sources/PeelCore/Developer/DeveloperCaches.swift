@@ -976,7 +976,7 @@ public enum DeveloperCaches {
             Folder(".nuget/packages", .downloads, source: "https://github.com/NuGet/docs.microsoft.com-nuget/blob/3ecef866b0bc71c8f9ee0b5673dee4b210f8eff1/docs/consume-packages/managing-the-global-packages-and-cache-folders.md#L17"),
             Folder(".local/share/NuGet/v3-cache", .cache, source: "https://github.com/NuGet/docs.microsoft.com-nuget/blob/3ecef866b0bc71c8f9ee0b5673dee4b210f8eff1/docs/consume-packages/managing-the-global-packages-and-cache-folders.md#L18"),
             Folder(".local/share/NuGet/plugins-cache", .cache, source: "https://github.com/NuGet/docs.microsoft.com-nuget/blob/3ecef866b0bc71c8f9ee0b5673dee4b210f8eff1/docs/consume-packages/managing-the-global-packages-and-cache-folders.md#L20"),
-        ]),
+        ], programs: ["dotnet"]),
         Definition(id: "julia", name: "Julia", systemImage: "chevron.left.forwardslash.chevron.right", appBundleIdentifiers: [], folders: [
             // Julia doesn't download a missing artifact again by itself: loading a package that needs one fails until
             // `Pkg.instantiate()` runs in each environment, so they are never selected.
