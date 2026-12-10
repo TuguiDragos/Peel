@@ -131,6 +131,21 @@ struct DeveloperCachesTests {
         #expect(closed.first?.locations.first?.isRecommended == true)
     }
 
+    @Test func leavesACacheAProgramHoldsOpenForYou() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        try directory.file("home/.cache/gh/http/response", bytes: 4_000)
+        let tools = DeveloperCaches.definitions.filter { $0.id == "githubcli" }
+        let response = PathPattern.canonical(home.appending(path: ".cache/gh/http/response"))
+            .path(percentEncoded: false)
+
+        let open = await DeveloperCaches.scan(tools, homeDirectory: home, openFiles: OpenFiles(holdingOpen: [response]))
+        let closed = await DeveloperCaches.scan(tools, homeDirectory: home, openFiles: OpenFiles(holdingOpen: []))
+
+        #expect(open.first?.locations.first?.heldBack == .openInAProgram)
+        #expect(closed.first?.locations.first?.isRecommended == true)
+    }
+
     @Test func refusesToMoveARowThatALinkNowLeadsAway() async throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)

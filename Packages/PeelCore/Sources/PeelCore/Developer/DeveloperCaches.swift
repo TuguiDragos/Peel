@@ -1931,6 +1931,15 @@ public enum DeveloperCaches {
             let derived = folder.rowsAreDerivedData ? Self.derivedDataRow(at: url) : nil
             let isTheTools = derived?.isXcodes ?? folder.isTheTools(at: url)
             let holdsAnotherRepository = folder.clonedFrom != nil && !isTheTools && contents?.holdsRepository == true
+            let inUse: HoldBack? = if serving.contains(path) {
+                .serverStillListens
+            } else if folder.isLoadedByZsh && openFiles.runsAProgram(named: "zsh") {
+                .loadedByAnOpenShell
+            } else if !openFiles.holders(of: url).isEmpty {
+                .openInAProgram
+            } else {
+                nil
+            }
             locations.append(DeveloperEnvironment.Location(
                 url: url,
                 kind: folder.kind(at: url),
@@ -1945,8 +1954,7 @@ public enum DeveloperCaches {
                 lastWritten: contents.flatMap { $0.couldNotBeRead ? nil : $0.newestChange },
                 heldBack: contents.flatMap(HoldBack.secret(in:))
                     ?? (holdsAnotherRepository ? .holdsRepository : nil)
-                    ?? (serving.contains(path) ? .serverStillListens : nil)
-                    ?? (folder.isLoadedByZsh && openFiles.runsAProgram(named: "zsh") ? .loadedByAnOpenShell : nil)
+                    ?? inUse
                     ?? (folder.holdsBackRecentWrites && HoldBack.wasWrittenRecently(url, contents: contents)
                         ? .writtenRecently : nil),
                 isAFile: !url.isRealFolder,
