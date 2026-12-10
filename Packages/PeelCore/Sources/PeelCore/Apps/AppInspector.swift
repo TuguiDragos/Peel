@@ -105,11 +105,12 @@ public enum AppInspector {
         return "kMDItemContentTypeTree == \"com.apple.application-bundle\" && (\(identifiers))"
     }
 
-    /// Blocks until Spotlight has answered `query` in full, so it runs on a thread of its own.
-    static func identifiers(answering query: String) -> Set<String> {
+    /// Blocks until Spotlight has answered `query` in full, so it runs on a thread of its own. Nil when Spotlight could
+    /// not run it: no answer is not an answer of no apps.
+    static func identifiers(answering query: String) -> Set<String>? {
         guard let query = MDQueryCreate(kCFAllocatorDefault, query as CFString, nil, nil),
               MDQueryExecute(query, CFOptionFlags(kMDQuerySynchronous.rawValue))
-        else { return [] }
+        else { return nil }
         return Set((0..<MDQueryGetResultCount(query)).compactMap { index in
             guard let result = MDQueryGetResultAtIndex(query, index) else { return nil }
             return MDItemCopyAttribute(

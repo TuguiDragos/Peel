@@ -126,17 +126,25 @@ struct AppInspectorTests {
         #expect(MachOHeader.architectures(inHeader: [0x00, 0x01]).isEmpty)
     }
 
+    @Test func aQuerySpotlightCannotRunIsNoAnswer() {
+        let answer: Set<String>? = AppInspector.identifiers(answering: "((")
+
+        #expect(answer == nil)
+    }
+
     /// Spotlight names the apps whose identifier begins with any prefix asked, wherever they are: every Mac has the
     /// dictation input method in its input methods folder, outside the Applications folders, and TextEdit. A Mac with
     /// Spotlight off answers nothing, so the test waits for a Mac where macOS's own `mdfind` finds TextEdit. It waits
-    /// for Spotlight's whole answer, since a busy Mac answers late, never wrong.
+    /// for Spotlight's whole answer, since a busy Mac answers late, and asks again when Spotlight could not run it.
     @Test(.enabled("Spotlight indexes this Mac") {
         let query = "kMDItemCFBundleIdentifier == \"com.apple.TextEdit\""
         return (try? await Subprocess.run("/usr/bin/mdfind", [query], timeout: nil).get())?.text.isEmpty == false
     })
-    func spotlightNamesTheAppsOfOneMaker() async {
+    func spotlightNamesTheAppsOfOneMaker() async throws {
         let prefixes = ["com.apple.inputmethod.", "com.apple.TextEdit"]
-        let found = await Self.indexed(beginningWith: prefixes)
+        var answer = await Self.indexed(beginningWith: prefixes)
+        for _ in 1..<3 where answer == nil { answer = await Self.indexed(beginningWith: prefixes) }
+        let found = try #require(answer, "Spotlight could not run the question three times")
 
         #expect(found.contains("com.apple.inputmethod.ironwood"))
         #expect(found.contains("com.apple.TextEdit"))
@@ -144,7 +152,7 @@ struct AppInspectorTests {
         #expect(found.allSatisfy { identifier in lowercased.contains { identifier.lowercased().hasPrefix($0) } })
     }
 
-    private static func indexed(beginningWith prefixes: [String]) async -> Set<String> {
+    private static func indexed(beginningWith prefixes: [String]) async -> Set<String>? {
         guard let query = AppInspector.spotlightQuery(forIdentifiersBeginningWith: prefixes) else { return [] }
         return await withCheckedContinuation { continuation in
             Thread { continuation.resume(returning: AppInspector.identifiers(answering: query)) }.start()
