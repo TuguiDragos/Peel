@@ -441,9 +441,10 @@ first few pages and how many items the others hold.
   upgrades that one, which writes its receipts again, so its update shows like any other. Both are listed apart
   under Not Found on This Mac, where Forget Cask, or Forget All for every one of them but a cask you excluded, moves
   Homebrew's record of it to the Trash, with the links Homebrew made into it in its
-  command and completion folders, so Homebrew stops listing it, and History can put it back. Peel runs Homebrew
-  without your shell's settings, so Homebrew reads its own from `~/.homebrew/brew.env` there: a proxy you want it to
-  use, such as `https_proxy=http://proxy.example:8080`, goes in that file.
+  command and completion folders, so Homebrew stops listing it, and History can put it back. Upgrade All, at the head
+  of the packages with updates, and Forget All are in the File menu too, where the keyboard reaches them. Peel runs
+  Homebrew without your shell's settings, so Homebrew reads its own from `~/.homebrew/brew.env` there: a proxy you want
+  it to use, such as `https_proxy=http://proxy.example:8080`, goes in that file.
 
 ## Tweak your Mac
 

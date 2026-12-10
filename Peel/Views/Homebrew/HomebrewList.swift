@@ -31,6 +31,34 @@ struct HomebrewList: View {
         BusyShown(isBusy: homebrew.isReadingWhatChanged) { isReading in
             page(isReading: isReading)
         }
+        .focusedSceneValue(\.upgradeAllPackages, upgradeAllCommand)
+        .focusedSceneValue(\.forgetAllCasks, forgetAllCommand)
+    }
+
+    /// Whether the page shows the sections Homebrew fills above the packages; a search lists only matching packages.
+    private var showsHomebrew: Bool {
+        searchText.isEmpty && homebrew.isInstalled && !homebrew.needsDefinitions
+    }
+
+    /// Upgrade All and Forget All sit in the headings of lists, where Tab never goes, so File offers them too, while
+    /// their sections show and by the rule of their buttons.
+    private var upgradeAllCommand: MenuCommand? {
+        guard showsHomebrew, !homebrew.outdated.isEmpty else { return nil }
+        let waitsForTheApps = homebrew.upgradable.contains { $0.kind == .cask } && !library.knowsHomebrewsApps
+        return MenuCommand(
+            title: "Upgrade All Packages…",
+            isEnabled: !homebrew.upgradable.isEmpty && !isBusy && !homebrew.quittingToUpgrade.isWaiting
+                && homebrew.mayChange && !waitsForTheApps
+        ) { isConfirmingUpgradeAll = true }
+    }
+
+    private var forgetAllCommand: MenuCommand? {
+        let gone = homebrew.alreadyGone
+        guard showsHomebrew, !gone.isEmpty else { return nil }
+        return MenuCommand(
+            title: "Forget All Casks Not Found on This Mac…",
+            isEnabled: !isBusy && history.mayMove && homebrew.mayChange && !homebrew.forgettable(gone).isEmpty
+        ) { casksToForget = gone }
     }
 
     @ViewBuilder
@@ -42,8 +70,6 @@ struct HomebrewList: View {
 
         let asksToUpdate = searchText.isEmpty && homebrew.isInstalled
             && Self.asksToUpdateAboveTheLists(needsDefinitions: homebrew.needsDefinitions, packages: homebrew.packages)
-        // While searching, the page lists only the matching packages and hides every other section.
-        let showsHomebrew = searchText.isEmpty && homebrew.isInstalled && !homebrew.needsDefinitions
         let cantChangeReason = showsHomebrew ? homebrew.whyItCantChange(isAdministrator: helper.isAdministrator) : nil
         let formulae = byKind[.formula] ?? []
         List(selection: $homebrew.selection) {
@@ -68,8 +94,8 @@ struct HomebrewList: View {
                 health
                 vulnerabilities
                 retired(homebrew.retired)
-                updates(outdated)
-                alreadyGone(homebrew.alreadyGone)
+                updates(outdated, upgradeAll: upgradeAllCommand)
+                alreadyGone(homebrew.alreadyGone, forgetAll: forgetAllCommand)
                 if #unavailable(macOS 27) {
                     empty
                 }
@@ -535,7 +561,7 @@ struct HomebrewList: View {
     // MARK: - Packages
 
     @ViewBuilder
-    private func updates(_ outdated: [HomebrewPackage]) -> some View {
+    private func updates(_ outdated: [HomebrewPackage], upgradeAll: MenuCommand?) -> some View {
         if !outdated.isEmpty {
             Section {
                 ForEach(outdated) { package in
@@ -575,23 +601,19 @@ struct HomebrewList: View {
                         }
                     }
                     .motion(.step, .movement, value: homebrew.commandHomebrewRuns == .upgradeAll)
-                    Button { isConfirmingUpgradeAll = true } label: {
+                    Button { upgradeAll?.perform() } label: {
                         Text("Upgrade All")
                             .minimumTarget()
                     }
                         .buttonStyle(.borderless)
-                        .disabled(
-                            homebrew.upgradable.isEmpty || isBusy || homebrew.quittingToUpgrade.isWaiting
-                                || !homebrew.mayChange
-                                || homebrew.upgradable.contains { $0.kind == .cask } && !library.knowsHomebrewsApps
-                        )
+                        .disabled(upgradeAll?.isEnabled != true)
                 }
             }
         }
     }
 
     @ViewBuilder
-    private func alreadyGone(_ casks: [HomebrewPackage]) -> some View {
+    private func alreadyGone(_ casks: [HomebrewPackage], forgetAll: MenuCommand?) -> some View {
         if !casks.isEmpty {
             Section {
                 RemovalsHeldBanner()
@@ -624,14 +646,12 @@ struct HomebrewList: View {
                         }
                     }
                     .motion(.step, .movement, value: homebrew.casksBeingForgotten.isEmpty)
-                    Button { casksToForget = casks } label: {
+                    Button { forgetAll?.perform() } label: {
                         Text("Forget All")
                             .minimumTarget()
                     }
                         .buttonStyle(.borderless)
-                        .disabled(
-                            isBusy || !history.mayMove || !homebrew.mayChange || homebrew.forgettable(casks).isEmpty
-                        )
+                        .disabled(forgetAll?.isEnabled != true)
                         .help(Text(verbatim: history.holdingReason?.explanation ?? ""))
                 }
             }

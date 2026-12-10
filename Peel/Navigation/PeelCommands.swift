@@ -13,10 +13,12 @@ extension FocusedValues {
     @Entry var moveToTrash: MenuCommand?
     /// The page's Select commands, which a list's Select menu offers too, for the keyboard.
     @Entry var selectRows: SelectCommands?
-    /// Forget Receipt on a receipt's page and Forget All in Package Receipts, which sit in the headings of lists, where
-    /// Tab never goes.
+    /// Forget Receipt on a receipt's page, Forget All in Package Receipts, and Upgrade All and Forget All in Homebrew,
+    /// which sit in the headings of lists, where Tab never goes.
     @Entry var forgetReceipt: MenuCommand?
     @Entry var forgetAllReceipts: MenuCommand?
+    @Entry var upgradeAllPackages: MenuCommand?
+    @Entry var forgetAllCasks: MenuCommand?
     @Entry var isSidebarShown: Bool?
 }
 
@@ -73,6 +75,8 @@ struct PeelCommands: Commands {
     @FocusedValue(\.selectRows) private var selectRows
     @FocusedValue(\.forgetReceipt) private var forgetReceipt
     @FocusedValue(\.forgetAllReceipts) private var forgetAllReceipts
+    @FocusedValue(\.upgradeAllPackages) private var upgradeAllPackages
+    @FocusedValue(\.forgetAllCasks) private var forgetAllCasks
     @FocusedValue(\.isSidebarShown) private var isSidebarShown
 
     var body: some Commands {
@@ -145,12 +149,13 @@ struct PeelCommands: Commands {
             Button(String(localized: moveToTrash?.title ?? "Move to Trash")) { moveToTrash?.perform() }
                 .keyboardShortcut(.delete, modifiers: .command)
                 .disabled(moveToTrash?.isEnabled != true || textEditing.isEditing || sheetInFront.isShowing)
-            let forgetting = MenuCommand.shown(
-                [forgetReceipt, forgetAllReceipts], isOff: textEditing.isEditing || sheetInFront.isShowing
+            let fromHeadings = MenuCommand.shown(
+                [forgetReceipt, forgetAllReceipts, upgradeAllPackages, forgetAllCasks],
+                isOff: textEditing.isEditing || sheetInFront.isShowing
             )
-            ForEach(forgetting.indices, id: \.self) { index in
-                Button(String(localized: forgetting[index].title), action: forgetting[index].perform)
-                    .disabled(!forgetting[index].isEnabled)
+            ForEach(fromHeadings.indices, id: \.self) { index in
+                Button(String(localized: fromHeadings[index].title), action: fromHeadings[index].perform)
+                    .disabled(!fromHeadings[index].isEnabled)
             }
             Divider()
             Menu("Export List of Apps") {

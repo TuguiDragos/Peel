@@ -61481,6 +61481,7 @@
         }
       }
     },
+    "Forget All Casks Not Found on This Mac…" : {},
     "Forget All Receipts with Nothing Left…" : {
       "localizations" : {
         "cs" : {
@@ -291981,6 +291982,7 @@
         }
       }
     },
+    "Upgrade All Packages…" : {},
     "Upgrade ^[%lld package](inflect: true)?" : {
       "localizations" : {
         "cs" : {
