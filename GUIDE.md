@@ -601,7 +601,11 @@ password before it installs, repairs, or uninstalls the helper, and macOS may as
 27, while macOS has no record of the helper, as before it is first installed, only macOS asks, when you allow it. Once
 it works, such an account uses it too: macOS asks for an administrator's name and password once for each action that
 needs it. If Home says the helper isn't answering, choose Repair there, or Repair Helper in Settings > Helper. If it
-keeps waiting for approval, the questions in [README.md](README.md#frequently-asked-questions) say what to do.
+keeps waiting for approval, the questions in [README.md](README.md#frequently-asked-questions) say what to do. On macOS
+27.3, once an account that isn't an administrator turns the helper off in Login Items & Extensions, its switch there
+shows it on but no longer turns it on from that account: from that account, run `sfltool resetbtm` in Terminal, without
+`sudo`, enter an administrator's name and password when macOS asks, then restart. It resets what macOS records for
+every app's login and background items.
 
 ## Languages
 
