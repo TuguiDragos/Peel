@@ -1123,6 +1123,9 @@ struct DeveloperCachesTests {
             // what they installed; renv each project's library; the Dart analysis server each plug-in's state.
             ".hex", "Library/Caches/gleam/hex/hexpm", ".pub-cache", ".local/share/gem", ".cache/rebar3", ".stack", ".opam",
             "Library/Caches/org.R-project.R/R/renv", ".dartServer",
+            // RubyGems keeps its API key and the gems it installed; sbt its settings and credentials; the Android tools
+            // their debug keystore, adb key, and emulators.
+            ".gem", ".sbt", ".android",
             // VS Code and the editors built on it keep unsaved files in `Backups`; Zed its database and threads;
             // Neovim its swap and undo files, and its plug-ins whatever they like in its cache, such as a sign-in key.
             ".cache/nvim", "Library/Application Support/Code", "Library/Application Support/Code - Insiders",
