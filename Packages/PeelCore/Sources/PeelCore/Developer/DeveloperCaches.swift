@@ -256,6 +256,9 @@ public enum DeveloperCaches {
         /// True for completions zsh loads from the folder as it needs them, without holding it open: while a zsh of
         /// this account runs, the folder is listed and not selected.
         let isLoadedByZsh: Bool
+        /// How the tool picks the build it runs among the folder's entries named with `prefix`: the first by name,
+        /// descending, that holds one of `binaries`. When set, the rows are the other builds.
+        let runsTheFirst: (prefix: String, binaries: [String])?
 
         init(
             _ path: String, _ kind: DeveloperEnvironment.ContentKind, source: String, storeInside: String? = nil,
@@ -263,8 +266,10 @@ public enum DeveloperCaches {
             rowsAreDerivedData: Bool = false, rowsAreProjectState: Bool = false, movedBy: Relocation? = nil,
             base: Base = .home,
             launchers: [String] = [], clonedFrom: String? = nil, holdsBackRecentWrites: Bool = false,
-            namesItsPort: Bool = false, isLoadedByZsh: Bool = false
+            namesItsPort: Bool = false, isLoadedByZsh: Bool = false,
+            runsTheFirst: (prefix: String, binaries: [String])? = nil
         ) {
+            self.runsTheFirst = runsTheFirst
             self.path = path
             self.kind = kind
             self.source = source
@@ -315,6 +320,22 @@ public enum DeveloperCaches {
                 (try? entry.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true
             }.map { folder.appending(path: $0.lastPathComponent) }
                 .filter { !running.contains(PathComponents.of(PathPattern.comparablePath(of: $0)).last ?? "") }
+        }
+
+        /// The builds in `folder` beside the one the tool runs (`runsTheFirst`), or the folder whole while none it runs
+        /// is there to tell them apart.
+        func buildsBesideTheOneItRuns(in folder: URL) -> [URL] {
+            guard let runsTheFirst, let entries = Self.subfolders(of: folder) else { return [folder] }
+            let builds = entries.filter { $0.lastPathComponent.utf8.starts(with: runsTheFirst.prefix.utf8) }
+                .sorted { $1.lastPathComponent.utf8.lexicographicallyPrecedes($0.lastPathComponent.utf8) }
+            var info = stat()
+            let running = builds.first { build in
+                runsTheFirst.binaries.contains { binary in
+                    stat(build.appending(path: binary).path(percentEncoded: false), &info) == 0
+                }
+            }
+            guard let running else { return [folder] }
+            return builds.filter { $0 != running }
         }
 
         /// Where the folder is: at `path` in its base, and where the setting that moves it says.
@@ -773,7 +794,15 @@ public enum DeveloperCaches {
             Folder("Library/Caches/Cypress", .environments, source: "https://github.com/cypress-io/cypress-documentation/blob/a60694ce7ee13b052668db29e0b068161d06ca13/docs/app/get-started/advanced-installation.mdx#L615"),
         ]),
         Definition(id: "agentbrowser", name: "agent-browser", systemImage: "globe", appBundleIdentifiers: [], folders: [
-            Folder(".agent-browser/browsers", .environments, source: "https://github.com/vercel-labs/agent-browser/blob/0207911f1bd4d0393eddaa90f2e50f96e0fb8974/cli/src/install.rs#L10-L15"),
+            Folder(
+                ".agent-browser/browsers", .environments,
+                source: "https://github.com/vercel-labs/agent-browser/blob/fd77245d0d287c96cf6810a1ef0baa41d11cf9bb/cli/src/install.rs#L10-L120",
+                runsTheFirst: (prefix: "chrome-", binaries: [
+                    "Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+                    "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+                    "chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+                ])
+            ),
         ]),
         Definition(id: "puppeteer", name: "Puppeteer", systemImage: "globe", appBundleIdentifiers: [], folders: [
             Folder(".cache/puppeteer", .environments, source: "https://github.com/puppeteer/puppeteer/blob/2e45a3af43231cd658285e4da5e7f53e40f24edf/packages/puppeteer/src/getConfiguration.ts#L162-L165"),
@@ -1939,8 +1968,8 @@ public enum DeveloperCaches {
             linked += all.filter(isKeptElsewhere)
             let places = all.filter { !isKeptElsewhere($0) }
             let rows = places.flatMap { place in
-                folder.launchers.isEmpty
-                    ? folder.rows(in: place) : folder.olderVersions(in: place, home: homeDirectory)
+                if !folder.launchers.isEmpty { return folder.olderVersions(in: place, home: homeDirectory) }
+                return folder.runsTheFirst == nil ? folder.rows(in: place) : folder.buildsBesideTheOneItRuns(in: place)
             }
             for url in rows {
                 guard !exclusions.excludes(url), !exclusions.holds(url) else { continue }

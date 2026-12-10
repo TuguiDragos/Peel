@@ -2486,6 +2486,31 @@ struct DeveloperCachesTests {
         #expect(locations.allSatisfy { $0.kind == .environments && !$0.isRecommended })
     }
 
+    @Test(arguments: ["", "chrome-mac-arm64/", "chrome-mac-x64/"])
+    func listsTheChromeBuildsAgentBrowserKeptBesideTheOneItRuns(layout: String) async throws {
+        let directory = try TemporaryDirectory()
+        let binary = layout + "Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+        try directory.file(".agent-browser/browsers/chrome-143.0.7499.40/unfinished", bytes: 400_000)
+        try directory.file(".agent-browser/browsers/chrome-142.0.7444.59/\(binary)", bytes: 400_000)
+        try directory.file(".agent-browser/browsers/chrome-131.0.6778.85/\(binary)", bytes: 400_000)
+        let tool = DeveloperCaches.definitions.filter { $0.id == "agentbrowser" }
+
+        let locations = await DeveloperCaches.scan(tool, homeDirectory: directory.url).flatMap(\.locations)
+
+        #expect(Set(locations.map(\.url.lastPathComponent)) == ["chrome-143.0.7499.40", "chrome-131.0.6778.85"])
+        #expect(locations.allSatisfy { $0.kind == .environments && !$0.isRecommended })
+    }
+
+    @Test func listsTheFolderOfAgentBrowserWholeWhileNoBuildItRunsIsThere() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file(".agent-browser/browsers/chrome-143.0.7499.40/unfinished", bytes: 400_000)
+        let tool = DeveloperCaches.definitions.filter { $0.id == "agentbrowser" }
+
+        let locations = await DeveloperCaches.scan(tool, homeDirectory: directory.url).flatMap(\.locations)
+
+        #expect(locations.map(\.url.lastPathComponent) == ["browsers"])
+    }
+
     @Test func listsTheReleasesCodexKeptAndNeverTheOnesItSelects() async throws {
         let directory = try TemporaryDirectory()
         let standalone = ".codex/packages/standalone"
