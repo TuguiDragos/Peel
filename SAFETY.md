@@ -79,7 +79,9 @@ a path in `/etc/paths.d`. Before battery, Rancher Desktop, Postgres.app, Wiresha
 XQuartz goes, and before Homebrew uninstalls the battery, Postgres.app, AnyDesk, or XQuartz cask, Peel names what of
 it is on this Mac, as the maker's own pages or code name it, and the command that removes it. Nor does Peel change
 the Mac's charging: before battery goes, it names `battery uninstall`, which turns charging back on if battery paused
-it at a limit.
+it at a limit. Nor its packet capture devices: before Wireshark goes, or Homebrew uninstalls its cask, while ChmodBPF
+is on the Mac, Peel names the command that runs the Uninstall ChmodBPF package inside Wireshark, which removes
+ChmodBPF and the access_bpf group it lets capture network traffic.
 
 Everywhere on the Mac: `/Library/Keychains`, the Mac's network settings in `/Library/Preferences/SystemConfiguration`,
 the settings configuration profiles put in `/Library/Managed Preferences` (they are the profile's, not an app's), the

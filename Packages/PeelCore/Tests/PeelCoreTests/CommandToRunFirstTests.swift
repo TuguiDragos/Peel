@@ -36,6 +36,40 @@ import Testing
         #expect(CommandToRunFirst.of(other, environment: environment) == nil)
     }
 
+    @Test func namesThePackageWiresharkCarriesForChmodBPFOnlyWhileChmodBPFIsThere() throws {
+        let directory = try TemporaryDirectory()
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let package = "Contents/Resources/Extras/Uninstall ChmodBPF.pkg"
+        let app = try directory.directory("root/Applications/Wireshark.app")
+        try directory.file("root/Applications/Wireshark.app/\(package)")
+        let wireshark = InstalledApp(url: app, bundleIdentifier: "org.wireshark.Wireshark", name: "Wireshark")
+        let cask = HomebrewPackage(name: "wireshark-app", kind: .cask, appTargets: ["/Applications/Wireshark.app"])
+        #expect(CommandToRunFirst.of(wireshark, environment: environment) == nil)
+        #expect(CommandToRunFirst.of(cask, environment: environment) == nil)
+
+        try directory.file("root/Library/LaunchDaemons/org.wireshark.ChmodBPF.plist")
+
+        let path = app.appending(path: package).path(percentEncoded: false)
+        let command = "sudo installer -pkg '\(path)' -target /"
+        #expect(
+            CommandToRunFirst.of(wireshark, environment: environment)
+                == CommandToRunFirst(command: command, undoes: .packetCaptureAccess)
+        )
+        #expect(CommandToRunFirst.of(cask, environment: environment)?.command == command)
+        let said = "ChmodBPF from Wireshark lets members of the access_bpf group capture the network traffic of this Mac."
+            + " Before Wireshark goes, run `\(command)`, which removes ChmodBPF and the access_bpf group."
+        for isAdministrator in [true, false] {
+            #expect(UninstallCommand.warnings(
+                moving: [wireshark.url], of: wireshark, uninstallsItself: nil, leftInTheSystem: nil,
+                commandToRunFirst: CommandToRunFirst.of(wireshark, environment: environment), resettingPrivacy: false,
+                isAdministrator: isAdministrator
+            ) == [isAdministrator ? said : said + " " + UninstallCommand.administratorRunsIt])
+        }
+    }
+
     @Test func anUninstallOfBatterySaysToRunItsUninstallFirst() async throws {
         let directory = try TemporaryDirectory()
         let environment = SearchEnvironment(

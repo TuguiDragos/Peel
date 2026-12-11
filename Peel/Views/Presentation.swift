@@ -175,6 +175,8 @@ extension CommandToRunFirst {
         switch undoes {
         case .chargingLimit:
             Text("\(app) may have paused charging on this Mac at a limit. Before it goes, run `\(command)`, which turns charging back on and removes its tools from /usr/local/bin.")
+        case .packetCaptureAccess:
+            Text("ChmodBPF from \(app) lets members of the access_bpf group capture the network traffic of this Mac. Before \(app) goes, run `\(command)`, which removes ChmodBPF and the access_bpf group.")
         }
     }
 
@@ -183,6 +185,8 @@ extension CommandToRunFirst {
         switch undoes {
         case .chargingLimit:
             "\(app) may have paused charging on this Mac at a limit. Before it goes, run this command, which turns charging back on and removes its tools from /usr/local/bin."
+        case .packetCaptureAccess:
+            "ChmodBPF from \(app) lets members of the access_bpf group capture the network traffic of this Mac. Before \(app) goes, run this command, which removes ChmodBPF and the access_bpf group."
         }
     }
 }

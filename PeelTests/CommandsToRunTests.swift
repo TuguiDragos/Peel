@@ -53,6 +53,18 @@ struct CommandsToRunTests {
         #expect(RemovalFailureAlert.details(for: outcome).hasPrefix(String(localized: "Run these commands in Terminal to finish.")))
     }
 
+    @Test func aStepBeforeTheMoveThatRunsSudoSaysWhoRunsIt() {
+        let app = InstalledApp(url: URL(filePath: "/Applications/Wireshark.app"), bundleIdentifier: nil, name: "Wireshark")
+        let first = CommandToRunFirst(command: "sudo installer -pkg Example.pkg -target /", undoes: .packetCaptureAccess)
+        let said = { (isAdministrator: Bool) in
+            CommandToRun.of(
+                app, first: first, leftInTheSystem: nil, cask: nil, brew: "brew", isAdministrator: isAdministrator
+            )[0].said
+        }
+
+        #expect(said(false) != said(true))
+    }
+
     @Test func eachSentenceLeavesItsCommandToTheLineUnderIt() throws {
         let root = FileManager.default.temporaryDirectory.appending(
             path: "CommandsToRunTests-\(UUID().uuidString)", directoryHint: .isDirectory

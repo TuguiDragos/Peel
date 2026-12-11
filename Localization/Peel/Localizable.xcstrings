@@ -35950,6 +35950,8 @@
         }
       }
     },
+    "ChmodBPF from %@ lets members of the access_bpf group capture the network traffic of this Mac. Before %@ goes, run `%@`, which removes ChmodBPF and the access_bpf group." : {},
+    "ChmodBPF from %@ lets members of the access_bpf group capture the network traffic of this Mac. Before %@ goes, run this command, which removes ChmodBPF and the access_bpf group." : {},
     "Choose" : {
       "localizations" : {
         "cs" : {

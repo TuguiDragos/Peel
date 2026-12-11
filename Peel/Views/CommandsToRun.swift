@@ -37,8 +37,12 @@ struct CommandToRun: Identifiable {
             ))
         }
         if let first {
+            let said = Text(first.noteAboveItsCommand(for: app.name))
             commands.append(CommandToRun(
-                app: name, said: Text(first.noteAboveItsCommand(for: app.name)), command: first.command,
+                app: name,
+                said: AdministratorCommand.needsAnAdministrator(first.command, isAdministrator: isAdministrator)
+                    ? Text("\(said)\n\n\(AdministratorCommand.note)") : said,
+                command: first.command,
                 isForAfterwards: false
             ))
         }

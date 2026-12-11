@@ -665,9 +665,13 @@ struct UninstallCommand: AsyncParsableCommand {
             warnings.append("\(app.name)'s root certificate stays trusted on this Mac after the app goes. To stop trusting it, \(step).")
         }
         if urls.contains(app.url), let first = commandToRunFirst {
+            let who = AdministratorCommand.needsAnAdministrator(first.command, isAdministrator: isAdministrator)
+                ? " " + administratorRunsIt : ""
             switch first.undoes {
             case .chargingLimit:
-                warnings.append("\(app.name) may have paused charging on this Mac at a limit. Before it goes, run `\(first.command)`, which turns charging back on and removes its tools from /usr/local/bin.")
+                warnings.append("\(app.name) may have paused charging on this Mac at a limit. Before it goes, run `\(first.command)`, which turns charging back on and removes its tools from /usr/local/bin." + who)
+            case .packetCaptureAccess:
+                warnings.append("ChmodBPF from \(app.name) lets members of the access_bpf group capture the network traffic of this Mac. Before \(app.name) goes, run `\(first.command)`, which removes ChmodBPF and the access_bpf group." + who)
             }
         }
         if urls.contains(app.url), let left = leftInTheSystem {
