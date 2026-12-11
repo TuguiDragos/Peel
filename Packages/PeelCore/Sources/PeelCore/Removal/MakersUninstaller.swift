@@ -443,6 +443,12 @@ public struct MakersUninstaller: Sendable, Hashable {
             .script("/Library/Filesystems/tuxera_ntfs.fs/Contents/Resources/Support/uninstall-package.sh", runner: "sudo"),
             "https://macsupport.tuxera.com/hc/en-gb/articles/360021236379-How-to-uninstall-NTFS-for-Mac-using-the-provided-command-line-script"
         ),
+        // macFUSE has no app, and its package's install script adds a job its receipts leave out; its maker offers the
+        // uninstaller on the disk image it ships.
+        .init(
+            "3T5GSNBU6W", [.part("io.macfuse.installer.components"), .part("io.macfuse.app")], "Benjamin Fleischer",
+            .fromTheMakersPage, "https://github.com/macfuse/macfuse/wiki/Frequently-Asked-Questions"
+        ),
         // Git Credential Manager has no app: its package's script also takes it out of Git's settings.
         .init(
             "UBF8T346G9", [.part("com.microsoft.gitcredentialmanager")], "Microsoft",

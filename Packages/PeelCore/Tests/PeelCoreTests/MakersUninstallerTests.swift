@@ -710,6 +710,20 @@ struct MakersUninstallerTests {
         #expect(leftBehind(false, true) == .notOnTheMac)
     }
 
+    @Test func leavesMacFUSEToTheUninstallerItsMakerOffers() {
+        let left = { (team: String, part: String) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: team, part: part, installed: [], isOnTheMac: { _ in true }, isOnlyRoots: { _ in true },
+                isTheMakers: { _, _ in true }
+            )
+        }
+
+        #expect(left("3T5GSNBU6W", "io.macfuse.installer.components.core")?.step == .fromTheMakersPage)
+        #expect(left("3T5GSNBU6W", "io.macfuse.installer.components.preferencepane")?.step == .fromTheMakersPage)
+        #expect(left("3T5GSNBU6W", "io.macfuse.app.launchservice.daemon")?.maker == "Benjamin Fleischer")
+        #expect(left("ABCDE12345", "io.macfuse.installer.components.core") == nil)
+    }
+
     @Test func leavesGitCredentialManagerToHomebrewOrToTheScriptOfItsPackage() {
         let left = { (team: String, byHomebrew: Bool, isOnlyRoots: Bool) in
             MakersUninstaller.ofWhatIsLeft(
