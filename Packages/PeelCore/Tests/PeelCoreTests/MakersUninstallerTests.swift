@@ -672,6 +672,23 @@ struct MakersUninstallerTests {
         #expect(found(agent("it.murus.Murus-Menulet", team: "ABCDE12345"), with: bootScripts) == nil)
     }
 
+    @Test func leavesTimeMachineEditorToItsOwnUninstallCommand() {
+        let editor = agent(
+            "com.tclementdev.timemachineeditor.application", team: "68GTH78H6S",
+            at: "/Applications/TimeMachineEditor.app"
+        )
+
+        #expect(step(editor) == .inTheApp(editor.url))
+        #expect(MakersUninstaller.of(editor)?.maker == "Thomas Clement")
+        #expect(MakersUninstaller.of(agent("com.tclementdev.timemachineeditor.application", team: "ABCDE12345")) == nil)
+        #expect(
+            MakersUninstaller.ofWhatIsLeft(
+                team: "68GTH78H6S", part: "com.tclementdev.timemachineeditor.scheduler", installed: [],
+                isOnTheMac: { _ in true }, isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }
+            )?.step == .notOnTheMac
+        )
+    }
+
     @Test func leavesIntegoX9ToTheUninstallerOnItsDiskImage() {
         let netBarrier = agent("com.intego.app.netbarrier", team: "TCG22P5KE4", at: "/Applications/Intego/NetBarrier.app")
         let netUpdate = agent("com.intego.NetUpdate", team: "TCG22P5KE4", at: "/Applications/Intego/NetUpdate.app")

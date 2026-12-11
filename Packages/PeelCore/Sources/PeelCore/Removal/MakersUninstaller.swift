@@ -309,6 +309,10 @@ public struct MakersUninstaller: Sendable, Hashable {
             "https://support.bombich.com/hc/en-us/articles/20686440822551-Uninstalling-CCC"
         ),
         (
+            "68GTH78H6S", ["com.tclementdev.timemachineeditor"], "Thomas Clement", .inTheApp,
+            "https://tclementdev.com/timemachineeditor/"
+        ),
+        (
             "X4QN7LTP59", ["com.canonical.multipassgui"], "Canonical",
             .script("/Library/Application Support/com.canonical.multipass/uninstall.sh", runner: "sudo sh"),
             "https://canonical.com/multipass/docs/latest/how-to-guides/install-multipass/"
