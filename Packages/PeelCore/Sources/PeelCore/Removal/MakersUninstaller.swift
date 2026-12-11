@@ -491,6 +491,20 @@ public struct MakersUninstaller: Sendable, Hashable {
             ),
             "https://help.obdev.at/littlesnitch7/install-uninstall"
         ),
+        // AWS's "Troubleshooting AWS Client VPN connections with macOS clients": the uninstaller beside the app, which
+        // leaves its folder in Application Support, while Homebrew's own steps take everything.
+        .init(
+            "94KV3E626L", ["com.amazonaws.acvc.osx", .part("com.amazon.awsvpnclient")], "AWS",
+            .homebrewOtherwise(
+                cask: "aws-vpn-client", .uninstaller("/Applications/AWS VPN Client/Uninstall AWS VPN Client.app")
+            ),
+            "https://docs.aws.amazon.com/vpn/latest/clientvpn-user/macos-troubleshooting.html"
+        ),
+        .init(
+            "94KV3E626L", ["com.amazonaws.uninstall-aws-vpn-client"], "AWS",
+            .homebrewOtherwise(cask: "aws-vpn-client", .itself(removing: "AWS VPN Client")),
+            "https://docs.aws.amazon.com/vpn/latest/clientvpn-user/macos-troubleshooting.html"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(

@@ -738,6 +738,31 @@ struct MakersUninstallerTests {
         #expect(left(false)?.thenTakingOffHomebrew == nil)
     }
 
+    @Test func leavesAWSVPNClientToHomebrewOrToItsUninstaller() {
+        let uninstaller = "/Applications/AWS VPN Client/Uninstall AWS VPN Client.app"
+        let client = agent("com.amazonaws.acvc.osx", team: "94KV3E626L", at: "/Applications/AWS VPN Client/AWS VPN Client.app")
+        let itsUninstaller = agent("com.amazonaws.Uninstall-AWS-VPN-Client", team: "94KV3E626L", at: uninstaller)
+        let byHomebrew = { (may: Bool) in { (cask: String) in cask == "aws-vpn-client" && may ? "brew" : nil } }
+        let left = { (app: InstalledApp, may: Bool) in
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: byHomebrew(may)
+            )
+        }
+        let receipt = MakersUninstaller.ofWhatIsLeft(
+            team: "94KV3E626L", part: "com.amazon.awsvpnclient", installed: [], isOnTheMac: { _ in true },
+            isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: byHomebrew(false)
+        )
+        let opensIt = MakersUninstaller.Step.uninstaller(URL(filePath: uninstaller, directoryHint: .isDirectory))
+
+        #expect(left(client, false)?.step == opensIt)
+        #expect(left(client, true)?.step == .command("brew uninstall --cask aws-vpn-client"))
+        #expect(left(itsUninstaller, false)?.removes == "AWS VPN Client")
+        #expect(left(itsUninstaller, false)?.step == opensIt)
+        #expect(left(itsUninstaller, true)?.step == .command("brew uninstall --cask aws-vpn-client"))
+        #expect(receipt?.step == opensIt)
+    }
+
     @Test func leavesLittleSnitchToTheCommandInItsMenuFromVersion66() {
         let left = { (version: String?, cask: String?) in
             MakersUninstaller.of(
