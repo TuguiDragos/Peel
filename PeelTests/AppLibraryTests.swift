@@ -343,6 +343,34 @@ private nonisolated final class TestClock: Sendable {
         #expect(library.selectedApp?.bundleIdentifier == "org.example.sold")
     }
 
+    @Test func aReadingAskedForBeforeTheFirstOneIsTheFirstOne() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        let listed = folder.appending(path: "Listed", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: listed, withIntermediateDirectories: true)
+        _ = try caskApp("Remembered", in: listed)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let reader = library(with: made.defaults, notesIn: folder, listingAppsIn: listed)
+        await reader.load()
+        let app = try #require(reader.apps.first { $0.bundleIdentifier == "org.example.remembered" })
+        let found = UpdateStatus.updateAvailable(version: "2.0", source: .developer)
+        var memory = UpdateMemories()
+        memory.keep(
+            UpdateMemory(status: found, schedule: .next(after: found, following: nil), checked: .now, describing: app),
+            for: app
+        )
+        let remembered = try #require(memory.data)
+        made.defaults.set(remembered, forKey: SettingsKey.updateMemory)
+        let fresh = library(with: made.defaults, notesIn: folder, listingAppsIn: listed)
+
+        await fresh.refresh()
+
+        #expect(fresh.hasLoaded, "the reading did not put back what earlier runs learned")
+        #expect(fresh.hasUpdate(app))
+        #expect(fresh.followedRevision == fresh.revision, "the work that follows the list would run a second time")
+    }
+
     @Test func remembersTheSortItWasLeftOn() throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }

@@ -211,7 +211,7 @@ final class AppLibrary {
     private var lastRead: ContinuousClock.Instant?
     @ObservationIgnored private var firstReading: Task<Void, Never>?
     /// The revision `followChanges` last ran its work for.
-    @ObservationIgnored private var followedRevision = 0
+    @ObservationIgnored private(set) var followedRevision = 0
     /// The apps readings found at another build since that work last ran.
     @ObservationIgnored private var changedBuilds: [InstalledApp.ID: InstalledApp] = [:]
     private let updateChecker: UpdateChecker
@@ -287,9 +287,9 @@ final class AppLibrary {
         Listing(revision: revision, unreadable: unreadable, listOfFoldersUnreadable: listOfFoldersUnreadable)
     }
 
-    /// The first reading of the folders, at launch or when a request to show an app arrives before it. A reading asked
-    /// for meanwhile, as when the folder watch hears of a change, waits for this one, which alone puts back what
-    /// earlier runs learned, and whoever asks for it second waits for the same one.
+    /// The first reading of the folders, at launch or when a request to show an app or a reading arrives before it. A
+    /// reading asked for meanwhile, as when the folder watch hears of a change, waits for this one, which alone puts
+    /// back what earlier runs learned, and whoever asks for it second waits for the same one.
     func load() async {
         if let firstReading { return await firstReading.value }
         guard !hasLoaded else { return }
@@ -419,7 +419,13 @@ final class AppLibrary {
     /// identity, so what was cached about the old build (its size, its update status, when it was last checked)
     /// is dropped rather than shown for a version it doesn't describe.
     func refresh() async {
-        await firstReading?.value
+        if let firstReading {
+            await firstReading.value
+        } else if !hasLoaded {
+            // Asked for before the first reading, it is the first reading, which alone puts back what earlier runs
+            // learned, and launch waits for it instead of reading again.
+            return await load()
+        }
         await untilNoRemovalOfApps()
         lastRead = .now
         let changes = folderChanges

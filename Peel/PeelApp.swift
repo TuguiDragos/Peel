@@ -197,8 +197,8 @@ struct PeelApp: App {
         }
     }
 
-    /// Reads the folders only once their watch has started, at launch too, where `load` reads beside it, so no change
-    /// falls between a reading and the watch.
+    /// Reads the folders only once their watch has started, so no change falls between a reading and the watch. At
+    /// launch that reading is the first one, or follows it.
     private func followApps(in folders: [URL]) async {
         let changes = await FolderWatch.changes(in: folders)
         guard !Task.isCancelled else { return }
