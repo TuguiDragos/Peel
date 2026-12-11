@@ -743,6 +743,11 @@ public enum DeveloperCaches {
         Definition(id: "giget", name: "giget", systemImage: "cube", appBundleIdentifiers: [], folders: [
             Folder(".cache/giget", .downloads, source: "https://github.com/unjs/giget/blob/e7c7108c8dde7d264240014e1aa903b7c5e03895/src/_utils.ts#L92-L95"),
         ]),
+        // Vite+ calls its cache disposable; beside it, and in ~/.vite-plus for an older install, it keeps its runtimes.
+        Definition(id: "viteplus", name: "Vite+", systemImage: "cube", appBundleIdentifiers: [], folders: [
+            Folder(".cache/vite-plus", .cache, source: "https://github.com/voidzero-dev/vite-plus/blob/e8f6108b613cd9533f24fdb0f03e87720f921de9/crates/vp_shared/src/dirs.rs#L85-L86"),
+            Folder(".vite-plus/cache", .cache, source: "https://github.com/voidzero-dev/vite-plus/blob/e8f6108b613cd9533f24fdb0f03e87720f921de9/crates/vp_shared/src/env_config.rs#L624-L636"),
+        ]),
         Definition(id: "deno", name: "Deno", systemImage: "chevron.left.forwardslash.chevron.right", appBundleIdentifiers: [], folders: [
             // `DENO_DIR` keeps the REPL history (`deno_history.txt`) and what scripts store (`location_data`)
             // beside its caches, so the caches are named one by one, as Deno's `deno_dir.rs` names them. `deps` and
@@ -1551,6 +1556,7 @@ public enum DeveloperCaches {
         ),
         Definition(id: "tensorflow", name: "TensorFlow Datasets", systemImage: "brain", appBundleIdentifiers: [], folders: [
             Folder("tensorflow_datasets", .models, source: "https://github.com/tensorflow/datasets/blob/ff9ea5fdcba7cc4d25bac833ecb6659397694c12/tensorflow_datasets/core/constants.py#L36-L37"),
+            Folder(".cache/tensorflow_datasets", .cache, source: "https://github.com/tensorflow/datasets/blob/7552998b544ac53c1c3c2fe275e924ee2389da21/tensorflow_datasets/core/community/cache.py#L18-L23"),
         ]),
         Definition(id: "tfhub", name: "TensorFlow Hub", systemImage: "brain", appBundleIdentifiers: [], folders: [
             Folder(

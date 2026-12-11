@@ -545,6 +545,27 @@ struct DeveloperCachesTests {
         #expect(Set(listed) == Set(caches))
     }
 
+    @Test func listsTheCachesOfVitePlusAndTheCommunityCacheOfTensorFlowDatasets() async throws {
+        let directory = try TemporaryDirectory()
+        for path in [
+            ".cache/vite-plus/resolve_cache.json", ".vite-plus/cache/upgrade-check.json",
+            ".vite-plus/js_runtime/node/22.12.0/bin/node", ".cache/tensorflow_datasets/community-datasets-list.jsonl",
+        ] {
+            try directory.file(path, bytes: 4_096)
+        }
+        let environments = await scanned(directory.url)
+        let vitePlus = environments.first { $0.id == "viteplus" }?.locations ?? []
+        let community = environments.first { $0.id == "tensorflow" }?.locations.first {
+            $0.url.deletingLastPathComponent().lastPathComponent == ".cache"
+        }
+
+        #expect(Set(vitePlus.map { $0.url.deletingLastPathComponent().lastPathComponent + "/" + $0.url.lastPathComponent })
+            == [".cache/vite-plus", ".vite-plus/cache"])
+        #expect(vitePlus.filter(\.isRecommended).count == 2)
+        #expect(community?.url.lastPathComponent == "tensorflow_datasets")
+        #expect(community?.isRecommended == true)
+    }
+
     @Test func listsTheTemplatesOfGigetAndThePackagesOfAnacondaInOpt() async throws {
         let directory = try TemporaryDirectory()
         for path in [".cache/giget/gh/nuxt-starter/v3.tar.gz", "opt/anaconda3/pkgs/urls.txt"] {
@@ -1245,12 +1266,14 @@ struct DeveloperCachesTests {
         // the public index are listed, the CDN's `trunk` and the Git clone CocoaPods names `master` or `cocoapods`,
         // which is the tool's only when its origin is that index. nvm's, pyenv's, rbenv's and rustup's folders hold
         // every version they installed; only their download caches are caches, and rustup's `tmp`. prek keeps the
-        // unstaged changes of the person in `patches` while its hooks run.
+        // unstaged changes of the person in `patches` while its hooks run, and an older Vite+ its runtimes in
+        // `~/.vite-plus`.
         let onlyTheseParts: [String: Set<String>] = [
             ".cocoapods/repos": [".cocoapods/repos/trunk", ".cocoapods/repos/master", ".cocoapods/repos/cocoapods"],
             ".nvm": [".nvm/.cache"], ".pyenv": [".pyenv/cache"], ".rbenv": [".rbenv/cache"],
             ".rustup": [".rustup/downloads", ".rustup/tmp"],
             ".cache/prek": Set(["repos", "updates", "hooks", "tools", "cache", "scratch"].map { ".cache/prek/\($0)" }),
+            ".vite-plus": [".vite-plus/cache"],
         ]
         for definition in DeveloperCaches.definitions {
             for path in definition.folders.map(\.path) {
