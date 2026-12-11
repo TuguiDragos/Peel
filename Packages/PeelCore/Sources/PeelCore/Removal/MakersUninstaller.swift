@@ -29,8 +29,12 @@ public struct MakersUninstaller: Sendable, Hashable {
         /// inside the app when the path is relative, so the command follows the app wherever it is. `leaves` is what
         /// it leaves in `/etc` or `/opt`.
         case script(String, runner: String?, leaves: [String] = [])
-        /// An uninstaller at the first of its places on the Mac, `~/` standing for the home, or else `otherwise`.
-        case uninstaller(String, or: String? = nil, otherwise: Step = .notOnTheMac)
+        /// A script run with `sudo` that the package puts on the Mac only with the parts it runs outside the app, so
+        /// with no script there the app is all there is of the product, and Peel moves it like any app.
+        case scriptWithItsParts(String, leaves: [String] = [])
+        /// An uninstaller at the first of its places on the Mac, `~/` standing for the home, or else `otherwise`, and
+        /// what it leaves in `/etc` or `/opt`.
+        case uninstaller(String, or: String? = nil, otherwise: Step = .notOnTheMac, leaves: [String] = [])
         case uninstallerInsideTheApp(String)
         /// The app is the uninstaller, which removes the product named here and then itself.
         case itself(removing: String)
@@ -166,6 +170,25 @@ public struct MakersUninstaller: Sendable, Hashable {
         (
             "CPQQ3AW49Y", ["com.splashtop.splashtop-streamer"], "Splashtop", .onItsDiskImage,
             "https://support-splashtopbusiness.splashtop.com/hc/en-us/articles/216378343-How-to-Uninstall-Splashtop"
+        ),
+        // The script RealVNC Connect's whole package puts there; its viewer alone has none and goes to the Trash.
+        (
+            "ZNCQ8JEH7X", ["com.realvnc.rvncconnect", "com.realvnc.rvncagent", .part("com.realvnc.rvncserver")],
+            "RealVNC", .scriptWithItsParts("/Library/RealVNC/uninstall", leaves: ["/etc/vnc"]),
+            "https://help.realvnc.com/hc/en-us/articles/360002250957-Completely-Removing-RealVNC-Connect"
+        ),
+        (
+            "ZNCQ8JEH7X", ["com.realvnc.vncserver_service", "com.realvnc.vncagent", .part("com.realvnc.vncserver")],
+            "RealVNC",
+            .uninstaller(
+                "/Applications/RealVNC/Uninstall RealVNC Server.app", or: "/Applications/RealVNC/Uninstall VNC Server.app",
+                leaves: ["/etc/vnc"]
+            ),
+            "https://help.realvnc.com/hc/en-us/articles/360002250957-Completely-Removing-RealVNC-Connect"
+        ),
+        (
+            "ZNCQ8JEH7X", ["com.realvnc.vncserver_uninstaller"], "RealVNC", .itself(removing: "RealVNC Server"),
+            "https://help.realvnc.com/hc/en-us/articles/360002250957-Completely-Removing-RealVNC-Connect"
         ),
         (
             "WQXXM75BYN", ["com.electron.ivpn-ui", "net.ivpn.client"], "IVPN", .onItsDiskImage,
@@ -462,7 +485,10 @@ public struct MakersUninstaller: Sendable, Hashable {
         let chosen: (step: Step, page: String)
         switch product.step {
         case .script(let path, let runner, _): chosen = (run(path, with: runner), product.page)
-        case .uninstaller(let path, let other, let otherwise):
+        case .scriptWithItsParts(let path, _):
+            guard isOnTheMac(path) else { return nil }
+            chosen = (run(path, with: "sudo"), product.page)
+        case .uninstaller(let path, let other, let otherwise, _):
             chosen = (open(first: ([path] + [other].compactMap(\.self)).map(place), otherwise: otherwise), product.page)
         case .uninstallerInsideTheApp(let path):
             let inside = app.map { [$0.url.appending(path: path, directoryHint: .isDirectory)] } ?? []
@@ -484,8 +510,10 @@ public struct MakersUninstaller: Sendable, Hashable {
             maker: product.maker, step: chosen.step, instructions: instructions, removes: removes
         )
         uninstaller.team = team
-        if case .script(_, _, let leaves) = product.step {
+        switch product.step {
+        case .script(_, _, let leaves), .scriptWithItsParts(_, let leaves), .uninstaller(_, _, _, let leaves):
             uninstaller.leftBehind = LeftInTheSystem.found(leaves, isThere: isOnTheMac)
+        default: break
         }
         return uninstaller
     }

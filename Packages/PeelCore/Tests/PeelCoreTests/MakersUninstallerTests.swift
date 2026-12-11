@@ -602,6 +602,61 @@ struct MakersUninstallerTests {
         #expect(MakersUninstaller.of(agent("com.appgate.sdp", team: "ABCDE12345")) == nil)
     }
 
+    @Test func leavesRealVNCConnectToItsScriptOnlyWhileItsServerIsInstalled() {
+        let installed: Set = ["/Library/RealVNC/uninstall", "/etc/vnc"]
+        func found(_ app: InstalledApp, with paths: Set<String>) -> MakersUninstaller? {
+            MakersUninstaller.of(
+                app, isOnTheMac: { paths.contains(PathPattern.comparablePath(of: URL(filePath: $0))) },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }
+            )
+        }
+        func left(by part: String, with paths: Set<String>) -> MakersUninstaller? {
+            MakersUninstaller.ofWhatIsLeft(
+                team: "ZNCQ8JEH7X", part: part, installed: [], isOnTheMac: { paths.contains($0) },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }
+            )
+        }
+        let connect = agent("com.realvnc.rvncconnect", team: "ZNCQ8JEH7X", at: "/Applications/RealVNC Connect.app")
+        let viewer = agent("com.realvnc.rvncconnect", team: "ZNCQ8JEH7X", at: "/Applications/RealVNC Connect Viewer.app")
+
+        #expect(found(connect, with: installed)?.step == .command("sudo /Library/RealVNC/uninstall"))
+        #expect(found(connect, with: installed)?.leftBehind?.paths == ["/etc/vnc"])
+        #expect(found(agent("com.realvnc.rvncagent", team: "ZNCQ8JEH7X"), with: installed)?.maker == "RealVNC")
+        #expect(found(viewer, with: []) == nil)
+        #expect(found(agent("com.realvnc.rvncconnect", team: "ABCDE12345"), with: installed) == nil)
+        #expect(left(by: "com.realvnc.rvncserver", with: installed)?.step == .command("sudo /Library/RealVNC/uninstall"))
+        #expect(left(by: "com.realvnc.rvncserver.peruser", with: []) == nil)
+    }
+
+    @Test func leavesRealVNCServerToTheUninstallerBesideIt() {
+        let uninstaller = agent(
+            "com.realvnc.vncserver_uninstaller", team: "ZNCQ8JEH7X",
+            at: "/Applications/RealVNC/Uninstall RealVNC Server.app"
+        )
+        let server = agent(
+            "com.realvnc.vncserver_service", team: "ZNCQ8JEH7X", at: "/Applications/RealVNC/RealVNC Server.app"
+        )
+        let older = "/Applications/RealVNC/Uninstall VNC Server.app"
+        func found(_ app: InstalledApp, with paths: Set<String>) -> MakersUninstaller? {
+            MakersUninstaller.of(
+                app, isOnTheMac: { paths.contains(PathPattern.comparablePath(of: URL(filePath: $0))) },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }
+            )
+        }
+
+        #expect(step(server) == .uninstaller(uninstaller.url))
+        #expect(found(server, with: [older])?.step == .uninstaller(URL(filePath: older, directoryHint: .isDirectory)))
+        #expect(found(server, with: [older, "/etc/vnc"])?.leftBehind?.paths == ["/etc/vnc"])
+        #expect(step(uninstaller) == .uninstaller(uninstaller.url))
+        #expect(found(uninstaller, with: [])?.removes == "RealVNC Server")
+        #expect(
+            MakersUninstaller.ofWhatIsLeft(
+                team: "ZNCQ8JEH7X", part: "com.realvnc.vncagent.peruser", installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }
+            )?.maker == "RealVNC"
+        )
+    }
+
     @Test func leavesIntegoX9ToTheUninstallerOnItsDiskImage() {
         let netBarrier = agent("com.intego.app.netbarrier", team: "TCG22P5KE4", at: "/Applications/Intego/NetBarrier.app")
         let netUpdate = agent("com.intego.NetUpdate", team: "TCG22P5KE4", at: "/Applications/Intego/NetUpdate.app")
@@ -685,7 +740,7 @@ struct MakersUninstallerTests {
         var commands = 0
         for product in MakersUninstaller.known {
             switch product.step {
-            case .script, .scriptOnTheMac: break
+            case .script, .scriptOnTheMac, .scriptWithItsParts: break
             default: continue
             }
             let identifier = product.identifiers.lazy.compactMap { name -> String? in
