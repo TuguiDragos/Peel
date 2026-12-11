@@ -398,8 +398,9 @@ public struct MakersUninstaller: Sendable, Hashable {
             "https://support.avg.com/SupportArticleView?l=en&urlName=uninstall-avg-antivirus"
         ),
         (
-            "E8P47U2H32", ["com.trendmicro.afmagent", "com.trendmicro.itis.supporttool"], "Trend Micro",
-            .uninstaller("/Applications/TrendMicro.localized/UninstallerLauncher.app"),
+            "E8P47U2H32",
+            ["com.trendmicro.afmagent", "com.trendmicro.itis.supporttool", "com.trendmicro.icoreservicelauncherapp"],
+            "Trend Micro", .uninstaller("/Applications/TrendMicro.localized/UninstallerLauncher.app"),
             "https://helpcenter.trendlife.com/en-us/article/tmka-14475/"
         ),
         (

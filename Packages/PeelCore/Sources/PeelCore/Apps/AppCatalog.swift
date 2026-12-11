@@ -246,7 +246,9 @@ public enum AppCatalog {
         let silent = read.filter { !$0.answered }.map(\.bundle) + unasked
         let refused = answered.flatMap(\.1.unreadable) + closedApps
         let apps = sorted(read.compactMap(\.app))
-        let agents = apps.compactMap { ManagedAgent.of(team: $0.teamIdentifier, identifier: $0.bundleIdentifier) }
+        let agents = apps.compactMap {
+            ManagedAgent.of(team: $0.teamIdentifier, identifier: $0.bundleIdentifier, installed: apps)
+        }
         if agents.contains(where: \.dependsOnDeviceManagement) {
             await DeviceManagement.ask()
         }

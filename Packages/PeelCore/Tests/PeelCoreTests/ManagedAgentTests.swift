@@ -47,7 +47,6 @@ struct ManagedAgentTests {
             ("CLRUMG7LZ6", "com.qualys.cloud-agent", "Qualys Cloud Agent"),
             ("UL6CGN7MAL", "com.rapid7.ir_agent", "Rapid7 Insight Agent"),
             ("E8P47U2H32", "com.trendmicro.tmsm.MainUI", "TrendAI Vision One"),
-            ("E8P47U2H32", "com.trendmicro.icore.netfilter.sa", "TrendAI Vision One"),
             ("4388XWHPGW", "com.forcepoint.neo.ne-app", "Forcepoint Agent"),
         ]
         for part in parts {
@@ -55,6 +54,32 @@ struct ManagedAgentTests {
             #expect(ManagedAgent.of(team: "ABCDE12345", identifier: part.identifier) == nil, "\(part.identifier)")
         }
         #expect(ManagedAgent.of(team: "E8P47U2H32", identifier: "com.trendmicro.antivirus") == nil)
+    }
+
+    @Test func takesTheICoreOfTrendForTheOrganizationsOnlyBesideItsAgent() {
+        func app(_ identifier: String, team: String = "E8P47U2H32") -> InstalledApp {
+            InstalledApp(
+                url: URL(filePath: "/Applications/\(identifier).app", directoryHint: .isDirectory),
+                bundleIdentifier: identifier, name: identifier, teamIdentifier: team
+            )
+        }
+        func agent(_ identifier: String, beside installed: [InstalledApp]?) -> String? {
+            ManagedAgent.of(team: "E8P47U2H32", identifier: identifier, installed: installed)?.name
+        }
+        let business = [app("com.trendmicro.tmsm.MainUI")]
+
+        #expect(agent("com.trendmicro.icore.main", beside: business) == "TrendAI Vision One")
+        #expect(agent("com.trendmicro.icore.netfilter.sa", beside: business) == "TrendAI Vision One")
+        #expect(agent("com.trendmicro.icore.main", beside: [app("com.trendmicro.AFMAgent")]) == nil)
+        #expect(agent("com.trendmicro.icore", beside: nil) == nil)
+        #expect(agent("com.trendmicro.icore.main", beside: [app("com.trendmicro.tmsm.MainUI", team: "ABCDE12345")]) == nil)
+        #expect(
+            MakersUninstaller.of(InstalledApp(
+                url: URL(filePath: "/Library/Example/iCoreServiceLauncherApp.app", directoryHint: .isDirectory),
+                bundleIdentifier: "com.trendmicro.iCoreServiceLauncherApp", name: "iCoreServiceLauncherApp",
+                teamIdentifier: "E8P47U2H32"
+            ))?.maker == "Trend Micro"
+        )
     }
 
     @Test func knowsMunkiAndOutsetByTheirFamiliesAndTheTeamThatSignsThem() {

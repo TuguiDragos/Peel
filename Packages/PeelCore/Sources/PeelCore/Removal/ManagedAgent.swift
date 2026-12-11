@@ -43,9 +43,32 @@ public struct ManagedAgent: Sendable, Hashable {
         return MakersUninstaller(maker: own.maker, step: step, instructions: page, removes: nil)
     }
 
+    /// The identifiers an agent's parts begin with, or ones its maker's apps for a home use too, which are the agent's
+    /// only beside an app of one of its own families.
+    struct Family: Sendable, ExpressibleByStringLiteral {
+        let prefix: String
+        var isSharedWithTheMakersHomeApps = false
+
+        init(stringLiteral prefix: String) {
+            self.prefix = prefix
+        }
+
+        static func sharedWithTheMakersHomeApps(_ prefix: String) -> Family {
+            var family = Family(stringLiteral: prefix)
+            family.isSharedWithTheMakersHomeApps = true
+            return family
+        }
+
+        func holds(_ identifier: String) -> Bool {
+            identifier == prefix || identifier.hasPrefix(prefix + ".")
+        }
+    }
+
+    private typealias Agent = (team: String, families: [Family], name: String, page: String?, own: OwnCommand?)
+
     /// Each agent's signing team and the identifiers its parts begin with, from its maker's documentation or signed
     /// releases or, for CrowdStrike, SentinelOne and the team of Jamf Pro, as several administrators' guides agree.
-    private static let known: [(team: String, families: [String], name: String, page: String?, own: OwnCommand?)] = [
+    private static let known: [Agent] = [
         (
             "483DWKW443", ["com.jamf.protect"], "Jamf Protect",
             "https://learn.jamf.com/r/en-US/jamf-protect-documentation/Uninstalling_Jamf_Protect", nil
@@ -82,9 +105,9 @@ public struct ManagedAgent: Sendable, Hashable {
             "UL6CGN7MAL", ["com.rapid7.ir_agent"], "Rapid7 Insight Agent",
             "https://docs.rapid7.com/insight-agent/mac-installation/", nil
         ),
-        // The agent for businesses only: the apps Trend makes for a home are not of these families.
+        // Trend Micro Antivirus for a home carries the same iCore, with the same team.
         (
-            "E8P47U2H32", ["com.trendmicro.tmsm", "com.trendmicro.icore"], "TrendAI Vision One",
+            "E8P47U2H32", ["com.trendmicro.tmsm", .sharedWithTheMakersHomeApps("com.trendmicro.icore")], "TrendAI Vision One",
             "https://docs.trendmicro.com/en-us/documentation/article/trend-vision-one-uninstall-macos-agents-tool", nil
         ),
         (
@@ -98,19 +121,30 @@ public struct ManagedAgent: Sendable, Hashable {
         ("4AYE5J54KN", ["com.sentinelone"], "SentinelOne", nil, nil),
     ]
 
-    static func of(team: String?, identifier: String?) -> ManagedAgent? {
+    /// The agent signed by `team` whose families hold `identifier`. A family shared with the maker's apps for a home
+    /// counts only while `installed` holds an app of the agent's own families, so never without that list.
+    static func of(team: String?, identifier: String?, installed: [InstalledApp]? = nil) -> ManagedAgent? {
         guard let team, let identifier = identifier?.lowercased(),
-              let agent = known.first(where: { $0.team == team && holds(identifier, in: $0.families) })
+              let agent = known.first(where: { agent in
+                  agent.team == team && agent.families.contains { family in
+                      family.holds(identifier)
+                          && (!family.isSharedWithTheMakersHomeApps || hasAnOwnApp(agent, among: installed))
+                  }
+              })
         else { return nil }
         return ManagedAgent(name: agent.name, page: agent.page.flatMap(URL.init(string:)), ownCommand: agent.own)
     }
 
     /// Whether an agent's family holds `identifier`, whoever signed what bears it.
     static func isInAFamily(_ identifier: String) -> Bool {
-        known.contains { holds(identifier.lowercased(), in: $0.families) }
+        known.contains { $0.families.contains { $0.holds(identifier.lowercased()) } }
     }
 
-    private static func holds(_ identifier: String, in families: [String]) -> Bool {
-        families.contains { identifier == $0 || identifier.hasPrefix($0 + ".") }
+    private static func hasAnOwnApp(_ agent: Agent, among installed: [InstalledApp]?) -> Bool {
+        (installed ?? []).contains { app in
+            app.teamIdentifier == agent.team && app.bundleIdentifier.map { identifier in
+                agent.families.contains { !$0.isSharedWithTheMakersHomeApps && $0.holds(identifier.lowercased()) }
+            } == true
+        }
     }
 }

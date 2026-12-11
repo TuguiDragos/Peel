@@ -225,12 +225,16 @@ public struct BackgroundItemOwnership: Sendable {
     /// an agent's family holds.
     func managedAgent(label: String, program: String?, owner: Owner?) -> ManagedAgent? {
         if let owner, owner.isConfirmed, let app = owner.bundleIdentifier.flatMap({ byIdentifier[$0.lowercased()] }),
-           let agent = ManagedAgent.of(team: app.teamIdentifier, identifier: app.bundleIdentifier) {
+           let agent = ManagedAgent.of(
+               team: app.teamIdentifier, identifier: app.bundleIdentifier,
+               installed: app.teamIdentifier.map(installedApps(signedBy:))
+           ) {
             return agent
         }
         let named = [label, owner?.bundleIdentifier].compactMap(\.self).filter(ManagedAgent.isInAFamily)
         guard !named.isEmpty, let team = program.flatMap(team(of:)) else { return nil }
-        return named.lazy.compactMap { ManagedAgent.of(team: team, identifier: $0) }.first
+        let installed = installedApps(signedBy: team)
+        return named.lazy.compactMap { ManagedAgent.of(team: team, identifier: $0, installed: installed) }.first
     }
 
     /// Runs the same check on a job read from its property list. Orphaned Files uses this one.
