@@ -43,12 +43,20 @@ public struct ManagedAgent: Sendable, Hashable {
         return MakersUninstaller(maker: own.maker, step: step, instructions: page, removes: nil)
     }
 
-    /// Each agent's signing team and the identifiers its parts begin with, as its maker documents them or, for
-    /// CrowdStrike and SentinelOne, as several administrators' guides agree.
+    /// Each agent's signing team and the identifiers its parts begin with, as its maker documents them or, where it
+    /// does not (CrowdStrike and SentinelOne, and the team of Jamf Pro), as several administrators' guides agree.
     private static let known: [(team: String, families: [String], name: String, page: String?, own: OwnCommand?)] = [
         (
             "483DWKW443", ["com.jamf.protect"], "Jamf Protect",
             "https://learn.jamf.com/r/en-US/jamf-protect-documentation/Uninstalling_Jamf_Protect", nil
+        ),
+        // Jamf Pro's parts only: Composer and Jamf Admin, also `com.jamfsoftware`, are an administrator's tools.
+        (
+            "483DWKW443", [
+                "com.jamfsoftware.selfservice.mac", "com.jamf.selfserviceplus", "com.jamfsoftware.management-action",
+                "com.jamfsoftware.jamf", "com.jamfsoftware.task", "com.jamfsoftware.startupitem", "com.jamf.management",
+                "com.jamf.remoteassist",
+            ], "Jamf Pro", "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Unmanaging_Computers", nil
         ),
         (
             "7AGZNQ2S2T", ["com.vmware.carbonblack.cloud", "com.carbonblack.defense.kext"], "Carbon Black Cloud",

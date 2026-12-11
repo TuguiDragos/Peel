@@ -27,6 +27,21 @@ struct ManagedAgentTests {
         #expect(ManagedAgent.of(team: nil, identifier: "com.crowdstrike.falcon.Agent") == nil)
     }
 
+    @Test func knowsTheComponentsJamfProInstallsButNotTheToolsOfItsAdministrator() {
+        let parts = [
+            "com.jamfsoftware.selfservice.mac", "com.jamf.selfserviceplus", "com.jamf.selfserviceplus.agent",
+            "com.jamfsoftware.Management-Action", "com.jamfsoftware.jamf", "com.jamfsoftware.task.1",
+            "com.jamfsoftware.startupItem", "com.jamf.management.daemon", "com.jamf.management.Jamf",
+            "com.jamf.remoteassist.connector",
+        ]
+        for part in parts {
+            #expect(ManagedAgent.of(team: "483DWKW443", identifier: part)?.name == "Jamf Pro", "\(part)")
+        }
+        #expect(ManagedAgent.of(team: "483DWKW443", identifier: "com.jamfsoftware.Composer") == nil)
+        #expect(ManagedAgent.of(team: "483DWKW443", identifier: "com.jamf.protect.agent")?.name == "Jamf Protect")
+        #expect(ManagedAgent.of(team: "ABCDE12345", identifier: "com.jamfsoftware.selfservice.mac") == nil)
+    }
+
     /// An agent root runs from a folder closed to the account, as Elastic Agent's `/Library/Elastic/Agent`, has a team
     /// only the helper can read, as root.
     @Test func anAgentWhoseProgramIsClosedToTheAccountIsKnownByWhatTheHelperReads() async throws {
