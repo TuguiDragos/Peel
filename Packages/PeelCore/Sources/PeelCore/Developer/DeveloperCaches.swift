@@ -1505,6 +1505,11 @@ public enum DeveloperCaches {
             Folder("Library/Caches/Godot", .cache, source: "https://github.com/godotengine/godot-docs/blob/a52125d6d0e9eee1fe5e83fea4e496fec313ddf9/tutorials/io/data_paths.rst#L157-L166"),
             Folder("Library/Application Support/Godot/export_templates", .keptDownloads, source: "https://github.com/godotengine/godot/blob/e7cfa294a0b81bed7986be04a848cc1832a3f083/editor/file_system/editor_paths.h#L47"),
         ]),
+        // The two folders Steamworks says to delete while Steam is closed, never its games or `userdata`.
+        Definition(id: "steam", name: "Steam", systemImage: "gamecontroller", appBundleIdentifiers: ["com.valvesoftware.steam"], folders: [
+            Folder("Library/Application Support/Steam/appcache", .cache, source: "https://partner.steamgames.com/doc/sdk/uploading"),
+            Folder("Library/Application Support/Steam/depotcache", .cache, source: "https://partner.steamgames.com/doc/sdk/uploading"),
+        ]),
         Definition(id: "blender", name: "Blender", systemImage: "cube.transparent", appBundleIdentifiers: ["org.blenderfoundation.blender"], folders: [
             Folder("Library/Caches/Blender", .cache, source: "https://projects.blender.org/blender/blender/src/commit/703834468bfa0464da39634f3cf346a078d5236c/source/blender/blenkernel/intern/appdir.cc#L228"),
         ]),

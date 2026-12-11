@@ -2808,6 +2808,22 @@ struct DeveloperCachesTests {
         #expect(locations.map(\.url.lastPathComponent) == ["cache"])
     }
 
+    @Test func listsTheTwoCachesSteamworksSaysToDeleteAndNothingElseOfSteam() async throws {
+        let directory = try TemporaryDirectory()
+        for name in [
+            "appcache/appinfo.vdf", "depotcache/228980_6340485961378153226.manifest",
+            "userdata/12345678/config/localconfig.vdf", "steamapps/common/Game/game.bin", "config/config.vdf",
+        ] {
+            try directory.file("Library/Application Support/Steam/\(name)", bytes: 400_000)
+        }
+        let steam = DeveloperCaches.definitions.filter { $0.id == "steam" }
+
+        let locations = await DeveloperCaches.scan(steam, homeDirectory: directory.url).flatMap(\.locations)
+
+        #expect(Set(locations.map(\.url.lastPathComponent)) == ["appcache", "depotcache"])
+        #expect(locations.allSatisfy { $0.isRecommended })
+    }
+
     @Test func listsTheLogsWgetWritesInTheHomeFolderAndNeverItsHSTSDatabase() async throws {
         let directory = try TemporaryDirectory()
         for name in ["wget-log", "wget-log.1", "wget-log.12", ".wget-hsts", "wget-logs/notes.txt"] {
