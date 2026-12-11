@@ -102,7 +102,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         (
             "AH4XFXJ7DK", ["com.fortinet.forticlient"], "Fortinet",
             .uninstaller("/Applications/FortiClientUninstaller.app"),
-            "https://community.fortinet.com/t5/FortiGate/Technical-Tip-How-to-uninstall-FortiClient-on-macOS/ta-p/229617"
+            "https://community.fortinet.com/fortigate-3/technical-tip-how-to-uninstall-forticlient-on-macos-117962"
         ),
         (
             "GUNFMW623Y", ["com.bitdefender.endpointsecurityformac"], "Bitdefender",
@@ -183,7 +183,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         ),
         (
             "9PTGMPNXZ2", ["com.symantec.sep.mainapp"], "Symantec", .inTheApp,
-            "https://knowledge.broadcom.com/external/article/156148"
+            "https://techdocs.broadcom.com/us/en/symantec-security-software/endpoint-security-and-management/endpoint-protection/all/Managing-a-custom-installation/preparing-for-client-installation-v16742985-d21e7/uninstalling-the-client-for-mac-v74245184-d21e2194.html"
         ),
         // Zscaler's guide for deploying with Jamf names the team and `com.zscaler` as the prefix of its apps.
         (

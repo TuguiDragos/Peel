@@ -566,6 +566,14 @@ struct MakersUninstallerTests {
         #expect(MakersUninstaller.of(agent("com.symantec.sep.mainapp", team: "ABCDE12345")) == nil)
     }
 
+    @Test func leadsSymantecAndFortiClientToThePagesThatShowTheirStepToday() {
+        let symantec = MakersUninstaller.of(agent("com.symantec.sep.mainapp", team: "9PTGMPNXZ2"))
+        let fortiClient = MakersUninstaller.of(agent("com.fortinet.FortiClient", team: "AH4XFXJ7DK"))
+
+        #expect(symantec?.instructions.host == "techdocs.broadcom.com")
+        #expect(fortiClient?.instructions.path() == "/fortigate-3/technical-tip-how-to-uninstall-forticlient-on-macos-117962")
+    }
+
     @Test func knowsAnUninstallerItsMakerDocumentsOpeningToRemoveAProduct() {
         let path = "/Applications/Chrome Remote Desktop Host Uninstaller.app"
         let uninstaller = agent("com.google.chromeremotedesktop.me2me-host-uninstaller", team: "EQHXZ8M8AV", at: path)
