@@ -710,6 +710,21 @@ struct MakersUninstallerTests {
         #expect(leftBehind(false, true) == .notOnTheMac)
     }
 
+    @Test func leavesGitCredentialManagerToHomebrewOrToTheScriptOfItsPackage() {
+        let left = { (team: String, byHomebrew: Bool, isOnlyRoots: Bool) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: team, part: "com.microsoft.gitcredentialmanager", installed: [],
+                isOnTheMac: { _ in true }, isOnlyRoots: { _ in isOnlyRoots }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "git-credential-manager" && byHomebrew ? "/opt/brew/bin/brew" : nil }
+            )?.step
+        }
+
+        #expect(left("UBF8T346G9", false, true) == .command("sudo /usr/local/share/gcm-core/uninstall.sh"))
+        #expect(left("UBF8T346G9", false, false) == .notTrusted)
+        #expect(left("UBF8T346G9", true, false) == .command("/opt/brew/bin/brew uninstall --cask git-credential-manager"))
+        #expect(left("ABCDE12345", true, true) == nil)
+    }
+
     @Test func namesTheSettingOfTimeMachineTimeMachineEditorAsksToChange() {
         let editor = agent(
             "com.tclementdev.timemachineeditor.application", team: "68GTH78H6S",
@@ -811,11 +826,15 @@ struct MakersUninstallerTests {
             let isForWhatIsLeft: Bool
             switch product.step.withoutConditions {
             case .script, .scriptOnTheMac: isForWhatIsLeft = false
-            case .inTheAppOtherwise(.script), .inTheAppOtherwise(.scriptOnTheMac): isForWhatIsLeft = true
+            case .inTheAppOtherwise(.script), .inTheAppOtherwise(.scriptOnTheMac), .homebrewOtherwise(_, .script):
+                isForWhatIsLeft = true
             default: continue
             }
             let identifier = product.identifiers.lazy.compactMap { name -> String? in
-                if case .identifier(let known) = name { known } else { nil }
+                switch name {
+                case .identifier(let known), .part(let known): known
+                case .place: nil
+                }
             }.first
             let place = product.identifiers.lazy.compactMap { name -> String? in
                 if case .place(let known) = name { known } else { nil }
@@ -827,7 +846,7 @@ struct MakersUninstallerTests {
             let found = isForWhatIsLeft
                 ? MakersUninstaller.ofWhatIsLeft(
                     team: product.team, part: identifier ?? "", installed: [], home: home, isOnTheMac: { _ in true },
-                    isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }
+                    isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: { _ in nil }
                 )
                 : MakersUninstaller.of(
                     app, home: home, isOnTheMac: { _ in true }, isOnlyRoots: { _ in true },

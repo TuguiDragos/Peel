@@ -30,7 +30,7 @@ struct BackgroundItemMakersTests {
         #expect(found.isForWhatIsLeft)
         #expect(found.uninstaller.step == .fromTheMakersPage)
         #expect(BackgroundItemDetailView.makersWarning(for: found) == nil)
-        #expect(BackgroundItemDetailView.makersLine(beforeMoving: found) == String(localized: "The uninstaller from \(found.uninstaller.maker) also takes what the app kept in the system, which may not all be listed here."))
+        #expect(BackgroundItemDetailView.makersLine(beforeMoving: found) == String(localized: "The step from \(found.uninstaller.maker) also removes what the product put in the system, which may not all be listed here."))
     }
 
     @Test func aJobOfAnAppItsMakerRemovesSaysSo() {

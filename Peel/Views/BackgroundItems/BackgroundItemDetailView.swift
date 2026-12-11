@@ -414,7 +414,7 @@ struct BackgroundItemDetailView: View {
     /// the maker's uninstaller takes more than this job.
     static func makersLine(beforeMoving found: MakersStep?) -> String? {
         guard let found, found.isForWhatIsLeft else { return makersWarning(for: found) }
-        return String(localized: "The uninstaller from \(found.uninstaller.maker) also takes what the app kept in the system, which may not all be listed here.")
+        return String(localized: "The step from \(found.uninstaller.maker) also removes what the product put in the system, which may not all be listed here.")
     }
 
     private var needsHelper: Bool { item.waitsForTheHelper && !helper.canAct }

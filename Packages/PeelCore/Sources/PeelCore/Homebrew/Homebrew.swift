@@ -803,22 +803,44 @@ public enum Homebrew {
 
     static let peelsCask = "peel"
 
-    /// Whether a Homebrew Peel doesn't run may have installed Peel, read without running anything: Peel's cask is in
-    /// the Caskroom of the `brew` chosen in Settings or of either place Homebrew installs itself, or one of those
-    /// can't be looked into.
+    /// Whether a Homebrew Peel doesn't run may have installed Peel (`mayHaveInstalled(cask:)`).
     public static func mayHaveInstalledPeel(
         chosen: URL? = HomebrewChoice().load(), isChoiceUnreadable: Bool = HomebrewChoice().reading() == .unreadable,
         root: URL = URL(filePath: "/", directoryHint: .isDirectory)
     ) -> Bool {
+        mayHaveInstalled(cask: peelsCask, chosen: chosen, isChoiceUnreadable: isChoiceUnreadable, root: root)
+    }
+
+    /// Whether Homebrew may have installed `cask`, read without running anything: its folder is in the Caskroom of the
+    /// `brew` chosen in Settings or of either place Homebrew installs itself, or one of those can't be looked into.
+    static func mayHaveInstalled(
+        cask token: String, chosen: URL? = HomebrewChoice().load(),
+        isChoiceUnreadable: Bool = HomebrewChoice().reading() == .unreadable,
+        root: URL = URL(filePath: "/", directoryHint: .isDirectory)
+    ) -> Bool {
         guard !isChoiceUnreadable else { return true }
-        let chosenPrefix = chosen.map { $0.deletingLastPathComponent().deletingLastPathComponent() }
-        let prefixes = [chosenPrefix].compactMap(\.self)
-            + usualPrefixes.map { root.appending(path: $0, directoryHint: .isDirectory) }
-        return prefixes.contains { prefix in
+        return prefixes(chosen: chosen, root: root).contains { prefix in
             var info = stat()
-            let cask = prefix.appending(path: "Caskroom/\(peelsCask)").path(percentEncoded: false)
+            let cask = prefix.appending(path: "Caskroom/\(token)").path(percentEncoded: false)
             return lstat(cask, &info) == 0 || errno != ENOENT && errno != ENOTDIR
         }
+    }
+
+    /// The `brew` of the first of those installations whose Caskroom holds `cask`'s folder, or nil.
+    static func brew(
+        holding token: String, chosen: URL? = HomebrewChoice().load(),
+        root: URL = URL(filePath: "/", directoryHint: .isDirectory)
+    ) -> URL? {
+        prefixes(chosen: chosen, root: root).first { prefix in
+            var info = stat()
+            return lstat(prefix.appending(path: "Caskroom/\(token)").path(percentEncoded: false), &info) == 0
+        }.map { $0.appending(path: "bin/brew") }
+    }
+
+    private static func prefixes(chosen: URL?, root: URL) -> [URL] {
+        let chosenPrefix = chosen.map { $0.deletingLastPathComponent().deletingLastPathComponent() }
+        return [chosenPrefix].compactMap(\.self)
+            + usualPrefixes.map { root.appending(path: $0, directoryHint: .isDirectory) }
     }
 
     /// The `brew` in a usual place that Peel won't run, and why, when none was chosen and none there can run.

@@ -47,6 +47,9 @@ public struct MakersUninstaller: Sendable, Hashable {
         case bootScriptsInTheApp(section: String)
         /// The command in the app's own windows or menus while the app is there, and `step` once it is gone.
         indirect case inTheAppOtherwise(Documented)
+        /// The maker's `brew uninstall` while Homebrew may have installed the product as `cask`, since what Homebrew
+        /// installed it uninstalls too, and `step` otherwise.
+        indirect case homebrewOtherwise(cask: String, Documented)
         case onItsDiskImage
         case fromTheMakersPage
         /// The first script, run with `sudo`, with its own page while it is on the Mac, and the other one, with the
@@ -419,6 +422,14 @@ public struct MakersUninstaller: Sendable, Hashable {
             .script("/Library/Filesystems/tuxera_ntfs.fs/Contents/Resources/Support/uninstall-package.sh", runner: "sudo"),
             "https://macsupport.tuxera.com/hc/en-gb/articles/360021236379-How-to-uninstall-NTFS-for-Mac-using-the-provided-command-line-script"
         ),
+        // Git Credential Manager has no app: its package's script also takes it out of Git's settings.
+        (
+            "UBF8T346G9", [.part("com.microsoft.gitcredentialmanager")], "Microsoft",
+            .homebrewOtherwise(
+                cask: "git-credential-manager", .script("/usr/local/share/gcm-core/uninstall.sh", runner: "sudo")
+            ),
+            "https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md"
+        ),
         (
             "PR7PXC66S5", ["com.bearisdriving.bgm.app"], "Kyle Neideck",
             .script("Contents/Resources/uninstall.sh", runner: "bash"),
@@ -436,7 +447,8 @@ public struct MakersUninstaller: Sendable, Hashable {
         home: URL = .homeDirectory,
         isOnTheMac: (String) -> Bool = { !URL(filePath: $0).isMissing },
         isOnlyRoots: (URL) -> Bool = MakersUninstaller.onlyRootCanChange,
-        isTheMakers: (URL, InstalledApp) -> Bool = VendorRemoval.isSignedByTheSameTeam
+        isTheMakers: (URL, InstalledApp) -> Bool = VendorRemoval.isSignedByTheSameTeam,
+        brewThatMayHaveInstalled: (String) -> String? = MakersUninstaller.brewThatMayHaveInstalled
     ) -> MakersUninstaller? {
         guard let team = app.teamIdentifier,
               let product = product(
@@ -446,7 +458,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         else { return nil }
         return made(
             product, team: team, app: app, home: home, isOnTheMac: isOnTheMac, isOnlyRoots: isOnlyRoots,
-            isTheMakers: { isTheMakers($0, app) }
+            isTheMakers: { isTheMakers($0, app) }, brewThatMayHaveInstalled: brewThatMayHaveInstalled
         )
     }
 
@@ -458,7 +470,8 @@ public struct MakersUninstaller: Sendable, Hashable {
         home: URL = .homeDirectory,
         isOnTheMac: (String) -> Bool = { !URL(filePath: $0).isMissing },
         isOnlyRoots: (URL) -> Bool = MakersUninstaller.onlyRootCanChange,
-        isTheMakers: (URL, String) -> Bool = VendorRemoval.isSigned(_:by:)
+        isTheMakers: (URL, String) -> Bool = VendorRemoval.isSigned(_:by:),
+        brewThatMayHaveInstalled: (String) -> String? = MakersUninstaller.brewThatMayHaveInstalled
     ) -> MakersUninstaller? {
         guard let team = app.teamIdentifier,
               let product = product(team: team, identifier: app.bundleIdentifier.lowercased()),
@@ -466,7 +479,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         else { return nil }
         return made(
             product, team: team, app: nil, home: home, isOnTheMac: isOnTheMac, isOnlyRoots: isOnlyRoots,
-            isTheMakers: { isTheMakers($0, team) }
+            isTheMakers: { isTheMakers($0, team) }, brewThatMayHaveInstalled: brewThatMayHaveInstalled
         )
     }
 
@@ -479,7 +492,8 @@ public struct MakersUninstaller: Sendable, Hashable {
         home: URL = .homeDirectory,
         isOnTheMac: (String) -> Bool = { !URL(filePath: $0).isMissing },
         isOnlyRoots: (URL) -> Bool = MakersUninstaller.onlyRootCanChange,
-        isTheMakers: (URL, String) -> Bool = VendorRemoval.isSigned(_:by:)
+        isTheMakers: (URL, String) -> Bool = VendorRemoval.isSigned(_:by:),
+        brewThatMayHaveInstalled: (String) -> String? = MakersUninstaller.brewThatMayHaveInstalled
     ) -> MakersUninstaller? {
         let products = naming(part).filter { $0.team == team }
         guard products.count == 1, let product = products.first, !isInstalled(product, among: installed) else {
@@ -487,14 +501,14 @@ public struct MakersUninstaller: Sendable, Hashable {
         }
         return made(
             product, team: team, app: nil, home: home, isOnTheMac: isOnTheMac, isOnlyRoots: isOnlyRoots,
-            isTheMakers: { isTheMakers($0, team) }
+            isTheMakers: { isTheMakers($0, team) }, brewThatMayHaveInstalled: brewThatMayHaveInstalled
         )
     }
 
     /// The step `product` documents for `app`, or, with no app, for what it left.
     private static func made(
         _ product: Product, team: String, app: InstalledApp?, home: URL, isOnTheMac: (String) -> Bool,
-        isOnlyRoots: (URL) -> Bool, isTheMakers: (URL) -> Bool
+        isOnlyRoots: (URL) -> Bool, isTheMakers: (URL) -> Bool, brewThatMayHaveInstalled: (String) -> String?
     ) -> MakersUninstaller? {
         func run(_ path: String, with runner: String?, arguments: [String] = []) -> Step {
             let isInsideTheApp = !path.hasPrefix("/")
@@ -527,7 +541,7 @@ public struct MakersUninstaller: Sendable, Hashable {
             product.step = condition.step
             return made(
                 product, team: team, app: app, home: home, isOnTheMac: isOnTheMac, isOnlyRoots: isOnlyRoots,
-                isTheMakers: isTheMakers
+                isTheMakers: isTheMakers, brewThatMayHaveInstalled: brewThatMayHaveInstalled
             )
         case .script(let path, let runner, let arguments, _):
             chosen = (run(path, with: runner, arguments: arguments), product.page)
@@ -550,7 +564,18 @@ public struct MakersUninstaller: Sendable, Hashable {
                 product.step = otherwise
                 return made(
                     product, team: team, app: nil, home: home, isOnTheMac: isOnTheMac, isOnlyRoots: isOnlyRoots,
-                    isTheMakers: isTheMakers
+                    isTheMakers: isTheMakers, brewThatMayHaveInstalled: brewThatMayHaveInstalled
+                )
+            }
+        case .homebrewOtherwise(let cask, let otherwise):
+            if let brew = brewThatMayHaveInstalled(cask) {
+                chosen = (.command("\(brew) uninstall --cask \(cask)"), product.page)
+            } else {
+                var product = product
+                product.step = otherwise
+                return made(
+                    product, team: team, app: app, home: home, isOnTheMac: isOnTheMac, isOnlyRoots: isOnlyRoots,
+                    isTheMakers: isTheMakers, brewThatMayHaveInstalled: brewThatMayHaveInstalled
                 )
             }
         case .onItsDiskImage: chosen = (.onItsDiskImage, product.page)
@@ -571,6 +596,13 @@ public struct MakersUninstaller: Sendable, Hashable {
         default: break
         }
         return uninstaller
+    }
+
+    /// The word that runs in Terminal the Homebrew that may have installed `cask` (`Homebrew.wordForTerminal`): the one
+    /// whose Caskroom holds it, or else the one Peel runs. Nil when none may have.
+    static func brewThatMayHaveInstalled(_ cask: String) -> String? {
+        guard Homebrew.mayHaveInstalled(cask: cask) else { return nil }
+        return Homebrew.wordForTerminal(running: Homebrew.brew(holding: cask) ?? Homebrew.executableURL)
     }
 
     static func teams(naming part: String) -> Set<String> {

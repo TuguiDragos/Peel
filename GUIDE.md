@@ -437,7 +437,9 @@ first few pages and how many items the others hold.
   follows the rules of its own page, and so does the rest of its package:
   what is left to Finder or to the maker's uninstaller stays where it is, and what may exist only on this Mac is shown
   and not selected. A receipt a maker's product left, such as Bitdefender's agent, names the uninstaller its maker
-  documents once no app of that product is installed.
+  documents once no app of that product is installed. So does the receipt of a product with no app whose maker gives
+  the way out, such as Git Credential Manager: `brew uninstall --cask` when Homebrew may have installed it, and
+  otherwise the script its package put on your Mac.
 - **Intel Software:** what still needs Rosetta, which macOS 27 is the last release to offer for most Intel software:
   apps, apps built for both that ask macOS to open them as Intel, the Intel-only parts inside other apps, plug-ins,
   drivers, background items, the Java runtimes in either Library's `Java/JavaVirtualMachines`, and the commands in

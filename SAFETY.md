@@ -471,7 +471,9 @@ left names the same uninstaller, which also takes what the app kept in the syste
 left in Background Items, and a receipt of its package in Package Receipts. While an app of the product is installed
 they name none, since that uninstaller would take the installed app too. When the app is one whose own command removes
 it, what it left names the other way its maker documents while that way is on the Mac, such as `tmectl uninstall` for
-TimeMachineEditor.
+TimeMachineEditor. The receipt of a product with no app whose maker documents its own way out, such as Git Credential
+Manager, names that way and offers none of its items: `brew uninstall --cask` while Homebrew may have installed it,
+since Homebrew runs the product's script itself and stops once that script is gone, and otherwise the script.
 
 An agent an organization manages its Macs with (Jamf Pro, Jamf Protect, Munki, Outset, Carbon Black Cloud, Cisco Secure
 Endpoint, Elastic Agent, CrowdStrike Falcon, SentinelOne, Qualys Cloud Agent, Rapid7 Insight Agent, TrendAI Security

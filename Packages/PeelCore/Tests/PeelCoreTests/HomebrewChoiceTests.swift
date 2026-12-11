@@ -139,6 +139,23 @@ struct HomebrewChoiceTests {
         #expect(Homebrew.mayHaveInstalledPeel(chosen: nil, root: closed.url), "a Caskroom it can't look into")
     }
 
+    @Test func tellsFromItsCaskroomsWhetherAHomebrewMayHaveInstalledAnyCask() throws {
+        let directory = try TemporaryDirectory()
+        try directory.directory("opt/homebrew/Caskroom/git-credential-manager")
+
+        let installed = { (cask: String) in
+            Homebrew.mayHaveInstalled(cask: cask, chosen: nil, isChoiceUnreadable: false, root: directory.url)
+        }
+        #expect(installed("git-credential-manager"))
+        #expect(!installed("another-app"))
+
+        try directory.directory("usr/local/Caskroom/another-app")
+        let brew = { (cask: String) in Homebrew.brew(holding: cask, chosen: nil, root: directory.url) }
+        #expect(brew("git-credential-manager") == directory.url.appending(path: "opt/homebrew/bin/brew"))
+        #expect(brew("another-app") == directory.url.appending(path: "usr/local/bin/brew"))
+        #expect(brew("a-third-app") == nil)
+    }
+
     @Test func runsTheChosenBrewAndFindsItsOwnPrograms() throws {
         let directory = try TemporaryDirectory()
         let brew = try program("opt/brew/bin/brew", in: directory)
