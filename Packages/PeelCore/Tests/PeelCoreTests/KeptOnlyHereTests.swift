@@ -322,6 +322,20 @@ struct KeptOnlyHereTests {
         #expect(KeptOnlyHere.reason(for: "\(home)/.anydesk/user.conf", home: home, root: "/") == nil)
     }
 
+    @Test func holdsTheConversationsAndCheckpointsOfGeminiCLI() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.path(percentEncoded: false)
+        let reason = { (path: String) in KeptOnlyHere.reason(for: "\(home)/\(path)", home: home, root: "/") }
+        _ = try directory.file(".gemini/settings.json")
+
+        #expect(reason(".gemini") == nil)
+        _ = try directory.file(".gemini/tmp/peel/chats/session-1.json")
+        #expect(reason(".gemini") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".gemini/tmp/peel/chats/session-1.json") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".gemini/history/peel") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".cache/.gemini/tmp/peel/chats") == .holdsWorkMadeWithTheApp)
+    }
+
     @Test func holdsTheFolderOfAToolOnlyWhileItHoldsASignIn() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.path(percentEncoded: false)
@@ -342,7 +356,7 @@ struct KeptOnlyHereTests {
     @Test func leavesWhatSitsBesideOrAroundThem() {
         let free = [
             "Library/Application Support", "Library/Group Containers", "Library", "Library/Caches/Signal",
-            ".duckdb/extensions", ".gitlab-runner/builds", ".mc/certs", ".gemini/tmp",
+            ".duckdb/extensions", ".gitlab-runner/builds", ".mc/certs", ".gemini/settings.json",
             ".config/configstore/update-notifier-npm.json", "Library/Application Support/ngrok/logs",
             "Library/Preferences/com.carriez.RustDesk.plist", "Library/Application Support/MongoDB Compass/Cache",
             "Library/Containers/com.sequel-ace.sequel-ace/Data/Library/Caches",

@@ -399,8 +399,13 @@ enum KeptOnlyHere {
         (".gitlab-runner", "config.toml", .holdsSignIns),
         // DuckDB's "Secrets Manager": its persistent secrets.
         (".duckdb", "stored_secrets", .holdsSignIns),
-        // Gemini CLI's `storage.ts`: its sign-in.
+        // Gemini CLI's `storage.ts`: its sign-in, then each project's conversations in `tmp` and the Git repository its
+        // checkpoints go back to in `history`, kept in `.cache/.gemini` under macOS's sandbox.
         (".gemini", "oauth_creds.json", .holdsSignIns),
+        (".gemini", "tmp", .holdsWorkMadeWithTheApp),
+        (".gemini", "history", .holdsWorkMadeWithTheApp),
+        (".cache/.gemini", "tmp", .holdsWorkMadeWithTheApp),
+        (".cache/.gemini", "history", .holdsWorkMadeWithTheApp),
         // Firebase CLI's `auth.ts` keeps its tokens in its Configstore, named after the package.
         (".config/configstore", "firebase-tools.json", .holdsSignIns),
         // ngrok's "Agent Configuration File": its `authtoken` is a setting there.
