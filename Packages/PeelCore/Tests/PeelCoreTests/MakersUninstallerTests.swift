@@ -574,6 +574,19 @@ struct MakersUninstallerTests {
         #expect(fortiClient?.instructions.path() == "/fortigate-3/technical-tip-how-to-uninstall-forticlient-on-macos-117962")
     }
 
+    @Test func leavesIntegoX9ToTheUninstallerOnItsDiskImage() {
+        let netBarrier = agent("com.intego.app.netbarrier", team: "TCG22P5KE4", at: "/Applications/Intego/NetBarrier.app")
+        let netUpdate = agent("com.intego.NetUpdate", team: "TCG22P5KE4", at: "/Applications/Intego/NetUpdate.app")
+        let launcher = agent("com.intego.virusbarrier-app-launcher", team: "TCG22P5KE4")
+
+        for app in [netBarrier, netUpdate, launcher] {
+            #expect(MakersUninstaller.of(app)?.maker == "Intego")
+            #expect(MakersUninstaller.of(app)?.step == .onItsDiskImage)
+        }
+        #expect(MakersUninstaller.of(agent("com.intego.app.netbarrier", team: "ABCDE12345")) == nil)
+        #expect(MakersUninstaller.of(agent("com.intego.Uninstaller", team: "TCG22P5KE4")) == nil)
+    }
+
     @Test func knowsAnUninstallerItsMakerDocumentsOpeningToRemoveAProduct() {
         let path = "/Applications/Chrome Remote Desktop Host Uninstaller.app"
         let uninstaller = agent("com.google.chromeremotedesktop.me2me-host-uninstaller", team: "EQHXZ8M8AV", at: path)

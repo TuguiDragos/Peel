@@ -207,6 +207,16 @@ public struct MakersUninstaller: Sendable, Hashable {
             "2Y8XE5CQ94", ["com.kaspersky.kav"], "Kaspersky", .inTheApp,
             "https://support.kaspersky.com/kaspersky-for-mac/27/118671"
         ),
+        // Intego X9's apps, as the agent its signed installer adds names them; Intego ONE is removed from its own menu.
+        (
+            "TCG22P5KE4",
+            [
+                "com.intego.app.netbarrier", "com.intego.netupdate", "com.intego.virusbarrier-app-launcher",
+                "com.intego.contentbarrier", "com.intego.washingmachine.application", "com.intego.personal-backup",
+            ],
+            "Intego", .onItsDiskImage,
+            "https://integosupport.zendesk.com/hc/en-us/articles/54071692838171-How-to-Uninstall-Intego-X9-Software-for-Mac"
+        ),
         (
             "48ZCSDVL96", ["com.haystacksoftware.arq"], "Arq", .inTheApp,
             "https://www.arqbackup.com/documentation/arq7/English.lproj/troubleshooting.html"
