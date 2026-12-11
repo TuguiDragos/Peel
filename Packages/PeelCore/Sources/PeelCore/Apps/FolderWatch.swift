@@ -1,5 +1,6 @@
 import CoreServices
 public import Foundation
+import Synchronization
 
 /// Reports changes in folders. Apps are installed and removed while Peel is open, so a list read only at
 /// launch would soon be out of date.
@@ -12,9 +13,9 @@ public enum FolderWatch {
     /// Yields a value whenever something changes anywhere under `folders`, subfolders included, since the
     /// catalog finds apps a few folders down (`/Applications/Setapp/Foo.app`). A folder that does not exist yet
     /// (`~/Applications` on a new Mac) is watched from the moment it is created. The watch ends when the stream
-    /// is dropped.
-    public static func changes(in folders: [URL]) -> AsyncStream<Void> {
-        changes(in: folders, starting: FSEventStreamStart, orEvery: lookingAgain)
+    /// is dropped. A task canceled while the watch waits for FSEvents gets a stream that has already ended.
+    public static func changes(in folders: [URL]) async -> AsyncStream<Void> {
+        await changes(in: folders, starting: FSEventStreamStart, orEvery: lookingAgain)
     }
 
     /// `start` starts an event stream. Apple says a stream ought always to start, and to fall back to looking at the
@@ -24,14 +25,19 @@ public enum FolderWatch {
         starting start: @escaping @Sendable (FSEventStreamRef) -> Bool,
         orEvery interval: TimeInterval,
         making make: @escaping @Sendable (URL, FSEventStreamEventId, FSEventStreamContext) -> FSEventStreamRef? =
-            stream(for:since:with:)
-    ) -> AsyncStream<Void> {
-        AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
-            // Each stream asks for what happens from now on, so a change made while it is being made is heard too.
-            let since = FSEventsGetCurrentEventId()
-            let listener = Listener(continuation)
-            let watches = folders.map { _ in Watch(continuation: continuation, interval: interval) }
-            continuation.onTermination = { _ in watches.forEach { $0.end() } }
+            stream(for:since:with:),
+        asking latest: @escaping @Sendable () -> FSEventStreamEventId = FSEventsGetCurrentEventId,
+        within budget: TimeInterval = FileSize.budget
+    ) async -> AsyncStream<Void> {
+        let (changes, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let listener = Listener(continuation)
+        let watches = folders.map { _ in Watch(continuation: continuation, interval: interval) }
+        let lateStart = LateStart(continuation: continuation, interval: interval)
+        continuation.onTermination = { _ in
+            lateStart.end()
+            watches.forEach { $0.end() }
+        }
+        let beginWatching: @Sendable (FSEventStreamEventId) -> Void = { since in
             for (folder, watch) in zip(folders, watches) {
                 Thread.detachNewThread {
                     let made = withExtendedLifetime(listener) { make(folder, since, Self.context(owning: listener)) }
@@ -39,6 +45,19 @@ public enum FolderWatch {
                 }
             }
         }
+        // The latest event is asked of `fseventsd` on a thread of its own, so a service that does not answer holds no
+        // caller. Each stream asks for what happens from then on, so a change made once this returns is heard too.
+        let since = await SlowRead.answer(
+            within: budget, discarding: { lateStart.came($0, then: beginWatching) }, { _ in latest() }
+        )
+        if Task.isCancelled {
+            continuation.finish()
+        } else if let since {
+            beginWatching(since)
+        } else {
+            lateStart.looksAgainUntilItComes()
+        }
+        return changes
     }
 
     /// The event stream of one folder from the event `since`, which tells `context`'s listener of each change.
@@ -92,6 +111,57 @@ public enum FolderWatch {
 
         init(_ continuation: AsyncStream<Void>.Continuation) {
             self.continuation = continuation
+        }
+    }
+
+    /// A watch whose starting point FSEvents did not give within the budget: until it does, nothing watches the
+    /// folders, so they count as changed every `interval`, and once more when it comes, as the streams start from it.
+    private final class LateStart: Sendable {
+        private struct State {
+            var timer: (any DispatchSourceTimer)?
+            var hasCome = false
+            var hasEnded = false
+        }
+
+        private let state = Mutex(State())
+        private let continuation: AsyncStream<Void>.Continuation
+        private let interval: TimeInterval
+
+        init(continuation: AsyncStream<Void>.Continuation, interval: TimeInterval) {
+            self.continuation = continuation
+            self.interval = interval
+        }
+
+        func looksAgainUntilItComes() {
+            state.withLock { state in
+                guard !state.hasCome, !state.hasEnded else { return }
+                let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
+                timer.schedule(deadline: .now() + interval, repeating: interval)
+                timer.setEventHandler { [continuation] in continuation.yield() }
+                timer.resume()
+                state.timer = timer
+            }
+        }
+
+        func came(_ since: FSEventStreamEventId, then beginWatching: (FSEventStreamEventId) -> Void) {
+            let goesOn = state.withLock { state in
+                guard !state.hasEnded else { return false }
+                state.hasCome = true
+                state.timer?.cancel()
+                state.timer = nil
+                return true
+            }
+            guard goesOn else { return }
+            continuation.yield()
+            beginWatching(since)
+        }
+
+        func end() {
+            state.withLock { state in
+                state.hasEnded = true
+                state.timer?.cancel()
+                state.timer = nil
+            }
         }
     }
 

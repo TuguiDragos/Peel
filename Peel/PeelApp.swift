@@ -190,19 +190,20 @@ struct PeelApp: App {
         var watch: Task<Void, Never>?
         defer { watch?.cancel() }
         for await folders in Observations({ library.folders }) {
-            let foldersChanged = watch != nil
             watch?.cancel()
             watch = Task {
-                await followApps(in: AppCatalog.directories(adding: folders ?? []), readingNow: foldersChanged)
+                await followApps(in: AppCatalog.directories(adding: folders ?? []))
             }
         }
     }
 
-    private func followApps(in folders: [URL], readingNow: Bool) async {
-        if readingNow {
-            await library.refresh()
-        }
-        for await _ in FolderWatch.changes(in: folders) {
+    /// Reads the folders only once their watch has started, at launch too, where `load` reads beside it, so no change
+    /// falls between a reading and the watch.
+    private func followApps(in folders: [URL]) async {
+        let changes = await FolderWatch.changes(in: folders)
+        guard !Task.isCancelled else { return }
+        await library.refresh()
+        for await _ in changes {
             try? await Task.sleep(for: .seconds(1), tolerance: .milliseconds(250))
             guard !Task.isCancelled else { return }
             await library.refresh()

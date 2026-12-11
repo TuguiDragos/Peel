@@ -16,7 +16,7 @@ struct FolderWatchTests {
         try directory.directory("watched")
         let folder = directory.url.appending(path: "watched", directoryHint: .isDirectory)
         let witness = try Witness(quality: .utility)
-        let changes = FolderWatch.changes(in: [folder])
+        let changes = await FolderWatch.changes(in: [folder])
 
         try FileManager.default.createDirectory(at: folder.appending(path: "New.app"), withIntermediateDirectories: false)
         try witness.change()
@@ -29,7 +29,7 @@ struct FolderWatchTests {
         try directory.directory("watched/Old.app")
         let folder = directory.url.appending(path: "watched", directoryHint: .isDirectory)
         let witness = try Witness(quality: .utility)
-        let changes = FolderWatch.changes(in: [folder])
+        let changes = await FolderWatch.changes(in: [folder])
 
         try FileManager.default.removeItem(at: folder.appending(path: "Old.app"))
         try witness.change()
@@ -46,7 +46,7 @@ struct FolderWatchTests {
         )
         let link = directory.url.appending(path: "Applications", directoryHint: .isDirectory)
         let witness = try Witness(quality: .utility)
-        let changes = FolderWatch.changes(in: [link])
+        let changes = await FolderWatch.changes(in: [link])
 
         try FileManager.default.createDirectory(at: target.appending(path: "New.app"), withIntermediateDirectories: false)
         try witness.change()
@@ -59,14 +59,14 @@ struct FolderWatchTests {
         let directory = try TemporaryDirectory()
         let witness = try Witness(quality: .utility)
         // The fixture's own change is heard first, so the watch under test cannot take it for its first.
-        let setup = FolderWatch.changes(in: [directory.url])
+        let setup = await FolderWatch.changes(in: [directory.url])
         try directory.directory("watched/Untouched.app")
         try witness.change()
         let heard = await firstChange(of: setup, within: Self.patience)
         expectHeard(heard, besides: witness, "the fixture's own change was never heard")
         guard heard else { return }
         let folder = directory.url.appending(path: "watched", directoryHint: .isDirectory)
-        let changes = FolderWatch.changes(in: [folder])
+        let changes = await FolderWatch.changes(in: [folder])
 
         #expect(await firstChange(of: changes, within: .seconds(2)) == false, "a change was reported out of nothing")
     }
@@ -77,7 +77,7 @@ struct FolderWatchTests {
         let directory = try TemporaryDirectory()
         let vendor = try directory.directory("watched/Vendor")
         let witness = try Witness(quality: .utility)
-        let changes = FolderWatch.changes(in: [directory.url.appending(path: "watched", directoryHint: .isDirectory)])
+        let changes = await FolderWatch.changes(in: [directory.url.appending(path: "watched", directoryHint: .isDirectory)])
 
         try FileManager.default.createDirectory(at: vendor.appending(path: "New.app/Contents"), withIntermediateDirectories: true)
         try witness.change()
@@ -90,7 +90,7 @@ struct FolderWatchTests {
         let directory = try TemporaryDirectory()
         let later = directory.url.appending(path: "Applications", directoryHint: .isDirectory)
         let witness = try Witness(quality: .utility)
-        let changes = FolderWatch.changes(in: [later])
+        let changes = await FolderWatch.changes(in: [later])
 
         try FileManager.default.createDirectory(at: later.appending(path: "New.app"), withIntermediateDirectories: true)
         try witness.change()
@@ -102,7 +102,7 @@ struct FolderWatchTests {
     /// it does not. A watch that could not start still says, every so often, that the folders may have changed.
     @Test func looksAgainFromTimeToTimeWhenTheWatchCannotStart() async throws {
         let directory = try TemporaryDirectory()
-        let changes = FolderWatch.changes(in: [directory.url], starting: { _ in false }, orEvery: 0.1)
+        let changes = await FolderWatch.changes(in: [directory.url], starting: { _ in false }, orEvery: 0.1)
         var iterator = changes.makeAsyncIterator()
 
         #expect(await iterator.next() != nil, "the stream ended instead of looking again")
@@ -117,7 +117,7 @@ struct FolderWatchTests {
         defer { disk.signal() }
         let answered = Mutex(false)
 
-        let changes = FolderWatch.changes(in: [silent, answering], starting: FSEventStreamStart, orEvery: 600) {
+        let changes = await FolderWatch.changes(in: [silent, answering], starting: FSEventStreamStart, orEvery: 600) {
             folder, since, context in
             if folder == silent {
                 _ = disk.wait(timeout: .now() + 3_600)
@@ -132,6 +132,79 @@ struct FolderWatchTests {
         try witness.change()
         let heard = await firstChange(of: changes, within: Self.patience)
         expectHeard(heard, besides: witness, "the folder that answers went unwatched")
+    }
+
+    @Test func holdsNoCallerWhileFSEventsDoesNotAnswer() async throws {
+        let directory = try TemporaryDirectory()
+        let url = directory.url
+        let asked = DispatchSemaphore(value: 0)
+        let never = DispatchSemaphore(value: 0)
+        let ended = DispatchSemaphore(value: 0)
+        defer { never.signal() }
+        let watch = Task { @MainActor in
+            let changes = await FolderWatch.changes(
+                in: [url], starting: FSEventStreamStart, orEvery: 600,
+                asking: { asked.signal(); never.wait(); return FSEventsGetCurrentEventId() }, within: 600
+            )
+            var iterator = changes.makeAsyncIterator()
+            _ = await iterator.next()
+            ended.signal()
+        }
+
+        #expect(await Self.signals(asked), "FSEvents was never asked")
+        let answered = DispatchSemaphore(value: 0)
+        Task { @MainActor in answered.signal() }
+        #expect(await Self.signals(answered), "the main actor waited for FSEvents")
+        watch.cancel()
+        #expect(await Self.signals(ended), "the watch went on waiting for FSEvents once its task was canceled")
+        withExtendedLifetime(directory) {}
+    }
+
+    @Test func aStartingPointFSEventsGivesLateCountsAsAChange() async throws {
+        let directory = try TemporaryDirectory()
+        let url = directory.url
+        let late = DispatchSemaphore(value: 0)
+        let returned = DispatchSemaphore(value: 0)
+        defer { late.signal() }
+        let watch = Task {
+            let changes = await FolderWatch.changes(
+                in: [url], starting: FSEventStreamStart, orEvery: 600,
+                asking: { late.wait(); return FSEventsGetCurrentEventId() }, within: 0.1
+            )
+            returned.signal()
+            return changes
+        }
+
+        let isReturned = await Self.signals(returned)
+        #expect(isReturned, "the caller waited for FSEvents past the budget")
+        guard isReturned else { return }
+        let changes = await watch.value
+        late.signal()
+        #expect(await firstChange(of: changes, within: Self.patience), "the watch that started late said nothing")
+        withExtendedLifetime(directory) {}
+    }
+
+    @Test func looksAgainFromTimeToTimeUntilFSEventsAnswers() async throws {
+        let directory = try TemporaryDirectory()
+        let url = directory.url
+        let never = DispatchSemaphore(value: 0)
+        let returned = DispatchSemaphore(value: 0)
+        defer { never.signal() }
+        let watch = Task {
+            let changes = await FolderWatch.changes(
+                in: [url], starting: FSEventStreamStart, orEvery: 0.1,
+                asking: { never.wait(); return FSEventsGetCurrentEventId() }, within: 0.1
+            )
+            returned.signal()
+            return changes
+        }
+
+        let isReturned = await Self.signals(returned)
+        #expect(isReturned, "the caller waited for FSEvents past the budget")
+        guard isReturned else { return }
+        let changes = await watch.value
+        #expect(await twoChanges(of: changes, within: Self.patience), "it did not look again while FSEvents was silent")
+        withExtendedLifetime(directory) {}
     }
 
     private static let callback = Atomic<Int>(0)
@@ -276,6 +349,33 @@ struct FolderWatchTests {
                 FSEventStreamRelease(stream.reference)
                 withExtendedLifetime(heard) {}
             }
+        }
+    }
+
+    /// Whether `semaphore` is signaled within `patience`, waited for on a thread of its own: what signals it may wait
+    /// for a thread of Swift's pool as long as the watch does.
+    private static func signals(_ semaphore: DispatchSemaphore) async -> Bool {
+        let seconds = Double(patience.components.seconds)
+        let signaled = await SlowRead.answer(within: seconds) { _ in
+            semaphore.wait(timeout: .now() + seconds) == .success
+        }
+        return signaled == true
+    }
+
+    private func twoChanges(of changes: AsyncStream<Void>, within limit: Duration) async -> Bool {
+        await withTaskGroup(of: Bool.self) { group in
+            group.addTask {
+                var iterator = changes.makeAsyncIterator()
+                guard await iterator.next() != nil else { return false }
+                return await iterator.next() != nil
+            }
+            group.addTask {
+                try? await Task.sleep(for: limit)
+                return false
+            }
+            let first = await group.next() ?? false
+            group.cancelAll()
+            return first
         }
     }
 
