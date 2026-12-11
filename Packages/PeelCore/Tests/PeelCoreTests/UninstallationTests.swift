@@ -506,6 +506,27 @@ struct UninstallationTests {
         #expect(answered["\(support)/Tidewater"]?.isRecommended == true)
     }
 
+    @Test func anIndexSpotlightOnlyReadsNamesNoneOfTheMakersApps() async throws {
+        let directory = try TemporaryDirectory()
+        let app = InstalledApp(
+            url: try directory.directory("root/Applications/Tidewater.app"), bundleIdentifier: "org.example.tidewater",
+            name: "Tidewater"
+        )
+        try directory.file("home/Library/Application Support/Tidewater/state.db", bytes: 64)
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+
+        let plan = await SpotlightIndex.$mdutilStandIn.withValue({ _ in .readOnly }) {
+            await Uninstallation.prepare(app, installedApps: [app], environment: environment)
+        }
+
+        let folder = try #require(plan.scan.leftovers.first { $0.url.lastPathComponent == "Tidewater" })
+        #expect(folder.match.heldBack == .makersAppsNotKnown)
+        #expect(!plan.suggestedSelection(canUseHelper: false).contains(folder.url))
+    }
+
     @Test func holdsBackAnAudioPlugInOtherAppsLoad() async throws {
         let directory = try TemporaryDirectory()
         let app = InstalledApp(

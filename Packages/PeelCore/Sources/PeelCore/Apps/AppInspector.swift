@@ -58,8 +58,9 @@ public enum AppInspector {
     }
 
     /// The identifiers of the apps Spotlight has indexed whose identifier begins with one of `prefixes`, wherever they
-    /// are, such as every app of one maker. Nil when Spotlight does not answer within `budget`, or does not find the
-    /// home folder, which it misses while it does not index the volume the person's apps are on. Empty when a prefix is
+    /// are, such as every app of one maker. Nil when Spotlight does not answer within `budget`, does not find the home
+    /// folder, which it misses while it does not index the volume the person's apps are on, or no longer keeps that
+    /// volume's index up to date, as on a full disk, when it still answers with what it held. Empty when a prefix is
     /// not made of an identifier's characters, since each goes into the query as it is.
     static func indexedIdentifiers(
         beginningWith prefixes: [String],
@@ -68,9 +69,12 @@ public enum AppInspector {
         if let spotlightStandIn { return spotlightStandIn(prefixes) }
         guard let query = spotlightQuery(forIdentifiersBeginningWith: prefixes) else { return [] }
         let home = URL.homeDirectory
-        return await askingSpotlight(within: budget) {
+        async let isUpToDate = SpotlightIndex.keepsUpToDate(theDiskHolding: home)
+        let answer = await askingSpotlight(within: budget) {
             indexes(home) ? identifiers(answering: query) : nil
         }
+        guard let answer else { return nil }
+        return await isUpToDate ? answer : nil
     }
 
     /// Asks Spotlight on a thread of user-initiated quality: a process takes in a query's answer on a worker thread of

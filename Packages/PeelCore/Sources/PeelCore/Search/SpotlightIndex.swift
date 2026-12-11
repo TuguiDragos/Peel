@@ -27,13 +27,23 @@ enum SpotlightIndex {
         return nil
     }
 
+    /// What `mdutil` says in a test, which can't make an index read-only.
+    @TaskLocal static var mdutilStandIn: (@Sendable (URL) -> State?)?
+
     /// Asks `mdutil -s` what Spotlight does with the index of the volume mounted at `volume`.
     @concurrent
     static func state(_ volume: URL) async -> State? {
+        if let mdutilStandIn { return mdutilStandIn(volume) }
         guard case .success(let output) = await Subprocess.run(
             "/usr/bin/mdutil", ["-s", volume.path(percentEncoded: false)], timeout: 5
         ) else { return nil }
         return state(mdutil: output.text)
+    }
+
+    /// Whether Spotlight keeps the index of the disk holding `home` up to date. False when it can't say.
+    static func keepsUpToDate(theDiskHolding home: URL) async -> Bool {
+        guard let disk = disks(in: .home, home: home).first else { return false }
+        return await state(disk.volume) == .indexing
     }
 
     /// Whether a search of This Mac reads the volume mounted at `volume`: a local one, but not a disk image mounted
