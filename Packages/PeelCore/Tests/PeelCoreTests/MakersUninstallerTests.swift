@@ -194,6 +194,7 @@ struct MakersUninstallerTests {
         #expect(step(gone("com.paloaltonetworks.GlobalProtect.client", team: "PXPZ95SK77")) == .notOnTheMac)
         #expect(step(gone("com.express.vpn", team: "TC292Y5427")) == .notOnTheMac)
         #expect(step(gone("net.tunnelblick.tunnelblick", team: "Z2SG5H3HC8")) == .fromTheMakersPage)
+        #expect(step(gone("com.bjango.istatmenus", team: "Y93TK974AT")) == .fromTheMakersPage)
         #expect(step(gone("com.avast.av.uninstaller", team: "6H4HRTU5E3")) == nil)
         #expect(step(gone("com.box.desktop", team: "ABCDE12345")) == nil)
         #expect(MakersUninstaller.ofWhatIsLeft(by: gone("com.box.desktop", team: "M683GB7CPW"), installed: [])?.removes == nil)
@@ -564,6 +565,23 @@ struct MakersUninstallerTests {
 
         #expect(MakersUninstaller.of(symantec)?.step == .inTheApp(symantec.url))
         #expect(MakersUninstaller.of(agent("com.symantec.sep.mainapp", team: "ABCDE12345")) == nil)
+    }
+
+    @Test func leadsESETAvastAndSophosToTheAddressesOfTheirPagesToday() {
+        let eset = MakersUninstaller.of(agent("com.eset.ees", team: "P8DQRXPVLP"))
+        let avast = ["com.avast.aafm", "com.avast.av.uninstaller"].map {
+            MakersUninstaller.of(agent($0, team: "6H4HRTU5E3"))
+        }
+        let sophos = MakersUninstaller.of(agent("com.sophos.endpoint.uiserver", team: "2H5GFH3774"))
+
+        #expect(
+            eset?.instructions.lastPathComponent
+                == "kb6420-uninstall-eset-endpoint-security-or-eset-endpoint-antivirus-for-macos"
+        )
+        for page in avast {
+            #expect(page?.instructions.path() == "/avast/en/us/home/current/solutions/uninstall-mac-security")
+        }
+        #expect(sophos?.instructions.lastPathComponent == "index.html")
     }
 
     @Test func leadsSymantecAndFortiClientToThePagesThatShowTheirStepToday() {

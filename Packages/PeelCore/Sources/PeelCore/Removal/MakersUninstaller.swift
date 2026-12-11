@@ -88,7 +88,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         ),
         (
             "P8DQRXPVLP", ["com.eset.ees"], "ESET", .uninstallerInsideTheApp("Contents/Helpers/Uninstaller.app"),
-            "https://support.eset.com/en/kb6420-uninstall-eset-endpoint-security-for-macos"
+            "https://support.eset.com/en/kb6420-uninstall-eset-endpoint-security-or-eset-endpoint-antivirus-for-macos"
         ),
         (
             "UBF8T346G9", ["com.microsoft.wdav"], "Microsoft",
@@ -122,7 +122,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         (
             "2H5GFH3774", ["com.sophos.endpoint.uiserver"], "Sophos",
             .uninstaller("/Applications/Sophos/Remove Sophos Endpoint.app"),
-            "https://docs.sophos.com/esg/endpoint/help/en-us/help/Uninstall/"
+            "https://docs.sophos.com/esg/endpoint/help/en-us/help/Uninstall/index.html"
         ),
         (
             "TC292Y5427", ["com.express.vpn"], "ExpressVPN", .inTheApp,
@@ -279,7 +279,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         ),
         // The copy from Bjango's site; the App Store's copy, `com.bjango.istatmenus-mas`, has an article of its own.
         (
-            "Y93TK974AT", ["com.bjango.istatmenus"], "Bjango", .inTheApp,
+            "Y93TK974AT", ["com.bjango.istatmenus"], "Bjango", .inTheAppThenFromTheMakersPage,
             "https://bjango.com/help/istatmenus7/install/"
         ),
         (
@@ -327,11 +327,11 @@ public struct MakersUninstaller: Sendable, Hashable {
         ),
         (
             "6H4HRTU5E3", ["com.avast.aafm"], "Avast", .uninstaller("/Applications/com.avast.av.uninstaller.app"),
-            "https://support.avast.com/en-us/article/uninstall-mac-security/"
+            "https://support.avast.com/avast/en/us/home/current/solutions/uninstall-mac-security"
         ),
         (
             "6H4HRTU5E3", ["com.avast.av.uninstaller"], "Avast", .itself(removing: "Avast Security"),
-            "https://support.avast.com/en-us/article/uninstall-mac-security/"
+            "https://support.avast.com/avast/en/us/home/current/solutions/uninstall-mac-security"
         ),
         (
             "XSJ59WMJBM", ["com.avg.antivirus"], "AVG", .uninstaller("/Applications/com.avg.av.uninstaller.app"),
