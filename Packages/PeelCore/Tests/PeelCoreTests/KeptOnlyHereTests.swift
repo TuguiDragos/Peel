@@ -132,7 +132,6 @@ struct KeptOnlyHereTests {
                 .holdsWorkMadeWithTheApp
             ),
             (".cursor", .holdsSignIns), (".cursor/mcp.json", .holdsSignIns),
-            (".anydesk", .holdsTheIDOfThisMac), (".anydesk/system.conf", .holdsTheIDOfThisMac),
             ("Library/Application Support/Buzz/Buzz.sqlite", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/Msty", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/Msty/msty.db", .holdsWorkMadeWithTheApp),
@@ -308,6 +307,19 @@ struct KeptOnlyHereTests {
         for (path, reason) in heldOnTheMac {
             #expect(KeptOnlyHere.reason(for: "/\(path)", home: home, root: "/") == reason, "\(path)")
         }
+    }
+
+    @Test func holdsTheFolderOfAnAnyDeskOnlyWhileItKeepsTheIDThere() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.path(percentEncoded: false)
+        _ = try directory.file(".anydesk/user.conf")
+
+        #expect(KeptOnlyHere.reason(for: "\(home)/.anydesk", home: home, root: "/") == nil)
+        #expect(KeptOnlyHere.reason(for: "\(home)/.anydesk/user.conf", home: home, root: "/") == nil)
+        _ = try directory.file(".anydesk/service.conf")
+        #expect(KeptOnlyHere.reason(for: "\(home)/.anydesk", home: home, root: "/") == .holdsTheIDOfThisMac)
+        #expect(KeptOnlyHere.reason(for: "\(home)/.anydesk/service.conf", home: home, root: "/") == .holdsTheIDOfThisMac)
+        #expect(KeptOnlyHere.reason(for: "\(home)/.anydesk/user.conf", home: home, root: "/") == nil)
     }
 
     @Test func leavesWhatSitsBesideOrAroundThem() {

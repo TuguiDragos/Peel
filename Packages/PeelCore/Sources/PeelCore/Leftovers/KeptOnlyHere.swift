@@ -289,8 +289,6 @@ enum KeptOnlyHere {
         // Folx's own code: its list of downloads in `Folx3`, and before it `Folx` with `TorrentFiles`.
         ("Library/Application Support/Eltima Software/Folx3", nil, .holdsTorrents),
         ("Library/Application Support/Eltima Software/Folx", nil, .holdsTorrents),
-        // AnyDesk's "Uninstall AnyDesk": deleting this folder removes the AnyDesk ID and alias of the Mac for good.
-        (".anydesk", nil, .holdsTheIDOfThisMac),
         // Docker's `docker login`: with no credential store, the credentials go in `.docker/config.json`.
         (".docker", "config.json", .holdsSignIns),
         // Grok Build's "MCP" (formerly Cursor): `~/.cursor/mcp.json` holds the servers' keys in `env`.
@@ -399,12 +397,21 @@ enum KeptOnlyHere {
         ("Library/Application Support/CrashPlan", "backupArchives", .holdsWorkMadeWithTheApp),
     ]
 
+    /// Places in the home that hold what may exist only on this Mac while one file of theirs is there: the folder is
+    /// held then, and of what is in it, only that file.
+    static let placesWhileTheyHold: [(folder: String, file: String, reason: HoldBack)] = [
+        // AnyDesk's "Back up AnyDesk ID and Settings": service.conf keeps the ID and alias, in ~/.anydesk for an
+        // AnyDesk that is not installed, and in /etc/anydesk for an installed one.
+        (".anydesk", "service.conf", .holdsTheIDOfThisMac),
+    ]
+
     static func reason(for path: String, home: String, root: String) -> HoldBack? {
         let item = PathComponents.of((path as NSString).standardizingPath.lowercased())
-        for (base, places) in [(home, placesByFolder), (root, localPlacesByFolder)] {
+        for (index, (base, places)) in [(home, placesByFolder), (root, localPlacesByFolder)].enumerated() {
             let base = PathComponents.of((base as NSString).standardizingPath.lowercased())
             guard item.starts(with: base), item.count > base.count else { continue }
             let rest = item.dropFirst(base.count)
+            if index == 0, let held = heldWhileItHolds(Array(rest), home: home) { return held }
             // An item at or inside several places takes the one listed first.
             let held = (1...rest.count).flatMap { depth in
                 (places[Array(rest.prefix(depth))] ?? []).filter {
@@ -415,6 +422,18 @@ enum KeptOnlyHere {
         }
         if namesAVirtualMachine(item.last ?? "") { return .holdsVirtualMachines }
         return namesWorkMadeWithAnApp(item.last ?? "") ? .holdsWorkMadeWithTheApp : nil
+    }
+
+    /// The reason of a place among `placesWhileTheyHold` for `rest`, a path in the home: for the folder itself only
+    /// while its file is there, read with `lstat`, and for its file and what is under it.
+    private static func heldWhileItHolds(_ rest: [String], home: String) -> HoldBack? {
+        for place in placesWhileTheyHold {
+            let folder = PathComponents.of(place.folder.lowercased())
+            if rest.starts(with: folder + PathComponents.of(place.file.lowercased())) { return place.reason }
+            let file = URL(filePath: home).appending(path: place.folder).appending(path: place.file)
+            if rest == folder, !file.isMissing { return place.reason }
+        }
+        return nil
     }
 
     private struct Place {
