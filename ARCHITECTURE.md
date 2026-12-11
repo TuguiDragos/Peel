@@ -173,9 +173,9 @@ the Homebrew page's uninstall and cleanups are Homebrew's own.
      manually, for TimeMachineEditor), said wherever the step is.
    - An agent an organization manages its Macs with is left to its IT administrator
      (`RemovedElsewhere.byYourOrganization`, `ManagedAgent`), known by its checked team and its identifiers: its page
-     says so, with the maker's instructions where they are public, `peel uninstall` refuses it, and its jobs offer no
-     control (`BackgroundItemOwnership.managedAgent`). An app its maker asks people to uninstall for its security
-     flaws, Intel Power Gadget, says so on its page (`DiscontinuedApp`).
+     says so, with the maker's instructions where the maker gives them on one page for every Mac, `peel uninstall`
+     refuses it, and its jobs offer no control (`BackgroundItemOwnership.managedAgent`). An app its maker asks people
+     to uninstall for its security flaws, Intel Power Gadget, says so on its page (`DiscontinuedApp`).
    - A program another account runs, root's included, can't be quit by the person or by Peel (`kill(2)` answers
      `EPERM`), so it is never in the question to quit apps (`RunningCopies.Process.mayBeQuit`), and what it runs
      from stays with a reason of its own: `openForAnotherUser` when it is another user's of this Mac (an account

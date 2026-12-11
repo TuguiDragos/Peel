@@ -105,10 +105,11 @@ public struct ManagedAgent: Sendable, Hashable {
             "UL6CGN7MAL", ["com.rapid7.ir_agent"], "Rapid7 Insight Agent",
             "https://docs.rapid7.com/insight-agent/mac-installation/", nil
         ),
-        // Trend Micro Antivirus for a home carries the same iCore, with the same team.
+        // Trend Micro Antivirus for a home carries the same iCore, with the same team. The agent serves four consoles,
+        // each with its own way to remove it, so no page is given.
         (
-            "E8P47U2H32", ["com.trendmicro.tmsm", .sharedWithTheMakersHomeApps("com.trendmicro.icore")], "TrendAI Vision One",
-            "https://docs.trendmicro.com/en-us/documentation/article/trend-vision-one-uninstall-macos-agents-tool", nil
+            "E8P47U2H32", ["com.trendmicro.tmsm", .sharedWithTheMakersHomeApps("com.trendmicro.icore")],
+            "TrendAI Security Agent for Mac", nil, nil
         ),
         (
             "4388XWHPGW", ["com.forcepoint.neo"], "Forcepoint Agent",

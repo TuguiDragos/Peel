@@ -46,7 +46,7 @@ struct ManagedAgentTests {
         let parts: [(team: String, identifier: String, name: String)] = [
             ("CLRUMG7LZ6", "com.qualys.cloud-agent", "Qualys Cloud Agent"),
             ("UL6CGN7MAL", "com.rapid7.ir_agent", "Rapid7 Insight Agent"),
-            ("E8P47U2H32", "com.trendmicro.tmsm.MainUI", "TrendAI Vision One"),
+            ("E8P47U2H32", "com.trendmicro.tmsm.MainUI", "TrendAI Security Agent for Mac"),
             ("4388XWHPGW", "com.forcepoint.neo.ne-app", "Forcepoint Agent"),
         ]
         for part in parts {
@@ -68,8 +68,9 @@ struct ManagedAgentTests {
         }
         let business = [app("com.trendmicro.tmsm.MainUI")]
 
-        #expect(agent("com.trendmicro.icore.main", beside: business) == "TrendAI Vision One")
-        #expect(agent("com.trendmicro.icore.netfilter.sa", beside: business) == "TrendAI Vision One")
+        #expect(agent("com.trendmicro.icore.main", beside: business) == "TrendAI Security Agent for Mac")
+        #expect(agent("com.trendmicro.icore.netfilter.sa", beside: business) == "TrendAI Security Agent for Mac")
+        #expect(ManagedAgent.of(team: "E8P47U2H32", identifier: "com.trendmicro.tmsm.MainUI")?.page == nil)
         #expect(agent("com.trendmicro.icore.main", beside: [app("com.trendmicro.AFMAgent")]) == nil)
         #expect(agent("com.trendmicro.icore", beside: nil) == nil)
         #expect(agent("com.trendmicro.icore.main", beside: [app("com.trendmicro.tmsm.MainUI", team: "ABCDE12345")]) == nil)
