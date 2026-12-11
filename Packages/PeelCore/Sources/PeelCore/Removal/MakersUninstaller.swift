@@ -93,6 +93,8 @@ public struct MakersUninstaller: Sendable, Hashable {
     public var thenTakingOffHomebrew: String? = nil
     /// The team that signs the product and its uninstaller.
     public var team: String? = nil
+    /// The product has no app, so what its package put on the Mac goes only through this step.
+    public var productHasNoApp = false
 
     /// How a maker names its apps: by identifier, or, for an app it ships without one, by where it puts it.
     enum Name: Sendable, ExpressibleByStringLiteral {
@@ -721,6 +723,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         )
         uninstaller.team = team
         uninstaller.changedSetting = product.changedSetting
+        uninstaller.productHasNoApp = product.identifiers.allSatisfy { if case .part = $0 { true } else { false } }
         switch product.step {
         case .script(_, _, _, let leaves), .uninstaller(_, _, _, let leaves):
             uninstaller.leftBehind = LeftInTheSystem.found(leaves, isThere: isOnTheMac)

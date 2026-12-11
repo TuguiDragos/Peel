@@ -215,6 +215,7 @@ public enum PackageReceipts {
     }
 
     /// The receipts `found`, each naming the maker's step when its product left: the installed apps are read to tell.
+    /// Every item of a product with no app is left to that step, since moving one would leave the rest behind.
     private static func withMakersSteps(
         _ found: [(receipt: PackageReceipt, makersTeam: String?)], environment: SearchEnvironment,
         installedApps: (@Sendable () async -> [InstalledApp])?
@@ -231,6 +232,11 @@ public enum PackageReceipts {
                 MakersUninstaller.ofWhatIsLeft(
                     team: team, part: receipt.identifier, installed: apps, home: environment.homeDirectory
                 )
+            }
+            if let uninstaller = receipt.makersUninstaller, uninstaller.productHasNoApp {
+                for index in receipt.items.indices where receipt.items[index].removedElsewhere == nil {
+                    receipt.items[index].removedElsewhere = .byItsMaker(uninstaller)
+                }
             }
             return receipt
         }

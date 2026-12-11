@@ -103,6 +103,24 @@ struct PackageReceiptMakersTests {
         #expect(receipt.itemsLeftForAnAdministrator.isEmpty)
     }
 
+    @Test func everyItemOfAProductWithNoAppIsLeftToItsMakersStep() async throws {
+        let noApp = try TemporaryDirectory()
+        let withAnApp = try TemporaryDirectory()
+
+        let gcm = try await receipt(
+            "com.microsoft.gitcredentialmanager", in: noApp, signedBy: ["git-credential-manager": "UBF8T346G9"]
+        )
+        let box = try await receipt("com.box.desktop.installer", in: withAnApp, signedBy: ["agentd": "M683GB7CPW"])
+        let leftToItsMaker = gcm?.makersUninstaller.map(RemovedElsewhere.byItsMaker)
+
+        #expect(leftToItsMaker != nil)
+        #expect(gcm?.items.isEmpty == false)
+        #expect(gcm?.items.allSatisfy { $0.removedElsewhere == leftToItsMaker } == true)
+        #expect(gcm?.selectableRows(canUseHelper: true).selectable.isEmpty == true)
+        #expect(box?.makersUninstaller != nil)
+        #expect(box?.selectableRows(canUseHelper: true).selectable.isEmpty == false)
+    }
+
     @Test func aPackageNoMakerNamesHasNoSignatureRead() async throws {
         let directory = try TemporaryDirectory()
         let asked = Mutex(0)
