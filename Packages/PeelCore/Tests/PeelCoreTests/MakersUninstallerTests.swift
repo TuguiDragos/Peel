@@ -666,10 +666,28 @@ struct MakersUninstallerTests {
         }
         let bootScripts: Set = ["/Library/LaunchDaemons/it.murus.pfstartup.plist"]
 
-        #expect(found(murus, with: bootScripts)?.step == .inTheApp(murus.url))
+        #expect(found(murus, with: bootScripts)?.step == .bootScriptsInTheApp(murus.url, section: "Status"))
         #expect(found(murus, with: bootScripts)?.maker == "The Murus Team")
         #expect(found(murus, with: []) == nil)
         #expect(found(agent("it.murus.Murus-Menulet", team: "ABCDE12345"), with: bootScripts) == nil)
+    }
+
+    @Test func readsTheStepUnderItsConditionInOnePlace() {
+        let conditional = MakersUninstaller.Documented.onlyWhile(
+            ["/Library/Example/uninstall"], .script("Contents/Resources/uninstall", runner: "sudo")
+        )
+
+        #expect(conditional.condition?.paths == ["/Library/Example/uninstall"])
+        guard case .script(let path, let runner, _) = conditional.withoutConditions else {
+            Issue.record("no script under the condition")
+            return
+        }
+        #expect(path == "Contents/Resources/uninstall" && runner == "sudo")
+        #expect(MakersUninstaller.Documented.inTheApp.condition == nil)
+        guard case .inTheApp = MakersUninstaller.Documented.inTheApp.withoutConditions else {
+            Issue.record("a step with no condition is not itself")
+            return
+        }
     }
 
     @Test func leavesTimeMachineEditorToItsOwnUninstallCommand() {
@@ -771,8 +789,7 @@ struct MakersUninstallerTests {
         let home = URL(filePath: "/Users/someone", directoryHint: .isDirectory)
         var commands = 0
         for product in MakersUninstaller.known {
-            let step = if case .onlyWhile(_, let step) = product.step { step } else { product.step }
-            switch step {
+            switch product.step.withoutConditions {
             case .script, .scriptOnTheMac: break
             default: continue
             }

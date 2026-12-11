@@ -612,6 +612,8 @@ struct UninstallCommand: AsyncParsableCommand {
         case .command(let command): "run `\(command)`"
         case .uninstaller(let url): "open \(Output.plain(Output.path(url)))"
         case .inTheApp: "use the uninstall command in \(app)"
+        case .bootScriptsInTheApp(_, let section):
+            "choose \(section) in \(app) and remove the scripts it runs when the Mac starts up; Peel then moves it like any other app"
         case .onItsDiskImage: "use the uninstaller on the disk image it came on"
         case .fromTheMakersPage: "download its uninstaller from \(uninstaller.maker)'s page"
         case .notOnTheMac: "follow \(uninstaller.maker)'s instructions, since the uninstaller they name isn't on this Mac"

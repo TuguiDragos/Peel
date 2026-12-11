@@ -164062,6 +164062,7 @@
         }
       }
     },
+    "Open the app, choose %@, and remove the scripts it runs when the Mac starts up. Peel then moves the app like any other." : {},
     "Opened %@" : {
       "localizations" : {
         "cs" : {

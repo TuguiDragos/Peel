@@ -13,6 +13,9 @@ public struct MakersUninstaller: Sendable, Hashable {
         case uninstaller(URL)
         /// A command in the app's own windows or menus, so the app is what to open.
         case inTheApp(URL)
+        /// The scripts the app runs when the Mac starts up, removed in `section` of its window, after which Peel moves
+        /// the app like any other.
+        case bootScriptsInTheApp(URL, section: String)
         /// An uninstaller that comes on the disk image the app came on rather than on the Mac.
         case onItsDiskImage
         /// An uninstaller the maker's page offers to download, which is not on the Mac.
@@ -39,12 +42,25 @@ public struct MakersUninstaller: Sendable, Hashable {
         /// The app is the uninstaller, which removes the product named here and then itself.
         case itself(removing: String)
         case inTheApp
+        /// The app removes, in `section` of its window, the scripts it runs when the Mac starts up, and then goes to
+        /// the Trash like any other app.
+        case bootScriptsInTheApp(section: String)
         case inTheAppThenFromTheMakersPage
         case onItsDiskImage
         case fromTheMakersPage
         /// The first script, run with `sudo`, with its own page while it is on the Mac, and the other one, with the
         /// product's page, when it is not.
         case scriptOnTheMac(String, page: String, otherwise: String)
+
+        /// The paths this step waits on and the step itself, for a step that waits on any.
+        var condition: (paths: [String], step: Documented)? {
+            if case .onlyWhile(let paths, let step) = self { (paths, step) } else { nil }
+        }
+
+        /// The step itself, past every condition it waits on.
+        var withoutConditions: Documented {
+            condition?.step.withoutConditions ?? self
+        }
     }
 
     public let maker: String
@@ -260,7 +276,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         // Its manual removes the boot scripts in the app first, then moves the app to the Trash.
         (
             "RNLG254GCK", ["it.murus.murus-menulet"], "The Murus Team",
-            .onlyWhile(["/Library/LaunchDaemons/it.murus.pfstartup.plist"], .inTheApp),
+            .onlyWhile(["/Library/LaunchDaemons/it.murus.pfstartup.plist"], .bootScriptsInTheApp(section: "Status")),
             "https://murusfirewall.com/docs/index.html"
         ),
         (
@@ -497,10 +513,12 @@ public struct MakersUninstaller: Sendable, Hashable {
         }
         let chosen: (step: Step, page: String)
         switch product.step {
-        case .onlyWhile(let paths, let step):
-            guard paths.contains(where: isOnTheMac) else { return nil }
+        case .onlyWhile:
+            guard let condition = product.step.condition, condition.paths.contains(where: isOnTheMac) else {
+                return nil
+            }
             var product = product
-            product.step = step
+            product.step = condition.step
             return made(
                 product, team: team, app: app, home: home, isOnTheMac: isOnTheMac, isOnlyRoots: isOnlyRoots,
                 isTheMakers: isTheMakers
@@ -515,6 +533,8 @@ public struct MakersUninstaller: Sendable, Hashable {
             guard let app else { return nil }
             chosen = (.uninstaller(app.url), product.page)
         case .inTheApp: chosen = (app.map { .inTheApp($0.url) } ?? .notOnTheMac, product.page)
+        case .bootScriptsInTheApp(let section):
+            chosen = (app.map { .bootScriptsInTheApp($0.url, section: section) } ?? .notOnTheMac, product.page)
         case .inTheAppThenFromTheMakersPage:
             chosen = (app.map { .inTheApp($0.url) } ?? .fromTheMakersPage, product.page)
         case .onItsDiskImage: chosen = (.onItsDiskImage, product.page)
@@ -579,7 +599,7 @@ public struct MakersUninstaller: Sendable, Hashable {
 
     static func keepsItsScriptInside(team: String?, identifier: String?) -> Bool {
         guard let team, let identifier = identifier?.lowercased(),
-              case .script(let path, _, _) = product(team: team, identifier: identifier)?.step
+              case .script(let path, _, _) = product(team: team, identifier: identifier)?.step.withoutConditions
         else { return false }
         return !path.hasPrefix("/")
     }

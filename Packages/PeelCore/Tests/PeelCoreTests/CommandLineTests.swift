@@ -1611,6 +1611,22 @@ struct CommandLineTests {
             .contains("use the uninstaller on the disk image it came on") == true)
     }
 
+    @Test func saysWhereInMurusItsBootScriptsAreRemovedBeforePeelMovesIt() throws {
+        let murus = InstalledApp(
+            url: URL(filePath: "/Applications/Murus.app", directoryHint: .isDirectory),
+            bundleIdentifier: "it.murus.Murus-Menulet", name: "Murus", teamIdentifier: "RNLG254GCK"
+        )
+        let uninstaller = try #require(MakersUninstaller.of(
+            murus, isOnTheMac: { $0 == "/Library/LaunchDaemons/it.murus.pfstartup.plist" },
+            isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }
+        ))
+
+        #expect(
+            UninstallCommand.step(of: uninstaller, app: "Murus")
+                == "choose Status in Murus and remove the scripts it runs when the Mac starts up; Peel then moves it like any other app"
+        )
+    }
+
     @Test func refusesToMoveAMakersUninstallerAloneAndSaysToOpenIt() throws {
         let uninstaller = InstalledApp(
             url: URL(filePath: "/Applications/Chrome Remote Desktop Host Uninstaller.app", directoryHint: .isDirectory),

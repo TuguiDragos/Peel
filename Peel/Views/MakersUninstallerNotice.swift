@@ -51,7 +51,7 @@ struct MakersUninstallerNotice: View {
         switch uninstaller.step {
         case .command(let command): [.copyCommand(command), .openTerminal]
         case .uninstaller(let url): [.openUninstaller(url)]
-        case .inTheApp(let url): [.openApp(url)]
+        case .inTheApp(let url), .bootScriptsInTheApp(let url, _): [.openApp(url)]
         case .onItsDiskImage, .fromTheMakersPage, .notOnTheMac, .notTrusted: [.openWebsite(uninstaller.instructions)]
         }
     }
@@ -72,6 +72,8 @@ struct MakersUninstallerNotice: View {
                 "Its uninstaller removes the app and everything it keeps in the system."
             }
         case .inTheApp: "Open the app and follow the steps its maker gives."
+        case .bootScriptsInTheApp(_, let section):
+            "Open the app, choose \(section), and remove the scripts it runs when the Mac starts up. Peel then moves the app like any other."
         case .onItsDiskImage: "Its uninstaller is on the disk image the app came on."
         case .fromTheMakersPage: "Its maker offers the uninstaller on its website."
         case .notOnTheMac:
