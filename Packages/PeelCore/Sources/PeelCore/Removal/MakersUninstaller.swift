@@ -29,9 +29,9 @@ public struct MakersUninstaller: Sendable, Hashable {
         /// inside the app when the path is relative, so the command follows the app wherever it is. `leaves` is what
         /// it leaves in `/etc` or `/opt`.
         case script(String, runner: String?, leaves: [String] = [])
-        /// A script run with `sudo` that the package puts on the Mac only with the parts it runs outside the app, so
-        /// with no script there the app is all there is of the product, and Peel moves it like any app.
-        case scriptWithItsParts(String, leaves: [String] = [])
+        /// `step`, only while one of `paths`, which the product puts on the Mac besides the app, is there: with none of
+        /// them, the app is all there is of the product, and Peel moves it like any app.
+        indirect case onlyWhile([String], Documented)
         /// An uninstaller at the first of its places on the Mac, `~/` standing for the home, or else `otherwise`, and
         /// what it leaves in `/etc` or `/opt`.
         case uninstaller(String, or: String? = nil, otherwise: Step = .notOnTheMac, leaves: [String] = [])
@@ -174,7 +174,10 @@ public struct MakersUninstaller: Sendable, Hashable {
         // The script RealVNC Connect's whole package puts there; its viewer alone has none and goes to the Trash.
         (
             "ZNCQ8JEH7X", ["com.realvnc.rvncconnect", "com.realvnc.rvncagent", .part("com.realvnc.rvncserver")],
-            "RealVNC", .scriptWithItsParts("/Library/RealVNC/uninstall", leaves: ["/etc/vnc"]),
+            "RealVNC",
+            .onlyWhile(
+                ["/Library/RealVNC/uninstall"], .script("/Library/RealVNC/uninstall", runner: "sudo", leaves: ["/etc/vnc"])
+            ),
             "https://help.realvnc.com/hc/en-us/articles/360002250957-Completely-Removing-RealVNC-Connect"
         ),
         (
@@ -253,6 +256,12 @@ public struct MakersUninstaller: Sendable, Hashable {
         (
             "VBG97UB4TA", ["com.objective-see.ransomwhere.helper"], "Objective-See", .inTheApp,
             "https://objective-see.org/products/ransomwhere.html"
+        ),
+        // Its manual removes the boot scripts in the app first, then moves the app to the Trash.
+        (
+            "RNLG254GCK", ["it.murus.murus-menulet"], "The Murus Team",
+            .onlyWhile(["/Library/LaunchDaemons/it.murus.pfstartup.plist"], .inTheApp),
+            "https://murusfirewall.com/docs/index.html"
         ),
         (
             "7266XEXAPM", ["com.rogueamoeba.soundsource"], "Rogue Amoeba", .inTheApp,
@@ -484,10 +493,15 @@ public struct MakersUninstaller: Sendable, Hashable {
         }
         let chosen: (step: Step, page: String)
         switch product.step {
+        case .onlyWhile(let paths, let step):
+            guard paths.contains(where: isOnTheMac) else { return nil }
+            var product = product
+            product.step = step
+            return made(
+                product, team: team, app: app, home: home, isOnTheMac: isOnTheMac, isOnlyRoots: isOnlyRoots,
+                isTheMakers: isTheMakers
+            )
         case .script(let path, let runner, _): chosen = (run(path, with: runner), product.page)
-        case .scriptWithItsParts(let path, _):
-            guard isOnTheMac(path) else { return nil }
-            chosen = (run(path, with: "sudo"), product.page)
         case .uninstaller(let path, let other, let otherwise, _):
             chosen = (open(first: ([path] + [other].compactMap(\.self)).map(place), otherwise: otherwise), product.page)
         case .uninstallerInsideTheApp(let path):
@@ -511,7 +525,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         )
         uninstaller.team = team
         switch product.step {
-        case .script(_, _, let leaves), .scriptWithItsParts(_, let leaves), .uninstaller(_, _, _, let leaves):
+        case .script(_, _, let leaves), .uninstaller(_, _, _, let leaves):
             uninstaller.leftBehind = LeftInTheSystem.found(leaves, isThere: isOnTheMac)
         default: break
         }

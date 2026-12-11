@@ -657,6 +657,21 @@ struct MakersUninstallerTests {
         )
     }
 
+    @Test func leavesMurusToItsOwnStepOnlyWhileItsBootScriptsAreInstalled() {
+        let murus = agent("it.murus.Murus-Menulet", team: "RNLG254GCK", at: "/Applications/Murus.app")
+        func found(_ app: InstalledApp, with paths: Set<String>) -> MakersUninstaller? {
+            MakersUninstaller.of(
+                app, isOnTheMac: { paths.contains($0) }, isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }
+            )
+        }
+        let bootScripts: Set = ["/Library/LaunchDaemons/it.murus.pfstartup.plist"]
+
+        #expect(found(murus, with: bootScripts)?.step == .inTheApp(murus.url))
+        #expect(found(murus, with: bootScripts)?.maker == "The Murus Team")
+        #expect(found(murus, with: []) == nil)
+        #expect(found(agent("it.murus.Murus-Menulet", team: "ABCDE12345"), with: bootScripts) == nil)
+    }
+
     @Test func leavesIntegoX9ToTheUninstallerOnItsDiskImage() {
         let netBarrier = agent("com.intego.app.netbarrier", team: "TCG22P5KE4", at: "/Applications/Intego/NetBarrier.app")
         let netUpdate = agent("com.intego.NetUpdate", team: "TCG22P5KE4", at: "/Applications/Intego/NetUpdate.app")
@@ -739,8 +754,9 @@ struct MakersUninstallerTests {
         let home = URL(filePath: "/Users/someone", directoryHint: .isDirectory)
         var commands = 0
         for product in MakersUninstaller.known {
-            switch product.step {
-            case .script, .scriptOnTheMac, .scriptWithItsParts: break
+            let step = if case .onlyWhile(_, let step) = product.step { step } else { product.step }
+            switch step {
+            case .script, .scriptOnTheMac: break
             default: continue
             }
             let identifier = product.identifiers.lazy.compactMap { name -> String? in
