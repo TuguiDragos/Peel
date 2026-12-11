@@ -130,6 +130,14 @@ import Testing
         ).isEmpty)
     }
 
+    @Test func namesTheFolderAnyDeskKeepsInEtc() throws {
+        let mac = try Mac()
+        try mac.directory.file("root/private/etc/anydesk/service.conf")
+
+        #expect(mac.left("com.philandro.anydesk")?.command == "sudo rm -r /etc/anydesk")
+        #expect(mac.left(cask: "anydesk")?.paths == ["/etc/anydesk"])
+    }
+
     @Test func namesWhatACasksOwnUninstallStepsLeave() throws {
         let mac = try Mac()
         try mac.directory.file("root/private/etc/sudoers.d/battery")

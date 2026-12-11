@@ -64,10 +64,13 @@ public struct LeftInTheSystem: Sendable, Hashable {
         "org.wireshark.Wireshark": ["/etc/paths.d/Wireshark", "/etc/manpaths.d/Wireshark"],
         // SAP's "Uninstallation" page for Privileges, which its package's install script writes: its command's path.
         "corp.sap.privileges": ["/etc/paths.d/PrivilegesCLI"],
+        // AnyDesk's "Uninstall AnyDesk": the folder its standard client keeps there, deleted by hand after it goes.
+        "com.philandro.anydesk": ["/etc/anydesk"],
     ]
 
     /// Casks whose own uninstall steps leave what their app put there, which Rancher Desktop's and Wireshark's remove.
     private static let byCask: [String: String] = [
+        "anydesk": "com.philandro.anydesk",
         "battery": "co.palokaj.battery",
         "postgres-app": "com.postgresapp.Postgres2",
     ]
