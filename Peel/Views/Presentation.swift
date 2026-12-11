@@ -1126,6 +1126,8 @@ extension HoldBack {
             "Not selected: it holds the state Terraform or OpenTofu keeps, the only copy with a local backend."
         case .holdsChangesSetAside:
             "Not selected: it holds copies of changes you had not staged, which a tool set aside while its hooks ran. One may be the only copy left."
+        case .holdsScripts:
+            "Not selected: it holds scripts you put there for the app to run, which may exist only on this Mac."
         case .holdsWhatAToolKeeps:
             "Not selected: a developer tool may still use what it keeps here, such as packages or model weights."
         case .holdsModels:

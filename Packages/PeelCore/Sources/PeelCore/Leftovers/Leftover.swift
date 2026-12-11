@@ -167,6 +167,9 @@ public enum HoldBack: String, Sendable, Hashable {
     /// Copies a tool wrote of the unstaged changes in a repository while its hooks ran, as pre-commit writes its
     /// patches, any of which may be the only one left after a run stopped by force.
     case holdsChangesSetAside
+    /// Scripts in an app's folder in Application Scripts, which the app can only read: the person put them there for
+    /// it to run, and they may exist only on this Mac.
+    case holdsScripts
     /// Needs an administrator, and the helper's own rule refuses it (`HelperReach`).
     case beyondTheHelper
     /// On a disk mounted to be read only, where nobody can move it, an administrator included.

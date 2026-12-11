@@ -579,6 +579,7 @@ extension HoldBack {
         case .soundLibrary: "part of the sound library GarageBand, Logic Pro, and MainStage download again"
         case .holdsTerraformState: "holds Terraform's state, the only record of what it made with a local backend"
         case .holdsChangesSetAside: "holds copies of unstaged changes a tool set aside while its hooks ran, perhaps the only ones"
+        case .holdsScripts: "holds scripts you put there for the app to run, which may exist only here"
         case .beyondTheHelper: "needs an administrator, and Peel's helper can't move it"
         case .onAReadOnlyDisk: "on a disk that can only be read, so nothing can move it"
         case .leftToItsUninstaller: "removed by the app's own uninstaller once the app is in the Trash"

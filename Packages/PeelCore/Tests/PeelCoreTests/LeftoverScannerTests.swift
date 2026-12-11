@@ -105,6 +105,31 @@ struct LeftoverScannerTests {
         #expect(free.suggestedSelection(canUseHelper: false).contains(control.url))
     }
 
+    @Test func leavesUnselectedTheScriptsSomeonePutForTheAppToRun() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Application Scripts/org.example.quillworks/Rename Files.scpt", bytes: 2_048)
+        try directory.directory("home/Library/Application Scripts/org.example.inkpot")
+        let quillworks = InstalledApp(
+            url: URL(filePath: "/Applications/Quillworks.app"), bundleIdentifier: "org.example.quillworks",
+            name: "Quillworks"
+        )
+        let inkpot = InstalledApp(
+            url: URL(filePath: "/Applications/Inkpot.app"), bundleIdentifier: "org.example.inkpot", name: "Inkpot"
+        )
+        let apps = [quillworks, inkpot]
+        let environment = environment(in: directory)
+
+        let kept = await Uninstallation.prepare(quillworks, installedApps: apps, environment: environment)
+        let free = await Uninstallation.prepare(inkpot, installedApps: apps, environment: environment)
+
+        let scripts = try #require(kept.scan.leftovers.first { $0.url.lastPathComponent == "org.example.quillworks" })
+        #expect(scripts.match.heldBack == .holdsScripts)
+        #expect(!kept.suggestedSelection(canUseHelper: false).contains(scripts.url))
+        let empty = try #require(free.scan.leftovers.first { $0.url.lastPathComponent == "org.example.inkpot" })
+        #expect(empty.match.heldBack == nil)
+        #expect(free.suggestedSelection(canUseHelper: false).contains(empty.url))
+    }
+
     /// Folders that no app claims are looked into one at a time, so the scan has to notice a stop between them.
     @Test func aStoppedScanStops() async throws {
         let directory = try TemporaryDirectory()

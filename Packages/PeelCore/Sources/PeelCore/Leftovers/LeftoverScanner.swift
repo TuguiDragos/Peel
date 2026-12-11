@@ -604,6 +604,8 @@ public struct LeftoverScanner: Sendable {
             (.inTheCloud, keeper)
         } else if let keptOnlyHere = KeptOnlyHere.reason(for: path, home: home, root: root) {
             (keptOnlyHere, nil)
+        } else if let scripts = KeptOnlyHere.reason(forScriptsIn: kind, contents: contents) {
+            (scripts, nil)
         } else if let contents, contents.couldNotBeRead {
             (HoldBack.unread(contents), nil)
         } else if let contents {

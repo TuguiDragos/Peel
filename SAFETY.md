@@ -532,6 +532,8 @@ Never selected for you, even when found:
   keeps them. When you uninstall Xcode, the simulators it made in your home folder are listed too, with the apps
   installed in them and their data, and never selected, and so are the virtual machines of Genymotion and Rancher
   Desktop when you uninstall them.
+- The scripts you put in an app's folder in `~/Library/Application Scripts` for it to run, which the app itself can
+  only read: the folder is shown and not selected while anything is in it, at an uninstall and in Orphaned Files.
 - A copy Mail keeps of an attachment you opened, which you may have changed.
 - A file a program has open right now, and on Space, Orphaned Files, Developer, and Build Artifacts a folder a program
   has something open in, runs from, or listens at a socket in, on Build Artifacts every folder of a project a program

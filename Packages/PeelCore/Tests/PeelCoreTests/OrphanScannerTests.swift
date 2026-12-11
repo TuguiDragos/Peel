@@ -681,6 +681,22 @@ struct OrphanScannerTests {
         #expect(await scanner.stillOrphaned([item], installedApps: installed + [back], remembered: [editor]).isEmpty)
     }
 
+    @Test func holdsBackTheScriptsSomeonePutForAGoneApp() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Application Scripts/org.example.quillworks/Rename Files.scpt", bytes: 2_048)
+        try directory.file("home/Library/Caches/org.example.quillworks/cache.db", bytes: 2_048)
+        let gone = RememberedApp(
+            bundleIdentifier: "org.example.quillworks", name: "Quillworks", teamIdentifier: nil, lastSeen: .now,
+            lastPath: "/Applications/Quillworks.app"
+        )
+
+        let scan = await scanner(in: directory).scan(installedApps: installed, remembered: [gone])
+
+        let items = scan.groups.flatMap(\.items)
+        #expect(items.first { $0.kind == .applicationScripts }?.heldBack == .holdsScripts)
+        #expect(items.contains { $0.kind == .caches && $0.heldBack == nil })
+    }
+
     @Test func holdsBackAGoneAppsFolderThatHoldsItsBackups() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Application Support/org.example.quillworks/Backups/My Novel.bak.zip", bytes: 64)

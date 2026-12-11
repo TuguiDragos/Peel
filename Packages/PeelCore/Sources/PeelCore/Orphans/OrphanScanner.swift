@@ -1093,6 +1093,8 @@ public struct OrphanScanner: Sendable {
             .couldNotLookInside
         } else if let keptOnlyHere = KeptOnlyHere.reason(for: path, home: home, root: root) {
             keptOnlyHere
+        } else if let scripts = KeptOnlyHere.reason(forScriptsIn: kind, contents: contents) {
+            scripts
         } else if folder?.holdsWork(at: url) == true {
             .holdsWorkMadeWithTheApp
         } else if kind == .logs, CrashReport.isOne(url) {

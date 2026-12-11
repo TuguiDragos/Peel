@@ -149507,6 +149507,7 @@
         }
       }
     },
+    "Not selected: it holds scripts you put there for the app to run, which may exist only on this Mac." : {},
     "Not selected: it holds the simulators of the app, with their apps and data." : {
       "localizations" : {
         "cs" : {

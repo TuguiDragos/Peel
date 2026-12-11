@@ -433,6 +433,12 @@ enum KeptOnlyHere {
         return index
     }
 
+    /// Why an app's folder in Application Scripts is held back: the app can only read it, so whatever the walk found
+    /// in it the person put there for the app to run. Nil for an empty one, as macOS makes it.
+    static func reason(forScriptsIn kind: SearchLocation.Kind, contents: FolderContents?) -> HoldBack? {
+        kind == .applicationScripts && (contents?.size ?? 0) > 0 ? .holdsScripts : nil
+    }
+
     static func reason(seenIn contents: FolderContents) -> HoldBack? {
         if contents.holdsVirtualMachines { return .holdsVirtualMachines }
         return contents.holdsWorkMadeWithAnApp ? .holdsWorkMadeWithTheApp : nil
