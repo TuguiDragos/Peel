@@ -48,12 +48,13 @@ struct MakersUninstallerNotice: View {
     /// The buttons for `uninstaller`'s step: what is on the Mac opens, a command is copied for Terminal, and any other
     /// step leads to its maker's page.
     static func actions(for uninstaller: MakersUninstaller) -> [Action] {
-        switch uninstaller.step {
+        let step: [Action] = switch uninstaller.step {
         case .command(let command): [.copyCommand(command), .openTerminal]
         case .uninstaller(let url): [.openUninstaller(url)]
         case .inTheApp(let url), .bootScriptsInTheApp(let url, _): [.openApp(url)]
         case .onItsDiskImage, .fromTheMakersPage, .notOnTheMac, .notTrusted: [.openWebsite(uninstaller.instructions)]
         }
+        return step + (uninstaller.thenTakingOffHomebrew.map { [.copyCommand($0)] } ?? [])
     }
 
     static func title(of uninstaller: MakersUninstaller, isForWhatIsLeft: Bool) -> LocalizedStringResource {
@@ -90,6 +91,9 @@ struct MakersUninstallerNotice: View {
             sentences.append(helper.isAdministrator ? Text("It asks for an administrator password.") : AdministratorCommand.note)
         }
         sentences.append(saying ?? said)
+        sentences.append(uninstaller.thenTakingOffHomebrew.map {
+            Text("Homebrew installed it, so once that is done, run `\($0)` to take it off the list of what Homebrew installed.")
+        })
         sentences.append(uninstaller.changedSetting.map(Self.chooseAgain))
         let parts = sentences.compactMap(\.self)
         return parts.dropFirst().reduce(parts[0]) { Text("\($0)\n\n\($1)") }

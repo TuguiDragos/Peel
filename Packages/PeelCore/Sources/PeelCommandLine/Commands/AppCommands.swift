@@ -690,6 +690,11 @@ struct UninstallCommand: AsyncParsableCommand {
         return "\(app) leaves \(Output.list(left.paths)) on this Mac after it goes, which only an administrator can remove.\(rule)\(identity) To remove \(them), run `\(left.command)`."
     }
 
+    /// Said after the step of a product Homebrew may have installed (`MakersUninstaller.thenTakingOffHomebrew`).
+    static func takingOffHomebrew(_ command: String) -> String {
+        "Homebrew installed it, so once that is done, run `\(command)` to take it off the list of what Homebrew installed."
+    }
+
     /// The setting of macOS to choose again once the app is gone, as its maker asked to change it for the app.
     static func whatToChooseAgain(_ setting: ChangedSetting) -> String {
         switch setting {
@@ -776,8 +781,9 @@ struct UninstallCommand: AsyncParsableCommand {
                 ""
             }
             let stays = uninstaller.leftBehind.map { " " + whatStays($0, after: Output.plain(target.name)) } ?? ""
+            let homebrew = uninstaller.thenTakingOffHomebrew.map { " " + takingOffHomebrew($0) } ?? ""
             let setting = uninstaller.changedSetting.map { " " + whatToChooseAgain($0) } ?? ""
-            return CommandFailure("\(Output.plain(target.name)) is removed with \(uninstaller.maker)'s own uninstaller, which also takes what it keeps in the system: \(step).\(stays)\(setting) See \(uninstaller.instructions.absoluteString)\(who)")
+            return CommandFailure("\(Output.plain(target.name)) is removed with \(uninstaller.maker)'s own uninstaller, which also takes what it keeps in the system: \(step).\(stays)\(homebrew)\(setting) See \(uninstaller.instructions.absoluteString)\(who)")
         case .byFinder(let carried) where !carried.isKnown:
             return CommandFailure("Peel can't look inside \(Output.plain(target.name)) to see which system extensions it carries, and macOS removes those only when the app goes to the Trash in Finder. Move the app to the Trash in Finder.")
         case .byFinder(let carried):

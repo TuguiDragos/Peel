@@ -724,6 +724,20 @@ struct MakersUninstallerTests {
         #expect(left("ABCDE12345", "io.macfuse.installer.components.core") == nil)
     }
 
+    @Test func takesMacFUSEOffTheListOfHomebrewAfterItsUninstallerWhenHomebrewMayHaveInstalledIt() {
+        let left = { (byHomebrew: Bool) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: "3T5GSNBU6W", part: "io.macfuse.installer.components.core", installed: [],
+                isOnTheMac: { _ in true }, isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "macfuse" && byHomebrew ? "/opt/brew/bin/brew" : nil }
+            )
+        }
+
+        #expect(left(true)?.step == .fromTheMakersPage)
+        #expect(left(true)?.thenTakingOffHomebrew == "/opt/brew/bin/brew uninstall --cask macfuse")
+        #expect(left(false)?.thenTakingOffHomebrew == nil)
+    }
+
     @Test func leavesGitCredentialManagerToHomebrewOrToTheScriptOfItsPackage() {
         let left = { (team: String, byHomebrew: Bool, isOnlyRoots: Bool) in
             MakersUninstaller.ofWhatIsLeft(

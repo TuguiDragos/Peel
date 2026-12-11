@@ -50,6 +50,14 @@ struct MakersUninstallerNoticeTests {
         }
     }
 
+    @Test func aProductHomebrewMayHaveInstalledAlsoGivesTheCommandThatTakesItOffItsList() {
+        var made = uninstaller(.fromTheMakersPage)
+        made.thenTakingOffHomebrew = "brew uninstall --cask example"
+
+        #expect(MakersUninstallerNotice.actions(for: made) == [.openWebsite(page), .copyCommand("brew uninstall --cask example")])
+        #expect(MakersUninstallerNotice.actions(for: uninstaller(.fromTheMakersPage)) == [.openWebsite(page)])
+    }
+
     /// Voice Control finds a button by the words it shows, so its fuller name for VoiceOver begins with them.
     @Test func openAppIsSpokenWithTheWordsItShowsFirst() {
         #expect(OpenAppButton.spokenName(of: "Example") == "\(String(localized: "Open App")): Example")

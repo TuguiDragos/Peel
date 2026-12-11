@@ -101,6 +101,8 @@ struct OrphansCommand: AsyncParsableCommand {
             let instructions: String
             /// The setting of macOS its maker asked to change for the app (`ChangedSetting.name`), or `null`.
             let changedSetting: String?
+            /// The command that takes the product off Homebrew's list after the step, or `null`.
+            let thenTakingOffHomebrew: String?
 
             private enum CodingKeys: String, CodingKey {
                 case maker
@@ -108,9 +110,10 @@ struct OrphansCommand: AsyncParsableCommand {
                 case step
                 case instructions
                 case changedSetting
+                case thenTakingOffHomebrew
             }
 
-            /// Encodes a missing command or setting as `null`, for the reason `AppRecord` gives.
+            /// Encodes a missing command, setting, or Homebrew command as `null`, for the reason `AppRecord` gives.
             func encode(to encoder: any Encoder) throws {
                 var container = encoder.container(keyedBy: CodingKeys.self)
                 try container.encode(maker, forKey: .maker)
@@ -118,6 +121,7 @@ struct OrphansCommand: AsyncParsableCommand {
                 try container.encode(step, forKey: .step)
                 try container.encode(instructions, forKey: .instructions)
                 try container.encode(changedSetting, forKey: .changedSetting)
+                try container.encode(thenTakingOffHomebrew, forKey: .thenTakingOffHomebrew)
             }
         }
 
@@ -286,7 +290,8 @@ struct OrphansCommand: AsyncParsableCommand {
                             maker: uninstaller.maker, command: command,
                             step: UninstallCommand.step(of: uninstaller, app: Output.plain(group.title)),
                             instructions: uninstaller.instructions.absoluteString,
-                            changedSetting: uninstaller.changedSetting?.name
+                            changedSetting: uninstaller.changedSetting?.name,
+                            thenTakingOffHomebrew: uninstaller.thenTakingOffHomebrew
                         )
                     }
                 )
@@ -361,8 +366,9 @@ struct OrphansCommand: AsyncParsableCommand {
         } else {
             ""
         }
+        let homebrew = uninstaller.thenTakingOffHomebrew.map { " " + UninstallCommand.takingOffHomebrew($0) } ?? ""
         let setting = uninstaller.changedSetting.map { " " + UninstallCommand.whatToChooseAgain($0) } ?? ""
-        return "The uninstaller from \(uninstaller.maker) also takes what the app kept in the system: \(step).\(setting) See \(uninstaller.instructions.absoluteString)\(who)"
+        return "The uninstaller from \(uninstaller.maker) also takes what the app kept in the system: \(step).\(homebrew)\(setting) See \(uninstaller.instructions.absoluteString)\(who)"
     }
 
     /// The groups in the order the list prints them, by what their headings say `--remove` moves.

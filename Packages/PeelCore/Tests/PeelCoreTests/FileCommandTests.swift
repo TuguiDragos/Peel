@@ -433,6 +433,22 @@ struct FileCommandTests {
         #expect(OrphansCommand.makersStep(for: group, isAdministrator: true) == "The uninstaller from Example also takes what the app kept in the system: run `sudo /Library/Example/tool uninstall`. If you set Time Machine to back up manually, as the app asks, it backs up only when you ask once the app is gone. To have it back up on its own again, choose a Backup Frequency in System Settings > General > Time Machine > Options. See https://example.com/uninstall")
     }
 
+    @Test func aGroupWhoseProductHomebrewMayHaveInstalledNamesHowToTakeItOffItsList() throws {
+        let directory = try TemporaryDirectory()
+        var group = OrphanGroup(identifier: "com.example.gone", items: [try orphan("com.example.gone", in: directory)])
+        let page = try #require(URL(string: "https://example.com/uninstall"))
+        var uninstaller = MakersUninstaller(maker: "Example", step: .fromTheMakersPage, instructions: page, removes: nil)
+        uninstaller.thenTakingOffHomebrew = "brew uninstall --cask example"
+        group.makersUninstaller = uninstaller
+        let json = try Output.jsonText(OrphansCommand.report(for: OrphanScan(groups: [group], unreadableLocations: [])))
+        let report = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        let groups = try #require(report["groups"] as? [[String: Any]])
+        let step = try #require(groups.first?["makersUninstaller"] as? [String: Any])
+
+        #expect(step["thenTakingOffHomebrew"] as? String == "brew uninstall --cask example")
+        #expect(OrphansCommand.makersStep(for: group, isAdministrator: true)?.contains("Homebrew installed it, so once that is done, run `brew uninstall --cask example` to take it off the list of what Homebrew installed.") == true)
+    }
+
     @Test func anOrphanWhoseSettingsAreDamagedSaysSo() throws {
         let directory = try TemporaryDirectory()
         var item = try orphan("com.example.gone", in: directory)

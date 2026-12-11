@@ -50,6 +50,9 @@ public struct MakersUninstaller: Sendable, Hashable {
         /// The maker's `brew uninstall` while Homebrew may have installed the product as `cask`, since what Homebrew
         /// installed it uninstalls too, and `step` otherwise.
         indirect case homebrewOtherwise(cask: String, Documented)
+        /// `step`, and after it, while Homebrew may have installed the product as `cask`, the maker's `brew uninstall`,
+        /// which takes it off Homebrew's list.
+        indirect case thenHomebrew(cask: String, Documented)
         case onItsDiskImage
         case fromTheMakersPage
         /// The first script, run with `sudo`, with its own page while it is on the Mac, and the other one, with the
@@ -77,6 +80,9 @@ public struct MakersUninstaller: Sendable, Hashable {
     public var leftBehind: LeftInTheSystem? = nil
     /// The setting of macOS its maker asks the person to change for the app, which stays changed once the app goes.
     public var changedSetting: ChangedSetting? = nil
+    /// The command that takes the product off Homebrew's list once the maker's step is done, while Homebrew may have
+    /// installed it, since Homebrew's own steps leave what the maker's step removes.
+    public var thenTakingOffHomebrew: String? = nil
     /// The team that signs the product and its uninstaller.
     public var team: String? = nil
 
@@ -443,11 +449,12 @@ public struct MakersUninstaller: Sendable, Hashable {
             .script("/Library/Filesystems/tuxera_ntfs.fs/Contents/Resources/Support/uninstall-package.sh", runner: "sudo"),
             "https://macsupport.tuxera.com/hc/en-gb/articles/360021236379-How-to-uninstall-NTFS-for-Mac-using-the-provided-command-line-script"
         ),
-        // macFUSE has no app, and its package's install script adds a job its receipts leave out; its maker offers the
-        // uninstaller on the disk image it ships.
+        // macFUSE has no app, and its package's install script adds a job and a program its receipts and its cask's
+        // uninstall leave out; its maker offers the uninstaller on the disk image it ships.
         .init(
             "3T5GSNBU6W", [.part("io.macfuse.installer.components"), .part("io.macfuse.app")], "Benjamin Fleischer",
-            .fromTheMakersPage, "https://github.com/macfuse/macfuse/wiki/Frequently-Asked-Questions"
+            .thenHomebrew(cask: "macfuse", .fromTheMakersPage),
+            "https://github.com/macfuse/macfuse/wiki/Frequently-Asked-Questions"
         ),
         // Git Credential Manager has no app: its package's script also takes it out of Git's settings.
         .init(
@@ -594,6 +601,15 @@ public struct MakersUninstaller: Sendable, Hashable {
                     isTheMakers: isTheMakers, brewThatMayHaveInstalled: brewThatMayHaveInstalled
                 )
             }
+        case .thenHomebrew(let cask, let first):
+            var product = product
+            product.step = first
+            var uninstaller = made(
+                product, team: team, app: app, home: home, isOnTheMac: isOnTheMac, isOnlyRoots: isOnlyRoots,
+                isTheMakers: isTheMakers, brewThatMayHaveInstalled: brewThatMayHaveInstalled
+            )
+            uninstaller?.thenTakingOffHomebrew = brewThatMayHaveInstalled(cask).map { "\($0) uninstall --cask \(cask)" }
+            return uninstaller
         case .homebrewOtherwise(let cask, let otherwise):
             if let brew = brewThatMayHaveInstalled(cask) {
                 chosen = (.command("\(brew) uninstall --cask \(cask)"), product.page)

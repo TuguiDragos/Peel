@@ -79300,6 +79300,7 @@
         }
       }
     },
+    "Homebrew installed it, so once that is done, run `%@` to take it off the list of what Homebrew installed." : {},
     "Homebrew installed this app and will keep listing it as installed. To take it off that list, run `%@`: Homebrew then carries out the uninstall steps the cask defines, which can delete files for good." : {
       "localizations" : {
         "cs" : {

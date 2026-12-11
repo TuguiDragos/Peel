@@ -474,8 +474,9 @@ they name none, since that uninstaller would take the installed app too. When th
 it, what it left names the other way its maker documents while that way is on the Mac, such as `tmectl uninstall` for
 TimeMachineEditor. The receipt of a product with no app whose maker documents its own way out names that way and offers
 none of its items: for macFUSE, whose install script adds a job its receipts leave out, the uninstaller its maker
-offers; for Git Credential Manager, `brew uninstall --cask` while Homebrew may have installed it, since Homebrew runs
-the product's script itself and stops once that script is gone, and otherwise the script.
+offers and then, while Homebrew may have installed it, `brew uninstall --cask`, since Homebrew's own steps leave that
+job's program; for Git Credential Manager, `brew uninstall --cask` while Homebrew may have installed it, since Homebrew
+runs the product's script itself and stops once that script is gone, and otherwise the script.
 
 An agent an organization manages its Macs with (Jamf Pro, Jamf Protect, Munki, Outset, Carbon Black Cloud, Cisco Secure
 Endpoint, Elastic Agent, CrowdStrike Falcon, SentinelOne, Qualys Cloud Agent, Rapid7 Insight Agent, TrendAI Security
