@@ -545,6 +545,29 @@ struct DeveloperCachesTests {
         #expect(Set(listed) == Set(caches))
     }
 
+    @Test func listsTheCachesOfPrekActAndMambaforgeButNeverTheChangesPrekSetsAside() async throws {
+        let directory = try TemporaryDirectory()
+        for path in [
+            ".cache/prek/repos/3f2a9c1d0e4b5a67/.pre-commit-hooks.yaml", ".cache/prek/updates/9b1e44c0a2d37f58/HEAD",
+            ".cache/prek/hooks/c7d18e2f40b9a316/bin/python", ".cache/prek/tools/node/bin/node", ".cache/prek/cache/uv/CACHEDIR.TAG",
+            ".cache/prek/scratch/clone-1/HEAD", ".cache/prek/patches/1765400000000-4242.patch",
+            ".cache/prek/config-tracking.json", ".cache/prek/prek.log", ".cache/act/actions-checkout@v4/action.yml",
+            ".cache/actcache/bolt.db", "mambaforge/pkgs/urls.txt",
+        ] {
+            try directory.file(path, bytes: 4_096)
+        }
+        let environments = await scanned(directory.url)
+        func listed(_ id: String) -> [DeveloperEnvironment.Location] {
+            environments.first { $0.id == id }?.locations ?? []
+        }
+
+        #expect(Set(listed("prek").map(\.url.lastPathComponent)) == ["repos", "updates", "hooks", "tools", "cache", "scratch"])
+        #expect(Set(listed("act").map(\.url.lastPathComponent)) == ["act", "actcache"])
+        let packages = listed("conda").first { $0.url.deletingLastPathComponent().lastPathComponent == "mambaforge" }
+        #expect(packages?.url.lastPathComponent == "pkgs")
+        #expect(packages?.isRecommended == false)
+    }
+
     @Test func listsTheServerLogsOfLMStudioAndNothingElseOfItsFolder() async throws {
         let directory = try TemporaryDirectory()
         for path in [".lmstudio/server-logs/2026-12/2026-12-10.1.log", ".lmstudio/conversations/1.conversation.json",
@@ -1190,11 +1213,13 @@ struct DeveloperCachesTests {
         // CocoaPods' spec repositories hold the ones a person added, which can carry unpushed work: only the copies of
         // the public index are listed, the CDN's `trunk` and the Git clone CocoaPods names `master` or `cocoapods`,
         // which is the tool's only when its origin is that index. nvm's, pyenv's, rbenv's and rustup's folders hold
-        // every version they installed; only their download caches are caches, and rustup's `tmp`.
+        // every version they installed; only their download caches are caches, and rustup's `tmp`. prek keeps the
+        // unstaged changes of the person in `patches` while its hooks run.
         let onlyTheseParts: [String: Set<String>] = [
             ".cocoapods/repos": [".cocoapods/repos/trunk", ".cocoapods/repos/master", ".cocoapods/repos/cocoapods"],
             ".nvm": [".nvm/.cache"], ".pyenv": [".pyenv/cache"], ".rbenv": [".rbenv/cache"],
             ".rustup": [".rustup/downloads", ".rustup/tmp"],
+            ".cache/prek": Set(["repos", "updates", "hooks", "tools", "cache", "scratch"].map { ".cache/prek/\($0)" }),
         ]
         for definition in DeveloperCaches.definitions {
             for path in definition.folders.map(\.path) {

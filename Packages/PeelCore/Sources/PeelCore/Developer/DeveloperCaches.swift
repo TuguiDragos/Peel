@@ -853,6 +853,19 @@ public enum DeveloperCaches {
         Definition(id: "precommit", name: "pre-commit", systemImage: "chevron.left.forwardslash.chevron.right", appBundleIdentifiers: [], folders: [
             Folder(".cache/pre-commit", .cache, source: "https://github.com/pre-commit/pre-commit.com/blob/1ac27279528630e26a635ade73f8ee3c5a7cc564/sections/advanced.md#L773"),
         ]),
+        // Never `patches`, where prek keeps the unstaged changes of the person while its hooks run.
+        Definition(id: "prek", name: "prek", systemImage: "chevron.left.forwardslash.chevron.right", appBundleIdentifiers: [], folders: [
+            Folder(".cache/prek/repos", .cache, source: "https://github.com/j178/prek/blob/1832213e1560131685110d2294c112390a6f2a72/crates/prek/src/store.rs#L201-L204"),
+            Folder(".cache/prek/updates", .cache, source: "https://github.com/j178/prek/blob/1832213e1560131685110d2294c112390a6f2a72/crates/prek/src/store.rs#L206-L209"),
+            Folder(".cache/prek/hooks", .cache, source: "https://github.com/j178/prek/blob/1832213e1560131685110d2294c112390a6f2a72/crates/prek/src/store.rs#L217-L220"),
+            Folder(".cache/prek/tools", .downloads, source: "https://github.com/j178/prek/blob/1832213e1560131685110d2294c112390a6f2a72/crates/prek/src/store.rs#L227-L230"),
+            Folder(".cache/prek/cache", .cache, source: "https://github.com/j178/prek/blob/1832213e1560131685110d2294c112390a6f2a72/crates/prek/src/store.rs#L232-L235"),
+            Folder(".cache/prek/scratch", .cache, source: "https://github.com/j178/prek/blob/1832213e1560131685110d2294c112390a6f2a72/crates/prek/src/store.rs#L247-L250"),
+        ]),
+        Definition(id: "act", name: "act", systemImage: "chevron.left.forwardslash.chevron.right", appBundleIdentifiers: [], folders: [
+            Folder(".cache/act", .cache, source: "https://github.com/nektos/act/blob/9ae6f10002ba61c3af7112d2a2df1458e22d872a/cmd/root.go#L127"),
+            Folder(".cache/actcache", .cache, source: "https://github.com/nektos/act/blob/9ae6f10002ba61c3af7112d2a2df1458e22d872a/cmd/root.go#L123"),
+        ]),
         Definition(id: "pipenv", name: "Pipenv", systemImage: "chevron.left.forwardslash.chevron.right", appBundleIdentifiers: [], folders: [
             Folder("Library/Caches/pipenv", .downloads, source: "https://github.com/pypa/pipenv/blob/226bc1342043f387eec027fb07a8254768b3f718/pipenv/environments.py#L109-L110"),
             Folder(".local/share/virtualenvs", .environments, source: "https://github.com/pypa/pipenv/blob/226bc1342043f387eec027fb07a8254768b3f718/docs/virtualenv.md#L25"),
@@ -867,6 +880,8 @@ public enum DeveloperCaches {
             Folder("anaconda3/pkgs", .environments, source: "https://www.anaconda.com/docs/getting-started/anaconda/install/mac-cli-install"),
             Folder(".conda/pkgs", .environments, source: "https://github.com/conda/conda/blob/febc565ad11d3c000f03744acfc33aa0acaec236/conda/base/context.py#L834-L847"),
             Folder("miniforge3/pkgs", .environments, source: "https://github.com/conda-forge/miniforge/blob/90db2535aae8465c04f7ac50f00c9a54b27712bc/README.md#L53"),
+            // The Mambaforge installer, built by constructor, installed into a folder named after it in lower case.
+            Folder("mambaforge/pkgs", .environments, source: "https://github.com/conda/constructor/blob/1763250d29190d8ec1d9d9ba1fdd669d357259fd/constructor/shar.py#L96"),
         ]),
         Definition(id: "mamba", name: "mamba & micromamba", systemImage: "chevron.left.forwardslash.chevron.right", appBundleIdentifiers: [], folders: [
             Folder("micromamba/pkgs", .environments, source: "https://github.com/mamba-org/mamba/blob/661c41ab21d492b4f39e5e6f2af685ee15d2541e/libmamba/src/api/configuration.cpp#L1011-L1015"),
