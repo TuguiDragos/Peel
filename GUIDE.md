@@ -418,7 +418,9 @@ first few pages and how many items the others hold.
   can move to the Trash, after Peel
   warns that apps using it may stop working, says that macOS loads a camera plug-in only once legacy video device
   support has been restored in macOS Recovery, or says that nothing loads it anymore, as for a Quick Look generator, an
-  old Internet plug-in such as Flash, or a contextual menu item.
+  old Internet plug-in such as Flash, or a contextual menu item. An input method that is an app moves from here by
+  itself; to remove it with its settings and data, drop it on Peel's Dock icon or Control-click it in Finder and
+  choose Uninstall with Peel.
 - **Package Receipts:** what installer packages other than Apple's put on your startup disk, as their receipts list it,
   for every account or for yours alone, item by item, to move to the Trash. Nothing is selected for you, and Select
   Recommended passes by a folder a package made that now holds what something else put there. Forget Receipt moves the
