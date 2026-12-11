@@ -47,7 +47,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         case bootScriptsInTheApp(section: String)
         /// The command in the app's own windows or menus while the app is there, and `step` once it is gone.
         indirect case inTheAppOtherwise(Documented)
-        /// The maker's `brew uninstall` while Homebrew may have installed the product as `cask`, since what Homebrew
+        /// `brew uninstall --cask` while Homebrew may have installed the product as `cask`, since what Homebrew
         /// installed it uninstalls too, and `step` otherwise.
         indirect case homebrewOtherwise(cask: String, Documented)
         /// `step`, and after it, while Homebrew may have installed the product as `cask`, `brew uninstall --cask`,
