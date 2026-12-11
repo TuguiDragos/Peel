@@ -289,57 +289,27 @@ enum KeptOnlyHere {
         // Folx's own code: its list of downloads in `Folx3`, and before it `Folx` with `TorrentFiles`.
         ("Library/Application Support/Eltima Software/Folx3", nil, .holdsTorrents),
         ("Library/Application Support/Eltima Software/Folx", nil, .holdsTorrents),
-        // Docker's `docker login`: with no credential store, the credentials go in `.docker/config.json`.
-        (".docker", "config.json", .holdsSignIns),
-        // Grok Build's "MCP" (formerly Cursor): `~/.cursor/mcp.json` holds the servers' keys in `env`.
-        (".cursor", "mcp.json", .holdsSignIns),
-        // Cargo's `cargo login`: the token is saved in `$CARGO_HOME/credentials.toml`, and `CARGO_HOME` is `.cargo`.
-        (".cargo", "credentials.toml", .holdsSignIns),
         // The `.pypirc` specification (packaging.python.org): `$HOME/.pypirc`, with passwords and API tokens in it.
         (".pypirc", nil, .holdsSignIns),
-        // RubyGems' `gem push`: the API key in `~/.gem/credentials` or `~/.local/share/gem/credentials`.
-        (".gem", "credentials", .holdsSignIns),
-        (".local/share/gem", "credentials", .holdsSignIns),
-        // Composer's "Authentication for private packages": the global `auth.json` in `COMPOSER_HOME`, which its
-        // command-line reference puts at `~/.composer` on macOS.
-        (".composer", "auth.json", .holdsSignIns),
         // Google Cloud CLI's "Authorize the gcloud CLI": its credential files live in its configuration directory.
         (".config/gcloud", nil, .holdsSignIns),
         // Azure CLI's "MSAL-based Azure CLI": its token cache is kept as plain files on macOS, in `~/.azure`.
         (".azure", nil, .holdsSignIns),
-        // Terraform's `terraform login`: the token goes in plain text to `~/.terraform.d/credentials.tfrc.json`.
-        (".terraform.d", "credentials.tfrc.json", .holdsSignIns),
         // PostgreSQL's "The Password File": passwords for its connections.
         (".pgpass", nil, .holdsPasswordsOrCodes),
         // Vault's token helpers: the default one keeps the token in `~/.vault-token`.
         (".vault-token", nil, .holdsSignIns),
-        // MinIO Client's configuration file, with each alias's access and secret keys.
-        (".mc", "config.json", .holdsSignIns),
         // Cloudflare's "Useful terms": the tunnels' credentials files and the `cert.pem` of `cloudflared login`.
         (".cloudflared", nil, .holdsSignIns),
-        // GitLab Runner's "Commands": its configuration file when it runs as a person.
-        (".gitlab-runner", "config.toml", .holdsSignIns),
         // Jenkins' home is `~/.jenkins` unless one is named (`WebAppMain`), and "Backing up" keeps the credentials in
         // `secrets`.
         (".jenkins", "secrets", .holdsPasswordsOrCodes),
         // n8n's "Set a custom encryption key": the key its saved credentials are encrypted with.
         (".n8n", nil, .holdsPasswordsOrCodes),
-        // DuckDB's "Secrets Manager": its persistent secrets.
-        (".duckdb", "stored_secrets", .holdsSignIns),
         // mcp-remote's README: all its credential information.
         (".mcp-auth", nil, .holdsSignIns),
         // gsutil's boto configuration file and its `[Credentials]`.
         (".boto", nil, .holdsSignIns),
-        // Gemini CLI's `storage.ts`: its sign-in.
-        (".gemini", "oauth_creds.json", .holdsSignIns),
-        // Firebase CLI's `auth.ts` keeps its tokens in its Configstore, named after the package.
-        (".config/configstore", "firebase-tools.json", .holdsSignIns),
-        // ngrok's "Agent Configuration File": its `authtoken` is a setting there.
-        ("Library/Application Support/ngrok", "ngrok.yml", .holdsSignIns),
-        // The `llm` command keeps its API keys in `keys.json` and logs every prompt and response in `logs.db`
-        // (`llm/__init__.py`, "Logging to SQLite").
-        ("Library/Application Support/io.datasette.llm", "keys.json", .holdsSignIns),
-        ("Library/Application Support/io.datasette.llm", "logs.db", .holdsWorkMadeWithTheApp),
         // NoMachine's "How to move client connection files from one computer to another one": by default, the
         // connections and recordings go in Documents/NoMachine, and the favorites in .nx/config/player.cfg.
         (".nx", "config/player.cfg", .holdsWorkMadeWithTheApp),
@@ -397,12 +367,48 @@ enum KeptOnlyHere {
         ("Library/Application Support/CrashPlan", "backupArchives", .holdsWorkMadeWithTheApp),
     ]
 
-    /// Places in the home that hold what may exist only on this Mac while one file of theirs is there: the folder is
-    /// held then, and of what is in it, only that file.
-    static let placesWhileTheyHold: [(folder: String, file: String, reason: HoldBack)] = [
+    /// Places in the home that hold what may exist only on this Mac while one item of theirs is there: the folder is
+    /// held then, and of what is in it, only that item.
+    static let placesWhileTheyHold: [(folder: String, inside: String, reason: HoldBack)] = [
         // AnyDesk's "Back up AnyDesk ID and Settings": service.conf keeps the ID and alias, in ~/.anydesk for an
         // AnyDesk that is not installed, and in /etc/anydesk for an installed one.
         (".anydesk", "service.conf", .holdsTheIDOfThisMac),
+        // Docker's `docker login`: with no credential store, the credentials go in `.docker/config.json`.
+        (".docker", "config.json", .holdsSignIns),
+        // A context's TLS keys (docker/cli `cli/context/store/store.go`) and Docker Machine's certificates and keys
+        // (docker/machine `commands/mcndirs/utils.go`).
+        (".docker", "contexts/tls", .holdsSignIns),
+        (".docker", "machine", .holdsSignIns),
+        // Grok Build's "MCP" (formerly Cursor): `~/.cursor/mcp.json` holds the servers' keys in `env`.
+        (".cursor", "mcp.json", .holdsSignIns),
+        // Cargo's `cargo login`: the token is saved in `$CARGO_HOME/credentials.toml`, and `CARGO_HOME` is `.cargo`.
+        // Cargo still reads `credentials` without the extension (`load_credentials` in cargo-util-config).
+        (".cargo", "credentials.toml", .holdsSignIns),
+        (".cargo", "credentials", .holdsSignIns),
+        // RubyGems' `gem push`: the API key in `~/.gem/credentials` or `~/.local/share/gem/credentials`.
+        (".gem", "credentials", .holdsSignIns),
+        (".local/share/gem", "credentials", .holdsSignIns),
+        // Composer's "Authentication for private packages": the global `auth.json` in `COMPOSER_HOME`, which its
+        // command-line reference puts at `~/.composer` on macOS.
+        (".composer", "auth.json", .holdsSignIns),
+        // Terraform's `terraform login`: the token goes in plain text to `~/.terraform.d/credentials.tfrc.json`.
+        (".terraform.d", "credentials.tfrc.json", .holdsSignIns),
+        // MinIO Client's configuration file, with each alias's access and secret keys.
+        (".mc", "config.json", .holdsSignIns),
+        // GitLab Runner's "Commands": its configuration file when it runs as a person.
+        (".gitlab-runner", "config.toml", .holdsSignIns),
+        // DuckDB's "Secrets Manager": its persistent secrets.
+        (".duckdb", "stored_secrets", .holdsSignIns),
+        // Gemini CLI's `storage.ts`: its sign-in.
+        (".gemini", "oauth_creds.json", .holdsSignIns),
+        // Firebase CLI's `auth.ts` keeps its tokens in its Configstore, named after the package.
+        (".config/configstore", "firebase-tools.json", .holdsSignIns),
+        // ngrok's "Agent Configuration File": its `authtoken` is a setting there.
+        ("Library/Application Support/ngrok", "ngrok.yml", .holdsSignIns),
+        // The `llm` command keeps its API keys in `keys.json` and logs every prompt and response in `logs.db`
+        // (`llm/__init__.py`, "Logging to SQLite").
+        ("Library/Application Support/io.datasette.llm", "keys.json", .holdsSignIns),
+        ("Library/Application Support/io.datasette.llm", "logs.db", .holdsWorkMadeWithTheApp),
     ]
 
     static func reason(for path: String, home: String, root: String) -> HoldBack? {
@@ -430,30 +436,39 @@ enum KeptOnlyHere {
     }
 
     /// The reason of a place among `placesWhileTheyHold` for `rest`, a path in the home: for the folder itself only
-    /// while its file is there, read with `lstat`, and for its file and what is under it.
+    /// while its item is there, read with `lstat`, and for its item and what is under it.
     private static func heldWhileItHolds(_ rest: [String], home: String) -> HoldBack? {
-        for place in placesWhileTheyHold {
-            let folder = PathComponents.of(place.folder.lowercased())
-            if rest.starts(with: folder + PathComponents.of(place.file.lowercased())) { return place.reason }
-            let file = URL(filePath: home).appending(path: place.folder).appending(path: place.file)
-            if rest == folder, !file.isMissing { return place.reason }
+        let held = (1...rest.count).flatMap { depth in
+            (placesWhileTheyHoldByFolder[Array(rest.prefix(depth))] ?? []).filter { place in
+                depth < rest.count
+                    ? rest.dropFirst(depth).starts(with: place.inside)
+                    : !URL(filePath: home).appending(path: place.path).isMissing
+            }
         }
-        return nil
+        return held.min(by: { $0.order < $1.order })?.reason
     }
 
     private struct Place {
         let inside: [String]
+        /// The place as the list writes it, from the home, to look for it on the disk.
+        let path: String
         let reason: HoldBack
         let order: Int
     }
 
     private static let placesByFolder = byFolder(places)
     private static let localPlacesByFolder = byFolder(localPlaces)
+    private static let placesWhileTheyHoldByFolder = byFolder(
+        placesWhileTheyHold.map { (folder: $0.folder, inside: $0.inside as String?, reason: $0.reason) }
+    )
 
     private static func byFolder(_ list: [(folder: String, inside: String?, reason: HoldBack)]) -> [[String]: [Place]] {
         var index: [[String]: [Place]] = [:]
         for (order, (folder, inside, reason)) in list.enumerated() {
-            let place = Place(inside: PathComponents.of((inside ?? "").lowercased()), reason: reason, order: order)
+            let place = Place(
+                inside: PathComponents.of((inside ?? "").lowercased()),
+                path: (folder as NSString).appendingPathComponent(inside ?? ""), reason: reason, order: order
+            )
             index[PathComponents.of(folder.lowercased()), default: []].append(place)
         }
         return index

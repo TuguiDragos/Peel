@@ -131,7 +131,7 @@ struct KeptOnlyHereTests {
                 "Library/Group Containers/2BBY89MBSN.dev.warp/Library/Application Support/dev.warp.Warp-Stable",
                 .holdsWorkMadeWithTheApp
             ),
-            (".cursor", .holdsSignIns), (".cursor/mcp.json", .holdsSignIns),
+            (".cursor/mcp.json", .holdsSignIns),
             ("Library/Application Support/Buzz/Buzz.sqlite", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/Msty", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/Msty/msty.db", .holdsWorkMadeWithTheApp),
@@ -278,11 +278,11 @@ struct KeptOnlyHereTests {
             ("Library/Application Support/WebTorrent/Torrents/1a2b.torrent", .holdsTorrents),
             ("Library/Application Support/Eltima Software/Folx3/Folx3Data.storedata", .holdsTorrents),
             ("Library/Application Support/Eltima Software/Folx/TorrentFiles/1a2b.torrent", .holdsTorrents),
-            (".docker", .holdsSignIns), (".docker/config.json", .holdsSignIns),
+            (".docker/config.json", .holdsSignIns), (".docker/contexts/tls/0123/docker/key.pem", .holdsSignIns),
+            (".docker/machine/certs/key.pem", .holdsSignIns), (".cargo/credentials", .holdsSignIns),
             (".cargo/credentials.toml", .holdsSignIns), (".pypirc", .holdsSignIns),
             (".gem/credentials", .holdsSignIns), (".local/share/gem/credentials", .holdsSignIns),
             (".composer/auth.json", .holdsSignIns), (".config/gcloud/credentials.db", .holdsSignIns),
-            ("Library/Application Support/io.datasette.llm", .holdsSignIns),
             ("Library/Application Support/io.datasette.llm/keys.json", .holdsSignIns),
             ("Library/Application Support/io.datasette.llm/logs.db", .holdsWorkMadeWithTheApp),
             (".azure/msal_token_cache.json", .holdsSignIns), (".terraform.d/credentials.tfrc.json", .holdsSignIns),
@@ -320,6 +320,23 @@ struct KeptOnlyHereTests {
         #expect(KeptOnlyHere.reason(for: "\(home)/.anydesk", home: home, root: "/") == .holdsTheIDOfThisMac)
         #expect(KeptOnlyHere.reason(for: "\(home)/.anydesk/service.conf", home: home, root: "/") == .holdsTheIDOfThisMac)
         #expect(KeptOnlyHere.reason(for: "\(home)/.anydesk/user.conf", home: home, root: "/") == nil)
+    }
+
+    @Test func holdsTheFolderOfAToolOnlyWhileItHoldsASignIn() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.path(percentEncoded: false)
+        let reason = { (folder: String) in KeptOnlyHere.reason(for: "\(home)/\(folder)", home: home, root: "/") }
+        let folders = [".docker", ".cargo", ".cursor"]
+        _ = try directory.file(".docker/cli-plugins/docker-compose")
+        _ = try directory.file(".cargo/bin/cargo")
+        _ = try directory.file(".cursor/extensions/extensions.json")
+
+        #expect(folders.map(reason) == [nil, nil, nil])
+        _ = try directory.file(".docker/contexts/tls/0123/docker/key.pem")
+        _ = try directory.file(".cargo/credentials")
+        _ = try directory.file(".cursor/mcp.json")
+        #expect(folders.map(reason) == [.holdsSignIns, .holdsSignIns, .holdsSignIns])
+        #expect(reason(".docker/machine/certs/key.pem") == .holdsSignIns)
     }
 
     @Test func leavesWhatSitsBesideOrAroundThem() {
