@@ -1065,7 +1065,7 @@ extension HoldBack {
         case .namedLikeTheApp:
             "Not selected: only the name matches, and a folder here may be another program’s, holding work you rely on."
         case .makersAppsNotKnown:
-            "Not selected: Spotlight did not answer, so Peel could not look for other apps of this maker outside your Applications folders, which may use this too."
+            "Not selected: Spotlight could not say which other apps of this maker are on this Mac outside your Applications folders, which may use this too."
         case .holdsAnExclusion:
             "Left alone: something you excluded in Settings is inside, and moving this would take it along."
         case .notMeasured:
