@@ -53,5 +53,7 @@ public struct TrustedRoot: Sendable, Hashable {
         // System keychain, and deletes it there to stop. Burp Suite Community Edition, then Professional.
         "com.install4j.6592-1155-2163-3973.70": TrustedRoot(certificate: "PortSwigger CA", step: .keychainAccess),
         "com.install4j.7318-9294-3757-1226.70": TrustedRoot(certificate: "PortSwigger CA", step: .keychainAccess),
+        // Reqable's Mac FAQ deletes it in Keychain Access, and its cask deletes it by this name.
+        "com.reqable.macosx": TrustedRoot(certificate: "Reqable Proxy", step: .keychainAccess),
     ]
 }
