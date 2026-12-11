@@ -238,8 +238,9 @@ struct FolderDuplicates: Sendable {
             return folder
         }
 
+        let device = identity.link.device
         for entry in contents.entries {
-            switch autoreleasepool(invoking: { look(at: entry, isNeverOffered: isNeverOffered) }) {
+            switch autoreleasepool(invoking: { look(at: entry, on: device, isNeverOffered: isNeverOffered) }) {
             case .folder(let name, let identity, let isNeverOffered):
                 let child = try list(
                     entry,
@@ -282,12 +283,14 @@ struct FolderDuplicates: Sendable {
         case leftOut
     }
 
-    private func look(at entry: URL, isNeverOffered: Bool) -> Entry {
+    /// What `entry`, in a folder on `device`, is to the comparison: a folder on another device is another disk mounted
+    /// there, no part of the folder chosen, which the walk of files leaves out too.
+    private func look(at entry: URL, on device: dev_t, isNeverOffered: Bool) -> Entry {
         var info = stat()
         guard lstat(entry.path(percentEncoded: false), &info) == 0, !exclusions.excludes(entry) else { return .leftOut }
         switch info.st_mode & S_IFMT {
         case S_IFDIR:
-            guard !managed.contains(DuplicateFinder.path(of: entry)),
+            guard info.st_dev == device, !managed.contains(DuplicateFinder.path(of: entry)),
                   entry.lastPathComponent != "node_modules",
                   !DuplicateFinder.isAUserLibrary(entry),
                   !DuplicateFinder.isRepository(entry),

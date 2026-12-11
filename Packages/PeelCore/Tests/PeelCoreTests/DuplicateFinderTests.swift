@@ -1172,6 +1172,31 @@ struct DuplicateFinderTests {
         }
     }
 
+    @Test func comparesAnotherDiskMountedInAChosenFolderOnlyWhenItIsChosen() async throws {
+        let directory = try TemporaryDirectory()
+        let file = Data((0..<4_000).map { _ in UInt8.random(in: 0...255) })
+        let fileInAFolder = Data((0..<5_000).map { _ in UInt8.random(in: 0...255) })
+        try directory.file("home/Documents/a.bin", contents: file)
+        try directory.file("home/Documents/Pair/x.bin", contents: fileInAFolder)
+        let volume = try await ScratchVolume(
+            fileSystem: "APFS", mountedAt: directory.url.appending(path: "home/Documents/Disk", directoryHint: .isDirectory)
+        )
+        try file.write(to: volume.url.appending(path: "b.bin"))
+        try FileManager.default.createDirectory(at: volume.url.appending(path: "Pair"), withIntermediateDirectories: true)
+        try fileInAFolder.write(to: volume.url.appending(path: "Pair/x.bin"))
+        func places(_ urls: [URL]) -> Set<String> {
+            Set(urls.map { $0.deletingLastPathComponent().lastPathComponent + "/" + $0.lastPathComponent })
+        }
+
+        let documents = try await scan(directory, folders: ["home/Documents"])
+        let both = try await scan(directory, folders: ["home/Documents", "home/Documents/Disk"])
+
+        #expect(documents.groups.isEmpty)
+        #expect(documents.folderGroups.isEmpty)
+        #expect(both.groups.map { places($0.files.map(\.url)) } == [["Documents/a.bin", "Disk/b.bin"]])
+        #expect(both.folderGroups.map { places($0.folders.map(\.url)) } == [["Documents/Pair", "Disk/Pair"]])
+    }
+
     @Test func aStoppedScanLeavesItsQuestionAboutAFolderThatNeverAnswersToAThreadOfItsOwn() async throws {
         let directory = try TemporaryDirectory()
         let contents = Data((0..<4_000).map { _ in UInt8.random(in: 0...255) })

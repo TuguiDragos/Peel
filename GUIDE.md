@@ -215,7 +215,8 @@ reaches only through a link, is named at the top of the page and left out, since
   listed under Synced to Other Devices. When a sync app such as Syncthing keeps the folder in step, the copy's note
   names the app and the entry it keeps at that folder's root, such as `~/.stfolder`; an entry whose app isn't on this
   Mac, such as one left after the app was removed or copied over with a folder, holds nothing back. A chosen folder
-  Peel doesn't scan, such as a repository, is named with why, in Scan Settings and with the result.
+  Peel doesn't scan, such as a repository, is named with why, in Scan Settings and with the result. Another disk
+  mounted inside a chosen folder is no part of it: choose the disk itself to compare what it holds.
 - **Installers and Backups:** disk images and packages in Downloads, Desktop, Documents, Public, and Shared, and in
   the folders directly inside them, where installers are usually left, with archives there that hold an app or an
   installer. It also lists the packages and the disk and system images an app keeps in Application Support, and the
