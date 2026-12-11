@@ -30,7 +30,7 @@ Write to him at contact@tuguidragos.com. To report a security problem in Peel, u
 Real figures, counted by GitHub itself. A workflow of the repository writes them here and on the site once a month:
 
 - Stars: 790 on 2026-12-11
-- Downloads: 25,050 on 2026-12-06, counting the disk image and the zip of every release, without the update feed that installed copies read
+- Downloads: 26,450 on 2026-12-11, counting the disk image and the zip of every release, without the update feed that installed copies read
 
 The stars of today are the `stargazers_count` field of [what GitHub answers about the repository](https://api.github.com/repos/TuguiDragos/Peel). The downloads are counted only by that workflow, which also keeps them in [the file behind the badge of the README](https://raw.githubusercontent.com/TuguiDragos/Peel/main/.github/downloads.json).
 
