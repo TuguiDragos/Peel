@@ -1261,6 +1261,18 @@ struct ProjectArtifactsTests {
         #expect(found.filter(\.isRecommended).map(\.name) == [".pants.d"])
     }
 
+    @Test func findsWhatNextJSBuiltBesideItsSettingsInATypeScriptModule() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("shop/next.config.mts", bytes: 16)
+        try directory.file("shop/.next/cache/data", bytes: 400_000)
+        try age(directory.url, days: 60)
+
+        let found = await ProjectArtifacts.scan(roots: [directory.url]).artifacts
+
+        #expect(found.map(\.name) == [".next"])
+        #expect(found.allSatisfy { $0.tool == "Next.js" })
+    }
+
     @Test func showsWhatGoReleaserBuiltIntoDistOnlyWithItsListOfArtifacts() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("cli/.goreleaser.yaml", bytes: 16)

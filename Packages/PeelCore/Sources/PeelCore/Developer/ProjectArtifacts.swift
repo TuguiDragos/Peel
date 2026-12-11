@@ -245,7 +245,7 @@ public enum ProjectArtifacts {
 
     private static let gradleFiles = ["build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"]
     private static let pythonProjectFiles = ["pyproject.toml", "requirements.txt", "Pipfile", "setup.py"]
-    private static let nextConfigFiles = ["next.config.js", "next.config.mjs", "next.config.ts"]
+    private static let nextConfigFiles = ["next.config.js", "next.config.mjs", "next.config.ts", "next.config.mts"]
     private static let samProjectFiles = ["template.yaml", "template.yml", "samconfig.toml"]
     private static let nuxtConfigFiles = ["nuxt.config.ts", "nuxt.config.js", "nuxt.config.mjs"]
     private static let astroConfigFiles = ["mjs", "js", "cjs", "ts", "mts", "cts"].map { "astro.config." + $0 }
