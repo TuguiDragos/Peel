@@ -1191,7 +1191,7 @@ struct DeveloperCachesTests {
             ".zcompdump*", ".pnpm-store", "playwright_*dev_profile-*/", "playwright-artifacts-*/", "metro-cache/",
             "metro-file-map-*", "node-compile-cache/", "tfhub_modules/", ".electron", "gensim-data", "stanza_resources",
             ".u2net", ".create-expo-app", "tomcat.*.*/", "tomcat-docbase.*.*/", "jetty-docbase.*.*/", "MLXModels",
-            "instruments??????.ktrace",
+            "instruments??????.ktrace", "wget-log", "wget-log.[0-9]*",
         ]
         for definition in DeveloperCaches.definitions {
             for path in definition.folders.map(\.path) {
@@ -1638,9 +1638,10 @@ struct DeveloperCachesTests {
         var expected: Set<String> = []
         for definition in DeveloperCaches.definitions {
             for (index, folder) in definition.folders.enumerated() {
-                // A wildcard becomes a name it matches: `*` any folder, `[0-9a-f]` one of ccache's shards. A pattern
-                // that ends in `/` matches every folder beside, so what sits beside its match is a file.
+                // A wildcard becomes a name it matches: `*` any folder, `[0-9a-f]` a ccache shard, `[0-9]` a digit. A
+                // pattern that ends in `/` matches every folder beside, so what sits beside its match is a file.
                 let concrete = folder.path.replacingOccurrences(of: "*", with: "match").replacingOccurrences(of: "[0-9a-f]", with: "a")
+                    .replacingOccurrences(of: "[0-9]", with: "1")
                 let foldersOnly = concrete.hasSuffix("/")
                 let base = switch folder.base {
                 case .home: ""
@@ -2805,6 +2806,19 @@ struct DeveloperCachesTests {
         let locations = await DeveloperCaches.scan(sonar, homeDirectory: directory.url).flatMap(\.locations)
 
         #expect(locations.map(\.url.lastPathComponent) == ["cache"])
+    }
+
+    @Test func listsTheLogsWgetWritesInTheHomeFolderAndNeverItsHSTSDatabase() async throws {
+        let directory = try TemporaryDirectory()
+        for name in ["wget-log", "wget-log.1", "wget-log.12", ".wget-hsts", "wget-logs/notes.txt"] {
+            try directory.file(name, bytes: 400_000)
+        }
+        let wget = DeveloperCaches.definitions.filter { $0.id == "wget" }
+
+        let locations = await DeveloperCaches.scan(wget, homeDirectory: directory.url).flatMap(\.locations)
+
+        #expect(Set(locations.map(\.url.lastPathComponent)) == ["wget-log", "wget-log.1", "wget-log.12"])
+        #expect(locations.allSatisfy { $0.isRecommended })
     }
 
     @Test func listsEachFormatOfThePnpmStoreAsARowOfItsOwnWithoutSelectingAny() async throws {

@@ -1146,6 +1146,12 @@ public enum DeveloperCaches {
         Definition(id: "ohmyzsh", name: "Oh My Zsh", systemImage: "terminal", appBundleIdentifiers: [], folders: [
             Folder(".oh-my-zsh/cache/completions", .cache, source: "https://github.com/ohmyzsh/ohmyzsh/blob/4d4cfc287e9d887b81242c0e431b5f49f9cec5c1/oh-my-zsh.sh#L59-L68", isLoadedByZsh: true),
         ]),
+        // What wget writes when it goes to the background, and `wget-log.1` and so on once the name is taken
+        // (`unique_name_1` in its `src/utils.c`). Never `.wget-hsts`, the sites wget must reach only over HTTPS.
+        Definition(id: "wget", name: "wget", systemImage: "terminal", appBundleIdentifiers: [], folders: [
+            Folder("wget-log", .logs, source: "https://www.gnu.org/software/wget/manual/wget.html#Basic-Startup-Options"),
+            Folder("wget-log.[0-9]*", .logs, source: "https://ftp.gnu.org/gnu/wget/wget-1.25.0.tar.gz"),
+        ]),
         // Editors
         // A JetBrains IDE keeps `LocalHistory` beside its caches: the edits it recorded while a project was
         // open, which are in no repository and nowhere else. The cache folders are listed one by one, so
