@@ -33,7 +33,8 @@ public enum PackageReceipts {
 
     /// The folders macOS makes on every Mac, which no package owns whatever its receipt lists, in lowercase.
     struct FoldersMacOSMakes: Sendable {
-        /// From the root of the startup disk: those macOS's own receipt of the disk's data lists.
+        /// From the root of the startup disk: those macOS's own receipt of the disk's data lists, each written as
+        /// `installedPath(of:at:)` writes a receipt's path.
         let onTheDisk: Set<String>
         /// From a home folder: those a new home starts with, and the disk's Library folders, which a home's Library
         /// has too.
@@ -55,7 +56,7 @@ public enum PackageReceipts {
            info["pkgid"] as? String == dataTemplate, volume.path(percentEncoded: false) == "/",
            info["install-location"] as? String == "/" {
             for folder in lines(of: await pkgutil(["--files", dataTemplate, "--only-dirs"])) {
-                onTheDisk.insert(("/" + PathComponents.of(folder).filter { $0 != "." }.joined(separator: "/")).lowercased())
+                onTheDisk.insert(installedPath(of: folder, at: "/").lowercased())
             }
         }
         var inAHome = Set(onTheDisk.filter { PathComponents.isPath($0, atOrInside: "/library") })
@@ -670,6 +671,13 @@ public enum PackageReceipts {
     /// How many levels deep the search goes into a folder that also holds files this package did not install.
     private static let deepestDescent = 6
 
+    /// Where `file`, as a receipt lists it, is for a package installed at `root`. `standardizingPath` writes `/etc` for
+    /// `/private/etc` while that path is on the disk, so whatever a receipt's path is compared with is written so too.
+    static func installedPath(of file: String, at root: String) -> String {
+        let relative = file.hasPrefix("./") ? String(file.dropFirst(2)) : file
+        return ((root as NSString).appendingPathComponent(relative) as NSString).standardizingPath
+    }
+
     /// Returns the outermost existing paths that are this package's own, never a shared directory such as
     /// `/Library`. `onDisk` holds all of them, and a path this account can't reach is not gone. `offered` leaves out
     /// protected data (`ProtectedData.refuses`), which Peel never lists at all. `othersFilled` holds the folders
@@ -686,10 +694,7 @@ public enum PackageReceipts {
         exists: (String) -> Bool = { !URL(filePath: $0).isMissing }
     ) -> (onDisk: [String], offered: [String], othersFilled: Set<String>, listsOnlySharedFolders: Bool) {
         let root = (installLocation as NSString).standardizingPath
-        let paths = files.map { file -> String in
-            let relative = file.hasPrefix("./") ? String(file.dropFirst(2)) : file
-            return ((root as NSString).appendingPathComponent(relative) as NSString).standardizingPath
-        }
+        let paths = files.map { installedPath(of: $0, at: root) }
         let listed = Set(paths)
         // A Mac disk is case-insensitive unless formatted otherwise, so `library/...` in a receipt is `/Library`.
         let shared = Set(sharedDirectories.map { $0.lowercased() }).union(macOS.onTheDisk)

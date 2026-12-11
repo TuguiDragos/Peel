@@ -195,7 +195,8 @@ struct PackageReceiptsTests {
 
     @Test func readsTheFoldersMacOSMakesFromItsOwnReceipt() async {
         let answer = await PackageReceipts.pkgutil(["--files", "com.apple.files.data-template", "--only-dirs"])
-        let listed = (answer ?? "").split(whereSeparator: \.isNewline).map { "/" + $0.lowercased() }
+        let listed = (answer ?? "").split(whereSeparator: \.isNewline)
+            .map { PackageReceipts.installedPath(of: String($0), at: "/").lowercased() }
 
         let folders = await PackageReceipts.foldersMacOSMakes(pkgutil: PackageReceipts.pkgutil)
 
@@ -217,6 +218,18 @@ struct PackageReceiptsTests {
         )
 
         #expect(folders.inAHome.isSuperset(of: ["/library", "/library/sounds"]))
+    }
+
+    @Test func offersOnlyTheFileAPackagePutInAFolderMacOSMakesUnderPrivate() async {
+        let macOS = await PackageReceipts.foldersMacOSMakes(pkgutil: PackageReceipts.pkgutil)
+        let files = ["private", "private/etc", "private/etc/paths.d", "private/etc/paths.d/40-org.example.tool"]
+
+        let found = PackageReceipts.topLevel(
+            files: files, installLocation: "/", macOS: macOS,
+            namesInside: { $0 == "/etc/paths.d" ? ["40-org.example.tool"] : [] }, exists: { _ in true }
+        )
+
+        #expect(found.offered.map { URL(filePath: $0).lastPathComponent } == ["40-org.example.tool"])
     }
 
     @Test func offersWhatAPackagePutInAFolderMacOSMakes() {
