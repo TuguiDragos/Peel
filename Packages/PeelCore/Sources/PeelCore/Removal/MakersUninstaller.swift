@@ -207,6 +207,10 @@ public struct MakersUninstaller: Sendable, Hashable {
             "2Y8XE5CQ94", ["com.kaspersky.kav"], "Kaspersky", .inTheApp,
             "https://support.kaspersky.com/kaspersky-for-mac/27/118671"
         ),
+        (
+            "HYXN7HQ378", ["com.appgate.sdp"], "Appgate", .onItsDiskImage,
+            "https://support.appgate.com/v1/docs/uninstallation"
+        ),
         // Intego X9's apps, as the agent its signed installer adds names them; Intego ONE is removed from its own menu.
         (
             "TCG22P5KE4",

@@ -592,6 +592,16 @@ struct MakersUninstallerTests {
         #expect(fortiClient?.instructions.path() == "/fortigate-3/technical-tip-how-to-uninstall-forticlient-on-macos-117962")
     }
 
+    @Test func leavesTheAppgateClientToTheUninstallerOnItsDiskImage() {
+        let client = agent("com.appgate.sdp", team: "HYXN7HQ378", at: "/Applications/AppGate SDP.app")
+        let service = agent("com.appgate.sdp.service", team: "HYXN7HQ378")
+
+        #expect(MakersUninstaller.of(client)?.maker == "Appgate")
+        #expect(MakersUninstaller.of(client)?.step == .onItsDiskImage)
+        #expect(MakersUninstaller.of(service)?.maker == "Appgate")
+        #expect(MakersUninstaller.of(agent("com.appgate.sdp", team: "ABCDE12345")) == nil)
+    }
+
     @Test func leavesIntegoX9ToTheUninstallerOnItsDiskImage() {
         let netBarrier = agent("com.intego.app.netbarrier", team: "TCG22P5KE4", at: "/Applications/Intego/NetBarrier.app")
         let netUpdate = agent("com.intego.NetUpdate", team: "TCG22P5KE4", at: "/Applications/Intego/NetUpdate.app")
