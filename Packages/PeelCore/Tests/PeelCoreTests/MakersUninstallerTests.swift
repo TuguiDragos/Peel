@@ -738,6 +738,28 @@ struct MakersUninstallerTests {
         #expect(left(false)?.thenTakingOffHomebrew == nil)
     }
 
+    @Test func leavesVirtualBoxToHomebrewOrToTheUninstallerOnItsDiskImage() {
+        let virtualBox = agent("org.virtualbox.app.VirtualBox", team: "VB5E2TV963", at: "/Applications/VirtualBox.app")
+        let byHomebrew = { (may: Bool) in { (cask: String) in cask == "virtualbox" && may ? "brew" : nil } }
+        let ofTheApp = { (may: Bool) in
+            MakersUninstaller.of(
+                virtualBox, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: byHomebrew(may)
+            )?.step
+        }
+        let ofAReceipt = { (may: Bool) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: "VB5E2TV963", part: "org.virtualbox.pkg.virtualboxcli", installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: byHomebrew(may)
+            )?.step
+        }
+
+        #expect(ofTheApp(false) == .onItsDiskImage)
+        #expect(ofTheApp(true) == .command("brew uninstall --cask virtualbox"))
+        #expect(ofAReceipt(false) == .onItsDiskImage)
+        #expect(ofAReceipt(true) == .command("brew uninstall --cask virtualbox"))
+    }
+
     @Test func leavesFUSETToHomebrewOrToItsScript() {
         let fuseT = agent("org.fuset.fskit-srv", team: "6DY7Z4SVDZ", at: "/Applications/fuse-t.app")
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "fuse-t" && may ? "brew" : nil } }

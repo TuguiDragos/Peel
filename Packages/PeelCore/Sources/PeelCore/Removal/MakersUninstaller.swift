@@ -456,6 +456,13 @@ public struct MakersUninstaller: Sendable, Hashable {
             .thenHomebrew(cask: "macfuse", .fromTheMakersPage),
             "https://github.com/macfuse/macfuse/wiki/Frequently-Asked-Questions"
         ),
+        // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
+        // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
+        .init(
+            "VB5E2TV963", ["org.virtualbox.app.virtualbox", .part("org.virtualbox.pkg")], "Oracle",
+            .homebrewOtherwise(cask: "virtualbox", .onItsDiskImage),
+            "https://www.virtualbox.org/manual/topics/installation.html"
+        ),
         // FUSE-T's wiki, "How to uninstall FUSE-T": its script removes the app that carries the FSKit module, the
         // libraries and its support folder. Run by hand on what Homebrew installed, it stops `brew uninstall`.
         .init(
