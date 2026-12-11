@@ -54,7 +54,9 @@ and how to get it, [SAFETY.md](SAFETY.md) what it protects, [PRIVACY.md](PRIVACY
   Extensions; Peel then moves the app, and macOS keeps the extension, turned off. SAP's Privileges says why too: while
   its extension runs, it keeps anyone from moving the app.
   A security or management agent, a VPN, or another app whose maker documents an uninstaller of its own, such as
-  GlobalProtect, Microsoft Defender, ExpressVPN, or Laravel Herd, is left to that uninstaller, and its page says how. An
+  GlobalProtect, Microsoft Defender, ExpressVPN, or Laravel Herd, is left to that uninstaller, and its page says how,
+  and which setting of macOS to choose again once the app is gone when its maker asked you to change one, as
+  TimeMachineEditor asks you to set Time Machine to back up manually. An
   agent an organization manages its Macs with, such as Jamf Protect or CrowdStrike Falcon, is left to its IT
   administrator, and its page says so. Elastic Agent, which a person can also set up for their own Mac, is left instead
   to the command Elastic gives, on a Mac no organization enrolled. Intel Power Gadget's page says that Intel recommends

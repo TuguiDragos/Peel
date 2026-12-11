@@ -85698,6 +85698,7 @@
         }
       }
     },
+    "If you set Time Machine to back up manually, as the app asks, it backs up only when you ask once the app is gone. To have it back up on its own again, choose a Backup Frequency in System Settings > General > Time Machine > Options." : {},
     "If you set the startup disk’s security to Reduced Security to install it, it stays that way until you choose Full Security again: in the Recovery app, choose Utilities > Startup Security Utility." : {
       "localizations" : {
         "cs" : {

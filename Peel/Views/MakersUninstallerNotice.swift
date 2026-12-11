@@ -90,8 +90,18 @@ struct MakersUninstallerNotice: View {
             sentences.append(helper.isAdministrator ? Text("It asks for an administrator password.") : AdministratorCommand.note)
         }
         sentences.append(saying ?? said)
+        sentences.append(uninstaller.changedSetting.map(Self.chooseAgain))
         let parts = sentences.compactMap(\.self)
         return parts.dropFirst().reduce(parts[0]) { Text("\($0)\n\n\($1)") }
+    }
+
+    /// The setting of macOS to choose again once the app is gone, as its maker asked to change it for the app. It names
+    /// no app, since a job or a group of what an app left may know only its maker.
+    private static func chooseAgain(_ setting: ChangedSetting) -> Text {
+        switch setting {
+        case .timeMachineBacksUpManually:
+            Text("If you set Time Machine to back up manually, as the app asks, it backs up only when you ask once the app is gone. To have it back up on its own again, choose a Backup Frequency in System Settings > General > Time Machine > Options.")
+        }
     }
 
     private var said: Text {

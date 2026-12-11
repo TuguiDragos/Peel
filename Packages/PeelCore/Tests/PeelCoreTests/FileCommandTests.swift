@@ -414,6 +414,19 @@ struct FileCommandTests {
         #expect(groups.last.map { $0["makersUninstaller"] is NSNull } == true)
     }
 
+    @Test func aGroupOfAnAppWhoseMakerAskedToChangeASettingNamesItBesideTheStep() throws {
+        let directory = try TemporaryDirectory()
+        var group = OrphanGroup(identifier: "com.example.gone", items: [try orphan("com.example.gone", in: directory)])
+        let page = try #require(URL(string: "https://example.com/uninstall"))
+        var uninstaller = MakersUninstaller(
+            maker: "Example", step: .command("sudo /Library/Example/tool uninstall"), instructions: page, removes: nil
+        )
+        uninstaller.changedSetting = .timeMachineBacksUpManually
+        group.makersUninstaller = uninstaller
+
+        #expect(OrphansCommand.makersStep(for: group, isAdministrator: true) == "The uninstaller from Example also takes what the app kept in the system: run `sudo /Library/Example/tool uninstall`. If you set Time Machine to back up manually, as the app asks, it backs up only when you ask once the app is gone. To have it back up on its own again, choose a Backup Frequency in System Settings > General > Time Machine > Options. See https://example.com/uninstall")
+    }
+
     @Test func anOrphanWhoseSettingsAreDamagedSaysSo() throws {
         let directory = try TemporaryDirectory()
         var item = try orphan("com.example.gone", in: directory)

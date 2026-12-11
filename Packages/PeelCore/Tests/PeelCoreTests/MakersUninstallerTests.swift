@@ -710,6 +710,22 @@ struct MakersUninstallerTests {
         #expect(leftBehind(false, true) == .notOnTheMac)
     }
 
+    @Test func namesTheSettingOfTimeMachineTimeMachineEditorAsksToChange() {
+        let editor = agent(
+            "com.tclementdev.timemachineeditor.application", team: "68GTH78H6S",
+            at: "/Applications/TimeMachineEditor.app"
+        )
+        let left = MakersUninstaller.ofWhatIsLeft(
+            team: "68GTH78H6S", part: "com.tclementdev.timemachineeditor.scheduler", installed: [],
+            isOnTheMac: { _ in false }, isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }
+        )
+        let cloner = agent("com.bombich.ccc", team: "L4F2DED5Q7", at: "/Applications/Carbon Copy Cloner.app")
+
+        #expect(MakersUninstaller.of(editor)?.changedSetting == .timeMachineBacksUpManually)
+        #expect(left?.changedSetting == .timeMachineBacksUpManually)
+        #expect(MakersUninstaller.of(cloner)?.changedSetting == nil)
+    }
+
     @Test func leavesIntegoX9ToTheUninstallerOnItsDiskImage() {
         let netBarrier = agent("com.intego.app.netbarrier", team: "TCG22P5KE4", at: "/Applications/Intego/NetBarrier.app")
         let netUpdate = agent("com.intego.NetUpdate", team: "TCG22P5KE4", at: "/Applications/Intego/NetUpdate.app")

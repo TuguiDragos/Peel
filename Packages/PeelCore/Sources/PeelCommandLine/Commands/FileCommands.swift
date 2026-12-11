@@ -356,7 +356,8 @@ struct OrphansCommand: AsyncParsableCommand {
         } else {
             ""
         }
-        return "The uninstaller from \(uninstaller.maker) also takes what the app kept in the system: \(step). See \(uninstaller.instructions.absoluteString)\(who)"
+        let setting = uninstaller.changedSetting.map { " " + UninstallCommand.whatToChooseAgain($0) } ?? ""
+        return "The uninstaller from \(uninstaller.maker) also takes what the app kept in the system: \(step).\(setting) See \(uninstaller.instructions.absoluteString)\(who)"
     }
 
     /// The groups in the order the list prints them, by what their headings say `--remove` moves.

@@ -1572,6 +1572,16 @@ struct CommandLineTests {
         #expect(UninstallCommand.removedElsewhere(webex)?.description == "Webex is removed with Cisco's own uninstaller, which also takes what it keeps in the system: download its uninstaller from Cisco's page. See https://help.webex.com/en-us/article/136hu4/Uninstall-Webex-App-on-macOS")
     }
 
+    @Test func saysWhichSettingOfTimeMachineToChooseAgainWithoutTimeMachineEditor() {
+        let editor = InstalledApp(
+            url: URL(filePath: "/Applications/TimeMachineEditor.app", directoryHint: .isDirectory),
+            bundleIdentifier: "com.tclementdev.timemachineeditor.application", name: "TimeMachineEditor",
+            teamIdentifier: "68GTH78H6S"
+        )
+
+        #expect(UninstallCommand.removedElsewhere(editor)?.description == "TimeMachineEditor is removed with Thomas Clement's own uninstaller, which also takes what it keeps in the system: use the uninstall command in TimeMachineEditor. If you set Time Machine to back up manually, as the app asks, it backs up only when you ask once the app is gone. To have it back up on its own again, choose a Backup Frequency in System Settings > General > Time Machine > Options. See https://tclementdev.com/timemachineeditor/")
+    }
+
     @Test func saysAnExtensionInstalledForAnAppInsideStaysWhoeverMovesTheApp() {
         let app = InstalledApp(
             url: URL(filePath: "/Applications/Example.app", directoryHint: .isDirectory),

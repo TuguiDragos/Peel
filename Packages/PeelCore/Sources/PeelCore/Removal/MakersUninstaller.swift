@@ -72,6 +72,8 @@ public struct MakersUninstaller: Sendable, Hashable {
     public let removes: String?
     /// What the maker's step leaves in `/etc` or `/opt`, as far as any of it is on this Mac.
     public var leftBehind: LeftInTheSystem? = nil
+    /// The setting of macOS its maker asks the person to change for the app, which stays changed once the app goes.
+    public var changedSetting: ChangedSetting? = nil
     /// The team that signs the product and its uninstaller.
     public var team: String? = nil
 
@@ -562,6 +564,7 @@ public struct MakersUninstaller: Sendable, Hashable {
             maker: product.maker, step: chosen.step, instructions: instructions, removes: removes
         )
         uninstaller.team = team
+        uninstaller.changedSetting = ChangedSetting.of(product)
         switch product.step {
         case .script(_, _, _, let leaves), .uninstaller(_, _, _, let leaves):
             uninstaller.leftBehind = LeftInTheSystem.found(leaves, isThere: isOnTheMac)

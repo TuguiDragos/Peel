@@ -690,6 +690,14 @@ struct UninstallCommand: AsyncParsableCommand {
         return "\(app) leaves \(Output.list(left.paths)) on this Mac after it goes, which only an administrator can remove.\(rule)\(identity) To remove \(them), run `\(left.command)`."
     }
 
+    /// The setting of macOS to choose again once the app is gone, as its maker asked to change it for the app.
+    static func whatToChooseAgain(_ setting: ChangedSetting) -> String {
+        switch setting {
+        case .timeMachineBacksUpManually:
+            "If you set Time Machine to back up manually, as the app asks, it backs up only when you ask once the app is gone. To have it back up on its own again, choose a Backup Frequency in System Settings > General > Time Machine > Options."
+        }
+    }
+
     /// Why the app itself can't move: macOS keeps another developer's app from a terminal without App Management,
     /// which the person can allow, while an app in a folder they can't write to needs an administrator, whom the Peel
     /// app asks through its helper, or Finder where the helper can't move it.
@@ -768,7 +776,8 @@ struct UninstallCommand: AsyncParsableCommand {
                 ""
             }
             let stays = uninstaller.leftBehind.map { " " + whatStays($0, after: Output.plain(target.name)) } ?? ""
-            return CommandFailure("\(Output.plain(target.name)) is removed with \(uninstaller.maker)'s own uninstaller, which also takes what it keeps in the system: \(step).\(stays) See \(uninstaller.instructions.absoluteString)\(who)")
+            let setting = uninstaller.changedSetting.map { " " + whatToChooseAgain($0) } ?? ""
+            return CommandFailure("\(Output.plain(target.name)) is removed with \(uninstaller.maker)'s own uninstaller, which also takes what it keeps in the system: \(step).\(stays)\(setting) See \(uninstaller.instructions.absoluteString)\(who)")
         case .byFinder(let carried) where !carried.isKnown:
             return CommandFailure("Peel can't look inside \(Output.plain(target.name)) to see which system extensions it carries, and macOS removes those only when the app goes to the Trash in Finder. Move the app to the Trash in Finder.")
         case .byFinder(let carried):
