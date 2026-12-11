@@ -6,6 +6,8 @@ public struct LeftInTheSystem: Sendable, Hashable {
     /// Each item that is on this Mac, as `/etc` and `/opt` name it.
     public let paths: [String]
     private let folders: Set<String>
+    /// Among `paths`, what holds the ID and alias the app gave this Mac, which nothing brings back once it is removed.
+    public var holdingTheIDOfThisMac: [String] = []
 
     /// The rule for `sudo` among `paths`, which lets programs run as root without a password, when there is one.
     public var ruleForSudo: String? {
@@ -39,20 +41,40 @@ public struct LeftInTheSystem: Sendable, Hashable {
             ? nil : LeftInTheSystem(paths: there, folders: Set(there.filter { URL(filePath: $0).isRealFolder }))
     }
 
-    private static func found(_ paths: [String], under root: URL) -> LeftInTheSystem? {
+    private static func found(_ places: [Place], under root: URL) -> LeftInTheSystem? {
         var there: [String] = []
         var folders: Set<String> = []
-        for path in paths {
+        var holdingTheID: [String] = []
+        for place in places {
+            let path = place.path
             // On macOS `/etc` is a link to `/private/etc`.
             let item = root.appending(path: path.hasPrefix("/etc/") ? "private" + path : String(path.dropFirst()))
             guard item.isThere else { continue }
             there.append(path)
             if item.isRealFolder { folders.insert(path) }
+            if place.holdsTheIDOfThisMac { holdingTheID.append(path) }
         }
-        return there.isEmpty ? nil : LeftInTheSystem(paths: there, folders: folders)
+        return there.isEmpty
+            ? nil : LeftInTheSystem(paths: there, folders: folders, holdingTheIDOfThisMac: holdingTheID)
     }
 
-    private static let byApp: [String: [String]] = [
+    /// A place an app leaves there, and whether it holds the ID and alias the app gave this Mac.
+    struct Place: Sendable, ExpressibleByStringLiteral {
+        let path: String
+        var holdsTheIDOfThisMac = false
+
+        init(stringLiteral path: String) {
+            self.path = path
+        }
+
+        static func holdingTheIDOfThisMac(_ path: String) -> Place {
+            var place = Place(stringLiteral: path)
+            place.holdsTheIDOfThisMac = true
+            return place
+        }
+    }
+
+    private static let byApp: [String: [Place]] = [
         // battery's `battery.sh`: `battery visudo` writes the rule, and `battery uninstall` leaves it.
         "co.palokaj.battery": ["/etc/sudoers.d/battery"],
         // Rancher Desktop's `lima.ts`, for its virtual machines' network. Its "Uninstalling Rancher Desktop on macOS"
@@ -64,8 +86,9 @@ public struct LeftInTheSystem: Sendable, Hashable {
         "org.wireshark.Wireshark": ["/etc/paths.d/Wireshark", "/etc/manpaths.d/Wireshark"],
         // SAP's "Uninstallation" page for Privileges, which its package's install script writes: its command's path.
         "corp.sap.privileges": ["/etc/paths.d/PrivilegesCLI"],
-        // AnyDesk's "Uninstall AnyDesk": the folder its standard client keeps there, deleted by hand after it goes.
-        "com.philandro.anydesk": ["/etc/anydesk"],
+        // AnyDesk's "Uninstall AnyDesk": the folder its standard client keeps there, deleted by hand after it goes,
+        // which deletes for good the AnyDesk ID and alias of the Mac.
+        "com.philandro.anydesk": [.holdingTheIDOfThisMac("/etc/anydesk")],
     ]
 
     /// Casks whose own uninstall steps leave what their app put there, which Rancher Desktop's and Wireshark's remove.

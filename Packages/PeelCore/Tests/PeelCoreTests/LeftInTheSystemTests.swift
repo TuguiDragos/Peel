@@ -138,6 +138,27 @@ import Testing
         #expect(mac.left(cask: "anydesk")?.paths == ["/etc/anydesk"])
     }
 
+    @Test func saysBeforeItsCommandThatTheFolderOfAnyDeskHoldsTheIDOfThisMac() throws {
+        let mac = try Mac()
+        try mac.directory.file("root/private/etc/anydesk/service.conf")
+        try mac.directory.file("root/private/etc/sudoers.d/battery")
+        let app = InstalledApp(
+            url: mac.directory.url.appending(path: "root/Applications/AnyDesk.app"),
+            bundleIdentifier: "com.philandro.anydesk",
+            name: "AnyDesk"
+        )
+        let left = try #require(LeftInTheSystem.of(app, environment: mac.environment))
+
+        #expect(left.holdingTheIDOfThisMac == ["/etc/anydesk"])
+        #expect(mac.left("co.palokaj.battery")?.holdingTheIDOfThisMac == [])
+        #expect(UninstallCommand.warnings(
+            moving: [app.url], of: app, uninstallsItself: nil,
+            leftInTheSystem: left, commandToRunFirst: nil, resettingPrivacy: false
+        ) == [
+            "AnyDesk leaves /etc/anydesk on this Mac after it goes, which only an administrator can remove. /etc/anydesk holds the ID and alias AnyDesk gave this Mac, and removing it deletes them for good. To keep them for when you install AnyDesk again, back them up first. To remove it, run `sudo rm -r /etc/anydesk`.",
+        ])
+    }
+
     @Test func namesWhatACasksOwnUninstallStepsLeave() throws {
         let mac = try Mac()
         try mac.directory.file("root/private/etc/sudoers.d/battery")

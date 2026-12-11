@@ -681,8 +681,11 @@ struct UninstallCommand: AsyncParsableCommand {
         let rule = left.ruleForSudo.map {
             " \($0) is a rule that lets anyone run the programs it names as an administrator, without a password."
         } ?? ""
+        let identity = left.holdingTheIDOfThisMac.map {
+            " \($0) holds the ID and alias \(app) gave this Mac, and removing it deletes them for good. To keep them for when you install \(app) again, back them up first."
+        }.joined()
         let them = left.paths.count == 1 ? "it" : "them"
-        return "\(app) leaves \(Output.list(left.paths)) on this Mac after it goes, which only an administrator can remove.\(rule) To remove \(them), run `\(left.command)`."
+        return "\(app) leaves \(Output.list(left.paths)) on this Mac after it goes, which only an administrator can remove.\(rule)\(identity) To remove \(them), run `\(left.command)`."
     }
 
     /// Why the app itself can't move: macOS keeps another developer's app from a terminal without App Management,

@@ -3143,6 +3143,7 @@
         }
       }
     },
+    "%@ holds the ID and alias %@ gave this Mac, and removing it deletes them for good. To keep them for when you install %@ again, back them up first." : {},
     "%@ in ^[%lld app](inflect: true)." : {
       "localizations" : {
         "cs" : {

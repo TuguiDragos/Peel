@@ -276,10 +276,14 @@ extension LeftInTheSystem {
     /// What `app` leaves in macOS's own settings folders once it goes, with what a rule for `sudo` among it allows.
     func whatStays(after app: String) -> Text {
         let places = paths.formatted(.list(type: .and))
-        guard let rule = ruleForSudo else {
-            return Text("\(app) leaves \(places) on this Mac after it goes, which only an administrator can remove.")
+        let leaves = if let rule = ruleForSudo {
+            Text("\(app) leaves \(places) on this Mac after it goes, which only an administrator can remove. \(rule) is a rule that lets anyone run the programs it names as an administrator, without a password.")
+        } else {
+            Text("\(app) leaves \(places) on this Mac after it goes, which only an administrator can remove.")
         }
-        return Text("\(app) leaves \(places) on this Mac after it goes, which only an administrator can remove. \(rule) is a rule that lets anyone run the programs it names as an administrator, without a password.")
+        return holdingTheIDOfThisMac.reduce(leaves) { said, place in
+            Text("\(said)\n\n\(Text("\(place) holds the ID and alias \(app) gave this Mac, and removing it deletes them for good. To keep them for when you install \(app) again, back them up first."))")
+        }
     }
 
     var step: Text {

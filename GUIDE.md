@@ -116,8 +116,9 @@ and how to get it, [SAFETY.md](SAFETY.md) what it protects, [PRIVACY.md](PRIVACY
 - **What stays in `/etc` and `/opt`.** Before battery, Rancher Desktop, Postgres.app, Wireshark, SAP's Privileges, or
   AnyDesk goes, or the battery, Postgres.app, or AnyDesk cask is uninstalled on the Homebrew page, Peel names what the
   app left in `/etc/sudoers.d`, `/etc/paths.d`, `/etc/manpaths.d`, `/etc/anydesk`, or `/opt`, such as a rule that lets
-  anyone run its programs as an administrator without a password, and the command that removes it. Peel never changes
-  those folders.
+  anyone run its programs as an administrator without a password, and the command that removes it. For AnyDesk it says
+  first that `/etc/anydesk` holds the ID and alias AnyDesk gave the Mac, which removing it deletes for good. Peel never
+  changes those folders.
 - **A setting only its own command undoes.** Before battery goes, or its cask is uninstalled on the Homebrew page, Peel
   says that it may have paused charging at a limit, and that `battery uninstall` turns charging back on and removes its
   tools from `/usr/local/bin`. Peel runs no such command itself.
