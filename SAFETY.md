@@ -469,11 +469,12 @@ product is installed, what it left names the same uninstaller, which also takes 
 group in Orphaned Files, a job it left in Background Items, and a receipt of its package in Package Receipts. While an
 app of the product is installed they name none, since that uninstaller would take the installed app too.
 
-An agent an organization manages its Macs with (Jamf Pro, Jamf Protect, Carbon Black Cloud, Cisco Secure Endpoint,
-Elastic Agent, CrowdStrike Falcon, and SentinelOne) is listed the same way, and nothing of it can be selected: its page
-says that the organization's IT administrator removes it, with the maker's instructions where the maker publishes them.
-Peel knows it by the team its checked signature names together with that agent's identifiers, never by an identifier
-alone. `peel uninstall` refuses it, and Background Items offers none of its jobs' controls and no Move to Trash.
+An agent an organization manages its Macs with (Jamf Pro, Jamf Protect, Munki, Outset, Carbon Black Cloud, Cisco Secure
+Endpoint, Elastic Agent, CrowdStrike Falcon, and SentinelOne) is listed the same way, and nothing of it can be selected:
+its page says that the organization's IT administrator removes it, with the maker's instructions where the maker
+publishes them. Peel knows it by the team its checked signature names together with that agent's identifiers, never by
+an identifier alone. `peel uninstall` refuses it, and Background Items offers none of its jobs' controls and no Move to
+Trash.
 
 An app carrying a system extension macOS installed, such as a VPN's network extension or a virtual camera, is listed
 the same way, and nothing of it can be selected: moved by Peel, the app would leave the extension installed, while

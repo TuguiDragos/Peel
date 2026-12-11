@@ -43,8 +43,8 @@ public struct ManagedAgent: Sendable, Hashable {
         return MakersUninstaller(maker: own.maker, step: step, instructions: page, removes: nil)
     }
 
-    /// Each agent's signing team and the identifiers its parts begin with, as its maker documents them or, where it
-    /// does not (CrowdStrike and SentinelOne, and the team of Jamf Pro), as several administrators' guides agree.
+    /// Each agent's signing team and the identifiers its parts begin with, from its maker's documentation or signed
+    /// releases or, for CrowdStrike, SentinelOne and the team of Jamf Pro, as several administrators' guides agree.
     private static let known: [(team: String, families: [String], name: String, page: String?, own: OwnCommand?)] = [
         (
             "483DWKW443", ["com.jamf.protect"], "Jamf Protect",
@@ -74,6 +74,10 @@ public struct ManagedAgent: Sendable, Hashable {
             OwnCommand(maker: "Elastic", program: "/Library/Elastic/Agent/elastic-agent", arguments: "uninstall")
         ),
         ("X9E956P446", ["com.crowdstrike.falcon"], "CrowdStrike Falcon", nil, nil),
+        (
+            "T4SK8ZXCXG", ["com.googlecode.munki"], "Munki", "https://github.com/munki/munki/wiki/Removing-Munki", nil
+        ),
+        ("T4SK8ZXCXG", ["io.macadmins.outset"], "Outset", "https://github.com/macadmins/outset/wiki/Uninstall", nil),
         ("4AYE5J54KN", ["com.sentinelone"], "SentinelOne", nil, nil),
     ]
 

@@ -42,6 +42,19 @@ struct ManagedAgentTests {
         #expect(ManagedAgent.of(team: "ABCDE12345", identifier: "com.jamfsoftware.selfservice.mac") == nil)
     }
 
+    @Test func knowsMunkiAndOutsetByTheirFamiliesAndTheTeamThatSignsThem() {
+        let munki = [
+            "com.googlecode.munki.ManagedSoftwareCenter", "com.googlecode.munki.munki-notifier",
+            "com.googlecode.munki.managedsoftwareupdate-check",
+        ]
+        for part in munki {
+            #expect(ManagedAgent.of(team: "T4SK8ZXCXG", identifier: part)?.name == "Munki", "\(part)")
+        }
+        #expect(ManagedAgent.of(team: "T4SK8ZXCXG", identifier: "io.macadmins.Outset.boot")?.name == "Outset")
+        #expect(ManagedAgent.of(team: "T4SK8ZXCXG", identifier: "org.example.tool") == nil)
+        #expect(ManagedAgent.of(team: "ABCDE12345", identifier: "com.googlecode.munki.ManagedSoftwareCenter") == nil)
+    }
+
     /// An agent root runs from a folder closed to the account, as Elastic Agent's `/Library/Elastic/Agent`, has a team
     /// only the helper can read, as root.
     @Test func anAgentWhoseProgramIsClosedToTheAccountIsKnownByWhatTheHelperReads() async throws {
