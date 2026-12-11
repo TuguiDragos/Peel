@@ -1266,17 +1266,26 @@ private nonisolated final class TestClock: Sendable {
         defer { try? FileManager.default.removeItem(at: folder) }
         let made = try MadeUpDefaults()
         defer { made.forget() }
-        AppcastProtocol.body.withLock { $0 = Data() }
-        let library = library(with: made.defaults, notesIn: folder)
+        HeldProtocol.body.withLock { $0 = Data() }
+        let (arrivals, arrival) = AsyncStream.makeStream(of: Void.self)
+        HeldProtocol.arrived.withLock { $0 = arrival }
+        defer { HeldProtocol.arrived.withLock { $0 = nil } }
+        let library = library(with: made.defaults, notesIn: folder, answeredBy: HeldProtocol.self)
         #expect(await library.reveal([bundle]))
+        var asked = arrivals.makeAsyncIterator()
 
         library.checkEveryAppAgain()
         #expect(library.isCheckingEveryApp)
+        _ = await asked.next()
         let replaced = library.recheck
         library.checkEveryAppAgain()
+        // Lets the replaced round's request go before the newer round sends its own, which stays held.
+        HeldProtocol.gate.signal()
         await replaced?.value
         #expect(library.isCheckingEveryApp, "the end of a round a newer one replaced says nothing")
+        HeldProtocol.gate.signal()
         await library.recheck?.value
+        Self.takeBackTheGatesLeftOpen()
         #expect(!library.isCheckingEveryApp)
     }
 

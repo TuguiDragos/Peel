@@ -29,12 +29,11 @@ import Testing
         #expect(await built(app) !== IconCache.anyApp)
     }
 
-    /// The icon `IconCache` gives `app` once one built away from the main thread has arrived.
+    /// The icon `IconCache` gives `app` once its own, built away from the main thread, has arrived: the icon of another
+    /// app arriving first, from a test running beside this one, wakes the wait without ending it.
     private func built(_ app: URL) async -> NSImage {
-        let arrivals = IconArrivals.shared.count
-        guard IconCache.icon(for: app) === IconCache.anyApp else { return IconCache.icon(for: app) }
-        for await count in Observations({ IconArrivals.shared.count }) where count > arrivals {
-            break
+        for await icon in Observations({ IconCache.icon(for: app) }) where icon !== IconCache.anyApp {
+            return icon
         }
         return IconCache.icon(for: app)
     }
