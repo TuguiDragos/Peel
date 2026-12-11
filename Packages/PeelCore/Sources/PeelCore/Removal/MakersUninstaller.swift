@@ -630,6 +630,12 @@ public struct MakersUninstaller: Sendable, Hashable {
             let words = [runner].compactMap(\.self) + [script.wordForTheShell(home: home)] + arguments
             return .command(words.joined(separator: " "))
         }
+        // A cask runs with `sudo` the script its maker names, so the command of Homebrew is named only while the
+        // script itself would be.
+        func isAScriptNothingVouchesFor(_ step: Documented) -> Bool {
+            guard case .script(let path, _, _, _) = step, path.hasPrefix("/"), isOnTheMac(path) else { return false }
+            return !isOnlyRoots(URL(filePath: path))
+        }
         // Anything an administrator's program writes could take the uninstaller's name, so only one its checked
         // signature says the app's team made is opened.
         func open(first places: [URL], otherwise: Step = .notOnTheMac) -> Step {
@@ -701,7 +707,8 @@ public struct MakersUninstaller: Sendable, Hashable {
             return uninstaller
         case .homebrewOtherwise(let cask, let otherwise):
             if let brew = brewThatMayHaveInstalled(cask) {
-                chosen = (.command("\(brew) uninstall --cask \(cask)"), product.page)
+                let command = Step.command("\(brew) uninstall --cask \(cask)")
+                chosen = (isAScriptNothingVouchesFor(otherwise) ? .notTrusted : command, product.page)
             } else {
                 var product = product
                 product.step = otherwise

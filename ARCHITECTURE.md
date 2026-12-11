@@ -173,9 +173,10 @@ the Homebrew page's uninstall and cleanups are Homebrew's own.
      product Homebrew may have installed names `brew uninstall --cask` instead (`Documented.homebrewOtherwise`,
      `Homebrew.mayHaveInstalled(cask:)`), since Homebrew runs the product's script itself, such as Git Credential
      Manager on its receipt's page, or names it after the step where Homebrew's own steps leave something
-     (`Documented.thenHomebrew`, `thenTakingOffHomebrew`), such as macFUSE's helper. The step also carries the setting
-     of macOS its maker asked to change for the app, to choose again once it is gone (`ChangedSetting`: Time Machine
-     backing up manually, for TimeMachineEditor), said wherever the step is.
+     (`Documented.thenHomebrew`, `thenTakingOffHomebrew`), such as macFUSE's helper. Where the cask runs the script of
+     the maker with `sudo`, the command of Homebrew is named, like the script, only while root alone can change that
+     script. The step also carries the setting of macOS its maker asked to change for the app, to choose again once it
+     is gone (`ChangedSetting`: Time Machine backing up manually, for TimeMachineEditor), said wherever the step is.
    - An agent an organization manages its Macs with is left to its IT administrator
      (`RemovedElsewhere.byYourOrganization`, `ManagedAgent`), known by its checked team and its identifiers: its page
      says so, with the maker's instructions where the maker gives them on one page for every Mac, `peel uninstall`

@@ -479,7 +479,8 @@ no app whose maker documents its own way out names that way and offers none of i
 script adds a job its receipts leave out, the uninstaller its maker offers and then, while Homebrew may have installed
 it, `brew uninstall --cask`, since Homebrew's own steps leave that job's program; for Git Credential Manager,
 `brew uninstall --cask` while Homebrew may have installed it, since Homebrew runs the product's script itself and stops
-once that script is gone, and otherwise the script; for Vagrant, `brew uninstall --cask` while Homebrew may have
+once that script is gone, and otherwise the script, each only while root alone can change that script, and the
+instructions of Microsoft when another account could; for Vagrant, `brew uninstall --cask` while Homebrew may have
 installed it, since after the command HashiCorp gives Homebrew still lists it, and otherwise that command.
 
 An agent an organization manages its Macs with (Jamf Pro, Jamf Protect, Munki, Outset, Carbon Black Cloud, Cisco Secure

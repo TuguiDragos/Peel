@@ -892,8 +892,24 @@ struct MakersUninstallerTests {
 
         #expect(left("UBF8T346G9", false, true) == .command("sudo /usr/local/share/gcm-core/uninstall.sh"))
         #expect(left("UBF8T346G9", false, false) == .notTrusted)
-        #expect(left("UBF8T346G9", true, false) == .command("/opt/brew/bin/brew uninstall --cask git-credential-manager"))
+        #expect(left("UBF8T346G9", true, true) == .command("/opt/brew/bin/brew uninstall --cask git-credential-manager"))
         #expect(left("ABCDE12345", true, true) == nil)
+    }
+
+    @Test func homebrewIsNamedOnlyWhileRootAloneCanChangeTheScriptItRuns() {
+        let script = "/usr/local/share/gcm-core/uninstall.sh"
+        let left = { (isThere: Bool, isOnlyRoots: Bool) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: "UBF8T346G9", part: "com.microsoft.gitcredentialmanager", installed: [],
+                isOnTheMac: { $0 != script || isThere }, isOnlyRoots: { _ in isOnlyRoots },
+                isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "git-credential-manager" ? "brew" : nil }
+            )?.step
+        }
+
+        #expect(left(true, true) == .command("brew uninstall --cask git-credential-manager"))
+        #expect(left(true, false) == .notTrusted)
+        #expect(left(false, false) == .command("brew uninstall --cask git-credential-manager"))
     }
 
     @Test func namesTheSettingOfTimeMachineTimeMachineEditorAsksToChange() {
