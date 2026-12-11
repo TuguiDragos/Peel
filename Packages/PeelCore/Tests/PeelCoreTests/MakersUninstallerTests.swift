@@ -738,6 +738,29 @@ struct MakersUninstallerTests {
         #expect(left(false)?.thenTakingOffHomebrew == nil)
     }
 
+    @Test func leavesFUSETToHomebrewOrToItsScript() {
+        let fuseT = agent("org.fuset.fskit-srv", team: "6DY7Z4SVDZ", at: "/Applications/fuse-t.app")
+        let byHomebrew = { (may: Bool) in { (cask: String) in cask == "fuse-t" && may ? "brew" : nil } }
+        let ofTheApp = { (may: Bool) in
+            MakersUninstaller.of(
+                fuseT, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: byHomebrew(may)
+            )?.step
+        }
+        let ofAReceipt = { (part: String, may: Bool) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: "6DY7Z4SVDZ", part: part, installed: [], isOnTheMac: { _ in true }, isOnlyRoots: { _ in true },
+                isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: byHomebrew(may)
+            )?.step
+        }
+        let script = MakersUninstaller.Step.command("sudo '/Library/Application Support/fuse-t/uninstall.sh'")
+
+        #expect(ofTheApp(false) == script)
+        #expect(ofTheApp(true) == .command("brew uninstall --cask fuse-t"))
+        #expect(ofAReceipt("org.fuse-t.core.1.2.9", false) == script)
+        #expect(ofAReceipt("org.fuse-t.fskit.1.2.9", true) == .command("brew uninstall --cask fuse-t"))
+    }
+
     @Test func leavesGitCredentialManagerToHomebrewOrToTheScriptOfItsPackage() {
         let left = { (team: String, byHomebrew: Bool, isOnlyRoots: Bool) in
             MakersUninstaller.ofWhatIsLeft(

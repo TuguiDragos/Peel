@@ -455,7 +455,7 @@ Endpoint, Symantec Endpoint Protection, Zscaler Client Connector, Datadog Agent,
 Cloudflare WARP, ZeroTier, Tunnelblick, IVPN, the Appgate client, Splashtop Streamer, RealVNC Server, RealVNC Connect
 installed with its server, OpenSC, Arq, CrashPlan, Backblaze, Carbon Copy Cloner, TimeMachineEditor, Box Drive, Webex,
 GPG Suite, Laravel Herd, Multipass, Karabiner-Elements, iStat Menus, Wacom Center and Wacom Display Settings, Disk
-Drill, Malwarebytes, Kaspersky, the apps of Intego X9 such as VirusBarrier and NetBarrier, LuLu, BlockBlock,
+Drill, FUSE-T, Malwarebytes, Kaspersky, the apps of Intego X9 such as VirusBarrier and NetBarrier, LuLu, BlockBlock,
 RansomWhere?, Murus while its boot scripts are installed, SoundSource, Loopback, Avast Security, AVG AntiVirus,
 Bitdefender Antivirus for Mac, Bitdefender VPN, Trend Micro Antivirus, Tuxera NTFS, NTFS for Mac and extFS for Mac by
 Paragon Software, and Background Music) is listed the same way, and nothing of it can be selected: its page names the

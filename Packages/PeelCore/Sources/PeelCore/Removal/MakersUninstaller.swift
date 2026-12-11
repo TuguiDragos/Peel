@@ -456,6 +456,15 @@ public struct MakersUninstaller: Sendable, Hashable {
             .thenHomebrew(cask: "macfuse", .fromTheMakersPage),
             "https://github.com/macfuse/macfuse/wiki/Frequently-Asked-Questions"
         ),
+        // FUSE-T's wiki, "How to uninstall FUSE-T": its script removes the app that carries the FSKit module, the
+        // libraries and its support folder. Run by hand on what Homebrew installed, it stops `brew uninstall`.
+        .init(
+            "6DY7Z4SVDZ", [.identifier("org.fuset.fskit-srv"), .part("org.fuse-t")], "alex fishman",
+            .homebrewOtherwise(
+                cask: "fuse-t", .script("/Library/Application Support/fuse-t/uninstall.sh", runner: "sudo")
+            ),
+            "https://github.com/macos-fuse-t/fuse-t/wiki"
+        ),
         // Git Credential Manager has no app: its package's script also takes it out of Git's settings.
         .init(
             "UBF8T346G9", [.part("com.microsoft.gitcredentialmanager")], "Microsoft",
