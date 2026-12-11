@@ -738,6 +738,21 @@ struct MakersUninstallerTests {
         #expect(left(false)?.thenTakingOffHomebrew == nil)
     }
 
+    @Test func leavesVagrantToHomebrewOrToTheCommandItsMakersPageGives() {
+        let left = { (may: Bool) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: "D38WU7D763", part: "com.vagrant.vagrant", installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { cask in cask == "vagrant" && may ? "brew" : nil }
+            )?.step
+        }
+
+        #expect(left(false) == .command(
+            "sudo rm -rf /opt/vagrant /usr/local/bin/vagrant && sudo pkgutil --forget com.vagrant.vagrant"
+        ))
+        #expect(left(true) == .command("brew uninstall --cask vagrant"))
+    }
+
     @Test func leavesVirtualBoxToHomebrewOrToTheUninstallerOnItsDiskImage() {
         let virtualBox = agent("org.virtualbox.app.VirtualBox", team: "VB5E2TV963", at: "/Applications/VirtualBox.app")
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "virtualbox" && may ? "brew" : nil } }

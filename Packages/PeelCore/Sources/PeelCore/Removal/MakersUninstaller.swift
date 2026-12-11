@@ -55,6 +55,8 @@ public struct MakersUninstaller: Sendable, Hashable {
         indirect case thenHomebrew(cask: String, Documented)
         case onItsDiskImage
         case fromTheMakersPage
+        /// A command the maker's page gives, as the page writes it.
+        case command(String)
         /// The first script, run with `sudo`, with its own page while it is on the Mac, and the other one, with the
         /// product's page, when it is not.
         case scriptOnTheMac(String, page: String, otherwise: String)
@@ -472,6 +474,16 @@ public struct MakersUninstaller: Sendable, Hashable {
             ),
             "https://github.com/macos-fuse-t/fuse-t/wiki"
         ),
+        // Vagrant has no app: HashiCorp's "Uninstall Vagrant" gives the command for a Mac, and Homebrew runs the
+        // uninstaller from the disk image of its cask, which does the same.
+        .init(
+            "D38WU7D763", [.part("com.vagrant.vagrant")], "HashiCorp",
+            .homebrewOtherwise(
+                cask: "vagrant",
+                .command("sudo rm -rf /opt/vagrant /usr/local/bin/vagrant && sudo pkgutil --forget com.vagrant.vagrant")
+            ),
+            "https://developer.hashicorp.com/vagrant/docs/installation/uninstallation"
+        ),
         // Git Credential Manager has no app: its package's script also takes it out of Git's settings.
         .init(
             "UBF8T346G9", [.part("com.microsoft.gitcredentialmanager")], "Microsoft",
@@ -639,6 +651,7 @@ public struct MakersUninstaller: Sendable, Hashable {
             }
         case .onItsDiskImage: chosen = (.onItsDiskImage, product.page)
         case .fromTheMakersPage: chosen = (.fromTheMakersPage, product.page)
+        case .command(let command): chosen = (.command(command), product.page)
         case .scriptOnTheMac(let script, let page, let otherwise):
             chosen = isOnTheMac(script) ? (run(script, with: "sudo"), page) : (run(otherwise, with: "sudo"), product.page)
         }
