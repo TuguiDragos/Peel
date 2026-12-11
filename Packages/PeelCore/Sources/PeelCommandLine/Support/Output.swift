@@ -475,6 +475,15 @@ extension MatchConfidence {
     }
 }
 
+extension ChangedSetting {
+    /// The setting's word in the JSON, spelled out case by case for the reason `MatchConfidence.summary` gives.
+    var name: String {
+        switch self {
+        case .timeMachineBacksUpManually: "timeMachineBacksUpManually"
+        }
+    }
+}
+
 extension GuardRefusal {
     /// Why Peel never moves the item, in the command line's plain English.
     var summary: String {

@@ -411,6 +411,7 @@ struct FileCommandTests {
         #expect(step["command"] as? String == "sudo /Library/Example/uninstall.sh")
         #expect(step["step"] as? String == "run `sudo /Library/Example/uninstall.sh`")
         #expect(step["instructions"] as? String == "https://example.com/uninstall")
+        #expect(step["changedSetting"] is NSNull)
         #expect(groups.last.map { $0["makersUninstaller"] is NSNull } == true)
     }
 
@@ -423,7 +424,12 @@ struct FileCommandTests {
         )
         uninstaller.changedSetting = .timeMachineBacksUpManually
         group.makersUninstaller = uninstaller
+        let json = try Output.jsonText(OrphansCommand.report(for: OrphanScan(groups: [group], unreadableLocations: [])))
+        let report = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        let groups = try #require(report["groups"] as? [[String: Any]])
+        let step = try #require(groups.first?["makersUninstaller"] as? [String: Any])
 
+        #expect(step["changedSetting"] as? String == "timeMachineBacksUpManually")
         #expect(OrphansCommand.makersStep(for: group, isAdministrator: true) == "The uninstaller from Example also takes what the app kept in the system: run `sudo /Library/Example/tool uninstall`. If you set Time Machine to back up manually, as the app asks, it backs up only when you ask once the app is gone. To have it back up on its own again, choose a Backup Frequency in System Settings > General > Time Machine > Options. See https://example.com/uninstall")
     }
 

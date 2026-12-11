@@ -99,21 +99,25 @@ struct OrphansCommand: AsyncParsableCommand {
             /// What to do, as the list says it.
             let step: String
             let instructions: String
+            /// The setting of macOS its maker asked to change for the app (`ChangedSetting.name`), or `null`.
+            let changedSetting: String?
 
             private enum CodingKeys: String, CodingKey {
                 case maker
                 case command
                 case step
                 case instructions
+                case changedSetting
             }
 
-            /// Encodes a missing command as `null`, for the reason `AppRecord` gives.
+            /// Encodes a missing command or setting as `null`, for the reason `AppRecord` gives.
             func encode(to encoder: any Encoder) throws {
                 var container = encoder.container(keyedBy: CodingKeys.self)
                 try container.encode(maker, forKey: .maker)
                 try container.encode(command, forKey: .command)
                 try container.encode(step, forKey: .step)
                 try container.encode(instructions, forKey: .instructions)
+                try container.encode(changedSetting, forKey: .changedSetting)
             }
         }
 
@@ -281,7 +285,8 @@ struct OrphansCommand: AsyncParsableCommand {
                         return Report.MakersStep(
                             maker: uninstaller.maker, command: command,
                             step: UninstallCommand.step(of: uninstaller, app: Output.plain(group.title)),
-                            instructions: uninstaller.instructions.absoluteString
+                            instructions: uninstaller.instructions.absoluteString,
+                            changedSetting: uninstaller.changedSetting?.name
                         )
                     }
                 )
