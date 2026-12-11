@@ -617,6 +617,18 @@ struct MakersUninstallerTests {
         #expect(MakersUninstaller.of(agent("com.rogueamoeba.audiohijack", team: "7266XEXAPM")) == nil)
     }
 
+    @Test func givesTheUninstallScriptsOfParagonsFileSystemDrivers() {
+        let ntfs = agent("com.paragon-software.ntfs.fsapp", team: "LSJ6YVK468", at: "/Applications/NTFS for Mac.app")
+        let extFS = agent("com.paragon-software.extfs.fsapp", team: "LSJ6YVK468", at: "/Applications/extFS for Mac.app")
+        let folder = "/Library/Application Support/Paragon Software"
+
+        #expect(MakersUninstaller.of(ntfs)?.maker == "Paragon Software")
+        #expect(step(ntfs) == .command("sudo '\(folder)/com.paragon-software.ntfs.uninstall'"))
+        #expect(step(extFS) == .command("sudo '\(folder)/com.paragon-software.extfs.uninstall'"))
+        #expect(MakersUninstaller.of(agent("com.paragon-software.ntfs.fsapp", team: "ABCDE12345")) == nil)
+        #expect(MakersUninstaller.of(agent("com.paragon-software.ntfs.installer", team: "LSJ6YVK468")) == nil)
+    }
+
     @Test func knowsAnUninstallerItsMakerDocumentsOpeningToRemoveAProduct() {
         let path = "/Applications/Chrome Remote Desktop Host Uninstaller.app"
         let uninstaller = agent("com.google.chromeremotedesktop.me2me-host-uninstaller", team: "EQHXZ8M8AV", at: path)

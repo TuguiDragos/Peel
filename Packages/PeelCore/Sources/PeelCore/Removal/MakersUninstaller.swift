@@ -236,6 +236,16 @@ public struct MakersUninstaller: Sendable, Hashable {
             "https://rogueamoeba.com/support/manuals/loopback/?print=true"
         ),
         (
+            "LSJ6YVK468", ["com.paragon-software.ntfs.fsapp"], "Paragon Software",
+            .script("/Library/Application Support/Paragon Software/com.paragon-software.ntfs.uninstall", runner: "sudo"),
+            "https://kb.paragon-software.com/article/4500"
+        ),
+        (
+            "LSJ6YVK468", ["com.paragon-software.extfs.fsapp"], "Paragon Software",
+            .script("/Library/Application Support/Paragon Software/com.paragon-software.extfs.uninstall", runner: "sudo"),
+            "https://kb.paragon-software.com/article/4500"
+        ),
+        (
             "48ZCSDVL96", ["com.haystacksoftware.arq"], "Arq", .inTheApp,
             "https://www.arqbackup.com/documentation/arq7/English.lproj/troubleshooting.html"
         ),
