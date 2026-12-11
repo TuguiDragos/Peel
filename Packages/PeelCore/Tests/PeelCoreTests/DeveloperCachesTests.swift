@@ -1665,7 +1665,7 @@ struct DeveloperCachesTests {
                     continue
                 }
                 let row = entry + (0..<folder.rowsDepth).map { "/row \($0)" }.joined() + (folder.rowEnding ?? "")
-                    + (folder.rowsHolding == nil ? "" : "/marked")
+                    + (folder.rowsHolding == nil ? "" : "/marked") + (folder.rowsAreFormats ? "/v1" : "")
                 try directory.file("\(row)/content", bytes: 400_000)
                 if let marker = folder.rowsHolding {
                     try directory.file("\(row)/\(marker)")
@@ -2807,6 +2807,23 @@ struct DeveloperCachesTests {
         #expect(locations.map(\.url.lastPathComponent) == ["cache"])
     }
 
+    @Test func listsEachFormatOfThePnpmStoreAsARowOfItsOwnWithoutSelectingAny() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/pnpm/store/v3/files/00/abc", bytes: 400_000)
+        try directory.file("home/Library/pnpm/store/v11/index/00/abc-index.json", bytes: 400_000)
+        try directory.file("home/Library/pnpm/store/Notes/todo.txt")
+        let moved = directory.url.appending(path: "Fast/v10", directoryHint: .isDirectory).path(percentEncoded: false)
+        try directory.file("home/Library/Preferences/pnpm/config.yaml", contents: Data("storeDir: \(moved)\n".utf8))
+        try directory.file("Fast/v10/files/00/abc", bytes: 400_000)
+        let pnpm = DeveloperCaches.definitions.filter { $0.id == "pnpm" }
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+
+        let locations = await DeveloperCaches.scan(pnpm, homeDirectory: home).flatMap(\.locations)
+
+        #expect(Set(locations.map(\.url.lastPathComponent)) == ["v3", "v11", "v10"])
+        #expect(locations.allSatisfy { !$0.isRecommended })
+    }
+
     @Test func listsTheStoreOlderPnpmKeptInTheHomeFolderWithoutSelectingIt() async throws {
         let directory = try TemporaryDirectory()
         try directory.file(".pnpm-store/v3/files/00/abc", bytes: 400_000)
@@ -2814,7 +2831,8 @@ struct DeveloperCachesTests {
 
         let locations = await DeveloperCaches.scan(pnpm, homeDirectory: directory.url).flatMap(\.locations)
 
-        #expect(locations.map(\.url.lastPathComponent) == [".pnpm-store"])
+        #expect(locations.map { $0.url.deletingLastPathComponent().lastPathComponent + "/" + $0.url.lastPathComponent }
+            == [".pnpm-store/v3"])
         #expect(locations.first?.isRecommended == false)
     }
 

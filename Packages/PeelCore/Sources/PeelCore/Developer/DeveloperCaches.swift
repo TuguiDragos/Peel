@@ -238,6 +238,9 @@ public enum DeveloperCaches {
         let rowsAreDerivedData: Bool
         /// True for an editor's `workspaceStorage`, whose rows are listed only when `goneProject(at:)` names one.
         let rowsAreProjectState: Bool
+        /// True for a store kept in a folder for each format (`v3`, `v11`), as pnpm keeps one for each format its
+        /// releases wrote: each such folder is a row, and a place already named for a format is one.
+        let rowsAreFormats: Bool
         /// The setting that moves the folder elsewhere: Xcode's, or one in the tool's own configuration file.
         let movedBy: Relocation?
         let base: Base
@@ -266,8 +269,8 @@ public enum DeveloperCaches {
         init(
             _ path: String, _ kind: DeveloperEnvironment.ContentKind, source: String, storeInside: String? = nil,
             rowsDepth: Int = 0, rowEnding: String? = nil, rowsHolding: String? = nil, leavesOut: String? = nil,
-            rowsAreDerivedData: Bool = false, rowsAreProjectState: Bool = false, movedBy: Relocation? = nil,
-            base: Base = .home,
+            rowsAreDerivedData: Bool = false, rowsAreProjectState: Bool = false, rowsAreFormats: Bool = false,
+            movedBy: Relocation? = nil, base: Base = .home,
             launchers: [String] = [], clonedFrom: String? = nil, holdsBackRecentWrites: Bool = false,
             namesItsPort: Bool = false, isLoadedByZsh: Bool = false,
             runsTheFirst: (prefix: String, binaries: [String])? = nil, setsAsideChanges: String? = nil
@@ -284,6 +287,7 @@ public enum DeveloperCaches {
             self.leavesOut = leavesOut
             self.rowsAreDerivedData = rowsAreDerivedData
             self.rowsAreProjectState = rowsAreProjectState
+            self.rowsAreFormats = rowsAreFormats
             self.movedBy = movedBy
             self.base = base
             self.launchers = launchers
@@ -378,6 +382,7 @@ public enum DeveloperCaches {
         }
 
         func rows(in folder: URL) -> [URL] {
+            if rowsAreFormats { return Self.formats(in: folder) }
             guard rowsDepth > 0 || rowsHolding != nil else { return [folder] }
             // A folder whose rows can't be listed, or that holds more than a scan reads, is one row of its own, so its
             // measure says why, as for a folder listed whole: read as no rows, it went unsaid.
@@ -396,6 +401,14 @@ public enum DeveloperCaches {
             }
             guard let rowEnding else { return level + whole }
             return level.filter { $0.lastPathComponent.hasSuffix(rowEnding) } + whole
+        }
+
+        /// The store of each format in `folder`, or `folder` itself when its name is a format's. A folder that can't be
+        /// listed is one row, as in `rows(in:)`.
+        private static func formats(in folder: URL) -> [URL] {
+            guard !Relocation.isAVersion(folder.lastPathComponent) else { return [folder] }
+            guard let top = subfolders(of: folder) else { return folder.isRealFolder ? [folder] : [] }
+            return top.filter { Relocation.isAVersion($0.lastPathComponent) }
         }
 
         private static func folders(holding marker: String, among top: [URL]) -> [URL] {
@@ -730,8 +743,8 @@ public enum DeveloperCaches {
             Folder(".yarn/berry/metadata", .cache, source: "https://github.com/yarnpkg/berry/blob/e4e423a1eb117b5129f20ac626a03eb7a97aedff/packages/plugin-npm/sources/npmHttpUtils.ts#L317", movedBy: .yarnGlobalFolder(inside: "metadata")),
         ]),
         Definition(id: "pnpm", name: "pnpm", systemImage: "cube", appBundleIdentifiers: [], folders: [
-            Folder("Library/pnpm/store", .environments, source: "https://github.com/pnpm/pnpm.io/blob/ae60a09ef4fe5929d937a24df02e21ecd08c3edc/docs/settings/store.md#L15", movedBy: .pnpmStore),
-            Folder(".pnpm-store", .environments, source: "https://github.com/pnpm/pnpm.io/blob/ae60a09ef4fe5929d937a24df02e21ecd08c3edc/versioned_docs_archived/version-6.x/npmrc.md#L95-L100"),
+            Folder("Library/pnpm/store", .environments, source: "https://github.com/pnpm/pnpm.io/blob/ae60a09ef4fe5929d937a24df02e21ecd08c3edc/docs/settings/store.md#L15", rowsAreFormats: true, movedBy: .pnpmStore),
+            Folder(".pnpm-store", .environments, source: "https://github.com/pnpm/pnpm.io/blob/ae60a09ef4fe5929d937a24df02e21ecd08c3edc/versioned_docs_archived/version-6.x/npmrc.md#L95-L100", rowsAreFormats: true),
             Folder("Library/Caches/pnpm", .cache, source: "https://github.com/pnpm/pnpm.io/blob/ae60a09ef4fe5929d937a24df02e21ecd08c3edc/docs/settings/other.md#L175"),
         ]),
         Definition(id: "bun", name: "Bun", systemImage: "cube", appBundleIdentifiers: [], folders: [

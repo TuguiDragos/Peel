@@ -12,7 +12,7 @@ extension DeveloperCaches {
         case yarnCache
         /// Yarn 2 and later's global folder, with the folder inside it.
         case yarnGlobalFolder(inside: String)
-        /// pnpm's store folder, whose store is a folder named for its store version (`v10`, `v11`).
+        /// pnpm's store folder, which holds the store of each format in a folder named for it (`v10`, `v11`).
         case pnpmStore
         /// Go's module cache, with the folder inside it.
         case goModuleCache(inside: String)
@@ -91,11 +91,7 @@ extension DeveloperCaches {
             case .yarnGlobalFolder(let inside):
                 settings.yarnGlobalFolder.map { [($0.appending(path: inside, directoryHint: .isDirectory), $0)] } ?? []
             case .pnpmStore:
-                // A store folder that already ends with the store's version is the store itself.
-                settings.pnpmStoreFolders.flatMap { folder in
-                    Self.isAVersion(folder.lastPathComponent)
-                        ? [(folder, folder)] : Self.versions(in: folder).map { ($0, folder) }
-                }
+                settings.pnpmStoreFolders.map { ($0, $0) }
             case .goModuleCache(let inside):
                 settings.goModuleCache.map { [($0.appending(path: inside, directoryHint: .isDirectory), $0)] } ?? []
             case .goBuildCache:
@@ -149,7 +145,7 @@ extension DeveloperCaches {
                 .map { folder.appending(path: $0, directoryHint: .isDirectory) }
         }
 
-        private static func isAVersion(_ name: String) -> Bool {
+        static func isAVersion(_ name: String) -> Bool {
             name.count > 1 && name.first == "v" && name.dropFirst().allSatisfy { $0.isASCII && $0.isNumber }
         }
 
