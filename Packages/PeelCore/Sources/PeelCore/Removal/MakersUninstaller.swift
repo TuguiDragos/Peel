@@ -50,7 +50,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         /// The maker's `brew uninstall` while Homebrew may have installed the product as `cask`, since what Homebrew
         /// installed it uninstalls too, and `step` otherwise.
         indirect case homebrewOtherwise(cask: String, Documented)
-        /// `step`, and after it, while Homebrew may have installed the product as `cask`, the maker's `brew uninstall`,
+        /// `step`, and after it, while Homebrew may have installed the product as `cask`, `brew uninstall --cask`,
         /// which takes it off Homebrew's list.
         indirect case thenHomebrew(cask: String, Documented)
         case onItsDiskImage
