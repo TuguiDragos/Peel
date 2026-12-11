@@ -31,7 +31,8 @@ public struct LeftInTheSystem: Sendable, Hashable {
         environment: SearchEnvironment = .current
     ) -> LeftInTheSystem? {
         guard package.kind == .cask else { return nil }
-        return byCask[package.fullName].flatMap { byApp[$0] }.flatMap { found($0, under: environment.rootDirectory) }
+        return byCask[package.fullName].flatMap { byApp[$0] }
+            .flatMap { found($0.filter { !$0.isRemovedByItsCask }, under: environment.rootDirectory) }
     }
 
     /// What of `paths` is on this Mac, as `isThere` answers for each path, or nil when none is.
@@ -58,10 +59,12 @@ public struct LeftInTheSystem: Sendable, Hashable {
             ? nil : LeftInTheSystem(paths: there, folders: folders, holdingTheIDOfThisMac: holdingTheID)
     }
 
-    /// A place an app leaves there, and whether it holds the ID and alias the app gave this Mac.
+    /// A place an app leaves there, whether it holds the ID and alias the app gave this Mac, and whether the uninstall
+    /// steps of the app's cask remove it.
     struct Place: Sendable, ExpressibleByStringLiteral {
         let path: String
         var holdsTheIDOfThisMac = false
+        var isRemovedByItsCask = false
 
         init(stringLiteral path: String) {
             self.path = path
@@ -70,6 +73,12 @@ public struct LeftInTheSystem: Sendable, Hashable {
         static func holdingTheIDOfThisMac(_ path: String) -> Place {
             var place = Place(stringLiteral: path)
             place.holdsTheIDOfThisMac = true
+            return place
+        }
+
+        static func removedByItsCask(_ path: String) -> Place {
+            var place = Place(stringLiteral: path)
+            place.isRemovedByItsCask = true
             return place
         }
     }
@@ -87,16 +96,21 @@ public struct LeftInTheSystem: Sendable, Hashable {
         // SAP's "Uninstallation" page for Privileges, which its package's install script writes: its command's path.
         "corp.sap.privileges": ["/etc/paths.d/PrivilegesCLI"],
         // XQuartz's FAQ, "Uninstall (XQuartz 2.8 and later)": what its package puts outside the app, its receipt says.
-        "org.xquartz.X11": ["/opt/X11", "/etc/paths.d/40-XQuartz", "/etc/manpaths.d/40-XQuartz"],
+        // Its cask removes what the receipt lists, and `/opt/X11` stays with the font caches its install made.
+        "org.xquartz.X11": [
+            "/opt/X11", .removedByItsCask("/etc/paths.d/40-XQuartz"), .removedByItsCask("/etc/manpaths.d/40-XQuartz"),
+        ],
         // AnyDesk's "Uninstall AnyDesk": the folder its standard client keeps there, deleted by hand after it goes,
         // which deletes for good the AnyDesk ID and alias of the Mac.
         "com.philandro.anydesk": [.holdingTheIDOfThisMac("/etc/anydesk")],
     ]
 
-    /// Casks whose own uninstall steps leave what their app put there, which Rancher Desktop's and Wireshark's remove.
+    /// Casks whose own uninstall steps leave what their app put there, but for what `removedByItsCask` marks; Rancher
+    /// Desktop's and Wireshark's remove all of it.
     private static let byCask: [String: String] = [
         "anydesk": "com.philandro.anydesk",
         "battery": "co.palokaj.battery",
         "postgres-app": "com.postgresapp.Postgres2",
+        "xquartz": "org.xquartz.X11",
     ]
 }

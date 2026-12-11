@@ -78,7 +78,8 @@ import Testing
 
         #expect(left.paths == ["/opt/X11", "/etc/paths.d/40-XQuartz", "/etc/manpaths.d/40-XQuartz"])
         #expect(left.command == "sudo rm -r /opt/X11 /etc/paths.d/40-XQuartz /etc/manpaths.d/40-XQuartz")
-        #expect(mac.left(cask: "xquartz") == nil)
+        #expect(mac.left(cask: "xquartz")?.paths == ["/opt/X11"])
+        #expect(mac.left(cask: "xquartz")?.command == "sudo rm -r /opt/X11")
     }
 
     @Test func namesThePathPrivilegesLeavesForItsCommandLineTool() throws {
