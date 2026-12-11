@@ -242,11 +242,14 @@ struct FolderWatchTests {
                 )
             }
         }
-        let stream = try #require(created)
-        FSEventStreamSetDispatchQueue(stream, DispatchQueue.global(qos: .userInitiated))
-        try #require(FSEventStreamStart(stream))
+        let stream = Stream(reference: try #require(created))
         var isReleased = false
         defer { if !isReleased { Self.mayReturn.signal() } }
+        let started = await Self.onAThreadOfItsOwn {
+            FSEventStreamSetDispatchQueue(stream.reference, DispatchQueue.global(qos: .userInitiated))
+            return FSEventStreamStart(stream.reference)
+        }
+        try #require(started == true, "FSEvents did not start the stream")
         let witness = try Witness(quality: .userInitiated)
         _ = try directory.file("change.txt")
         try witness.change()
@@ -256,9 +259,13 @@ struct FolderWatchTests {
         }
         let running = Self.callback.load(ordering: .sequentiallyConsistent)
 
-        FSEventStreamStop(stream)
-        FSEventStreamInvalidate(stream)
-        FSEventStreamRelease(stream)
+        let stopped = await Self.onAThreadOfItsOwn {
+            FSEventStreamStop(stream.reference)
+            FSEventStreamInvalidate(stream.reference)
+            FSEventStreamRelease(stream.reference)
+            return true
+        }
+        try #require(stopped == true, "FSEvents did not stop the stream")
         guard running == 1 else {
             expectHeard(false, besides: witness, "no callback came")
             return
@@ -296,10 +303,6 @@ struct FolderWatchTests {
     private final class Witness {
         private final class Heard: Sendable {
             let value = Atomic<Bool>(false)
-        }
-
-        private struct Stream: @unchecked Sendable {
-            let reference: FSEventStreamRef
         }
 
         private let directory: TemporaryDirectory
@@ -352,14 +355,20 @@ struct FolderWatchTests {
         }
     }
 
+    private struct Stream: @unchecked Sendable {
+        let reference: FSEventStreamRef
+    }
+
+    /// What `call` answers, made on a thread of its own, or nil when it answers nothing within `patience`.
+    private static func onAThreadOfItsOwn<T: Sendable>(_ call: @escaping @Sendable () -> T) async -> T? {
+        await SlowRead.answer(within: Double(patience.components.seconds)) { _ in call() }
+    }
+
     /// Whether `semaphore` is signaled within `patience`, waited for on a thread of its own: what signals it may wait
     /// for a thread of Swift's pool as long as the watch does.
     private static func signals(_ semaphore: DispatchSemaphore) async -> Bool {
-        let seconds = Double(patience.components.seconds)
-        let signaled = await SlowRead.answer(within: seconds) { _ in
-            semaphore.wait(timeout: .now() + seconds) == .success
-        }
-        return signaled == true
+        let seconds = Int(patience.components.seconds)
+        return await onAThreadOfItsOwn { semaphore.wait(timeout: .now() + .seconds(seconds)) == .success } == true
     }
 
     private func twoChanges(of changes: AsyncStream<Void>, within limit: Duration) async -> Bool {
