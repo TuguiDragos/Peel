@@ -1,10 +1,10 @@
-// The light behind the page, drawn with a dither: a browser's own gradient shows rings in a light this dark.
+// The light behind the page, drawn with a dither: a gradient the browser draws shows rings in a light this dark.
 // images/light.webp, which the sitemap shows, is made with the same arithmetic, so a change here changes it too.
 (() => {
   const page = [11, 10, 9];
   const orange = [255, 153, 51];
   const peak = 0.2;
-  // The stylesheet holds this box at the top of the window and hangs the canvas a little above it.
+  // The stylesheet holds this box at the top of the window and, on a phone, hangs the canvas a little above it.
   const holder = document.createElement("div");
   holder.className = "backdrop";
   holder.setAttribute("aria-hidden", "true");

@@ -1,46 +1,5 @@
 // Copy answers as it does in Peel: a check takes the place of its icon and its word becomes Copied, for 1.6 seconds.
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
-// A spring of 0.45 seconds that goes about 8 percent past its mark and comes back.
-const spring = CSS.supports("transition-timing-function", "linear(0, 1)")
-  ? "linear(0, 0.0201, 0.0733, 0.15, 0.2419, 0.3419, 0.4444, 0.5448, 0.6398, 0.7269, 0.8047, 0.8721, 0.9291, 0.9757, "
-    + "1.0126, 1.0406, 1.0606, 1.0737, 1.081, 1.0835, 1.0822, 1.0781, 1.0718, 1.0643, 1.056, 1.0474, 1.039, 1.031, "
-    + "1.0236, 1.017, 1.0113, 1.0064, 1.0024, 0.9993, 0.9968, 0.9951, 0.9939, 0.9933, 0.993, 0.9931, 1)"
-  : "cubic-bezier(0.34, 1.4, 0.64, 1)";
-
-// Each change starts from where the element is, so a press in the middle of one never jumps.
-const fadeAway = (element, away) => {
-  const now = getComputedStyle(element);
-  element.getAnimations().forEach((animation) => animation.cancel());
-  const frames = reduceMotion.matches
-    ? [{ opacity: now.opacity }, { opacity: 0 }]
-    : [{ opacity: now.opacity, transform: now.transform, filter: now.filter }, { opacity: 0, ...away }];
-  element.animate(frames, { duration: reduceMotion.matches ? 120 : 150, easing: "cubic-bezier(0.4, 0, 1, 1)",
-    fill: "forwards" });
-};
-
-const comeIn = (element, from, springy) => {
-  const now = getComputedStyle(element);
-  const seen = Number(now.opacity) > 0.02;
-  element.getAnimations().forEach((animation) => animation.cancel());
-  if (reduceMotion.matches) {
-    element.animate([{ opacity: seen ? now.opacity : 0 }, { opacity: 1 }], { duration: 120, fill: "forwards" });
-    return;
-  }
-  const start = seen ? { opacity: now.opacity, transform: now.transform, filter: now.filter } : { opacity: 0, ...from };
-  element.animate([{ transform: start.transform }, { transform: "none" }], {
-    duration: springy ? 600 : 380,
-    delay: 40,
-    easing: springy ? spring : "cubic-bezier(0.22, 1, 0.36, 1)",
-    fill: "both",
-  });
-  element.animate([{ opacity: start.opacity, filter: start.filter }, { opacity: 1, filter: "blur(0px)" }], {
-    duration: 220,
-    delay: 40,
-    easing: "ease-out",
-    fill: "both",
-  });
-};
-
 const copyStatus = document.createElement("p");
 copyStatus.className = "visually-hidden";
 copyStatus.setAttribute("role", "status");
@@ -68,54 +27,55 @@ const copyThroughSelection = (text) => {
 };
 document.querySelectorAll("[data-copy]").forEach((button) => {
   const title = button.textContent.trim();
-  const answer = "Copied";
-  let shared = 0;
-  while (shared < Math.min(title.length, answer.length) && title[shared] === answer[shared]) shared += 1;
   button.innerHTML = '<span class="copy-icons" aria-hidden="true">'
-    + '<svg class="copy-icon" viewBox="0 0 16 16"><rect x="5.5" y="2.5" width="8" height="9.5" rx="1.6"/>'
+    + '<svg class="copy-icon copy-pages" viewBox="0 0.75 16 16"><rect x="5.5" y="2.5" width="8" height="9.5" rx="1.6"/>'
     + '<path d="M10.5 12v1.4a1.6 1.6 0 0 1-1.6 1.6H4.1a1.6 1.6 0 0 1-1.6-1.6V7.6A1.6 1.6 0 0 1 4.1 6h1.4"/></svg>'
-    + '<svg class="copy-icon copy-check" viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7"/></svg></span>'
-    + '<span class="copy-text" aria-hidden="true"><span></span><span class="copy-ends"><span class="copy-end"></span>'
-    + '<span class="copy-end"></span></span></span>';
-  const [pages, check] = button.querySelectorAll(".copy-icon");
+    + '<svg class="copy-icon copy-check" viewBox="0 0 16 16"><path pathLength="1" d="m3.5 8.5 3 3 6-7"/></svg></span>'
+    + '<span class="copy-text" aria-hidden="true"><span></span><span class="copy-ends">'
+    + '<span class="copy-end copy-asked"></span><span class="copy-end copy-said"></span></span></span>';
   const [stem, ends] = button.querySelector(".copy-text").children;
   const [asked, said] = ends.children;
-  stem.textContent = title.slice(0, shared);
-  asked.textContent = title.slice(shared);
-  said.textContent = answer.slice(shared);
+  // Each letter is a piece of its own, so the styles can move them one after another.
+  const spell = (end, text) => {
+    end.replaceChildren(...[...text].map((letter, place) => {
+      const piece = document.createElement("span");
+      piece.className = "copy-letter";
+      piece.style.setProperty("--place", place);
+      piece.textContent = letter;
+      return piece;
+    }));
+  };
+  // Only the ending changes: the letters the word shares with its answer stay where they are.
+  let answer = "";
+  const answerWith = (text) => {
+    if (text === answer) return;
+    answer = text;
+    let shared = 0;
+    while (shared < Math.min(title.length, text.length) && title[shared] === text[shared]) shared += 1;
+    stem.textContent = title.slice(0, shared);
+    spell(asked, title.slice(shared));
+    spell(said, text.slice(shared));
+    // New letters take their places at rest first, so they leave and arrive from there.
+    ends.getBoundingClientRect();
+  };
+  answerWith("Copied");
   // The word is drawn in pieces, so the button is named whole.
   button.setAttribute("aria-label", title);
   // The button keeps its width, so the line around it never moves; the endings take the room of the one shown.
   button.style.minWidth = `${button.getBoundingClientRect().width}px`;
-  ends.style.width = `${asked.getBoundingClientRect().width}px`;
+  // A press scales the button, so the width of an ending is read from the layout, which stays as it is.
   const fit = (end) => {
-    const from = ends.getBoundingClientRect().width;
-    const to = end.getBoundingClientRect().width;
-    ends.style.width = `${to}px`;
-    if (!reduceMotion.matches) {
-      ends.animate([{ width: `${from}px` }, { width: `${to}px` }], { duration: 360,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
-    }
+    ends.style.width = getComputedStyle(end).width;
   };
-  const shrunk = { transform: "scale(0.5)", filter: "blur(3px)" };
-  const faded = { transform: "none", filter: "blur(2px)" };
-  let saying = false;
-  let checked = false;
+  fit(asked);
+  // The styles move each piece from where it is, so a press in the middle of a change never jumps.
+  const show = (answering, copied) => {
+    button.classList.toggle("is-answering", answering);
+    button.classList.toggle("is-copied", answering && copied);
+    button.setAttribute("aria-label", answering ? answer : title);
+    fit(answering ? said : asked);
+  };
   let timer = 0;
-  const say = (shown) => {
-    if (shown === saying) return;
-    saying = shown;
-    button.setAttribute("aria-label", shown ? stem.textContent + said.textContent : title);
-    fit(shown ? said : asked);
-    fadeAway(shown ? asked : said, faded);
-    comeIn(shown ? said : asked, faded, false);
-  };
-  const tick = (shown) => {
-    if (shown === checked) return;
-    checked = shown;
-    fadeAway(shown ? pages : check, shrunk);
-    comeIn(shown ? check : pages, shrunk, true);
-  };
   button.addEventListener("click", async () => {
     let copied = true;
     if (navigator.clipboard?.writeText) {
@@ -127,28 +87,20 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
     } else {
       copied = copyThroughSelection(button.dataset.copy);
     }
+    answerWith(copied ? "Copied" : "Press ⌘C");
     if (copied) {
-      stem.textContent = title.slice(0, shared);
-      said.textContent = answer.slice(shared);
       copyStatus.textContent = "";
       setTimeout(() => { copyStatus.textContent = answer; }, 50);
       document.dispatchEvent(new CustomEvent("peel:cheer"));
     } else {
-      stem.textContent = "";
-      said.textContent = "Press ⌘C";
       const range = document.createRange();
       range.selectNodeContents(button.previousElementSibling);
       getSelection().removeAllRanges();
       getSelection().addRange(range);
     }
-    say(true);
-    tick(copied);
+    show(true, copied);
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      stem.textContent = title.slice(0, shared);
-      say(false);
-      tick(false);
-    }, 1600);
+    timer = setTimeout(() => show(false, false), 1600);
   });
 });
 
@@ -191,7 +143,7 @@ const updateToTop = () => {
   toTopQueued = false;
   // Shown once the Download button has scrolled away above.
   toTop.classList.toggle("shown", heroActions.getBoundingClientRect().bottom < 0);
-  // Where CSS can't follow the scroll, the ring is filled here.
+  // Where CSS cannot follow the scroll, the ring is filled here.
   if (ringByScript) {
     const range = document.documentElement.scrollHeight - innerHeight;
     toTop.style.setProperty("--progress", range > 0 ? Math.min(1, scrollY / range) : 0);
@@ -241,6 +193,11 @@ if (book) {
   const give = 0.6;
   const now = () => performance.now() / 1000;
   let shown = Math.max(0, pages.findIndex((page) => page.classList.contains("shown")));
+  // Every page is the same window in another theme, so the one in the document lends its window to the rest.
+  const lent = pages[shown].firstElementChild;
+  for (const page of pages) {
+    if (!page.firstElementChild) page.append(lent.cloneNode(true));
+  }
   let said = shown;
   let frame = 0;
   let queued = 0;
@@ -303,15 +260,13 @@ if (book) {
     before.removeAttribute("aria-roledescription");
     before.removeAttribute("aria-label");
     before.setAttribute("aria-hidden", "true");
-    before.querySelector("img").alt = "";
     shown = index;
     const page = pages[index];
     page.classList.add("shown");
     page.setAttribute("role", "group");
     page.setAttribute("aria-roledescription", "slide");
-    page.setAttribute("aria-label", `${index + 1} of ${pages.length}`);
+    page.setAttribute("aria-label", `The ${page.dataset.name} theme in Terminal, ${index + 1} of ${pages.length}`);
     page.removeAttribute("aria-hidden");
-    page.querySelector("img").alt = `The ${page.dataset.name} theme in Terminal`;
     title.textContent = page.dataset.name;
     previous.setAttribute("aria-disabled", String(index === 0));
     next.setAttribute("aria-disabled", String(index === last));
@@ -488,7 +443,6 @@ if (book) {
 // The lists of points: the titles beside the point chosen, in a box the chosen title is a tab of. Each title is a
 // button in a heading, as in an accordion, so on a narrow screen the points open under their titles instead.
 const sideBySide = matchMedia("(min-width: 1000px)");
-const inARow = matchMedia("(min-width: 800px)");
 const heights = new WeakMap();
 const svgNS = "http://www.w3.org/2000/svg";
 
@@ -524,6 +478,8 @@ const choices = [...document.querySelectorAll("[data-choice]")].map((list) => {
   edge.setAttribute("class", "edge");
   svg.append(fill, edge);
   choice.append(svg);
+  // The point the page marks is the one shown at first; with no mark, the first.
+  const chosen = Math.max(0, [...list.children].findIndex((point) => point.hasAttribute("data-chosen")));
   const points = [...list.children].map((point, index) => {
     const id = `${name}-point-${index + 1}`;
     const label = document.createElement("span");
@@ -549,16 +505,14 @@ const choices = [...document.querySelectorAll("[data-choice]")].map((list) => {
     panel.append(body);
     const item = document.createElement("div");
     item.className = "choice-item";
-    item.style.setProperty("--column", index + 2);
     item.append(heading, panel);
     choice.append(item);
     return { button, panel };
   });
   choice.style.setProperty("--points", points.length);
   list.replaceWith(choice);
-  const row = list.dataset.choice === "row";
   const tab = { svg, fill, edge, at: null, target: null, speed: null, stiffness: 0, lead: 1, frame: 0, last: 0 };
-  return { choice, tab, points, row, wide: row ? inARow : sideBySide, chosen: 0 };
+  return { choice, tab, points, chosen };
 });
 
 // What the page changes on its own, or as the layout moves, never animates.
@@ -576,30 +530,14 @@ const SNAP = 16;
 const round2 = (v) => Math.round(v * 100) / 100;
 
 // The outline of the box and its tab as one shape, h inside the edge: 0 for the fill, half a point for its line.
-// Worked out as if the tab came out of the left side: p runs from the tab into the box, q along that side. Where an
-// edge of the tab meets the box, a hollow rounds the meeting, against the side or, near an end, against the corner.
+// The tab comes out of the left side: p runs from the tab into the box, q along that side. Where an edge of the
+// tab meets the box, a hollow rounds the meeting, against the side or, near an end, against the corner.
 const tabPath = (at, h) => {
   const R = BOX_RADIUS;
   const r = TAB_RADIUS;
   const c = HOLLOW_RADIUS;
-  let P0;
-  let P1;
-  let Q0;
-  let Q1;
-  let B;
-  let map;
-  let flipped;
-  if (at.side === "left") {
-    [P0, P1, Q0, Q1, B] = [at.x0, at.x1, at.y0, at.y1, at.b];
-    map = (p, q) => [p, q];
-    flipped = false;
-  } else {
-    [P0, P1, Q0, Q1, B] = [at.y0, at.y1, at.x0, at.x1, at.b];
-    map = (p, q) => [q, p];
-    flipped = true;
-  }
-  const { a0, a1 } = at;
-  // The hollow where the tab's edge at q = edge meets the box near its end at q = end: above the edge when toward
+  const { x0: P0, x1: P1, y0: Q0, y1: Q1, b: B, a0, a1 } = at;
+  // The hollow where the edge of the tab at q = edge meets the box near its end at q = end: above the edge when toward
   // is -1, below it when 1.
   const hollow = (edge, end, toward) => {
     const fq = edge + toward * c;
@@ -610,10 +548,10 @@ const tabPath = (at, h) => {
     return { onSide, corner, from: [fp, edge - toward * h], touch: [fp + (c + h) * up, fq + (c + h) * uq] };
   };
   const parts = [];
-  const point = (p, q) => map(p, q).map(round2).join(" ");
+  const point = (p, q) => [p, q].map(round2).join(" ");
   const to = (p, q) => parts.push(`${parts.length ? "L" : "M"}${point(p, q)}`);
   const turn = (radius, [p, q], outward) => {
-    parts.push(`A${round2(radius)} ${round2(radius)} 0 0 ${outward !== flipped ? 1 : 0} ${point(p, q)}`);
+    parts.push(`A${round2(radius)} ${round2(radius)} 0 0 ${outward ? 1 : 0} ${point(p, q)}`);
   };
   const low = hollow(a1, Q1, 1);
   const high = hollow(a0, Q0, -1);
@@ -640,31 +578,29 @@ const tabPath = (at, h) => {
   return `${parts.join("")}Z`;
 };
 
-// Where the box and the chosen title are, each edge on a whole pixel of the screen. The tab comes out of the left
-// of the box, or out of its top when the titles stand in a row.
+// Where the box and the chosen title are, each edge on a whole pixel of the screen, and the box as it is laid out.
 const tabTarget = (state) => {
   const { button, panel } = state.points[state.chosen];
   const origin = state.tab.svg.getBoundingClientRect();
   const scale = devicePixelRatio || 1;
   const snapX = (v) => Math.round((origin.left + v) * scale) / scale - origin.left;
   const snapY = (v) => Math.round((origin.top + v) * scale) / scale - origin.top;
+  const laid = [panel.offsetLeft, panel.offsetTop, panel.offsetWidth, panel.offsetHeight, button.offsetLeft];
   const box = {
-    x0: snapX(panel.offsetLeft),
-    y0: snapY(panel.offsetTop),
-    x1: snapX(panel.offsetLeft + panel.offsetWidth),
-    y1: snapY(panel.offsetTop + panel.offsetHeight),
+    x0: snapX(laid[0]),
+    y0: snapY(laid[1]),
+    x1: snapX(laid[0] + laid[2]),
+    y1: snapY(laid[1] + laid[3]),
   };
-  const left = snapX(button.offsetLeft);
   const top = snapY(button.offsetTop);
-  if (state.row) return { ...box, side: "top", a0: left, a1: snapX(button.offsetLeft + button.offsetWidth), b: top };
-  return { ...box, side: "left", a0: top, a1: snapY(button.offsetTop + button.offsetHeight), b: left };
+  const bottom = snapY(button.offsetTop + button.offsetHeight);
+  return { ...box, a0: top, a1: bottom, b: snapX(laid[4]), laid: laid.join(" ") };
 };
 
 const drawTab = (tab) => {
   const { at } = tab;
-  const across = at.side === "top";
-  const low = across ? at.x0 : at.y0;
-  const high = across ? at.x1 : at.y1;
+  const low = at.y0;
+  const high = at.y1;
   // The tab stays inside the box, and within a few points of an end it is drawn closer to it, so it meets the end
   // instead of creeping up to it.
   const pull = (gap) => (gap >= SNAP ? gap : gap * (3 * (gap / SNAP) ** 2 - 2 * (gap / SNAP) ** 3));
@@ -678,16 +614,16 @@ const drawTab = (tab) => {
   tab.edge.setAttribute("d", tabPath({ ...at, a0, a1 }, 0.5));
 };
 
-// A critically damped spring, solved exactly at each frame, so the tab moves the same at any frame rate. Its edge in
-// front is a little quicker than the one behind, and a title chosen on the way takes over the speed it has.
-const tabResponse = (steps) => 0.26 + 0.06 * Math.log2(Math.max(1, steps));
-const tabLead = (steps) => 1 + 0.3 / (1 + 0.35 * (Math.max(1, steps) - 1));
-const tabSpring = (position, speed, target, omega, dt) => {
+// A critically damped spring, solved exactly at each frame, so what it carries moves the same at any frame rate.
+const springToward = (position, speed, target, omega, dt) => {
   const offset = position - target;
   const pull = speed + omega * offset;
   const decay = Math.exp(-omega * dt);
   return [target + (offset + pull * dt) * decay, (speed - omega * pull * dt) * decay];
 };
+// The front edge of the tab is a little quicker than the one behind; a title chosen on the way takes over its speed.
+const tabResponse = (steps) => 0.26 + 0.06 * Math.log2(Math.max(1, steps));
+const tabLead = (steps) => 1 + 0.3 / (1 + 0.35 * (Math.max(1, steps) - 1));
 
 const glide = (tab) => {
   const step = (now) => {
@@ -699,7 +635,7 @@ const glide = (tab) => {
     const omega = { a0: forward ? tab.stiffness : lead, a1: forward ? lead : tab.stiffness };
     let moving = false;
     for (const key of ["a0", "a1"]) {
-      [at[key], speed[key]] = tabSpring(at[key], speed[key], target[key], omega[key], dt);
+      [at[key], speed[key]] = springToward(at[key], speed[key], target[key], omega[key], dt);
       if (Math.abs(at[key] - target[key]) > 0.02 || Math.abs(speed[key]) > 2) moving = true;
     }
     if (!moving) {
@@ -721,7 +657,8 @@ const place = (state) => {
   const { tab } = state;
   const target = tabTarget(state);
   const { at } = tab;
-  const same = at && ["side", "x0", "x1", "y0", "y1", "b"].every((key) => at[key] === target[key]);
+  // The layout says whether the box moved: on a zoomed page its place on the screen shifts by a hair with a scroll.
+  const same = at?.laid === target.laid;
   tab.target = target;
   if (!same || state.choice.classList.contains("is-still") || reduceMotion.matches) {
     cancelAnimationFrame(tab.frame);
@@ -731,6 +668,7 @@ const place = (state) => {
     drawTab(tab);
     return;
   }
+  Object.assign(at, target, { a0: at.a0, a1: at.a1 });
   const steps = Math.abs(target.a0 + target.a1 - at.a0 - at.a1) / 2 / Math.max(1, target.a1 - target.a0);
   tab.stiffness = (2 * Math.PI) / tabResponse(steps);
   tab.lead = tabLead(steps);
@@ -740,10 +678,19 @@ const place = (state) => {
 const choose = (state, index) => {
   if (index === state.chosen) return;
   const leaving = state.points[state.chosen];
+  const coming = state.points[index];
+  // The words go the way the tab goes: those that leave move on with it, and the next come in behind it.
+  const way = index > state.chosen ? 1 : -1;
+  leaving.panel.style.setProperty("--slide", way);
+  if (getComputedStyle(coming.panel).visibility === "hidden") {
+    coming.panel.style.transition = "none";
+    coming.panel.style.setProperty("--slide", -way);
+    void coming.panel.offsetWidth;
+    coming.panel.style.transition = "";
+  }
   leaving.button.setAttribute("aria-expanded", "false");
   leaving.panel.classList.remove("is-open");
   state.chosen = index;
-  const coming = state.points[index];
   coming.button.setAttribute("aria-expanded", "true");
   coming.panel.classList.add("is-open");
   place(state);
@@ -764,13 +711,12 @@ const closePoint = ({ button, panel }) => {
   resize(panel, from, 0, () => panel.classList.remove("is-open"));
 };
 
-// Side by side or in a row, one point always shows; stacked, the point chosen last opens and the others close.
+// Side by side, one point always shows; stacked, the point chosen last opens and the others close.
 const arrange = () => {
   for (const state of choices) {
-    const stacked = !state.wide.matches;
+    const stacked = !sideBySide.matches;
     atOnce(state, () => {
       state.choice.classList.toggle("is-stacked", stacked);
-      state.choice.classList.toggle("is-row", state.row && !stacked);
       state.points.forEach(({ button, panel }, index) => {
         heights.get(panel)?.cancel();
         panel.style.overflow = "";
@@ -785,7 +731,7 @@ const arrange = () => {
 for (const state of choices) {
   state.points.forEach((point, index) => {
     point.button.addEventListener("click", () => {
-      if (state.wide.matches) {
+      if (sideBySide.matches) {
         choose(state, index);
       } else if (point.button.getAttribute("aria-expanded") === "true") {
         closePoint(point);
@@ -795,7 +741,7 @@ for (const state of choices) {
       }
     });
   });
-  // The arrows, Home and End move between the titles; side by side or in a row the point follows.
+  // The arrows, Home and End move between the titles; side by side the point follows.
   state.choice.addEventListener("keydown", (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const buttons = state.points.map(({ button }) => button);
@@ -806,29 +752,148 @@ for (const state of choices) {
     const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1
       : (at + step + buttons.length) % buttons.length;
     buttons[next].focus();
-    if (state.wide.matches) choose(state, next);
+    if (sideBySide.matches) choose(state, next);
   });
 }
 arrange();
 sideBySide.addEventListener("change", arrange);
-inARow.addEventListener("change", arrange);
 const layoutWatch = new ResizeObserver((entries) => {
   for (const { target } of entries) {
     const state = choices.find(({ choice }) => choice === target);
-    if (state.wide.matches) atOnce(state, () => place(state));
+    if (sideBySide.matches) atOnce(state, () => place(state));
   }
 });
 choices.forEach(({ choice }) => layoutWatch.observe(choice));
 
+const CARD_RADIUS = 16;
+
+// The outline of a card, h inside its edge. Its end wraps the mark from above and below, open to the side:
+// mark.radius counts the room around the mark, and mark.lip is how round the two ends are.
+const cardPath = (W, H, mark, h) => {
+  const hollow = mark.radius + h;
+  const reach = mark.radius + mark.lip;
+  // The two ends turn into the hollow against the side of the card, one above the mark and one below it.
+  const away = Math.sqrt(Math.max(0, reach ** 2 - (W - mark.lip - mark.x) ** 2));
+  const above = { x: W - mark.lip, y: mark.y - away };
+  const below = { x: W - mark.lip, y: mark.y + away };
+  const touch = (turn) => [
+    mark.x + (hollow * (turn.x - mark.x)) / reach,
+    mark.y + (hollow * (turn.y - mark.y)) / reach,
+  ];
+  // A corner with little room between it and an end of the hollow is smaller.
+  const upper = Math.min(CARD_RADIUS, Math.max(0, above.y));
+  const lower = Math.min(CARD_RADIUS, Math.max(0, H - below.y));
+  const parts = [`M${round2(mark.x - hollow)} ${round2(mark.y)}`];
+  const to = (x, y) => parts.push(`L${round2(x)} ${round2(y)}`);
+  const turn = (radius, x, y, outward) => {
+    const size = round2(Math.max(0, radius));
+    parts.push(`A${size} ${size} 0 0 ${outward ? 1 : 0} ${round2(x)} ${round2(y)}`);
+  };
+  turn(hollow, ...touch(below), false);
+  turn(mark.lip - h, W - h, below.y, true);
+  to(W - h, H - lower);
+  turn(lower - h, W - lower, H - h, true);
+  to(CARD_RADIUS, H - h);
+  turn(CARD_RADIUS - h, h, H - CARD_RADIUS, true);
+  to(h, CARD_RADIUS);
+  turn(CARD_RADIUS - h, CARD_RADIUS, h, true);
+  to(W - upper, h);
+  turn(upper - h, W - h, upper, true);
+  to(W - h, above.y);
+  turn(mark.lip - h, ...touch(above), true);
+  turn(hollow, mark.x - hollow, mark.y, false);
+  return `${parts.join("")}Z`;
+};
+
+// A card has two layers behind its words: its shape, and its line, which the styles light through a mask.
+const LINE_ROOM = 2;
+const cardLayers = () => {
+  const make = (name, attributes) => {
+    const element = document.createElementNS(svgNS, name);
+    for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+    return element;
+  };
+  const shape = make("svg", { class: "card-shape", "aria-hidden": "true" });
+  const line = make("svg", { class: "card-shape card-line", "aria-hidden": "true" });
+  const fill = make("path", { class: "fill" });
+  const whole = make("path", { class: "whole" });
+  shape.append(fill);
+  line.append(whole);
+  return { shape, line, fill, whole };
+};
+
+// Draws the card that takes up `box`, placed from the corner of `origin`; mark.x and mark.y are in the window.
+// A card whose top wraps the mark is the same outline on its side, turned back.
+const drawCard = ({ shape, line, fill, whole }, box, origin, mark, wrapsAtTheTop = false) => {
+  // Each edge goes on a whole pixel of the screen, so the line is as sharp on every card.
+  const scale = devicePixelRatio || 1;
+  const snap = (v) => Math.round(v * scale) / scale;
+  const left = snap(box.left);
+  const top = snap(box.top);
+  const width = snap(box.right) - left;
+  const height = snap(box.bottom) - top;
+  const inside = { ...mark, x: mark.x - left, y: mark.y - top };
+  Object.assign(shape.style, {
+    left: `${left - origin.left}px`,
+    top: `${top - origin.top}px`,
+    width: `${width}px`,
+    height: `${height}px`,
+  });
+  // A mask cuts at the edge of its layer, so the layer of the line is a little larger than the card.
+  Object.assign(line.style, {
+    left: `${left - origin.left - LINE_ROOM}px`,
+    top: `${top - origin.top - LINE_ROOM}px`,
+    width: `${width + 2 * LINE_ROOM}px`,
+    height: `${height + 2 * LINE_ROOM}px`,
+  });
+  line.style.setProperty("--mark-x", `${round2(inside.x + LINE_ROOM)}px`);
+  line.style.setProperty("--mark-y", `${round2(inside.y + LINE_ROOM)}px`);
+  const [W, H, placed, turn] = wrapsAtTheTop
+    ? [height, width, { ...inside, x: height - inside.y, y: inside.x }, ` matrix(0 -1 1 0 0 ${round2(height)})`]
+    : [width, height, inside, ""];
+  fill.setAttribute("d", cardPath(W, H, placed, 0));
+  fill.setAttribute("transform", turn.trim());
+  whole.setAttribute("d", cardPath(W, H, placed, 0.5));
+  whole.setAttribute("transform", `translate(${LINE_ROOM} ${LINE_ROOM})${turn}`);
+};
+
+// A card that grows moves the cards under it, and a window that changes moves them all, so all are drawn again.
+const cards = new Map();
+const drawCards = () => cards.forEach((draw) => draw());
+const cardWatch = new ResizeObserver(drawCards);
+addEventListener("resize", drawCards);
+const keepDrawn = (card, draw) => {
+  cards.set(card, draw);
+  draw();
+  cardWatch.observe(card);
+};
+
 // A question opens by growing to its answer and closes by shrinking back. Find in page still opens one by itself.
 for (const question of document.querySelectorAll(".faq details")) {
   const summary = question.querySelector("summary");
+  const answer = summary.nextElementSibling;
+  const layers = cardLayers();
+  summary.append(layers.shape, layers.line);
+  keepDrawn(question, () => {
+    const row = summary.getBoundingClientRect();
+    // The mark is where the styles put it in the first row of the question.
+    const placed = getComputedStyle(summary, "::before");
+    const size = parseFloat(placed.width);
+    drawCard(layers, question.getBoundingClientRect(), row, {
+      x: row.right - parseFloat(placed.right) - size / 2,
+      y: row.top + parseFloat(placed.top) + size / 2,
+      radius: size / 2 + parseFloat(getComputedStyle(question).getPropertyValue("--mark-gap")),
+      lip: size / 4,
+    });
+  });
+
   summary.addEventListener("click", (event) => {
     if (reduceMotion.matches) return;
     event.preventDefault();
     const opening = !question.open || question.classList.contains("is-closing");
     const from = question.getBoundingClientRect().height;
     heights.get(question)?.cancel();
+    answer.getAnimations().forEach((animation) => animation.cancel());
     question.classList.toggle("is-closing", !opening);
     question.open = true;
     const style = getComputedStyle(question);
@@ -837,17 +902,62 @@ for (const question of document.querySelectorAll(".faq details")) {
     resize(question, from, opening ? question.offsetHeight : closed, () => {
       question.open = opening;
       question.classList.remove("is-closing");
+      answer.getAnimations().forEach((animation) => animation.cancel());
     });
+    // The answer rises into place as its card grows, and fades before the card closes over it.
     if (opening) {
-      const answer = question.querySelector("p");
-      answer.animate({ opacity: [0, 1] }, { duration: 320, delay: 60, easing: "ease-out", fill: "backwards" });
+      answer.animate({ opacity: [0, 1], transform: ["translateY(8px)", "none"] }, {
+        duration: 420,
+        delay: 60,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        fill: "backwards",
+      });
+    } else {
+      answer.animate({ opacity: [1, 0] }, { duration: 160, easing: "ease-out", fill: "forwards" });
     }
   });
 }
+document.querySelector(".faq")?.classList.add("is-drawn");
 
-// A pill or a link of the header gives a little under a press and springs back, and the heart of Sponsor beats once.
+// A link to a question opens it too, whether pressed on the page or in the address the page was opened with.
+const questionAt = (hash) => {
+  const target = document.getElementById(hash.slice(1));
+  return target?.matches(".faq details") ? target : null;
+};
+const openQuestion = (question) => {
+  if (!question || (question.open && !question.classList.contains("is-closing"))) return;
+  question.querySelector("summary").click();
+};
+for (const link of document.querySelectorAll('a[href^="#"]')) {
+  link.addEventListener("click", () => openQuestion(questionAt(link.hash)));
+}
+addEventListener("hashchange", () => openQuestion(questionAt(location.hash)));
+const linked = questionAt(location.hash);
+if (linked) linked.open = true;
+
+// The notice under the download is a card of the same kind, its mark in the middle of its top.
+const notice = document.querySelector(".notice");
+if (notice) {
+  const layers = cardLayers();
+  const sign = notice.querySelector(".notice-mark");
+  notice.append(layers.shape, layers.line);
+  keepDrawn(notice, () => {
+    const box = notice.getBoundingClientRect();
+    const seen = sign.getBoundingClientRect();
+    drawCard(layers, box, box, {
+      x: seen.left + seen.width / 2,
+      y: seen.top + seen.height / 2,
+      radius: seen.width / 2 + parseFloat(getComputedStyle(notice).getPropertyValue("--mark-gap")),
+      lip: seen.width / 4,
+    }, true);
+  });
+  notice.classList.add("is-drawn");
+}
+
+// Every button and each header link gives a little under a press and springs back. The heart of Sponsor beats once.
 const scaleOf = (element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).a;
-for (const control of document.querySelectorAll(".pill, .nav-links a")) {
+for (const control of document.querySelectorAll(".pill, .nav-links a, .copy, .book-turn, .to-top")) {
+  const still = () => reduceMotion.matches || control.getAttribute("aria-disabled") === "true";
   const heart = control.querySelector(".heart");
   const beat = () => heart?.animate([
     { transform: "scale(1)" },
@@ -858,7 +968,7 @@ for (const control of document.querySelectorAll(".pill, .nav-links a")) {
   ], { duration: 650, easing: "ease-out" });
   let hold = null;
   control.addEventListener("pointerdown", (event) => {
-    if (reduceMotion.matches || event.button !== 0) return;
+    if (still() || event.button !== 0) return;
     const from = scaleOf(control);
     hold?.cancel();
     hold = control.animate([{ transform: `scale(${from})` }, { transform: "scale(0.95)" }], {
@@ -881,7 +991,7 @@ for (const control of document.querySelectorAll(".pill, .nav-links a")) {
   };
   for (const type of ["pointerup", "pointerleave", "pointercancel"]) control.addEventListener(type, release);
   control.addEventListener("click", (event) => {
-    if (event.detail !== 0 || reduceMotion.matches) return;
+    if (event.detail !== 0 || still()) return;
     control.animate([
       { transform: "scale(1)" },
       { transform: "scale(0.95)", offset: 0.3 },
@@ -889,6 +999,203 @@ for (const control of document.querySelectorAll(".pill, .nav-links a")) {
       { transform: "scale(1)" },
     ], { duration: 450, easing: "ease-out" });
     beat();
+  });
+}
+
+for (const picture of document.querySelectorAll(".shot img")) {
+  const there = () => picture.classList.add("is-there");
+  if (picture.complete && picture.naturalWidth) there();
+  else picture.addEventListener("load", there, { once: true });
+}
+
+// A screenshot dragged out of the page carries the address of its original.
+for (const shot of document.querySelectorAll("a.shot")) {
+  shot.addEventListener("dragstart", (event) => {
+    event.dataTransfer.setData("text/uri-list", shot.href);
+    event.dataTransfer.setData("text/plain", shot.href);
+  });
+}
+
+// While a pointer stays over the Peel icon, a canvas stands in for it and moves the light on its glass edge.
+const GLASS_EDGE = 10;
+// Inward from the edge, pixel by pixel: how much darker the edge is than the body, and how much the light covers.
+const GLASS_UNLIT = [-15, -11, -3];
+const GLASS_LIGHT = [0.72, 0.44, 0.21, 0.09, 0.06, 0.045, 0.03, 0.02, 0.01];
+// How strong the light is around the edge, by the degrees from where it comes.
+const GLASS_AROUND = [[0, 1], [15, 0.86], [30, 0.63], [45, 0.33], [60, 0.09], [75, 0], [105, 0], [120, 0.03],
+  [135, 0.28], [150, 0.47], [165, 0.62], [180, 0.69]];
+const along = (values, depth) => {
+  const at = Math.floor(depth);
+  return (values[at] ?? 0) * (at + 1 - depth) + (values[at + 1] ?? 0) * (depth - at);
+};
+const sheet = (size) => Object.assign(document.createElement("canvas"), { width: size, height: size });
+const glassLayers = (picture) => {
+  const size = picture.naturalWidth;
+  const drawn = sheet(size).getContext("2d");
+  drawn.drawImage(picture, 0, 0, size, size);
+  const { data } = drawn.getImageData(0, 0, size, size);
+  // How far each pixel of the icon is from its edge, in thirds of a pixel: one pass down the picture and one back up.
+  const depth = new Float32Array(size * size);
+  for (let i = 0; i < depth.length; i += 1) depth[i] = data[i * 4 + 3] < 128 ? 0 : 3 * (GLASS_EDGE + 3);
+  const at = (x, y) => (x < 0 || y < 0 || x >= size || y >= size ? 0 : depth[y * size + x]);
+  const nearer = (x, y, toward) => {
+    const i = y * size + x;
+    if (!depth[i]) return;
+    depth[i] = Math.min(depth[i], at(x - toward, y) + 3, at(x, y - toward) + 3, at(x - 1, y - toward) + 4,
+      at(x + 1, y - toward) + 4);
+  };
+  for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) nearer(x, y, 1);
+  for (let y = size - 1; y >= 0; y -= 1) for (let x = size - 1; x >= 0; x -= 1) nearer(x, y, -1);
+  const [unlit, light] = [0, 1].map(() => drawn.createImageData(size, size));
+  const middle = size / 2;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const i = y * size + x;
+      const deep = depth[i] / 3 - 1;
+      if (!depth[i] || deep >= GLASS_EDGE) continue;
+      // The body beside the edge: the pixel just past the reach of the light, toward the middle of the icon.
+      const step = (GLASS_EDGE + 2 - deep) / (Math.hypot(middle - x, middle - y) || 1);
+      const beside = (Math.round(y + (middle - y) * step) * size + Math.round(x + (middle - x) * step)) * 4;
+      for (let channel = 0; channel < 3; channel += 1) {
+        unlit.data[i * 4 + channel] = data[beside + channel] + along(GLASS_UNLIT, deep);
+        light.data[i * 4 + channel] = 255;
+      }
+      unlit.data[i * 4 + 3] = 255 * Math.min(1, (GLASS_EDGE - deep) / 2);
+      light.data[i * 4 + 3] = 255 * along(GLASS_LIGHT, deep);
+    }
+  }
+  // The outermost pixels lend theirs to the two just outside them, where the picture is only partly there.
+  for (let pass = 0; pass < 2; pass += 1) {
+    const from = [unlit, light].map((layer) => layer.data.slice());
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const i = (y * size + x) * 4;
+        if (from[0][i + 3]) continue;
+        const lender = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]
+          .map(([dx, dy]) => (x + dx < 0 || y + dy < 0 || x + dx >= size || y + dy >= size ? -1
+            : ((y + dy) * size + x + dx) * 4))
+          .find((other) => other >= 0 && from[0][other + 3] === 255 && depth[other / 4] / 3 - 1 < 2);
+        if (lender === undefined) continue;
+        [unlit, light].forEach((layer, which) => layer.data.set(from[which].subarray(lender, lender + 4), i));
+      }
+    }
+  }
+  return [unlit, light].map((layer) => {
+    const canvas = sheet(size);
+    canvas.getContext("2d").putImageData(layer, 0, 0);
+    return canvas;
+  });
+};
+const stayingPointer = matchMedia("(hover: hover) and (pointer: fine)");
+// How hard the springs pull: the light toward the pointer and back, and the layers in and out of sight.
+const LIGHT_FOLLOWS = 4.5;
+const LIGHT_RETURNS = 3;
+const LAYERS_COME = 5;
+const LAYERS_GO = 3.5;
+for (const icon of document.querySelectorAll(".hero-icon")) {
+  if (!("createConicGradient" in CanvasRenderingContext2D.prototype)) continue;
+  const picture = icon.querySelector("img");
+  const canvas = document.createElement("canvas");
+  canvas.setAttribute("aria-hidden", "true");
+  let layers = null;
+  let lit = null;
+  let over = false;
+  const light = { at: 0, speed: 0, target: 0, pull: LIGHT_RETURNS };
+  const shown = { at: 0, speed: 0, target: 0, pull: LAYERS_GO };
+  let frame = 0;
+  let last = 0;
+  const draw = () => {
+    const size = canvas.width;
+    const pen = canvas.getContext("2d");
+    pen.imageSmoothingQuality = "high";
+    pen.globalAlpha = 1;
+    pen.globalCompositeOperation = "copy";
+    pen.drawImage(picture, 0, 0, size, size);
+    // Only where the picture has a pixel, so its outline stays as it is.
+    pen.globalCompositeOperation = "source-atop";
+    pen.globalAlpha = Math.min(1, Math.max(0, shown.at));
+    pen.drawImage(layers[0], 0, 0, size, size);
+    const beam = lit.getContext("2d");
+    const around = beam.createConicGradient(((light.at - 90) * Math.PI) / 180, size / 2, size / 2);
+    for (const [degrees, strength] of GLASS_AROUND) {
+      around.addColorStop(degrees / 360, `rgba(255, 255, 255, ${strength})`);
+      if (degrees && degrees < 180) around.addColorStop(1 - degrees / 360, `rgba(255, 255, 255, ${strength})`);
+    }
+    around.addColorStop(1, "rgba(255, 255, 255, 1)");
+    beam.imageSmoothingQuality = "high";
+    beam.globalCompositeOperation = "copy";
+    beam.fillStyle = around;
+    beam.fillRect(0, 0, size, size);
+    beam.globalCompositeOperation = "destination-in";
+    beam.drawImage(layers[1], 0, 0, size, size);
+    pen.drawImage(lit, 0, 0);
+  };
+  const run = () => {
+    const step = (now) => {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      let moving = false;
+      for (const [spring, near, slow] of [[light, 0.05, 1], [shown, 0.004, 0.02]]) {
+        [spring.at, spring.speed] = springToward(spring.at, spring.speed, spring.target, spring.pull, dt);
+        if (Math.abs(spring.at - spring.target) > near || Math.abs(spring.speed) > slow) moving = true;
+        else Object.assign(spring, { at: spring.target, speed: 0 });
+      }
+      // Once the layers are out of sight, the picture itself shows again.
+      if (!shown.target && !shown.at) {
+        moving = false;
+        Object.assign(light, { at: light.target, speed: 0 });
+        icon.classList.remove("is-lit");
+      }
+      draw();
+      frame = moving ? requestAnimationFrame(step) : 0;
+    };
+    if (frame) return;
+    last = document.timeline?.currentTime ?? performance.now();
+    frame = requestAnimationFrame(step);
+  };
+  // The light goes the shorter way around.
+  const turn = (to, pull) => {
+    light.target = light.at + ((((to - light.at) % 360) + 540) % 360) - 180;
+    light.pull = pull;
+    run();
+  };
+  const follow = (event) => {
+    const box = icon.getBoundingClientRect();
+    const right = (event.clientX - box.left) / box.width - 0.5;
+    const up = 0.5 - (event.clientY - box.top) / box.height;
+    // Near the middle the way to the pointer turns at the least move, so there the light stays where it is.
+    if (Math.hypot(right, up) < 0.15) return;
+    turn((Math.atan2(right, up) * 180) / Math.PI, LIGHT_FOLLOWS);
+  };
+  icon.addEventListener("pointerenter", async (event) => {
+    if (event.pointerType !== "mouse" || !stayingPointer.matches || reduceMotion.matches) return;
+    over = true;
+    if (!layers) {
+      await picture.decode();
+      layers ??= glassLayers(picture);
+      icon.append(canvas);
+    }
+    if (!over) return;
+    // The canvas has the pixels of the screen itself, so the icon is as sharp on it as in its picture.
+    const size = Math.round(icon.getBoundingClientRect().width * devicePixelRatio);
+    if (!lit || canvas.width !== size) {
+      canvas.width = canvas.height = size;
+      lit = sheet(size);
+    }
+    Object.assign(shown, { target: 1, pull: LAYERS_COME });
+    draw();
+    icon.classList.add("is-lit");
+    follow(event);
+    run();
+  });
+  icon.addEventListener("pointermove", (event) => {
+    if (over && icon.classList.contains("is-lit")) follow(event);
+  });
+  icon.addEventListener("pointerleave", () => {
+    over = false;
+    if (!icon.classList.contains("is-lit")) return;
+    Object.assign(shown, { target: 0, pull: LAYERS_GO });
+    turn(0, LIGHT_RETURNS);
   });
 }
 
@@ -909,7 +1216,15 @@ const showRelease = (text) => {
       return shownRelease.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" }).finished;
     });
 };
-// GitHub names only the version: the build is the one the release's tagged project carries.
+// The examples that name the version follow the release, as the header does.
+const writtenVersion = shownRelease?.textContent.match(/^\d+\.\d+\.\d+/)?.[0];
+const nameRelease = (version) => {
+  if (!writtenVersion || version === writtenVersion) return;
+  for (const example of document.querySelectorAll("[data-version]")) {
+    example.textContent = example.textContent.replaceAll(writtenVersion, version);
+  }
+};
+// GitHub names only the version: the build is the one the tagged project of the release carries.
 const buildOf = (tag) => {
   return fetch(`https://raw.githubusercontent.com/TuguiDragos/Peel/${tag}/Peel.xcodeproj/project.pbxproj`, {
     priority: "low",
@@ -923,7 +1238,7 @@ const buildOf = (tag) => {
     .catch(() => null);
 };
 
-// Without an answer, Download keeps leading to the page of the latest release, and the header keeps its version.
+// Without an answer, Download leads to the page of the latest release, and the header and examples keep their version.
 fetch("https://api.github.com/repos/TuguiDragos/Peel/releases/latest", {
   headers: { Accept: "application/vnd.github+json" },
   priority: "low",
@@ -942,9 +1257,34 @@ fetch("https://api.github.com/repos/TuguiDragos/Peel/releases/latest", {
     const tag = String(release.tag_name || "");
     if (!/^v\d+\.\d+\.\d+$/.test(tag)) return;
     const version = tag.slice(1);
+    nameRelease(version);
     return buildOf(tag).then((build) => {
       if (build) return showRelease(`${version} (${build})`);
       if (!shownRelease || !shownRelease.textContent.startsWith(`${version} (`)) return showRelease(version);
     });
+  })
+  .catch(() => {});
+
+// A count is whole under a thousand, then in thousands or millions cut to one decimal, so it never says too much.
+const shortCount = (count) => {
+  for (const [size, letter] of [[1e6, "M"], [1e3, "k"]]) {
+    if (count < size) continue;
+    return `${count < 100 * size ? Math.floor(count / (size / 10)) / 10 : Math.floor(count / size)}${letter}`;
+  }
+  return String(count);
+};
+// A workflow of the repository writes the stars in the page with the downloads; this brings the stars up to date.
+fetch("https://api.github.com/repos/TuguiDragos/Peel", {
+  headers: { Accept: "application/vnd.github+json" },
+  priority: "low",
+})
+  .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
+  .then(({ stargazers_count: stars }) => {
+    if (!Number.isSafeInteger(stars) || stars < 0) return;
+    for (const count of document.querySelectorAll("[data-stars]")) {
+      count.lastElementChild.textContent = shortCount(stars);
+      const said = `GitHub, ${stars.toLocaleString("en-US")} ${stars === 1 ? "star" : "stars"}`;
+      count.closest("a").setAttribute("aria-label", said);
+    }
   })
   .catch(() => {});

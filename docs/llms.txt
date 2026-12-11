@@ -2,15 +2,15 @@
 
 > Peel is a free, open source uninstaller and cleaner for macOS Tahoe 26 or later, on every Mac with Apple silicon and the Intel Macs Apple lists for macOS 26. It uninstalls apps together with the files they leave behind, tells you why each file belongs to the app, and moves what you choose to the Trash, where History can put it back.
 
-Peel also frees disk space (files left by apps already removed, developer caches, build artifacts, duplicates, installers, and iCloud Drive downloads), lists background items, extensions, plug-ins, package receipts, and software that still needs Rosetta, runs Homebrew's updates, cleanups, and vulnerability scan, offers 40 settings macOS already has, many of them out of sight, and sets up Terminal: 29 dark themes built on Apple's Clear Dark, a prompt, and switches for settings zsh, Git, and ssh already have. It comes with the `peel` command for Terminal.
+Peel also frees disk space (files left by apps already removed, developer caches, build artifacts, duplicates, installers, and iCloud Drive downloads), lists background items, extensions, plug-ins, package receipts, and software that still needs Rosetta, runs the updates, cleanups, and vulnerability scan of Homebrew, offers 40 settings macOS already has, many of them out of sight, and sets up Terminal: 29 dark themes built on the Clear Dark profile of Terminal, a prompt, and switches for settings zsh, Git, and ssh already have. It comes with the `peel` command for Terminal.
 
-Peel has no analytics, no ads, and no account. On its own it goes online only to check your apps, and itself, for updates, and that can be turned off. It installs its own updates only when you choose, once it has checked that they are signed as Peel's. It speaks English and 17 other languages. It is free software under the GNU General Public License, version 3 or later.
+Peel has no analytics, no ads, and no account. On its own it goes online only to check your apps, and itself, for updates, and that can be turned off. It installs its own updates only when you choose, once it has checked that they are signed the way Peel is. It speaks English and 17 other languages. It is free software under the GNU General Public License, version 3 or later.
 
 Install it from the latest release on GitHub, or with Homebrew: `brew install --cask peel`.
 
-Peel is made by Țugui Dragoș (also written Tugui Dragos; full name Țugui Dragoș-Constantin), a self-taught automation and AI systems builder who is learning quantum computing in public and runs circuits on real IBM Quantum hardware. He holds the [IBM AI Engineering Professional Certificate](https://www.credly.com/badges/9823158b-c0a7-4e64-996c-95e2a05a011d), issued by Coursera and authorized by IBM on July 4, 2026, and [IBM Quantum badges](https://www.credly.com/users/tuguidragos/badges), all dated and verifiable on Credly. [His about page](https://tuguidragos.com/about/) says more about him. Peel is published in one place only, its GitHub repository, and his only websites are tuguidragos.com and its subdomains, among them Peel's page, peel.tuguidragos.com, whose downloads lead to that repository. Any other site, download page, or store offering Peel is not his, and since Peel is free, anyone asking to be paid for it is not him. Every copy he releases is signed Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2) and notarized by Apple; `spctl -a -vv /Applications/Peel.app` shows it.
+Peel is made by Țugui Dragoș (also written Tugui Dragos; full name Țugui Dragoș-Constantin), a self-taught automation and AI systems builder who is learning quantum computing in public and runs circuits on real IBM Quantum hardware. He holds the [IBM AI Engineering Professional Certificate](https://www.credly.com/badges/9823158b-c0a7-4e64-996c-95e2a05a011d), issued by Coursera and authorized by IBM on July 4, 2026, and [IBM Quantum badges](https://www.credly.com/users/tuguidragos/badges), all dated and verifiable on Credly. [His about page](https://tuguidragos.com/about/) says more about him. Peel is published in one place only, its GitHub repository, and his only websites are tuguidragos.com and its subdomains, among them the page of Peel, peel.tuguidragos.com, whose downloads lead to that repository. Any other site, download page, or store offering Peel is not his, and since Peel is free, anyone asking to be paid for it is not him. Every copy he releases is signed Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2) and notarized by Apple; `spctl -a -vv /Applications/Peel.app` shows it.
 
-Write to him at contact@tuguidragos.com. To report a security problem in Peel, use Report a vulnerability on the repository's Security tab, or email that address with "Peel security" in the subject line, instead of opening a public issue.
+Write to him at contact@tuguidragos.com. To report a security problem in Peel, use Report a vulnerability on the Security & quality tab of the repository, or email that address with "Peel security" in the subject line, instead of opening a public issue.
 
 ## Docs
 
@@ -24,6 +24,15 @@ Write to him at contact@tuguidragos.com. To report a security problem in Peel, u
 ## Download
 
 - [Latest release](https://github.com/TuguiDragos/Peel/releases/latest): the signed and notarized disk image
+
+## Numbers
+
+Real figures, counted by GitHub itself. A workflow of the repository writes them here and on the site once a month:
+
+- Stars: 790 on 2026-12-11
+- Downloads: 25,050 on 2026-12-06, counting the disk image and the zip of every release, without the update feed that installed copies read
+
+The stars of today are the `stargazers_count` field of [what GitHub answers about the repository](https://api.github.com/repos/TuguiDragos/Peel). The downloads are counted only by that workflow, which also keeps them in [the file behind the badge of the README](https://raw.githubusercontent.com/TuguiDragos/Peel/main/.github/downloads.json).
 
 ## Author
 
@@ -46,9 +55,9 @@ Write to him at contact@tuguidragos.com. To report a security problem in Peel, u
 
 ## More from the author
 
-- [Tapetum](https://tapetum.tuguidragos.com/): 58 themes for VS Code, VSCodium, and Cursor, in 28 families drawn from things that make color, dark and light
-- [qxlint](https://qxlint.tuguidragos.com/): static checks for Qiskit Primitives V2 code, which flag only what they can prove
-- [n8n-nodes-ibm-quantum](https://n8n-nodes-ibm-quantum.tuguidragos.com/): a verified n8n community node for IBM Quantum, unofficial
+- [Tapetum](https://github.com/TuguiDragos/tapetum): 58 themes for VS Code, VSCodium, and Cursor, in 28 families drawn from things that make color, dark and light
+- [qxlint](https://github.com/TuguiDragos/qxlint): static checks for Qiskit Primitives V2 code, which flag only what they can prove
+- [n8n-nodes-ibm-quantum](https://github.com/TuguiDragos/n8n-nodes-ibm-quantum): a verified n8n community node for IBM Quantum, unofficial
 - [quantum-exercises](https://github.com/TuguiDragos/quantum-exercises): twenty hands-on Qiskit exercises and three lab notebooks
 
 ## Optional

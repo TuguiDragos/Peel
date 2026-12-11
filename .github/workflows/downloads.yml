@@ -18,29 +18,75 @@ jobs:
           private-key: ${{ secrets.DOWNLOADS_APP_KEY }}
           permission-contents: write
 
-      - name: Update the download count
+      - name: Update the counts
         shell: bash
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-          BADGE_FILE: repos/${{ github.repository }}/contents/.github/downloads.json
           COMMIT_BODY: |
-            Counted only from the disk images and zips of every release.
+            The downloads are counted only from the disk images and zips of every release.
             appcast.xml is left out: installed copies read it to look for updates.
+            The site and llms.txt carry both counts, with the day they were counted.
 
             Thank you to everyone who trusts Peel 🧡
 
             Co-authored-by: Țugui Dragoș <contact@tuguidragos.com>
         run: |
-          count=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases" | jq -r '
+          repo="repos/$GITHUB_REPOSITORY"
+          count=$(gh api --paginate --slurp "$repo/releases" | jq -r '
             def commas: tostring | if length > 3 then (.[:-3] | commas) + "," + .[-3:] else . end;
             [.[][] | select(.draft | not) | .assets[] | select(.name | test("\\.(dmg|zip)$")) | .download_count]
             | add | commas')
-          badge=$(jq -n --arg message "$count times" \
-            '{schemaVersion: 1, label: "Downloaded", message: $message, labelColor: "201F1D", color: "FF9933"}')
-          current=$(gh api "$BADGE_FILE")
-          if [ "$(jq -r .content <<<"$current" | base64 -d)" != "$badge" ]; then
-            gh api --method PUT "$BADGE_FILE" \
-              -f message="Update the download count to $count"$'\n\n'"$COMMIT_BODY" \
-              -f sha="$(jq -r .sha <<<"$current")" \
-              -f content="$(base64 -w0 <<<"$badge")"
-          fi
+          stars=$(gh api "$repo" --jq .stargazers_count)
+          starred=$(jq -rn --argjson stars "$stars" '
+            def commas: tostring | if length > 3 then (.[:-3] | commas) + "," + .[-3:] else . end;
+            $stars | commas')
+          head=$(gh api "$repo/git/ref/heads/main" --jq .object.sha)
+          for file in docs/index.html docs/llms.txt docs/sitemap.xml; do
+            mkdir -p "$(dirname "$file")"
+            gh api "$repo/contents/$file?ref=$head" --jq .content | base64 -d > "$file"
+          done
+          mkdir -p .github
+          jq -n --arg message "$count times" \
+            '{schemaVersion: 1, label: "Downloaded", message: $message, labelColor: "201F1D", color: "FF9933"}' \
+            > .github/downloads.json
+          # The site and its file for AI readers carry both counts as text, with the day they were counted.
+          COUNT="$count" STARS="$stars" TODAY="$(date -u +%F)" python3 - <<'PY'
+          import os, re
+          count, stars, today = os.environ["COUNT"], int(os.environ["STARS"]), os.environ["TODAY"]
+          if not re.fullmatch(r"\d{1,3}(,\d{3})*", count):
+              raise SystemExit(f"not a count: {count}")
+          def short(number):
+              for size, letter in ((10**6, "M"), (10**3, "k")):
+                  if number >= size:
+                      cut = f"{number // (size // 10) / 10:g}" if number < 100 * size else str(number // size)
+                      return cut + letter
+              return str(number)
+          def change(path, pattern, text, times):
+              with open(path, encoding="utf-8") as file:
+                  old = file.read()
+              new, found = re.subn(pattern, text, old, flags=re.M)
+              if found != times:
+                  raise SystemExit(f"{path}: {pattern} is there {found} times, not {times}")
+              with open(path, "w", encoding="utf-8") as file:
+                  file.write(new)
+          day = r"\d{4}-\d{2}-\d{2}"
+          page = "docs/index.html"
+          change(page, r'(data-stars>.*?<span>)[^<]*(</span>)', rf"\g<1>{short(stars)}\g<2>", 1)
+          change(page, r'(data-downloads>)[^<]*(</span>)', rf"\g<1>Downloaded {count} times\g<2>", 2)
+          change(page, rf'("dateModified": "){day}(")', rf"\g<1>{today}\g<2>", 1)
+          change("docs/sitemap.xml", rf"(<lastmod>){day}(</lastmod>)", rf"\g<1>{today}\g<2>", 1)
+          change("docs/llms.txt", rf"^- Stars: [\d,]+ on {day}$", f"- Stars: {stars:,} on {today}", 1)
+          change("docs/llms.txt", rf"^(- Downloads: )[\d,]+ on {day}(,)", rf"\g<1>{count} on {today}\g<2>", 1)
+          PY
+          tree=$(jq -n --arg base "$(gh api "$repo/git/commits/$head" --jq .tree.sha)" \
+            --rawfile badge .github/downloads.json --rawfile page docs/index.html \
+            --rawfile numbers docs/llms.txt --rawfile map docs/sitemap.xml '
+            def blob(path; content): {path: path, mode: "100644", type: "blob", content: content};
+            {base_tree: $base, tree: [blob(".github/downloads.json"; $badge), blob("docs/index.html"; $page),
+              blob("docs/llms.txt"; $numbers), blob("docs/sitemap.xml"; $map)]}' \
+            | gh api "$repo/git/trees" --input - --jq .sha)
+          title="Update the download count to $count and the stars to $starred"
+          commit=$(jq -n --arg message "$title"$'\n\n'"$COMMIT_BODY" \
+            --arg tree "$tree" --arg parent "$head" '{message: $message, tree: $tree, parents: [$parent]}' \
+            | gh api "$repo/git/commits" --input - --jq .sha)
+          gh api --method PATCH "$repo/git/refs/heads/main" -f sha="$commit" --silent

@@ -663,8 +663,11 @@ place (`SettingsView`), whose zap takes Peel's whole folder, `Terminal/` include
   data signed. A fifth job, `test`, passes only when those four did. `Scripts/test_package.sh` runs PeelCore's tests
   for it, whole or one part, stops them when they hang, and with `Scripts/test_report.py` says which test failed
   and what it recorded. The workflow passes over a push that changes only `.github/downloads.json`.
-- The Downloads workflow (`.github/workflows/downloads.yml`) writes that file, which the README's badge shows, on the
-  16th of each month. It counts only disk images and zips: every installed copy reads `appcast.xml` each day, which
+- The Downloads workflow (`.github/workflows/downloads.yml`) counts the downloads and reads the repository's stars on
+  the 16th of each month, and writes both in one commit: the downloads in that file, which the README's badge shows,
+  and both counts as text in `docs/index.html` and `docs/llms.txt`, with the day in the page's data and the sitemap,
+  so the site shows them before it asks GitHub anything. That commit changes the site's files, so Checks runs on it.
+  It counts only disk images and zips: every installed copy reads `appcast.xml` each day, which
   downloads nothing, and Homebrew's installs are already in the zips, which its cask downloads from the release.
   `GITHUB_TOKEN` can't commit to main, which takes only pull requests, so a GitHub App on the ruleset's bypass list
   does.

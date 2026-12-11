@@ -1,4 +1,4 @@
-// Peel's face, moved as in the app's PeelFace.swift. It smiles once on "peel:cheer". Its motion is adapted from
+// The face of Peel, moved as in PeelFace.swift of the app. It smiles once on "peel:cheer". Its motion is adapted from
 // blobatar (blobatar.dev), Copyright (c) 2026 Alain, under the MIT License in Peel/Licenses/blobatar-LICENSE.txt.
 (() => {
   const face = document.querySelector(".face");
@@ -6,7 +6,7 @@
   const head = face.querySelector(".face-head");
   const eyes = Array.from(face.querySelectorAll(".face-eye"));
 
-  // In the face's square of 100 units, y running down.
+  // In the 100 unit square of the face, y running down.
   const RADIUS = 0.4853;
   const CENTER = { x: 41, y: 59 };
   const GAP = 10.5;
@@ -124,7 +124,7 @@
     return now;
   };
 
-  // Where the face looks with nothing to follow, as the app's LookAround.
+  // Where the face looks with nothing to follow, as LookAround does in the app.
   const at = (x, y, seconds) => ({ aim: [x, y], hold: 1, seconds });
   const resting = (seconds) => ({ aim: [0, 0], hold: 0, seconds });
   const PLACES = [
@@ -221,7 +221,7 @@
     return look;
   };
 
-  // Transforms as SVG's matrix(a b c d e f); then(first, next) applies next after first.
+  // Transforms as the matrix(a b c d e f) of SVG; then(first, next) applies next after first.
   const scale = (x, y = x) => [x, 0, 0, y, 0, 0];
   const rotate = (degrees) => {
     const angle = degrees * Math.PI / 180;
@@ -306,7 +306,7 @@
     return { x: (pointer.x - box.left) / box.width * 100, y: (pointer.y - box.top) / box.height * 100 };
   };
 
-  // 30 frames a second at rest, and the display's rate while the pointer moves, half a second after, and in a smile.
+  // 30 frames a second at rest; the rate of the display while the pointer moves, half a second after, and in a smile.
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const active = () => !still.matches && document.visibilityState === "visible";
   let request = 0;

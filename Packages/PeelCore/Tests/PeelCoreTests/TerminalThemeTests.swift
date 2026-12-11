@@ -53,6 +53,27 @@ struct TerminalThemeTests {
         }
     }
 
+    @Test func theSiteShowsEveryThemeInItsOwnColors() throws {
+        let page = try String(
+            contentsOf: StringCatalogTests.repository.appending(path: "docs/index.html"), encoding: .utf8
+        )
+        let windows = page.matches(of: /class="book-page[^"]*" style="([^"]+)" data-name="([^"]+)"/)
+        #expect(windows.map { String($0.output.2) } == TerminalThemeCatalog.all.map(\.name))
+        for (window, theme) in zip(windows, TerminalThemeCatalog.all) {
+            let colors = Dictionary(
+                window.output.1.matches(of: /--([a-z]+): #([0-9a-f]{6})/).map {
+                    (String($0.output.1), UInt32($0.output.2, radix: 16))
+                },
+                uniquingKeysWith: { first, _ in first }
+            )
+            let themes: [String: UInt32?] = [
+                "swatch": theme.background, "ink": theme.text, "path": theme.ansi[6], "prompt": theme.ansi[2],
+                "flag": theme.ansi[3], "dim": theme.ansi[8],
+            ]
+            #expect(colors == themes, "\(theme.name)")
+        }
+    }
+
     @Test func terminalMDShowsEveryLinePeelWritesAndEveryPromptAndTool() throws {
         let page = try String(contentsOf: StringCatalogTests.repository.appending(path: "TERMINAL.md"), encoding: .utf8)
         let folder = StringCatalogTests.repository.appending(path: "Terminal/Prompts", directoryHint: .isDirectory)

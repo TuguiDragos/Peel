@@ -133,6 +133,40 @@ struct DocumentationTests {
         #expect(others.isEmpty, "Name \(version), the version of the project's targets: \(others)")
     }
 
+    @Test func everyPictureOfTheSiteLeadsToItsOriginal() throws {
+        let repository = StringCatalogTests.repository
+        let page = try String(contentsOf: repository.appending(path: "docs/index.html"), encoding: .utf8)
+        let shot = /<a class="shot[^"]*" href="([^"]+)"[^>]*>\s*<picture>\s*<source[^>]*images\/peel-([a-z]+)-/
+        let shots = page.matches(of: shot)
+        #expect(!shots.isEmpty)
+        #expect(shots.count == page.matches(of: /<picture/).count)
+        let folder = "https://raw.githubusercontent.com/TuguiDragos/Peel/main/"
+        for shot in shots {
+            let address = String(shot.output.1)
+            #expect(address.hasPrefix(folder + "readme-assets/peel-") && address.hasSuffix(".png"), "\(address)")
+            let original = repository.appending(path: String(address.dropFirst(folder.count)))
+            #expect(FileManager.default.fileExists(atPath: original.path(percentEncoded: false)), "\(address)")
+            let words = original.deletingPathExtension().lastPathComponent.split(separator: "-")
+            #expect(words.contains(shot.output.2), "\(address) for \(shot.output.2)")
+        }
+    }
+
+    @Test func theSiteShowsTheDownloadCountAsItsWorkflowWritesIt() throws {
+        let repository = StringCatalogTests.repository
+        let file = try Data(contentsOf: repository.appending(path: ".github/downloads.json"))
+        let badge = try #require(try JSONSerialization.jsonObject(with: file) as? [String: Any])
+        #expect(badge["label"] as? String == "Downloaded")
+        let message = try #require(badge["message"] as? String)
+        #expect(message.wholeMatch(of: /\d{1,3}(,\d{3})* times/) != nil, "\(message)")
+        let page = try String(contentsOf: repository.appending(path: "docs/index.html"), encoding: .utf8)
+        let written = page.matches(of: /data-downloads>([^<]*)</).map { String($0.output.1) }
+        #expect(written == Array(repeating: "Downloaded \(message)", count: page.matches(of: /data-download>/).count))
+        #expect(page.firstMatch(of: /data-stars>.*?<span>\d+(\.\d)?[kM]?<\/span>/) != nil)
+        let numbers = try String(contentsOf: repository.appending(path: "docs/llms.txt"), encoding: .utf8)
+        #expect(numbers.contains("- Downloads: \(message.dropLast(6)) on "))
+        #expect(numbers.firstMatch(of: /\n- Stars: [\d,]+ on \d{4}-\d{2}-\d{2}\n/) != nil)
+    }
+
     @Test func everyPlaceThatDeletesOutrightIsOneTheDocumentsName() throws {
         let call = try Regex(#"\b(unlinkat?|rmdir|removefile|removeItem|SecItemDelete)\("#)
         var calls: [String: Int] = [:]
