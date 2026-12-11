@@ -434,8 +434,8 @@ public enum FileSearch {
 /// `silence` with no sign from Spotlight, since on macOS 27 a query's start waits for the Spotlight server.
 final class SpotlightGathering: @unchecked Sendable {
     /// One queue for every search, so a Spotlight server that never answers holds one thread, and a search waiting
-    /// behind it never asks.
-    static let queue = DispatchQueue(label: "com.tuguidragos.Peel.FileSearch")
+    /// behind it never asks. Of user-initiated quality, for the reason `AppInspector.askingSpotlight(within:_:)` gives.
+    static let queue = DispatchQueue(label: "com.tuguidragos.Peel.FileSearch", qos: .userInitiated)
 
     private enum Waiting {
         case notYet

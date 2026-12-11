@@ -49,6 +49,10 @@ struct FileSearchTests {
         #expect(!startHadReturned)
     }
 
+    @Test func searchesGatherOnAQueueOfUserInitiatedQuality() {
+        #expect(SpotlightGathering.queue.qos.qosClass == .userInitiated)
+    }
+
     @Test func stoppingASearchAnswersWhileSpotlightIsSilent() async throws {
         let start = SilentStart()
         let gathering = SpotlightGathering(
