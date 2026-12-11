@@ -35,6 +35,9 @@ public struct MakersUninstaller: Sendable, Hashable {
         /// `step`, only while one of `paths`, which the product puts on the Mac besides the app, is there: with none of
         /// them, the app is all there is of the product, and Peel moves it like any app.
         indirect case onlyWhile([String], Documented)
+        /// `step` from version `first` of the app on, the first its maker documents it for: an earlier version, or an
+        /// app whose version is not known, follows the rules for any app.
+        indirect case fromVersion(String, Documented)
         /// An uninstaller at the first of its places on the Mac, `~/` standing for the home, or else `otherwise`, and
         /// what it leaves in `/etc` or `/opt`.
         case uninstaller(String, or: String? = nil, otherwise: Step = .notOnTheMac, leaves: [String] = [])
@@ -68,7 +71,10 @@ public struct MakersUninstaller: Sendable, Hashable {
 
         /// The step itself, past every condition it waits on.
         var withoutConditions: Documented {
-            condition?.step.withoutConditions ?? self
+            switch self {
+            case .onlyWhile(_, let step), .fromVersion(_, let step): step.withoutConditions
+            default: self
+            }
         }
     }
 
@@ -476,6 +482,15 @@ public struct MakersUninstaller: Sendable, Hashable {
             .thenHomebrew(cask: "adobe-creative-cloud", .itself(removing: "Creative Cloud")),
             "https://helpx.adobe.com/creative-cloud/apps/manage-apps/creative-cloud-desktop-app/uninstall-creative-cloud-desktop-app.html"
         ),
+        // Objective Development's "Uninstalling Little Snitch": Uninstall Little Snitch in the Help menu, which removes
+        // everything since 6.6; before it, Finder's move, as for any app with system extensions.
+        .init(
+            "MLZF7K7B5R", ["at.obdev.littlesnitch"], "Objective Development",
+            .fromVersion(
+                "6.6", .thenHomebrew(cask: "little-snitch", .thenHomebrew(cask: "little-snitch@6", .inTheApp))
+            ),
+            "https://help.obdev.at/littlesnitch7/install-uninstall"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(
@@ -623,6 +638,16 @@ public struct MakersUninstaller: Sendable, Hashable {
                 product, team: team, app: app, home: home, isOnTheMac: isOnTheMac, isOnlyRoots: isOnlyRoots,
                 isTheMakers: isTheMakers, brewThatMayHaveInstalled: brewThatMayHaveInstalled
             )
+        case .fromVersion(let first, let step):
+            guard let version = app?.version, VersionComparison.isAVersion(version),
+                  VersionComparison.compare(version, first) != .orderedAscending
+            else { return nil }
+            var product = product
+            product.step = step
+            return made(
+                product, team: team, app: app, home: home, isOnTheMac: isOnTheMac, isOnlyRoots: isOnlyRoots,
+                isTheMakers: isTheMakers, brewThatMayHaveInstalled: brewThatMayHaveInstalled
+            )
         case .script(let path, let runner, let arguments, _):
             chosen = (run(path, with: runner, arguments: arguments), product.page)
         case .uninstaller(let path, let other, let otherwise, _):
@@ -654,7 +679,9 @@ public struct MakersUninstaller: Sendable, Hashable {
                 product, team: team, app: app, home: home, isOnTheMac: isOnTheMac, isOnlyRoots: isOnlyRoots,
                 isTheMakers: isTheMakers, brewThatMayHaveInstalled: brewThatMayHaveInstalled
             )
-            uninstaller?.thenTakingOffHomebrew = brewThatMayHaveInstalled(cask).map { "\($0) uninstall --cask \(cask)" }
+            if let brew = brewThatMayHaveInstalled(cask) {
+                uninstaller?.thenTakingOffHomebrew = "\(brew) uninstall --cask \(cask)"
+            }
             return uninstaller
         case .homebrewOtherwise(let cask, let otherwise):
             if let brew = brewThatMayHaveInstalled(cask) {

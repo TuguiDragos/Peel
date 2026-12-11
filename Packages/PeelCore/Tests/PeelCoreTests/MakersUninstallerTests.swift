@@ -738,6 +738,30 @@ struct MakersUninstallerTests {
         #expect(left(false)?.thenTakingOffHomebrew == nil)
     }
 
+    @Test func leavesLittleSnitchToTheCommandInItsMenuFromVersion66() {
+        let left = { (version: String?, cask: String?) in
+            MakersUninstaller.of(
+                InstalledApp(
+                    url: URL(filePath: "/Applications/Little Snitch.app", directoryHint: .isDirectory),
+                    bundleIdentifier: "at.obdev.littlesnitch", name: "Little Snitch", version: version,
+                    teamIdentifier: "MLZF7K7B5R", isSealIntact: true
+                ),
+                home: URL(filePath: "/Users/me", directoryHint: .isDirectory),
+                isOnTheMac: { _ in true }, isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == cask ? "brew" : nil }
+            )
+        }
+        let app = URL(filePath: "/Applications/Little Snitch.app", directoryHint: .isDirectory)
+
+        #expect(left("7.0", nil)?.step == .inTheApp(app))
+        #expect(left("7.0", nil)?.thenTakingOffHomebrew == nil)
+        #expect(left("6.6", nil)?.step == .inTheApp(app))
+        #expect(left("6.5", nil) == nil)
+        #expect(left(nil, nil) == nil)
+        #expect(left("7.0", "little-snitch")?.thenTakingOffHomebrew == "brew uninstall --cask little-snitch")
+        #expect(left("6.6", "little-snitch@6")?.thenTakingOffHomebrew == "brew uninstall --cask little-snitch@6")
+    }
+
     @Test func leavesCreativeCloudToTheUninstallerOfAdobeThenToHomebrew() {
         let uninstaller = "/Applications/Utilities/Adobe Creative Cloud/ACC/Creative Cloud Uninstaller.app"
         let creativeCloud = agent(
