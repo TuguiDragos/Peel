@@ -130,6 +130,33 @@ struct LeftoverScannerTests {
         #expect(free.suggestedSelection(canUseHelper: false).contains(empty.url))
     }
 
+    @Test func holdsBackAClonedOrLinkedScriptButNotTheFileFinderWritesAlone() async throws {
+        let directory = try TemporaryDirectory()
+        let scripts = "home/Library/Application Scripts"
+        let original = try directory.file("home/Downloads/Rename Files.scpt", bytes: 2_048)
+        try directory.directory("\(scripts)/org.example.quillworks")
+        let clone = directory.url.appending(path: "\(scripts)/org.example.quillworks/Rename Files.scpt")
+        #expect(clonefile(original.path(percentEncoded: false), clone.path(percentEncoded: false), 0) == 0)
+        try directory.directory("\(scripts)/org.example.inkpot")
+        try FileManager.default.createSymbolicLink(
+            at: directory.url.appending(path: "\(scripts)/org.example.inkpot/Rename Files.scpt"),
+            withDestinationURL: original
+        )
+        try directory.file("\(scripts)/org.example.tide/.DS_Store", bytes: 6_148)
+        let apps = [("quillworks", "Quillworks"), ("inkpot", "Inkpot"), ("tide", "Tide")].map { id, name in
+            InstalledApp(url: URL(filePath: "/Applications/\(name).app"), bundleIdentifier: "org.example.\(id)", name: name)
+        }
+        let environment = environment(in: directory)
+
+        for app in apps {
+            let plan = await Uninstallation.prepare(app, installedApps: apps, environment: environment)
+            let folder = try #require(plan.scan.leftovers.first { $0.url.lastPathComponent == app.bundleIdentifier })
+            let holdsAScript = app.name != "Tide"
+            #expect((folder.match.heldBack == .holdsScripts) == holdsAScript, "\(app.name)")
+            #expect(plan.suggestedSelection(canUseHelper: false).contains(folder.url) == !holdsAScript, "\(app.name)")
+        }
+    }
+
     /// Folders that no app claims are looked into one at a time, so the scan has to notice a stop between them.
     @Test func aStoppedScanStops() async throws {
         let directory = try TemporaryDirectory()

@@ -36,6 +36,9 @@ public struct FolderContents: Sendable, Hashable {
     /// The space the folder takes on disk, each file once whatever its names: more than `size` when files share
     /// their blocks with APFS clones elsewhere.
     public let taken: Int64
+    /// True when anything but the `.DS_Store` Finder writes was seen inside, however little it frees: a clone, a
+    /// link, or an empty file holds something while `size` is 0.
+    public let holdsSomething: Bool
 
     /// True when moving the folder would free less than half the space it takes, because most of its files share
     /// their blocks with a copy elsewhere: what it frees is then no measure of how big it is.
@@ -53,10 +56,12 @@ public struct FolderContents: Sendable, Hashable {
         couldNotBeRead: Bool = false,
         closedByPermissions: Bool = false,
         isAFile: Bool = false,
-        taken: Int64? = nil
+        taken: Int64? = nil,
+        holdsSomething: Bool? = nil
     ) {
         self.size = size
         self.taken = taken ?? size
+        self.holdsSomething = holdsSomething ?? (size > 0)
         self.holdsRepository = holdsRepository
         self.holdsWallet = holdsWallet
         self.holdsPasswordDatabase = holdsPasswordDatabase
@@ -239,6 +244,7 @@ public enum FileSize {
         var holdsWorkMadeWithAnApp = false
         var holdsVirtualMachines = KeptOnlyHere.namesAVirtualMachine(url.lastPathComponent)
         var holdsTerraformState = isTerraformState(url.lastPathComponent)
+        var holdsSomething = false
         var newestChange: Date?
         // A file with several names goes only once every name has gone, so it counts once, and only when all of
         // its names are inside.
@@ -254,6 +260,7 @@ public enum FileSize {
                 // `.git` folder.
                 let name = file.lastPathComponent
                 let lowered = name.lowercased()
+                if !holdsSomething, name != ".DS_Store" { holdsSomething = true }
                 if repositoryMarkers.contains(name) { holdsRepository = true }
                 if !holdsWallet, isWallet(lowercased: lowered) { holdsWallet = true }
                 if !holdsPasswordDatabase, isPasswordDatabase(lowercased: lowered) { holdsPasswordDatabase = true }
@@ -305,7 +312,8 @@ public enum FileSize {
             newestChange: newestChange,
             couldNotBeRead: refused.happened,
             closedByPermissions: refused.closedByPermissions,
-            taken: taken
+            taken: taken,
+            holdsSomething: holdsSomething
         )
     }
 
