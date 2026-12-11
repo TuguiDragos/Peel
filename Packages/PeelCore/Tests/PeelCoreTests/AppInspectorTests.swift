@@ -152,21 +152,19 @@ struct AppInspectorTests {
     func spotlightNamesTheAppsOfOneMaker() async throws {
         let prefixes = ["com.apple.inputmethod.", "com.apple.TextEdit"]
         let query = try #require(AppInspector.spotlightQuery(forIdentifiersBeginningWith: prefixes))
-        let found = await withCheckedContinuation { continuation in
-            Thread { continuation.resume(returning: AppInspector.identifiers(answering: query)) }.start()
-        }
+        let found = await AppInspector.askingSpotlight(within: nil) { AppInspector.identifiers(answering: query) }
         let named = try await Self.identifiersMdfindNames(answering: query)
 
         #expect(named.contains("com.apple.inputmethod.ironwood"))
         #expect(named.contains("com.apple.TextEdit"))
         let lowercased = prefixes.map { $0.lowercased() }
         #expect(named.allSatisfy { identifier in lowercased.contains { identifier.lowercased().hasPrefix($0) } })
-        // Spotlight can leave a process the suite keeps busy with no answer or an empty one while it answers mdfind.
-        withKnownIssue(isIntermittent: true) {
-            #expect(found == named)
-        } when: {
-            found?.isEmpty ?? true
-        }
+        #expect(found == named)
+    }
+
+    @Test func spotlightIsAskedOnAThreadOfUserInitiatedQuality() async {
+        let quality = await AppInspector.askingSpotlight(within: nil) { qos_class_self().rawValue }
+        #expect(quality == QOS_CLASS_USER_INITIATED.rawValue)
     }
 
     private static func identifiersMdfindNames(answering query: String) async throws -> Set<String> {

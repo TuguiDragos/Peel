@@ -68,9 +68,17 @@ public enum AppInspector {
         if let spotlightStandIn { return spotlightStandIn(prefixes) }
         guard let query = spotlightQuery(forIdentifiersBeginningWith: prefixes) else { return [] }
         let home = URL.homeDirectory
-        return await SlowRead.answer(within: budget) { _ in
+        return await askingSpotlight(within: budget) {
             indexes(home) ? identifiers(answering: query) : nil
-        } ?? nil
+        }
+    }
+
+    /// Asks Spotlight on a thread of user-initiated quality: a process takes in a query's answer on a worker thread of
+    /// the quality it was asked at, and none is free while the process keeps every worker of that quality busy.
+    static func askingSpotlight<T: Sendable>(
+        within budget: TimeInterval?, _ question: @escaping @Sendable () -> T?
+    ) async -> T? {
+        await SlowRead.answer(within: budget, quality: .userInitiated) { _ in question() } ?? nil
     }
 
     /// What Spotlight answers in a test, which can neither turn it off nor make it answer.
@@ -105,8 +113,8 @@ public enum AppInspector {
         return "kMDItemContentTypeTree == \"com.apple.application-bundle\" && (\(identifiers))"
     }
 
-    /// Blocks until Spotlight has answered `query` in full, so it runs on a thread of its own. Nil when Spotlight could
-    /// not run it: no answer is not an answer of no apps.
+    /// Blocks until Spotlight has answered `query` in full, so it is asked through `askingSpotlight(within:_:)`. Nil
+    /// when Spotlight could not run it: no answer is not an answer of no apps.
     static func identifiers(answering query: String) -> Set<String>? {
         guard let query = MDQueryCreate(kCFAllocatorDefault, query as CFString, nil, nil),
               MDQueryExecute(query, CFOptionFlags(kMDQuerySynchronous.rawValue))

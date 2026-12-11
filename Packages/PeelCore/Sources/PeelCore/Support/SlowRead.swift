@@ -30,12 +30,13 @@ enum SlowRead {
         return info.st_mode & S_IFMT != S_IFDIR
     }
 
-    /// Runs `read` on a thread of its own and returns its answer, or nil when it does not come within `budget`
-    /// or the task is canceled. With no budget only the cancellation ends the wait. A read that works in steps can
-    /// check `isGivenUp` and stop once nobody waits, and an answer that comes once nobody waits goes to `discarding`,
-    /// for one that holds something to close.
+    /// Runs `read` on a thread of its own, of `quality` when one is given, and returns its answer, or nil when it does
+    /// not come within `budget` or the task is canceled. With no budget only the cancellation ends the wait. A read
+    /// that works in steps can check `isGivenUp` and stop once nobody waits, and an answer that comes once nobody
+    /// waits goes to `discarding`, for one that holds something to close.
     static func answer<T: Sendable>(
         within budget: TimeInterval?,
+        quality: QualityOfService? = nil,
         while isAsked: @escaping @Sendable () -> Bool = AppDataQuestion.isOnScreen,
         discarding: @escaping @Sendable (T) -> Void = { _ in },
         _ read: @escaping @Sendable (_ isGivenUp: @escaping @Sendable () -> Bool) -> T
@@ -47,6 +48,7 @@ enum SlowRead {
             if !answer.give(value) { discarding(value) }
         }
         thread.stackSize = 512 * 1_024
+        if let quality { thread.qualityOfService = quality }
         thread.start()
         return await answer.wait(budget, while: isAsked)
     }
