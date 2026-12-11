@@ -58,7 +58,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         indirect case thenHomebrew(cask: String, Documented)
         case onItsDiskImage
         case fromTheMakersPage
-        /// A command the maker's page gives, as the page writes it.
+        /// The commands the maker's page gives, as it writes them, joined into one line by `&&`.
         case command(String)
         /// The first script, run with `sudo`, with its own page while it is on the Mac, and the other one, with the
         /// product's page, when it is not.
