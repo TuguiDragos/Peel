@@ -75,10 +75,11 @@ in a sandbox. Peel lists such a folder in that temporary folder only when it is 
 Orphaned Files, left alone and saying that macOS removes it at the next startup.
 
 Peel never searches or changes what an app leaves in `/etc` or `/opt`, such as a rule for `sudo` in `/etc/sudoers.d` or
-a path in `/etc/paths.d`. Before battery, Rancher Desktop, Postgres.app, Wireshark, or SAP's Privileges goes, and before
-Homebrew uninstalls the battery or Postgres.app cask, Peel names what of it is on this Mac, as the maker's own pages or
-code name it, and the command that removes it. Nor does Peel change the Mac's charging: before battery goes, it names
-`battery uninstall`, which turns charging back on if battery paused it at a limit.
+a path in `/etc/paths.d`. Before battery, Rancher Desktop, Postgres.app, Wireshark, SAP's Privileges, AnyDesk, or
+XQuartz goes, and before Homebrew uninstalls the battery, Postgres.app, or AnyDesk cask, Peel names what of it is on
+this Mac, as the maker's own pages or code name it, and the command that removes it. Nor does Peel change the Mac's
+charging: before battery goes, it names `battery uninstall`, which turns charging back on if battery paused it at a
+limit.
 
 Everywhere on the Mac: `/Library/Keychains`, the Mac's network settings in `/Library/Preferences/SystemConfiguration`,
 the settings configuration profiles put in `/Library/Managed Preferences` (they are the profile's, not an app's), the

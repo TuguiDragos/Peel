@@ -67,6 +67,20 @@ import Testing
         #expect(left.command == "sudo rm /etc/paths.d/Wireshark")
     }
 
+    @Test func namesWhatXQuartzLeavesInOptAndInThePathsOfTheShell() throws {
+        let mac = try Mac()
+        try mac.directory.directory("root/opt/X11/bin")
+        try mac.directory.file("root/private/etc/paths.d/40-XQuartz")
+        try mac.directory.file("root/private/etc/manpaths.d/40-XQuartz")
+
+        let found = mac.left("org.xquartz.X11")
+        let left = try #require(found)
+
+        #expect(left.paths == ["/opt/X11", "/etc/paths.d/40-XQuartz", "/etc/manpaths.d/40-XQuartz"])
+        #expect(left.command == "sudo rm -r /opt/X11 /etc/paths.d/40-XQuartz /etc/manpaths.d/40-XQuartz")
+        #expect(mac.left(cask: "xquartz") == nil)
+    }
+
     @Test func namesThePathPrivilegesLeavesForItsCommandLineTool() throws {
         let mac = try Mac()
         try mac.directory.file("root/private/etc/paths.d/PrivilegesCLI")

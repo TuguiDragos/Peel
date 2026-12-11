@@ -86,6 +86,8 @@ public struct LeftInTheSystem: Sendable, Hashable {
         "org.wireshark.Wireshark": ["/etc/paths.d/Wireshark", "/etc/manpaths.d/Wireshark"],
         // SAP's "Uninstallation" page for Privileges, which its package's install script writes: its command's path.
         "corp.sap.privileges": ["/etc/paths.d/PrivilegesCLI"],
+        // XQuartz's FAQ, "Uninstall (XQuartz 2.8 and later)": what its package puts outside the app, its receipt says.
+        "org.xquartz.X11": ["/opt/X11", "/etc/paths.d/40-XQuartz", "/etc/manpaths.d/40-XQuartz"],
         // AnyDesk's "Uninstall AnyDesk": the folder its standard client keeps there, deleted by hand after it goes,
         // which deletes for good the AnyDesk ID and alias of the Mac.
         "com.philandro.anydesk": [.holdingTheIDOfThisMac("/etc/anydesk")],
