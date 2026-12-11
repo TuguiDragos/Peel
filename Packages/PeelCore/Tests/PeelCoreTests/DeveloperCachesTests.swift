@@ -450,6 +450,29 @@ struct DeveloperCachesTests {
         #expect(Set(listed) == Set(caches))
     }
 
+    @Test func listsTheLogsOfOpencodeAndKiloAndNothingElseOfTheirData() async throws {
+        let directory = try TemporaryDirectory()
+        let files = [".local/share/opencode/log/opencode.log", ".local/share/kilo/log/2026-12-11T234000.log"]
+        let kept = [
+            ".local/share/opencode/storage/session/info.json", ".local/share/opencode/repos/peel/HEAD",
+            ".local/share/kilo/storage/session/info.json",
+        ]
+        for file in files + kept {
+            try directory.file(file, bytes: 4_096)
+        }
+
+        let environments = await scanned(directory.url)
+
+        let home = directory.url.appending(path: ".local").deletingLastPathComponent().path(percentEncoded: false)
+        let listed = ["opencode", "kilo"].flatMap { id in
+            environments.first { $0.id == id }?.locations.map {
+                $0.url.path(percentEncoded: false).replacingOccurrences(of: home, with: "")
+            } ?? []
+        }
+        #expect(Set(listed.map { $0.hasSuffix("/") ? String($0.dropLast()) : $0 })
+            == [".local/share/opencode/log", ".local/share/kilo/log"])
+    }
+
     @Test func listsTheLogsOfOpenClawAndNothingElseOfItsFolder() async throws {
         let directory = try TemporaryDirectory()
         let logs = [

@@ -1375,9 +1375,11 @@ public enum DeveloperCaches {
         ]),
         Definition(id: "opencode", name: "opencode", systemImage: "terminal", appBundleIdentifiers: [], folders: [
             Folder(".cache/opencode", .cache, source: "https://github.com/anomalyco/opencode/blob/296074aab29138dd94af7d82e70b3513e28746ea/packages/util/src/global.ts#L13-L23"),
+            Folder(".local/share/opencode/log", .logs, source: "https://github.com/anomalyco/opencode/blob/2bc2d04ec409231e85474f284e1fd5abaecbd895/packages/util/src/global.ts#L12-L21"),
         ]),
         Definition(id: "kilo", name: "Kilo Code", systemImage: "terminal", appBundleIdentifiers: [], folders: [
             Folder(".cache/kilo", .cache, source: "https://github.com/Kilo-Org/kilocode/blob/fb7e96eda5409517a05948b9efaf01c53997bf6e/packages/kilo-docs/pages/getting-started/settings/sandboxing.md#L108-L113"),
+            Folder(".local/share/kilo/log", .logs, source: "https://github.com/Kilo-Org/kilocode/blob/f85ed2ca89d57a55a1e0a5f18d9bcdd9a7d2ec8e/packages/core/src/global.ts#L12-L36"),
         ]),
         Definition(id: "continue", name: "Continue", systemImage: "terminal", appBundleIdentifiers: [], folders: [
             Folder(".continue/logs", .logs, source: "https://github.com/continuedev/continue/blob/5522c6f44ca0ac3528b37244818fbfa39b5af470/core/util/paths.ts#L385-L399"),
