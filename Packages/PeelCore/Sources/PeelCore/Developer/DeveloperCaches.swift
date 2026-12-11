@@ -740,6 +740,9 @@ public enum DeveloperCaches {
             Folder(".bun/install/cache", .downloads, source: "https://github.com/oven-sh/bun/blob/aa8307619d8dccbda113a5a4aa1885e0cef7eaba/docs/pm/global-store.mdx", storeInside: "links"),
             Folder("Library/Caches/bun", .cache, source: "https://github.com/oven-sh/bun/blob/aa8307619d8dccbda113a5a4aa1885e0cef7eaba/src/jsc/RuntimeTranspilerCache.rs#L657-L660"),
         ]),
+        Definition(id: "giget", name: "giget", systemImage: "cube", appBundleIdentifiers: [], folders: [
+            Folder(".cache/giget", .downloads, source: "https://github.com/unjs/giget/blob/e7c7108c8dde7d264240014e1aa903b7c5e03895/src/_utils.ts#L92-L95"),
+        ]),
         Definition(id: "deno", name: "Deno", systemImage: "chevron.left.forwardslash.chevron.right", appBundleIdentifiers: [], folders: [
             // `DENO_DIR` keeps the REPL history (`deno_history.txt`) and what scripts store (`location_data`)
             // beside its caches, so the caches are named one by one, as Deno's `deno_dir.rs` names them. `deps` and
@@ -899,6 +902,8 @@ public enum DeveloperCaches {
         Definition(id: "conda", name: "Conda", systemImage: "chevron.left.forwardslash.chevron.right", appBundleIdentifiers: [], folders: [
             Folder("miniconda3/pkgs", .environments, source: "https://www.anaconda.com/docs/getting-started/miniconda/install/mac-cli-install"),
             Folder("anaconda3/pkgs", .environments, source: "https://www.anaconda.com/docs/getting-started/anaconda/install/mac-cli-install"),
+            // The graphical installer of Anaconda installed into ~/opt; it now installs into /opt for every account.
+            Folder("opt/anaconda3/pkgs", .environments, source: "https://web.archive.org/web/20220124011439/https://docs.anaconda.com/anaconda/install/mac-os/"),
             Folder(".conda/pkgs", .environments, source: "https://github.com/conda/conda/blob/febc565ad11d3c000f03744acfc33aa0acaec236/conda/base/context.py#L834-L847"),
             Folder("miniforge3/pkgs", .environments, source: "https://github.com/conda-forge/miniforge/blob/90db2535aae8465c04f7ac50f00c9a54b27712bc/README.md#L53"),
             // The Mambaforge installer, built by constructor, installed into a folder named after it in lower case.

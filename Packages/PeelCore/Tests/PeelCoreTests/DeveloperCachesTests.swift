@@ -545,6 +545,23 @@ struct DeveloperCachesTests {
         #expect(Set(listed) == Set(caches))
     }
 
+    @Test func listsTheTemplatesOfGigetAndThePackagesOfAnacondaInOpt() async throws {
+        let directory = try TemporaryDirectory()
+        for path in [".cache/giget/gh/nuxt-starter/v3.tar.gz", "opt/anaconda3/pkgs/urls.txt"] {
+            try directory.file(path, bytes: 4_096)
+        }
+        let environments = await scanned(directory.url)
+        let giget = environments.first { $0.id == "giget" }?.locations ?? []
+        let packages = environments.first { $0.id == "conda" }?.locations.first {
+            $0.url.deletingLastPathComponent().deletingLastPathComponent().lastPathComponent == "opt"
+        }
+
+        #expect(giget.map(\.url.lastPathComponent) == ["giget"])
+        #expect(giget.first?.isRecommended == true)
+        #expect(packages?.url.lastPathComponent == "pkgs")
+        #expect(packages?.isRecommended == false)
+    }
+
     @Test func leavesTheCacheOfPreCommitUnselectedWhileItHoldsChangesItSetAside() async throws {
         let directory = try TemporaryDirectory()
         for path in [".cache/pre-commit/repoq2w9x7ab/.pre-commit-hooks.yaml", ".cache/pre-commit/db.db", ".cache/pre-commit/README"] {
