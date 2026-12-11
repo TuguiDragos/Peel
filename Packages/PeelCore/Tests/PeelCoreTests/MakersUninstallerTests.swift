@@ -738,6 +738,40 @@ struct MakersUninstallerTests {
         #expect(left(false)?.thenTakingOffHomebrew == nil)
     }
 
+    @Test func leavesCreativeCloudToTheUninstallerOfAdobeThenToHomebrew() {
+        let uninstaller = "/Applications/Utilities/Adobe Creative Cloud/ACC/Creative Cloud Uninstaller.app"
+        let creativeCloud = agent(
+            "com.adobe.acc.AdobeCreativeCloud", team: "JQ525L2MZD",
+            at: "/Applications/Utilities/Adobe Creative Cloud/ACC/Creative Cloud.app"
+        )
+        let desktopService = agent(
+            "com.adobe.acc.AdobeDesktopService", team: "JQ525L2MZD",
+            at: "/Library/Application Support/Adobe/Adobe Desktop Common/ADS/Adobe Desktop Service.app"
+        )
+        let left = { (app: InstalledApp, isThere: Bool, may: Bool) in
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory),
+                isOnTheMac: { !$0.hasPrefix(uninstaller) || isThere }, isOnlyRoots: { _ in true },
+                isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { cask in cask == "adobe-creative-cloud" && may ? "brew" : nil }
+            )
+        }
+        let opensTheUninstaller = MakersUninstaller.Step.uninstaller(
+            URL(filePath: uninstaller, directoryHint: .isDirectory)
+        )
+
+        #expect(left(creativeCloud, true, false)?.step == opensTheUninstaller)
+        #expect(left(creativeCloud, true, false)?.thenTakingOffHomebrew == nil)
+        #expect(left(desktopService, true, false)?.step == opensTheUninstaller)
+        #expect(left(creativeCloud, false, false)?.step == .fromTheMakersPage)
+        #expect(left(creativeCloud, true, true)?.thenTakingOffHomebrew == "brew uninstall --cask adobe-creative-cloud")
+
+        let itself = left(agent("com.adobe.ACCC.Uninstaller", team: "JQ525L2MZD", at: uninstaller), true, true)
+        #expect(itself?.removes == "Creative Cloud")
+        #expect(itself?.step == opensTheUninstaller)
+        #expect(itself?.thenTakingOffHomebrew == "brew uninstall --cask adobe-creative-cloud")
+    }
+
     @Test func leavesVagrantToHomebrewOrToTheCommandItsMakersPageGives() {
         let left = { (may: Bool) in
             MakersUninstaller.ofWhatIsLeft(

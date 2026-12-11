@@ -458,6 +458,24 @@ public struct MakersUninstaller: Sendable, Hashable {
             .thenHomebrew(cask: "macfuse", .fromTheMakersPage),
             "https://github.com/macfuse/macfuse/wiki/Frequently-Asked-Questions"
         ),
+        // Adobe's "Uninstall Creative Cloud desktop app": the uninstaller the app keeps beside it, or downloaded from
+        // that page. Homebrew's own steps leave Adobe Desktop Common, so its cask comes after.
+        .init(
+            "JQ525L2MZD", ["com.adobe.acc.adobecreativecloud", "com.adobe.acc.adobedesktopservice"], "Adobe",
+            .thenHomebrew(
+                cask: "adobe-creative-cloud",
+                .uninstaller(
+                    "/Applications/Utilities/Adobe Creative Cloud/ACC/Creative Cloud Uninstaller.app",
+                    otherwise: .fromTheMakersPage
+                )
+            ),
+            "https://helpx.adobe.com/creative-cloud/apps/manage-apps/creative-cloud-desktop-app/uninstall-creative-cloud-desktop-app.html"
+        ),
+        .init(
+            "JQ525L2MZD", ["com.adobe.accc.uninstaller"], "Adobe",
+            .thenHomebrew(cask: "adobe-creative-cloud", .itself(removing: "Creative Cloud")),
+            "https://helpx.adobe.com/creative-cloud/apps/manage-apps/creative-cloud-desktop-app/uninstall-creative-cloud-desktop-app.html"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(

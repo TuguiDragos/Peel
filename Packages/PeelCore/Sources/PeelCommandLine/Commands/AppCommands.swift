@@ -775,7 +775,8 @@ struct UninstallCommand: AsyncParsableCommand {
             return CommandFailure("Your organization manages this Mac with \(agent.name), and your IT administrator removes \(Output.plain(target.name)).\(page)")
         case .byItsMaker(let uninstaller) where uninstaller.removes != nil:
             let product = Output.plain(uninstaller.removes ?? "")
-            return CommandFailure("\(Output.plain(target.name)) is \(uninstaller.maker)'s uninstaller for \(product): open it, and it removes \(product) and then itself. See \(uninstaller.instructions.absoluteString)")
+            let homebrew = uninstaller.thenTakingOffHomebrew.map { " " + takingOffHomebrew($0) } ?? ""
+            return CommandFailure("\(Output.plain(target.name)) is \(uninstaller.maker)'s uninstaller for \(product): open it, and it removes \(product) and then itself.\(homebrew) See \(uninstaller.instructions.absoluteString)")
         case .byItsMaker(let uninstaller):
             let step = step(of: uninstaller, app: Output.plain(target.name))
             let who = if case .command(let command) = uninstaller.step,

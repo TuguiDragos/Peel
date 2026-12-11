@@ -1648,6 +1648,20 @@ struct CommandLineTests {
         #expect(failure?.description == "Chrome Remote Desktop Host Uninstaller is Google's uninstaller for Chrome Remote Desktop Host: open it, and it removes Chrome Remote Desktop Host and then itself. See https://support.google.com/chrome/answer/1649523")
     }
 
+    @Test func aMakersUninstallerHomebrewMayHaveInstalledSaysHowToTakeItOffItsList() throws {
+        let page = try #require(URL(string: "https://example.org/uninstall"))
+        let app = InstalledApp(
+            url: URL(filePath: "/Applications/Example Uninstaller.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.uninstaller", name: "Example Uninstaller", teamIdentifier: "ABCDE12345"
+        )
+        var step = MakersUninstaller(maker: "Example", step: .uninstaller(app.url), instructions: page, removes: "Example")
+        step.thenTakingOffHomebrew = "brew uninstall --cask example"
+
+        let said = UninstallCommand.said(.byItsMaker(step), of: app, isAdministrator: true)?.description
+
+        #expect(said == "Example Uninstaller is Example's uninstaller for Example: open it, and it removes Example and then itself. Homebrew installed it, so once that is done, run `brew uninstall --cask example` to take it off the list of what Homebrew installed. See https://example.org/uninstall")
+    }
+
     @Test func refusesToUninstallAnAppWhoseSystemExtensionOnlyFinderRemoves() throws {
         let app = InstalledApp(
             url: URL(filePath: "/Applications/Example.app", directoryHint: .isDirectory),
