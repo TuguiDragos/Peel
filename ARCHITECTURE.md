@@ -166,7 +166,9 @@ the Homebrew page's uninstall and cleanups are Homebrew's own.
      moved, and `peel uninstall` refuses it. Once the app is gone the step is found again for what it left
      (`MakersUninstaller.ofWhatIsLeft`): from the team and identifier Peel remembers for the app, or from a part its
      maker ships outside the app, such as a job's label or a package's identifier, signed by that team, and never
-     while an app of the same product is installed, which that uninstaller would take too.
+     while an app of the same product is installed, which that uninstaller would take too. An app whose own command
+     removes it names, for what it left, the other way its maker documents (`Documented.inTheAppOtherwise`), such as
+     TimeMachineEditor's `tmectl uninstall`, while that way is on the Mac.
    - An agent an organization manages its Macs with is left to its IT administrator
      (`RemovedElsewhere.byYourOrganization`, `ManagedAgent`), known by its checked team and its identifiers: its page
      says so, with the maker's instructions where they are public, `peel uninstall` refuses it, and its jobs offer no

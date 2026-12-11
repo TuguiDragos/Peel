@@ -28,10 +28,10 @@ public struct MakersUninstaller: Sendable, Hashable {
     }
 
     enum Documented: Sendable {
-        /// A script to run in Terminal, after `runner` when the maker's page names one: where the maker puts it, or
-        /// inside the app when the path is relative, so the command follows the app wherever it is. `leaves` is what
-        /// it leaves in `/etc` or `/opt`.
-        case script(String, runner: String?, leaves: [String] = [])
+        /// A script to run in Terminal, after `runner` when the maker's page names one and before the words in
+        /// `arguments`: where the maker puts it, or inside the app when the path is relative, so the command follows
+        /// the app wherever it is. `leaves` is what it leaves in `/etc` or `/opt`.
+        case script(String, runner: String?, arguments: [String] = [], leaves: [String] = [])
         /// `step`, only while one of `paths`, which the product puts on the Mac besides the app, is there: with none of
         /// them, the app is all there is of the product, and Peel moves it like any app.
         indirect case onlyWhile([String], Documented)
@@ -45,7 +45,8 @@ public struct MakersUninstaller: Sendable, Hashable {
         /// The app removes, in `section` of its window, the scripts it runs when the Mac starts up, and then goes to
         /// the Trash like any other app.
         case bootScriptsInTheApp(section: String)
-        case inTheAppThenFromTheMakersPage
+        /// The command in the app's own windows or menus while the app is there, and `step` once it is gone.
+        indirect case inTheAppOtherwise(Documented)
         case onItsDiskImage
         case fromTheMakersPage
         /// The first script, run with `sudo`, with its own page while it is on the Mac, and the other one, with the
@@ -163,7 +164,7 @@ public struct MakersUninstaller: Sendable, Hashable {
             "https://docs.zerotier.com/faq/macos-uninstall/"
         ),
         (
-            "Z2SG5H3HC8", ["net.tunnelblick.tunnelblick"], "Tunnelblick", .inTheAppThenFromTheMakersPage,
+            "Z2SG5H3HC8", ["net.tunnelblick.tunnelblick"], "Tunnelblick", .inTheAppOtherwise(.fromTheMakersPage),
             "https://tunnelblick.net/cUninstall.html"
         ),
         // OpenSC's package puts `opensc-uninstall` in /usr/local/bin, where its own uninstaller looks for it. OpenSC
@@ -325,7 +326,8 @@ public struct MakersUninstaller: Sendable, Hashable {
             "https://support.bombich.com/hc/en-us/articles/20686440822551-Uninstalling-CCC"
         ),
         (
-            "68GTH78H6S", ["com.tclementdev.timemachineeditor"], "Thomas Clement", .inTheApp,
+            "68GTH78H6S", ["com.tclementdev.timemachineeditor"], "Thomas Clement",
+            .inTheAppOtherwise(.script("/Library/TimeMachineEditor/tmectl", runner: "sudo", arguments: ["uninstall"])),
             "https://tclementdev.com/timemachineeditor/"
         ),
         (
@@ -335,7 +337,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         ),
         // The copy from Bjango's site; the App Store's copy, `com.bjango.istatmenus-mas`, has an article of its own.
         (
-            "Y93TK974AT", ["com.bjango.istatmenus"], "Bjango", .inTheAppThenFromTheMakersPage,
+            "Y93TK974AT", ["com.bjango.istatmenus"], "Bjango", .inTheAppOtherwise(.fromTheMakersPage),
             "https://bjango.com/help/istatmenus7/install/"
         ),
         (
@@ -492,13 +494,14 @@ public struct MakersUninstaller: Sendable, Hashable {
         _ product: Product, team: String, app: InstalledApp?, home: URL, isOnTheMac: (String) -> Bool,
         isOnlyRoots: (URL) -> Bool, isTheMakers: (URL) -> Bool
     ) -> MakersUninstaller? {
-        func run(_ path: String, with runner: String?) -> Step {
+        func run(_ path: String, with runner: String?, arguments: [String] = []) -> Step {
             let isInsideTheApp = !path.hasPrefix("/")
             guard let script = isInsideTheApp ? app?.url.appending(path: path) : URL(filePath: path),
                   isOnTheMac(script.path(percentEncoded: false))
             else { return .notOnTheMac }
             guard isInsideTheApp ? app?.isSealIntact == true : isOnlyRoots(script) else { return .notTrusted }
-            return .command(([runner].compactMap(\.self) + [script.wordForTheShell(home: home)]).joined(separator: " "))
+            let words = [runner].compactMap(\.self) + [script.wordForTheShell(home: home)] + arguments
+            return .command(words.joined(separator: " "))
         }
         // Anything an administrator's program writes could take the uninstaller's name, so only one its checked
         // signature says the app's team made is opened.
@@ -524,7 +527,8 @@ public struct MakersUninstaller: Sendable, Hashable {
                 product, team: team, app: app, home: home, isOnTheMac: isOnTheMac, isOnlyRoots: isOnlyRoots,
                 isTheMakers: isTheMakers
             )
-        case .script(let path, let runner, _): chosen = (run(path, with: runner), product.page)
+        case .script(let path, let runner, let arguments, _):
+            chosen = (run(path, with: runner, arguments: arguments), product.page)
         case .uninstaller(let path, let other, let otherwise, _):
             chosen = (open(first: ([path] + [other].compactMap(\.self)).map(place), otherwise: otherwise), product.page)
         case .uninstallerInsideTheApp(let path):
@@ -536,8 +540,17 @@ public struct MakersUninstaller: Sendable, Hashable {
         case .inTheApp: chosen = (app.map { .inTheApp($0.url) } ?? .notOnTheMac, product.page)
         case .bootScriptsInTheApp(let section):
             chosen = (app.map { .bootScriptsInTheApp($0.url, section: section) } ?? .notOnTheMac, product.page)
-        case .inTheAppThenFromTheMakersPage:
-            chosen = (app.map { .inTheApp($0.url) } ?? .fromTheMakersPage, product.page)
+        case .inTheAppOtherwise(let otherwise):
+            if let app {
+                chosen = (.inTheApp(app.url), product.page)
+            } else {
+                var product = product
+                product.step = otherwise
+                return made(
+                    product, team: team, app: nil, home: home, isOnTheMac: isOnTheMac, isOnlyRoots: isOnlyRoots,
+                    isTheMakers: isTheMakers
+                )
+            }
         case .onItsDiskImage: chosen = (.onItsDiskImage, product.page)
         case .fromTheMakersPage: chosen = (.fromTheMakersPage, product.page)
         case .scriptOnTheMac(let script, let page, let otherwise):
@@ -550,7 +563,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         )
         uninstaller.team = team
         switch product.step {
-        case .script(_, _, let leaves), .uninstaller(_, _, _, let leaves):
+        case .script(_, _, _, let leaves), .uninstaller(_, _, _, let leaves):
             uninstaller.leftBehind = LeftInTheSystem.found(leaves, isThere: isOnTheMac)
         default: break
         }
@@ -600,7 +613,7 @@ public struct MakersUninstaller: Sendable, Hashable {
 
     static func keepsItsScriptInside(team: String?, identifier: String?) -> Bool {
         guard let team, let identifier = identifier?.lowercased(),
-              case .script(let path, _, _) = product(team: team, identifier: identifier)?.step.withoutConditions
+              case .script(let path, _, _, _) = product(team: team, identifier: identifier)?.step.withoutConditions
         else { return false }
         return !path.hasPrefix("/")
     }

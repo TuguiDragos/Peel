@@ -678,7 +678,7 @@ struct MakersUninstallerTests {
         )
 
         #expect(conditional.condition?.paths == ["/Library/Example/uninstall"])
-        guard case .script(let path, let runner, _) = conditional.withoutConditions else {
+        guard case .script(let path, let runner, _, _) = conditional.withoutConditions else {
             Issue.record("no script under the condition")
             return
         }
@@ -699,12 +699,15 @@ struct MakersUninstallerTests {
         #expect(step(editor) == .inTheApp(editor.url))
         #expect(MakersUninstaller.of(editor)?.maker == "Thomas Clement")
         #expect(MakersUninstaller.of(agent("com.tclementdev.timemachineeditor.application", team: "ABCDE12345")) == nil)
-        #expect(
+        let leftBehind = { (isOnTheMac: Bool, isOnlyRoots: Bool) in
             MakersUninstaller.ofWhatIsLeft(
                 team: "68GTH78H6S", part: "com.tclementdev.timemachineeditor.scheduler", installed: [],
-                isOnTheMac: { _ in true }, isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }
-            )?.step == .notOnTheMac
-        )
+                isOnTheMac: { _ in isOnTheMac }, isOnlyRoots: { _ in isOnlyRoots }, isTheMakers: { _, _ in true }
+            )?.step
+        }
+        #expect(leftBehind(true, true) == .command("sudo /Library/TimeMachineEditor/tmectl uninstall"))
+        #expect(leftBehind(true, false) == .notTrusted)
+        #expect(leftBehind(false, true) == .notOnTheMac)
     }
 
     @Test func leavesIntegoX9ToTheUninstallerOnItsDiskImage() {
@@ -789,8 +792,10 @@ struct MakersUninstallerTests {
         let home = URL(filePath: "/Users/someone", directoryHint: .isDirectory)
         var commands = 0
         for product in MakersUninstaller.known {
+            let isForWhatIsLeft: Bool
             switch product.step.withoutConditions {
-            case .script, .scriptOnTheMac: break
+            case .script, .scriptOnTheMac: isForWhatIsLeft = false
+            case .inTheAppOtherwise(.script), .inTheAppOtherwise(.scriptOnTheMac): isForWhatIsLeft = true
             default: continue
             }
             let identifier = product.identifiers.lazy.compactMap { name -> String? in
@@ -803,9 +808,15 @@ struct MakersUninstallerTests {
                 url: URL(filePath: place ?? "/Applications/Example App.app", directoryHint: .isDirectory),
                 bundleIdentifier: identifier, name: product.maker, teamIdentifier: product.team, isSealIntact: true
             )
-            let found = MakersUninstaller.of(
-                app, home: home, isOnTheMac: { _ in true }, isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }
-            )
+            let found = isForWhatIsLeft
+                ? MakersUninstaller.ofWhatIsLeft(
+                    team: product.team, part: identifier ?? "", installed: [], home: home, isOnTheMac: { _ in true },
+                    isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }
+                )
+                : MakersUninstaller.of(
+                    app, home: home, isOnTheMac: { _ in true }, isOnlyRoots: { _ in true },
+                    isTheMakers: { _, _ in true }
+                )
             guard case .command(let command)? = found?.step else {
                 Issue.record("\(product.maker): no command for \(product.identifiers.count) names")
                 continue

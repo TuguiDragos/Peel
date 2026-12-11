@@ -469,7 +469,9 @@ opens a maker's uninstaller it reads the uninstaller's whole seal, every file an
 that changed after its maker signed it. Once such an app is gone and no other app of that product is installed, what it
 left names the same uninstaller, which also takes what the app kept in the system: its group in Orphaned Files, a job it
 left in Background Items, and a receipt of its package in Package Receipts. While an app of the product is installed
-they name none, since that uninstaller would take the installed app too.
+they name none, since that uninstaller would take the installed app too. When the app is one whose own command removes
+it, what it left names the other way its maker documents while that way is on the Mac, such as `tmectl uninstall` for
+TimeMachineEditor.
 
 An agent an organization manages its Macs with (Jamf Pro, Jamf Protect, Munki, Outset, Carbon Black Cloud, Cisco Secure
 Endpoint, Elastic Agent, CrowdStrike Falcon, SentinelOne, Qualys Cloud Agent, Rapid7 Insight Agent, TrendAI Vision One,
