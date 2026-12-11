@@ -50,7 +50,11 @@ public struct ManagedAgent: Sendable, Hashable {
             "483DWKW443", ["com.jamf.protect"], "Jamf Protect",
             "https://learn.jamf.com/r/en-US/jamf-protect-documentation/Uninstalling_Jamf_Protect", nil
         ),
-        ("7AGZNQ2S2T", ["com.vmware.carbonblack.cloud", "com.carbonblack.defense.kext"], "Carbon Black Cloud", nil, nil),
+        (
+            "7AGZNQ2S2T", ["com.vmware.carbonblack.cloud", "com.carbonblack.defense.kext"], "Carbon Black Cloud",
+            "https://techdocs.broadcom.com/us/en/carbon-black/cloud/carbon-black-cloud-sensors/index/cbc-sensor-installation-guide-tile/GUID-9513D8F4-36FE-44B2-AEE9-A40FE4100368-en/GUID-5D8769C1-B476-417C-8701-F6EDCFA86A6E-en.html",
+            nil
+        ),
         (
             "DE8Y96K9QP", ["com.cisco.endpoint.svc"], "Cisco Secure Endpoint",
             "https://www.cisco.com/c/en/us/support/docs/security/amp-endpoints/216232-manual-uninstall-procedure-for-amp-for-e.html",

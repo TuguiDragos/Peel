@@ -17,7 +17,10 @@ struct ManagedAgentTests {
         #expect(ManagedAgent.of(team: "4AYE5J54KN", identifier: "com.sentinelone.sentineld")?.name == "SentinelOne")
         #expect(ManagedAgent.of(team: "483DWKW443", identifier: "com.jamf.protect.agent")?.page != nil)
         #expect(ManagedAgent.of(team: "2BT3HPN62Z", identifier: "co.elastic.systemextension")?.name == "Elastic Agent")
-        #expect(ManagedAgent.of(team: "7AGZNQ2S2T", identifier: "com.carbonblack.defense.kext")?.page == nil)
+        #expect(
+            ManagedAgent.of(team: "7AGZNQ2S2T", identifier: "com.carbonblack.defense.kext")?.page?.lastPathComponent
+                == "GUID-5D8769C1-B476-417C-8701-F6EDCFA86A6E-en.html"
+        )
         #expect(ManagedAgent.of(team: "DE8Y96K9QP", identifier: "com.cisco.endpoint.svc.securityextension") != nil)
         #expect(ManagedAgent.of(team: "DE8Y96K9QP", identifier: "com.cisco.secureclient.gui") == nil)
         #expect(ManagedAgent.of(team: "ABCDE12345", identifier: "com.crowdstrike.falcon.Agent") == nil)
