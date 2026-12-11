@@ -217,6 +217,16 @@ public struct MakersUninstaller: Sendable, Hashable {
             "Intego", .onItsDiskImage,
             "https://integosupport.zendesk.com/hc/en-us/articles/54071692838171-How-to-Uninstall-Intego-X9-Software-for-Mac"
         ),
+        ("VBG97UB4TA", ["com.objective-see.lulu"], "Objective-See", .inTheApp, "https://objective-see.org/products/lulu.html"),
+        // BlockBlock and RansomWhere? run from /Library/Objective-See; the helper in Applications holds their menu.
+        (
+            "VBG97UB4TA", ["com.objective-see.blockblock.helper"], "Objective-See", .inTheApp,
+            "https://objective-see.org/products/blockblock.html"
+        ),
+        (
+            "VBG97UB4TA", ["com.objective-see.ransomwhere.helper"], "Objective-See", .inTheApp,
+            "https://objective-see.org/products/ransomwhere.html"
+        ),
         (
             "48ZCSDVL96", ["com.haystacksoftware.arq"], "Arq", .inTheApp,
             "https://www.arqbackup.com/documentation/arq7/English.lproj/troubleshooting.html"

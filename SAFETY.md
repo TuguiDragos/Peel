@@ -450,9 +450,9 @@ Cyber Security, Microsoft Defender, Netskope Client, FortiClient, Bitdefender En
 Endpoint, Symantec Endpoint Protection, Zscaler Client Connector, Datadog Agent, ExpressVPN, Private Internet Access,
 Cloudflare WARP, ZeroTier, Tunnelblick, IVPN, Splashtop Streamer, OpenSC, Arq, CrashPlan, Backblaze, Carbon Copy Cloner,
 Box Drive, Webex, GPG Suite, Laravel Herd, Multipass, Karabiner-Elements, iStat Menus, Wacom Center and Wacom Display
-Settings, Disk Drill, Malwarebytes, Kaspersky, the apps of Intego X9 such as VirusBarrier and NetBarrier, Avast
-Security, AVG AntiVirus, Bitdefender Antivirus for Mac, Bitdefender VPN, Trend Micro Antivirus, Tuxera NTFS, and
-Background Music) is listed the same way, and nothing of it can be
+Settings, Disk Drill, Malwarebytes, Kaspersky, the apps of Intego X9 such as VirusBarrier and NetBarrier, LuLu,
+BlockBlock, RansomWhere?, Avast Security, AVG AntiVirus, Bitdefender Antivirus for Mac, Bitdefender VPN, Trend Micro
+Antivirus, Tuxera NTFS, and Background Music) is listed the same way, and nothing of it can be
 selected: its page names the maker's uninstaller, or opens the app whose own command removes it, and links to the
 maker's instructions, since moved from its place, what it keeps in the system and the settings that manage it would stay
 behind. Peel knows it by the team its checked signature names, a signature that seals the app's own Info.plist, and by

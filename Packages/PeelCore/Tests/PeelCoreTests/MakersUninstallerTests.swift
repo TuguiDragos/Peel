@@ -587,6 +587,24 @@ struct MakersUninstallerTests {
         #expect(MakersUninstaller.of(agent("com.intego.Uninstaller", team: "TCG22P5KE4")) == nil)
     }
 
+    @Test func leavesObjectiveSeesToolsToTheUninstallInTheirStatusBarMenus() {
+        let luLu = agent("com.objective-see.lulu.app", team: "VBG97UB4TA", at: "/Applications/LuLu.app")
+        let blockBlock = agent(
+            "com.objective-see.blockblock.helper", team: "VBG97UB4TA", at: "/Applications/BlockBlock Helper.app"
+        )
+        let ransomWhere = agent(
+            "com.objective-see.ransomwhere.helper", team: "VBG97UB4TA", at: "/Applications/RansomWhere Helper.app"
+        )
+
+        for app in [luLu, blockBlock, ransomWhere] {
+            #expect(MakersUninstaller.of(app)?.maker == "Objective-See")
+            #expect(MakersUninstaller.of(app)?.step == .inTheApp(app.url))
+        }
+        #expect(MakersUninstaller.of(agent("com.objective-see.lulu.app", team: "ABCDE12345")) == nil)
+        #expect(MakersUninstaller.of(agent("com.objective-see.dnsmonitor.app", team: "VBG97UB4TA")) == nil)
+        #expect(MakersUninstaller.of(agent("com.objective-see.blockblock.installer", team: "VBG97UB4TA")) == nil)
+    }
+
     @Test func knowsAnUninstallerItsMakerDocumentsOpeningToRemoveAProduct() {
         let path = "/Applications/Chrome Remote Desktop Host Uninstaller.app"
         let uninstaller = agent("com.google.chromeremotedesktop.me2me-host-uninstaller", team: "EQHXZ8M8AV", at: path)
