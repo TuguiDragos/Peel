@@ -1191,7 +1191,7 @@ struct DeveloperCachesTests {
             ".zcompdump*", ".pnpm-store", "playwright_*dev_profile-*/", "playwright-artifacts-*/", "metro-cache/",
             "metro-file-map-*", "node-compile-cache/", "tfhub_modules/", ".electron", "gensim-data", "stanza_resources",
             ".u2net", ".create-expo-app", "tomcat.*.*/", "tomcat-docbase.*.*/", "jetty-docbase.*.*/", "MLXModels",
-            "instruments??????.ktrace", "wget-log", "wget-log.[0-9]*",
+            "instruments??????.ktrace", "wget-log*",
         ]
         for definition in DeveloperCaches.definitions {
             for path in definition.folders.map(\.path) {
@@ -1566,6 +1566,9 @@ struct DeveloperCachesTests {
         case "github.com": parts.count > 3 && ["blob", "tree"].contains(parts[2]) ? parts[3] : nil
         case "projects.blender.org", "codeberg.org": parts.count > 4 && parts[2] == "src" ? (parts[3] == "commit" ? parts[4] : parts[3]) : nil
         case _ where host.hasSuffix(".googlesource.com"): parts.firstIndex(of: "+").flatMap { parts.dropFirst($0 + 1).first }
+        case "gitlab.com": parts.firstIndex(of: "-").flatMap { index in
+            parts.count > index + 2 && ["blob", "tree"].contains(parts[index + 1]) ? parts[index + 2] : nil
+        }
         default: nil
         }
         guard let ref else { return true }
@@ -1638,10 +1641,9 @@ struct DeveloperCachesTests {
         var expected: Set<String> = []
         for definition in DeveloperCaches.definitions {
             for (index, folder) in definition.folders.enumerated() {
-                // A wildcard becomes a name it matches: `*` any folder, `[0-9a-f]` a ccache shard, `[0-9]` a digit. A
-                // pattern that ends in `/` matches every folder beside, so what sits beside its match is a file.
+                // A wildcard becomes a name it matches: `*` any folder, `[0-9a-f]` one of ccache's shards. A pattern
+                // that ends in `/` matches every folder beside, so what sits beside its match is a file.
                 let concrete = folder.path.replacingOccurrences(of: "*", with: "match").replacingOccurrences(of: "[0-9a-f]", with: "a")
-                    .replacingOccurrences(of: "[0-9]", with: "1")
                 let foldersOnly = concrete.hasSuffix("/")
                 let base = switch folder.base {
                 case .home: ""
@@ -1649,6 +1651,13 @@ struct DeveloperCachesTests {
                 case .userTemporary: "UserTemporary/"
                 }
                 let entry = base + (foldersOnly ? String(concrete.dropLast()) : concrete)
+                // A tool's numbered file is a file, under the name the tool gives it.
+                if let name = folder.numberedFile {
+                    let file = ((entry as NSString).deletingLastPathComponent as NSString).appendingPathComponent(name)
+                    try directory.file(file, bytes: 400_000)
+                    expected.insert(file)
+                    continue
+                }
                 // A folder of versions lists those beside the one its launchers run.
                 if !folder.launchers.isEmpty {
                     try directory.file("\(entry)/old/content", bytes: 400_000)
@@ -2824,17 +2833,24 @@ struct DeveloperCachesTests {
         #expect(locations.allSatisfy { $0.isRecommended })
     }
 
-    @Test func listsTheLogsWgetWritesInTheHomeFolderAndNeverItsHSTSDatabase() async throws {
+    @Test func listsOnlyTheLogFilesWgetWritesInTheHomeFolder() async throws {
         let directory = try TemporaryDirectory()
-        for name in ["wget-log", "wget-log.1", "wget-log.12", ".wget-hsts", "wget-logs/notes.txt"] {
+        for name in [
+            "wget-log", "wget-log.1", "wget-log.12", ".wget-hsts", "wget-log.1.txt", "wget-log.2026-12-01.txt",
+            "wget-logs/notes.txt", "wget-log.3/notes.txt",
+        ] {
             try directory.file(name, bytes: 400_000)
         }
+        let folder = try TemporaryDirectory()
+        try folder.file("wget-log/notes.txt", bytes: 400_000)
         let wget = DeveloperCaches.definitions.filter { $0.id == "wget" }
 
         let locations = await DeveloperCaches.scan(wget, homeDirectory: directory.url).flatMap(\.locations)
+        let inAFolder = await DeveloperCaches.scan(wget, homeDirectory: folder.url).flatMap(\.locations)
 
         #expect(Set(locations.map(\.url.lastPathComponent)) == ["wget-log", "wget-log.1", "wget-log.12"])
         #expect(locations.allSatisfy { $0.isRecommended })
+        #expect(inAFolder.isEmpty)
     }
 
     @Test func listsEachFormatOfThePnpmStoreAsARowOfItsOwnWithoutSelectingAny() async throws {
@@ -3131,7 +3147,8 @@ struct DeveloperCachesTests {
         let count = 200
         for definition in DeveloperCaches.definitions {
             for folder in definition.folders {
-                let names = (0..<count).compactMap { Self.name(matching: folder.path, number: $0) }
+                let names = folder.numberedFile.map { name in (1...count).map { "\(name).\($0)" } }
+                    ?? (0..<count).compactMap { Self.name(matching: folder.path, number: $0) }
                 guard names.count == count else {
                     #expect(names.count < 128, "\(folder.path) names \(names.count) at most and was not checked")
                     continue
@@ -3139,7 +3156,11 @@ struct DeveloperCachesTests {
                 let directory = try TemporaryDirectory()
                 let root = directory.url.appending(path: "root", directoryHint: .isDirectory)
                 for name in names {
-                    try directory.directory("root/\(name)")
+                    if folder.numberedFile == nil {
+                        try directory.directory("root/\(name)")
+                    } else {
+                        try directory.file("root/\(name)", bytes: 1)
+                    }
                 }
 
                 let places = folder.places(

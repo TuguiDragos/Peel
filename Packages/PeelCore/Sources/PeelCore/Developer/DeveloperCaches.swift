@@ -234,6 +234,9 @@ public enum DeveloperCaches {
         /// The beginning of the names among its places that are none of its rows, as GPT4All leaves its unfinished
         /// `incomplete-` downloads out of its models.
         let leavesOut: String?
+        /// The name of the one file a tool writes here, and writes again as `<name>.1`, `<name>.2` and so on once it is
+        /// taken, as wget names its log: only a regular file named so is one of the folder's places.
+        let numberedFile: String?
         /// True for Xcode's DerivedData, whose rows are the tool's own only when `derivedDataRow(at:)` shows it.
         let rowsAreDerivedData: Bool
         /// True for an editor's `workspaceStorage`, whose rows are listed only when `goneProject(at:)` names one.
@@ -269,6 +272,7 @@ public enum DeveloperCaches {
         init(
             _ path: String, _ kind: DeveloperEnvironment.ContentKind, source: String, storeInside: String? = nil,
             rowsDepth: Int = 0, rowEnding: String? = nil, rowsHolding: String? = nil, leavesOut: String? = nil,
+            numberedFile: String? = nil,
             rowsAreDerivedData: Bool = false, rowsAreProjectState: Bool = false, rowsAreFormats: Bool = false,
             movedBy: Relocation? = nil, base: Base = .home,
             launchers: [String] = [], clonedFrom: String? = nil, holdsBackRecentWrites: Bool = false,
@@ -285,6 +289,7 @@ public enum DeveloperCaches {
             self.rowEnding = rowEnding
             self.rowsHolding = rowsHolding
             self.leavesOut = leavesOut
+            self.numberedFile = numberedFile
             self.rowsAreDerivedData = rowsAreDerivedData
             self.rowsAreProjectState = rowsAreProjectState
             self.rowsAreFormats = rowsAreFormats
@@ -377,8 +382,19 @@ public enum DeveloperCaches {
             var seen: Set<String> = []
             return places.filter { place in
                 !(leavesOut.map { place.lastPathComponent.hasPrefix($0) } ?? false)
+                    && (numberedFile.map { Self.isNumberedFile(place, named: $0) } ?? true)
                     && seen.insert(PathPattern.comparablePath(of: place)).inserted
             }
+        }
+
+        /// Whether `place` is a regular file named `name`, or `name`, a dot and a number with nothing after it.
+        private static func isNumberedFile(_ place: URL, named name: String) -> Bool {
+            let last = place.lastPathComponent
+            let number = last.hasPrefix(name + ".") ? last.dropFirst(name.count + 1) : ""
+            let isNumbered = !number.isEmpty && number.allSatisfy { $0.isASCII && $0.isNumber }
+            guard last == name || isNumbered else { return false }
+            var info = stat()
+            return lstat(place.path(percentEncoded: false), &info) == 0 && info.st_mode & S_IFMT == S_IFREG
         }
 
         func rows(in folder: URL) -> [URL] {
@@ -1146,11 +1162,10 @@ public enum DeveloperCaches {
         Definition(id: "ohmyzsh", name: "Oh My Zsh", systemImage: "terminal", appBundleIdentifiers: [], folders: [
             Folder(".oh-my-zsh/cache/completions", .cache, source: "https://github.com/ohmyzsh/ohmyzsh/blob/4d4cfc287e9d887b81242c0e431b5f49f9cec5c1/oh-my-zsh.sh#L59-L68", isLoadedByZsh: true),
         ]),
-        // What wget writes when it goes to the background, and `wget-log.1` and so on once the name is taken
-        // (`unique_name_1` in its `src/utils.c`). Never `.wget-hsts`, the sites wget must reach only over HTTPS.
+        // What wget writes when it goes to the background, `wget-log` (`DEFAULT_LOGFILE` in its `src/log.h`), then
+        // `wget-log.1` and so on. Never `.wget-hsts`, the sites wget must reach only over HTTPS.
         Definition(id: "wget", name: "wget", systemImage: "terminal", appBundleIdentifiers: [], folders: [
-            Folder("wget-log", .logs, source: "https://www.gnu.org/software/wget/manual/wget.html#Basic-Startup-Options"),
-            Folder("wget-log.[0-9]*", .logs, source: "https://ftp.gnu.org/gnu/wget/wget-1.25.0.tar.gz"),
+            Folder("wget-log*", .logs, source: "https://gitlab.com/gnuwget/wget/-/blob/abb989138731341e5cfd285d272b24afb60fd1a9/src/utils.c#L651-666", numberedFile: "wget-log"),
         ]),
         // Editors
         // A JetBrains IDE keeps `LocalHistory` beside its caches: the edits it recorded while a project was
