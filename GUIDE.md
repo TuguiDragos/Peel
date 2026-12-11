@@ -294,8 +294,9 @@ the last week or whose last opening Xcode didn't record, a folder in DerivedData
 nor one it made for a workspace, a Spring Boot server's folder written to in the last 15 minutes, or the newest one
 while something still listens on its port, Oh My Zsh's completions while a zsh is open, which loads them from there as
 it needs them, a folder Peel couldn't measure, a copy of CocoaPods' specs that didn't come
-from CocoaPods, and a cache with a wallet, a signing key, a password database, or Terraform's state inside. Nothing
-is selected for you.
+from CocoaPods, pre-commit's cache while it holds a copy of changes you hadn't staged, which pre-commit sets aside at
+each run and never removes, and a cache with a wallet, a signing key, a password database, or Terraform's state inside.
+Nothing is selected for you.
 
 **Build Artifacts:** what builds left in the folders you choose, like `node_modules`, `DerivedData`, `target`, `.nuxt`,
 `__pycache__`, Unity's `Library`, and any folder its tool tagged as a cache (`CACHEDIR.TAG`), each only when a file of

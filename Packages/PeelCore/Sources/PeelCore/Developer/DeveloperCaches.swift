@@ -259,6 +259,9 @@ public enum DeveloperCaches {
         /// How the tool picks the build it runs among the folder's entries named with `prefix`: the first by name,
         /// descending, that holds one of `binaries`. When set, the rows are the other builds.
         let runsTheFirst: (prefix: String, binaries: [String])?
+        /// The beginning of the names of the files the tool writes directly in the folder with the unstaged changes of
+        /// the person, as pre-commit writes `patch<time>-<pid>`: while one is there, the folder is not recommended.
+        let setsAsideChanges: String?
 
         init(
             _ path: String, _ kind: DeveloperEnvironment.ContentKind, source: String, storeInside: String? = nil,
@@ -267,9 +270,10 @@ public enum DeveloperCaches {
             base: Base = .home,
             launchers: [String] = [], clonedFrom: String? = nil, holdsBackRecentWrites: Bool = false,
             namesItsPort: Bool = false, isLoadedByZsh: Bool = false,
-            runsTheFirst: (prefix: String, binaries: [String])? = nil
+            runsTheFirst: (prefix: String, binaries: [String])? = nil, setsAsideChanges: String? = nil
         ) {
             self.runsTheFirst = runsTheFirst
+            self.setsAsideChanges = setsAsideChanges
             self.path = path
             self.kind = kind
             self.source = source
@@ -287,6 +291,19 @@ public enum DeveloperCaches {
             self.holdsBackRecentWrites = holdsBackRecentWrites
             self.namesItsPort = namesItsPort
             self.isLoadedByZsh = isLoadedByZsh
+        }
+
+        /// Why the folder at `url` is not recommended for the changes the tool set aside in it, or for not being known
+        /// to hold none, read from its listing without opening anything; nil when it holds none.
+        func changesSetAside(at url: URL) -> HoldBack? {
+            guard let setsAsideChanges else { return nil }
+            switch ScanReads.listing(of: url) {
+            case .names(let names):
+                return names.contains { $0.hasPrefix(setsAsideChanges) } ? .holdsChangesSetAside : nil
+            case .missing: return nil
+            case .unreadable: return .couldNotBeRead
+            case .holdsTooMany: return .tooManyToLookThrough
+            }
         }
 
         /// Whether what is at `url` is the tool's own, as far as where it was cloned from says.
@@ -851,7 +868,11 @@ public enum DeveloperCaches {
             Folder(".cache/uv", .environments, source: "https://github.com/astral-sh/uv/blob/46b84fd0bfec23b72f29e8e2185ba68a65052f48/docs/concepts/cache.md#L193-L194"),
         ]),
         Definition(id: "precommit", name: "pre-commit", systemImage: "chevron.left.forwardslash.chevron.right", appBundleIdentifiers: [], folders: [
-            Folder(".cache/pre-commit", .cache, source: "https://github.com/pre-commit/pre-commit.com/blob/1ac27279528630e26a635ade73f8ee3c5a7cc564/sections/advanced.md#L773"),
+            Folder(
+                ".cache/pre-commit", .cache,
+                source: "https://github.com/pre-commit/pre-commit.com/blob/1ac27279528630e26a635ade73f8ee3c5a7cc564/sections/advanced.md#L773",
+                setsAsideChanges: "patch"
+            ),
         ]),
         // Never `patches`, where prek keeps the unstaged changes of the person while its hooks run.
         Definition(id: "prek", name: "prek", systemImage: "chevron.left.forwardslash.chevron.right", appBundleIdentifiers: [], folders: [
@@ -2180,6 +2201,7 @@ public enum DeveloperCaches {
                 lastWritten: contents.flatMap { $0.couldNotBeRead ? nil : $0.newestChange },
                 heldBack: contents.flatMap(HoldBack.secret(in:))
                     ?? (holdsAnotherRepository ? .holdsRepository : nil)
+                    ?? folder.changesSetAside(at: url)
                     ?? inUse
                     ?? (folder.holdsBackRecentWrites && HoldBack.wasWrittenRecently(url, contents: contents)
                         ? .writtenRecently : nil),

@@ -149187,6 +149187,7 @@
         }
       }
     },
+    "Not selected: it holds copies of changes you had not staged, which a tool set aside while its hooks ran. One may be the only copy left." : {},
     "Not selected: it holds message history that may exist only on this Mac." : {
       "localizations" : {
         "cs" : {

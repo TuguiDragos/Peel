@@ -164,6 +164,9 @@ public enum HoldBack: String, Sendable, Hashable {
     case soundLibrary
     /// Terraform's or OpenTofu's state is inside, the only record of what it made when its backend is local.
     case holdsTerraformState
+    /// Copies a tool wrote of the unstaged changes in a repository while its hooks ran, as pre-commit writes its
+    /// patches, any of which may be the only one left after a run stopped by force.
+    case holdsChangesSetAside
     /// Needs an administrator, and the helper's own rule refuses it (`HelperReach`).
     case beyondTheHelper
     /// On a disk mounted to be read only, where nobody can move it, an administrator included.

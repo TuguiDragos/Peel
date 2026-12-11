@@ -545,6 +545,20 @@ struct DeveloperCachesTests {
         #expect(Set(listed) == Set(caches))
     }
 
+    @Test func leavesTheCacheOfPreCommitUnselectedWhileItHoldsChangesItSetAside() async throws {
+        let directory = try TemporaryDirectory()
+        for path in [".cache/pre-commit/repoq2w9x7ab/.pre-commit-hooks.yaml", ".cache/pre-commit/db.db", ".cache/pre-commit/README"] {
+            try directory.file(path, bytes: 4_096)
+        }
+        let clean = await scanned(directory.url).first { $0.id == "precommit" }?.locations.first
+        try directory.file(".cache/pre-commit/patch1765400000-4242", bytes: 4_096)
+        let holding = await scanned(directory.url).first { $0.id == "precommit" }?.locations.first
+
+        #expect(clean?.isRecommended == true)
+        #expect(holding?.isRecommended == false)
+        #expect(holding?.heldBack == .holdsChangesSetAside)
+    }
+
     @Test func listsTheCachesOfPrekActAndMambaforgeButNeverTheChangesPrekSetsAside() async throws {
         let directory = try TemporaryDirectory()
         for path in [
