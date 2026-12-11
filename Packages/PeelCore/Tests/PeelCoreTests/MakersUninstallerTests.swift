@@ -605,6 +605,18 @@ struct MakersUninstallerTests {
         #expect(MakersUninstaller.of(agent("com.objective-see.blockblock.installer", team: "VBG97UB4TA")) == nil)
     }
 
+    @Test func leavesSoundSourceAndLoopbackToTheUninstallerInTheirHelpMenus() {
+        let soundSource = agent("com.rogueamoeba.soundsource", team: "7266XEXAPM", at: "/Applications/SoundSource.app")
+        let loopback = agent("com.rogueamoeba.Loopback", team: "7266XEXAPM", at: "/Applications/Loopback.app")
+
+        for app in [soundSource, loopback] {
+            #expect(MakersUninstaller.of(app)?.maker == "Rogue Amoeba")
+            #expect(MakersUninstaller.of(app)?.step == .inTheApp(app.url))
+        }
+        #expect(MakersUninstaller.of(agent("com.rogueamoeba.soundsource", team: "ABCDE12345")) == nil)
+        #expect(MakersUninstaller.of(agent("com.rogueamoeba.audiohijack", team: "7266XEXAPM")) == nil)
+    }
+
     @Test func knowsAnUninstallerItsMakerDocumentsOpeningToRemoveAProduct() {
         let path = "/Applications/Chrome Remote Desktop Host Uninstaller.app"
         let uninstaller = agent("com.google.chromeremotedesktop.me2me-host-uninstaller", team: "EQHXZ8M8AV", at: path)

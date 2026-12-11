@@ -228,6 +228,14 @@ public struct MakersUninstaller: Sendable, Hashable {
             "https://objective-see.org/products/ransomwhere.html"
         ),
         (
+            "7266XEXAPM", ["com.rogueamoeba.soundsource"], "Rogue Amoeba", .inTheApp,
+            "https://rogueamoeba.com/support/manuals/soundsource/?print=true"
+        ),
+        (
+            "7266XEXAPM", ["com.rogueamoeba.loopback"], "Rogue Amoeba", .inTheApp,
+            "https://rogueamoeba.com/support/manuals/loopback/?print=true"
+        ),
+        (
             "48ZCSDVL96", ["com.haystacksoftware.arq"], "Arq", .inTheApp,
             "https://www.arqbackup.com/documentation/arq7/English.lproj/troubleshooting.html"
         ),
