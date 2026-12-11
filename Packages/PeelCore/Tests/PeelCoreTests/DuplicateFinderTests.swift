@@ -173,6 +173,17 @@ struct DuplicateFinderTests {
         #expect(result.folderGroups.isEmpty)
     }
 
+    @Test func findsTheCopiesInAHiddenFolderChosenToScan() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/.stash/one.bin", contents: Data(repeating: 7, count: 4_096))
+        try directory.file("home/.stash/two.bin", contents: Data(repeating: 7, count: 4_096))
+
+        let result = try await scan(directory, folders: ["home/.stash"])
+
+        #expect(result.groups.count == 1)
+        #expect(Set(names(result).flatMap(\.self)) == [".stash/one.bin", ".stash/two.bin"])
+    }
+
     private func scan(
         _ directory: borrowing TemporaryDirectory,
         folders: [String] = ["home"],
