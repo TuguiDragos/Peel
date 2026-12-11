@@ -2509,6 +2509,19 @@ struct DeveloperCachesTests {
         #expect(locations.map { $0.url.path(percentEncoded: false).hasSuffix("\(node)/cache") } == [true])
     }
 
+    @Test func offersTheNpmCacheZedKeepsWhenItUsesTheNodeOfTheMac() async throws {
+        let directory = try TemporaryDirectory()
+        let node = "Library/Application Support/Zed/node"
+        try directory.file("\(node)/cache/_cacache/index-v5/00/data", bytes: 400_000)
+        try directory.file("\(node)/node-v24.11.0-darwin-arm64/bin/node", bytes: 400_000)
+        let zed = DeveloperCaches.definitions.filter { $0.id == "zed" }
+
+        let locations = await DeveloperCaches.scan(zed, homeDirectory: directory.url).flatMap(\.locations)
+
+        #expect(locations.map { $0.url.path(percentEncoded: false).hasSuffix("\(node)/cache") } == [true])
+        #expect(locations.first?.kind == .cache)
+    }
+
     @Test func offersClangsModuleCacheFromTheUsersCacheFolder() async throws {
         let directory = try TemporaryDirectory()
         let userCache = try directory.directory("var/C")
