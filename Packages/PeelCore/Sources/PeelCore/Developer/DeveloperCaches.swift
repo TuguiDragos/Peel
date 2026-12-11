@@ -741,7 +741,7 @@ public enum DeveloperCaches {
             Folder("Library/Caches/bun", .cache, source: "https://github.com/oven-sh/bun/blob/aa8307619d8dccbda113a5a4aa1885e0cef7eaba/src/jsc/RuntimeTranspilerCache.rs#L657-L660"),
         ]),
         Definition(id: "giget", name: "giget", systemImage: "cube", appBundleIdentifiers: [], folders: [
-            Folder(".cache/giget", .downloads, source: "https://github.com/unjs/giget/blob/e7c7108c8dde7d264240014e1aa903b7c5e03895/src/_utils.ts#L92-L95"),
+            Folder(".cache/giget", .downloads, source: "https://github.com/unjs/giget/blob/34f8cb6455636fe3652427ef2769aff521ed07bb/src/_utils.ts#L92-L95"),
         ]),
         // Vite+ calls its cache disposable; beside it, and in ~/.vite-plus for an older install, it keeps its runtimes.
         Definition(id: "viteplus", name: "Vite+", systemImage: "cube", appBundleIdentifiers: [], folders: [
