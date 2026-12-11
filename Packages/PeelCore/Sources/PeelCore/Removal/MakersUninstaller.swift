@@ -92,51 +92,71 @@ public struct MakersUninstaller: Sendable, Hashable {
         }
     }
 
-    /// Each product with the signing team and the identifiers its maker's own pages or its signed bundle give, and the
-    /// step and page of its maker's uninstall instructions. An identifier names itself and any longer one after a dot.
-    typealias Product = (team: String, identifiers: [Name], maker: String, step: Documented, page: String)
+    /// A product with the signing team and the identifiers its maker's own pages or its signed bundle give, the step
+    /// and page of its maker's uninstall instructions, and the setting of macOS the maker asks to change for the app.
+    /// An identifier names itself and any longer one after a dot.
+    struct Product: Sendable {
+        let team: String
+        let identifiers: [Name]
+        let maker: String
+        var step: Documented
+        let page: String
+        let changedSetting: ChangedSetting?
+
+        init(
+            _ team: String, _ identifiers: [Name], _ maker: String, _ step: Documented, _ page: String,
+            asking changedSetting: ChangedSetting? = nil
+        ) {
+            self.team = team
+            self.identifiers = identifiers
+            self.maker = maker
+            self.step = step
+            self.page = page
+            self.changedSetting = changedSetting
+        }
+    }
 
     static let known: [Product] = [
-        (
+        .init(
             "PXPZ95SK77", ["com.paloaltonetworks.globalprotect"], "Palo Alto Networks",
             .script("Contents/Resources/uninstall_gp.sh", runner: "sudo"),
             "https://docs.paloaltonetworks.com/globalprotect/user-guide/6-3/globalprotect-app-for-mac/uninstall-the-globalprotect-app-for-mac"
         ),
-        (
+        .init(
             "PXPZ95SK77", ["com.paloaltonetworks.cortex", "com.paloaltonetworks.traps"], "Palo Alto Networks",
             .uninstaller("/Library/Application Support/PaloAltoNetworks/Traps/bin/Cortex XDR Uninstaller.app"),
             "https://cortex-docs.paloaltonetworks.com/cortex-xdr-agent/9.2/cortex-xdr-agent-for-macos/uninstall-the-cortex-xdr-agent-for-mac"
         ),
-        (
+        .init(
             "DE8Y96K9QP", ["com.cisco.secureclient"], "Cisco",
             .script("/opt/cisco/secureclient/bin/cisco_secure_client_uninstall.sh", runner: "sudo"),
             "https://www.cisco.com/c/en/us/support/docs/security/umbrella/224782-uninstall-secure-client-from-macos.html"
         ),
-        (
+        .init(
             "P8DQRXPVLP", ["com.eset.ees"], "ESET", .uninstallerInsideTheApp("Contents/Helpers/Uninstaller.app"),
             "https://support.eset.com/en/kb6420-uninstall-eset-endpoint-security-or-eset-endpoint-antivirus-for-macos"
         ),
-        (
+        .init(
             "UBF8T346G9", ["com.microsoft.wdav"], "Microsoft",
             .script("/Library/Application Support/Microsoft/Defender/uninstall/uninstall", runner: "sudo"),
             "https://learn.microsoft.com/en-us/defender-endpoint/mac-resources"
         ),
-        (
+        .init(
             "24W52P9M7W", ["com.netskope.client"], "Netskope", .uninstaller("/Applications/Remove Netskope Client.app"),
             "https://docs.netskope.com/en/uninstalling-the-netskope-client"
         ),
-        (
+        .init(
             "AH4XFXJ7DK", ["com.fortinet.forticlient"], "Fortinet",
             .uninstaller("/Applications/FortiClientUninstaller.app"),
             "https://community.fortinet.com/fortigate-3/technical-tip-how-to-uninstall-forticlient-on-macos-117962"
         ),
-        (
+        .init(
             "GUNFMW623Y", ["com.bitdefender.endpointsecurityformac"], "Bitdefender",
             .uninstaller("/Applications/Bitdefender/EndpointSecurityforMacUninstaller.app"),
             "https://www.bitdefender.com/business/support/en/77209-87953-uninstalling-security-agents.html"
         ),
         // The page names Bitdefender Uninstaller in /Applications/Bitdefender, an alias of this app.
-        (
+        .init(
             "GUNFMW623Y",
             [
                 "com.bitdefender.antivirusformac", "com.bitdefender.coresecurity", "com.bitdefender.agentui",
@@ -145,30 +165,30 @@ public struct MakersUninstaller: Sendable, Hashable {
             "Bitdefender", .uninstaller("/Library/Bitdefender/Central/Agent/BitdefenderUninstaller.app"),
             "https://www.bitdefender.com/consumer/support/answer/1784/"
         ),
-        (
+        .init(
             "2H5GFH3774", ["com.sophos.endpoint.uiserver"], "Sophos",
             .uninstaller("/Applications/Sophos/Remove Sophos Endpoint.app"),
             "https://docs.sophos.com/esg/endpoint/help/en-us/help/Uninstall/index.html"
         ),
-        (
+        .init(
             "TC292Y5427", ["com.express.vpn"], "ExpressVPN", .inTheApp,
             "https://www.expressvpn.com/support/troubleshooting/uninstall-expressvpn-app/"
         ),
-        (
+        .init(
             "5357M5NW9W", ["com.privateinternetaccess.vpn"], "Private Internet Access", .inTheApp,
             "https://helpdesk.privateinternetaccess.com/hc/en-us/articles/46565840048027-macOS-Uninstalling-the-PIA-App-Using-the-In-App-Uninstaller"
         ),
-        (
+        .init(
             "68WVV388M8", ["com.cloudflare.1dot1dot1dot1.macos"], "Cloudflare",
             .script("Contents/Resources/uninstall.sh", runner: nil),
             "https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/uninstall/"
         ),
-        (
+        .init(
             "8ZD9JUCZ4V", ["com.zerotier.zerotier-ui", "com.zerotier.zerotier-one"], "ZeroTier",
             .script("/Library/Application Support/ZeroTier/One/uninstall.sh", runner: "sudo"),
             "https://docs.zerotier.com/faq/macos-uninstall/"
         ),
-        (
+        .init(
             "Z2SG5H3HC8", ["net.tunnelblick.tunnelblick"], "Tunnelblick", .inTheAppOtherwise(.fromTheMakersPage),
             "https://tunnelblick.net/cUninstall.html"
         ),
@@ -176,7 +196,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         // Notify comes with no identifier, and the script removes it from both places it names. The script leaves the
         // p11-kit module file the package puts where the p11-kit of the Mac that built it keeps them
         // (`src/pkcs11/Makefile.am`).
-        (
+        .init(
             "L7897KTAHV",
             [
                 "org.opensc-project.mac.opensctoken", .place("/Applications/Utilities/OpenSC Notify.app"),
@@ -189,12 +209,12 @@ public struct MakersUninstaller: Sendable, Hashable {
             ),
             "https://github.com/OpenSC/OpenSC/wiki/macOS-Quick-Start"
         ),
-        (
+        .init(
             "CPQQ3AW49Y", ["com.splashtop.splashtop-streamer"], "Splashtop", .onItsDiskImage,
             "https://support-splashtopbusiness.splashtop.com/hc/en-us/articles/216378343-How-to-Uninstall-Splashtop"
         ),
         // The script RealVNC Connect's whole package puts there; its viewer alone has none and goes to the Trash.
-        (
+        .init(
             "ZNCQ8JEH7X", ["com.realvnc.rvncconnect", "com.realvnc.rvncagent", .part("com.realvnc.rvncserver")],
             "RealVNC",
             .onlyWhile(
@@ -202,7 +222,7 @@ public struct MakersUninstaller: Sendable, Hashable {
             ),
             "https://help.realvnc.com/hc/en-us/articles/360002250957-Completely-Removing-RealVNC-Connect"
         ),
-        (
+        .init(
             "ZNCQ8JEH7X", ["com.realvnc.vncserver_service", "com.realvnc.vncagent", .part("com.realvnc.vncserver")],
             "RealVNC",
             .uninstaller(
@@ -211,16 +231,16 @@ public struct MakersUninstaller: Sendable, Hashable {
             ),
             "https://help.realvnc.com/hc/en-us/articles/360002250957-Completely-Removing-RealVNC-Connect"
         ),
-        (
+        .init(
             "ZNCQ8JEH7X", ["com.realvnc.vncserver_uninstaller"], "RealVNC", .itself(removing: "RealVNC Server"),
             "https://help.realvnc.com/hc/en-us/articles/360002250957-Completely-Removing-RealVNC-Connect"
         ),
-        (
+        .init(
             "WQXXM75BYN", ["com.electron.ivpn-ui", "net.ivpn.client"], "IVPN", .onItsDiskImage,
             "https://www.ivpn.net/knowledgebase/macos/macos-how-do-i-completely-uninstall-or-remove-the-ivpn-application/"
         ),
         // AnyConnect 4 and Secure Client up to 5.1.2 share this identifier; the script on the Mac says which it is.
-        (
+        .init(
             "DE8Y96K9QP", ["com.cisco.anyconnect.gui"], "Cisco",
             .scriptOnTheMac(
                 "/opt/cisco/secureclient/bin/cisco_secure_client_uninstall.sh",
@@ -229,38 +249,38 @@ public struct MakersUninstaller: Sendable, Hashable {
             ),
             "https://www.cisco.com/c/en/us/td/docs/security/vpn_client/anyconnect/anyconnect410/administration/guide/b-anyconnect-admin-guide-4-10/deploy-anyconnect.html"
         ),
-        (
+        .init(
             "9PTGMPNXZ2", ["com.symantec.sep.mainapp"], "Symantec", .inTheApp,
             "https://techdocs.broadcom.com/us/en/symantec-security-software/endpoint-security-and-management/endpoint-protection/all/Managing-a-custom-installation/preparing-for-client-installation-v16742985-d21e7/uninstalling-the-client-for-mac-v74245184-d21e2194.html"
         ),
         // Zscaler's guide for deploying with Jamf names the team and `com.zscaler` as the prefix of its apps.
-        (
+        .init(
             "PCBCQZJ7S7", ["com.zscaler"], "Zscaler",
             .uninstaller("/Applications/Zscaler/UninstallApplication.app"),
             "https://help.zscaler.com/zscaler-client-connector/uninstalling-zscaler-client-connector"
         ),
-        (
+        .init(
             "8Z259RPWAC", ["de.beyondco.herd"], "Beyond Code", .script("Contents/Resources/uninstall", runner: "bash"),
             "https://herd.laravel.com/docs/macos/troubleshooting/uninstalling"
         ),
-        (
+        .init(
             "Z6C22PNU8R", ["com.cleverfiles.diskdrill"], "CleverFiles", .inTheApp,
             "https://www.cleverfiles.com/help/how-to-uninstall-disk-drill/"
         ),
-        (
+        .init(
             "GVZRY6KDKR", ["com.malwarebytes.mbam.frontend.application"], "Malwarebytes", .inTheApp,
             "https://help.malwarebytes.com/hc/en-us/articles/31589300070683-Uninstall-Malwarebytes-for-Windows-and-Mac"
         ),
-        (
+        .init(
             "2Y8XE5CQ94", ["com.kaspersky.kav"], "Kaspersky", .inTheApp,
             "https://support.kaspersky.com/kaspersky-for-mac/27/118671"
         ),
-        (
+        .init(
             "HYXN7HQ378", ["com.appgate.sdp"], "Appgate", .onItsDiskImage,
             "https://support.appgate.com/v1/docs/uninstallation"
         ),
         // Intego X9's apps, as the agent its signed installer adds names them; Intego ONE is removed from its own menu.
-        (
+        .init(
             "TCG22P5KE4",
             [
                 "com.intego.app.netbarrier", "com.intego.netupdate", "com.intego.virusbarrier-app-launcher",
@@ -269,49 +289,49 @@ public struct MakersUninstaller: Sendable, Hashable {
             "Intego", .onItsDiskImage,
             "https://integosupport.zendesk.com/hc/en-us/articles/54071692838171-How-to-Uninstall-Intego-X9-Software-for-Mac"
         ),
-        ("VBG97UB4TA", ["com.objective-see.lulu"], "Objective-See", .inTheApp, "https://objective-see.org/products/lulu.html"),
+        .init("VBG97UB4TA", ["com.objective-see.lulu"], "Objective-See", .inTheApp, "https://objective-see.org/products/lulu.html"),
         // BlockBlock and RansomWhere? run from /Library/Objective-See; the helper in Applications holds their menu.
-        (
+        .init(
             "VBG97UB4TA", ["com.objective-see.blockblock.helper"], "Objective-See", .inTheApp,
             "https://objective-see.org/products/blockblock.html"
         ),
-        (
+        .init(
             "VBG97UB4TA", ["com.objective-see.ransomwhere.helper"], "Objective-See", .inTheApp,
             "https://objective-see.org/products/ransomwhere.html"
         ),
         // Its manual removes the boot scripts in the app first, then moves the app to the Trash.
-        (
+        .init(
             "RNLG254GCK", ["it.murus.murus-menulet"], "The Murus Team",
             .onlyWhile(["/Library/LaunchDaemons/it.murus.pfstartup.plist"], .bootScriptsInTheApp(section: "Status")),
             "https://murusfirewall.com/docs/index.html"
         ),
-        (
+        .init(
             "7266XEXAPM", ["com.rogueamoeba.soundsource"], "Rogue Amoeba", .inTheApp,
             "https://rogueamoeba.com/support/manuals/soundsource/?print=true"
         ),
-        (
+        .init(
             "7266XEXAPM", ["com.rogueamoeba.loopback"], "Rogue Amoeba", .inTheApp,
             "https://rogueamoeba.com/support/manuals/loopback/?print=true"
         ),
-        (
+        .init(
             "LSJ6YVK468", ["com.paragon-software.ntfs.fsapp"], "Paragon Software",
             .script("/Library/Application Support/Paragon Software/com.paragon-software.ntfs.uninstall", runner: "sudo"),
             "https://kb.paragon-software.com/article/4500"
         ),
-        (
+        .init(
             "LSJ6YVK468", ["com.paragon-software.extfs.fsapp"], "Paragon Software",
             .script("/Library/Application Support/Paragon Software/com.paragon-software.extfs.uninstall", runner: "sudo"),
             "https://kb.paragon-software.com/article/4500"
         ),
-        (
+        .init(
             "48ZCSDVL96", ["com.haystacksoftware.arq"], "Arq", .inTheApp,
             "https://www.arqbackup.com/documentation/arq7/English.lproj/troubleshooting.html"
         ),
-        (
+        .init(
             "P8DQRXPVLP", ["com.eset.ecs"], "ESET", .uninstallerInsideTheApp("Contents/Helpers/Uninstaller.app"),
             "https://support.eset.com/en/kb3239-how-do-i-uninstall-eset-cyber-security"
         ),
-        (
+        .init(
             "UGHXR79U6M", ["com.crashplan.desktop", .part("com.crashplan.service"), .part("com.crashplan.engine")],
             "CrashPlan",
             .uninstaller(
@@ -321,40 +341,41 @@ public struct MakersUninstaller: Sendable, Hashable {
             "https://support.crashplan.com/hc/en-us/articles/9025086987661-Uninstall-the-CrashPlan-app"
         ),
         // Backblaze's page opens Backblaze Uninstaller from the installer; its package puts the same app here.
-        (
+        .init(
             "G4K4BQ7S8J", ["com.backblaze.backblaze"], "Backblaze",
             .uninstaller("/Library/Backblaze.bzpkg/UninstallBackblaze.app"),
             "https://www.backblaze.com/computer-backup/docs/uninstall-backblaze-mac"
         ),
-        (
+        .init(
             "L4F2DED5Q7", ["com.bombich.ccc"], "Bombich Software", .inTheApp,
             "https://support.bombich.com/hc/en-us/articles/20686440822551-Uninstalling-CCC"
         ),
-        (
+        // TimeMachineEditor's FAQ: "Should I disable automatic backups …? Yes, …" and set the frequency to "Manually".
+        .init(
             "68GTH78H6S", ["com.tclementdev.timemachineeditor"], "Thomas Clement",
             .inTheAppOtherwise(.script("/Library/TimeMachineEditor/tmectl", runner: "sudo", arguments: ["uninstall"])),
-            "https://tclementdev.com/timemachineeditor/"
+            "https://tclementdev.com/timemachineeditor/", asking: .timeMachineBacksUpManually
         ),
-        (
+        .init(
             "X4QN7LTP59", ["com.canonical.multipassgui"], "Canonical",
             .script("/Library/Application Support/com.canonical.multipass/uninstall.sh", runner: "sudo sh"),
             "https://canonical.com/multipass/docs/latest/how-to-guides/install-multipass/"
         ),
         // The copy from Bjango's site; the App Store's copy, `com.bjango.istatmenus-mas`, has an article of its own.
-        (
+        .init(
             "Y93TK974AT", ["com.bjango.istatmenus"], "Bjango", .inTheAppOtherwise(.fromTheMakersPage),
             "https://bjango.com/help/istatmenus7/install/"
         ),
-        (
+        .init(
             "G43BCU2T37", ["org.pqrs.karabiner-elements.settings"], "pqrs.org", .inTheApp,
             "https://karabiner-elements.pqrs.org/docs/manual/operation/uninstall/"
         ),
         // Wacom's driver installs Wacom Tablet Utility beside its other apps, and the utility is what removes it.
-        (
+        .init(
             "EG27766DY7", ["com.wacom.removewacomtablet"], "Wacom", .itself(removing: "Wacom Tablet"),
             "https://support.wacom.com/hc/en-us/articles/1500006264541-How-do-I-uninstall-manually-and-re-install-the-Wacom-driver-on-macOS-for-a-Pen-Tablet-Pen-Display-or-Pen-Computer"
         ),
-        (
+        .init(
             // With the apps the driver's own package installs to run its jobs (`Install Wacom Tablet.pkg`).
             "EG27766DY7", [
                 "com.wacom.wacomcenter", "com.wacom.wacom-display-settings", "com.wacom.tabletdriver",
@@ -364,73 +385,73 @@ public struct MakersUninstaller: Sendable, Hashable {
             .uninstaller("/Applications/Wacom Tablet.localized/Wacom Tablet Utility.app"),
             "https://support.wacom.com/hc/en-us/articles/1500006264541-How-do-I-uninstall-manually-and-re-install-the-Wacom-driver-on-macOS-for-a-Pen-Tablet-Pen-Display-or-Pen-Computer"
         ),
-        (
+        .init(
             "M683GB7CPW", ["com.box.desktop"], "Box", .fromTheMakersPage,
             "https://support.box.com/hc/en-us/articles/360044196293-Uninstalling-Box-Drive"
         ),
-        (
+        .init(
             "DE8Y96K9QP", ["cisco-systems.spark"], "Cisco", .fromTheMakersPage,
             "https://help.webex.com/en-us/article/136hu4/Uninstall-Webex-App-on-macOS"
         ),
-        (
+        .init(
             "PKV8ZPD836", ["org.gpgtools.gpgkeychain"], "GPGTools", .fromTheMakersPage,
             "https://gpgtools.tenderapp.com/kb/faq/uninstall-gpg-suite"
         ),
         // Datadog's page pipes a script it serves into the shell; Peel gives the page, never a command that runs
         // whatever a server sends.
-        (
+        .init(
             "JKFCB4CN7C", ["com.datadoghq.agent"], "Datadog", .fromTheMakersPage,
             "https://docs.datadoghq.com/agent/supported_platforms/osx/#uninstall-the-agent"
         ),
         // The uninstaller's identifier, from Chromium's `remoting/branding_Chrome`; the host's own is not listed here.
-        (
+        .init(
             "EQHXZ8M8AV", ["com.google.chromeremotedesktop.me2me-host-uninstaller"], "Google",
             .itself(removing: "Chrome Remote Desktop Host"),
             "https://support.google.com/chrome/answer/1649523"
         ),
-        (
+        .init(
             "6H4HRTU5E3", ["com.avast.aafm"], "Avast", .uninstaller("/Applications/com.avast.av.uninstaller.app"),
             "https://support.avast.com/avast/en/us/home/current/solutions/uninstall-mac-security"
         ),
-        (
+        .init(
             "6H4HRTU5E3", ["com.avast.av.uninstaller"], "Avast", .itself(removing: "Avast Security"),
             "https://support.avast.com/avast/en/us/home/current/solutions/uninstall-mac-security"
         ),
-        (
+        .init(
             "XSJ59WMJBM", ["com.avg.antivirus"], "AVG", .uninstaller("/Applications/com.avg.av.uninstaller.app"),
             "https://support.avg.com/SupportArticleView?l=en&urlName=uninstall-avg-antivirus"
         ),
-        (
+        .init(
             "XSJ59WMJBM", ["com.avg.av.uninstaller"], "AVG", .itself(removing: "AVG AntiVirus"),
             "https://support.avg.com/SupportArticleView?l=en&urlName=uninstall-avg-antivirus"
         ),
-        (
+        .init(
             "E8P47U2H32",
             ["com.trendmicro.afmagent", "com.trendmicro.itis.supporttool", "com.trendmicro.icoreservicelauncherapp"],
             "Trend Micro", .uninstaller("/Applications/TrendMicro.localized/UninstallerLauncher.app"),
             "https://helpcenter.trendlife.com/en-us/article/tmka-14475/"
         ),
-        (
+        .init(
             "E8P47U2H32", ["com.trendmicro.itis.uninstallerlauncher"], "Trend Micro",
             .itself(removing: "Trend Micro Antivirus"),
             "https://helpcenter.trendlife.com/en-us/article/tmka-14475/"
         ),
         // Tuxera's page prefers its button in System Settings, which on macOS 27 deleted Tuxera Disk Manager alone and
         // left the file system in place, so the step is the script the same pages give.
-        (
+        .init(
             "PPNVCC9Z68", ["com.tuxera.tuxeradiskmanager"], "Tuxera",
             .script("/Library/Filesystems/tuxera_ntfs.fs/Contents/Resources/Support/uninstall-package.sh", runner: "sudo"),
             "https://macsupport.tuxera.com/hc/en-gb/articles/360021236379-How-to-uninstall-NTFS-for-Mac-using-the-provided-command-line-script"
         ),
         // Git Credential Manager has no app: its package's script also takes it out of Git's settings.
-        (
+        .init(
             "UBF8T346G9", [.part("com.microsoft.gitcredentialmanager")], "Microsoft",
             .homebrewOtherwise(
                 cask: "git-credential-manager", .script("/usr/local/share/gcm-core/uninstall.sh", runner: "sudo")
             ),
             "https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/install.md"
         ),
-        (
+        .init(
             "PR7PXC66S5", ["com.bearisdriving.bgm.app"], "Kyle Neideck",
             .script("Contents/Resources/uninstall.sh", runner: "bash"),
             "https://github.com/kyleneideck/BackgroundMusic#uninstall"
@@ -589,7 +610,7 @@ public struct MakersUninstaller: Sendable, Hashable {
             maker: product.maker, step: chosen.step, instructions: instructions, removes: removes
         )
         uninstaller.team = team
-        uninstaller.changedSetting = ChangedSetting.of(product)
+        uninstaller.changedSetting = product.changedSetting
         switch product.step {
         case .script(_, _, _, let leaves), .uninstaller(_, _, _, let leaves):
             uninstaller.leftBehind = LeftInTheSystem.found(leaves, isThere: isOnTheMac)
