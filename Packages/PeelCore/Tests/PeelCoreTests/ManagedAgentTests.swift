@@ -42,6 +42,21 @@ struct ManagedAgentTests {
         #expect(ManagedAgent.of(team: "ABCDE12345", identifier: "com.jamfsoftware.selfservice.mac") == nil)
     }
 
+    @Test func knowsTheSecurityAgentsWhoseMakersNameTheirTeamAndParts() {
+        let parts: [(team: String, identifier: String, name: String)] = [
+            ("CLRUMG7LZ6", "com.qualys.cloud-agent", "Qualys Cloud Agent"),
+            ("UL6CGN7MAL", "com.rapid7.ir_agent", "Rapid7 Insight Agent"),
+            ("E8P47U2H32", "com.trendmicro.tmsm.MainUI", "TrendAI Vision One"),
+            ("E8P47U2H32", "com.trendmicro.icore.netfilter.sa", "TrendAI Vision One"),
+            ("4388XWHPGW", "com.forcepoint.neo.ne-app", "Forcepoint Agent"),
+        ]
+        for part in parts {
+            #expect(ManagedAgent.of(team: part.team, identifier: part.identifier)?.name == part.name, "\(part.identifier)")
+            #expect(ManagedAgent.of(team: "ABCDE12345", identifier: part.identifier) == nil, "\(part.identifier)")
+        }
+        #expect(ManagedAgent.of(team: "E8P47U2H32", identifier: "com.trendmicro.antivirus") == nil)
+    }
+
     @Test func knowsMunkiAndOutsetByTheirFamiliesAndTheTeamThatSignsThem() {
         let munki = [
             "com.googlecode.munki.ManagedSoftwareCenter", "com.googlecode.munki.munki-notifier",

@@ -75,6 +75,23 @@ public struct ManagedAgent: Sendable, Hashable {
         ),
         ("X9E956P446", ["com.crowdstrike.falcon"], "CrowdStrike Falcon", nil, nil),
         (
+            "CLRUMG7LZ6", ["com.qualys.cloud-agent"], "Qualys Cloud Agent",
+            "https://docs.qualys.com/en/ca/latest/agents/uninstall_agent_command.htm", nil
+        ),
+        (
+            "UL6CGN7MAL", ["com.rapid7.ir_agent"], "Rapid7 Insight Agent",
+            "https://docs.rapid7.com/insight-agent/mac-installation/", nil
+        ),
+        // The agent for businesses only: the apps Trend makes for a home are not of these families.
+        (
+            "E8P47U2H32", ["com.trendmicro.tmsm", "com.trendmicro.icore"], "TrendAI Vision One",
+            "https://docs.trendmicro.com/en-us/documentation/article/trend-vision-one-uninstall-macos-agents-tool", nil
+        ),
+        (
+            "4388XWHPGW", ["com.forcepoint.neo"], "Forcepoint Agent",
+            "https://help.forcepoint.com/endpoint/en-us/dse_agent/guid-c3003548-4dbb-4659-a7b0-b0d3b87be80c.html", nil
+        ),
+        (
             "T4SK8ZXCXG", ["com.googlecode.munki"], "Munki", "https://github.com/munki/munki/wiki/Removing-Munki", nil
         ),
         ("T4SK8ZXCXG", ["io.macadmins.outset"], "Outset", "https://github.com/macadmins/outset/wiki/Uninstall", nil),
