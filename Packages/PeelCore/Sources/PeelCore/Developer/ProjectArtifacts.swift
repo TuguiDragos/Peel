@@ -677,6 +677,17 @@ public enum ProjectArtifacts {
             name: "dist", markers: ["pyproject.toml"], tool: "Python", isGeneric: true,
             source: "https://packaging.python.org/en/latest/tutorials/packaging-projects/"
         ),
+        // GoReleaser lists what it built in `artifacts.json`, which tells its `dist` from another tool's.
+        Definition(
+            name: "dist",
+            markers: [
+                ".goreleaser.yaml", ".goreleaser.yml", "goreleaser.yaml", "goreleaser.yml", ".config/goreleaser.yaml",
+                ".config/goreleaser.yml",
+            ],
+            tool: "GoReleaser", isGeneric: true,
+            source: "https://github.com/goreleaser/goreleaser/blob/2d96a9c89438b9655b82562b95d986f40caee54c/www/content/customization/general/dist.md#L7-L13",
+            proof: .holds("artifacts.json")
+        ),
         Definition(
             name: "Library", markers: [unityProjectFile], tool: "Unity", isGeneric: true,
             source: "https://docs.unity.com/en-us/unity-version-control/ignore-files"

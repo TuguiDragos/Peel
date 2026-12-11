@@ -1261,6 +1261,25 @@ struct ProjectArtifactsTests {
         #expect(found.filter(\.isRecommended).map(\.name) == [".pants.d"])
     }
 
+    @Test func showsWhatGoReleaserBuiltIntoDistOnlyWithItsListOfArtifacts() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("cli/.goreleaser.yaml", bytes: 16)
+        try directory.file("cli/dist/artifacts.json", bytes: 16)
+        try directory.file("cli/dist/cli_darwin_arm64_v8.0/cli", bytes: 400_000)
+        try directory.file("tool/.config/goreleaser.yml", bytes: 16)
+        try directory.file("tool/dist/artifacts.json", bytes: 16)
+        try directory.file("web/goreleaser.yaml", bytes: 16)
+        try directory.file("web/dist/index.html", bytes: 400_000)
+        try age(directory.url, days: 60)
+
+        let found = await ProjectArtifacts.scan(roots: [directory.url]).artifacts
+
+        #expect(found.map { "\($0.url.deletingLastPathComponent().lastPathComponent)/\($0.name)" }.sorted() == [
+            "cli/dist", "tool/dist",
+        ])
+        #expect(found.allSatisfy { $0.tool == "GoReleaser" && !$0.isRecommended })
+    }
+
     @Test func offersWhatElixirsLanguageServersKeepInAProject() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("api/mix.exs", bytes: 16)
