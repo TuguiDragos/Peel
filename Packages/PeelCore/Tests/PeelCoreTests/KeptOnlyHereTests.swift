@@ -132,6 +132,7 @@ struct KeptOnlyHereTests {
                 .holdsWorkMadeWithTheApp
             ),
             (".cursor", .holdsSignIns), (".cursor/mcp.json", .holdsSignIns),
+            (".anydesk", .holdsTheIDOfThisMac), (".anydesk/system.conf", .holdsTheIDOfThisMac),
             ("Library/Application Support/Buzz/Buzz.sqlite", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/Msty", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/Msty/msty.db", .holdsWorkMadeWithTheApp),

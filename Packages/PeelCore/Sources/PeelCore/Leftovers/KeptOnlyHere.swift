@@ -289,6 +289,8 @@ enum KeptOnlyHere {
         // Folx's own code: its list of downloads in `Folx3`, and before it `Folx` with `TorrentFiles`.
         ("Library/Application Support/Eltima Software/Folx3", nil, .holdsTorrents),
         ("Library/Application Support/Eltima Software/Folx", nil, .holdsTorrents),
+        // AnyDesk's "Uninstall AnyDesk": deleting this folder removes the AnyDesk ID and alias of the Mac for good.
+        (".anydesk", nil, .holdsTheIDOfThisMac),
         // Docker's `docker login`: with no credential store, the credentials go in `.docker/config.json`.
         (".docker", "config.json", .holdsSignIns),
         // Grok Build's "MCP" (formerly Cursor): `~/.cursor/mcp.json` holds the servers' keys in `env`.

@@ -563,6 +563,7 @@ extension HoldBack {
         case .holdsPasswordsOrCodes: "holds passwords or sign-in codes that may exist only on this Mac"
         case .holdsVPNConnections: "holds VPN connections that may exist only on this Mac"
         case .holdsSignIns: "holds a sign-in to a service, such as a token a tool saved when you logged in"
+        case .holdsTheIDOfThisMac: "holds the ID and alias the app gave this Mac, which cannot come back once deleted"
         case .holdsTorrents: "holds your list of torrents and how far each one got, which may exist only on this Mac"
         case .packageLeftMore: "its package also left items outside the app, which Package Receipts lists only while it stays"
         case .holdsWorkMadeWithTheApp:

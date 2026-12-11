@@ -1108,6 +1108,8 @@ extension HoldBack {
             "Not selected: it holds VPN connections, with their keys and certificates, that may exist only on this Mac."
         case .holdsSignIns:
             "Not selected: this holds a sign-in to a service, such as a token a tool saved when you logged in. Once the Trash is emptied, you’d sign in again."
+        case .holdsTheIDOfThisMac:
+            "Not selected: it holds the ID and alias the app gave this Mac, which cannot come back once deleted unless you backed them up."
         case .holdsTorrents:
             "Not selected: it holds your list of torrents and how far each one got."
         case .packageLeftMore:

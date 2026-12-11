@@ -38,7 +38,8 @@ public struct AppReset: Sendable {
     /// Why an uninstall holds a container back that a reset looks past, judging each folder inside it on its own.
     static let lookedPast: Set<HoldBack> = [
         .holdsDocuments, .holdsKeys, .holdsLocalMail, .holdsMessageHistory, .holdsPasswordsOrCodes,
-        .holdsVPNConnections, .holdsSignIns, .holdsTorrents, .holdsWorkMadeWithTheApp, .holdsVirtualMachines,
+        .holdsVPNConnections, .holdsSignIns, .holdsTheIDOfThisMac, .holdsTorrents, .holdsWorkMadeWithTheApp,
+        .holdsVirtualMachines,
     ]
 
     /// The only folders a reset clears inside a sandboxed app's container. The container also holds the user's

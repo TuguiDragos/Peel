@@ -149509,6 +149509,7 @@
       }
     },
     "Not selected: it holds scripts you put there for the app to run, which may exist only on this Mac." : {},
+    "Not selected: it holds the ID and alias the app gave this Mac, which cannot come back once deleted unless you backed them up." : {},
     "Not selected: it holds the simulators of the app, with their apps and data." : {
       "localizations" : {
         "cs" : {
