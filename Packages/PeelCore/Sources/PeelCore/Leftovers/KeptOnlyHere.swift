@@ -407,11 +407,9 @@ enum KeptOnlyHere {
 
     static func reason(for path: String, home: String, root: String) -> HoldBack? {
         let item = PathComponents.of((path as NSString).standardizingPath.lowercased())
-        for (index, (base, places)) in [(home, placesByFolder), (root, localPlacesByFolder)].enumerated() {
-            let base = PathComponents.of((base as NSString).standardizingPath.lowercased())
-            guard item.starts(with: base), item.count > base.count else { continue }
-            let rest = item.dropFirst(base.count)
-            if index == 0, let held = heldWhileItHolds(Array(rest), home: home) { return held }
+        if let rest = names(of: item, past: home), let held = heldWhileItHolds(Array(rest), home: home) { return held }
+        for (base, places) in [(home, placesByFolder), (root, localPlacesByFolder)] {
+            guard let rest = names(of: item, past: base) else { continue }
             // An item at or inside several places takes the one listed first.
             let held = (1...rest.count).flatMap { depth in
                 (places[Array(rest.prefix(depth))] ?? []).filter {
@@ -422,6 +420,13 @@ enum KeptOnlyHere {
         }
         if namesAVirtualMachine(item.last ?? "") { return .holdsVirtualMachines }
         return namesWorkMadeWithAnApp(item.last ?? "") ? .holdsWorkMadeWithTheApp : nil
+    }
+
+    /// The names of `item` past `base`, or nil when it isn't inside `base`.
+    private static func names(of item: [String], past base: String) -> ArraySlice<String>? {
+        let base = PathComponents.of((base as NSString).standardizingPath.lowercased())
+        guard item.starts(with: base), item.count > base.count else { return nil }
+        return item.dropFirst(base.count)
     }
 
     /// The reason of a place among `placesWhileTheyHold` for `rest`, a path in the home: for the folder itself only
