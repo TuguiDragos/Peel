@@ -283019,6 +283019,7 @@
         }
       }
     },
+    "To clean the cache of %@, use its commands in Terminal. They delete for good, without the Trash, and Peel never runs them." : {},
     "To keep Siri without Siri AI, turn Siri on again and select Use Siri Classic." : {
       "localizations" : {
         "cs" : {

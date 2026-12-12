@@ -292,7 +292,9 @@ A cache you moved to another disk and left as a link, or one Peel reaches only t
 `~/.cache` that leads to another folder, is named on its tool's page, and Peel doesn't follow the link.
 LM Studio's and Jan's models are listed one to a row, and under a store of models, while Ollama's, Hugging Face's, or
 Docker's program is on the Mac, the page gives that tool's own commands to list the models and remove one, which
-Peel never runs. pnpm keeps its store in a folder for each format, such as `v3` or `v10`, and each is a row of its own.
+Peel never runs. uv's cache holds environments and is cleaned only with uv's own commands, so while uv is on the Mac,
+its page gives those too. pnpm keeps its store in a folder for each format, such as `v3` or `v10`, and each is a row of
+its own.
 
 Some of what it lists you may want again, so Select Recommended passes it by: Xcode's archives and the symbols it
 copied from your devices, model weights, installed packages and the stores your projects load them from, such as

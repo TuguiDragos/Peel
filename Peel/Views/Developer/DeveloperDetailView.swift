@@ -12,6 +12,10 @@ struct DeveloperDetailView: View {
         "To remove one model, use the commands of \(tool) in Terminal. They delete for good, without the Trash, and Peel never runs them."
     }
 
+    static func cacheNote(_ tool: String) -> LocalizedStringResource {
+        "To clean the cache of \(tool), use its commands in Terminal. They delete for good, without the Trash, and Peel never runs them."
+    }
+
     static func keptElsewhereNote(_ folders: String) -> LocalizedStringResource {
         "Peel leaves out \(folders). It does not follow a link to a folder kept elsewhere."
     }
@@ -31,6 +35,11 @@ struct DeveloperDetailView: View {
                         caption: Text(Self.modelsNote(environment.name)),
                         lines: environment.modelCommands
                     )
+                }
+            }
+            if !environment.cacheCommands.isEmpty {
+                Section {
+                    CopyableLines(caption: Text(Self.cacheNote(environment.name)), lines: environment.cacheCommands)
                 }
             }
         }

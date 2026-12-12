@@ -135,6 +135,8 @@ public struct DeveloperEnvironment: Sendable, Hashable, Identifiable {
     public var programs: [String] = []
     /// The tool's own commands to list its models and remove one, given to copy while its program is on this Mac.
     public var modelCommands: [String] = []
+    /// The tool's own commands to clean its cache, given to copy while its program is on this Mac.
+    public var cacheCommands: [String] = []
     /// The folders the tool keeps elsewhere through a link, which Peel doesn't follow: moving the link frees nothing,
     /// and what it leads to is the tool's own on that disk.
     public var keptElsewhere: [URL] = []
@@ -193,12 +195,13 @@ public enum DeveloperCaches {
         var programs: [String] = []
         /// The Homebrew formulae that install the tool, whose programs keep these folders too.
         var homebrewFormulae: [String] = []
-        var modelCommands: ModelCommands?
+        var modelCommands: ToolCommands?
+        var cacheCommands: ToolCommands?
     }
 
-    /// A tool's own commands to list its models and remove one, which keep its store in step. The Developer page gives
-    /// them to copy, never runs them, and only while `program` is in a folder commands run from.
-    struct ModelCommands {
+    /// A tool's own commands, which keep its store in step. The Developer page gives them to copy, never runs them,
+    /// and only while `program` is in a folder commands run from.
+    struct ToolCommands {
         let program: String
         let lines: [String]
         /// Where the tool documents them, read at a commit.
@@ -901,9 +904,14 @@ public enum DeveloperCaches {
             Folder("Library/Caches/pypoetry/artifacts", .downloads, source: "https://github.com/python-poetry/poetry/blob/d4fd21e4711ae948f04e18a1736d9ee85b590e87/src/poetry/config/config.py#L287-L288"),
             Folder("Library/Caches/pypoetry/virtualenvs", .environments, source: "https://github.com/python-poetry/poetry/blob/d4fd21e4711ae948f04e18a1736d9ee85b590e87/docs/configuration.md#L631-L639"),
         ]),
+        // The cache of uv holds environments, and uv says it is never safe to change directly, so the page gives the
+        // commands of uv that clean it.
         Definition(id: "uv", name: "uv", systemImage: "chevron.left.forwardslash.chevron.right", appBundleIdentifiers: [], folders: [
             Folder(".cache/uv", .environments, source: "https://github.com/astral-sh/uv/blob/46b84fd0bfec23b72f29e8e2185ba68a65052f48/docs/concepts/cache.md#L193-L194"),
-        ]),
+        ], cacheCommands: ToolCommands(
+            program: "uv", lines: ["uv cache prune", "uv cache clean"],
+            sources: ["https://github.com/astral-sh/uv/blob/4beab086383cda16c11141168a697f9ef11197db/docs/concepts/cache.md#L136-L149"]
+        )),
         Definition(id: "precommit", name: "pre-commit", systemImage: "chevron.left.forwardslash.chevron.right", appBundleIdentifiers: [], folders: [
             Folder(
                 ".cache/pre-commit", .cache,
@@ -1449,7 +1457,7 @@ public enum DeveloperCaches {
                 Folder(".docker/models", .models, source: "https://github.com/docker/model-runner/blob/0bb6e68619861f8d4b1dc53cfcf980ecb620d229/pkg/envconfig/envconfig.go#L82-L93"),
                 Folder("Library/Containers/com.docker.docker/Data/log", .logs, source: "https://github.com/docker/docs/blob/1cb9a4d2c65d712da863e30cd3a1319ddeea3298/content/manuals/engine/daemon/logs.md#L16"),
             ],
-            modelCommands: ModelCommands(
+            modelCommands: ToolCommands(
                 program: "docker", lines: ["docker model list", "docker model rm <model>"],
                 sources: ["https://github.com/docker/model-runner/blob/0bb6e68619861f8d4b1dc53cfcf980ecb620d229/cmd/cli/docs/reference/docker_model_list.yaml#L1-L5", "https://github.com/docker/model-runner/blob/0bb6e68619861f8d4b1dc53cfcf980ecb620d229/cmd/cli/docs/reference/docker_model_rm.yaml#L1-L5"]
             )
@@ -1568,7 +1576,7 @@ public enum DeveloperCaches {
             Folder(".ollama/models", .models, source: "https://github.com/ollama/ollama/blob/42e911bc3d05798cad729cb474bf62f378cb2e26/docs/faq.mdx#L233-L236"),
             Folder(".ollama/logs", .logs, source: "https://github.com/ollama/ollama/blob/42e911bc3d05798cad729cb474bf62f378cb2e26/docs/macos.mdx#L26-L28"),
             Folder("Library/Caches/ollama/updates", .downloads, source: "https://github.com/ollama/ollama/blob/42e911bc3d05798cad729cb474bf62f378cb2e26/app/updater/updater_darwin.go#L88-L96"),
-        ], programs: ["ollama"], homebrewFormulae: ["ollama"], modelCommands: ModelCommands(
+        ], programs: ["ollama"], homebrewFormulae: ["ollama"], modelCommands: ToolCommands(
             program: "ollama", lines: ["ollama ls", "ollama rm <model>"],
             sources: ["https://github.com/ollama/ollama/blob/42e911bc3d05798cad729cb474bf62f378cb2e26/docs/cli.mdx#L88-L97"]
         )),
@@ -1593,7 +1601,7 @@ public enum DeveloperCaches {
             Folder(".cache/huggingface/assets", .cache, source: "https://github.com/huggingface/huggingface_hub/blob/d711944ddf94abe9ef2a34f80d41007968ff9c30/docs/source/en/package_reference/environment_variables.md#L50-L56"),
             Folder(".cache/huggingface/transformers", .models, source: "https://github.com/huggingface/transformers/blob/983e40ac3b2af68fd6c927dce09324d54d023e54/src/transformers/utils/hub.py#L70"),
             Folder(".cache/huggingface/modules", .cache, source: "https://github.com/huggingface/transformers/blob/469230357aab0f2b303b0d638c1f8d06edb14184/src/transformers/utils/hub.py#L108"),
-        ], modelCommands: ModelCommands(
+        ], modelCommands: ToolCommands(
             program: "hf", lines: ["hf cache ls", "hf cache rm <repo>", "hf cache prune"],
             sources: ["https://github.com/huggingface/huggingface_hub/blob/d711944ddf94abe9ef2a34f80d41007968ff9c30/docs/source/en/guides/manage-cache.md#L435-L439", "https://github.com/huggingface/huggingface_hub/blob/d711944ddf94abe9ef2a34f80d41007968ff9c30/docs/source/en/guides/manage-cache.md#L607-L611", "https://github.com/huggingface/huggingface_hub/blob/d711944ddf94abe9ef2a34f80d41007968ff9c30/docs/source/en/guides/manage-cache.md#L658-L661"]
         )),
@@ -2170,6 +2178,10 @@ public enum DeveloperCaches {
                found?.locations.contains(where: { $0.kind == .models }) == true,
                isInstalled(commands.program, in: commandFolders) {
                 found?.modelCommands = commands.lines
+            }
+            if let commands = definition.cacheCommands, found != nil,
+               isInstalled(commands.program, in: commandFolders) {
+                found?.cacheCommands = commands.lines
             }
             return found
         }

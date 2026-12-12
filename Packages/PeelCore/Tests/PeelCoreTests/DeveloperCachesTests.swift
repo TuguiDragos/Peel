@@ -1599,6 +1599,26 @@ struct DeveloperCachesTests {
         #expect(await commands("logs") == [])
     }
 
+    @Test func givesTheCommandsOfUvForItsCacheOnlyWhileUvAndItsCacheAreHere() async throws {
+        let directory = try TemporaryDirectory()
+        let root = directory.url.appending(path: "root", directoryHint: .isDirectory)
+        let uv = DeveloperCaches.definitions.filter { $0.id == "uv" }
+        let commands = { (home: String) in
+            await DeveloperCaches.scan(
+                uv, homeDirectory: directory.url.appending(path: home, directoryHint: .isDirectory), rootDirectory: root
+            ).first?.cacheCommands
+        }
+        try directory.file("cache/.cache/uv/archive-v0/x1/bin/ruff", bytes: 4_096)
+        try directory.file("bare/.config/uv/uv.toml", bytes: 4_096)
+        #expect(await commands("cache") == [])
+
+        let program = try directory.file("cache/.local/bin/uv")
+        try directory.setPermissions(0o755, of: program)
+
+        #expect(await commands("cache") == ["uv cache prune", "uv cache clean"])
+        #expect(await commands("bare") == nil)
+    }
+
     @Test func listsTheModelsAILibrariesDownloadAndNothingElseOfTheirFolders() async throws {
         let directory = try TemporaryDirectory()
         for path in [
@@ -1693,9 +1713,10 @@ struct DeveloperCachesTests {
         )
         let electron = DeveloperCaches.electronDefinitions(for: [chat], home: directory.url.appending(path: "home"))
         try #require(!electron.isEmpty)
+        let commands = DeveloperCaches.definitions.flatMap { [$0.modelCommands, $0.cacheCommands].compactMap(\.self) }
         let sources = (DeveloperCaches.definitions + electron).flatMap { $0.folders.map(\.source) }
             + DeveloperCaches.definitions.flatMap { $0.folders.compactMap(\.movedBy).flatMap(\.sources) }
-            + DeveloperCaches.definitions.compactMap(\.modelCommands).flatMap(\.sources)
+            + commands.flatMap(\.sources)
             + ProjectArtifacts.definitions.map(\.source)
 
         for source in sources {
