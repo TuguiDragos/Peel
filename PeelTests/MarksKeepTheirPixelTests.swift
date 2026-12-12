@@ -532,10 +532,9 @@ struct MarksKeepTheirPixelTests {
                 inAWindow: true
             )
         case .copyableLines:
-            let view = CopyableLines(caption: Text(verbatim: "Run this once in Terminal to add it"), lines: ["hxe --a"])
-            return Ends(
-                view: AnyView(view), width: 480, words: Columns(80, 160), after: 300, inAWindow: true, wordsInk: 160
-            )
+            // Copy keeps its pixel beside the line it copies, whose words alone stand in the columns measured.
+            let view = CopyableLines(caption: Text(verbatim: "Add it"), lines: ["hxe --add-the-line-to-zshrc"])
+            return Ends(view: AnyView(view), width: 480, words: Columns(80, 160), after: 300, inAWindow: true)
         case .switchWithACaption:
             let view = TerminalSwitchRow(
                 title: "Hxe setting", detail: "Detail.", footnote: nil,

@@ -138,11 +138,26 @@ struct RowEndsTests {
         #expect(abs(copyMiddle - commandMiddle) <= Self.tolerance, "Copy \(copyMiddle), command \(commandMiddle)")
     }
 
-    @Test func theCopyButtonOfLinesToCopySitsOnTheMiddleOfThem() throws {
-        let lines = CopyableLines(
-            caption: Text(verbatim: "Run this command in Terminal"), lines: ["sudo rm -f /usr/local/bin/peel"]
-        )
-        try Self.expectTheEndOnTheMiddle(of: lines, width: 420, ends: 2)
+    @Test func theSentenceOfLinesToCopyTakesTheWholeWidthAndCopySitsOnTheLines() async throws {
+        let sentence = Text(verbatim: "Run these in Terminal. Each one deletes what it names, without the Trash.")
+        let width = await OwnSize.of(sentence.font(.caption)).width + 20
+        let copyable = CopyableLines(caption: sentence, lines: ["example cache prune", "example cache clean"])
+        let pixels = try Rendered(inAWindowOf: copyable, width: width)
+        let scale = pixels.scale
+        let words = Int(20 * scale)..<Int((width - 60) * scale)
+        let end = Int((width - 30) * scale)..<Int((width + 20) * scale)
+        let inked = (0..<pixels.lines).filter { y in words.contains { pixels.gray($0, y) < 200 } }
+        let lines = inked.reduce(into: [[Int]]()) { lines, y in
+            if lines.last?.last == y - 1 { lines[lines.count - 1].append(y) } else { lines.append([y]) }
+        }
+        let isDark = { (line: [Int]) in line.contains { y in words.contains { pixels.gray($0, y) < 60 } } }
+        let sentenceLines = lines.filter { !isDark($0) }
+        let commands = lines.filter(isDark).flatMap(\.self)
+        #expect(sentenceLines.count == 1, "the sentence takes \(sentenceLines.count) lines in \(width) points")
+        let copy = (0..<pixels.lines).filter { y in end.contains { pixels.gray($0, y) < 60 } }
+        let copyMiddle = Double(try #require(copy.first) + (try #require(copy.last))) / 2 / scale
+        let commandsMiddle = Double(try #require(commands.first) + (try #require(commands.last))) / 2 / scale
+        #expect(abs(copyMiddle - commandsMiddle) <= Self.tolerance, "Copy \(copyMiddle), commands \(commandsMiddle)")
     }
 
     @Test func theButtonsBesideFilesSelectedOutsideASearchSitOnTheMiddleOfItsWords() throws {
