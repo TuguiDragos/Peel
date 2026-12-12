@@ -352,6 +352,25 @@ struct KeptOnlyHereTests {
         #expect(reason(".qwen/mcp-oauth-tokens.json") == .holdsSignIns)
     }
 
+    @Test func holdsTheConversationsAndSignInsOfGrok() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.path(percentEncoded: false)
+        let reason = { (path: String) in KeptOnlyHere.reason(for: "\(home)/\(path)", home: home, root: "/") }
+        _ = try directory.file(".grok/config.toml")
+        _ = try directory.file(".grok/plugins/tool/plugin.toml")
+
+        #expect(reason(".grok") == nil)
+        _ = try directory.file(".grok/sessions/Users-me-peel/0193f1a2/session.jsonl")
+        #expect(reason(".grok") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".grok/sessions/Users-me-peel/0193f1a2/session.jsonl") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".grok/memory/MEMORY.md") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".grok/memory-v2/topics") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".grok/skills/commit/SKILL.md") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".grok/auth.json") == .holdsSignIns)
+        #expect(reason(".grok/mcp_credentials.json") == .holdsSignIns)
+        #expect(reason(".grok/plugins/tool") == nil)
+    }
+
     @Test func holdsTheProfilesOfPritunl() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.path(percentEncoded: false)

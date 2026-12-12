@@ -413,6 +413,14 @@ enum KeptOnlyHere {
         (".qwen", "projects", .holdsWorkMadeWithTheApp),
         (".qwen", "tmp", .holdsWorkMadeWithTheApp),
         (".qwen", "memory.md", .holdsWorkMadeWithTheApp),
+        // Grok's guide, "Configuration" and "Authentication": its sign-ins, then the conversations in `sessions`, its
+        // memory, and the skills a person writes.
+        (".grok", "auth.json", .holdsSignIns),
+        (".grok", "mcp_credentials.json", .holdsSignIns),
+        (".grok", "sessions", .holdsWorkMadeWithTheApp),
+        (".grok", "memory", .holdsWorkMadeWithTheApp),
+        (".grok", "memory-v2", .holdsWorkMadeWithTheApp),
+        (".grok", "skills", .holdsWorkMadeWithTheApp),
         // Firebase CLI's `auth.ts` keeps its tokens in its Configstore, named after the package.
         (".config/configstore", "firebase-tools.json", .holdsSignIns),
         // ngrok's "Agent Configuration File": its `authtoken` is a setting there.
