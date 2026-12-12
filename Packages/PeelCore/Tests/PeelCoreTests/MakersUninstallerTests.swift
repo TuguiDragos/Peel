@@ -1079,6 +1079,28 @@ struct MakersUninstallerTests {
         #expect(left?.step == .notOnTheMac)
     }
 
+    @Test func leavesDuoDesktopToTheCommandInItsPreferencesThenToHomebrew() {
+        let duo = agent("com.duosecurity.duo-device-health", team: "FNN8Z5JMFP", at: "/Applications/Duo Desktop.app")
+        func found(_ app: InstalledApp, byHomebrew: Bool = false) -> MakersUninstaller? {
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "duo-desktop" && byHomebrew ? "brew" : nil }
+            )
+        }
+        let left = MakersUninstaller.ofWhatIsLeft(
+            team: "FNN8Z5JMFP", part: "com.duosecurity.DuoDesktopService", installed: [], isOnTheMac: { _ in true },
+            isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: { _ in nil }
+        )
+
+        #expect(found(duo)?.step == .inTheApp(duo.url))
+        #expect(found(duo)?.thenTakingOffHomebrew == nil)
+        #expect(found(duo, byHomebrew: true)?.thenTakingOffHomebrew == "brew uninstall --cask duo-desktop")
+        #expect(found(agent("com.duosecurity.duo-device-health", team: "ABCDE12345")) == nil)
+        #expect(left?.step == .notOnTheMac)
+        #expect(MakersUninstaller.teams(naming: "com.duosecurity.MacLogon").isEmpty)
+    }
+
     @Test func leavesFUSETToHomebrewOrToItsScript() {
         let fuseT = agent("org.fuset.fskit-srv", team: "6DY7Z4SVDZ", at: "/Applications/fuse-t.app")
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "fuse-t" && may ? "brew" : nil } }

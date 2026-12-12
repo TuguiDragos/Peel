@@ -635,6 +635,19 @@ public struct MakersUninstaller: Sendable, Hashable {
             "K9H62367J4", ["io.appvolume"], "Jeroen Brouwer", .homebrewOtherwise(cask: "appvolume", .inTheApp),
             "https://appvolume.app/docs/troubleshooting.html"
         ),
+        // Duo Desktop may keep a certificate for 127.0.0.1 in the keychain of the system, which only the uninstaller
+        // its preferences run removes; the steps of its cask leave it, so Homebrew comes after.
+        .init(
+            "FNN8Z5JMFP",
+            [
+                "com.duosecurity.duo-device-health", .part("com.duosecurity.duoappupdater"),
+                .part("com.duosecurity.duodesktopservice"), .part("com.duosecurity.forcelaunchduodesktop"),
+                .part("com.duosecurity.launchduodesktop"), .part("com.duosecurity.trustedpeermessagebroker"),
+                .part("com.duosecurity.uninstallduodevicehealth"),
+            ],
+            "Duo Security", .thenHomebrew(cask: "duo-desktop", .inTheApp),
+            "https://duo.com/docs/duo-desktop#uninstall-duo-desktop"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(
