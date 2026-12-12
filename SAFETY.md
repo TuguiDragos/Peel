@@ -502,7 +502,10 @@ script its package puts in `/usr/local/share/flox/scripts`, each only while root
 after the warning of Flox, since both delete Nix and everything in `/nix` for good; for Tenable Nessus, the commands its
 page gives, said after a warning that they delete everything in `/Library/Nessus` for good, with the scans and policies
 Nessus keeps there, and then, while Homebrew may have installed it, `brew uninstall --cask`, since Homebrew leaves what
-Nessus wrote in that folder.
+Nessus wrote in that folder; for Enclave, `brew uninstall --cask` while Homebrew may have installed it, which keeps the
+settings and private keys Enclave holds in `/etc/enclave`, and otherwise the uninstall script its package puts in
+`/Applications/enclave`, said after a warning that it deletes everything in `/etc/enclave` for good, each only while
+root alone can change that script.
 
 An agent an organization manages its Macs with (Jamf Pro, Jamf Protect, Munki, Outset, Carbon Black Cloud, Cisco Secure
 Endpoint, Elastic Agent, CrowdStrike Falcon, SentinelOne, Qualys Cloud Agent, Rapid7 Insight Agent, TrendAI Security

@@ -50,9 +50,9 @@ public struct MakersUninstaller: Sendable, Hashable {
         case bootScriptsInTheApp(section: String)
         /// The command in the app's own windows or menus while the app is there, and `step` once it is gone.
         indirect case inTheAppOtherwise(Documented)
-        /// `brew uninstall --cask` while Homebrew may have installed the product as `cask`, since what Homebrew
-        /// installed it uninstalls too, and `step` otherwise.
-        indirect case homebrewOtherwise(cask: String, Documented)
+        /// `brew uninstall --cask` while Homebrew may have installed the product as `cask`, and `step` otherwise;
+        /// `keepingWhatItDeletes` when Homebrew, which uninstalls what it installed, keeps what `step` deletes.
+        indirect case homebrewOtherwise(cask: String, Documented, keepingWhatItDeletes: Bool = false)
         /// `step`, and after it, while Homebrew may have installed the product as `cask`, `brew uninstall --cask`,
         /// which takes it off Homebrew's list.
         indirect case thenHomebrew(cask: String, Documented)
@@ -81,18 +81,20 @@ public struct MakersUninstaller: Sendable, Hashable {
         /// The cask whose `brew uninstall --cask` the step names, under any condition.
         var cask: String? {
             switch self {
-            case .homebrewOtherwise(let cask, _), .thenHomebrew(let cask, _): cask
+            case .homebrewOtherwise(let cask, _, _), .thenHomebrew(let cask, _): cask
             case .onlyWhile(_, let step), .fromVersion(_, let step), .inTheAppOtherwise(let step): step.cask
             default: nil
             }
         }
 
-        /// Whether the step names `brew uninstall --cask` only after the maker's own, under any condition.
-        var homebrewComesAfter: Bool {
+        /// Whether `brew uninstall --cask` keeps what the maker's step deletes for good, under any condition: it does
+        /// when it comes only after that step, and when the product says so.
+        var homebrewKeepsWhatItDeletes: Bool {
             switch self {
             case .thenHomebrew: true
+            case .homebrewOtherwise(_, _, let keeping): keeping
             case .onlyWhile(_, let step), .fromVersion(_, let step), .inTheAppOtherwise(let step):
-                step.homebrewComesAfter
+                step.homebrewKeepsWhatItDeletes
             default: false
             }
         }
@@ -101,7 +103,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         var scriptInsideTheApp: String? {
             switch withoutConditions {
             case .script(let path, _, _, _): path.hasPrefix("/") ? nil : path
-            case .inTheAppOtherwise(let step), .homebrewOtherwise(_, let step), .thenHomebrew(_, let step):
+            case .inTheAppOtherwise(let step), .homebrewOtherwise(_, let step, _), .thenHomebrew(_, let step):
                 step.scriptInsideTheApp
             default: nil
             }
@@ -614,6 +616,16 @@ public struct MakersUninstaller: Sendable, Hashable {
             .homebrewOtherwise(cask: "flox", .script("/usr/local/share/flox/scripts/uninstall", runner: "sudo")),
             "https://flox.dev/docs/install-flox/uninstall/", deleting: ["/nix"]
         ),
+        // No app, so the receipt bears the step. The script of its package deletes the settings and private keys in
+        // /etc/enclave, which Homebrew keeps.
+        .init(
+            "RKJ69PR2S5", [.part("com.enclave")], "Enclave",
+            .homebrewOtherwise(
+                cask: "enclave", .script("/Applications/enclave/uninstall.sh", runner: "sudo"),
+                keepingWhatItDeletes: true
+            ),
+            "https://docs.enclave.io/setup/macos/", deleting: ["/etc/enclave"]
+        ),
         // NTFSTool puts background helpers in place when it runs, one under the name com.apple.ntfs.system, and takes
         // them out with a command inside the app; without them, the app is all there is.
         .init(
@@ -952,6 +964,7 @@ public struct MakersUninstaller: Sendable, Hashable {
             return home.appending(path: String(path.dropFirst(2)), directoryHint: .isDirectory)
         }
         let chosen: (step: Step, page: String)
+        var deletesForGood = product.deleting
         switch product.step {
         case .onlyWhile:
             guard let condition = product.step.condition, condition.paths.contains(where: isOnTheMac) else {
@@ -1008,10 +1021,11 @@ public struct MakersUninstaller: Sendable, Hashable {
                 uninstaller?.thenTakingOffHomebrew = "\(brew) uninstall --cask \(cask)"
             }
             return uninstaller
-        case .homebrewOtherwise(let cask, let otherwise):
+        case .homebrewOtherwise(let cask, let otherwise, let keeping):
             if let brew = brewThatMayHaveInstalled(cask) {
                 let command = Step.command("\(brew) uninstall --cask \(cask)")
                 chosen = (isAScriptNothingVouchesFor(otherwise) ? .notTrusted : command, product.page)
+                if keeping { deletesForGood = [] }
             } else {
                 var product = product
                 product.step = otherwise
@@ -1033,7 +1047,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         )
         uninstaller.team = team
         uninstaller.changedSetting = product.changedSetting
-        uninstaller.deletesForGood = product.deleting
+        uninstaller.deletesForGood = deletesForGood
         uninstaller.productHasNoApp = product.identifiers.allSatisfy { if case .part = $0 { true } else { false } }
         switch product.step {
         case .script(_, _, _, let leaves), .uninstaller(_, _, _, let leaves):
@@ -1044,11 +1058,12 @@ public struct MakersUninstaller: Sendable, Hashable {
     }
 
     /// What removing the product of the Homebrew cask `token` with Homebrew deletes for good, as far as it is on this
-    /// Mac: none of it when Homebrew comes only after the maker's step, which alone deletes it.
+    /// Mac: none of it when Homebrew keeps what the maker's step deletes.
     public static func deletesForGood(
         ofCask token: String, isOnTheMac: (String) -> Bool = { !URL(filePath: $0).isMissing }
     ) -> [String] {
-        known.filter { $0.step.cask == token && !$0.step.homebrewComesAfter }.flatMap(\.deleting).filter(isOnTheMac)
+        known.filter { $0.step.cask == token && !$0.step.homebrewKeepsWhatItDeletes }.flatMap(\.deleting)
+            .filter(isOnTheMac)
     }
 
     /// The word that runs in Terminal the Homebrew that may have installed `cask` (`Homebrew.wordForTerminal`): the one

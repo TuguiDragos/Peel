@@ -183,7 +183,9 @@ the Homebrew page's uninstall and cleanups are Homebrew's own.
      again once it is gone (`ChangedSetting`: Time Machine backing up manually, for TimeMachineEditor), said wherever
      the step is, and what removing the product deletes for good with whatever the person keeps there, as its maker
      warns (`deletesForGood`: everything in `/nix`, for Flox), said before the step, and on the Homebrew page of its
-     cask beside the command of Homebrew (`MakersUninstaller.deletesForGood(ofCask:)`).
+     cask beside the command of Homebrew (`MakersUninstaller.deletesForGood(ofCask:)`), unless Homebrew keeps it
+     (`Documented.homebrewKeepsWhatItDeletes`), as it keeps the settings and private keys of Enclave: then neither page
+     says it beside the command of Homebrew.
    - An agent an organization manages its Macs with is left to its IT administrator
      (`RemovedElsewhere.byYourOrganization`, `ManagedAgent`), known by its checked team and its identifiers: its page
      says so, with the maker's instructions where the maker gives them on one page for every Mac, `peel uninstall`

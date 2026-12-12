@@ -880,6 +880,7 @@ struct MakersUninstallerTests {
         #expect(left("79DC3TR3CH", false, true)?.step == .notTrusted)
         #expect(left("79DC3TR3CH", true, false)?.productHasNoApp == true)
         #expect(left("79DC3TR3CH", true, false)?.deletesForGood == ["/nix"])
+        #expect(left("79DC3TR3CH", true, true)?.deletesForGood == ["/nix"])
         #expect(left("ABCDE12345", true, false) == nil)
         #expect(MakersUninstaller.deletesForGood(ofCask: "flox", isOnTheMac: { _ in true }) == ["/nix"])
         #expect(MakersUninstaller.deletesForGood(ofCask: "flox", isOnTheMac: { _ in false }).isEmpty)
@@ -912,6 +913,25 @@ struct MakersUninstallerTests {
         #expect(left("com.veertu.anka.agent.pkg") == nil)
         #expect(MakersUninstaller.teams(naming: "com.veertu.anka.agent.pkg").isEmpty)
         #expect(found(agent("com.veertu.anka", team: "ABCDE12345")) == nil)
+    }
+
+    @Test func leavesEnclaveToHomebrewOrToItsScriptAndSaysOnlyTheScriptDeletes() {
+        let left = { (team: String, onlyRoot: Bool, cask: Bool) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: team, part: "com.enclave.2026.6.3", installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in onlyRoot }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "enclave" && cask ? "brew" : nil }
+            )
+        }
+
+        #expect(left("RKJ69PR2S5", true, false)?.step == .command("sudo /Applications/enclave/uninstall.sh"))
+        #expect(left("RKJ69PR2S5", true, false)?.deletesForGood == ["/etc/enclave"])
+        #expect(left("RKJ69PR2S5", true, false)?.productHasNoApp == true)
+        #expect(left("RKJ69PR2S5", true, true)?.step == .command("brew uninstall --cask enclave"))
+        #expect(left("RKJ69PR2S5", true, true)?.deletesForGood == [])
+        #expect(left("RKJ69PR2S5", false, false)?.step == .notTrusted)
+        #expect(left("ABCDE12345", true, false) == nil)
+        #expect(MakersUninstaller.deletesForGood(ofCask: "enclave", isOnTheMac: { _ in true }).isEmpty)
     }
 
     @Test func leavesNTFSToolToItsOwnCommandWhileItsHelpersAreOnTheMac() {
@@ -1585,7 +1605,7 @@ struct MakersUninstallerTests {
             let isForWhatIsLeft: Bool
             switch product.step.withoutConditions {
             case .script, .scriptOnTheMac, .thenHomebrew(_, .script): isForWhatIsLeft = false
-            case .inTheAppOtherwise(.script), .inTheAppOtherwise(.scriptOnTheMac), .homebrewOtherwise(_, .script):
+            case .inTheAppOtherwise(.script), .inTheAppOtherwise(.scriptOnTheMac), .homebrewOtherwise(_, .script, _):
                 isForWhatIsLeft = true
             default: continue
             }
