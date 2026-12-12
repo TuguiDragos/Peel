@@ -703,6 +703,19 @@ public struct MakersUninstaller: Sendable, Hashable {
             "https://www.clamxav.com/documentation/faq/uninstall-deactivate/",
             deleting: ["/Library/Application Support/ClamXAV"]
         ),
+        // The uninstaller in the kDrive folder also clears the keys kDrive keeps in the keychain and its sync nodes,
+        // which no step of its cask touches, so Homebrew comes after it.
+        .init(
+            "864VDCS2QY",
+            ["com.infomaniak.drive.desktopclient", .part("864vdcs2qy.com.infomaniak.drive.desktopclient")],
+            "Infomaniak", .thenHomebrew(cask: "kdrive", .uninstaller("/Applications/kDrive/kDrive Uninstaller.app")),
+            "https://www.infomaniak.com/en/support/faq/2935/kdrive-desktop-app-install-the-application-on-macos-and-configure-system-permissions"
+        ),
+        .init(
+            "864VDCS2QY", ["com.infomaniak.drive.uninstdesktopclient"], "Infomaniak",
+            .thenHomebrew(cask: "kdrive", .itself(removing: "kDrive")),
+            "https://www.infomaniak.com/en/support/faq/2935/kdrive-desktop-app-install-the-application-on-macos-and-configure-system-permissions"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(

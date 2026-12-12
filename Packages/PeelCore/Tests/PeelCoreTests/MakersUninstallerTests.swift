@@ -1199,6 +1199,34 @@ struct MakersUninstallerTests {
         #expect(found(agent("uk.co.canimaansoftware.ClamXAV", team: "ABCDE12345")) == nil)
     }
 
+    @Test func leavesKDriveToItsUninstallerThenToHomebrew() {
+        let uninstaller = "/Applications/kDrive/kDrive Uninstaller.app"
+        let kDrive = agent(
+            "com.infomaniak.drive.desktopclient", team: "864VDCS2QY", at: "/Applications/kDrive/kDrive.app"
+        )
+        let itsUninstaller = agent("com.infomaniak.drive.uninstdesktopclient", team: "864VDCS2QY", at: uninstaller)
+        let left = { (app: InstalledApp, byHomebrew: Bool) in
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "kdrive" && byHomebrew ? "brew" : nil }
+            )
+        }
+        let itsAgent = MakersUninstaller.ofWhatIsLeft(
+            team: "864VDCS2QY", part: "864VDCS2QY.com.infomaniak.drive.desktopclient.LoginItemAgent", installed: [],
+            isOnTheMac: { _ in true }, isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+            brewThatMayHaveInstalled: { _ in nil }
+        )
+        let opensIt = MakersUninstaller.Step.uninstaller(URL(filePath: uninstaller, directoryHint: .isDirectory))
+
+        #expect(left(kDrive, false)?.step == opensIt)
+        #expect(left(kDrive, true)?.thenTakingOffHomebrew == "brew uninstall --cask kdrive")
+        #expect(left(itsUninstaller, false)?.removes == "kDrive")
+        #expect(left(itsUninstaller, true)?.step == opensIt)
+        #expect(itsAgent?.step == opensIt)
+        #expect(left(agent("com.infomaniak.drive.desktopclient", team: "ABCDE12345"), false) == nil)
+    }
+
     @Test func leavesFUSETToHomebrewOrToItsScript() {
         let fuseT = agent("org.fuset.fskit-srv", team: "6DY7Z4SVDZ", at: "/Applications/fuse-t.app")
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "fuse-t" && may ? "brew" : nil } }
