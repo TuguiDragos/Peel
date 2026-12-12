@@ -1368,6 +1368,15 @@ struct MakersUninstallerTests {
         #expect(found(agent("com.squirrels.AirParrot-3", team: "ABCDE12345"), true) == nil)
     }
 
+    @Test func leavesWebrootSecureAnywhereToItsAboutWindow() {
+        let webroot = agent(
+            "com.webroot.Webroot-SecureAnywhere", team: "6Q6RVXVYC2", at: "/Applications/Webroot SecureAnywhere.app"
+        )
+
+        #expect(MakersUninstaller.of(webroot)?.step == .inTheApp(webroot.url))
+        #expect(MakersUninstaller.of(agent("com.webroot.Webroot-SecureAnywhere", team: "ABCDE12345")) == nil)
+    }
+
     @Test func leavesLunaDisplayToItsHelpMenuWhileItsRetinaDriverIsInstalled() {
         let luna = agent("com.astro-hq.LunaDisplayMac", team: "8356ZZ8Y5K", at: "/Applications/Luna Display.app")
         let driver = "/Library/Extensions/LunaDisplay.kext"

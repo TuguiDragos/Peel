@@ -792,6 +792,12 @@ public struct MakersUninstaller: Sendable, Hashable {
             .onlyWhile(["/Library/Extensions/LunaDisplay.kext"], .inTheApp),
             "https://support.astropad.com/en/articles/11835435-how-do-i-uninstall-the-luna-display-applications-from-mac-windows-or-ipad"
         ),
+        // Webroot removes SecureAnywhere from the About window of the app, and says it is not removed by moving the app
+        // to the Trash.
+        .init(
+            "6Q6RVXVYC2", ["com.webroot.webroot-secureanywhere"], "Webroot", .inTheApp,
+            "https://answers.webroot.com/Webroot/ukp.aspx?pid=17&app=vw&vw=1&solutionid=3885&t=Uninstall-Webroot-SecureAnywhere-for-Mac"
+        ),
         // Homebrew runs the script of Anka itself and also takes out the package of its agent, which the script leaves
         // on purpose and Package Receipts then weighs like any other.
         .init(
