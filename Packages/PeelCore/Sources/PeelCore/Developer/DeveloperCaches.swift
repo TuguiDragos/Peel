@@ -1363,6 +1363,7 @@ public enum DeveloperCaches {
         Definition(id: "copilotcli", name: "GitHub Copilot CLI", systemImage: "terminal", appBundleIdentifiers: [], folders: [
             Folder("Library/Caches/copilot", .cache, source: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference"),
             Folder(".copilot/logs", .logs, source: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference"),
+            Folder(".copilot/plugin-data", .cache, source: "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference#what-you-can-safely-delete"),
         ]),
         Definition(id: "dotslash", name: "DotSlash", systemImage: "arrow.down.circle", appBundleIdentifiers: [], folders: [
             Folder("Library/Caches/dotslash", .downloads, source: "https://github.com/facebook/dotslash/blob/2e9a518ea2564e59312a2d225f55f8701542ee1d/src/dotslash_cache.rs#L76-L85"),

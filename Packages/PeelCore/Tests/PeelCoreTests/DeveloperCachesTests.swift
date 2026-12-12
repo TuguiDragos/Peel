@@ -2589,12 +2589,13 @@ struct DeveloperCachesTests {
         #expect(first.isRecommended == second.isRecommended)
     }
 
-    /// GitHub documents the CLI's cache folder and its logs as safe to delete, and its sessions, secrets, and
-    /// history beside the logs as the person's.
+    /// GitHub documents the CLI's cache folder, its logs and its plugins' data as safe to delete, and its sessions,
+    /// secrets, and history beside the logs as the person's.
     @Test func offersCopilotCLIsCacheAndLogsAndNothingElseOfIt() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("Library/Caches/copilot/pkg/1.0.0/index.js", bytes: 400_000)
         try directory.file(".copilot/logs/session.log", bytes: 400_000)
+        try directory.file(".copilot/plugin-data/example/state.json", bytes: 400_000)
         try directory.file(".copilot/session-state/history.json", bytes: 400_000)
         try directory.file(".copilot/mcp-secrets/index.json", bytes: 400_000)
         let copilot = DeveloperCaches.definitions.filter { $0.id == "copilotcli" }
@@ -2603,7 +2604,7 @@ struct DeveloperCachesTests {
 
         let home = directory.url.path(percentEncoded: false)
         #expect(Set(locations.map { String($0.url.path(percentEncoded: false).dropFirst(home.count)) }) == [
-            "Library/Caches/copilot", ".copilot/logs",
+            "Library/Caches/copilot", ".copilot/logs", ".copilot/plugin-data",
         ])
         #expect(locations.allSatisfy { $0.isRecommended })
     }
