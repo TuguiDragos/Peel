@@ -71,6 +71,25 @@ struct LeftoverMatcherTests {
         #expect(match("\(identifier).plist", in: .preferences, for: pretender) == nil)
     }
 
+    @Test func aJobTheAppCarriesInItsBundleIsTheAppsWhateverItsMaker() throws {
+        let directory = try TemporaryDirectory()
+        for (path, plist) in [
+            ("VPN.app/Contents/Info.plist", ["CFBundleIdentifier": "org.example.vpn", "CFBundleName": "VPN"]),
+            (
+                "VPN.app/Contents/Library/LaunchDaemons/org.exampleservice.daemon.plist",
+                ["Label": "org.exampleservice.daemon"]
+            ),
+        ] {
+            let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+            try directory.file(path, contents: data)
+        }
+        let carrier = try #require(AppInspector.inspect(directory.url.appending(path: "VPN.app")))
+        let embedding = app("org.example.vpn", name: "VPN", embedded: ["org.exampleservice.daemon"])
+
+        #expect(match("org.exampleservice.daemon.plist", in: .launchDaemons, for: carrier)?.confidence == .certain)
+        #expect(match("org.exampleservice.daemon.plist", in: .launchDaemons, for: embedding)?.confidence == .possible)
+    }
+
     @Test func aJobRunningAnotherInstalledAppsProgramIsThatApps() throws {
         let directory = try TemporaryDirectory()
         let tide = app("org.example.tide", name: "Tide")

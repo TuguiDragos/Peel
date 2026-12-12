@@ -442,12 +442,14 @@ extension LeftoverMatcher {
             identifier = app.bundleIdentifier?.lowercased()
             let vendor = identifier.flatMap(Identifier.vendor(of:))
             let ownPrefix = identifier.map { $0 + "." }
+            // A job the app carries in its own bundle is one it registers itself, whatever maker its label names.
+            let jobLabels = Set(app.jobLabels.map { $0.lowercased() })
             embeddedIdentifiers = app.embeddedBundleIdentifiers.map {
                 let embedded = $0.lowercased()
                 return EmbeddedIdentifier(
                     value: embedded,
                     isTheAppsOrItsMakers: ownPrefix.map(embedded.hasPrefix) == true
-                        || vendor != nil && Identifier.vendor(of: embedded) == vendor
+                        || vendor != nil && Identifier.vendor(of: embedded) == vendor || jobLabels.contains(embedded)
                 )
             }
             // A name continues an identifier after a dot, a dash, or an underscore, as a package's receipt does.

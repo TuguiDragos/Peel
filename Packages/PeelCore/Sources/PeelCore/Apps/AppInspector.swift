@@ -245,6 +245,7 @@ public enum AppInspector {
         let asksForIntelFirst = (info["LSArchitecturePriority"] as? [String])?.first == "x86_64"
         let vsCodeProduct = ProductFolders.vsCodeProduct(of: url)
         let loaderVersion = ObsidianLoader.loaderVersion(ofAppAt: url)
+        let jobLabels = jobLabels(in: contents)
 
         return InstalledApp(
             url: url,
@@ -258,7 +259,10 @@ public enum AppInspector {
             teamIdentifier: signing.teamIdentifier,
             developer: signing.developer,
             applicationGroups: signing.applicationGroups,
-            embeddedBundleIdentifiers: embeddedBundleIdentifiers(in: contents, isWrapped: layout.isWrapped),
+            embeddedBundleIdentifiers: embeddedBundleIdentifiers(
+                in: contents, isWrapped: layout.isWrapped, jobLabels: jobLabels
+            ),
+            jobLabels: jobLabels,
             architectures: architectures,
             asksForIntelFirst: asksForIntelFirst,
             isFromAppStore: isFromAppStore,
@@ -451,7 +455,7 @@ public enum AppInspector {
         return entitlements?["com.apple.security.application-groups"] as? [String] ?? []
     }
 
-    private static func embeddedBundleIdentifiers(in contents: URL, isWrapped: Bool) -> [String] {
+    private static func embeddedBundleIdentifiers(in contents: URL, isWrapped: Bool, jobLabels: [String]) -> [String] {
         let fileManager = FileManager.default
         var identifiers: [String] = []
 
@@ -484,18 +488,17 @@ public enum AppInspector {
             identifiers += helpers.filter { $0.split(separator: ".").count >= 3 }
         }
 
-        for directory in ["Library/LaunchAgents", "Library/LaunchDaemons"] {
-            let folder = contents.appending(path: directory, directoryHint: .isDirectory)
-            guard let plists = try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else {
-                continue
-            }
-            for plist in plists where plist.pathExtension == "plist" {
-                guard let label = BoundedRead.propertyList(at: plist)?["Label"] as? String else { continue }
-                identifiers.append(label)
-            }
-        }
+        return Array(Set(identifiers + jobLabels)).sorted()
+    }
 
-        return Array(Set(identifiers)).sorted()
+    private static func jobLabels(in contents: URL) -> [String] {
+        let labels = ["Library/LaunchAgents", "Library/LaunchDaemons"].flatMap { directory in
+            let folder = contents.appending(path: directory, directoryHint: .isDirectory)
+            let plists = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            return (plists ?? []).filter { $0.pathExtension == "plist" }
+                .compactMap { BoundedRead.propertyList(at: $0)?["Label"] as? String }
+        }
+        return Array(Set(labels)).sorted()
     }
 
     private static func isSystemProtected(_ url: URL) -> Bool {
