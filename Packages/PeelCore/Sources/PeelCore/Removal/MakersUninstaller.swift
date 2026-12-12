@@ -665,6 +665,14 @@ public struct MakersUninstaller: Sendable, Hashable {
             .thenHomebrew(cask: "tripmode", .script("Contents/Resources/Uninstall.command", runner: nil)),
             "https://tripmode.ch/support/"
         ),
+        // The uninstaller NordLayer offers also removes its system extensions and the sign-ins it keeps in the
+        // keychain, which no step of its cask touches, so Homebrew comes after it.
+        .init(
+            "W5W395V82Y",
+            ["com.nordvpn.macos.teams", .part("com.nordlayer"), .part("nordlayer.pf.monitor")],
+            "NordLayer", .thenHomebrew(cask: "nordlayer", .fromTheMakersPage),
+            "https://help.nordlayer.com/docs/how-to-remove-nordlayer-from-macos"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(

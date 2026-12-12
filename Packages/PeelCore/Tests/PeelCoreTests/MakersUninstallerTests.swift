@@ -1125,6 +1125,31 @@ struct MakersUninstallerTests {
         #expect(MakersUninstaller.keepsItsScriptInside(team: "78UFGP42EU", identifier: "ch.tripmode.TripMode"))
     }
 
+    @Test func leavesNordLayerToTheUninstallerFromItsPageThenToHomebrew() {
+        let nordLayer = agent("com.nordvpn.macos.teams", team: "W5W395V82Y", at: "/Applications/NordLayer.app")
+        func found(_ app: InstalledApp, byHomebrew: Bool = false) -> MakersUninstaller? {
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "nordlayer" && byHomebrew ? "brew" : nil }
+            )
+        }
+        let ofAPart = { (part: String) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: "W5W395V82Y", part: part, installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: { _ in nil }
+            )?.step
+        }
+
+        #expect(found(nordLayer)?.step == .fromTheMakersPage)
+        #expect(found(nordLayer)?.thenTakingOffHomebrew == nil)
+        #expect(found(nordLayer, byHomebrew: true)?.thenTakingOffHomebrew == "brew uninstall --cask nordlayer")
+        #expect(ofAPart("com.nordvpn.macos.teams.helper") == .fromTheMakersPage)
+        #expect(ofAPart("nordlayer.pf.monitor") == .fromTheMakersPage)
+        #expect(found(agent("com.nordvpn.macos", team: "W5W395V82Y")) == nil)
+        #expect(found(agent("com.nordvpn.macos.teams", team: "ABCDE12345")) == nil)
+    }
+
     @Test func leavesFUSETToHomebrewOrToItsScript() {
         let fuseT = agent("org.fuset.fskit-srv", team: "6DY7Z4SVDZ", at: "/Applications/fuse-t.app")
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "fuse-t" && may ? "brew" : nil } }
