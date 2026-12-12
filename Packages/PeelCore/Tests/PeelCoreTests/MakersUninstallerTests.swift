@@ -866,6 +866,26 @@ struct MakersUninstallerTests {
         #expect(left("ABCDE12345", "org.openzfsonosx.zfs", true, false) == nil)
     }
 
+    @Test func leavesFloxToItsScriptAndSaysItDeletesEverythingInNix() {
+        let left = { (team: String, onlyRoot: Bool, cask: Bool) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: team, part: "com.floxdev.flox", installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in onlyRoot }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "flox" && cask ? "brew" : nil }
+            )
+        }
+
+        #expect(left("79DC3TR3CH", true, false)?.step == .command("sudo /usr/local/share/flox/scripts/uninstall"))
+        #expect(left("79DC3TR3CH", true, true)?.step == .command("brew uninstall --cask flox"))
+        #expect(left("79DC3TR3CH", false, true)?.step == .notTrusted)
+        #expect(left("79DC3TR3CH", true, false)?.productHasNoApp == true)
+        #expect(left("79DC3TR3CH", true, false)?.deletesForGood == ["/nix"])
+        #expect(left("ABCDE12345", true, false) == nil)
+        #expect(MakersUninstaller.deletesForGood(ofCask: "flox", isOnTheMac: { _ in true }) == ["/nix"])
+        #expect(MakersUninstaller.deletesForGood(ofCask: "flox", isOnTheMac: { _ in false }).isEmpty)
+        #expect(MakersUninstaller.deletesForGood(ofCask: "osquery", isOnTheMac: { _ in true }).isEmpty)
+    }
+
     @Test func leavesLittleSnitchToTheCommandInItsMenuFromVersion66() {
         let left = { (version: String?, cask: String?) in
             MakersUninstaller.of(

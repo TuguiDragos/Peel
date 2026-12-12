@@ -15,7 +15,7 @@ struct MakersUninstallerNotice: View {
     var body: some View {
         Notice(
             title: Text(Self.title(of: uninstaller, isForWhatIsLeft: isForWhatIsLeft)), detail: explanation,
-            kind: .note,
+            kind: .note, step: Self.warning(of: uninstaller).map { Text($0) },
             link: (uninstaller.instructions, String(localized: "Instructions from \(uninstaller.maker)"))
         ) {
             ForEach(Self.actions(for: uninstaller), id: \.self) { action in
@@ -55,6 +55,13 @@ struct MakersUninstallerNotice: View {
         case .onItsDiskImage, .fromTheMakersPage, .notOnTheMac, .notTrusted: [.openWebsite(uninstaller.instructions)]
         }
         return step + (uninstaller.thenTakingOffHomebrew.map { [.copyCommand($0)] } ?? [])
+    }
+
+    /// What the step deletes for good, as its maker warns, said under the title before its command.
+    static func warning(of uninstaller: MakersUninstaller) -> LocalizedStringResource? {
+        guard !uninstaller.deletesForGood.isEmpty else { return nil }
+        let places = uninstaller.deletesForGood.formatted(.list(type: .and))
+        return "This step deletes everything in \(places) for good, so back up what you keep there first."
     }
 
     static func title(of uninstaller: MakersUninstaller, isForWhatIsLeft: Bool) -> LocalizedStringResource {

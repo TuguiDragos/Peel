@@ -58,6 +58,15 @@ struct MakersUninstallerNoticeTests {
         #expect(MakersUninstallerNotice.actions(for: uninstaller(.fromTheMakersPage)) == [.openWebsite(page)])
     }
 
+    @Test func aStepThatDeletesForGoodSaysSoUnderItsTitle() {
+        var made = uninstaller(.command("sudo /opt/example/uninstall"))
+        #expect(MakersUninstallerNotice.warning(of: made) == nil)
+
+        made.deletesForGood = ["/opt/example/store"]
+
+        #expect(MakersUninstallerNotice.warning(of: made)?.key == "This step deletes everything in %@ for good, so back up what you keep there first.")
+    }
+
     /// Voice Control finds a button by the words it shows, so its fuller name for VoiceOver begins with them.
     @Test func openAppIsSpokenWithTheWordsItShowsFirst() {
         #expect(OpenAppButton.spokenName(of: "Example") == "\(String(localized: "Open App")): Example")

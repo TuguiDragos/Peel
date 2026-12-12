@@ -430,7 +430,26 @@ struct FileCommandTests {
         let step = try #require(groups.first?["makersUninstaller"] as? [String: Any])
 
         #expect(step["changedSetting"] as? String == "timeMachineBacksUpManually")
+        #expect(step["deletesForGood"] as? [String] == [])
         #expect(OrphansCommand.makersStep(for: group, isAdministrator: true) == "The uninstaller from Example also takes what the app kept in the system: run `sudo /Library/Example/tool uninstall`. If you set Time Machine to back up manually, as the app asks, it backs up only when you ask once the app is gone. To have it back up on its own again, choose a Backup Frequency in System Settings > General > Time Machine > Options. See https://example.com/uninstall")
+    }
+
+    @Test func aGroupWhoseStepDeletesForGoodSaysSoBeforeTheStep() throws {
+        let directory = try TemporaryDirectory()
+        var group = OrphanGroup(identifier: "com.example.gone", items: [try orphan("com.example.gone", in: directory)])
+        let page = try #require(URL(string: "https://example.com/uninstall"))
+        var uninstaller = MakersUninstaller(
+            maker: "Example", step: .command("sudo /opt/example/uninstall"), instructions: page, removes: nil
+        )
+        uninstaller.deletesForGood = ["/opt/example/store"]
+        group.makersUninstaller = uninstaller
+        let json = try Output.jsonText(OrphansCommand.report(for: OrphanScan(groups: [group], unreadableLocations: [])))
+        let report = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        let groups = try #require(report["groups"] as? [[String: Any]])
+        let step = try #require(groups.first?["makersUninstaller"] as? [String: Any])
+
+        #expect(step["deletesForGood"] as? [String] == ["/opt/example/store"])
+        #expect(OrphansCommand.makersStep(for: group, isAdministrator: true) == "The step from Example deletes everything in /opt/example/store for good, so back up what you keep there first. The uninstaller from Example also takes what the app kept in the system: run `sudo /opt/example/uninstall`. See https://example.com/uninstall")
     }
 
     @Test func aGroupWhoseProductHomebrewMayHaveInstalledNamesHowToTakeItOffItsList() throws {

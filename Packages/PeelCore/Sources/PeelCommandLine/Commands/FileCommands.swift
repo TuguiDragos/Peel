@@ -101,6 +101,8 @@ struct OrphansCommand: AsyncParsableCommand {
             let instructions: String
             /// The setting of macOS its maker asked to change for the app (`ChangedSetting.name`), or `null`.
             let changedSetting: String?
+            /// What the step deletes for good, as its maker warns, or none.
+            let deletesForGood: [String]
             /// The command that takes the product off Homebrew's list after the step, or `null`.
             let thenTakingOffHomebrew: String?
 
@@ -110,6 +112,7 @@ struct OrphansCommand: AsyncParsableCommand {
                 case step
                 case instructions
                 case changedSetting
+                case deletesForGood
                 case thenTakingOffHomebrew
             }
 
@@ -121,6 +124,7 @@ struct OrphansCommand: AsyncParsableCommand {
                 try container.encode(step, forKey: .step)
                 try container.encode(instructions, forKey: .instructions)
                 try container.encode(changedSetting, forKey: .changedSetting)
+                try container.encode(deletesForGood, forKey: .deletesForGood)
                 try container.encode(thenTakingOffHomebrew, forKey: .thenTakingOffHomebrew)
             }
         }
@@ -291,6 +295,7 @@ struct OrphansCommand: AsyncParsableCommand {
                             step: UninstallCommand.step(of: uninstaller, app: Output.plain(group.title)),
                             instructions: uninstaller.instructions.absoluteString,
                             changedSetting: uninstaller.changedSetting?.name,
+                            deletesForGood: uninstaller.deletesForGood,
                             thenTakingOffHomebrew: uninstaller.thenTakingOffHomebrew
                         )
                     }
@@ -368,7 +373,7 @@ struct OrphansCommand: AsyncParsableCommand {
         }
         let homebrew = uninstaller.thenTakingOffHomebrew.map { " " + UninstallCommand.takingOffHomebrew($0) } ?? ""
         let setting = uninstaller.changedSetting.map { " " + UninstallCommand.whatToChooseAgain($0) } ?? ""
-        return "The uninstaller from \(uninstaller.maker) also takes what the app kept in the system: \(step).\(homebrew)\(setting) See \(uninstaller.instructions.absoluteString)\(who)"
+        return "\(UninstallCommand.whatItDeletesForGood(uninstaller))The uninstaller from \(uninstaller.maker) also takes what the app kept in the system: \(step).\(homebrew)\(setting) See \(uninstaller.instructions.absoluteString)\(who)"
     }
 
     /// The groups in the order the list prints them, by what their headings say `--remove` moves.

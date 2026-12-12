@@ -1662,6 +1662,22 @@ struct CommandLineTests {
         #expect(said == "Example Uninstaller is Example's uninstaller for Example: open it, and it removes Example and then itself. Homebrew installed it, so once that is done, run `brew uninstall --cask example` to take it off the list of what Homebrew installed. See https://example.org/uninstall")
     }
 
+    @Test func aMakersStepThatDeletesForGoodSaysSoBeforeTheStep() throws {
+        let page = try #require(URL(string: "https://example.org/uninstall"))
+        let app = InstalledApp(
+            url: URL(filePath: "/Applications/Example.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.app", name: "Example", teamIdentifier: "ABCDE12345"
+        )
+        var step = MakersUninstaller(
+            maker: "Example", step: .command("sudo /opt/example/uninstall"), instructions: page, removes: nil
+        )
+        step.deletesForGood = ["/opt/example/store"]
+
+        let said = UninstallCommand.said(.byItsMaker(step), of: app, isAdministrator: true)?.description
+
+        #expect(said == "The step from Example deletes everything in /opt/example/store for good, so back up what you keep there first. Example is removed with Example's own uninstaller, which also takes what it keeps in the system: run `sudo /opt/example/uninstall`. See https://example.org/uninstall")
+    }
+
     @Test func refusesToUninstallAnAppWhoseSystemExtensionOnlyFinderRemoves() throws {
         let app = InstalledApp(
             url: URL(filePath: "/Applications/Example.app", directoryHint: .isDirectory),

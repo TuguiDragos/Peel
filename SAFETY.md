@@ -491,7 +491,9 @@ installed it, `brew uninstall --cask`, since Homebrew leaves that daemon, its ca
 on OS X, `brew uninstall --cask` while Homebrew may have installed it, and otherwise the uninstall script its package
 puts in `/usr/local/zfs/bin`, which asks for an administrator password itself and stops while a pool is imported, each
 only while root alone can change that folder, since Homebrew gives it to the account that installs it and runs `zpool`
-from it with `sudo`.
+from it with `sudo`; for Flox, `brew uninstall --cask` while Homebrew may have installed it, and otherwise the uninstall
+script its package puts in `/usr/local/share/flox/scripts`, each only while root alone can change that script, and said
+after the warning of Flox, since both delete Nix and everything in `/nix` for good.
 
 An agent an organization manages its Macs with (Jamf Pro, Jamf Protect, Munki, Outset, Carbon Black Cloud, Cisco Secure
 Endpoint, Elastic Agent, CrowdStrike Falcon, SentinelOne, Qualys Cloud Agent, Rapid7 Insight Agent, TrendAI Security

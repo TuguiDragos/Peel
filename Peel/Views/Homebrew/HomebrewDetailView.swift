@@ -414,7 +414,9 @@ struct HomebrewDetailView: View {
     private func readWhatItLeaves() {
         leftInTheSystem = LeftInTheSystem.of(package)
         commandToRunFirst = CommandToRunFirst.of(package)
+        let theMakerWarnsOf = package.kind == .cask ? MakersUninstaller.deletesForGood(ofCask: package.fullName) : []
         deletesForGood = package.deletesWhatMayBeOnlyHere()
+            + theMakerWarnsOf.map { URL(filePath: $0) }
     }
 
     private func readWhatUsesIt() async {

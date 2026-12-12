@@ -179,7 +179,10 @@ the Homebrew page's uninstall and cleanups are Homebrew's own.
      (`Documented.thenHomebrew`, `thenTakingOffHomebrew`), such as macFUSE's helper. Where the cask runs the script of
      the maker with `sudo`, the command of Homebrew is named, like the script, only while root alone can change that
      script. The step also carries the setting of macOS its maker asked to change for the app, to choose again once it
-     is gone (`ChangedSetting`: Time Machine backing up manually, for TimeMachineEditor), said wherever the step is.
+     is gone (`ChangedSetting`: Time Machine backing up manually, for TimeMachineEditor), said wherever the step is, and
+     what removing the product deletes for good with whatever the person keeps there, as its maker warns
+     (`deletesForGood`: everything in `/nix`, for Flox), said before the step, and on the Homebrew page of its cask
+     beside the command of Homebrew (`MakersUninstaller.deletesForGood(ofCask:)`).
    - An agent an organization manages its Macs with is left to its IT administrator
      (`RemovedElsewhere.byYourOrganization`, `ManagedAgent`), known by its checked team and its identifiers: its page
      says so, with the maker's instructions where the maker gives them on one page for every Mac, `peel uninstall`

@@ -77,6 +77,15 @@ public struct MakersUninstaller: Sendable, Hashable {
             default: self
             }
         }
+
+        /// The cask whose `brew uninstall --cask` the step names, under any condition.
+        var cask: String? {
+            switch self {
+            case .homebrewOtherwise(let cask, _), .thenHomebrew(let cask, _): cask
+            case .onlyWhile(_, let step), .fromVersion(_, let step), .inTheAppOtherwise(let step): step.cask
+            default: nil
+            }
+        }
     }
 
     public let maker: String
@@ -89,6 +98,8 @@ public struct MakersUninstaller: Sendable, Hashable {
     public var leftBehind: LeftInTheSystem? = nil
     /// The setting of macOS its maker asks the person to change for the app, which stays changed once the app goes.
     public var changedSetting: ChangedSetting? = nil
+    /// What removing the product deletes for good, as its maker warns, with whatever the person keeps there.
+    public var deletesForGood: [String] = []
     /// The command that takes the product off Homebrew's list once the maker's step is done, while Homebrew may have
     /// installed it, since Homebrew's own steps leave what the maker's step removes.
     public var thenTakingOffHomebrew: String? = nil
@@ -119,10 +130,11 @@ public struct MakersUninstaller: Sendable, Hashable {
         var step: Documented
         let page: String
         let changedSetting: ChangedSetting?
+        let deleting: [String]
 
         init(
             _ team: String, _ identifiers: [Name], _ maker: String, _ step: Documented, _ page: String,
-            asking changedSetting: ChangedSetting? = nil
+            asking changedSetting: ChangedSetting? = nil, deleting: [String] = []
         ) {
             self.team = team
             self.identifiers = identifiers
@@ -130,6 +142,7 @@ public struct MakersUninstaller: Sendable, Hashable {
             self.step = step
             self.page = page
             self.changedSetting = changedSetting
+            self.deleting = deleting
         }
     }
 
@@ -563,6 +576,12 @@ public struct MakersUninstaller: Sendable, Hashable {
             .homebrewOtherwise(cask: "openzfs", .script("/usr/local/zfs/bin/uninstall-openzfsonosx.sh", runner: nil)),
             "https://github.com/openzfsonosx/openzfs-fork/wiki/Uninstall"
         ),
+        // No app, so the receipt bears the step; its page warns first that it removes Nix with everything in /nix.
+        .init(
+            "79DC3TR3CH", [.part("com.floxdev.flox")], "Flox",
+            .homebrewOtherwise(cask: "flox", .script("/usr/local/share/flox/scripts/uninstall", runner: "sudo")),
+            "https://flox.dev/docs/install-flox/uninstall/", deleting: ["/nix"]
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(
@@ -786,6 +805,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         )
         uninstaller.team = team
         uninstaller.changedSetting = product.changedSetting
+        uninstaller.deletesForGood = product.deleting
         uninstaller.productHasNoApp = product.identifiers.allSatisfy { if case .part = $0 { true } else { false } }
         switch product.step {
         case .script(_, _, _, let leaves), .uninstaller(_, _, _, let leaves):
@@ -793,6 +813,14 @@ public struct MakersUninstaller: Sendable, Hashable {
         default: break
         }
         return uninstaller
+    }
+
+    /// What removing the product of the Homebrew cask `token` deletes for good, as its maker warns, as far as it is on
+    /// this Mac.
+    public static func deletesForGood(
+        ofCask token: String, isOnTheMac: (String) -> Bool = { !URL(filePath: $0).isMissing }
+    ) -> [String] {
+        known.filter { $0.step.cask == token }.flatMap(\.deleting).filter(isOnTheMac)
     }
 
     /// The word that runs in Terminal the Homebrew that may have installed `cask` (`Homebrew.wordForTerminal`): the one

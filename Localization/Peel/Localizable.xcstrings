@@ -281746,6 +281746,7 @@
         }
       }
     },
+    "This step deletes everything in %@ for good, so back up what you keep there first." : {},
     "This tool from Homebrew is Intel only, so it needs Rosetta to run." : {
       "localizations" : {
         "cs" : {
