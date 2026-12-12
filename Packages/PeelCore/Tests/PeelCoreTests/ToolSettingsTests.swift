@@ -66,7 +66,6 @@ struct ToolSettingsTests {
         #expect(ToolSettings.goEnvironmentValue(of: "goproxy", in: environment) == nil)
     }
 
-    /// npm and pnpm 10 read `${HOME}` and `~/`, Yarn its file's folder and a fallback, pnpm 11 `~/`, Go a full path.
     @Test func readsARemotesAddressAsGitDoes() {
         let config = """
             [core]
@@ -93,6 +92,7 @@ struct ToolSettingsTests {
         #expect(ToolSettings.gitAddress("https://github.com/CocoaPods/Specs-mirror.git") != "github.com/cocoapods/specs")
     }
 
+    /// npm and pnpm 10 read `${HOME}` and `~/`, Yarn its file's folder and a fallback, pnpm 11 `~/`, Go a full path.
     @Test func takesEachToolsPathAsTheToolDoes() throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/.npmrc", contents: Data("cache=${HOME}/npm-cache\nstore-dir=~/pnpm-ten\n".utf8))

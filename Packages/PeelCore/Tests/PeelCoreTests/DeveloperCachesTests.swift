@@ -84,7 +84,6 @@ struct DeveloperCachesTests {
         #expect(DeveloperCaches.definitions.first { $0.id == "nuget" }?.programs == ["dotnet"])
     }
 
-    /// The public scan in a home of the test's own, with no user cache folder, so no real cache is read.
     @Test func saysWhatAToolKeepsElsewhereThroughALink() async throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
@@ -176,6 +175,7 @@ struct DeveloperCachesTests {
         ])
     }
 
+    /// The public scan in a home of the test's own, with no user cache folder, so no real cache is read.
     private func scanned(_ home: URL, exclusions: Exclusions = .none) async -> [DeveloperEnvironment] {
         await DeveloperCaches.scan(
             in: SearchEnvironment(homeDirectory: home, rootDirectory: home), exclusions: exclusions
@@ -3005,8 +3005,6 @@ struct DeveloperCachesTests {
         #expect(locations.isEmpty)
     }
 
-    /// virtualenvwrapper keeps the user's hook scripts beside the environments in `~/.virtualenvs`, so only the
-    /// environments are offered, and a link among them is left where it is, never followed.
     /// VS Code writes `workspace.json` in each folder of `workspaceStorage`, naming the folder or workspace file it
     /// was made for. One whose project is gone from a folder that is still there is listed, never selected, since it
     /// keeps that project's chat history. A project on a disk that is not connected, or on another machine, is not
@@ -3046,6 +3044,8 @@ struct DeveloperCachesTests {
         #expect(docker.appBundleIdentifiers == ["com.docker.docker"])
     }
 
+    /// virtualenvwrapper keeps the user's hook scripts beside the environments in `~/.virtualenvs`, so only the
+    /// environments are offered, and a link among them is left where it is, never followed.
     @Test func offersVirtualenvwrappersEnvironmentsAndNotItsHooks() async throws {
         let directory = try TemporaryDirectory()
         try directory.file(".virtualenvs/web/bin/python", bytes: 400_000)

@@ -1414,9 +1414,6 @@ struct PackageReceiptsTests {
         #expect(receipt.items.first { $0.url == rules }?.refusal == .protectedLocation)
     }
 
-    /// An item that needs an administrator is left alone when the helper would refuse it. The helper refuses
-    /// items outside the folders it serves, anything in `/Applications` that is not an app, and, in a folder
-    /// command-line tools are linked into, anything but a link that leads nowhere.
     @Test func leavesAloneASignInPlugIn() async throws {
         let directory = try TemporaryDirectory()
         let volume = PathPattern.canonical(directory.url)
@@ -1450,6 +1447,9 @@ struct PackageReceiptsTests {
         #expect(receipt.items.first { $0.url == settings }?.heldBack == nil)
     }
 
+    /// An item that needs an administrator is left alone when the helper would refuse it. The helper refuses
+    /// items outside the folders it serves, anything in `/Applications` that is not an app, and, in a folder
+    /// command-line tools are linked into, anything but a link that leads nowhere.
     @Test(.permissionsHold) func leavesAloneWhatTheHelperWouldRefuse() async throws {
         let directory = try TemporaryDirectory()
         let volume = PathPattern.canonical(directory.url).path(percentEncoded: false)

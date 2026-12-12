@@ -226,9 +226,6 @@ struct LeftoverScannerTests {
         )
     }
 
-    /// Another copy of an app that macOS knows outside the Applications folders uses the same files. Every Mac has one
-    /// of the character palette in its input methods folder, so a copy of it in Applications shares its settings, and
-    /// that copy is counted once when the list of apps holds it too.
     @Test func findsTheFolderTheAppsUpdaterKeepsItsDownloadsIn() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Caches/tide2-updater/update.zip", bytes: 4096)
@@ -401,6 +398,9 @@ struct LeftoverScannerTests {
         #expect(scan.leftovers.allSatisfy { $0.match.isRecommended })
     }
 
+    /// Another copy of an app that macOS knows outside the Applications folders uses the same files. Every Mac has one
+    /// of the character palette in its input methods folder, so a copy of it in Applications shares its settings, and
+    /// that copy is counted once when the list of apps holds it too.
     @Test func aCopyMacOSKnowsElsewhereSharesTheAppsFiles() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Preferences/com.apple.CharacterPaletteIM.plist", bytes: 4096)

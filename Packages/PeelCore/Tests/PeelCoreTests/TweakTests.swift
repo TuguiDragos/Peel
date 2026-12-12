@@ -32,8 +32,6 @@ struct TweakTests {
         #expect(other == nil)
     }
 
-    /// AppKit and HIToolbox read their keys once, when an app starts, so apps already open keep the old value.
-    /// The row says so rather than asking for a log out, which would work but is not needed.
     /// Apple documents only a few of these keys; the rest are known from use alone, so a release can rename or ignore
     /// one without a word. Each tweak says which it is, and a documented one names Apple's page.
     @Test func everyTweakSaysWhereAppleDocumentsIt() {
@@ -81,6 +79,8 @@ struct TweakTests {
         #expect(!keys.contains("PMPrintingExpandedStateForPrint2"))
     }
 
+    /// AppKit and HIToolbox read their keys once, when an app starts, so apps already open keep the old value.
+    /// The row says so rather than asking for a log out, which would work but is not needed.
     @Test func asksForALogOutOnlyWhereAppleSaysItIsNeeded() {
         let logOut = TweakCatalog.all.filter { $0.restart == .logOut }.map(\.id)
         #expect(logOut == ["finder-network-stores"], "a log out is asked for where reopening the app is enough")

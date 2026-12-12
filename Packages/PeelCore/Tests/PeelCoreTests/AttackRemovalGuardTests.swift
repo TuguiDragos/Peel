@@ -137,8 +137,6 @@ struct AttackRemovalGuardTests {
         #expect(guardian.refusal(of: plain) == nil)
     }
 
-    /// Attack 1: write the protected folder in a different case. APFS is case-insensitive by default, so the
-    /// path still names the same file, and comparing strings must not miss it.
     @Test func everySpellingOfAPathIsAsked() {
         let parent = ProtectedData.spellings(of: "/Users/x/Library/Caches/../Mail/")
         #expect(parent.contains("/users/x/library/caches/../mail"), "the path as written")
@@ -156,6 +154,8 @@ struct AttackRemovalGuardTests {
         #expect(ProtectedData.spellings(of: "/private/variable/org.example.app") == ["/private/variable/org.example.app"])
     }
 
+    /// Attack 1: write the protected folder in a different case. APFS is case-insensitive by default, so the
+    /// path still names the same file, and comparing strings must not miss it.
     @Test func caseSpellingOfAProtectedTree() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)

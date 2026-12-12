@@ -98,7 +98,6 @@ struct BrowserWalletTests {
         ], in: directory)
     }
 
-    /// Brave keeps its own wallet's encrypted recovery phrase in the profile's `Preferences`.
     /// A wallet's storage that macOS will not let Peel list is not known to hold no wallet, so the profile stays.
     @Test(.permissionsHold) func aWalletStorageThatCannotBeListedKeepsItsProfile() throws {
         let directory = try TemporaryDirectory()
@@ -113,6 +112,7 @@ struct BrowserWalletTests {
         #expect(ProtectedData.holdsABrowserWallet(plain.path(percentEncoded: false)) == .nothing)
     }
 
+    /// Brave keeps its own wallet's encrypted recovery phrase in the profile's `Preferences`.
     @Test func bravesOwnWalletKeepsItsProfile() throws {
         let directory = try TemporaryDirectory()
         let brave = "home/Library/Application Support/BraveSoftware/Brave-Browser"
