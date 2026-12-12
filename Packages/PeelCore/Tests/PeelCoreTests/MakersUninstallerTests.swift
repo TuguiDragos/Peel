@@ -763,6 +763,27 @@ struct MakersUninstallerTests {
         #expect(receipt?.step == opensIt)
     }
 
+    @Test func leavesOsqueryToTheCommandsOfItsPageThenToHomebrew() {
+        let left = { (team: String, may: Bool) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: team, part: "io.osquery.agent", installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "osquery" && may ? "brew" : nil }
+            )
+        }
+        let commands = [
+            "sudo launchctl unload /Library/LaunchDaemons/io.osquery.agent.plist",
+            "sudo rm /Library/LaunchDaemons/io.osquery.agent.plist", "sudo rm -rf /private/var/log/osquery",
+            "sudo rm -rf /private/var/osquery", "sudo rm /usr/local/bin/osquery*", "sudo rm -rf /opt/osquery",
+            "sudo pkgutil --forget io.osquery.agent",
+        ]
+
+        #expect(left("3522FA9PXF", false)?.step == .command(commands.joined(separator: "; ")))
+        #expect(left("3522FA9PXF", false)?.productHasNoApp == true)
+        #expect(left("3522FA9PXF", true)?.thenTakingOffHomebrew == "brew uninstall --cask osquery")
+        #expect(left("ABCDE12345", true) == nil)
+    }
+
     @Test func leavesSynologyDriveToItsUninstallerThenToHomebrew() {
         let drive = agent("com.synology.CloudStation", team: "X85BAK35Y4", at: "/Applications/Synology Drive Client.app")
         let left = { (may: Bool) in

@@ -484,7 +484,10 @@ change that script, and the instructions of Microsoft when another account could
 while Homebrew may have installed it, since after the command HashiCorp gives Homebrew still lists it, and otherwise
 that command; for Finch, `brew uninstall --cask` while Homebrew may have installed it, and otherwise the script it puts
 in `/Applications/Finch`, each only while root alone can change that script, since the programs of any administrator can
-change what is in `/Applications` without a password, and the instructions of Amazon when another account could.
+change what is in `/Applications` without a password, and the instructions of Amazon when another account could; for
+osquery, the commands its page
+gives, the first of which stop the daemon a person adds by hand, and then, while Homebrew may have installed it,
+`brew uninstall --cask`, since Homebrew leaves that daemon, its cask stopping an older label.
 
 An agent an organization manages its Macs with (Jamf Pro, Jamf Protect, Munki, Outset, Carbon Black Cloud, Cisco Secure
 Endpoint, Elastic Agent, CrowdStrike Falcon, SentinelOne, Qualys Cloud Agent, Rapid7 Insight Agent, TrendAI Security

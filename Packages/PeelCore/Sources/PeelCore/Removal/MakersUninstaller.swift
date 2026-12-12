@@ -58,7 +58,8 @@ public struct MakersUninstaller: Sendable, Hashable {
         indirect case thenHomebrew(cask: String, Documented)
         case onItsDiskImage
         case fromTheMakersPage
-        /// The commands the maker's page gives, as it writes them, joined into one line by `&&`.
+        /// The commands the maker's page gives, as it writes them, joined into one line by `&&`, or by `;` where one
+        /// may find nothing to act on and the rest must still run.
         case command(String)
         /// The first script, run with `sudo`, with its own page while it is on the Mac, and the other one, with the
         /// product's page, when it is not.
@@ -523,6 +524,18 @@ public struct MakersUninstaller: Sendable, Hashable {
                 .uninstallerInsideTheApp("Contents/SharedSupport/Remove Synology Drive Client.app")
             ),
             "https://kb.synology.com/en-us/DSM/tutorial/How_to_delete_Drive_Client"
+        ),
+        // osquery has no app in an Applications folder, so its step stands on its receipt. Its page starts with the
+        // daemon a person adds by hand, often not there, which Homebrew leaves, since its cask stops an older label.
+        .init(
+            "3522FA9PXF", [.part("io.osquery.agent")], "osquery",
+            .thenHomebrew(
+                cask: "osquery",
+                .command(
+                    "sudo launchctl unload /Library/LaunchDaemons/io.osquery.agent.plist; sudo rm /Library/LaunchDaemons/io.osquery.agent.plist; sudo rm -rf /private/var/log/osquery; sudo rm -rf /private/var/osquery; sudo rm /usr/local/bin/osquery*; sudo rm -rf /opt/osquery; sudo pkgutil --forget io.osquery.agent"
+                )
+            ),
+            "https://osquery.readthedocs.io/en/latest/installation/install-macos/"
         ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
