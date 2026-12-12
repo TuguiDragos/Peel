@@ -770,6 +770,13 @@ public struct MakersUninstaller: Sendable, Hashable {
             ),
             "https://help.airsquirrels.com/airparrot/310-manually-uninstall-airparrot-3-from-mac"
         ),
+        // Luna Display removes its Retina driver from its Help menu, and the cask leaves it. Once it is gone, Peel
+        // moves the app like any other.
+        .init(
+            "8356ZZ8Y5K", ["com.astro-hq.lunadisplaymac", .part("com.astro-hq.driver.lunadisplay")], "Astro HQ",
+            .onlyWhile(["/Library/Extensions/LunaDisplay.kext"], .inTheApp),
+            "https://support.astropad.com/en/articles/11835435-how-do-i-uninstall-the-luna-display-applications-from-mac-windows-or-ipad"
+        ),
         // The uninstaller of Dante Controller removes ConMon only once no other Dante product uses it, while the cask
         // removes it always, so neither ConMon nor Homebrew is named here.
         .init(

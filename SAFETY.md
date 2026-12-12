@@ -461,46 +461,46 @@ AntiVirus, Bitdefender Antivirus for Mac, Bitdefender VPN, Trend Micro Antivirus
 for Mac by Paragon Software, Background Music, Adobe Creative Cloud, Little Snitch from version 6.6, AWS VPN Client,
 Synology Drive Client, Okta Verify while Desktop MFA is set up on the Mac, NTFSTool and NTFSTool Pro while their helpers
 are installed, Chef Workstation, iLok License Manager, AppVolume, Duo Desktop, TripMode, NordLayer, VyprVPN, ClamXAV,
-kDrive, Boom 3D, Sync, AirParrot 3 while its drivers are installed, Dante Controller, Egnyte, and Acronis True Image) is
-listed the same way, and nothing of it can be selected: its page names the maker's uninstaller, or opens the app whose
-own command removes it, and links to the maker's instructions, since moved from its place, what it keeps in the system
-and the settings that manage it would stay behind. When that uninstaller deletes for good what the app keeps, as the one
-of ClamXAV deletes its support folder with the files ClamXAV holds in quarantine, the page says so first. Peel knows it
-by the team its checked signature names, a signature that seals the app's own Info.plist, and by its identifier, both as
-the maker documents or signs them, never by the identifier alone, which any app could claim; an app its maker ships
-without an identifier, such as OpenSC Notify, is known instead by the place the maker puts it, with the same team.
-`peel uninstall` refuses it and names the same uninstaller, and Background Items says the same on the app's jobs and
-asks before it disables one or moves its file to the Trash. An uninstaller its maker documents opening to remove a
-product, such as Google's Chrome Remote Desktop Host Uninstaller, Wacom Tablet Utility, or Avast Security Uninstaller,
-is treated the same way: moved on its own, it would leave the product installed, so its page offers to open it instead.
-Before Peel opens a maker's uninstaller it reads the uninstaller's whole seal, every file and every architecture, and
-opens none that changed after its maker signed it. Once such an app is gone and no other app of that product is
-installed, what it left names the same uninstaller, which also takes what the app kept in the system: its group in
-Orphaned Files, a job it left in Background Items, and a receipt of its package in Package Receipts. While an app of the
-product is installed they name none, since that uninstaller would take the installed app too. When the app is one whose
-own command removes it, what it left names the other way its maker documents while that way is on the Mac, such as
-`tmectl uninstall` for TimeMachineEditor. The receipt of a product with no app whose maker documents its own way out
-names that way and offers none of its items: for macFUSE, whose install script adds a job its receipts leave out, the
-uninstaller its maker offers and then, while Homebrew may have installed it, `brew uninstall --cask`, since Homebrew's
-own steps leave that job's program; for Git Credential Manager, `brew uninstall --cask` while Homebrew may have
-installed it, since Homebrew runs the product's script itself and stops once that script is gone, and otherwise the
-script, each only while root alone can change that script, and the instructions of Microsoft when another account could;
-for Vagrant, `brew uninstall --cask` while Homebrew may have installed it, since after the command HashiCorp gives
-Homebrew still lists it, and otherwise that command; for Finch, `brew uninstall --cask` while Homebrew may have
-installed it, and otherwise the script it puts in `/Applications/Finch`, each only while root alone can change that
-script, since the programs of any administrator can change what is in `/Applications` without a password, and the
-instructions of Amazon when another account could; for osquery,
-the commands its page gives, the first of which stop the daemon a person adds by hand, and then, while Homebrew may have
-installed it, `brew uninstall --cask`, since Homebrew leaves that daemon, its cask stopping an older label; for OpenZFS
-on OS X, `brew uninstall --cask` while Homebrew may have installed it, and otherwise the uninstall script its package
-puts in `/usr/local/zfs/bin`, which asks for an administrator password itself and stops while a pool is imported, each
-only while root alone can change that folder, since Homebrew gives it to the account that installs it and runs `zpool`
-from it with `sudo`; for Flox, `brew uninstall --cask` while Homebrew may have installed it, and otherwise the uninstall
-script its package puts in `/usr/local/share/flox/scripts`, each only while root alone can change that script, and said
-after the warning of Flox, since both delete Nix and everything in `/nix` for good; for Tenable Nessus, the commands its
-page gives, said after a warning that they delete everything in `/Library/Nessus` for good, with the scans and policies
-Nessus keeps there, and then, while Homebrew may have installed it, `brew uninstall --cask`, since Homebrew leaves what
-Nessus wrote in that folder.
+kDrive, Boom 3D, Sync, AirParrot 3 while its drivers are installed, Luna Display while its driver is installed, Dante
+Controller, Egnyte, and Acronis True Image) is listed the same way, and nothing of it can be selected: its page names
+the maker's uninstaller, or opens the app whose own command removes it, and links to the maker's instructions, since
+moved from its place, what it keeps in the system and the settings that manage it would stay behind. When that
+uninstaller deletes for good what the app keeps, as the one of ClamXAV deletes its support folder with the files ClamXAV
+holds in quarantine, the page says so first. Peel knows it by the team its checked signature names, a signature that
+seals the app's own Info.plist, and by its identifier, both as the maker documents or signs them, never by the
+identifier alone, which any app could claim; an app its maker ships without an identifier, such as OpenSC Notify, is
+known instead by the place the maker puts it, with the same team. `peel uninstall` refuses it and names the same
+uninstaller, and Background Items says the same on the app's jobs and asks before it disables one or moves its file to
+the Trash. An uninstaller its maker documents opening to remove a product, such as Google's Chrome Remote Desktop Host
+Uninstaller, Wacom Tablet Utility, or Avast Security Uninstaller, is treated the same way: moved on its own, it would
+leave the product installed, so its page offers to open it instead. Before Peel opens a maker's uninstaller it reads the
+uninstaller's whole seal, every file and every architecture, and opens none that changed after its maker signed it. Once
+such an app is gone and no other app of that product is installed, what it left names the same uninstaller, which also
+takes what the app kept in the system: its group in Orphaned Files, a job it left in Background Items, and a receipt of
+its package in Package Receipts. While an app of the product is installed they name none, since that uninstaller would
+take the installed app too. When the app is one whose own command removes it, what it left names the other way its maker
+documents while that way is on the Mac, such as `tmectl uninstall` for TimeMachineEditor. The receipt of a product with
+no app whose maker documents its own way out names that way and offers none of its items: for macFUSE, whose install
+script adds a job its receipts leave out, the uninstaller its maker offers and then, while Homebrew may have installed
+it, `brew uninstall --cask`, since Homebrew's own steps leave that job's program; for Git Credential Manager,
+`brew uninstall --cask` while Homebrew may have installed it, since Homebrew runs the product's script itself and stops
+once that script is gone, and otherwise the script, each only while root alone can change that script, and the
+instructions of Microsoft when another account could; for Vagrant, `brew uninstall --cask` while Homebrew may have
+installed it, since after the command HashiCorp gives Homebrew still lists it, and otherwise that command; for Finch,
+`brew uninstall --cask` while Homebrew may have installed it, and otherwise the script it puts in `/Applications/Finch`,
+each only while root alone can change that script, since the programs of any administrator can change what is in
+`/Applications` without a password, and the instructions of Amazon when another account could; for osquery, the commands its page gives, the first of which stop the
+daemon a person adds by hand, and then, while Homebrew may have installed it, `brew uninstall --cask`, since Homebrew
+leaves that daemon, its cask stopping an older label; for OpenZFS on OS X, `brew uninstall --cask` while Homebrew may
+have installed it, and otherwise the uninstall script its package puts in `/usr/local/zfs/bin`, which asks for an
+administrator password itself and stops while a pool is imported, each only while root alone can change that folder,
+since Homebrew gives it to the account that installs it and runs `zpool` from it with `sudo`; for Flox,
+`brew uninstall --cask` while Homebrew may have installed it, and otherwise the uninstall script its package puts in
+`/usr/local/share/flox/scripts`, each only while root alone can change that script, and said after the warning of Flox,
+since both delete Nix and everything in `/nix` for good; for Tenable Nessus, the commands its page gives, said after a
+warning that they delete everything in `/Library/Nessus` for good, with the scans and policies Nessus keeps there, and
+then, while Homebrew may have installed it, `brew uninstall --cask`, since Homebrew leaves what Nessus wrote in that
+folder.
 
 An agent an organization manages its Macs with (Jamf Pro, Jamf Protect, Munki, Outset, Carbon Black Cloud, Cisco Secure
 Endpoint, Elastic Agent, CrowdStrike Falcon, SentinelOne, Qualys Cloud Agent, Rapid7 Insight Agent, TrendAI Security

@@ -1320,6 +1320,28 @@ struct MakersUninstallerTests {
         #expect(found(agent("com.squirrels.AirParrot-3", team: "ABCDE12345"), true) == nil)
     }
 
+    @Test func leavesLunaDisplayToItsHelpMenuWhileItsRetinaDriverIsInstalled() {
+        let luna = agent("com.astro-hq.LunaDisplayMac", team: "8356ZZ8Y5K", at: "/Applications/Luna Display.app")
+        let driver = "/Library/Extensions/LunaDisplay.kext"
+        let found = { (app: InstalledApp, driverIsThere: Bool) in
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory),
+                isOnTheMac: { $0 == driver && driverIsThere }, isOnlyRoots: { _ in true },
+                isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: { _ in nil }
+            )?.step
+        }
+        let left = MakersUninstaller.ofWhatIsLeft(
+            team: "8356ZZ8Y5K", part: "com.astro-hq.driver.LunaDisplay", installed: [],
+            isOnTheMac: { _ in true }, isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+            brewThatMayHaveInstalled: { _ in nil }
+        )
+
+        #expect(found(luna, true) == .inTheApp(luna.url))
+        #expect(found(luna, false) == nil)
+        #expect(left?.step == .notOnTheMac)
+        #expect(found(agent("com.astro-hq.LunaDisplayMac", team: "ABCDE12345"), true) == nil)
+    }
+
     @Test func leavesDanteControllerToTheUninstallerOnItsDiskImageAndNotItsSharedService() {
         let controller = agent(
             "com.audinate.dante.DanteController", team: "P4WCR6Y822", at: "/Applications/Dante Controller.app"
