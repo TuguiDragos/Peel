@@ -1,12 +1,13 @@
 public import CoreGraphics
 
-/// Where a notice's mark, words, detail and buttons go. The buttons stand beside the words while the notice is shorter
-/// so, the words keep their lines, every word fits and the words stand no taller than three buttons: a detail wraps
-/// beside a long button instead of leaving a line of its own to it, while a title never breaks for one and a long
-/// notice reads as text with its buttons under it. Without buttons the words stand beside the mark while each fits on
-/// one line. Otherwise the buttons stand under the words: the words with their mark and the detail each stand in the
-/// middle while every line stays whole, and take the whole width when they wrap. The mark is centered on the row while
-/// every line stays whole and the words and detail take more than one line, else on the words' first line.
+/// Where a notice's mark, words, detail and buttons go. With a detail, the buttons and the mark stand on the line of
+/// the words while those keep their lines there, and the detail takes the whole width under them. Otherwise the buttons
+/// stand beside the words while the notice is shorter so, the words keep their lines, every word fits and the words
+/// stand no taller than three buttons (words told to wrap beside them take the detail along), while a title never
+/// breaks for one. Without buttons the words stand beside the mark while each fits on one line. Otherwise the buttons
+/// stand under the words: the words with their mark and the detail each stand in the middle while every line stays
+/// whole, and take the whole width when they wrap. The mark is centered on the row while every line stays whole and the
+/// words and detail take more than one line, else on the words' first line.
 public struct NoticePlan: Equatable, Sendable {
     public let isBeside: Bool
     public let mark: CGRect
@@ -43,6 +44,16 @@ public struct NoticePlan: Equatable, Sendable {
         }
         let room = max(width - markRoom - actionsRoom, 0)
         let wholeRoom = max(width - markRoom, 0)
+        if hasActions, wrapping == .keepsTheLines, let detail {
+            let title = words(room)
+            if title.width <= room, title.height <= oneLine.words.height {
+                self.init(
+                    title: title, detail: detail(wholeRoom), width: width, mark: mark, markRoom: markRoom,
+                    room: room, actions: actions, detailGap: detailGap, markMiddle: markMiddle
+                )
+                return
+            }
+        }
         let beside = Parts(words: words(room), detail: detail?(room))
         let under = Parts(words: words(wholeRoom), detail: detail?(wholeRoom))
         let wrapsBeside = wrapping == .besideTheButtons
@@ -82,6 +93,23 @@ public struct NoticePlan: Equatable, Sendable {
         func height(_ detailGap: CGFloat) -> CGFloat {
             words.height + (detail.map { detailGap + $0.height } ?? 0)
         }
+    }
+
+    /// The title, the mark and the buttons on one line, their middles on one axis, and the detail under them all.
+    private init(
+        title: CGSize, detail: CGSize, width: CGFloat, mark: CGSize, markRoom: CGFloat, room: CGFloat,
+        actions: CGSize, detailGap: CGFloat, markMiddle: CGFloat?
+    ) {
+        let middle = markMiddle ?? title.height / 2
+        let titleTop = max(0, mark.height / 2 - middle, actions.height / 2 - middle)
+        let axis = titleTop + middle
+        let line = max(titleTop + title.height, axis + mark.height / 2, axis + actions.height / 2)
+        isBeside = true
+        self.mark = CGRect(origin: CGPoint(x: 0, y: axis - mark.height / 2), size: mark)
+        words = CGRect(x: markRoom, y: titleTop, width: room, height: title.height)
+        self.detail = CGRect(x: markRoom, y: line + detailGap, width: width - markRoom, height: detail.height)
+        self.actions = CGRect(origin: CGPoint(x: width - actions.width, y: axis - actions.height / 2), size: actions)
+        size = CGSize(width: width, height: line + detailGap + detail.height)
     }
 
     private init(

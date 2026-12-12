@@ -68,21 +68,21 @@ struct NoticeLayoutTests {
         #expect(abs((settings.minX + reopen.maxX) / 2 - frames.panel.midX) < 1)
     }
 
-    @Test func underALongTextTheButtonsStandBelowItInTheMiddle() async throws {
+    @Test func aLongStepStandsUnderTheTitleAndItsButtons() async throws {
         let frames = await notice([paragraph, paragraph, paragraph].joined(separator: "\n\n"), width: 900)
         let settings = try #require(frames.buttons["Open System Settings"])
         let reopen = try #require(frames.buttons["Reopen Peel"])
 
         #expect(settings.minY == reopen.minY)
-        #expect(abs(reopen.maxY - (frames.panel.maxY - 8)) < 1)
-        #expect(abs((settings.minX + reopen.maxX) / 2 - frames.panel.midX) < 1)
+        #expect(abs(reopen.maxX - (frames.panel.maxX - 12)) < 1)
+        #expect(reopen.maxY < frames.panel.minY + 48)
     }
 
-    @Test func aShortNoticeKeepsItsButtonsBesideItsWords() async throws {
+    @Test func aShortNoticeKeepsItsButtonsOnTheLineOfItsTitle() async throws {
         let frames = await notice("Give Peel Full Disk Access.", width: 900)
         let reopen = try #require(frames.buttons["Reopen Peel"])
 
-        #expect(reopen.height > frames.panel.height / 2)
+        #expect(reopen.midY < frames.panel.midY)
         #expect(abs(reopen.maxX - (frames.panel.maxX - 12)) < 1)
     }
 
@@ -108,7 +108,7 @@ struct NoticeLayoutTests {
         #expect(note.label == Text("More Info"))
     }
 
-    @Test func aStepWrapsBesideALongButtonRatherThanLeaveItALine() async throws {
+    @Test func aStepTakesTheWholeWidthUnderALongButton() async throws {
         let frames = Frames()
         let view = Notice(
             title: Text(verbatim: "Peel couldn’t read your exclusions"), detail: nil,
@@ -119,7 +119,7 @@ struct NoticeLayoutTests {
         .measured(into: frames)
         let open = try #require(await laidOut(view, width: 560, frames: frames, buttons: 1).buttons["Open Peel Settings"])
 
-        #expect(abs(open.midY - frames.panel.midY) < 1)
+        #expect(open.midY < frames.panel.midY)
         #expect(abs(open.maxX - (frames.panel.maxX - 12)) < 1)
     }
 
