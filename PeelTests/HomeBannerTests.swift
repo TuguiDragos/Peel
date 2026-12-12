@@ -10,12 +10,12 @@ struct HomeBannerTests {
         #expect(fullDiskAccess.title.key == "Turn on Full Disk Access")
         #expect(fullDiskAccess.button?.key == "Open System Settings")
         for release in [PermissionStep.Release.macOS26, .macOS27] {
-            #expect(fullDiskAccess.line(on: release)?.key == "In the list that opens, turn on Peel. If macOS asks, click Quit & Reopen.")
+            #expect(fullDiskAccess.line(on: release)?.key == "In the list that opens, turn on Peel. If macOS asks, click %@.")
         }
-        #expect(fullDiskAccess.line(on: .macOS27Point3)?.key == "Click Full Disk Access and turn on Peel.\nWhen macOS offers folders, click Bypass System Protections, then Turn On Full Disk Access.")
+        #expect(fullDiskAccess.line(on: .macOS27Point3)?.key == "Click %@ and turn on Peel.\nWhen macOS offers folders, click %@, then %@.")
 
         #expect(PermissionStep.allowTheHelper.line(on: .macOS26)?.key == "In the list that opens, turn on the switch beside Peel.")
-        #expect(PermissionStep.allowTheHelper.line(on: .macOS27Point3)?.key == "In the list that opens, under Background App Activity, turn on the switch beside Peel.")
+        #expect(PermissionStep.allowTheHelper.line(on: .macOS27Point3)?.key == "In the list that opens, under %@, turn on the switch beside Peel.")
         #expect(PermissionStep.allowTheHelper.button?.key == "Open Login Items & Extensions")
 
         #expect(PermissionStep.installTheHelper(.administrator).line(on: .macOS26)?.key == "It moves what needs an administrator. macOS asks you to allow it once.")
@@ -25,6 +25,34 @@ struct HomeBannerTests {
         #expect(PermissionStep.reopenForFullDiskAccess.button?.key == "Reopen Peel")
         #expect(PermissionStep.appManagementRefused(app: "Editor").title.key == "macOS did not let Peel move %@")
         #expect(PermissionStep.appManagementRefused(app: nil).title.key == "macOS did not let Peel move an app")
+    }
+
+    @Test func aNameMacOSShowsStandsWholeInEveryLineThatNamesIt() throws {
+        let names = [
+            MacOSName.quitAndReopen, MacOSName.bypassSystemProtections, MacOSName.turnOnFullDiskAccess,
+            MacOSName.backgroundAppActivity, HomeModel.Permission.fullDiskAccess.title,
+            HomeModel.Permission.appManagement.title,
+        ]
+        for name in names {
+            #expect(!MacOSName.kept(name).contains(" "))
+        }
+        func line(_ step: PermissionStep, _ release: PermissionStep.Release) throws -> String {
+            String(localized: try #require(step.line(on: release)))
+        }
+        let quit = MacOSName.kept(MacOSName.quitAndReopen)
+        let bypass = MacOSName.kept(MacOSName.bypassSystemProtections)
+        let fullDiskAccess = MacOSName.kept(HomeModel.Permission.fullDiskAccess.title)
+        #expect(try line(.turnOnFullDiskAccess, .macOS26).contains(quit))
+        #expect(try line(.appManagementRefused(app: nil), .macOS26).contains(quit))
+        #expect(try line(.appManagementRefused(app: nil), .macOS26)
+            .contains(MacOSName.kept(HomeModel.Permission.appManagement.title)))
+        let foldersOffered = try line(.turnOnFullDiskAccess, .macOS27Point3)
+        #expect(foldersOffered.contains(fullDiskAccess))
+        #expect(foldersOffered.contains(bypass))
+        #expect(foldersOffered.contains(MacOSName.kept(MacOSName.turnOnFullDiskAccess)))
+        #expect(try line(.fullDiskAccessStillOff, .macOS27Point3).contains(bypass))
+        #expect(try line(.reopenForFullDiskAccess, .macOS26).contains(fullDiskAccess))
+        #expect(try line(.allowTheHelper, .macOS27Point3).contains(MacOSName.kept(MacOSName.backgroundAppActivity)))
     }
 
     @Test func aHelperStillWaitingSaysTheNextStepAndGivesTheCommandAfterARestart() {

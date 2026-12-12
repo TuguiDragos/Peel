@@ -230,18 +230,21 @@ extension PermissionStep {
 
     /// What to do once the button is clicked, starting from what macOS shows then, in its words on `release`.
     func line(on release: Release) -> LocalizedStringResource? {
-        switch self {
+        let fullDiskAccess = MacOSName.kept(HomeModel.Permission.fullDiskAccess.title)
+        let bypass = MacOSName.kept(MacOSName.bypassSystemProtections)
+        let quitAndReopen = MacOSName.kept(MacOSName.quitAndReopen)
+        return switch self {
         case .turnOnFullDiskAccess where release == .macOS27Point3:
-            "Click Full Disk Access and turn on Peel.\nWhen macOS offers folders, click Bypass System Protections, then Turn On Full Disk Access."
-        case .turnOnFullDiskAccess: "In the list that opens, turn on Peel. If macOS asks, click Quit & Reopen."
-        case .reopenForFullDiskAccess: "If you turned on Full Disk Access, macOS gives it to Peel only after Peel reopens."
-        case .fullDiskAccessStillOff: "If you chose folders, Peel did not get it. Try again and click Bypass System Protections."
+            "Click \(fullDiskAccess) and turn on Peel.\nWhen macOS offers folders, click \(bypass), then \(MacOSName.kept(MacOSName.turnOnFullDiskAccess))."
+        case .turnOnFullDiskAccess: "In the list that opens, turn on Peel. If macOS asks, click \(quitAndReopen)."
+        case .reopenForFullDiskAccess: "If you turned on \(fullDiskAccess), macOS gives it to Peel only after Peel reopens."
+        case .fullDiskAccessStillOff: "If you chose folders, Peel did not get it. Try again and click \(bypass)."
         case .checkFullDiskAccess: nil
         case .installTheHelper(.administrator): "It moves what needs an administrator. macOS asks you to allow it once."
         case .installTheHelper(.peelAsks): "It moves what needs an administrator. Peel first asks for an administrator name and password."
         case .installTheHelper(.macOSAsks): "It moves what needs an administrator. macOS asks for an administrator name and password."
         case .allowTheHelper where release == .macOS27Point3:
-            "In the list that opens, under Background App Activity, turn on the switch beside Peel."
+            "In the list that opens, under \(MacOSName.kept(MacOSName.backgroundAppActivity)), turn on the switch beside Peel."
         case .allowTheHelper: "In the list that opens, turn on the switch beside Peel."
         case .helperStillWaiting: "If the switch beside Peel is already on, restart your Mac."
         case .helperWaitingAfterARestart(isAdministrator: true):
@@ -250,7 +253,8 @@ extension PermissionStep {
             "Run this in Terminal, enter an administrator name and password, then restart.\nOther apps may then ask again for this approval."
         case .repairTheHelper: "Repair installs the helper that matches this version of Peel."
         case .helperOfAnotherCopy: "This copy cannot use it. Open the copy that installed it."
-        case .appManagementRefused: "Turn on Peel under App Management, or add it with +. Then click Quit & Reopen and try again."
+        case .appManagementRefused:
+            "Turn on Peel under \(MacOSName.kept(HomeModel.Permission.appManagement.title)), or add it with +. Then click \(quitAndReopen) and try again."
         }
     }
 
@@ -277,6 +281,31 @@ extension PermissionStep {
         case .helperWaitingAfterARestart(let isAdministrator): isAdministrator ? "sudo sfltool resetbtm" : "sfltool resetbtm"
         default: nil
         }
+    }
+}
+
+/// Names of buttons and places of macOS that a step names, each a key of its own, in the words macOS shows.
+enum MacOSName {
+    static let quitAndReopen = LocalizedStringResource(
+        "Quit & Reopen (macOS button)", defaultValue: "Quit & Reopen",
+        comment: "A button of macOS, in the words macOS shows in this language."
+    )
+    static let bypassSystemProtections = LocalizedStringResource(
+        "Bypass System Protections (macOS button)", defaultValue: "Bypass System Protections",
+        comment: "A button of macOS, in the words macOS shows in this language."
+    )
+    static let turnOnFullDiskAccess = LocalizedStringResource(
+        "Turn On Full Disk Access (macOS button)", defaultValue: "Turn On Full Disk Access",
+        comment: "A button of macOS, in the words macOS shows in this language."
+    )
+    static let backgroundAppActivity = LocalizedStringResource(
+        "Background App Activity (macOS section)", defaultValue: "Background App Activity",
+        comment: "A section of Login Items & Extensions in System Settings, in the words macOS shows in this language."
+    )
+
+    /// `name` with spaces that do not break, so a line never splits the name of something macOS shows.
+    static func kept(_ name: LocalizedStringResource) -> String {
+        String(localized: name).replacingOccurrences(of: " ", with: "\u{00A0}")
     }
 }
 

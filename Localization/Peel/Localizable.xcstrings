@@ -30842,6 +30842,18 @@
         }
       }
     },
+    "Background App Activity (macOS section)" : {
+      "comment" : "A section of Login Items & Extensions in System Settings, in the words macOS shows in this language.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Background App Activity"
+          }
+        }
+      }
+    },
     "Background Items" : {
       "localizations" : {
         "cs" : {
@@ -32857,6 +32869,18 @@
       }
     },
     "Bundle %@" : {},
+    "Bypass System Protections (macOS button)" : {
+      "comment" : "A button of macOS, in the words macOS shows in this language.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Bypass System Protections"
+          }
+        }
+      }
+    },
     "CLAP Plug-ins" : {
       "localizations" : {
         "cs" : {
@@ -39881,7 +39905,7 @@
         }
       }
     },
-    "Click Full Disk Access and turn on Peel.\nWhen macOS offers folders, click Bypass System Protections, then Turn On Full Disk Access." : {},
+    "Click %@ and turn on Peel.\nWhen macOS offers folders, click %@, then %@." : {},
     "Click to see what it left behind, under Applications." : {
       "localizations" : {
         "cs" : {
@@ -85602,7 +85626,7 @@
         }
       }
     },
-    "If you chose folders, Peel did not get it. Try again and click Bypass System Protections." : {},
+    "If you chose folders, Peel did not get it. Try again and click %@." : {},
     "If you quit now, Homebrew stops, and a package it is in the middle of installing may be left half installed. A cask’s app can stay in Homebrew’s folder until you reinstall the cask." : {
       "localizations" : {
         "cs" : {
@@ -85816,7 +85840,7 @@
         }
       }
     },
-    "If you turned on Full Disk Access, macOS gives it to Peel only after Peel reopens." : {},
+    "If you turned on %@, macOS gives it to Peel only after Peel reopens." : {},
     "If you turned on Full Disk Access, reopen Peel: macOS gives it only to an app opened after that." : {
       "localizations" : {
         "cs" : {
@@ -86666,9 +86690,9 @@
         }
       }
     },
-    "In the list that opens, turn on Peel. If macOS asks, click Quit & Reopen." : {},
+    "In the list that opens, turn on Peel. If macOS asks, click %@." : {},
     "In the list that opens, turn on the switch beside Peel." : {},
-    "In the list that opens, under Background App Activity, turn on the switch beside Peel." : {},
+    "In the list that opens, under %@, turn on the switch beside Peel." : {},
     "In the window System Settings opens for it, turn on Peel, even when the window says File Providers." : {
       "localizations" : {
         "cs" : {
@@ -208319,6 +208343,18 @@
         }
       }
     },
+    "Quit & Reopen (macOS button)" : {
+      "comment" : "A button of macOS, in the words macOS shows in this language.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quit & Reopen"
+          }
+        }
+      }
+    },
     "Quit Apps" : {
       "localizations" : {
         "cs" : {
@@ -285176,6 +285212,18 @@
         }
       }
     },
+    "Turn On Full Disk Access (macOS button)" : {
+      "comment" : "A button of macOS, in the words macOS shows in this language.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turn On Full Disk Access"
+          }
+        }
+      }
+    },
     "Turn a tool off to leave it out of the sidebar. The View menu and Shortcuts still open it." : {
       "localizations" : {
         "cs" : {
@@ -285707,7 +285755,7 @@
       }
     },
     "Turn on Full Disk Access" : {},
-    "Turn on Peel under App Management, or add it with +. Then click Quit & Reopen and try again." : {},
+    "Turn on Peel under %@, or add it with +. Then click %@ and try again." : {},
     "Turned off" : {
       "localizations" : {
         "cs" : {
