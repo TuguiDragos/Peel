@@ -129,6 +129,8 @@ enum KeptOnlyHere {
         // repository's `docs/technical/storage-map.md` and its cask name the folder it uses by default on a Mac.
         ("Library/Application Support/chatbox", nil, .holdsWorkMadeWithTheApp),
         ("Library/Application Support/xyz.chatboxapp.app", nil, .holdsWorkMadeWithTheApp),
+        // A build of Chatbox from its source takes the name in its `package.json`.
+        ("Library/Application Support/xyz.chatboxapp.ce", nil, .holdsWorkMadeWithTheApp),
         // Google's "Fix problems in Drive for desktop": a file it couldn't upload is copied to `lost_and_found`.
         ("Library/Application Support/Google/DriveFS", "lost_and_found", .holdsWorkMadeWithTheApp),
         // Postgres.app's "Installing Postgres.app": its default data directory is `Postgres/var-XX`, and deleting the

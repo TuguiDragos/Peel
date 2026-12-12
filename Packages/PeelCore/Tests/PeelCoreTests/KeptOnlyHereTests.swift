@@ -239,6 +239,8 @@ struct KeptOnlyHereTests {
             ("Library/Application Support/xyz.chatboxapp.app", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/xyz.chatboxapp.app/config.json", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/xyz.chatboxapp.app/chatbox-databases/chatbox_kb.db", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/xyz.chatboxapp.ce", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/xyz.chatboxapp.ce/chatbox-blobs/session-1", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/Google/DriveFS", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/Google/DriveFS/lost_and_found/1a2b/report.pdf", .holdsWorkMadeWithTheApp),
             (".nx", .holdsWorkMadeWithTheApp),
