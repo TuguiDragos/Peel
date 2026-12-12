@@ -2545,6 +2545,25 @@ struct DeveloperCachesTests {
         #expect(locations.first?.kind == .cache)
     }
 
+    @Test func listsTheAgentServersCopilotAndPrettierOfZedWithoutSelectingThem() async throws {
+        let directory = try TemporaryDirectory()
+        let zedData = "Library/Application Support/Zed"
+        try directory.file("\(zedData)/external_agents/example-agent/node_modules/agent/index.js", bytes: 400_000)
+        try directory.file("\(zedData)/copilot/dist/language-server.js", bytes: 400_000)
+        try directory.file("\(zedData)/prettier/node_modules/prettier/index.cjs", bytes: 400_000)
+        try directory.file("\(zedData)/threads/threads.db", bytes: 400_000)
+        try directory.file("\(zedData)/db/0-stable/db.sqlite", bytes: 400_000)
+        let zed = DeveloperCaches.definitions.filter { $0.id == "zed" }
+
+        let locations = await DeveloperCaches.scan(zed, homeDirectory: directory.url).flatMap(\.locations)
+
+        let data = directory.url.appending(path: zedData).path(percentEncoded: false)
+        #expect(Set(locations.map { String($0.url.path(percentEncoded: false).dropFirst(data.count + 1)) }) == [
+            "external_agents", "copilot", "prettier",
+        ])
+        #expect(locations.allSatisfy { $0.kind == .environments && !$0.isRecommended })
+    }
+
     @Test func offersClangsModuleCacheFromTheUsersCacheFolder() async throws {
         let directory = try TemporaryDirectory()
         let userCache = try directory.directory("var/C")

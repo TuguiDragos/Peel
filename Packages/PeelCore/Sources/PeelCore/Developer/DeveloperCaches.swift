@@ -1304,6 +1304,9 @@ public enum DeveloperCaches {
             Folder("Library/Application Support/Zed/remote_servers", .downloads, source: "https://github.com/zed-industries/zed/blob/a84689073d296dfd39987bc7dd478e43ef76d83a/crates/paths/src/paths.rs#L474-L478"),
             Folder("Library/Application Support/Zed/languages", .environments, source: "https://github.com/zed-industries/zed/blob/a84689073d296dfd39987bc7dd478e43ef76d83a/crates/paths/src/paths.rs#L438-L444"),
             Folder("Library/Application Support/Zed/debug_adapters", .environments, source: "https://github.com/zed-industries/zed/blob/a84689073d296dfd39987bc7dd478e43ef76d83a/crates/paths/src/paths.rs#L446-L452"),
+            Folder("Library/Application Support/Zed/external_agents", .environments, source: "https://github.com/zed-industries/zed/blob/3eac46f51dbe8de1931d2d6a617278879551c5fd/crates/paths/src/paths.rs#L382-L388"),
+            Folder("Library/Application Support/Zed/copilot", .environments, source: "https://github.com/zed-industries/zed/blob/3eac46f51dbe8de1931d2d6a617278879551c5fd/crates/paths/src/paths.rs#L390-L394"),
+            Folder("Library/Application Support/Zed/prettier", .environments, source: "https://github.com/zed-industries/zed/blob/3eac46f51dbe8de1931d2d6a617278879551c5fd/crates/paths/src/paths.rs#L396-L400"),
         ]),
         Definition(id: "sublime", name: "Sublime Text", systemImage: "curlybraces", appBundleIdentifiers: ["com.sublimetext.4", "com.sublimetext.3"], folders: [
             Folder("Library/Caches/Sublime Text", .cache, source: "https://www.sublimetext.com/docs/revert.html"),
