@@ -10,6 +10,10 @@ public enum PermissionStep: Sendable, Equatable {
     case checkFullDiskAccess
     case installTheHelper(Installer)
     case allowTheHelper
+    /// Still waiting after System Settings came forward, and for an account that is not an administrator on macOS 26
+    /// and 27 before 27.3 after a restart too, where the command Peel gives such an account was not seen.
+    case helperStillWaiting
+    case helperWaitingAfterARestart(isAdministrator: Bool)
     case repairTheHelper
     /// Another copy of Peel registered the helper, which this copy can neither use nor replace.
     case helperOfAnotherCopy
@@ -56,6 +60,7 @@ public enum PermissionStep: Sendable, Equatable {
         /// Nil until Peel has checked the helper.
         public var helper: PrivilegedHelper.Standing?
         public var helperBelongsToAnotherCopy: Bool
+        public var helperWait: HelperWait
         public var isAdministrator: Bool
         public var macOSAsksFirst: Bool
         /// Whether a move macOS refused for want of App Management still stands.
@@ -67,6 +72,7 @@ public enum PermissionStep: Sendable, Equatable {
             systemSettingsCameForward: Bool = false,
             helper: PrivilegedHelper.Standing? = nil,
             helperBelongsToAnotherCopy: Bool = false,
+            helperWait: HelperWait = .toBeAllowed,
             isAdministrator: Bool = true,
             macOSAsksFirst: Bool = false,
             appManagementRefused: Bool = false,
@@ -76,6 +82,7 @@ public enum PermissionStep: Sendable, Equatable {
             self.systemSettingsCameForward = systemSettingsCameForward
             self.helper = helper
             self.helperBelongsToAnotherCopy = helperBelongsToAnotherCopy
+            self.helperWait = helperWait
             self.isAdministrator = isAdministrator
             self.macOSAsksFirst = macOSAsksFirst
             self.appManagementRefused = appManagementRefused
@@ -85,7 +92,7 @@ public enum PermissionStep: Sendable, Equatable {
 
     /// The step for `readings` on `release`, or nil when nothing is asked.
     public init?(_ readings: Readings, on release: Release = .running) {
-        guard let step = Self.fullDiskAccess(readings, on: release) ?? Self.helper(readings)
+        guard let step = Self.fullDiskAccess(readings, on: release) ?? Self.helper(readings, on: release)
             ?? (readings.appManagementRefused ? .appManagementRefused(app: readings.refusedApp) : nil)
             ?? (readings.fullDiskAccess == .unknown ? .checkFullDiskAccess : nil)
         else { return nil }
@@ -104,7 +111,7 @@ public enum PermissionStep: Sendable, Equatable {
             ? .fullDiskAccessStillOff : .turnOnFullDiskAccess
     }
 
-    private static func helper(_ readings: Readings) -> PermissionStep? {
+    private static func helper(_ readings: Readings, on release: Release) -> PermissionStep? {
         switch readings.helper {
         case nil, .ready: nil
         case .notInstalled:
@@ -113,7 +120,14 @@ public enum PermissionStep: Sendable, Equatable {
                 : .installTheHelper(
                     readings.isAdministrator ? .administrator : readings.macOSAsksFirst ? .macOSAsks : .peelAsks
                 )
-        case .waitingForApproval: .allowTheHelper
+        case .waitingForApproval:
+            switch readings.helperWait {
+            case .toBeAllowed: .allowTheHelper
+            case .afterSystemSettings: .helperStillWaiting
+            case .afterARestart:
+                readings.isAdministrator || release == .macOS27Point3
+                    ? .helperWaitingAfterARestart(isAdministrator: readings.isAdministrator) : .helperStillWaiting
+            }
         case .notAnswering: .repairTheHelper
         }
     }
@@ -122,7 +136,9 @@ public enum PermissionStep: Sendable, Equatable {
         switch self {
         case .turnOnFullDiskAccess, .reopenForFullDiskAccess, .fullDiskAccessStillOff, .checkFullDiskAccess:
             .fullDiskAccess
-        case .installTheHelper, .allowTheHelper, .repairTheHelper, .helperOfAnotherCopy: .helper
+        case .installTheHelper, .allowTheHelper, .helperStillWaiting, .helperWaitingAfterARestart, .repairTheHelper,
+             .helperOfAnotherCopy:
+            .helper
         case .appManagementRefused: .appManagement
         }
     }

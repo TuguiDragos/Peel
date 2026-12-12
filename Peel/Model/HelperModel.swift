@@ -46,6 +46,10 @@ final class HelperModel {
     /// This lets it say why.
     private(set) var isRegisteredByAnotherCopy = false
     private(set) var hasChecked = false
+    /// When the check shown began.
+    private(set) var readBegan: Date?
+    /// When the first check began that found the helper waiting for approval since one last found it otherwise.
+    private(set) var waitingSince: Date?
 
     private var checks = OverlappingChecks()
     @ObservationIgnored private let performing: (Action) async throws -> Void
@@ -118,6 +122,7 @@ final class HelperModel {
 
     func checkConnection() async {
         let check = checks.start()
+        let began = Date.now
         let read = await reading()
         guard checks.mayShow(check) else { return }
         status = read.status
@@ -125,6 +130,8 @@ final class HelperModel {
         isResponding = read.isResponding
         isRegisteredByAnotherCopy = read.isRegisteredByAnotherCopy
         hasChecked = true
+        readBegan = began
+        waitingSince = standing == .waitingForApproval ? waitingSince ?? began : nil
     }
 
     /// Registers the helper, and opens Login Items settings when it needs the user's approval. Per

@@ -27,6 +27,8 @@ struct Notice<Actions: View>: View {
     var isAlbum = false
     /// What has to be read to act, kept under the title: the sentence before a command to copy, or steps in Finder.
     var step: Text?
+    /// The lines the step asks the person to copy into Terminal, drawn under it with Copy.
+    var commandLines: [String] = []
     /// A page the circled i leads to, with the words it goes by, already localized.
     var link: (url: URL, title: String)?
     @ViewBuilder let actions: Actions
@@ -54,10 +56,7 @@ struct Notice<Actions: View>: View {
             }
             .noticePart(.words)
             if let step {
-                step
-                    .font(stepFont)
-                    .foregroundStyle(.secondary)
-                    .barInSkeleton(stepFont)
+                stepWithItsCommand(step)
                     .noticePart(.detail)
             }
             ActionRow(alignment: .center) { buttons }
@@ -85,6 +84,18 @@ struct Notice<Actions: View>: View {
             }
         } else {
             actions.buttonStyle(.bordered)
+        }
+    }
+
+    @ViewBuilder
+    private func stepWithItsCommand(_ step: Text) -> some View {
+        if commandLines.isEmpty {
+            step
+                .font(stepFont)
+                .foregroundStyle(.secondary)
+                .barInSkeleton(stepFont)
+        } else {
+            CopyableLines(caption: step, lines: commandLines, isAlbum: isAlbum)
         }
     }
 

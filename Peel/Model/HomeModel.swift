@@ -93,6 +93,7 @@ final class HomeModel {
     private static let refusedAppKey = "appManagementRefusedApp"
     private static let refusedOnKey = "appManagementRefusedOn"
     private static let modelNameKey = "modelName."
+    private static let helperStillWaitingKey = "helperStillWaitingSince"
 
     let helper: HelperModel
     private(set) var device: DeviceInfo?
@@ -120,6 +121,11 @@ final class HomeModel {
     /// Whether System Settings had come forward since Peel started when Full Disk Access was last read, so a step
     /// that follows a visit there is decided from a reading taken after it.
     private var systemSettingsCameForwardAtRead = false
+    /// When Home first read the helper still waiting after System Settings came forward, kept across a restart.
+    private var helperStillWaitingSince: Date?
+    /// The wait of this run of Peel that `helperStillWaitingSince` belongs to, nil for one kept from an earlier run.
+    private var helperStillWaitingFor: Date?
+    private let bootedAt: Date?
     /// Peel could not open a fresh copy of itself, so it stayed.
     var couldNotRelaunch = false
     /// False until the first check finishes. Until then no state is shown, so the panel never flashes a wrong one. The
@@ -151,7 +157,8 @@ final class HomeModel {
         ),
         readsFullDiskAccess: @escaping @Sendable () async -> AccessState = { await FullDiskAccess.state() },
         readsModelName: @escaping @Sendable () async -> String? = { await DeviceInfo.marketingName() },
-        release: PermissionStep.Release = .running
+        release: PermissionStep.Release = .running,
+        bootedAt: Date? = SystemBoot.date
     ) {
         self.helper = helper
         self.loginItem = loginItem
@@ -161,6 +168,8 @@ final class HomeModel {
         self.readsFullDiskAccess = readsFullDiskAccess
         self.readsModelName = readsModelName
         self.release = release
+        self.bootedAt = bootedAt
+        helperStillWaitingSince = defaults.object(forKey: Self.helperStillWaitingKey) as? Date
         let stored = AccessState(stored: defaults.string(forKey: Self.appManagementKey))
         appManagementAwaitsARemoval = stored == .missing
         appManagement = stored == .missing ? .unknown : stored
@@ -190,6 +199,7 @@ final class HomeModel {
             systemSettingsCameForward: systemSettingsCameForwardAtRead,
             helper: helper.hasChecked ? helper.standing : nil,
             helperBelongsToAnotherCopy: helper.isRegisteredByAnotherCopy,
+            helperWait: helperWait,
             isAdministrator: helper.isAdministrator,
             macOSAsksFirst: helper.macOSAsksFirst,
             appManagementRefused: state(of: .appManagement) == .missing,
@@ -198,6 +208,41 @@ final class HomeModel {
     }
 
     var needsAttention: Bool { step?.asksToAct == true }
+
+    /// How far the wait to allow the helper has gone, from the checks shown, System Settings and the time kept.
+    var helperWait: HelperWait {
+        guard let since = helper.waitingSince, let read = helper.readBegan else { return .toBeAllowed }
+        let kept = helperStillWaitingFor == nil || helperStillWaitingFor == since ? helperStillWaitingSince : nil
+        return HelperWait(
+            waitingSince: since, readAt: read, systemSettingsShownAt: frontmost.systemSettingsLastShown,
+            stillWaitingSince: kept, bootedAt: bootedAt
+        )
+    }
+
+    /// Keeps the time Home first read the helper still waiting after System Settings came forward, so a restart is
+    /// told from the wait it followed, and forgets it once the helper no longer waits or waits anew.
+    private func noteHelperWait() {
+        guard helper.hasChecked else { return }
+        guard let since = helper.waitingSince else {
+            forgetHelperStillWaiting()
+            return
+        }
+        if let kept = helperStillWaitingFor, kept != since { forgetHelperStillWaiting() }
+        if helperStillWaitingSince != nil {
+            helperStillWaitingFor = since
+        } else if helperWait == .afterSystemSettings, let read = helper.readBegan {
+            helperStillWaitingSince = read
+            helperStillWaitingFor = since
+            defaults.set(read, forKey: Self.helperStillWaitingKey)
+        }
+    }
+
+    private func forgetHelperStillWaiting() {
+        guard helperStillWaitingSince != nil || helperStillWaitingFor != nil else { return }
+        helperStillWaitingSince = nil
+        helperStillWaitingFor = nil
+        defaults.removeObject(forKey: Self.helperStillWaitingKey)
+    }
 
     /// The steps System Settings asks for on macOS 27.3, where its address for Full Disk Access opens
     /// Privacy & Security and macOS first offers folders instead. Nil before 27.3, where it opens the list itself.
@@ -315,6 +360,7 @@ final class HomeModel {
         isFinderExtensionFromAnotherCopy = isFinderExtensionEnabled
             ? false : await readsFinderExtension.runsFromAnotherCopy()
         await helperChecked
+        noteHelperWait()
 
         // Free space is read every time, since it is how the user sees that a cleanup worked.
         if !isFirstRead { await readFreeSpace() }

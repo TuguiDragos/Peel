@@ -243,14 +243,19 @@ struct HomePermissionsContent: View {
                 detail: nil,
                 kind: step.asksToAct ? .problem : .note,
                 isAlbum: true,
-                step: step.line(on: home.release).map { Text($0) }
+                step: step.line(on: home.release).map { Text($0) },
+                commandLines: step.command.map { [$0] } ?? []
             ) {
                 if let button = step.button {
                     Button { take(step) } label: {
                         Text(button)
                             .keepsWordsWhole(String(localized: button))
                     }
-                    .buttonStyle(.sticker(fill: Album.redFill, size: 11.5))
+                    .buttonStyle(
+                        step.isButtonQuiet
+                            ? StickerButtonStyle(fill: Album.quietFill, size: 11.5, ink: Album.ink)
+                            : .sticker(fill: Album.redFill, size: 11.5)
+                    )
                     .disabled(step.subject == .helper && helper.isChanging)
                 }
             }
@@ -286,10 +291,10 @@ struct HomePermissionsContent: View {
         case .turnOnFullDiskAccess, .fullDiskAccessStillOff: home.openFullDiskAccessSettings()
         case .reopenForFullDiskAccess: home.relaunch()
         case .installTheHelper: Task { helperFailure = await helper.install() }
-        case .allowTheHelper: home.openLoginItemsSettings()
+        case .allowTheHelper, .helperStillWaiting: home.openLoginItemsSettings()
         case .repairTheHelper: Task { helperFailure = await helper.repair() }
         case .appManagementRefused: home.openAppManagementSettings()
-        case .checkFullDiskAccess, .helperOfAnotherCopy: break
+        case .checkFullDiskAccess, .helperOfAnotherCopy, .helperWaitingAfterARestart: break
         }
     }
 

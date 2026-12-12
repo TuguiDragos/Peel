@@ -219,6 +219,8 @@ extension PermissionStep {
         case .checkFullDiskAccess: "Check \(String(localized: HomeModel.Permission.fullDiskAccess.title)) in System Settings"
         case .installTheHelper: "Install the Peel helper"
         case .allowTheHelper: "Allow the Peel helper"
+        case .helperStillWaiting: "The Peel helper is still waiting"
+        case .helperWaitingAfterARestart: "Still waiting after a restart"
         case .repairTheHelper: "The Peel helper is not answering"
         case .helperOfAnotherCopy: "Another copy of Peel installed the helper"
         case .appManagementRefused(let app?): "macOS did not let Peel move \(app)"
@@ -241,6 +243,11 @@ extension PermissionStep {
         case .allowTheHelper where release == .macOS27Point3:
             "In the list that opens, under Background App Activity, turn on the switch beside Peel."
         case .allowTheHelper: "In the list that opens, turn on the switch beside Peel."
+        case .helperStillWaiting: "If the switch beside Peel is already on, restart your Mac."
+        case .helperWaitingAfterARestart(isAdministrator: true):
+            "Run this in Terminal, then restart again. Other apps may then ask again for this approval."
+        case .helperWaitingAfterARestart(isAdministrator: false):
+            "Run this in Terminal, enter an administrator name and password, then restart.\nOther apps may then ask again for this approval."
         case .repairTheHelper: "Repair installs the helper that matches this version of Peel."
         case .helperOfAnotherCopy: "This copy cannot use it. Open the copy that installed it."
         case .appManagementRefused: "Turn on Peel under App Management, or add it with +. Then click Quit & Reopen and try again."
@@ -253,9 +260,22 @@ extension PermissionStep {
         case .turnOnFullDiskAccess, .fullDiskAccessStillOff, .appManagementRefused: "Open System Settings"
         case .reopenForFullDiskAccess: "Reopen Peel"
         case .installTheHelper: "Install"
-        case .allowTheHelper: "Open Login Items & Extensions"
+        case .allowTheHelper, .helperStillWaiting: "Open Login Items & Extensions"
         case .repairTheHelper: "Repair"
-        case .checkFullDiskAccess, .helperOfAnotherCopy: nil
+        case .checkFullDiskAccess, .helperOfAnotherCopy, .helperWaitingAfterARestart: nil
+        }
+    }
+
+    /// A button that offers again what the person may have done already, so it does not stand out.
+    var isButtonQuiet: Bool {
+        self == .helperStillWaiting
+    }
+
+    /// The command to copy into Terminal, under the line, which resets the approvals of every app's background items.
+    var command: String? {
+        switch self {
+        case .helperWaitingAfterARestart(let isAdministrator): isAdministrator ? "sudo sfltool resetbtm" : "sfltool resetbtm"
+        default: nil
         }
     }
 }

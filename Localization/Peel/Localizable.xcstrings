@@ -85495,6 +85495,7 @@
         }
       }
     },
+    "If the switch beside Peel is already on, restart your Mac." : {},
     "If they are still listed afterward, delete them in System Settings > General > Login Items & Extensions > By Category > Network Extensions." : {
       "localizations" : {
         "cs" : {
@@ -218639,6 +218640,8 @@
         }
       }
     },
+    "Run this in Terminal, enter an administrator name and password, then restart.\nOther apps may then ask again for this approval." : {},
+    "Run this in Terminal, then restart again. Other apps may then ask again for this approval." : {},
     "Run this in Terminal. It deletes for good, without the Trash." : {
       "localizations" : {
         "cs" : {
@@ -243557,6 +243560,7 @@
         }
       }
     },
+    "Still waiting after a restart" : {},
     "Stop" : {
       "localizations" : {
         "cs" : {
@@ -253743,6 +253747,7 @@
         }
       }
     },
+    "The Peel helper is still waiting" : {},
     "The Peel helper is waiting to be allowed in System Settings > General > Login Items & Extensions, under Background App Activity." : {
       "localizations" : {
         "cs" : {

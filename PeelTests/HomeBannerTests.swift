@@ -27,6 +27,58 @@ struct HomeBannerTests {
         #expect(PermissionStep.appManagementRefused(app: nil).title.key == "macOS did not let Peel move an app")
     }
 
+    @Test func aHelperStillWaitingSaysTheNextStepAndGivesTheCommandAfterARestart() {
+        let still = PermissionStep.helperStillWaiting
+        #expect(still.title.key == "The Peel helper is still waiting")
+        #expect(still.line(on: .macOS26)?.key == "If the switch beside Peel is already on, restart your Mac.")
+        #expect(still.button?.key == "Open Login Items & Extensions")
+        #expect(still.isButtonQuiet)
+        #expect(!PermissionStep.allowTheHelper.isButtonQuiet)
+        #expect(still.command == nil)
+
+        let administrator = PermissionStep.helperWaitingAfterARestart(isAdministrator: true)
+        #expect(administrator.title.key == "Still waiting after a restart")
+        #expect(administrator.line(on: .macOS26)?.key == "Run this in Terminal, then restart again. Other apps may then ask again for this approval.")
+        #expect(administrator.button == nil)
+        #expect(administrator.command == "sudo sfltool resetbtm")
+        let standard = PermissionStep.helperWaitingAfterARestart(isAdministrator: false)
+        #expect(standard.line(on: .macOS27Point3)?.key == "Run this in Terminal, enter an administrator name and password, then restart.\nOther apps may then ask again for this approval.")
+        #expect(standard.command == "sfltool resetbtm")
+    }
+
+    @Test func aHelperStillWaitingClimbsFromSystemSettingsToARestartAndIsForgottenOnceAllowed() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let status = StatusOfAHelper(.requiresApproval)
+        let frontmost = FrontmostApp(observing: false)
+        let model = HomeModel(
+            helper: status.helper(), defaults: madeUp.defaults, frontmost: frontmost,
+            readsFullDiskAccess: { .granted }, readsModelName: { nil }, bootedAt: .distantPast
+        )
+        await model.refresh()
+        #expect(model.step == .allowTheHelper)
+        frontmost.note("com.apple.systempreferences")
+        await model.refresh()
+        #expect(model.step == .helperStillWaiting)
+
+        func reopened(bootedAt: Date) async -> PermissionStep? {
+            let model = HomeModel(
+                helper: status.helper(), defaults: madeUp.defaults, frontmost: FrontmostApp(observing: false),
+                readsFullDiskAccess: { .granted }, readsModelName: { nil }, bootedAt: bootedAt
+            )
+            await model.refresh()
+            return model.step
+        }
+        #expect(await reopened(bootedAt: .distantPast) == .helperStillWaiting)
+        #expect(await reopened(bootedAt: .now) == .helperWaitingAfterARestart(isAdministrator: true))
+
+        status.value = .enabled
+        await model.refresh()
+        #expect(model.step == nil)
+        status.value = .requiresApproval
+        #expect(await reopened(bootedAt: .now) == .allowTheHelper)
+    }
+
     @Test func aStepWithNoButtonLeavesItsRowItsOwn() {
         #expect(PermissionStep.checkFullDiskAccess.title.key == "Check %@ in System Settings")
         #expect(PermissionStep.checkFullDiskAccess.line(on: .macOS27Point3) == nil)

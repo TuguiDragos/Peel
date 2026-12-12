@@ -44,6 +44,25 @@ struct PermissionStepTests {
         #expect(step(nil) == nil)
     }
 
+    @Test func aHelperStillWaitingClimbsAStepAfterSystemSettingsAndAgainAfterARestart() {
+        var readings = Readings(fullDiskAccess: .granted, helper: .waitingForApproval)
+        for release in releases {
+            readings.helperWait = .afterSystemSettings
+            #expect(PermissionStep(readings, on: release) == .helperStillWaiting)
+            readings.helperWait = .afterARestart
+            #expect(PermissionStep(readings, on: release) == .helperWaitingAfterARestart(isAdministrator: true))
+        }
+    }
+
+    @Test func anAccountNotAnAdministratorGetsTheCommandAfterARestartOnlyOnMacOS27Point3() {
+        let readings = Readings(
+            fullDiskAccess: .granted, helper: .waitingForApproval, helperWait: .afterARestart, isAdministrator: false
+        )
+        #expect(PermissionStep(readings, on: .macOS27Point3) == .helperWaitingAfterARestart(isAdministrator: false))
+        #expect(PermissionStep(readings, on: .macOS27) == .helperStillWaiting)
+        #expect(PermissionStep(readings, on: .macOS26) == .helperStillWaiting)
+    }
+
     @Test func aRefusedMoveComesAfterTheHelperAndKeepsItsApp() {
         let refused = Readings(fullDiskAccess: .granted, appManagementRefused: true, refusedApp: "Editor")
         #expect(PermissionStep(refused) == .appManagementRefused(app: "Editor"))
@@ -71,6 +90,8 @@ struct PermissionStepTests {
         #expect(PermissionStep.checkFullDiskAccess.subject == .fullDiskAccess)
         #expect(PermissionStep.helperOfAnotherCopy.subject == .helper)
         #expect(PermissionStep.installTheHelper(.peelAsks).subject == .helper)
+        #expect(PermissionStep.helperStillWaiting.subject == .helper)
+        #expect(PermissionStep.helperWaitingAfterARestart(isAdministrator: false).subject == .helper)
         #expect(PermissionStep.appManagementRefused(app: nil).subject == .appManagement)
     }
 }

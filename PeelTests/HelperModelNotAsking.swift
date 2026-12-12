@@ -16,3 +16,21 @@ extension HelperModel {
         })
     }
 }
+
+/// The status a test gives its helper models, which their checks read as it is then.
+final class StatusOfAHelper {
+    var value: PrivilegedHelper.Status
+
+    init(_ value: PrivilegedHelper.Status) {
+        self.value = value
+    }
+
+    func helper() -> HelperModel {
+        HelperModel(status: value, reading: { [self] in
+            .init(
+                status: value, isAdministrator: true, isResponding: value == .enabled ? true : nil,
+                isRegisteredByAnotherCopy: false
+            )
+        })
+    }
+}

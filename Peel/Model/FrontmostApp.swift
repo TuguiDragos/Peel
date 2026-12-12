@@ -12,6 +12,7 @@ final class FrontmostApp {
     /// How many times System Settings has come to the front since Peel started, however the person got there.
     private(set) var systemSettingsShows = 0
     var hasShownSystemSettings: Bool { systemSettingsShows > 0 }
+    private(set) var systemSettingsLastShown: Date?
 
     init(observing: Bool = true, frontmost: String? = NSWorkspace.shared.frontmostApplication?.bundleIdentifier) {
         // The app in front as Peel starts has not come to the front since.
@@ -28,10 +29,11 @@ final class FrontmostApp {
         }
     }
 
-    func note(_ identifier: String?) {
+    func note(_ identifier: String?, at date: Date = .now) {
         bundleIdentifier = identifier
         if identifier == "com.apple.systempreferences" {
             systemSettingsShows += 1
+            systemSettingsLastShown = date
         }
     }
 }
