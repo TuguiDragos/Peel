@@ -1250,6 +1250,32 @@ struct MakersUninstallerTests {
         #expect(found(agent("com.globaldelight.Boom3D", team: "ABCDE12345")) == nil)
     }
 
+    @Test func leavesSyncToTheFullUninstallerFromItsPageThenToHomebrew() {
+        let sync = agent("com.sync.desktop", team: "7QR39CMJ3W", at: "/Applications/Sync.app")
+        let itsUninstaller = agent("com.sync.desktop.uninstall", team: "7QR39CMJ3W", at: "/Applications/Uninstall.app")
+        func found(_ app: InstalledApp, byHomebrew: Bool = false) -> MakersUninstaller? {
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "sync" && byHomebrew ? "brew" : nil }
+            )
+        }
+        let ofAPart = { (part: String) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: "7QR39CMJ3W", part: part, installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: { _ in nil }
+            )?.step
+        }
+
+        #expect(found(sync)?.step == .fromTheMakersPage)
+        #expect(found(sync, byHomebrew: true)?.thenTakingOffHomebrew == "brew uninstall --cask sync")
+        #expect(found(itsUninstaller)?.removes == "Sync")
+        #expect(found(itsUninstaller)?.step == .uninstaller(itsUninstaller.url))
+        #expect(ofAPart("com.sync.desktop.findersync") == .fromTheMakersPage)
+        #expect(ofAPart("com.sync.agent.findersync") == .fromTheMakersPage)
+        #expect(found(agent("com.sync.desktop", team: "ABCDE12345")) == nil)
+    }
+
     @Test func leavesFUSETToHomebrewOrToItsScript() {
         let fuseT = agent("org.fuset.fskit-srv", team: "6DY7Z4SVDZ", at: "/Applications/fuse-t.app")
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "fuse-t" && may ? "brew" : nil } }

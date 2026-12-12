@@ -727,6 +727,18 @@ public struct MakersUninstaller: Sendable, Hashable {
             "Global Delight", .thenHomebrew(cask: "boom-3d", .inTheApp),
             "https://boom3dhelp.globaldelight.net/support/solutions/articles/11000042148-how-do-i-uninstall-boom-3d-"
         ),
+        // The full uninstaller of Sync warns first that this Mac can then no longer reset the password of the account.
+        // It stands before the app, whose identifier would name it too.
+        .init(
+            "7QR39CMJ3W", ["com.sync.desktop.uninstall"], "Sync.com",
+            .thenHomebrew(cask: "sync", .itself(removing: "Sync")),
+            "https://help.sync.com/hc/en-us/articles/38540007557139-How-to-uninstall-the-Sync-desktop-application"
+        ),
+        .init(
+            "7QR39CMJ3W", ["com.sync.desktop", .part("com.sync.agent")], "Sync.com",
+            .thenHomebrew(cask: "sync", .fromTheMakersPage),
+            "https://help.sync.com/hc/en-us/articles/38540007557139-How-to-uninstall-the-Sync-desktop-application"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(
