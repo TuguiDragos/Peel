@@ -481,7 +481,10 @@ it, `brew uninstall --cask`, since Homebrew's own steps leave that job's program
 `brew uninstall --cask` while Homebrew may have installed it, since Homebrew runs the product's script itself and stops
 once that script is gone, and otherwise the script, each only while root alone can change that script, and the
 instructions of Microsoft when another account could; for Vagrant, `brew uninstall --cask` while Homebrew may have
-installed it, since after the command HashiCorp gives Homebrew still lists it, and otherwise that command.
+installed it, since after the command HashiCorp gives Homebrew still lists it, and otherwise that command; for Finch,
+`brew uninstall --cask` while Homebrew may have installed it, and otherwise the script it puts in `/Applications/Finch`,
+each only while root alone can change that script, since the programs of any administrator can change what is in
+`/Applications` without a password, and the instructions of Amazon when another account could.
 
 An agent an organization manages its Macs with (Jamf Pro, Jamf Protect, Munki, Outset, Carbon Black Cloud, Cisco Secure
 Endpoint, Elastic Agent, CrowdStrike Falcon, SentinelOne, Qualys Cloud Agent, Rapid7 Insight Agent, TrendAI Security

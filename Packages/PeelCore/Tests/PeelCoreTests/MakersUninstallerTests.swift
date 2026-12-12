@@ -763,6 +763,22 @@ struct MakersUninstallerTests {
         #expect(receipt?.step == opensIt)
     }
 
+    @Test func leavesFinchToHomebrewOrToItsScriptWhileOnlyRootCanChangeIt() {
+        let step = { (team: String, onlyRoot: Bool, cask: Bool) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: team, part: "org.Finch.v1.19.0", installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in onlyRoot }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "finch" && cask ? "brew" : nil }
+            )?.step
+        }
+
+        #expect(step("94KV3E626L", true, false) == .command("sudo bash /Applications/Finch/uninstall.sh"))
+        #expect(step("94KV3E626L", false, false) == .notTrusted)
+        #expect(step("94KV3E626L", true, true) == .command("brew uninstall --cask finch"))
+        #expect(step("94KV3E626L", false, true) == .notTrusted)
+        #expect(step("ABCDE12345", true, false) == nil)
+    }
+
     @Test func leavesLittleSnitchToTheCommandInItsMenuFromVersion66() {
         let left = { (version: String?, cask: String?) in
             MakersUninstaller.of(

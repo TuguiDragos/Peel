@@ -507,6 +507,13 @@ public struct MakersUninstaller: Sendable, Hashable {
             .homebrewOtherwise(cask: "aws-vpn-client", .itself(removing: "AWS VPN Client")),
             "https://docs.aws.amazon.com/vpn/latest/clientvpn-user/macos-troubleshooting.html"
         ),
+        // Finch has no app, so its step stands on its receipt. Its script, and the cask that runs it with `sudo`, are
+        // named only while root alone can change that script: programs of any administrator can change /Applications.
+        .init(
+            "94KV3E626L", [.part("org.finch")], "Amazon",
+            .homebrewOtherwise(cask: "finch", .script("/Applications/Finch/uninstall.sh", runner: "sudo bash")),
+            "https://runfinch.com/docs/managing-finch/macos/uninstalling-finch/"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(

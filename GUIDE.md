@@ -443,7 +443,10 @@ first few pages and how many items the others hold.
   the way out: for macFUSE, the uninstaller its maker offers on its website, and then `brew uninstall --cask` when
   Homebrew may have installed it; for Git Credential Manager, `brew uninstall --cask` when Homebrew may have installed
   it, and otherwise the script its package put on your Mac, each only while root alone can change that script; for
-  Vagrant, `brew uninstall --cask` when Homebrew may have installed it, and otherwise the command HashiCorp gives.
+  Vagrant, `brew uninstall --cask` when Homebrew may have installed it, and otherwise the command HashiCorp gives; for
+  Finch, `brew uninstall --cask` when Homebrew may have installed it, and otherwise the script it puts in
+  `/Applications/Finch`, each only while root alone can change that script, and the instructions of Amazon when another
+  account could.
 - **Intel Software:** what still needs Rosetta, which macOS 27 is the last release to offer for most Intel software:
   apps, apps built for both that ask macOS to open them as Intel, the Intel-only parts inside other apps, plug-ins,
   drivers, background items, the Java runtimes in either Library's `Java/JavaVirtualMachines`, and the commands in
