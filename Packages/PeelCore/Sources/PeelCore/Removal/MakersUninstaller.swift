@@ -776,6 +776,13 @@ public struct MakersUninstaller: Sendable, Hashable {
             "P4WCR6Y822", ["com.audinate.dante.dantecontroller"], "Audinate", .onItsDiskImage,
             "https://dev.audinate.com/GA/dante-controller/userguide/webhelp/content/uninstalling_dante_controller.htm"
         ),
+        // The uninstaller inside Egnyte removes its File Provider domain and minds the files not yet synced, which no
+        // step of its cask touches, so Homebrew comes after it.
+        .init(
+            "FELUD555VC", ["com.egnyte.desktopapp"], "Egnyte",
+            .thenHomebrew(cask: "egnyte", .uninstallerInsideTheApp("Contents/Egnyte Uninstaller.app")),
+            "https://helpdesk.egnyte.com/hc/en-us/articles/19087302207117-Desktop-App-Core-Uninstallation"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(

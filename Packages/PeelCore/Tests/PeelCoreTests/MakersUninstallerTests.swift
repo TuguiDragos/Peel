@@ -1345,6 +1345,22 @@ struct MakersUninstallerTests {
         #expect(found(agent("com.audinate.dante.DanteController", team: "ABCDE12345")) == nil)
     }
 
+    @Test func leavesEgnyteToTheUninstallerInsideItThenToHomebrew() {
+        let egnyte = agent("com.egnyte.DesktopApp", team: "FELUD555VC", at: "/Applications/Egnyte.app")
+        func found(_ app: InstalledApp, byHomebrew: Bool = false) -> MakersUninstaller? {
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "egnyte" && byHomebrew ? "brew" : nil }
+            )
+        }
+        let inside = egnyte.url.appending(path: "Contents/Egnyte Uninstaller.app", directoryHint: .isDirectory)
+
+        #expect(found(egnyte)?.step == .uninstaller(inside))
+        #expect(found(egnyte, byHomebrew: true)?.thenTakingOffHomebrew == "brew uninstall --cask egnyte")
+        #expect(found(agent("com.egnyte.DesktopApp", team: "ABCDE12345")) == nil)
+    }
+
     @Test func leavesFUSETToHomebrewOrToItsScript() {
         let fuseT = agent("org.fuset.fskit-srv", team: "6DY7Z4SVDZ", at: "/Applications/fuse-t.app")
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "fuse-t" && may ? "brew" : nil } }
