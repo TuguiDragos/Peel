@@ -1443,6 +1443,25 @@ struct DeveloperCachesTests {
         #expect(listed.allSatisfy { $0.kind == .models && !$0.isRecommended })
     }
 
+    @Test func listsTheLogsOfDevinCLIAndNothingBeside() async throws {
+        let directory = try TemporaryDirectory()
+        for path in [
+            ".local/share/devin/cli/logs/devin_20261212_4242.log", ".local/share/devin/cli/logs/devin_20261210_4141.log.gz",
+            ".config/devin/config.json", ".config/devin/mcp_config.json", ".devin/settings.json",
+        ] {
+            try directory.file(path, bytes: 4_096)
+        }
+
+        let environments = await scanned(directory.url)
+
+        let home = directory.url.path(percentEncoded: false)
+        let listed = environments.filter { $0.id == "devin" }.flatMap(\.locations)
+        #expect(listed.map { String($0.url.path(percentEncoded: false).dropFirst(home.count)) } == [
+            ".local/share/devin/cli/logs",
+        ])
+        #expect(listed.allSatisfy { $0.kind == .logs })
+    }
+
     @Test func listsEachModelOfLMStudioAndJanOnARowOfItsOwn() async throws {
         let directory = try TemporaryDirectory()
         let jan = "Library/Application Support/Jan/data"

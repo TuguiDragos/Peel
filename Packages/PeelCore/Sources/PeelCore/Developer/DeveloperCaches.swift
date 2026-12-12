@@ -1348,6 +1348,10 @@ public enum DeveloperCaches {
             Folder(".openclaw/logs/openclaw-*.log", .logs, source: "https://docs.openclaw.ai/logging"),
             Folder(".openclaw-*/logs/openclaw-*.log", .logs, source: "https://docs.openclaw.ai/logging"),
         ]),
+        // Devin's "Troubleshooting": every run of the CLI writes a log there, and the older ones are only gzipped.
+        Definition(id: "devin", name: "Devin CLI", systemImage: "terminal", appBundleIdentifiers: [], folders: [
+            Folder(".local/share/devin/cli/logs", .logs, source: "https://docs.devin.ai/cli/troubleshooting"),
+        ], programs: ["devin"]),
         Definition(id: "codex", name: "Codex CLI", systemImage: "terminal", appBundleIdentifiers: [], folders: [
             Folder(".codex/log", .logs, source: "https://github.com/openai/codex/blob/dde5f8c5ae9b644c6882b3a48581ac317255d597/codex-rs/core/src/config/mod.rs#L4089-L4093"),
             Folder(".codex/cache", .cache, source: "https://github.com/openai/codex/blob/8c0f7011674145da7e10627769fb221c74fbf7a0/codex-rs/tui/src/pets/ambient.rs#L157-L164"),
