@@ -460,17 +460,17 @@ BlockBlock, RansomWhere?, Murus while its boot scripts are installed, SoundSourc
 AntiVirus, Bitdefender Antivirus for Mac, Bitdefender VPN, Trend Micro Antivirus, Tuxera NTFS, NTFS for Mac and extFS
 for Mac by Paragon Software, Background Music, Adobe Creative Cloud, Little Snitch from version 6.6, AWS VPN Client,
 Synology Drive Client, Okta Verify while Desktop MFA is set up on the Mac, NTFSTool and NTFSTool Pro while their helpers
-are installed, Chef Workstation, iLok License Manager, AppVolume, Duo Desktop, TripMode, and NordLayer) is listed the
-same way, and nothing of it can be selected: its page names the maker's uninstaller, or opens the app whose own command
-removes it, and links to the maker's instructions, since moved from its place, what it keeps in the system and the
-settings that manage it would stay behind. Peel knows it by the team its checked signature names, a signature that seals
-the app's own Info.plist, and by its identifier, both as the maker documents or signs them, never by the identifier
-alone, which any app could claim; an app its maker ships without an identifier, such as OpenSC Notify, is known instead
-by the place the maker puts it, with the same team. `peel uninstall` refuses it and names the same uninstaller, and
-Background Items says the same on the app's jobs and asks before it disables one or moves its file to the Trash. An
-uninstaller its maker documents opening to remove a product, such as Google's Chrome Remote Desktop Host Uninstaller,
-Wacom Tablet Utility, or Avast Security Uninstaller, is treated the same way: moved on its own, it would leave the
-product installed, so its page offers to open it instead. Before Peel opens a maker's uninstaller it reads the
+are installed, Chef Workstation, iLok License Manager, AppVolume, Duo Desktop, TripMode, NordLayer, and VyprVPN) is
+listed the same way, and nothing of it can be selected: its page names the maker's uninstaller, or opens the app whose
+own command removes it, and links to the maker's instructions, since moved from its place, what it keeps in the system
+and the settings that manage it would stay behind. Peel knows it by the team its checked signature names, a signature
+that seals the app's own Info.plist, and by its identifier, both as the maker documents or signs them, never by the
+identifier alone, which any app could claim; an app its maker ships without an identifier, such as OpenSC Notify, is
+known instead by the place the maker puts it, with the same team. `peel uninstall` refuses it and names the same
+uninstaller, and Background Items says the same on the app's jobs and asks before it disables one or moves its file to
+the Trash. An uninstaller its maker documents opening to remove a product, such as Google's Chrome Remote Desktop Host
+Uninstaller, Wacom Tablet Utility, or Avast Security Uninstaller, is treated the same way: moved on its own, it would
+leave the product installed, so its page offers to open it instead. Before Peel opens a maker's uninstaller it reads the
 uninstaller's whole seal, every file and every architecture, and opens none that changed after its maker signed it. Once
 such an app is gone and no other app of that product is installed, what it left names the same uninstaller, which also
 takes what the app kept in the system: its group in Orphaned Files, a job it left in Background Items, and a receipt of

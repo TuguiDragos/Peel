@@ -1150,6 +1150,29 @@ struct MakersUninstallerTests {
         #expect(found(agent("com.nordvpn.macos.teams", team: "ABCDE12345")) == nil)
     }
 
+    @Test func leavesVyprVPNToTheUninstallerOnItsDiskImageThenToHomebrew() {
+        let vyprVPN = agent("com.goldenfrog.vyprvpn.mac", team: "6F2BA92582", at: "/Applications/VyprVPN.app")
+        func found(_ app: InstalledApp, byHomebrew: Bool = false) -> MakersUninstaller? {
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "vyprvpn" && byHomebrew ? "brew" : nil }
+            )
+        }
+        let ofAPart = { (part: String) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: "6F2BA92582", part: part, installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: { _ in nil }
+            )?.step
+        }
+
+        #expect(found(vyprVPN)?.step == .onItsDiskImage)
+        #expect(found(vyprVPN, byHomebrew: true)?.thenTakingOffHomebrew == "brew uninstall --cask vyprvpn")
+        #expect(ofAPart("vyprvpnservice") == .onItsDiskImage)
+        #expect(ofAPart("com.goldenfrog.VyprVPNUserAgent") == .onItsDiskImage)
+        #expect(found(agent("com.goldenfrog.vyprvpn.mac", team: "ABCDE12345")) == nil)
+    }
+
     @Test func leavesFUSETToHomebrewOrToItsScript() {
         let fuseT = agent("org.fuset.fskit-srv", team: "6DY7Z4SVDZ", at: "/Applications/fuse-t.app")
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "fuse-t" && may ? "brew" : nil } }

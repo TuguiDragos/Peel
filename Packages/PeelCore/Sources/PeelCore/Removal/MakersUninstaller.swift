@@ -673,6 +673,13 @@ public struct MakersUninstaller: Sendable, Hashable {
             "NordLayer", .thenHomebrew(cask: "nordlayer", .fromTheMakersPage),
             "https://help.nordlayer.com/docs/how-to-remove-nordlayer-from-macos"
         ),
+        // The uninstaller on the disk image of VyprVPN also removes its kernel extensions, its helpers and the lines it
+        // keeps in the hosts file, which no step of its cask touches, so Homebrew comes after it.
+        .init(
+            "6F2BA92582", ["com.goldenfrog.vyprvpn.mac", .part("com.goldenfrog"), .part("vyprvpnservice")],
+            "Golden Frog", .thenHomebrew(cask: "vyprvpn", .onItsDiskImage),
+            "https://support.vyprvpn.com/hc/en-us/articles/360039607451-How-do-I-uninstall-the-VyprVPN-macOS-app"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(
