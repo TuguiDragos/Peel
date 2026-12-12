@@ -1481,6 +1481,32 @@ struct DeveloperCachesTests {
         #expect(listed.allSatisfy { !$0.isRecommended })
     }
 
+    @Test func listsWhatJanCleansAtEveryResetBesideItsModels() async throws {
+        let directory = try TemporaryDirectory()
+        let jan = "Library/Application Support/Jan/data"
+        for path in [
+            "\(jan)/.npx/install/cache/zod@3.25.76@@@1/package.json", "\(jan)/.uvx/archive-v0/x1/bin/mcp-server-time",
+            "\(jan)/extensions/extensions.json", "\(jan)/extensions/@janhq/assistant-extension/package.json",
+            "\(jan)/openclaw/bunx/bin/openclaw", "\(jan)/llamacpp/backends/b6000/macos-arm64/llama-server",
+            "\(jan)/threads/jan_1751012639/messages.jsonl", "\(jan)/provider_secrets.enc", "\(jan)/settings.json",
+        ] {
+            try directory.file(path, bytes: 4_096)
+        }
+
+        let home = directory.url.path(percentEncoded: false)
+        let listed = { (environments: [DeveloperEnvironment]) in
+            environments.filter { $0.id == "jan" }.flatMap(\.locations)
+        }
+        let first = listed(await scanned(directory.url))
+        #expect(Set(first.map { String($0.url.path(percentEncoded: false).dropFirst(home.count)) }) == [
+            "\(jan)/.npx", "\(jan)/.uvx", "\(jan)/extensions",
+        ])
+        #expect(first.filter(\.isRecommended).map(\.url.lastPathComponent) == [".npx"])
+
+        try directory.file("\(jan)/.npx/install/cache/links/zod@3.25.76/package.json", bytes: 4_096)
+        #expect(listed(await scanned(directory.url)).filter(\.isRecommended).isEmpty)
+    }
+
     @Test func listsEachModelOfLMStudioAndJanOnARowOfItsOwn() async throws {
         let directory = try TemporaryDirectory()
         let jan = "Library/Application Support/Jan/data"

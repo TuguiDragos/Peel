@@ -1647,10 +1647,15 @@ public enum DeveloperCaches {
             Folder(".cache/kagglehub", .models, source: "https://github.com/Kaggle/kagglehub/blob/4fe0a176e0e9b815ca4101c371b504ff97239b97/src/kagglehub/config.py#L17"),
         ]),
         Definition(id: "jan", name: "Jan", systemImage: "brain", appBundleIdentifiers: ["jan.ai.app"], folders: [
-            Folder("Library/Application Support/Jan/data/llamacpp/models", .models, source: "https://jan.ai/docs/desktop/data-folder", rowsHolding: "model.yml", movedBy: .janDataFolder(inside: "llamacpp/models")),
-            Folder("Library/Application Support/Jan/data/mlx/models", .models, source: "https://jan.ai/docs/desktop/data-folder", rowsHolding: "model.yml", movedBy: .janDataFolder(inside: "mlx/models")),
+            Folder("Library/Application Support/Jan/data/llamacpp/models", .models, source: "https://docs.jan.ai/desktop/data-folder", rowsHolding: "model.yml", movedBy: .janDataFolder(inside: "llamacpp/models")),
+            Folder("Library/Application Support/Jan/data/mlx/models", .models, source: "https://docs.jan.ai/desktop/data-folder", rowsHolding: "model.yml", movedBy: .janDataFolder(inside: "mlx/models")),
             // Not followed to a moved data folder: the person chose that folder, and a `logs` there may be theirs.
-            Folder("Library/Application Support/Jan/data/logs", .logs, source: "https://jan.ai/docs/desktop/data-folder"),
+            Folder("Library/Application Support/Jan/data/logs", .logs, source: "https://docs.jan.ai/desktop/data-folder"),
+            // What Jan deletes at every reset: the add-ons it installs, and the caches of the servers it runs with
+            // `bun x` and `uv tool run`.
+            Folder("Library/Application Support/Jan/data/extensions", .environments, source: "https://docs.jan.ai/desktop/data-folder"),
+            Folder("Library/Application Support/Jan/data/.npx", .downloads, source: "https://github.com/janhq/jan/blob/a7752d5be16fc5d92df7809def274ffd2b27db07/src-tauri/src/core/mcp/helpers.rs#L526-L530", storeInside: "install/cache/links"),
+            Folder("Library/Application Support/Jan/data/.uvx", .environments, source: "https://github.com/janhq/jan/blob/a7752d5be16fc5d92df7809def274ffd2b27db07/src-tauri/src/core/mcp/helpers.rs#L536-L541"),
         ]),
         Definition(id: "anythingllm", name: "AnythingLLM", systemImage: "brain", appBundleIdentifiers: ["com.anythingllm"], folders: [
             Folder("Library/Application Support/anythingllm-desktop/storage/models", .models, source: "https://docs.anythingllm.com/installation-desktop/storage"),
