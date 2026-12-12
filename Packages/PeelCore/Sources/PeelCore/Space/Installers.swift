@@ -146,7 +146,7 @@ public struct InstallerScan: Sendable {
     /// True when macOS's privacy protection kept Peel out of one of them, which Full Disk Access lifts.
     public var needsFullDiskAccess = false
     /// The folders Peel moves from that are links to a folder kept elsewhere, which it doesn't follow.
-    public var keptElsewhere: [URL] = []
+    public var keptElsewhere: [LinkedPlace] = []
     /// The folders of the person's own that hold more than a scan reads, which were not read.
     public var crowded: [CrowdedFolder] = []
 
@@ -300,7 +300,7 @@ public enum Installers {
         guard !Task.isCancelled else {
             return InstallerScan(
                 items: items, unreadableLocations: unreadable, needsFullDiskAccess: refusedByPrivacy,
-                keptElsewhere: keptElsewhere, crowded: crowded.eachOnce
+                keptElsewhere: keptElsewhere.map { LinkedPlace($0, home: home) }, crowded: crowded.eachOnce
             )
         }
         // The folders Peel reads apps from come first, and each folder is looked in once.
@@ -381,7 +381,7 @@ public enum Installers {
             items: items.sorted { ($0.size ?? .max) > ($1.size ?? .max) },
             unreadableLocations: unreadable,
             needsFullDiskAccess: refusedByPrivacy,
-            keptElsewhere: keptElsewhere,
+            keptElsewhere: keptElsewhere.map { LinkedPlace($0, home: home) },
             crowded: crowded.eachOnce
         )
     }

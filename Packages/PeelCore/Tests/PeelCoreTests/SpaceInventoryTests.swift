@@ -652,7 +652,11 @@ struct SpaceInventoryTests {
 
         let places = report.items.flatMap(\.urls).map(PathPattern.comparablePath)
         #expect(!places.contains(PathPattern.comparablePath(of: caches)))
-        #expect(report.keptElsewhere.map(PathPattern.comparablePath) == [PathPattern.comparablePath(of: caches)])
+        #expect(
+            report.keptElsewhere.map(\.url).map(PathPattern.comparablePath) == [PathPattern.comparablePath(of: caches)]
+        )
+        #expect(report.keptElsewhere.first?.target.map(PathPattern.comparablePath)
+            == PathPattern.comparablePath(of: directory.url.appending(path: "elsewhere")))
     }
 
     @Test func findsEveryPlaceOfEveryAreaItKnows() async throws {

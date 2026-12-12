@@ -289,7 +289,9 @@ public struct OrphanScanner: Sendable {
             groups: groups,
             unreadableLocations: unreadableLocations.sorted(by: byPath),
             needsFullDiskAccess: unreadableLocations.contains { FullDiskAccess.canList($0.url) == .missing },
-            keptElsewhere: keptElsewhere.sorted { $0.path() < $1.path() },
+            keptElsewhere: keptElsewhere.sorted { $0.path() < $1.path() }.map {
+                LinkedPlace($0, home: environment.homeDirectory)
+            },
             cutShortLocations: cutShortLocations.sorted(by: byPath),
             crowdedFolders: crowdedFolders.eachOnce,
             forAnAdministrator: forAnAdministrator,

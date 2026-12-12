@@ -164,7 +164,8 @@ and how to get it, [SAFETY.md](SAFETY.md) what it protects, [PRIVACY.md](PRIVACY
 </p>
 
 Space shows what fills your disk, area by area, and what each area is. An area whose folder is a link, or one Peel
-reaches only through a link, is named at the top of the page and left out, since Peel doesn't follow the link.
+reaches only through a link, is left out, since Peel does not follow the link: it is listed at the end of the page,
+under Not Searched, with where its link leads.
 
 - **Orphaned Files:** files left behind by apps you already removed. Each group is tied to its app by the app's
   identifier, by a folder a code editor or a JetBrains IDE named for its data, by the name of an app Peel saw installed
@@ -180,9 +181,10 @@ reaches only through a link, is named at the top of the page and left out, since
   What an installed job runs, a program or a script a shell starts, or a folder holding it, is never listed apart from
   that job. In your account's temporary folder, where every program writes files named as it likes, and at the top
   of your home folder, where you name your own, it lists only what came with an app it saw go, as it does for
-  plug-ins. A place it searches that is a link, or that it reaches only through one, is named at the top of the page
-  and left out. A folder the Developer page knows as a tool's, such as Carthage's cache, is left to that page, unless Peel
-  saw the app it's named for go. Nothing is selected for you, and Peel doesn't recommend what a program has open,
+  plug-ins. A place it searches that is a link, or that it reaches only through one, is left out and listed at the end
+  of the page, under Not Searched, with where its link leads. A folder the Developer page knows as a tool's, such as
+  Carthage's cache, is left to that page, unless Peel saw the app it's named for go. Nothing is selected for you, and
+  Peel doesn't recommend what a program has open,
   runs from, or listens at a socket in. The checkbox of a group selects what Peel recommends of it, or deselects the
   group once all of that is selected. A group Peel is unsure of has a warning sign before its
   name, which says why under the pointer, and its checkbox asks first, as Select All does. Groups are listed from the
@@ -232,7 +234,8 @@ reaches only through a link, is named at the top of the page and left out, since
   machine was installed from marked as unused, macOS installers in those five places too, and in the folders Peel reads
   apps from, device firmware, Apple Configurator's included, downloads never finished, and updates apps downloaded and
   keep until they install them. Those five places are read where a link of theirs leads, while a folder of updates,
-  firmware, or what an app keeps that Peel reaches through a link is named at the top of the page and left out.
+  firmware, or what an app keeps that Peel reaches through a link is left out and named on the page, on macOS 27 at its
+  end, under Not Searched, with where its link leads.
   Your iPhone and iPad backups are listed with their size once Peel has Full Disk Access, and never moved: you delete
   one in System Settings, which their page opens, as does Open Storage Settings in the File menu. Time Machine's
   backups aren't here, and Space explains the snapshots macOS keeps on the disk. Each row shows a day: when

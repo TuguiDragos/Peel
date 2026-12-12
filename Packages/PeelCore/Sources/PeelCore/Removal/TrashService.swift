@@ -890,16 +890,23 @@ public struct TrashService: Sendable {
     }
 
     static func hasALinkOnTheWay(_ url: URL, below folder: URL) -> Bool {
+        firstLinkOnTheWay(url, below: folder) != nil
+    }
+
+    /// The first folder below `folder` on the way to `url`, `url` itself left out, that is a link.
+    static func firstLinkOnTheWay(_ url: URL, below folder: URL) -> URL? {
         let names = PathComponents.of(PathPattern.comparablePath(of: url))
         let above = PathComponents.of(PathPattern.comparablePath(of: folder))
-        guard names.count > above.count + 1, Array(names.prefix(above.count)) == above else { return false }
+        guard names.count > above.count + 1, Array(names.prefix(above.count)) == above else { return nil }
         var path = "/" + above.joined(separator: "/")
         var info = stat()
         for name in names.dropFirst(above.count).dropLast() {
             path += (path == "/" ? "" : "/") + name
-            if lstat(path, &info) == 0, info.st_mode & S_IFMT == S_IFLNK { return true }
+            if lstat(path, &info) == 0, info.st_mode & S_IFMT == S_IFLNK {
+                return URL(filePath: path, directoryHint: .notDirectory)
+            }
         }
-        return false
+        return nil
     }
 
     /// Whether `url` would go to this account's Trash at the top of the startup disk, which isn't there.

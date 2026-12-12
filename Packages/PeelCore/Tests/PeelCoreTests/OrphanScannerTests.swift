@@ -237,7 +237,11 @@ struct OrphanScannerTests {
         let scan = await scanner(in: directory).scan(installedApps: [], remembered: [gone])
 
         #expect(scan.groups.isEmpty)
-        #expect(scan.keptElsewhere.map(PathPattern.comparablePath) == [PathPattern.comparablePath(of: caches)])
+        #expect(
+            scan.keptElsewhere.map(\.url).map(PathPattern.comparablePath) == [PathPattern.comparablePath(of: caches)]
+        )
+        #expect(scan.keptElsewhere.first?.target.map(PathPattern.comparablePath)
+            == PathPattern.comparablePath(of: directory.url.appending(path: "elsewhere")))
         #expect(scan.without("org.example.other").keptElsewhere == scan.keptElsewhere)
         #expect(scan.leavingOut(given: [:], installedApps: [], tools: .notKnown).keptElsewhere == scan.keptElsewhere)
     }

@@ -119,7 +119,7 @@ public struct SpaceReport: Sendable {
     /// True when an area went unmeasured because macOS refused access, which Full Disk Access would grant.
     public let needsFullDiskAccess: Bool
     /// The places of areas that are links, or that Peel reaches only through one, which Peel does not follow.
-    public var keptElsewhere: [URL] = []
+    public var keptElsewhere: [LinkedPlace] = []
 
     public func items(in category: SpaceItem.Category) -> [SpaceItem] {
         items.filter { $0.category == category }
@@ -853,7 +853,7 @@ public enum SpaceInventory {
             items: items,
             snapshots: await DiskSpace.snapshots(home: home),
             needsFullDiskAccess: items.contains(where: \.needsFullDiskAccess),
-            keptElsewhere: keptElsewhere
+            keptElsewhere: keptElsewhere.map { LinkedPlace($0, home: home) }
         )
     }
 

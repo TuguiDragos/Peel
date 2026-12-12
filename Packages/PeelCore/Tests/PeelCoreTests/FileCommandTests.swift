@@ -452,6 +452,23 @@ struct FileCommandTests {
         #expect(OrphansCommand.makersStep(for: group, isAdministrator: true) == "The step from Example deletes everything in /opt/example/store for good, so back up what you keep there first. The uninstaller from Example also takes what the app kept in the system: run `sudo /opt/example/uninstall`. See https://example.com/uninstall")
     }
 
+    @Test func theJSONOfOrphansSaysWhereEachLinkLeftOutLeads() throws {
+        let directory = try TemporaryDirectory()
+        let elsewhere = try directory.directory("elsewhere/Caches")
+        let home = try directory.directory("home")
+        let caches = home.appending(path: "Caches")
+        try FileManager.default.createSymbolicLink(at: caches, withDestinationURL: elsewhere)
+        let scan = OrphanScan(groups: [], unreadableLocations: [], keptElsewhere: [LinkedPlace(caches, home: home)])
+
+        let json = try Output.jsonText(OrphansCommand.report(for: scan))
+        let report = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        let kept = try #require((report["keptElsewhere"] as? [[String: Any]])?.first)
+
+        #expect(kept["path"] as? String == Output.path(caches))
+        #expect(kept["link"] as? String == Output.path(caches))
+        #expect(kept["leadsTo"] as? String == Output.path(elsewhere))
+    }
+
     @Test func aGroupWhoseProductHomebrewMayHaveInstalledNamesHowToTakeItOffItsList() throws {
         let directory = try TemporaryDirectory()
         var group = OrphanGroup(identifier: "com.example.gone", items: [try orphan("com.example.gone", in: directory)])

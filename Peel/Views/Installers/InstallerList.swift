@@ -24,7 +24,8 @@ struct InstallerList: View {
                     folders: installers.unreadable, needsFullDiskAccess: installers.needsFullDiskAccess
                 )
                 SkippedFolderNotices(crowded: installers.crowded, cutShort: [], subject: .files)
-                if !installers.keptElsewhere.isEmpty {
+                // On macOS 27 these folders are rows at the end of the list.
+                if #unavailable(macOS 27), !installers.keptElsewhere.isEmpty {
                     Notice(title: Text("Kept elsewhere"), detail: Text(keptElsewhere), kind: .note, systemImage: "link") {}
                         .padding(.vertical, 6)
                         .listRowSeparator(.hidden)
@@ -39,6 +40,16 @@ struct InstallerList: View {
                 .tag(kind)
             }
             .listRows()
+            if #available(macOS 27, *), !filtered.isEmpty, !installers.notSearched.isEmpty {
+                Section {
+                    ForEach(installers.notSearched, id: \.self) { place in
+                        NotSearchedRow(place: place)
+                    }
+                    .listRows()
+                } header: {
+                    Text(NotSearched.heading)
+                }
+            }
         }
         .accessibilityLabel(Text(Tool.installers.title))
         .scanState(
@@ -151,7 +162,7 @@ struct InstallerList: View {
             notices.append(SkeletonNotice.kind(buttons: installers.needsFullDiskAccess ? 2 : 1, isPadded: true))
         }
         notices += Array(repeating: SkeletonNotice.kind(buttons: 1, isPadded: false), count: installers.crowded.count)
-        if !installers.keptElsewhere.isEmpty {
+        if #unavailable(macOS 27), !installers.keptElsewhere.isEmpty {
             notices.append(SkeletonNotice.kind(buttons: 0, isPadded: true))
         }
         return notices

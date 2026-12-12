@@ -24,11 +24,31 @@ struct OrphansCommand: AsyncParsableCommand {
         let groups: [Group]
         let forAnAdministrator: [ForAnAdministrator]
         let unreadableLocations: [String]
-        let keptElsewhere: [String]
+        let keptElsewhere: [KeptElsewhere]
         /// The folders with more folders than Peel looks through, where an orphaned file may be that isn't listed.
         let cutShortLocations: [String]
         let notLookedInside: [Output.CrowdedRecord]
         let needsFullDiskAccess: Bool
+
+        /// A place left out with the link on its way, and where that link leads, `null` when it cannot be read.
+        struct KeptElsewhere: Encodable {
+            let path: String
+            let link: String
+            let leadsTo: String?
+
+            private enum CodingKeys: String, CodingKey {
+                case path
+                case link
+                case leadsTo
+            }
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encode(path, forKey: .path)
+                try container.encode(link, forKey: .link)
+                try container.encode(leadsTo, forKey: .leadsTo)
+            }
+        }
 
         struct ForAnAdministrator: Encodable {
             let path: String
@@ -239,7 +259,7 @@ struct OrphansCommand: AsyncParsableCommand {
             notes.append(Output.unreadableNote(for: folders, needsFullDiskAccess: scan.needsFullDiskAccess))
         }
         if !scan.keptElsewhere.isEmpty {
-            let elsewhere = scan.keptElsewhere.map { Output.plain(Output.path($0)) }
+            let elsewhere = scan.keptElsewhere.map { Output.plain(Output.path($0.url)) }
             notes.append("Peel does not follow a link to a folder kept elsewhere, so it leaves out \(elsewhere.joined(separator: ", ")).")
         }
         notes += Output.skippedNotes(
@@ -311,7 +331,11 @@ struct OrphansCommand: AsyncParsableCommand {
                 )
             },
             unreadableLocations: scan.unreadableLocations.map { Output.path($0.url) },
-            keptElsewhere: scan.keptElsewhere.map(Output.path),
+            keptElsewhere: scan.keptElsewhere.map {
+                Report.KeptElsewhere(
+                    path: Output.path($0.url), link: Output.path($0.link), leadsTo: $0.target.map(Output.path)
+                )
+            },
             cutShortLocations: scan.cutShortLocations.map { Output.path($0.url) },
             notLookedInside: scan.crowdedFolders.map(Output.CrowdedRecord.init),
             needsFullDiskAccess: scan.needsFullDiskAccess

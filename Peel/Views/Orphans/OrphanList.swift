@@ -16,12 +16,6 @@ struct OrphanList: View {
 
     static let nothingYet: LocalizedStringResource = "What removed apps left behind appears here: files named for an app that is not installed, and files of apps Peel saw removed."
 
-    /// Why the page leaves out what is in a place a link keeps elsewhere.
-    static func keptElsewhere(_ scan: OrphanScan) -> String {
-        let folders = RemovalFailureAlert.listedFolders(scan.keptElsewhere.map(\.abbreviatedPath))
-        return String(localized: "Peel does not follow a link to a folder kept elsewhere, so it leaves out what is in \(folders).")
-    }
-
     /// Whether the page says that the list of what the person gave to apps and tools can't be read: the groups it
     /// names are then listed again.
     static func saysOwnersCannotBeRead(owners: [String: OrphanOwner]?) -> Bool {
@@ -79,14 +73,6 @@ struct OrphanList: View {
                 )
                 .padding(.vertical, 6)
             }
-            if let scan = orphans.scan, !scan.keptElsewhere.isEmpty {
-                Notice(
-                    title: Text("Kept elsewhere"), detail: Text(Self.keptElsewhere(scan)), kind: .note,
-                    systemImage: "link"
-                ) {}
-                    .padding(.vertical, 6)
-                    .listRowSeparator(.hidden)
-            }
             if !forAnAdministrator.isEmpty {
                 AdministratorRow(items: forAnAdministrator, keepsAMarksPlace: keepsAMarksPlace)
                     .tag(OrphanPage.forAnAdministrator)
@@ -99,6 +85,16 @@ struct OrphanList: View {
                 .tag(OrphanPage.group(group.id))
             }
             .listRows()
+            if let places = orphans.scan?.keptElsewhere, !places.isEmpty {
+                Section {
+                    ForEach(places, id: \.self) { place in
+                        NotSearchedOrphanRow(place: place, keepsAMarksPlace: keepsAMarksPlace)
+                    }
+                    .listRows()
+                } header: {
+                    Text(NotSearched.heading)
+                }
+            }
         }
         .accessibilityLabel(Text(Tool.orphans.title))
         .contextMenu(forSelectionType: OrphanPage.self) { pages in
@@ -368,6 +364,38 @@ private struct AdministratorRow: View {
     }
 }
 
+/// A place the scan left out because a link leads to it: the link's symbol in place of the checkbox, which says why,
+/// the place and its details where the groups' names stand, and the link itself in Finder.
+private struct NotSearchedOrphanRow: View {
+    let place: LinkedPlace
+    let keepsAMarksPlace: Bool
+
+    var body: some View {
+        OrphanListRow(keepsAMarksPlace: keepsAMarksPlace) {
+            ExplainingCheckbox(
+                isOn: .constant(false), label: place.spelled.abbreviatedPath, whyNot: NotSearched.whyNot(place)
+            )
+        } mark: {
+            Image(systemName: "exclamationmark.triangle")
+                .hidden()
+                .accessibilityHidden(true)
+        } names: {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: place.spelled.abbreviatedPath)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                NotSearched.Details(place: place)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            // The symbol in place of the checkbox already says all of it.
+            .accessibilityHidden(true)
+        } figure: {
+            ShowInFinderButton(url: place.link)
+        }
+    }
+}
+
 struct OrphanGroupRow: View {
     let group: OrphanGroup
     /// Every group listed, so a click counts this group's page as seen, and the bar counts what it selected.
@@ -546,7 +574,7 @@ private struct OrphanSkeleton: View {
             Array(
                 repeating: SkeletonNotice.kind(buttons: 1, isPadded: true),
                 count: scan.crowdedFolders.count + scan.cutShortLocations.count
-            ) + (scan.keptElsewhere.isEmpty ? [] : [SkeletonNotice.kind(buttons: 0, isPadded: true)]),
+            ),
         ]
     }
 }

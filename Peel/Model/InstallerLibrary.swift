@@ -53,6 +53,11 @@ final class InstallerLibrary {
     }
 
     var keptElsewhere: [URL] {
+        scan?.keptElsewhere.map(\.url) ?? []
+    }
+
+    /// The folders kept elsewhere, each with the link Peel did not look through, which macOS 27 lists as rows.
+    var notSearched: [LinkedPlace] {
         scan?.keptElsewhere ?? []
     }
 

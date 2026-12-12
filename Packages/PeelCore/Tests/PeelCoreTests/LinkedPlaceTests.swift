@@ -1,0 +1,78 @@
+import Foundation
+@testable import PeelCore
+import Testing
+
+struct LinkedPlaceTests {
+    @Test func namesTheLinkItselfAndWhereItLeads() throws {
+        let directory = try TemporaryDirectory()
+        let elsewhere = try directory.directory("elsewhere/Caches")
+        let home = try directory.directory("home")
+        try directory.directory("home/Library")
+        let caches = home.appending(path: "Library/Caches", directoryHint: .isDirectory)
+        try FileManager.default.createSymbolicLink(at: caches, withDestinationURL: elsewhere)
+
+        let place = LinkedPlace(caches, home: home)
+
+        #expect(place.isTheLink)
+        #expect(PathPattern.comparablePath(of: place.link) == PathPattern.comparablePath(of: caches))
+        #expect(place.target.map(PathPattern.comparablePath) == PathPattern.comparablePath(of: elsewhere))
+    }
+
+    @Test func putsARelativeTargetOnTheFolderThatHoldsTheLink() throws {
+        let directory = try TemporaryDirectory()
+        try directory.directory("home/elsewhere/Logs")
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        try directory.directory("home/Library")
+        let logs = home.appending(path: "Library/Logs")
+        try FileManager.default.createSymbolicLink(
+            atPath: logs.path(percentEncoded: false), withDestinationPath: "../elsewhere/Logs"
+        )
+
+        let place = LinkedPlace(logs, home: home)
+
+        let elsewhere = home.appending(path: "elsewhere/Logs")
+        #expect(place.target.map(PathPattern.comparablePath) == PathPattern.comparablePath(of: elsewhere))
+    }
+
+    @Test func namesTheFolderAboveThatIsTheLink() throws {
+        let directory = try TemporaryDirectory()
+        let elsewhere = try directory.directory("elsewhere/minikube")
+        try directory.directory("elsewhere/minikube/machines")
+        let home = try directory.directory("home")
+        let minikube = home.appending(path: ".minikube")
+        try FileManager.default.createSymbolicLink(at: minikube, withDestinationURL: elsewhere)
+
+        let place = LinkedPlace(home.appending(path: ".minikube/machines", directoryHint: .isDirectory), home: home)
+
+        #expect(!place.isTheLink)
+        #expect(PathPattern.comparablePath(of: place.link) == PathPattern.comparablePath(of: minikube))
+        #expect(place.target.map(PathPattern.comparablePath) == PathPattern.comparablePath(of: elsewhere))
+    }
+
+    @Test func namesWhereALinkLeadsWhenNothingIsThere() throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        let logs = home.appending(path: "Logs")
+        try FileManager.default.createSymbolicLink(
+            atPath: logs.path(percentEncoded: false), withDestinationPath: "/Volumes/A Disk Not Connected/Logs"
+        )
+
+        let place = LinkedPlace(logs, home: home)
+
+        #expect(place.target?.path(percentEncoded: false) == "/Volumes/A Disk Not Connected/Logs")
+    }
+
+    @Test func namesOnlyWhatALinkToALinkSays() throws {
+        let directory = try TemporaryDirectory()
+        let folder = try directory.directory("folder")
+        let home = try directory.directory("home")
+        let between = directory.url.appending(path: "between")
+        try FileManager.default.createSymbolicLink(at: between, withDestinationURL: folder)
+        let caches = home.appending(path: "Caches")
+        try FileManager.default.createSymbolicLink(at: caches, withDestinationURL: between)
+
+        let place = LinkedPlace(caches, home: home)
+
+        #expect(place.target.map(PathPattern.comparablePath) == PathPattern.comparablePath(of: between))
+    }
+}

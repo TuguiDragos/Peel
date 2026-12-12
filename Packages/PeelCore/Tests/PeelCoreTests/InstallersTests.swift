@@ -465,7 +465,7 @@ struct InstallersTests {
 
         let scan = await Installers.scan(installedApps: [], home: home, root: home, minimumSize: 100_000)
 
-        #expect(scan.keptElsewhere.map(\.lastPathComponent) == ["Caches"])
+        #expect(scan.keptElsewhere.map(\.url.lastPathComponent) == ["Caches"])
         #expect(scan.items(in: .updateDownload).isEmpty)
     }
 
@@ -483,7 +483,11 @@ struct InstallersTests {
 
         let scan = await Installers.scan(installedApps: [], home: home, root: home, minimumSize: 100_000)
 
-        #expect(scan.keptElsewhere.map(\.lastPathComponent) == ["Caches"])
+        #expect(scan.keptElsewhere.map(\.url.lastPathComponent) == ["Caches"])
+        #expect(scan.keptElsewhere.first?.link.lastPathComponent == "Library")
+        #expect(
+            scan.keptElsewhere.first?.target.map(PathPattern.comparablePath) == PathPattern.comparablePath(of: library)
+        )
         #expect(scan.items(in: .updateDownload).isEmpty)
     }
 

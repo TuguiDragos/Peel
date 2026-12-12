@@ -16671,6 +16671,7 @@
         }
       }
     },
+    "A link to %@" : {},
     "A link to %@. Moving it moves the link, not what it leads to." : {
       "localizations" : {
         "cs" : {
@@ -86126,6 +86127,7 @@
         }
       }
     },
+    "In %@, a link to %@" : {},
     "In Privacy & Security, click Full Disk Access and turn on Peel. When macOS offers to choose folders instead, click Bypass System Protections, then Turn On Full Disk Access." : {
       "localizations" : {
         "cs" : {
@@ -144688,6 +144690,7 @@
         }
       }
     },
+    "Not Searched" : {},
     "Not all of the saved settings could be put back." : {
       "localizations" : {
         "cs" : {
@@ -183427,6 +183430,7 @@
         }
       }
     },
+    "Peel does not look through links." : {},
     "Peel does not pass the name of this job to launchctl, so it did not stop it." : {
       "localizations" : {
         "cs" : {
