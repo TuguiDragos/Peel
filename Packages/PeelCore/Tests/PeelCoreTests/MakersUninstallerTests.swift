@@ -1361,6 +1361,25 @@ struct MakersUninstallerTests {
         #expect(found(agent("com.egnyte.DesktopApp", team: "ABCDE12345")) == nil)
     }
 
+    @Test func leavesAcronisTrueImageToTheUninstallerOnItsDiskImageThenToHomebrew() {
+        let acronis = agent(
+            "com.acronis.CyberProtectHomeOffice", team: "ZU2TV78AA6", at: "/Applications/Acronis True Image.app"
+        )
+        func found(_ app: InstalledApp, byHomebrew: Bool = false) -> MakersUninstaller? {
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "acronis-true-image" && byHomebrew ? "brew" : nil }
+            )
+        }
+
+        #expect(found(acronis)?.step == .onItsDiskImage)
+        #expect(found(acronis)?.thenTakingOffHomebrew == nil)
+        #expect(found(acronis, byHomebrew: true)?.thenTakingOffHomebrew == "brew uninstall --cask acronis-true-image")
+        #expect(found(agent("com.acronis.aakore", team: "ZU2TV78AA6")) == nil)
+        #expect(found(agent("com.acronis.CyberProtectHomeOffice", team: "ABCDE12345")) == nil)
+    }
+
     @Test func leavesFUSETToHomebrewOrToItsScript() {
         let fuseT = agent("org.fuset.fskit-srv", team: "6DY7Z4SVDZ", at: "/Applications/fuse-t.app")
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "fuse-t" && may ? "brew" : nil } }

@@ -461,12 +461,12 @@ AntiVirus, Bitdefender Antivirus for Mac, Bitdefender VPN, Trend Micro Antivirus
 for Mac by Paragon Software, Background Music, Adobe Creative Cloud, Little Snitch from version 6.6, AWS VPN Client,
 Synology Drive Client, Okta Verify while Desktop MFA is set up on the Mac, NTFSTool and NTFSTool Pro while their helpers
 are installed, Chef Workstation, iLok License Manager, AppVolume, Duo Desktop, TripMode, NordLayer, VyprVPN, ClamXAV,
-kDrive, Boom 3D, Sync, AirParrot 3 while its drivers are installed, Dante Controller, and Egnyte) is listed the same
-way, and nothing of it can be selected: its page names the maker's uninstaller, or opens the app whose own command
-removes it, and links to the maker's instructions, since moved from its place, what it keeps in the system and the
-settings that manage it would stay behind. When that uninstaller deletes for good what the app keeps, as the one of
-ClamXAV deletes its support folder with the files ClamXAV holds in quarantine, the page says so first. Peel knows it by
-the team its checked signature names, a signature that seals the app's own Info.plist, and by its identifier, both as
+kDrive, Boom 3D, Sync, AirParrot 3 while its drivers are installed, Dante Controller, Egnyte, and Acronis True Image) is
+listed the same way, and nothing of it can be selected: its page names the maker's uninstaller, or opens the app whose
+own command removes it, and links to the maker's instructions, since moved from its place, what it keeps in the system
+and the settings that manage it would stay behind. When that uninstaller deletes for good what the app keeps, as the one
+of ClamXAV deletes its support folder with the files ClamXAV holds in quarantine, the page says so first. Peel knows it
+by the team its checked signature names, a signature that seals the app's own Info.plist, and by its identifier, both as
 the maker documents or signs them, never by the identifier alone, which any app could claim; an app its maker ships
 without an identifier, such as OpenSC Notify, is known instead by the place the maker puts it, with the same team.
 `peel uninstall` refuses it and names the same uninstaller, and Background Items says the same on the app's jobs and

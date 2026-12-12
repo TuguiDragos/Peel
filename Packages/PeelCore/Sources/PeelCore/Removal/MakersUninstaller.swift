@@ -783,6 +783,13 @@ public struct MakersUninstaller: Sendable, Hashable {
             .thenHomebrew(cask: "egnyte", .uninstallerInsideTheApp("Contents/Egnyte Uninstaller.app")),
             "https://helpdesk.egnyte.com/hc/en-us/articles/19087302207117-Desktop-App-Core-Uninstallation"
         ),
+        // Uninstalling the cask leaves the jobs its stanza does not name and the support folders only its zap names,
+        // which the uninstaller of Acronis removes, so Homebrew comes after it.
+        .init(
+            "ZU2TV78AA6", ["com.acronis.cyberprotecthomeoffice"], "Acronis",
+            .thenHomebrew(cask: "acronis-true-image", .onItsDiskImage),
+            "https://www.acronis.com/en/support/documentation/ATIMAC2026/28955.html"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(
