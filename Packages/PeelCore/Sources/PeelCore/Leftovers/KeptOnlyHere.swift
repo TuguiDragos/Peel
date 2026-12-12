@@ -421,6 +421,11 @@ enum KeptOnlyHere {
         (".grok", "memory", .holdsWorkMadeWithTheApp),
         (".grok", "memory-v2", .holdsWorkMadeWithTheApp),
         (".grok", "skills", .holdsWorkMadeWithTheApp),
+        // goose's `session_manager.rs` and `config/base.rs`: its sessions in its data folder, then the secrets it keeps
+        // when Keychain is not used, and the memory in its configuration folder.
+        (".local/share/goose", "sessions", .holdsWorkMadeWithTheApp),
+        (".config/goose", "secrets.yaml", .holdsSignIns),
+        (".config/goose", "memory", .holdsWorkMadeWithTheApp),
         // Firebase CLI's `auth.ts` keeps its tokens in its Configstore, named after the package.
         (".config/configstore", "firebase-tools.json", .holdsSignIns),
         // ngrok's "Agent Configuration File": its `authtoken` is a setting there.

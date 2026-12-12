@@ -1424,6 +1424,25 @@ struct DeveloperCachesTests {
         #expect(listed.allSatisfy { $0.kind == .models && !$0.isRecommended })
     }
 
+    @Test func listsTheDictationModelsOfGooseAndNothingItKeepsBeside() async throws {
+        let directory = try TemporaryDirectory()
+        for path in [
+            ".local/share/goose/models/ggml-small.bin", ".local/share/goose/sessions/sessions.db",
+            ".config/goose/config.yaml", ".config/goose/memory/general.txt",
+        ] {
+            try directory.file(path, bytes: 4_096)
+        }
+
+        let environments = await scanned(directory.url)
+
+        let home = directory.url.path(percentEncoded: false)
+        let listed = environments.filter { $0.id == "goose" }.flatMap(\.locations)
+        #expect(listed.map { String($0.url.path(percentEncoded: false).dropFirst(home.count)) } == [
+            ".local/share/goose/models",
+        ])
+        #expect(listed.allSatisfy { $0.kind == .models && !$0.isRecommended })
+    }
+
     @Test func listsEachModelOfLMStudioAndJanOnARowOfItsOwn() async throws {
         let directory = try TemporaryDirectory()
         let jan = "Library/Application Support/Jan/data"

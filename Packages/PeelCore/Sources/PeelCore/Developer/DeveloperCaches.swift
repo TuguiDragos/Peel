@@ -1569,6 +1569,10 @@ public enum DeveloperCaches {
             Folder(".cache/lm-studio/models", .models, source: "https://lmstudio.ai/blog/lmstudio-v0.3.6"),
             Folder(".lmstudio/server-logs", .logs, source: "https://lmstudio.ai/blog/lmstudio-v0.3.26"),
         ]),
+        // The Whisper models goose downloads for dictation, in the data folder `Paths` gives it.
+        Definition(id: "goose", name: "Goose", systemImage: "brain", appBundleIdentifiers: ["com.electron.goose"], folders: [
+            Folder(".local/share/goose/models", .models, source: "https://github.com/aaif-goose/goose/blob/b36eb94b2627949b741a07834646bb6b41717061/crates/goose/src/dictation/whisper.rs#L94"),
+        ], programs: ["goose"], homebrewFormulae: ["block-goose-cli"]),
         Definition(id: "huggingface", name: "Hugging Face", systemImage: "brain", appBundleIdentifiers: [], folders: [
             Folder(".cache/huggingface/hub", .models, source: "https://github.com/huggingface/huggingface_hub/blob/d711944ddf94abe9ef2a34f80d41007968ff9c30/docs/source/en/package_reference/environment_variables.md#L37-L42"),
             Folder(".cache/huggingface/datasets", .models, source: "https://github.com/huggingface/datasets/blob/af4347bd438a00e7c688661f7ae1e377674e0a97/docs/source/cache.mdx#L20"),

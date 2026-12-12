@@ -371,6 +371,22 @@ struct KeptOnlyHereTests {
         #expect(reason(".grok/plugins/tool") == nil)
     }
 
+    @Test func holdsTheSessionsSecretsAndMemoryOfGoose() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.path(percentEncoded: false)
+        let reason = { (path: String) in KeptOnlyHere.reason(for: "\(home)/\(path)", home: home, root: "/") }
+        _ = try directory.file(".config/goose/config.yaml")
+        _ = try directory.file(".local/share/goose/models/ggml-small.bin")
+
+        #expect(reason(".config/goose") == nil)
+        #expect(reason(".local/share/goose") == nil)
+        _ = try directory.file(".local/share/goose/sessions/sessions.db")
+        _ = try directory.file(".config/goose/memory/general.txt")
+        #expect(reason(".local/share/goose") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".config/goose") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".config/goose/secrets.yaml") == .holdsSignIns)
+    }
+
     @Test func holdsTheProfilesOfPritunl() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.path(percentEncoded: false)
