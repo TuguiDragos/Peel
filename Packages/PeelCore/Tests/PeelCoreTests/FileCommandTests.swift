@@ -462,11 +462,12 @@ struct FileCommandTests {
 
         let json = try Output.jsonText(OrphansCommand.report(for: scan))
         let report = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
-        let kept = try #require((report["keptElsewhere"] as? [[String: Any]])?.first)
+        let link = try #require((report["keptElsewhereLinks"] as? [[String: Any]])?.first)
 
-        #expect(kept["path"] as? String == Output.path(caches))
-        #expect(kept["link"] as? String == Output.path(caches))
-        #expect(kept["leadsTo"] as? String == Output.path(elsewhere))
+        #expect(report["keptElsewhere"] as? [String] == [Output.path(caches)])
+        #expect(link["path"] as? String == Output.path(caches))
+        #expect(link["link"] as? String == Output.path(caches))
+        #expect(link["leadsTo"] as? String == Output.path(elsewhere))
     }
 
     @Test func aGroupWhoseProductHomebrewMayHaveInstalledNamesHowToTakeItOffItsList() throws {

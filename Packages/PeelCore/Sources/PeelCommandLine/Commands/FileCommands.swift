@@ -24,14 +24,15 @@ struct OrphansCommand: AsyncParsableCommand {
         let groups: [Group]
         let forAnAdministrator: [ForAnAdministrator]
         let unreadableLocations: [String]
-        let keptElsewhere: [KeptElsewhere]
+        let keptElsewhere: [String]
+        let keptElsewhereLinks: [KeptElsewhereLink]
         /// The folders with more folders than Peel looks through, where an orphaned file may be that isn't listed.
         let cutShortLocations: [String]
         let notLookedInside: [Output.CrowdedRecord]
         let needsFullDiskAccess: Bool
 
         /// A place left out with the link on its way, and where that link leads, `null` when it cannot be read.
-        struct KeptElsewhere: Encodable {
+        struct KeptElsewhereLink: Encodable {
             let path: String
             let link: String
             let leadsTo: String?
@@ -331,8 +332,9 @@ struct OrphansCommand: AsyncParsableCommand {
                 )
             },
             unreadableLocations: scan.unreadableLocations.map { Output.path($0.url) },
-            keptElsewhere: scan.keptElsewhere.map {
-                Report.KeptElsewhere(
+            keptElsewhere: scan.keptElsewhere.map { Output.path($0.url) },
+            keptElsewhereLinks: scan.keptElsewhere.map {
+                Report.KeptElsewhereLink(
                     path: Output.path($0.url), link: Output.path($0.link), leadsTo: $0.target.map(Output.path)
                 )
             },
