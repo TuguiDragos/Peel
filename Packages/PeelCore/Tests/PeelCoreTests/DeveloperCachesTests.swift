@@ -63,7 +63,7 @@ struct DeveloperCachesTests {
         let named = { (id: String) in DeveloperCaches.definitions.first { $0.id == id }?.appBundleIdentifiers }
 
         #expect(DeveloperCaches.electronDefinitions(for: [lmStudio], home: home).isEmpty)
-        #expect(named("lmstudio") == ["ai.elementlabs.lmstudio"])
+        #expect(named("lmstudio") == ["ai.elementlabs.lmstudio", "ai.elementlabs.bionic"])
         #expect(named("anythingllm") == ["com.anythingllm"])
     }
 

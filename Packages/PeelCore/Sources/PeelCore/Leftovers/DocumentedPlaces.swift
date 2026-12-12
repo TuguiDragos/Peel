@@ -11,14 +11,14 @@ enum DocumentedPlaces {
         let proof: String?
         /// The command of the same tool that uses the place too, such as the `ollama` Homebrew installs.
         let command: String?
-        /// A file inside that records another program of the maker using the place.
-        let recordOfAnotherProgram: String?
+        /// The files inside that record other programs of the maker using the place.
+        let recordsOfOtherPrograms: [String]
 
-        init(_ place: String, proof: String? = nil, command: String? = nil, recordOfAnotherProgram: String? = nil) {
+        init(_ place: String, proof: String? = nil, command: String? = nil, recordsOfOtherPrograms: [String] = []) {
             self.place = place
             self.proof = proof
             self.command = command
-            self.recordOfAnotherProgram = recordOfAnotherProgram
+            self.recordsOfOtherPrograms = recordsOfOtherPrograms
         }
 
         /// Whether nothing else of the maker's uses the place in `home`: its command isn't installed, as far as `tools`
@@ -29,8 +29,7 @@ enum DocumentedPlaces {
                       !formulae.contains(command), !commands.contains(command)
                 else { return false }
             }
-            guard let recordOfAnotherProgram else { return true }
-            return home.appending(path: place).appending(path: recordOfAnotherProgram).isMissing
+            return recordsOfOtherPrograms.allSatisfy { home.appending(path: place).appending(path: $0).isMissing }
         }
     }
 
@@ -48,10 +47,12 @@ enum DocumentedPlaces {
         "com.nomachine.nxdock": [Place(".nx", proof: "config/player.cfg"), Place("Documents/NoMachine")],
         // Ollama's `docs/macos.mdx`: `~/.ollama` holds the models and the settings, and uninstalling removes it.
         "com.electron.ollama": [Place(".ollama", command: "ollama")],
-        // LM Studio's `findLMStudioHome`: its home is `~/.lmstudio`, where it records where its server without a
-        // window is installed.
+        // LM Studio's `findLMStudioHome`: its home is `~/.lmstudio`, which its server without a window and Bionic
+        // share, each recording there where it is installed (the `lms` README, "Local app selection").
         "ai.elementlabs.lmstudio": [
-            Place(".lmstudio", recordOfAnotherProgram: ".internal/llmster-install-location.json"),
+            Place(".lmstudio", recordsOfOtherPrograms: [
+                ".internal/llmster-install-location.json", "apps/bionic/.internal/app-install-location.json",
+            ]),
         ],
         // Osaurus' `docs/STORAGE.md`: it keeps everything in `~/.osaurus`, and `DirectoryPickerService` its models
         // in `~/MLXModels`.

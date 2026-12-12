@@ -33,6 +33,22 @@ struct DocumentedPlacesTests {
         }
     }
 
+    @Test func aPlaceStaysWhileAnotherProgramOfTheMakerIsRecorded() throws {
+        let directory = try TemporaryDirectory()
+        let lmStudio = try #require(DocumentedPlaces.of(identifier: "ai.elementlabs.lmstudio").first)
+        let left = { (name: String) in
+            let home = directory.url.appending(path: name, directoryHint: .isDirectory)
+            return lmStudio.isLeftBehind(in: home, tools: .notKnown)
+        }
+        try directory.file("alone/.lmstudio/models/lmstudio-community/model.gguf")
+        try directory.file("llmster/.lmstudio/.internal/llmster-install-location.json")
+        try directory.file("bionic/.lmstudio/apps/bionic/.internal/app-install-location.json")
+
+        #expect(left("alone"))
+        #expect(!left("llmster"))
+        #expect(!left("bionic"))
+    }
+
     @Test func listsNoMachinesConnectionsAndFavoritesAndSelectsNeither() async throws {
         let noMachine = try MakersApp()
         try noMachine.directory.file("home/.nx/config/player.cfg")

@@ -1581,7 +1581,8 @@ public enum DeveloperCaches {
             program: "ollama", lines: ["ollama ls", "ollama rm <model>"],
             sources: ["https://github.com/ollama/ollama/blob/42e911bc3d05798cad729cb474bf62f378cb2e26/docs/cli.mdx#L88-L97"]
         )),
-        Definition(id: "lmstudio", name: "LM Studio", systemImage: "brain", appBundleIdentifiers: ["ai.elementlabs.lmstudio"], folders: [
+        // Bionic, the second app of LM Studio, shares its models and runtimes (the `lms` README).
+        Definition(id: "lmstudio", name: "LM Studio", systemImage: "brain", appBundleIdentifiers: ["ai.elementlabs.lmstudio", "ai.elementlabs.bionic"], folders: [
             Folder(".lmstudio/models", .models, source: "https://lmstudio.ai/docs/app/advanced/import-model", rowsDepth: 2, movedBy: .lmStudioModels),
             Folder(".cache/lm-studio/models", .models, source: "https://lmstudio.ai/blog/lmstudio-v0.3.6"),
             Folder(".lmstudio/server-logs", .logs, source: "https://lmstudio.ai/blog/lmstudio-v0.3.26"),
