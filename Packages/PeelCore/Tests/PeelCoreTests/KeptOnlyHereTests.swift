@@ -387,6 +387,22 @@ struct KeptOnlyHereTests {
         #expect(reason(".config/goose/secrets.yaml") == .holdsSignIns)
     }
 
+    @Test func holdsTheImagesHistoryAndImportedModelsOfDiffusionBee() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.path(percentEncoded: false)
+        let reason = { (path: String) in KeptOnlyHere.reason(for: "\(home)/\(path)", home: home, root: "/") }
+        _ = try directory.file(".diffusionbee/downloaded_assets/sd-v1-5/model.tdict")
+
+        #expect(reason(".diffusionbee") == nil)
+        _ = try directory.file(".diffusionbee/app_data_2.json")
+        #expect(reason(".diffusionbee") == .holdsWorkMadeWithTheApp)
+        for item in ["images/1.png", "inp_images/0.42.png", "imported_models/m.tdict", "custom_models/m.tdict", "data.json"] {
+            #expect(reason(".diffusionbee/\(item)") == .holdsWorkMadeWithTheApp)
+        }
+        #expect(reason(".diffusionbee/downloaded_assets") == nil)
+        #expect(reason(".diffusionbee/downloads") == nil)
+    }
+
     @Test func holdsTheDataAndSecretsOfLocalAI() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.path(percentEncoded: false)

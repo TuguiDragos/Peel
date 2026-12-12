@@ -1664,6 +1664,12 @@ public enum DeveloperCaches {
         Definition(id: "invokeai", name: "InvokeAI", systemImage: "brain", appBundleIdentifiers: [], folders: [
             Folder("invokeai/models", .models, source: "https://github.com/invoke-ai/InvokeAI/blob/aa46003581e2c482e03e62116f68ef3c3a6f0233/invokeai/app/services/config/config_default.py#L535-L543"),
         ]),
+        // DiffusionBee downloads its models to `downloaded_assets`, and its earlier versions downloaded them to
+        // `downloads`; the images and history beside them are the person's.
+        Definition(id: "diffusionbee", name: "DiffusionBee", systemImage: "brain", appBundleIdentifiers: ["com.diffusionbee.diffusionbee"], folders: [
+            Folder(".diffusionbee/downloaded_assets", .models, source: "https://github.com/divamgupta/diffusionbee-stable-diffusion-ui/blob/daf82f80e37b5a8c3e7b6caccedae09a3bf16dc5/electron_app/src/native_functions.js#L586-L596"),
+            Folder(".diffusionbee/downloads", .models, source: "https://github.com/divamgupta/diffusionbee-stable-diffusion-ui/blob/f45ca8d7a787cb23b54eb402577bd8da8afd357f/backends/stable_diffusion/downloader.py#L37"),
+        ]),
         Definition(id: "comfyui", name: "ComfyUI", systemImage: "brain", appBundleIdentifiers: ["com.todesktop.241012ess7yxs0e"], folders: [
             Folder("ComfyUI-Shared/models", .models, source: "https://github.com/Comfy-Org/Comfy-Desktop/blob/af18c5fb4aa0bd1f299fd9e7200d3747adb22ac1/src/main/settings.ts#L353"),
         ]),

@@ -430,6 +430,14 @@ enum KeptOnlyHere {
         // collections, and jobs the server keeps in `data`.
         (".localai", "secrets.json", .holdsSignIns),
         (".localai", "data", .holdsWorkMadeWithTheApp),
+        // DiffusionBee's `native_functions.js` and `App.vue`: the images it made and was given, the models the person
+        // imported, and the history, with the names its earlier versions used.
+        (".diffusionbee", "images", .holdsWorkMadeWithTheApp),
+        (".diffusionbee", "inp_images", .holdsWorkMadeWithTheApp),
+        (".diffusionbee", "imported_models", .holdsWorkMadeWithTheApp),
+        (".diffusionbee", "custom_models", .holdsWorkMadeWithTheApp),
+        (".diffusionbee", "app_data_2.json", .holdsWorkMadeWithTheApp),
+        (".diffusionbee", "data.json", .holdsWorkMadeWithTheApp),
         // Firebase CLI's `auth.ts` keeps its tokens in its Configstore, named after the package.
         (".config/configstore", "firebase-tools.json", .holdsSignIns),
         // ngrok's "Agent Configuration File": its `authtoken` is a setting there.

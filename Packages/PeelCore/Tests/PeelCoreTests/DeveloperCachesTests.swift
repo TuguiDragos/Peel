@@ -1481,6 +1481,26 @@ struct DeveloperCachesTests {
         #expect(listed.allSatisfy { !$0.isRecommended })
     }
 
+    @Test func listsTheModelsDiffusionBeeDownloadedAndNothingItKeepsBeside() async throws {
+        let directory = try TemporaryDirectory()
+        for path in [
+            ".diffusionbee/downloaded_assets/sd-v1-5/model.tdict", ".diffusionbee/downloads/sd-v1-4.tdict",
+            ".diffusionbee/images/1.png", ".diffusionbee/inp_images/0.42.png", ".diffusionbee/imported_models/m.tdict",
+            ".diffusionbee/app_data_2.json",
+        ] {
+            try directory.file(path, bytes: 4_096)
+        }
+
+        let environments = await scanned(directory.url)
+
+        let home = directory.url.path(percentEncoded: false)
+        let listed = environments.filter { $0.id == "diffusionbee" }.flatMap(\.locations)
+        #expect(Set(listed.map { String($0.url.path(percentEncoded: false).dropFirst(home.count)) }) == [
+            ".diffusionbee/downloaded_assets", ".diffusionbee/downloads",
+        ])
+        #expect(listed.allSatisfy { $0.kind == .models && !$0.isRecommended })
+    }
+
     @Test func listsWhatJanCleansAtEveryResetBesideItsModels() async throws {
         let directory = try TemporaryDirectory()
         let jan = "Library/Application Support/Jan/data"
