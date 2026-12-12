@@ -214,8 +214,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   Peel opened, it showed from the first second.
 - On macOS 27, Peel no longer offers Reopen Peel for Full Disk Access, nor says that access reaches only an app opened
   after it: macOS 27 gives the access to Peel while it runs.
-- The note of App Management says that macOS lists Peel there by itself only after it refuses a move, and how to add
-  Peel with + before then.
+- The App Management row says there is nothing to do until Peel uninstalls an app, since Peel cannot see that switch
+  before then, and offers to open System Settings only once macOS refuses a move.
 - After macOS refuses to move an app for want of App Management, Home names that app and the day and says that Peel
   checks again at the next uninstall, instead of asking at every launch to check System Settings. A refused move
   counts as App Management only for an app another team signs, on Home, in the alert after a removal, and in
@@ -563,8 +563,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - On macOS 27.3, where System Settings opens Privacy & Security instead of the list of Full Disk Access, every place
   that asks for it says how to get there, and to click Bypass System Protections and then Turn On Full Disk Access when
   macOS offers folders instead.
-- On macOS 27.3, where System Settings shows the helper under Background App Activity and the Finder extension in a
-  window that may say File Providers, Peel says so wherever it asks you to allow them.
+- On macOS 27.3, where System Settings shows the helper under Background App Activity, Peel says so wherever it asks
+  you to allow the helper. Settings > General says that the window for the Finder extension may say File Providers.
 - An item locked in Finder that the helper could not move is said to be locked, with how to unlock it, instead of with
   the plain words of macOS.
 - When an app keeps an item from moving, Peel names it as Finder and the Dock do, not by its program. An app with no

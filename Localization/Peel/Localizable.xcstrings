@@ -24313,6 +24313,7 @@
         }
       }
     },
+    "An app the helper moves, or one no developer signed, tells Peel nothing, so this row can stay as it is after an uninstall." : {},
     "An editor’s state for a project that is gone, its chat history included" : {
       "localizations" : {
         "cs" : {
@@ -43624,6 +43625,7 @@
         }
       }
     },
+    "Copied. Paste it in Terminal and press Return." : {},
     "Copies" : {
       "localizations" : {
         "cs" : {
@@ -45108,112 +45110,7 @@
         }
       }
     },
-    "Copy the install command and run it in Terminal: it asks for your password." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zkopírujte instalační příkaz a spusťte ho v Terminálu: vyžádá si vaše heslo."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kopiere den Installationsbefehl und führe ihn im Terminal aus: Er fragt nach deinem Passwort."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia el comando de instalación y ejecútalo en Terminal: te pedirá la contraseña."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiez la commande d’installation et exécutez-la dans Terminal : elle vous demande votre mot de passe."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia il comando di installazione ed eseguilo in Terminale: ti chiederà la password."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "インストールコマンドをコピーしてターミナルで実行してください。パスワードの入力を求められます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "설치 명령을 복사하여 터미널에서 실행하십시오. 실행하면 암호를 묻습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kopieer het installatiecommando en voer het uit in Terminal: je wordt om je wachtwoord gevraagd."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skopiuj polecenie instalacji i uruchom je w Terminalu: poprosi o Twoje hasło."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copie o comando de instalação e execute-o no Terminal: ele pede a sua senha."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copiați comanda de instalare și rulați‑o în Terminal: vă va cere parola."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скопируйте команду установки и выполните ее в Терминале: она запросит Ваш пароль."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kopiera installationskommandot och kör det i Terminal: det ber om ditt lösenord."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yükleme komutunu kopyalayıp Terminal’de çalıştırın: parolanızı ister."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скопіюйте команду інсталювання й виконайте її в Терміналі: вона попросить ваш пароль."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请拷贝安装命令并在“终端”中运行：它会要求你输入密码。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請拷貝安裝指令並在「終端機」中執行：它會要求輸入你的密碼。"
-          }
-        }
-      }
-    },
+    "Could not check" : {},
     "Couldn’t turn on" : {
       "localizations" : {
         "cs" : {
@@ -145578,112 +145475,6 @@
         }
       }
     },
-    "Not known yet" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zatím není známo"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noch unbekannt"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aún sin determinar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pas encore connu"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non ancora noto"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "まだ不明"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "아직 알 수 없음"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nog niet bekend"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jeszcze nieznane"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ainda desconhecido"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Încă necunoscut"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пока неизвестно"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inte känt än"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Henüz bilinmiyor"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ще невідомо"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂时未知"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚未得知"
-          }
-        }
-      }
-    },
     "Not listed in System Settings yet" : {
       "comment" : "A background job’s status beside the row Login Items & Extensions: macOS hasn’t listed the job’s file there yet, though launchd still loads it. Use macOS’s own words for System Settings.",
       "localizations" : {
@@ -156669,6 +156460,8 @@
         }
       }
     },
+    "Nothing to do now. Peel cannot see this switch until it uninstalls an app." : {},
+    "Nothing to do. On this account the helper moves apps." : {},
     "Nothing to move: Peel keeps every other copy where it is." : {
       "localizations" : {
         "cs" : {
@@ -158047,6 +157840,8 @@
         }
       }
     },
+    "Off in Login Items & Extensions" : {},
+    "Off in System Settings" : {},
     "On" : {
       "localizations" : {
         "cs" : {
@@ -159108,6 +158903,7 @@
         }
       }
     },
+    "On. Each use asks for an administrator." : {},
     "Once %@ leaves the Applications folder, its own service uninstalls it as an administrator, without asking: it deletes its system files and can delete the app from the Trash too, which History cannot bring back. Then NoMachine Uninstall opens and asks for an administrator password to delete the accounts NoMachine made." : {
       "localizations" : {
         "cs" : {
@@ -285862,112 +285658,6 @@
         }
       }
     },
-    "Turned off in Login Items & Extensions" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vypnuto v části Aktivace položek a rozšíření při přihlášení"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In „Anmeldeobjekte & Erweiterungen“ deaktiviert"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desactivado en Ítems de inicio y extensiones"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Désactivé dans Ouverture et extensions"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disattivato in “Elementi login ed estensioni”"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“ログイン項目と機能拡張”でオフにされています"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "로그인 항목 및 확장 프로그램에서 꺼짐"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uitgeschakeld in 'Inlogonderdelen en extensies'"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wyłączone w panelu Rzeczy i rozszerzenia otwierane podczas logowania"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desativado em Itens de Início de Sessão e Extensões"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dezactivat în Lansare la login și extensii"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выключено в разделе «Объекты входа и расширения»"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avstängt i Startobjekt och tillägg"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oturum Açma Öğeleri ve Genişletmeler’de kapatıldı"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вимкнено в розділі «Автозапуск і розширення»"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已在登录项与扩展中关闭"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已在「登入項目與延伸功能」中關閉"
-          }
-        }
-      }
-    },
     "Turned on" : {
       "localizations" : {
         "cs" : {
@@ -289174,119 +288864,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Necunoscută"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Неизвестно"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Okänt"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bilinmiyor"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Невідомо"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未知"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未知"
-          }
-        }
-      }
-    },
-    "Unknown (permission state)" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Není známo"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unbekannt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Unknown"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin determinar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inconnu"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sconosciuto"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不明"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "알 수 없음"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Onbekend"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nieznane"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desconhecido"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Necunoscut"
           }
         },
         "ru" : {
@@ -295829,6 +295406,7 @@
         }
       }
     },
+    "Waiting to be allowed" : {},
     "Warn when the disk is almost full" : {
       "localizations" : {
         "cs" : {
@@ -327649,112 +327227,6 @@
         }
       }
     },
-    "macOS adds Peel to the App Management list by itself only after it refuses such a move. To allow Peel before then, click + under that list in System Settings and choose Peel." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Systém macOS přidá Peel do seznamu Správa aplikací sám až poté, co takové přesunutí odmítne. Chcete-li Peel povolit dříve, klikněte v Nastavení systému pod tímto seznamem na + a vyberte Peel."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS fügt Peel erst dann von selbst zur Liste „App-Verwaltung“ hinzu, wenn es eine solche Verschiebung ablehnt. Um Peel schon vorher zu erlauben, klicke in den Systemeinstellungen unter dieser Liste auf „+“ und wähle Peel aus."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS solo añade Peel por sí mismo a la lista Gestión de las apps después de rechazar un traslado así. Para permitir Peel antes, haz clic en + debajo de esa lista en Ajustes del Sistema y elige Peel."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS n’ajoute Peel de lui-même à la liste Gestion des apps qu’après avoir refusé un tel déplacement. Pour autoriser Peel avant, cliquez sur + sous cette liste dans Réglages Système et choisissez Peel."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS aggiunge da solo Peel all’elenco Gestione app solo dopo aver rifiutato uno spostamento di questo tipo. Per autorizzare Peel prima, fai clic su + sotto quell’elenco in Impostazioni di Sistema e scegli Peel."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOSがPeelを“アプリ管理”のリストに自動で追加するのは、そのような移動を拒否したあとだけです。それより前にPeelを許可するには、“システム設定”でそのリストの下にある+をクリックして、Peelを選択してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS는 이러한 이동을 거부한 후에만 Peel을 앱 관리 목록에 직접 추가합니다. 그 전에 Peel을 허용하려면 시스템 설정에서 해당 목록 아래의 +를 클릭하고 Peel을 선택하십시오."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS zet Peel pas zelf in de lijst 'Appbeheer' nadat het zo'n verplaatsing heeft geweigerd. Wil je Peel eerder toestaan, klik dan in Systeeminstellingen op + onder die lijst en kies Peel."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS sam dodaje Peel do listy Zarządzanie aplikacjami dopiero po odrzuceniu takiego przeniesienia. Aby zezwolić Peel wcześniej, kliknij + pod tą listą w Ustawieniach systemowych i wybierz Peel."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O macOS só adiciona o Peel por conta própria à lista Gerenciamento de Apps depois de recusar uma movimentação assim. Para permitir o Peel antes disso, clique em + abaixo dessa lista nos Ajustes do Sistema e escolha o Peel."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS adaugă singur Peel în lista Gestionare aplicații numai după ce refuză o astfel de mutare. Pentru a permite Peel înainte de asta, faceți clic pe + sub acea listă în Configurări sistem și alegeți Peel."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS сам добавляет Peel в список «Управление приложениями» только после того, как откажет в таком перемещении. Чтобы разрешить Peel раньше, нажмите + под этим списком в Системных настройках и выберите Peel."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS lägger själv till Peel i listan Apphantering först när det har nekat en sådan flytt. Om du vill tillåta Peel innan dess klickar du på + under listan i Systeminställningar och väljer Peel."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS, Peel’i Uygulama Yönetimi listesine ancak böyle bir taşımayı reddettikten sonra kendiliğinden ekler. Peel’e daha önce izin vermek için Sistem Ayarları’nda bu listenin altındaki + simgesini tıklayın ve Peel’i seçin."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS самостійно додає Peel до списку «Керування програмами» лише після того, як відмовить у такому переміщенні. Щоб дозволити Peel раніше, клацніть + під цим списком у Системних параметрах і виберіть Peel."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只有在拒绝了这样的移动之后，macOS才会自动将Peel添加到“App管理”列表中。若要在此之前允许Peel，请在“系统设置”中点按该列表下方的+，然后选择Peel。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只有在拒絕過這類移動之後，macOS才會自動將Peel加入「App管理」列表。若要在此之前允許Peel，請在「系統設定」中按一下該列表下方的+，然後選擇Peel。"
-          }
-        }
-      }
-    },
     "macOS and today’s browsers no longer load plug-ins like this one, so moving it changes nothing." : {
       "localizations" : {
         "cs" : {
@@ -337054,112 +336526,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS表示它們正在使用中，但你的帳號中沒有任何程式打開它們，因此無法移除它們的下載項目。請稍後再試一次。"
-          }
-        }
-      }
-    },
-    "macOS says whether Peel may move another developer’s app only when Peel moves one, so Peel can’t tell before then." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Systém macOS sdělí, zda Peel smí přesunout aplikaci jiného vývojáře, teprve ve chvíli, kdy Peel nějakou přesouvá, takže Peel to předem zjistit nemůže."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ob Peel die App eines anderen Entwicklers verschieben darf, teilt macOS erst mit, wenn Peel eine solche App verschiebt, daher kann Peel es vorher nicht sagen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS solo indica si Peel puede trasladar la app de otro desarrollador cuando Peel traslada una, así que Peel no puede saberlo antes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS n’indique si Peel peut déplacer l’app d’un autre développeur qu’au moment où Peel en déplace une : Peel ne peut donc pas le savoir auparavant."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS indica se Peel può spostare un’app di un’altra azienda di sviluppo solo quando Peel ne sposta una, quindi Peel non può saperlo prima."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peelがほかの開発元のアプリを移動してもよいかどうかは、Peelが実際に移動するときにしかmacOSが示さないため、それまではPeelには判断できません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS는 Peel이 다른 개발자의 앱을 이동할 때에만 이동이 허용되는지 알려 주므로, 그 전에는 Peel이 알 수 없습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS meldt pas of Peel een app van een andere ontwikkelaar mag verplaatsen als Peel er een verplaatst, dus eerder kan Peel dat niet weten."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS podaje, czy Peel może przenosić aplikacje innych deweloperów, dopiero gdy Peel przenosi jedną z nich, więc wcześniej Peel nie może tego określić."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O macOS só informa se o Peel pode mover um app de outro desenvolvedor quando o Peel move um, então o Peel não consegue saber antes disso."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS spune dacă Peel are voie să mute aplicația altui dezvoltator doar atunci când Peel mută una, așa că Peel nu poate ști acest lucru dinainte."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS сообщает, разрешено ли Peel перемещать приложения других разработчиков, только когда Peel перемещает такое приложение, поэтому заранее Peel не может этого знать."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS anger om Peel får flytta en annan utvecklares app först när Peel flyttar en sådan, så Peel kan inte veta det innan dess."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS, Peel’in başka bir geliştiricinin uygulamasını taşıyıp taşıyamayacağını ancak Peel böyle bir uygulamayı taşıdığında söyler, bu yüzden Peel bunu daha önce bilemez."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS повідомляє, чи дозволено Peel переміщувати програми інших розробників, лише коли Peel переміщує таку програму, тож доти Peel не може цього знати."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只有在Peel移动另一开发者的App时，macOS才会说明Peel是否可以这样做，因此在此之前Peel无法得知。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS只會在Peel移動其他開發者的App時，才說明Peel是否可以這麼做，因此Peel在那之前無法得知。"
           }
         }
       }

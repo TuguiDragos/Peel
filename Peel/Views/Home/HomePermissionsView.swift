@@ -72,6 +72,7 @@ struct HomePermissionsContent: View {
     private func row(_ permission: HomeModel.Permission) -> some View {
         let state = home.state(of: permission)
         let changing = permission == .helper ? helper.changing : nil
+        let offered = home.action(for: permission)
         return GridRow {
             // The state sits under the name, as in System Settings, and a long name wraps instead of
             // shrinking. A column of its own for the state would leave a translated name almost no room.
@@ -110,8 +111,12 @@ struct HomePermissionsContent: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            action(permission, state: state)
-                .gridColumnAlignment(.trailing)
+            // A row with no button lets its words run on into the column of the buttons.
+            .gridCellColumns(offered == nil ? 2 : 1)
+            if let offered {
+                action(permission, offered, state: state)
+                    .gridColumnAlignment(.trailing)
+            }
         }
         .padding(.vertical, 6)
     }
@@ -162,25 +167,24 @@ struct HomePermissionsContent: View {
     }
 
     @ViewBuilder
-    private func action(_ permission: HomeModel.Permission, state: HomeModel.State) -> some View {
-        if let action = home.action(for: permission) {
-            // The command-line row uses `CopyButton`, which says "Copied" once the command is on the pasteboard.
-            if permission == .commandLine, let command = SettingsKey.commandLineInstallCommand() {
-                CopyButton(text: command, title: action)
-                    .buttonStyle(.stickerQuiet)
-                    .accessibilityLabel(Text("\(String(localized: action)): \(String(localized: permission.title))", comment: "What VoiceOver reads for a button. The first %@ is the action, such as Install. The second is what it acts on, such as Helper."))
-            } else {
-                // The card above holds the page's one red button.
-                Button { perform(permission, state: state) } label: {
-                    Text(action)
-                        .keepsWordsWhole(String(localized: action))
-                }
+    private func action(
+        _ permission: HomeModel.Permission, _ action: LocalizedStringResource, state: HomeModel.State
+    ) -> some View {
+        // The row's line says what to do with the copied command, so the button keeps its title.
+        if permission == .commandLine, let command = SettingsKey.commandLineInstallCommand() {
+            CopyButton(text: command, title: action, whenCopied: home.noteCommandCopied)
+                .labelStyle(.titleOnly)
                 .buttonStyle(.stickerQuiet)
-                .disabled(permission == .helper && helper.isChanging)
                 .accessibilityLabel(Text("\(String(localized: action)): \(String(localized: permission.title))", comment: "What VoiceOver reads for a button. The first %@ is the action, such as Install. The second is what it acts on, such as Helper."))
-            }
         } else {
-            Color.clear.frame(width: 0, height: 0)
+            // The card above holds the page's one red button.
+            Button { perform(permission, state: state) } label: {
+                Text(action)
+                    .keepsWordsWhole(String(localized: action))
+            }
+            .buttonStyle(.stickerQuiet)
+            .disabled(permission == .helper && helper.isChanging)
+            .accessibilityLabel(Text("\(String(localized: action)): \(String(localized: permission.title))", comment: "What VoiceOver reads for a button. The first %@ is the action, such as Install. The second is what it acts on, such as Helper."))
         }
     }
 
@@ -338,13 +342,22 @@ extension HomeModel {
             } else {
                 "Not installed"
             }
-        case (.helper, .pending): "Needs approval, or was turned off"
+        case (.helper, .pending): "Waiting to be allowed"
+        // Each action that needs the helper asks for an administrator first (`AdministratorConsent`).
+        case (.helper, .on) where !helper.isAdministrator: "On. Each use asks for an administrator."
+        case (.notifications, .off) where notificationStatus == .denied: "Off in System Settings"
         case (.finderExtension, .off) where isFinderExtensionFromAnotherCopy: "On in another copy of Peel"
         case (.openAtLogin, .off) where loginItem.failure != nil: "Couldn’t turn on"
-        case (.openAtLogin, .off) where loginItem.needsApproval: "Turned off in Login Items & Extensions"
+        case (.openAtLogin, .off) where loginItem.needsApproval: "Off in Login Items & Extensions"
         case (_, .notThisAccount): "Needs an administrator"
-        case (.appManagement, .pending): "Not known yet"
+        // Only a move Peel makes itself says whether App Management is on, and the helper moves the apps of an account
+        // that is not an administrator, since only an administrator can change the Applications folder.
+        case (.appManagement, .pending):
+            helper.isAdministrator
+                ? "Nothing to do now. Peel cannot see this switch until it uninstalls an app."
+                : "Nothing to do. On this account the helper moves apps."
         case (.commandLine, .on): "Installed"
+        case (.commandLine, .off) where commandCopiedAt != nil: "Copied. Paste it in Terminal and press Return."
         case (.commandLine, _):
             switch HomeModel.commandLineStanding {
             case .somethingElse(.file): "Another file is there"
@@ -352,11 +365,13 @@ extension HomeModel {
             case .installed, .missing, .otherPeel: "Not installed"
             }
         case (_, .on): "On"
-        case (_, .pending): LocalizedStringResource("Unknown (permission state)", defaultValue: "Unknown")
+        case (_, .pending): "Could not check"
         case (_, .off), (_, .missing): "Off"
         }
     }
 
+    /// The note behind the circled i: why Peel needs the permission, and why a row offers no button. What to do is
+    /// said in sight, on the card and the row.
     func detail(of permission: Permission) -> Text {
         switch permission {
         case .helper where state(of: .helper) == .missing && helper.standing != .notAnswering
@@ -364,12 +379,6 @@ extension HomeModel {
             Text(helper.standing.whyItCannotAct(registeredByAnotherCopy: true))
         case .openAtLogin where loginItem.failure != nil:
             Text(verbatim: loginItem.failure ?? "")
-        case .fullDiskAccess where state(of: .fullDiskAccess) != .on:
-            Text(verbatim: [String(localized: permission.detail), HomeModel.fullDiskAccessSteps].compactMap(\.self)
-                .joined(separator: " "))
-        case .finderExtension where state(of: .finderExtension) == .off && !isFinderExtensionFromAnotherCopy:
-            Text(verbatim: [String(localized: permission.detail), HomeModel.finderExtensionSteps].compactMap(\.self)
-                .joined(separator: " "))
         case .appManagement where state(of: .appManagement) == .pending:
             Text(verbatim: appManagementNotKnownYet)
         case .commandLine:
@@ -383,15 +392,13 @@ extension HomeModel {
 
     private static let commandLinePlace = CommandLineTool.place()
 
-    /// The note while App Management is not known. Until macOS refuses a move, it has not listed Peel there.
+    /// The note while App Management is not known: `AppManagement.state` reads it only from an app another developer
+    /// signed, moved by Peel itself.
     var appManagementNotKnownYet: String {
         [
             String(localized: Permission.appManagement.detail),
             appManagementRefusal?.sentence,
-            String(localized: "macOS says whether Peel may move another developer’s app only when Peel moves one, so Peel can’t tell before then."),
-            appManagementAwaitsARemoval
-                ? nil
-                : String(localized: "macOS adds Peel to the App Management list by itself only after it refuses such a move. To allow Peel before then, click + under that list in System Settings and choose Peel."),
+            String(localized: "An app the helper moves, or one no developer signed, tells Peel nothing, so this row can stay as it is after an uninstall."),
         ].compactMap(\.self).joined(separator: " ")
     }
 
@@ -411,20 +418,21 @@ extension HomeModel {
                 return helper.standing.offersInstall(registeredByAnotherCopy: helper.isRegisteredByAnotherCopy)
                     ? "Install" : nil
             }
-        case .appManagement: return state == .on ? nil : "Open System Settings"
-        // The optional rows open System Settings from their name, so they need no button. Notifications has
-        // one until Peel has asked, because macOS lists Peel under Notifications only after that.
-        case .notifications: return notificationStatus == .notDetermined ? "Turn On" : nil
-        case .finderExtension: return nil
+        // Nothing to do until macOS refuses a move: macOS has no API for this switch.
+        case .appManagement: return state == .missing ? "Open System Settings" : nil
+        // A row that is off always has a button. Notifications asks first, since macOS lists Peel under
+        // Notifications only after that.
+        case .notifications:
+            guard state != .on else { return nil }
+            return notificationStatus == .notDetermined ? "Turn On" : "Open System Settings"
+        case .finderExtension: return state == .on || isFinderExtensionFromAnotherCopy ? nil : "Open System Settings"
         // macOS lists Peel under Open at Login only once it has registered, so the row turns it on, as Settings does.
         case .openAtLogin:
             guard state != .on, loginItem.isKnown else { return nil }
             return loginItem.needsApproval ? "Open System Settings" : "Turn On"
-        // Short on purpose: every row shares the grid's button column, so a wide label here would narrow
-        // every row's name. The row's name says what is copied, and the note beside it explains.
         case .commandLine:
             return state == .on || state == .notThisAccount || SettingsKey.commandLineInstallCommand() == nil
-                ? nil : "Copy"
+                ? nil : "Copy Command"
         }
     }
 }

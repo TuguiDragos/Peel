@@ -63,7 +63,7 @@ struct HomeLoginItemTests {
         let home = read(item, defaults: madeUp.defaults)
         await home.refresh()
 
-        #expect(home.status(of: .openAtLogin) == "Turned off in Login Items & Extensions")
+        #expect(home.status(of: .openAtLogin) == "Off in Login Items & Extensions")
     }
 
     @Test func saysWhenTurningItOnFailed() async throws {

@@ -11,8 +11,8 @@ struct HomeNotesTests {
         }
 
         #expect(next(.on, .installed, .applications) == nil)
-        #expect(next(.off, .missing, .applications)?.hasPrefix("Copy the install command") == true)
-        #expect(next(.off, .otherPeel, .elsewhere)?.hasPrefix("Copy the install command") == true)
+        #expect(next(.off, .missing, .applications) == nil)
+        #expect(next(.off, .otherPeel, .elsewhere) == nil)
         #expect(next(.off, .missing, .temporaryCopy)?.hasPrefix("Peel is running from a copy macOS made") == true)
         #expect(next(.off, .missing, .readOnlyVolume)?.hasPrefix("Peel is running from a read-only disk") == true)
         #expect(next(.notThisAccount, .missing, .temporaryCopy)?.hasPrefix("Peel is running from a copy") == true)

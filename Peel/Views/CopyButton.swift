@@ -9,10 +9,16 @@ struct CopyButton: View {
     /// Read when the button is clicked, so it copies what holds then.
     let text: () -> String
     var title: LocalizedStringResource = "Copy"
+    /// Called once the pasteboard holds the text, for a page that says so itself: the button then keeps its title.
+    private let whenCopied: (() -> Void)?
 
-    init(text: @autoclosure @escaping () -> String, title: LocalizedStringResource = "Copy") {
+    init(
+        text: @autoclosure @escaping () -> String, title: LocalizedStringResource = "Copy",
+        whenCopied: (() -> Void)? = nil
+    ) {
         self.text = text
         self.title = title
+        self.whenCopied = whenCopied
     }
 
     static let answerLasts = Duration.seconds(1.6)
@@ -21,6 +27,7 @@ struct CopyButton: View {
     @State private var copies = 0
 
     private var hasCopied: Bool { copies > 0 }
+    private var showsCopied: Bool { hasCopied && whenCopied == nil }
 
     var body: some View {
         Button {
@@ -30,24 +37,25 @@ struct CopyButton: View {
             // VoiceOver does not read a title that changes under its cursor, so the copy is announced as well.
             if hasCopied {
                 AccessibilityNotification.Announcement(AttributedString(localized: "Copied")).post()
+                whenCopied?()
             }
         } label: {
             Label {
                 // Both words are laid out and one is drawn, so the button keeps its width.
                 ZStack(alignment: .leading) {
                     Text(title)
-                        .opacity(hasCopied ? 0 : 1)
-                        .accessibilityHidden(hasCopied)
+                        .opacity(showsCopied ? 0 : 1)
+                        .accessibilityHidden(showsCopied)
                     Text("Copied")
-                        .opacity(hasCopied ? 1 : 0)
-                        .accessibilityHidden(!hasCopied)
+                        .opacity(showsCopied ? 1 : 0)
+                        .accessibilityHidden(!showsCopied)
                 }
             } icon: {
-                Image(systemName: hasCopied ? "checkmark" : "doc.on.doc")
+                Image(systemName: showsCopied ? "checkmark" : "doc.on.doc")
             }
             .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
         }
-        .motion(.step, value: hasCopied)
+        .motion(.step, value: showsCopied)
         // Tied to the state rather than to a timer, so leaving the page cancels it and coming back is clean.
         .task(id: copies) {
             guard hasCopied else { return }

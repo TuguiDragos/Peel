@@ -631,7 +631,7 @@ and takes you straight to the right place in System Settings, or, for the comman
 | Folders macOS asks about | Without Full Disk Access, macOS asks the first time Peel looks in Desktop, Documents, or Downloads for installers, duplicates, what builds left, and what iCloud Drive keeps there, or at your cloud folders to measure them. On macOS 26 it also asks before Peel looks inside another app's data for what it would leave behind; on macOS 27 it refuses without asking, and Peel says which folders it couldn't read. |
 | Finder Extension (optional) | Add Uninstall with Peel to the menu you get when you Control-click an app in Finder. |
 | Open Peel at Login (optional) | Start Peel when you log in. With Show in Menu Bar or Watch the Trash on, it keeps running after you close its window, so Watch the Trash keeps working. |
-| Command-Line Tool (optional) | Use `peel` from anywhere in Terminal. Home's Copy button, like Settings > General, copies the command that puts it on your path, and Terminal asks for your password when you run it. |
+| Command-Line Tool (optional) | Use `peel` from anywhere in Terminal. Copy Command on Home, like Settings > General, copies the command that puts it on your path, and Terminal asks for your password when you run it. |
 
 Install the helper from Home, or with Install Helper in Settings > Helper, then allow it in System Settings > General >
 Login Items & Extensions. From an account that isn't an administrator, Peel asks for an administrator's name and

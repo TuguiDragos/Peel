@@ -107,9 +107,6 @@ final class HomeModel {
     /// weighing everything, including the signature the permission was given to, so it outranks the privacy
     /// database.
     private var appManagementSeenThisLaunch: AccessState?
-    /// macOS refused this permission at a removal and the person has had the chance to change it since. macOS has no
-    /// API for it, so only the next removal can say.
-    private(set) var appManagementAwaitsARemoval = false
     /// The app macOS refused to move for want of App Management, and the day, while that refusal stands. Nil for one
     /// recorded before Peel kept them.
     private(set) var appManagementRefusal: AppManagementRefusal?
@@ -126,6 +123,8 @@ final class HomeModel {
     /// The wait of this run of Peel that `helperStillWaitingSince` belongs to, nil for one kept from an earlier run.
     private var helperStillWaitingFor: Date?
     private let bootedAt: Date?
+    /// When the install command was copied from Home, until a reading of Home begun after that.
+    private(set) var commandCopiedAt: Date?
     /// Peel could not open a fresh copy of itself, so it stayed.
     var couldNotRelaunch = false
     /// False until the first check finishes. Until then no state is shown, so the panel never flashes a wrong one. The
@@ -136,6 +135,7 @@ final class HomeModel {
     private let readsFinderExtension: FinderExtensionReads
     private let readsFullDiskAccess: @Sendable () async -> AccessState
     private let readsModelName: @Sendable () async -> String?
+    private let readsNotifications: @Sendable () async -> UNAuthorizationStatus
     /// The release of macOS the steps are for, which decides them and their words alike.
     let release: PermissionStep.Release
     private var hasAskedForTheModelName = false
@@ -157,6 +157,9 @@ final class HomeModel {
         ),
         readsFullDiskAccess: @escaping @Sendable () async -> AccessState = { await FullDiskAccess.state() },
         readsModelName: @escaping @Sendable () async -> String? = { await DeviceInfo.marketingName() },
+        readsNotifications: @escaping @Sendable () async -> UNAuthorizationStatus = {
+            await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        },
         release: PermissionStep.Release = .running,
         bootedAt: Date? = SystemBoot.date
     ) {
@@ -167,11 +170,11 @@ final class HomeModel {
         self.readsFinderExtension = readsFinderExtension
         self.readsFullDiskAccess = readsFullDiskAccess
         self.readsModelName = readsModelName
+        self.readsNotifications = readsNotifications
         self.release = release
         self.bootedAt = bootedAt
         helperStillWaitingSince = defaults.object(forKey: Self.helperStillWaitingKey) as? Date
         let stored = AccessState(stored: defaults.string(forKey: Self.appManagementKey))
-        appManagementAwaitsARemoval = stored == .missing
         appManagement = stored == .missing ? .unknown : stored
         if stored == .missing, let app = defaults.string(forKey: Self.refusedAppKey),
            let day = defaults.object(forKey: Self.refusedOnKey) as? Date {
@@ -268,8 +271,8 @@ final class HomeModel {
         String(localized: "If you turned on Full Disk Access, reopen Peel: macOS gives it only to an app opened after that.")
     }
 
-    /// What the Command Line row's note says to do, which is what its button offers and what Settings says. Nil once
-    /// the tool is on the path.
+    /// Why the Command Line row offers no command to copy, said in its note. Nil once the tool is on the path, and
+    /// while the row offers the command, whose button and line say what to do.
     static func commandLineNextStep(
         state: State, standing: CommandLineTool.Standing, place: CommandLineTool.Place
     ) -> LocalizedStringResource? {
@@ -286,7 +289,7 @@ final class HomeModel {
             return "Only an administrator can put it on the path. Settings gives a line for your shell instead."
         }
         if case .somethingElse(let other) = standing { return inTheToolsPlace(other) }
-        return "Copy the install command and run it in Terminal: it asks for your password."
+        return nil
     }
 
     /// What stands where the link to the tool goes, which Peel never replaces, as Home and Settings say it.
@@ -318,6 +321,7 @@ final class HomeModel {
     }
 
     private func read() async {
+        let began = Date.now
         // The card needs none of the checks below, so it is read first and arrives with the window.
         let isFirstRead = device == nil
         if isFirstRead {
@@ -330,7 +334,7 @@ final class HomeModel {
         async let access = readsFullDiskAccess()
         async let helperChecked: Void = helper.checkConnection()
 
-        notificationStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        notificationStatus = await readsNotifications()
         let isFinderExtensionEnabled = await readsFinderExtension.isEnabled()
 
         let fullDisk = await access
@@ -354,6 +358,9 @@ final class HomeModel {
                 isAdministrator: helper.isAdministrator
             ),
         ]
+        if let copied = commandCopiedAt, copied < began {
+            commandCopiedAt = nil
+        }
         hasChecked = true
 
         // Only a word of an optional row hangs on this, and `pluginkit` can take seconds, so no row waits for it.
@@ -394,7 +401,6 @@ final class HomeModel {
 
     func record(appManagement state: AccessState, refusedApp: String? = nil) {
         appManagementSeenThisLaunch = state
-        appManagementAwaitsARemoval = false
         systemSettingsShowsAtRefusal = state == .missing ? frontmost.systemSettingsShows : nil
         appManagementRefusal = state == .missing ? refusedApp.map { AppManagementRefusal(app: $0, day: .now) } : nil
         defaults.set(appManagementRefusal?.app, forKey: Self.refusedAppKey)
@@ -403,6 +409,10 @@ final class HomeModel {
         appManagement = state
         defaults.set(state.stored, forKey: Self.appManagementKey)
         found[.appManagement] = self.state(for: state)
+    }
+
+    func noteCommandCopied() {
+        commandCopiedAt = .now
     }
 
     func openFullDiskAccessSettings() {
@@ -416,7 +426,6 @@ final class HomeModel {
         systemSettingsShowsAtRefusal = nil
         appManagementSeenThisLaunch = nil
         appManagement = .unknown
-        appManagementAwaitsARemoval = true
         found[.appManagement] = .pending
     }
 

@@ -22,11 +22,9 @@ struct HomeAppManagementTests {
         frontmost.note("com.tuguidragos.Peel")
         home.followSystemSettings()
         #expect(home.state(of: .appManagement) == .pending)
-        #expect(home.appManagementAwaitsARemoval)
 
         home.record(appManagement: .granted)
         #expect(home.state(of: .appManagement) == .on)
-        #expect(!home.appManagementAwaitsARemoval)
     }
 
     @Test func aRefusalIsTheStepUntilSystemSettingsHasBeenInFront() async throws {
@@ -51,24 +49,6 @@ struct HomeAppManagementTests {
         #expect(home.appManagementNotKnownYet.contains("macOS did not let Peel move Editor to the Trash on"))
     }
 
-    @Test func saysHowToAddPeelUntilMacOSHasListedIt() throws {
-        let madeUp = try MadeUpDefaults()
-        defer { madeUp.forget() }
-        let frontmost = FrontmostApp(observing: false)
-        let home = HomeModel(helper: .notAsking(), defaults: madeUp.defaults, frontmost: frontmost)
-        let howToAdd = "To allow Peel before then, click + under that list in System Settings and choose Peel."
-
-        #expect(home.appManagementNotKnownYet.hasSuffix(howToAdd))
-
-        frontmost.note("com.apple.systempreferences")
-        frontmost.note("org.example.other")
-        home.record(appManagement: .missing)
-        frontmost.note("com.apple.systempreferences")
-        home.followSystemSettings()
-        #expect(home.state(of: .appManagement) == .pending)
-        #expect(!home.appManagementNotKnownYet.contains(howToAdd))
-    }
-
     @Test func aRefusalFromAnEarlierLaunchWaitsForTheNextRemoval() throws {
         let madeUp = try MadeUpDefaults()
         defer { madeUp.forget() }
@@ -78,8 +58,7 @@ struct HomeAppManagementTests {
 
         let home = HomeModel(helper: .notAsking(), defaults: madeUp.defaults, frontmost: frontmost)
 
-        #expect(home.state(of: .appManagement) != .missing)
-        #expect(home.appManagementAwaitsARemoval)
+        #expect(home.state(of: .appManagement) == .pending)
     }
 
     @Test func saysWhenPeelLearnsItsAnswer() async throws {
@@ -88,7 +67,8 @@ struct HomeAppManagementTests {
         let frontmost = FrontmostApp(observing: false)
         let home = HomeModel(helper: .notAsking(), defaults: madeUp.defaults, frontmost: frontmost)
         await home.refresh()
-        #expect(home.status(of: .appManagement) == "Not known yet")
+        let notSeen: LocalizedStringResource = "Nothing to do now. Peel cannot see this switch until it uninstalls an app."
+        #expect(home.status(of: .appManagement) == notSeen)
 
         frontmost.note("com.apple.systempreferences")
         frontmost.note("org.example.other")
@@ -96,7 +76,7 @@ struct HomeAppManagementTests {
         frontmost.note("com.apple.systempreferences")
         frontmost.note("com.tuguidragos.Peel")
         home.followSystemSettings()
-        #expect(home.status(of: .appManagement) == "Not known yet")
+        #expect(home.status(of: .appManagement) == notSeen)
     }
 
     @Test func keepsTheRefusedAppAndTheDayUntilAnotherAnswer() throws {
@@ -116,15 +96,6 @@ struct HomeAppManagementTests {
         #expect(home.appManagementRefusal == nil)
         let afterTheAnswer = HomeModel(helper: .notAsking(), defaults: madeUp.defaults, frontmost: frontmost)
         #expect(afterTheAnswer.appManagementRefusal == nil)
-    }
-
-    @Test func neverHavingAskedIsNotWaiting() throws {
-        let madeUp = try MadeUpDefaults()
-        defer { madeUp.forget() }
-        let frontmost = FrontmostApp(observing: false)
-        let home = HomeModel(helper: .notAsking(), defaults: madeUp.defaults, frontmost: frontmost)
-
-        #expect(!home.appManagementAwaitsARemoval)
     }
 
     @Test func theRowsDontWaitForTheQuestionAboutAnotherCopy() async throws {
