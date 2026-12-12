@@ -459,11 +459,11 @@ Settings, Disk Drill, FUSE-T, Malwarebytes, Kaspersky, the apps of Intego X9 suc
 BlockBlock, RansomWhere?, Murus while its boot scripts are installed, SoundSource, Loopback, Avast Security, AVG
 AntiVirus, Bitdefender Antivirus for Mac, Bitdefender VPN, Trend Micro Antivirus, Tuxera NTFS, NTFS for Mac and extFS
 for Mac by Paragon Software, Background Music, Adobe Creative Cloud, Little Snitch from version 6.6, AWS VPN Client,
-Synology Drive Client, Okta Verify while Desktop MFA is set up on the Mac, and NTFSTool and NTFSTool Pro while their
-helpers are installed) is listed the same way, and nothing of it can be selected: its page names the maker's
-uninstaller, or opens the app whose own command removes it, and links to the maker's instructions, since moved from its
-place, what it keeps in the system and the settings that manage it would stay behind. Peel knows it by the team its
-checked signature names, a signature that seals the app's own Info.plist, and by its identifier, both as the maker
+Synology Drive Client, Okta Verify while Desktop MFA is set up on the Mac, NTFSTool and NTFSTool Pro while their helpers
+are installed, and Chef Workstation) is listed the same way, and nothing of it can be selected: its page names the
+maker's uninstaller, or opens the app whose own command removes it, and links to the maker's instructions, since moved
+from its place, what it keeps in the system and the settings that manage it would stay behind. Peel knows it by the team
+its checked signature names, a signature that seals the app's own Info.plist, and by its identifier, both as the maker
 documents or signs them, never by the identifier alone, which any app could claim; an app its maker ships without an
 identifier, such as OpenSC Notify, is known instead by the place the maker puts it, with the same team. `peel uninstall`
 refuses it and names the same uninstaller, and Background Items says the same on the app's jobs and asks before it

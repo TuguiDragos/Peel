@@ -913,6 +913,28 @@ struct MakersUninstallerTests {
         #expect(left?.step == .notOnTheMac)
     }
 
+    @Test func leavesChefWorkstationToItsScriptOrToHomebrewWhileOnlyRootCanChangeIt() {
+        let app = agent("sh.chef.chef-workstation", team: "EU3VF8YLX2", at: "/Applications/Chef Workstation App.app")
+        func found(_ app: InstalledApp, onlyRoot: Bool = true, byHomebrew: Bool = false) -> MakersUninstaller? {
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in onlyRoot }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "chef-workstation" && byHomebrew ? "brew" : nil }
+            )
+        }
+        let left = MakersUninstaller.ofWhatIsLeft(
+            team: "EU3VF8YLX2", part: "io.chef.chef-workstation.app", installed: [], isOnTheMac: { _ in true },
+            isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: { _ in nil }
+        )
+        let script = MakersUninstaller.Step.command("/opt/chef-workstation/bin/uninstall_chef_workstation")
+
+        #expect(found(app)?.step == script)
+        #expect(found(app, byHomebrew: true)?.step == .command("brew uninstall --cask chef-workstation"))
+        #expect(found(app, onlyRoot: false)?.step == .notTrusted)
+        #expect(found(agent("sh.chef.chef-workstation", team: "ABCDE12345")) == nil)
+        #expect(left?.step == script)
+    }
+
     @Test func leavesLittleSnitchToTheCommandInItsMenuFromVersion66() {
         let left = { (version: String?, cask: String?) in
             MakersUninstaller.of(

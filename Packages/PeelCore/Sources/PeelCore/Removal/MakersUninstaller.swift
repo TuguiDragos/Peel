@@ -607,6 +607,17 @@ public struct MakersUninstaller: Sendable, Hashable {
             .onlyWhile(["/Library/PrivilegedHelperTools/NTFSTool Pro Helper"] + helpersOfNTFSTool, .inTheApp),
             "https://ntfstool.com/uninstall"
         ),
+        // The app is the menu of Chef Workstation, whose package puts its tools in /opt/chef-workstation and links them
+        // in /usr/local/bin; the script there removes them all with the app, asking for an administrator itself.
+        .init(
+            "EU3VF8YLX2",
+            ["sh.chef.chef-workstation", .part("com.getchef.pkg.chef-workstation"), .part("io.chef.chef-workstation")],
+            "Chef",
+            .homebrewOtherwise(
+                cask: "chef-workstation", .script("/opt/chef-workstation/bin/uninstall_chef_workstation", runner: nil)
+            ),
+            "https://docs.chef.io/workstation/25/install/"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(
