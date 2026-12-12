@@ -40,7 +40,12 @@ struct InstallerList: View {
                 .tag(kind)
             }
             .listRows()
-            if #available(macOS 27, *), !filtered.isEmpty, !installers.notSearched.isEmpty {
+            if installers.sections.isEmpty, Self.staysAListWithNothingFound(notSearched: installers.notSearched) {
+                messageAboveThePlacesNotSearched
+                    .listRowSeparator(.hidden)
+            }
+            if #available(macOS 27, *), !filtered.isEmpty || installers.sections.isEmpty,
+               !installers.notSearched.isEmpty {
                 Section {
                     ForEach(installers.notSearched, id: \.self) { place in
                         NotSearchedRow(place: place)
@@ -148,6 +153,39 @@ struct InstallerList: View {
         .rescanAfterPutBack(.installers) { await installers.refresh(installedApps: library.apps) }
     }
 
+    /// Whether a page that found nothing stays a list for the places a link leaves out, which are rows on macOS 27.
+    static func staysAListWithNothingFound(notSearched: [LinkedPlace]) -> Bool {
+        guard #available(macOS 27, *) else { return false }
+        return !notSearched.isEmpty
+    }
+
+    /// What a page that found nothing says above the places a link leaves out, on macOS 27: the page's message on
+    /// macOS 26 stays as it is written in its scan state.
+    @ViewBuilder private var messageAboveThePlacesNotSearched: some View {
+        if installers.unreadable.isEmpty {
+            ContentUnavailableView {
+                Label("Nothing Left Over", systemImage: "checkmark.seal")
+            } description: {
+                Text("Peel found no installers, device firmware, unfinished downloads, or downloaded updates of \(Installers.minimumSize.byteCount) or more, and no iPhone or iPad backups.")
+                Text("Peel did not search the places below, which it reaches through a link.")
+            }
+        } else {
+            ContentUnavailableView {
+                Label("Not Everything Could Be Read", systemImage: "exclamationmark.triangle")
+            } description: {
+                UnreadableFoldersDetail(
+                    folders: installers.unreadable, needsFullDiskAccess: installers.needsFullDiskAccess
+                )
+            } actions: {
+                EmptyStateActions {
+                    UnreadableFoldersActions(
+                        folders: installers.unreadable, needsFullDiskAccess: installers.needsFullDiskAccess
+                    )
+                }
+            }
+        }
+    }
+
     /// Why the list leaves out what is in a folder Peel moves from that a link keeps elsewhere.
     private var keptElsewhere: String {
         let folders = RemovalFailureAlert.listedFolders(installers.keptElsewhere.map(\.abbreviatedPath))
@@ -170,6 +208,9 @@ struct InstallerList: View {
 
     private func phase(_ filtered: [InstallerItem.Kind]) -> ScanPhase {
         if installers.scan == nil { return installers.scanRun.wasStopped ? .stopped : .scanning(.walk) }
+        if installers.sections.isEmpty, Self.staysAListWithNothingFound(notSearched: installers.notSearched) {
+            return .content
+        }
         if installers.sections.isEmpty { return .message }
         if !installers.sections.isEmpty, filtered.isEmpty { return .message }
         return .content

@@ -183006,6 +183006,7 @@
         }
       }
     },
+    "Peel did not search the places below, which it reaches through a link." : {},
     "Peel does not act on this job anymore: something about it, or your exclusions, changed since the list was read. Rescan to see why." : {
       "localizations" : {
         "cs" : {
