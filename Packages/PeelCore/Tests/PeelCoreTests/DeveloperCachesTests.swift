@@ -1527,8 +1527,8 @@ struct DeveloperCachesTests {
         for path in [
             "\(jan)/.npx/install/cache/zod@3.25.76@@@1/package.json", "\(jan)/.uvx/archive-v0/x1/bin/mcp-server-time",
             "\(jan)/extensions/extensions.json", "\(jan)/extensions/@janhq/assistant-extension/package.json",
-            "\(jan)/openclaw/bunx/bin/openclaw", "\(jan)/llamacpp/backends/b6000/macos-arm64/llama-server",
-            "\(jan)/threads/jan_1751012639/messages.jsonl", "\(jan)/provider_secrets.enc", "\(jan)/settings.json",
+            "\(jan)/openclaw/bunx/bin/openclaw", "\(jan)/threads/jan_1751012639/messages.jsonl",
+            "\(jan)/provider_secrets.enc", "\(jan)/settings.json",
         ] {
             try directory.file(path, bytes: 4_096)
         }
@@ -2276,6 +2276,29 @@ struct DeveloperCachesTests {
         let found = await DeveloperCaches.scan(yarn, homeDirectory: home).flatMap(\.locations)
 
         #expect(found.map(\.url.lastPathComponent) == ["v6"])
+    }
+
+    @Test func listsTheEnginesJanDownloadedAsInstalledPackages() async throws {
+        let directory = try TemporaryDirectory()
+        let moved = directory.url.appending(path: "Fast/jan").path(percentEncoded: false)
+        let engine = "llamacpp/backends/b6000/macos-arm64/build/bin/llama-server"
+        try directory.file("home/Library/Application Support/Jan/data/\(engine)", bytes: 4_096)
+        try directory.file("other/Library/Application Support/Jan/settings.json", contents: Data(#"{"data_folder":"\#(moved)"}"#.utf8))
+        try directory.file("Fast/jan/\(engine)", bytes: 4_096)
+        let jan = DeveloperCaches.definitions.filter { $0.id == "jan" }
+        let temporary = directory.url.path(percentEncoded: false)
+        let found = { (home: String) in
+            let homeDirectory = directory.url.appending(path: home, directoryHint: .isDirectory)
+            return await DeveloperCaches.scan(jan, homeDirectory: homeDirectory).flatMap(\.locations)
+        }
+        let relative = { (location: DeveloperEnvironment.Location) in
+            location.url.path(percentEncoded: false).replacingOccurrences(of: temporary, with: "")
+        }
+
+        let atHome = await found("home")
+        #expect(atHome.map(relative) == ["home/Library/Application Support/Jan/data/llamacpp/backends"])
+        #expect(atHome.allSatisfy { $0.kind == .environments && !$0.isRecommended })
+        #expect(await found("other").map(relative) == ["Fast/jan/llamacpp/backends"])
     }
 
     @Test func findsJansModelsWhereItsSettingMovedItsDataFolder() async throws {

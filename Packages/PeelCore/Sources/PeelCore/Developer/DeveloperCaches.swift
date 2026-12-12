@@ -1661,6 +1661,8 @@ public enum DeveloperCaches {
         Definition(id: "jan", name: "Jan", systemImage: "brain", appBundleIdentifiers: ["jan.ai.app"], folders: [
             Folder("Library/Application Support/Jan/data/llamacpp/models", .models, source: "https://docs.jan.ai/desktop/data-folder", rowsHolding: "model.yml", movedBy: .janDataFolder(inside: "llamacpp/models")),
             Folder("Library/Application Support/Jan/data/mlx/models", .models, source: "https://docs.jan.ai/desktop/data-folder", rowsHolding: "model.yml", movedBy: .janDataFolder(inside: "mlx/models")),
+            // The builds of llama.cpp Jan runs models with, which it downloads again only once the person agrees.
+            Folder("Library/Application Support/Jan/data/llamacpp/backends", .environments, source: "https://docs.jan.ai/desktop/data-folder", movedBy: .janDataFolder(inside: "llamacpp/backends")),
             // Not followed to a moved data folder: the person chose that folder, and a `logs` there may be theirs.
             Folder("Library/Application Support/Jan/data/logs", .logs, source: "https://docs.jan.ai/desktop/data-folder"),
             // What Jan deletes at every reset: the add-ons it installs, and the caches of the servers it runs with
