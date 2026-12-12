@@ -16,7 +16,9 @@ public enum VendorRemoval {
         applicationsFolders: [URL],
         isTheMakers: (URL, InstalledApp) -> Bool
     ) -> URL? {
-        shippedOrBeside(app, applicationsFolders: applicationsFolders, isTheMakers: isTheMakers)
+        // The page of an app left to its maker, its organization, or Remove Peel says that one way, in its note.
+        guard app.removedElsewhere == nil else { return nil }
+        return shippedOrBeside(app, applicationsFolders: applicationsFolders, isTheMakers: isTheMakers)
             ?? namedForIt(app, in: applicationsFolders, isTheMakers: isTheMakers)
     }
 

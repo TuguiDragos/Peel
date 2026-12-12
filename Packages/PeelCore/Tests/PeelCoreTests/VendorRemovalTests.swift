@@ -72,6 +72,25 @@ struct VendorRemovalTests {
         #expect(uninstaller.lastPathComponent == "Uninstall Example.app")
     }
 
+    @Test func anAppLeftToItsMakerIsOfferedNoOtherUninstaller() throws {
+        let directory = try TemporaryDirectory()
+        let bundle = try directory.directory("Applications/ESET Endpoint Security.app")
+        try directory.directory("Applications/ESET Endpoint Security.app/Contents/Helpers/Uninstaller.app")
+        func app(team: String, identifier: String) -> InstalledApp {
+            InstalledApp(
+                url: bundle, bundleIdentifier: identifier, name: "ESET Endpoint Security", teamIdentifier: team
+            )
+        }
+        let eset = app(team: "P8DQRXPVLP", identifier: "com.eset.ees")
+        let other = app(team: "ABCDE12345", identifier: "com.example.app")
+
+        #expect(eset.removedElsewhere != nil)
+        #expect(VendorRemoval.namedUninstaller(for: eset, applicationsFolders: []) == nil)
+        #expect(other.removedElsewhere == nil)
+        let offered = VendorRemoval.namedUninstaller(for: other, applicationsFolders: [])
+        #expect(offered?.lastPathComponent == "Uninstaller.app")
+    }
+
     @Test func findsAnUninstallerNextToTheApp() async throws {
         let directory = try TemporaryDirectory()
         try directory.directory("Suite/Example.app")
