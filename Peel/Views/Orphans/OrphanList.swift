@@ -50,6 +50,7 @@ struct OrphanList: View {
         let asked = askingAbout.flatMap { id in filtered.first { $0.id == id } }
         let askedRows = asked?.selectableRows(canUseHelper: helper.canAct)
             ?? SelectableRows(rows: [], selectable: [], recommended: [])
+        let pagePhase = phase(filtered, forAnAdministrator)
 
         List(selection: $orphans.selection) {
             if Self.saysOwnersCannotBeRead(owners: orphans.owners) {
@@ -85,7 +86,7 @@ struct OrphanList: View {
                 .tag(OrphanPage.group(group.id))
             }
             .listRows()
-            if let scan = orphans.scan, scan.groups.isEmpty, scan.forAnAdministrator.isEmpty, searchText.isEmpty {
+            if pagePhase == .content, let scan = orphans.scan, Self.opensWithNothingFound(scan) {
                 Group {
                     if scan.unreadableLocations.isEmpty {
                         ContentUnavailableView(
@@ -98,7 +99,7 @@ struct OrphanList: View {
                 }
                 .listRowSeparator(.hidden)
             }
-            if let places = orphans.scan?.keptElsewhere, !places.isEmpty {
+            if pagePhase == .content, let places = orphans.scan?.keptElsewhere, !places.isEmpty {
                 Section {
                     ForEach(places, id: \.self) { place in
                         NotSearchedOrphanRow(place: place, keepsAMarksPlace: keepsAMarksPlace)
@@ -117,7 +118,7 @@ struct OrphanList: View {
             }
         }
         .scanState(
-            phase(filtered, forAnAdministrator), isRescanning: isRescanning, scan: orphans.scanRun,
+            pagePhase, isRescanning: isRescanning, scan: orphans.scanRun,
             rows: orphans.pages.map { AnyHashable($0) }
         ) {
             if !library.readEverything {
@@ -178,7 +179,7 @@ struct OrphanList: View {
         }
         .columnSearch(
             text: $searchText, prompt: "Search Orphaned Files",
-            when: orphans.scan == nil ? isFirstScan && SkeletonShapes.listed(1..<3, of: .orphans) : !listsNothing
+            when: orphans.scan.map(Self.offersSearch) ?? (isFirstScan && SkeletonShapes.listed(1..<3, of: .orphans))
         )
         .navigationTitle(Text(Tool.orphans.title))
         .announcesScan(
@@ -268,10 +269,10 @@ struct OrphanList: View {
 
     private func phase(_ filtered: [OrphanGroup], _ forAnAdministrator: [AdministratorItem]) -> ScanPhase {
         if !library.readEverything { return .message }
-        if orphans.scan == nil { return orphans.scanRun.wasStopped ? .stopped : .scanning(.walk) }
-        if listsNothing { return .message }
-        if filtered.isEmpty, forAnAdministrator.isEmpty, !searchText.isEmpty { return .message }
-        return .content
+        guard let scan = orphans.scan else { return orphans.scanRun.wasStopped ? .stopped : .scanning(.walk) }
+        return Self.phase(
+            of: scan, searchText: searchText, leavesARow: !filtered.isEmpty || !forAnAdministrator.isEmpty
+        )
     }
 
     /// While the page's first scan runs and hasn't been stopped.
@@ -303,6 +304,24 @@ struct OrphanList: View {
     /// link: the page then names those places rather than saying only that it found nothing.
     static func listsNothing(_ scan: OrphanScan) -> Bool {
         scan.groups.isEmpty && scan.forAnAdministrator.isEmpty && scan.keptElsewhere.isEmpty
+    }
+
+    /// True while the page lists rows a search can narrow: groups, or what only an administrator can move.
+    static func offersSearch(_ scan: OrphanScan) -> Bool {
+        !scan.groups.isEmpty || !scan.forAnAdministrator.isEmpty
+    }
+
+    /// True when the list holds only the places a link leaves out, so its first row says the scan found nothing.
+    static func opensWithNothingFound(_ scan: OrphanScan) -> Bool {
+        !offersSearch(scan) && !scan.keptElsewhere.isEmpty
+    }
+
+    /// A message when the scan lists nothing or a search leaves none of its rows, else the list, which alone holds the
+    /// places a link leaves out, so none of them stands under a message.
+    static func phase(of scan: OrphanScan, searchText: String, leavesARow: Bool) -> ScanPhase {
+        if listsNothing(scan) { return .message }
+        if offersSearch(scan), !searchText.isEmpty, !leavesARow { return .message }
+        return .content
     }
 
     private var listsNothing: Bool {
