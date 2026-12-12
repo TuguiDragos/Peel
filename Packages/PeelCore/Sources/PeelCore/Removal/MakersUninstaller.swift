@@ -770,6 +770,12 @@ public struct MakersUninstaller: Sendable, Hashable {
             ),
             "https://help.airsquirrels.com/airparrot/310-manually-uninstall-airparrot-3-from-mac"
         ),
+        // The uninstaller of Dante Controller removes ConMon only once no other Dante product uses it, while the cask
+        // removes it always, so neither ConMon nor Homebrew is named here.
+        .init(
+            "P4WCR6Y822", ["com.audinate.dante.dantecontroller"], "Audinate", .onItsDiskImage,
+            "https://dev.audinate.com/GA/dante-controller/userguide/webhelp/content/uninstalling_dante_controller.htm"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(

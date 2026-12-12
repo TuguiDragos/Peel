@@ -1320,6 +1320,31 @@ struct MakersUninstallerTests {
         #expect(found(agent("com.squirrels.AirParrot-3", team: "ABCDE12345"), true) == nil)
     }
 
+    @Test func leavesDanteControllerToTheUninstallerOnItsDiskImageAndNotItsSharedService() {
+        let controller = agent(
+            "com.audinate.dante.DanteController", team: "P4WCR6Y822", at: "/Applications/Dante Controller.app"
+        )
+        let found = { (app: InstalledApp) in
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { _ in "brew" }
+            )
+        }
+        let ofAPart = { (part: String) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: "P4WCR6Y822", part: part, installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: { _ in nil }
+            )
+        }
+
+        #expect(found(controller)?.step == .onItsDiskImage)
+        #expect(found(controller)?.thenTakingOffHomebrew == nil)
+        #expect(ofAPart("com.audinate.dante.ConMon") == nil)
+        #expect(found(agent("com.audinate.dante.DanteUpdater", team: "P4WCR6Y822")) == nil)
+        #expect(found(agent("com.audinate.dante.DanteController", team: "ABCDE12345")) == nil)
+    }
+
     @Test func leavesFUSETToHomebrewOrToItsScript() {
         let fuseT = agent("org.fuset.fskit-srv", team: "6DY7Z4SVDZ", at: "/Applications/fuse-t.app")
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "fuse-t" && may ? "brew" : nil } }
