@@ -1751,6 +1751,13 @@ struct CommandLineTests {
         #expect(discussion(DuplicatesCommand.self).contains("A copy that stays still holds the same contents"))
     }
 
+    @Test func saysAModelMadeOrImportedMayExistOnlyHere() {
+        #expect(
+            HoldBack.holdsModels.summary
+                == "holds model weights or datasets, a long download to get back, and any made or imported may exist only on this Mac"
+        )
+    }
+
     @Test func aFolderTooFullIsSaidToBeTheAppsToLookThrough() {
         let words = "a folder inside holds too many items for a quick look; the app looks through it whole when you move it there"
         #expect(GuardRefusal.tooManyToLookThrough.summary == words)

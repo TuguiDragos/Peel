@@ -587,7 +587,8 @@ extension HoldBack {
         case .insideAnotherAppsFolder: "inside a folder that belongs to macOS or to another installed app"
         case .holdsAnotherAppsData: "holds what another installed app keeps as its own"
         case .holdsWhatAToolKeeps: "holds what a developer tool keeps and may still use, such as installed packages"
-        case .holdsModels: "holds model weights or datasets, a long download to get back"
+        case .holdsModels:
+            "holds model weights or datasets, a long download to get back, and any made or imported may exist only on this Mac"
         case .soundLibrary: "part of the sound library GarageBand, Logic Pro, and MainStage download again"
         case .holdsTerraformState: "holds Terraform's state, the only record of what it made with a local backend"
         case .holdsChangesSetAside: "holds copies of unstaged changes a tool set aside while its hooks ran, perhaps the only ones"
