@@ -1227,6 +1227,29 @@ struct MakersUninstallerTests {
         #expect(left(agent("com.infomaniak.drive.desktopclient", team: "ABCDE12345"), false) == nil)
     }
 
+    @Test func leavesBoom3DToTheCommandInItsAboutScreenThenToHomebrew() {
+        let boom = agent("com.globaldelight.Boom3D", team: "U4MRT5KL8R", at: "/Applications/Boom 3D.app")
+        func found(_ app: InstalledApp, byHomebrew: Bool = false) -> MakersUninstaller? {
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "boom-3d" && byHomebrew ? "brew" : nil }
+            )
+        }
+        let ofAPart = { (part: String) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: "U4MRT5KL8R", part: part, installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: { _ in nil }
+            )?.step
+        }
+
+        #expect(found(boom)?.step == .inTheApp(boom.url))
+        #expect(found(boom, byHomebrew: true)?.thenTakingOffHomebrew == "brew uninstall --cask boom-3d")
+        #expect(ofAPart("com.globaldelight.BoomAudio") == .notOnTheMac)
+        #expect(ofAPart("com.globaldelight.Boom3DHelper") == .notOnTheMac)
+        #expect(found(agent("com.globaldelight.Boom3D", team: "ABCDE12345")) == nil)
+    }
+
     @Test func leavesFUSETToHomebrewOrToItsScript() {
         let fuseT = agent("org.fuset.fskit-srv", team: "6DY7Z4SVDZ", at: "/Applications/fuse-t.app")
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "fuse-t" && may ? "brew" : nil } }

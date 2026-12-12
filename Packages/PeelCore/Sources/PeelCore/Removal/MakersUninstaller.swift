@@ -716,6 +716,17 @@ public struct MakersUninstaller: Sendable, Hashable {
             .thenHomebrew(cask: "kdrive", .itself(removing: "kDrive")),
             "https://www.infomaniak.com/en/support/faq/2935/kdrive-desktop-app-install-the-application-on-macos-and-configure-system-permissions"
         ),
+        // Boom 3D removes from its About screen the audio driver it puts in the HAL folder, which no step of its cask
+        // touches, so Homebrew comes after it.
+        .init(
+            "U4MRT5KL8R",
+            [
+                "com.globaldelight.boom3d", .part("com.globaldelight.boom3dhelper"),
+                .part("com.globaldelight.boomaudio"), .part("com.globaldelight.boomplayer"),
+            ],
+            "Global Delight", .thenHomebrew(cask: "boom-3d", .inTheApp),
+            "https://boom3dhelp.globaldelight.net/support/solutions/articles/11000042148-how-do-i-uninstall-boom-3d-"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(
