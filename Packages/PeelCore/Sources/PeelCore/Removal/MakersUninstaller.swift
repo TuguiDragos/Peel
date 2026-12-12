@@ -86,6 +86,16 @@ public struct MakersUninstaller: Sendable, Hashable {
             default: nil
             }
         }
+
+        /// The path inside the app of the script the step runs, under any condition or form around it.
+        var scriptInsideTheApp: String? {
+            switch withoutConditions {
+            case .script(let path, _, _, _): path.hasPrefix("/") ? nil : path
+            case .inTheAppOtherwise(let step), .homebrewOtherwise(_, let step), .thenHomebrew(_, let step):
+                step.scriptInsideTheApp
+            default: nil
+            }
+        }
     }
 
     public let maker: String
@@ -648,6 +658,13 @@ public struct MakersUninstaller: Sendable, Hashable {
             "Duo Security", .thenHomebrew(cask: "duo-desktop", .inTheApp),
             "https://duo.com/docs/duo-desktop#uninstall-duo-desktop"
         ),
+        // TripMode leaves its network extension behind unless Finder moves the app: the script inside it does that,
+        // then removes its helper and settings. Homebrew deletes the app without Finder, so it comes after the script.
+        .init(
+            "78UFGP42EU", ["ch.tripmode.tripmode", .part("ch.tripmode.nke")], "TripMode",
+            .thenHomebrew(cask: "tripmode", .script("Contents/Resources/Uninstall.command", runner: nil)),
+            "https://tripmode.ch/support/"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(
@@ -938,10 +955,8 @@ public struct MakersUninstaller: Sendable, Hashable {
     }
 
     static func keepsItsScriptInside(team: String?, identifier: String?) -> Bool {
-        guard let team, let identifier = identifier?.lowercased(),
-              case .script(let path, _, _, _) = product(team: team, identifier: identifier)?.step.withoutConditions
-        else { return false }
-        return !path.hasPrefix("/")
+        guard let team, let identifier = identifier?.lowercased() else { return false }
+        return product(team: team, identifier: identifier)?.step.scriptInsideTheApp != nil
     }
 
     /// Whether only root can change `url`: it and every folder above it, and what it leads to through links and every

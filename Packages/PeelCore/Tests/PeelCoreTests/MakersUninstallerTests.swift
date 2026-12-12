@@ -1101,6 +1101,28 @@ struct MakersUninstallerTests {
         #expect(MakersUninstaller.teams(naming: "com.duosecurity.MacLogon").isEmpty)
     }
 
+    @Test func leavesTripModeToTheScriptInsideItThenToHomebrew() {
+        let tripMode = agent("ch.tripmode.TripMode", team: "78UFGP42EU", at: "/Applications/TripMode.app")
+        func found(_ app: InstalledApp, byHomebrew: Bool = false) -> MakersUninstaller? {
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "tripmode" && byHomebrew ? "brew" : nil }
+            )
+        }
+        let left = MakersUninstaller.ofWhatIsLeft(
+            team: "78UFGP42EU", part: "ch.tripmode.nke.TripMode", installed: [], isOnTheMac: { _ in true },
+            isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: { _ in nil }
+        )
+
+        #expect(found(tripMode)?.step == .command("/Applications/TripMode.app/Contents/Resources/Uninstall.command"))
+        #expect(found(tripMode, byHomebrew: true)?.thenTakingOffHomebrew == "brew uninstall --cask tripmode")
+        #expect(found(agent("ch.tripmode.TripMode-setapp", team: "78UFGP42EU")) == nil)
+        #expect(found(agent("ch.tripmode.TripMode", team: "ABCDE12345")) == nil)
+        #expect(left?.step == .notOnTheMac)
+        #expect(MakersUninstaller.keepsItsScriptInside(team: "78UFGP42EU", identifier: "ch.tripmode.TripMode"))
+    }
+
     @Test func leavesFUSETToHomebrewOrToItsScript() {
         let fuseT = agent("org.fuset.fskit-srv", team: "6DY7Z4SVDZ", at: "/Applications/fuse-t.app")
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "fuse-t" && may ? "brew" : nil } }
@@ -1255,7 +1277,7 @@ struct MakersUninstallerTests {
         for product in MakersUninstaller.known {
             let isForWhatIsLeft: Bool
             switch product.step.withoutConditions {
-            case .script, .scriptOnTheMac: isForWhatIsLeft = false
+            case .script, .scriptOnTheMac, .thenHomebrew(_, .script): isForWhatIsLeft = false
             case .inTheAppOtherwise(.script), .inTheAppOtherwise(.scriptOnTheMac), .homebrewOtherwise(_, .script):
                 isForWhatIsLeft = true
             default: continue
