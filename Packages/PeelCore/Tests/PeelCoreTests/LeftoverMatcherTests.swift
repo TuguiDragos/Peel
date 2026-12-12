@@ -432,6 +432,16 @@ struct LeftoverMatcherTests {
         #expect(match("com.apple.Music", in: .caches, for: pretendingByEmbedding) == nil)
     }
 
+    @Test func applesDomainAloneNamesNothingOfAnApp() throws {
+        for team in [nil, "59GAB85EFG"] {
+            let quarry = app("com.apple.quarry", name: "Quarry", team: team)
+            #expect(match("com.apple", in: .caches, for: quarry) == nil)
+            #expect(match("maccatalyst.com.apple", in: .applicationSupport, for: quarry) == nil)
+        }
+        let maker = try #require(match("org.example", in: .caches, for: app("org.example.quarry", name: "Quarry")))
+        #expect(maker.reason == .vendorPrefix)
+    }
+
 
     @Test func unrelatedItemsDoNotMatch() {
         let spotify = app("com.spotify.client", name: "Spotify")

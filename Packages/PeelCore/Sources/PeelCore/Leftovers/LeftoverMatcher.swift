@@ -195,6 +195,10 @@ struct LeftoverMatcher: Sendable {
             sharedWith.formUnion(appsElsewhere(answeringTo: key, longerThan: Identifier.componentCount(of: identifier)))
         }
         if evidence.family == .maker {
+            // Apple's domain makes nothing an app's: what it alone names is macOS's.
+            guard evidence.reason != .vendorPrefix || !ProtectedData.isApplesName(target.vendorPrefix ?? "") else {
+                return nil
+            }
             let named = evidence.reason == .teamIdentifier ? String(key.dropFirst(target.teamPrefix?.count ?? 0)) : key
             // What is named for another app of the maker that macOS knows, such as a build Xcode keeps, is that app's.
             guard appsElsewhere(answeringTo: named, longerThan: 2).isEmpty else { return nil }
