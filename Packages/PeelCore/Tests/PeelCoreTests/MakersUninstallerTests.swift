@@ -846,6 +846,26 @@ struct MakersUninstallerTests {
         #expect(step("ABCDE12345", true, false) == nil)
     }
 
+    @Test func leavesOpenZFSToTheScriptItsPackagePutsWhileOnlyRootCanChangeIt() {
+        let left = { (team: String, part: String, onlyRoot: Bool, cask: Bool) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: team, part: part, installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in onlyRoot }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "openzfs" && cask ? "brew" : nil }
+            )
+        }
+        let script = MakersUninstaller.Step.command("/usr/local/zfs/bin/uninstall-openzfsonosx.sh")
+
+        #expect(left("735AM5QEU3", "org.openzfsonosx.zfs", true, false)?.step == script)
+        #expect(left("735AM5QEU3", "org.openzfsonosx.zed", true, false)?.step == script)
+        #expect(left("735AM5QEU3", "net.lundman.openzfs", true, false)?.step == script)
+        #expect(left("735AM5QEU3", "org.openzfsonosx.zfs", true, false)?.productHasNoApp == true)
+        #expect(left("735AM5QEU3", "org.openzfsonosx.zfs", true, true)?.step == .command("brew uninstall --cask openzfs"))
+        #expect(left("735AM5QEU3", "org.openzfsonosx.zfs", false, true)?.step == .notTrusted)
+        #expect(left("735AM5QEU3", "org.openzfsonosx.zfs", false, false)?.step == .notTrusted)
+        #expect(left("ABCDE12345", "org.openzfsonosx.zfs", true, false) == nil)
+    }
+
     @Test func leavesLittleSnitchToTheCommandInItsMenuFromVersion66() {
         let left = { (version: String?, cask: String?) in
             MakersUninstaller.of(

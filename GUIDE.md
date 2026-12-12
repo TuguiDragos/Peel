@@ -447,7 +447,9 @@ first few pages and how many items the others hold.
   Finch, `brew uninstall --cask` when Homebrew may have installed it, and otherwise the script it puts in
   `/Applications/Finch`, each only while root alone can change that script, and the instructions of Amazon when
   another account could; for osquery, the commands its page gives, and then `brew uninstall --cask` when Homebrew
-  may have installed it.
+  may have installed it; for OpenZFS on OS X, `brew uninstall --cask` when Homebrew may have installed it, and otherwise
+  the uninstall script its package put on your Mac, each only while root alone can change the folder of that script,
+  from which Homebrew also runs `zpool` with `sudo`.
 - **Intel Software:** what still needs Rosetta, which macOS 27 is the last release to offer for most Intel software:
   apps, apps built for both that ask macOS to open them as Intel, the Intel-only parts inside other apps, plug-ins,
   drivers, background items, the Java runtimes in either Library's `Java/JavaVirtualMachines`, and the commands in

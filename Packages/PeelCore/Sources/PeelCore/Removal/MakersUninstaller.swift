@@ -556,6 +556,13 @@ public struct MakersUninstaller: Sendable, Hashable {
             ),
             "https://help.okta.com/oie/en-us/content/topics/oda/macos-mfa/troubleshoot-macos-mfa.htm"
         ),
+        // No app; the package puts the uninstall script the wiki gives. The cask gives its folder to the account and
+        // runs `zpool` from it as root, so Homebrew is named only while that script would be.
+        .init(
+            "735AM5QEU3", [.part("org.openzfsonosx"), .part("net.lundman.openzfs")], "OpenZFS on OS X",
+            .homebrewOtherwise(cask: "openzfs", .script("/usr/local/zfs/bin/uninstall-openzfsonosx.sh", runner: nil)),
+            "https://github.com/openzfsonosx/openzfs-fork/wiki/Uninstall"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(
