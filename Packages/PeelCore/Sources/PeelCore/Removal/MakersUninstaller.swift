@@ -514,6 +514,16 @@ public struct MakersUninstaller: Sendable, Hashable {
             .homebrewOtherwise(cask: "finch", .script("/Applications/Finch/uninstall.sh", runner: "sudo bash")),
             "https://runfinch.com/docs/managing-finch/macos/uninstalling-finch/"
         ),
+        // Synology's "How can I uninstall Synology Drive Client from my computer?": the uninstaller in the app also
+        // removes its settings and its File Provider domain, which Homebrew's own steps leave.
+        .init(
+            "X85BAK35Y4", ["com.synology.cloudstation"], "Synology",
+            .thenHomebrew(
+                cask: "synology-drive",
+                .uninstallerInsideTheApp("Contents/SharedSupport/Remove Synology Drive Client.app")
+            ),
+            "https://kb.synology.com/en-us/DSM/tutorial/How_to_delete_Drive_Client"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(

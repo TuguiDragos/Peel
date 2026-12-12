@@ -763,6 +763,25 @@ struct MakersUninstallerTests {
         #expect(receipt?.step == opensIt)
     }
 
+    @Test func leavesSynologyDriveToItsUninstallerThenToHomebrew() {
+        let drive = agent("com.synology.CloudStation", team: "X85BAK35Y4", at: "/Applications/Synology Drive Client.app")
+        let left = { (may: Bool) in
+            MakersUninstaller.of(
+                drive, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "synology-drive" && may ? "brew" : nil }
+            )
+        }
+        let opensIt = MakersUninstaller.Step.uninstaller(
+            drive.url.appending(path: "Contents/SharedSupport/Remove Synology Drive Client.app", directoryHint: .isDirectory)
+        )
+
+        #expect(left(false)?.step == opensIt)
+        #expect(left(false)?.thenTakingOffHomebrew == nil)
+        #expect(left(true)?.step == opensIt)
+        #expect(left(true)?.thenTakingOffHomebrew == "brew uninstall --cask synology-drive")
+    }
+
     @Test func leavesFinchToHomebrewOrToItsScriptWhileOnlyRootCanChangeIt() {
         let step = { (team: String, onlyRoot: Bool, cask: Bool) in
             MakersUninstaller.ofWhatIsLeft(
