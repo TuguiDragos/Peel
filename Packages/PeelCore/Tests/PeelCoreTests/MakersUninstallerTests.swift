@@ -1030,13 +1030,13 @@ struct MakersUninstallerTests {
         #expect(ofAReceipt(true) == .command("brew uninstall --cask virtualbox"))
     }
 
-    @Test func leavesILokLicenseManagerToHomebrewOrToTheUninstallerOnItsDiskImage() {
+    @Test func leavesILokLicenseManagerToTheUninstallerOnItsDiskImageThenToHomebrew() {
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "ilok-license-manager" && may ? "brew" : nil } }
         let found = { (app: InstalledApp, may: Bool) in
             MakersUninstaller.of(
                 app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
                 isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: byHomebrew(may)
-            )?.step
+            )
         }
         let ofAPart = { (part: String) in
             MakersUninstaller.ofWhatIsLeft(
@@ -1051,9 +1051,11 @@ struct MakersUninstallerTests {
             "com.paceap.eden.licenseDaemon", team: "TFZ8226T6X", at: "/Library/PrivilegedHelperTools/licenseDaemon.app"
         )
 
-        #expect(found(manager, false) == .onItsDiskImage)
-        #expect(found(manager, true) == .command("brew uninstall --cask ilok-license-manager"))
-        #expect(found(licenseDaemon, false) == .onItsDiskImage)
+        #expect(found(manager, false)?.step == .onItsDiskImage)
+        #expect(found(manager, false)?.thenTakingOffHomebrew == nil)
+        #expect(found(manager, true)?.step == .onItsDiskImage)
+        #expect(found(manager, true)?.thenTakingOffHomebrew == "brew uninstall --cask ilok-license-manager")
+        #expect(found(licenseDaemon, false)?.step == .onItsDiskImage)
         #expect(ofAPart("com.paceap.eden.licensed.agent") == .onItsDiskImage)
         #expect(ofAPart("com.paceap.pkg.eden.iLokLicenseManager") == .onItsDiskImage)
         #expect(found(agent("com.paceap.eden.iLokLicenseManager", team: "ABCDE12345"), false) == nil)

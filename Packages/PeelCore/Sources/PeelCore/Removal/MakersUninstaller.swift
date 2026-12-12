@@ -629,14 +629,14 @@ public struct MakersUninstaller: Sendable, Hashable {
             "https://docs.chef.io/workstation/25/install/"
         ),
         // The app comes with License Support, whose license service the software of other makers needs: the uninstaller
-        // on its disk image removes it all, and the cask stops both jobs and removes what its three receipts list.
+        // on its disk image removes it all, while the steps of the cask leave a link and the sockets of the service.
         .init(
             "TFZ8226T6X",
             [
                 "com.paceap.eden.iloklicensemanager", "com.paceap.eden.licensedaemon",
                 .part("com.paceap.eden.licensed"), .part("com.paceap.pkg.eden"),
             ],
-            "PACE Anti-Piracy", .homebrewOtherwise(cask: "ilok-license-manager", .onItsDiskImage),
+            "PACE Anti-Piracy", .thenHomebrew(cask: "ilok-license-manager", .onItsDiskImage),
             "https://help.ilok.com/ilm_setup.html#uninstall"
         ),
         // AppVolume copies its audio driver to the HAL folder and its daemon to the home, outside its receipt: the
