@@ -563,8 +563,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - On macOS 27.3, where System Settings opens Privacy & Security instead of the list of Full Disk Access, every place
   that asks for it says how to get there, and to click Bypass System Protections and then Turn On Full Disk Access when
   macOS offers folders instead.
-- On macOS 27.3, where System Settings shows the helper under Background App Activity, Peel says so wherever it asks
-  you to allow the helper. Settings > General says that the window for the Finder extension may say File Providers.
+- On macOS 27.3, where System Settings shows the helper under Background App Activity and the Finder extension in a
+  window that may say File Providers, Peel says so wherever it asks you to allow them.
 - An item locked in Finder that the helper could not move is said to be locked, with how to unlock it, instead of with
   the plain words of macOS.
 - When an app keeps an item from moving, Peel names it as Finder and the Dock do, not by its program. An app with no

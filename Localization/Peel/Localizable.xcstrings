@@ -56825,6 +56825,18 @@
         }
       }
     },
+    "File Providers (macOS category)" : {
+      "comment" : "A category of extensions in Login Items & Extensions in System Settings, in the words macOS shows in this language.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "File Providers"
+          }
+        }
+      }
+    },
     "File Search" : {
       "localizations" : {
         "cs" : {
@@ -285551,6 +285563,7 @@
       }
     },
     "Turn on Full Disk Access" : {},
+    "Turn on Peel there, even if the window says %@." : {},
     "Turn on Peel under %@, or add it with +. Then click %@ and try again." : {},
     "Turned off" : {
       "localizations" : {

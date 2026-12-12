@@ -347,6 +347,9 @@ extension HomeModel {
         case (.helper, .on) where !helper.isAdministrator: "On. Each use asks for an administrator."
         case (.notifications, .off) where notificationStatus == .denied: "Off in System Settings"
         case (.finderExtension, .off) where isFinderExtensionFromAnotherCopy: "On in another copy of Peel"
+        // On macOS 27.3 the window the button opens lists Peel under the heading File Providers.
+        case (.finderExtension, .off) where release == .macOS27Point3:
+            "Turn on Peel there, even if the window says \(MacOSName.kept(MacOSName.fileProviders))."
         case (.openAtLogin, .off) where loginItem.failure != nil: "Couldn’t turn on"
         case (.openAtLogin, .off) where loginItem.needsApproval: "Off in Login Items & Extensions"
         case (_, .notThisAccount): "Needs an administrator"

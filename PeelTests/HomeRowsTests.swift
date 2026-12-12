@@ -74,6 +74,22 @@ struct HomeRowsTests {
         #expect(elsewhere.action(for: .finderExtension) == nil)
     }
 
+    @Test func onMacOS27Point3TheFinderExtensionRowNamesTheWindowItOpens() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let ready = helper(.enabled)
+        let latest = home(ready, fullDiskAccess: .granted, defaults: madeUp.defaults, release: .macOS27Point3)
+        await latest.refresh()
+        let line = latest.status(of: .finderExtension)
+        #expect(line.key == "Turn on Peel there, even if the window says %@.")
+        #expect(String(localized: line).contains(MacOSName.kept(MacOSName.fileProviders)))
+        #expect(latest.action(for: .finderExtension) == "Open System Settings")
+
+        let earlier = home(helper(.enabled), fullDiskAccess: .granted, defaults: madeUp.defaults, release: .macOS26)
+        await earlier.refresh()
+        #expect(earlier.status(of: .finderExtension) == "Off")
+    }
+
     @Test func theCommandLineRowSaysWhatToDoWithTheCommandItCopied() async throws {
         let madeUp = try MadeUpDefaults()
         defer { madeUp.forget() }
@@ -119,12 +135,14 @@ struct HomeRowsTests {
 
     private func home(
         _ helper: HelperModel, fullDiskAccess: AccessState, defaults: UserDefaults,
-        notifications: UNAuthorizationStatus = .notDetermined, finderExtensionInAnotherCopy: Bool = false
+        notifications: UNAuthorizationStatus = .notDetermined, finderExtensionInAnotherCopy: Bool = false,
+        release: PermissionStep.Release = .macOS26
     ) -> HomeModel {
         HomeModel(
             helper: helper, loginItem: loginItem(), defaults: defaults, frontmost: FrontmostApp(observing: false),
             readsFinderExtension: (isEnabled: { false }, runsFromAnotherCopy: { finderExtensionInAnotherCopy }),
-            readsFullDiskAccess: { fullDiskAccess }, readsModelName: { nil }, readsNotifications: { notifications }
+            readsFullDiskAccess: { fullDiskAccess }, readsModelName: { nil }, readsNotifications: { notifications },
+            release: release
         )
     }
 

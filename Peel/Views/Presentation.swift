@@ -303,6 +303,11 @@ enum MacOSName {
         comment: "A section of Login Items & Extensions in System Settings, in the words macOS shows in this language."
     )
 
+    static let fileProviders = LocalizedStringResource(
+        "File Providers (macOS category)", defaultValue: "File Providers",
+        comment: "A category of extensions in Login Items & Extensions in System Settings, in the words macOS shows in this language."
+    )
+
     /// `name` with spaces that do not break, so a line never splits the name of something macOS shows.
     static func kept(_ name: LocalizedStringResource) -> String {
         String(localized: name).replacingOccurrences(of: " ", with: "\u{00A0}")
