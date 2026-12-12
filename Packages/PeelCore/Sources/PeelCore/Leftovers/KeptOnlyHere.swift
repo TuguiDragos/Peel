@@ -446,6 +446,9 @@ enum KeptOnlyHere {
         (".continue", "config.yaml", .holdsSignIns),
         (".continue", "config.json", .holdsSignIns),
         (".continue", "sessions", .holdsWorkMadeWithTheApp),
+        // Jan's `project.rs`: each project of its agent keeps its memory, skills, subagents, and threads in
+        // `~/.jan/projects`.
+        (".jan", "projects", .holdsWorkMadeWithTheApp),
         // Firebase CLI's `auth.ts` keeps its tokens in its Configstore, named after the package.
         (".config/configstore", "firebase-tools.json", .holdsSignIns),
         // ngrok's "Agent Configuration File": its `authtoken` is a setting there.

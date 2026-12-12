@@ -389,6 +389,19 @@ struct KeptOnlyHereTests {
         #expect(reason(".config/goose/secrets.yaml") == .holdsSignIns)
     }
 
+    @Test func holdsTheProjectsOfTheJanAgent() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.path(percentEncoded: false)
+        let reason = { (path: String) in KeptOnlyHere.reason(for: "\(home)/\(path)", home: home, root: "/") }
+        _ = try directory.file(".jan/config.toml")
+
+        #expect(reason(".jan") == nil)
+        _ = try directory.file(".jan/projects/app-1a2b/memory/MEMORY.md")
+        #expect(reason(".jan") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".jan/projects/app-1a2b/agent.toml") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".jan/config.toml") == nil)
+    }
+
     @Test func holdsTheSessionsAndKeysOfContinue() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.path(percentEncoded: false)
