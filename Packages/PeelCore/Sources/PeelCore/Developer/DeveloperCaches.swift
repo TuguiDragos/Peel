@@ -1391,6 +1391,10 @@ public enum DeveloperCaches {
         ]),
         Definition(id: "continue", name: "Continue", systemImage: "terminal", appBundleIdentifiers: [], folders: [
             Folder(".continue/logs", .logs, source: "https://github.com/continuedev/continue/blob/5522c6f44ca0ac3528b37244818fbfa39b5af470/core/util/paths.ts#L385-L399"),
+            // The codebase index, which Continue makes again when missing; the `globalContext.json` beside it is its
+            // state, not a cache.
+            Folder(".continue/index/index.sqlite", .cache, source: "https://github.com/continuedev/continue/blob/03b05ef60c378ff06f9e39ada2e22c95fe9ef6ad/core/util/paths.ts#L326-L327"),
+            Folder(".continue/index/lancedb", .cache, source: "https://github.com/continuedev/continue/blob/03b05ef60c378ff06f9e39ada2e22c95fe9ef6ad/core/util/paths.ts#L330-L331"),
         ]),
         Definition(id: "cline", name: "Cline", systemImage: "terminal", appBundleIdentifiers: [], folders: [
             Folder(".cline/data/logs", .logs, source: "https://github.com/cline/cline/blob/c3a40572765b76873c597247941118c1778d02c8/docs/cli/cli-reference.mdx#L363-L376"),

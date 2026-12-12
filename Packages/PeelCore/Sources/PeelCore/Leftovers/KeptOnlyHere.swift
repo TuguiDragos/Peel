@@ -438,6 +438,12 @@ enum KeptOnlyHere {
         (".diffusionbee", "custom_models", .holdsWorkMadeWithTheApp),
         (".diffusionbee", "app_data_2.json", .holdsWorkMadeWithTheApp),
         (".diffusionbee", "data.json", .holdsWorkMadeWithTheApp),
+        // Continue's `paths.ts` and "FAQs": the secrets in `.env`, the keys its configuration can hold, and the chat
+        // sessions.
+        (".continue", ".env", .holdsSignIns),
+        (".continue", "config.yaml", .holdsSignIns),
+        (".continue", "config.json", .holdsSignIns),
+        (".continue", "sessions", .holdsWorkMadeWithTheApp),
         // Firebase CLI's `auth.ts` keeps its tokens in its Configstore, named after the package.
         (".config/configstore", "firebase-tools.json", .holdsSignIns),
         // ngrok's "Agent Configuration File": its `authtoken` is a setting there.

@@ -1481,6 +1481,26 @@ struct DeveloperCachesTests {
         #expect(listed.allSatisfy { !$0.isRecommended })
     }
 
+    @Test func listsTheCodebaseIndexOfContinueAndNothingBeside() async throws {
+        let directory = try TemporaryDirectory()
+        for path in [
+            ".continue/index/index.sqlite", ".continue/index/lancedb/snippets.lance/data/0.lance",
+            ".continue/index/globalContext.json", ".continue/index/docs.sqlite", ".continue/sessions/sessions.json",
+            ".continue/config.yaml", ".continue/.env",
+        ] {
+            try directory.file(path, bytes: 4_096)
+        }
+
+        let environments = await scanned(directory.url)
+
+        let home = directory.url.path(percentEncoded: false)
+        let listed = environments.filter { $0.id == "continue" }.flatMap(\.locations)
+        #expect(Set(listed.map { String($0.url.path(percentEncoded: false).dropFirst(home.count)) }) == [
+            ".continue/index/index.sqlite", ".continue/index/lancedb",
+        ])
+        #expect(listed.allSatisfy { $0.kind == .cache && $0.isRecommended })
+    }
+
     @Test func listsTheModelsDiffusionBeeDownloadedAndNothingItKeepsBeside() async throws {
         let directory = try TemporaryDirectory()
         for path in [

@@ -387,6 +387,23 @@ struct KeptOnlyHereTests {
         #expect(reason(".config/goose/secrets.yaml") == .holdsSignIns)
     }
 
+    @Test func holdsTheSessionsAndKeysOfContinue() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.path(percentEncoded: false)
+        let reason = { (path: String) in KeptOnlyHere.reason(for: "\(home)/\(path)", home: home, root: "/") }
+        _ = try directory.file(".continue/index/index.sqlite")
+        _ = try directory.file(".continue/index/globalContext.json")
+
+        #expect(reason(".continue") == nil)
+        _ = try directory.file(".continue/sessions/sessions.json")
+        #expect(reason(".continue") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".continue/sessions/sessions.json") == .holdsWorkMadeWithTheApp)
+        for item in [".env", "config.yaml", "config.json"] {
+            #expect(reason(".continue/\(item)") == .holdsSignIns)
+        }
+        #expect(reason(".continue/index") == nil)
+    }
+
     @Test func holdsTheImagesHistoryAndImportedModelsOfDiffusionBee() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.path(percentEncoded: false)
