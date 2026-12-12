@@ -537,6 +537,25 @@ public struct MakersUninstaller: Sendable, Hashable {
             ),
             "https://osquery.readthedocs.io/en/latest/installation/install-macos/"
         ),
+        // The page of Okta, "Remove Desktop MFA from a device": the plug-in of the login window and its daemon are
+        // links into the app, made only where a profile sets Desktop MFA up: moving the app takes the plug-in away.
+        .init(
+            "B7F62B65BN", ["com.okta.mobile"], "Okta",
+            .onlyWhile(
+                [
+                    "/Library/Security/SecurityAgentPlugins/OktaDAAuthPlugin.bundle",
+                    "/Library/LaunchDaemons/com.okta.deviceaccess.servicedaemon.plist",
+                    "/Library/Application Support/com.okta.deviceaccess.servicedaemon",
+                ],
+                .homebrewOtherwise(
+                    cask: "okta-verify",
+                    .command(
+                        "sudo rm -rf /Library/Security/SecurityAgentPlugins/OktaDAAuthPlugin.bundle; sudo launchctl unload /Library/LaunchDaemons/com.okta.deviceaccess.servicedaemon.plist; sudo rm -f /Library/LaunchDaemons/com.okta.deviceaccess.servicedaemon.plist; sudo rm -f /usr/local/bin/OktaDAServiceDaemon; sudo rm -rf /Library/Application\\ Support/com.okta.deviceaccess.servicedaemon/; sudo rm -rf \"/Applications/Okta Verify.app\""
+                    )
+                )
+            ),
+            "https://help.okta.com/oie/en-us/content/topics/oda/macos-mfa/troubleshoot-macos-mfa.htm"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(

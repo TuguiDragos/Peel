@@ -803,6 +803,33 @@ struct MakersUninstallerTests {
         #expect(left(true)?.thenTakingOffHomebrew == "brew uninstall --cask synology-drive")
     }
 
+    @Test func leavesOktaVerifyToTheStepsOfOktaOnlyWhileDesktopMFAIsSetUp() {
+        let verify = agent("com.okta.mobile", team: "B7F62B65BN", at: "/Applications/Okta Verify.app")
+        let plugIn = "/Library/Security/SecurityAgentPlugins/OktaDAAuthPlugin.bundle"
+        let daemonFolder = "/Library/Application Support/com.okta.deviceaccess.servicedaemon"
+        func found(_ app: InstalledApp, with paths: Set<String>, byHomebrew: Bool = false) -> MakersUninstaller? {
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { paths.contains($0) },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "okta-verify" && byHomebrew ? "brew" : nil }
+            )
+        }
+        let commands = [
+            "sudo rm -rf /Library/Security/SecurityAgentPlugins/OktaDAAuthPlugin.bundle",
+            "sudo launchctl unload /Library/LaunchDaemons/com.okta.deviceaccess.servicedaemon.plist",
+            "sudo rm -f /Library/LaunchDaemons/com.okta.deviceaccess.servicedaemon.plist",
+            "sudo rm -f /usr/local/bin/OktaDAServiceDaemon",
+            "sudo rm -rf /Library/Application\\ Support/com.okta.deviceaccess.servicedaemon/",
+            "sudo rm -rf \"/Applications/Okta Verify.app\"",
+        ]
+
+        #expect(found(verify, with: [plugIn])?.step == .command(commands.joined(separator: "; ")))
+        #expect(found(verify, with: [daemonFolder])?.step == .command(commands.joined(separator: "; ")))
+        #expect(found(verify, with: [plugIn], byHomebrew: true)?.step == .command("brew uninstall --cask okta-verify"))
+        #expect(found(verify, with: []) == nil)
+        #expect(found(agent("com.okta.mobile", team: "ABCDE12345"), with: [plugIn]) == nil)
+    }
+
     @Test func leavesFinchToHomebrewOrToItsScriptWhileOnlyRootCanChangeIt() {
         let step = { (team: String, onlyRoot: Bool, cask: Bool) in
             MakersUninstaller.ofWhatIsLeft(
