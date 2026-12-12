@@ -406,6 +406,13 @@ enum KeptOnlyHere {
         (".gemini", "history", .holdsWorkMadeWithTheApp),
         (".cache/.gemini", "tmp", .holdsWorkMadeWithTheApp),
         (".cache/.gemini", "history", .holdsWorkMadeWithTheApp),
+        // Qwen Code's `storage.ts`: its sign-ins, each project's conversations in `projects`, the checkpoints in `tmp`,
+        // and the memory it keeps.
+        (".qwen", "oauth_creds.json", .holdsSignIns),
+        (".qwen", "mcp-oauth-tokens.json", .holdsSignIns),
+        (".qwen", "projects", .holdsWorkMadeWithTheApp),
+        (".qwen", "tmp", .holdsWorkMadeWithTheApp),
+        (".qwen", "memory.md", .holdsWorkMadeWithTheApp),
         // Firebase CLI's `auth.ts` keeps its tokens in its Configstore, named after the package.
         (".config/configstore", "firebase-tools.json", .holdsSignIns),
         // ngrok's "Agent Configuration File": its `authtoken` is a setting there.

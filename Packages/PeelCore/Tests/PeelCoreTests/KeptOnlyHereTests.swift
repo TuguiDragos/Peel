@@ -336,6 +336,22 @@ struct KeptOnlyHereTests {
         #expect(reason(".cache/.gemini/tmp/peel/chats") == .holdsWorkMadeWithTheApp)
     }
 
+    @Test func holdsTheConversationsAndSignInsOfQwenCode() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.path(percentEncoded: false)
+        let reason = { (path: String) in KeptOnlyHere.reason(for: "\(home)/\(path)", home: home, root: "/") }
+        _ = try directory.file(".qwen/settings.json")
+
+        #expect(reason(".qwen") == nil)
+        _ = try directory.file(".qwen/projects/-Users-me-peel/chats/session-1.jsonl")
+        #expect(reason(".qwen") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".qwen/projects/-Users-me-peel/chats/session-1.jsonl") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".qwen/tmp/0a1b/checkpoints") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".qwen/memory.md") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".qwen/oauth_creds.json") == .holdsSignIns)
+        #expect(reason(".qwen/mcp-oauth-tokens.json") == .holdsSignIns)
+    }
+
     @Test func holdsTheProfilesOfPritunl() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.path(percentEncoded: false)
