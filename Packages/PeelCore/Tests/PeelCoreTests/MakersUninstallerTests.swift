@@ -1298,6 +1298,28 @@ struct MakersUninstallerTests {
         #expect(left("ABCDE12345", "com.tenablesecurity.nessusd", false) == nil)
     }
 
+    @Test func leavesAirParrotToItsPreferencesWhileItsDriversAreInstalled() {
+        let airParrot = agent("com.squirrels.AirParrot-3", team: "67X2M9MT5G", at: "/Applications/AirParrot 3.app")
+        let driver = "/Library/Audio/Plug-Ins/HAL/SquirrelsLoopbackAudioDriver.driver"
+        let found = { (app: InstalledApp, driverIsThere: Bool) in
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory),
+                isOnTheMac: { $0 == driver && driverIsThere }, isOnlyRoots: { _ in true },
+                isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: { _ in nil }
+            )?.step
+        }
+        let left = MakersUninstaller.ofWhatIsLeft(
+            team: "67X2M9MT5G", part: "com.squirrels.SquirrelsLoopbackAudioDriver", installed: [],
+            isOnTheMac: { _ in true }, isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+            brewThatMayHaveInstalled: { _ in nil }
+        )
+
+        #expect(found(airParrot, true) == .inTheApp(airParrot.url))
+        #expect(found(airParrot, false) == nil)
+        #expect(left?.step == .notOnTheMac)
+        #expect(found(agent("com.squirrels.AirParrot-3", team: "ABCDE12345"), true) == nil)
+    }
+
     @Test func leavesFUSETToHomebrewOrToItsScript() {
         let fuseT = agent("org.fuset.fskit-srv", team: "6DY7Z4SVDZ", at: "/Applications/fuse-t.app")
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "fuse-t" && may ? "brew" : nil } }

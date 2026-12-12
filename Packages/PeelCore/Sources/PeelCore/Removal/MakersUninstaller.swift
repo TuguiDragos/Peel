@@ -752,6 +752,24 @@ public struct MakersUninstaller: Sendable, Hashable {
             ),
             "https://docs.tenable.com/nessus/Content/RemoveNessus.htm", deleting: ["/Library/Nessus"]
         ),
+        // AirParrot 3 removes its audio and video drivers from its Preferences, and the cask leaves the audio one. Once
+        // they are gone, Peel moves the app like any other.
+        .init(
+            "67X2M9MT5G",
+            [
+                "com.squirrels.airparrot-3", .part("com.squirrels.squirrelsloopbackaudiodriver"),
+                .part("com.squirrels.airparrot.framebuffer"), .part("com.squirrels.driver.airparrotspeakers"),
+            ],
+            "Squirrels",
+            .onlyWhile(
+                [
+                    "/Library/Audio/Plug-Ins/HAL/SquirrelsLoopbackAudioDriver.driver",
+                    "/Library/Extensions/APExtFramebuffer.kext", "/Library/Extensions/AirParrotDriver.kext",
+                ],
+                .inTheApp
+            ),
+            "https://help.airsquirrels.com/airparrot/310-manually-uninstall-airparrot-3-from-mac"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(
