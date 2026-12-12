@@ -1321,6 +1321,8 @@ struct DeveloperCachesTests {
             ".claude/cache/changelog.md", ".claude/debug/session.txt", ".claude/statsig/flags",
             ".claude/shell-snapshots/snapshot-zsh.sh", ".claude/paste-cache/abc", ".claude/history.jsonl",
             ".claude/projects/app/session.jsonl", ".claude/image-cache/5f2a/1.png", ".claude/logs/2025-06-01.log",
+            ".claude/child-logs/session.log", ".claude/uploads/5f2a/photo.jpg", ".claude/plans/plan.md",
+            ".claude/tasks/list/1.json", ".claude/usage-data/report.html", ".claude/file-history/5f2a/main.swift",
             ".codex/log/codex-tui.log", ".codex/sessions/rollout.jsonl",
             ".codex/cache/tui-pets/frame-cache/cat/1a2b/frames/0.png",
         ] {
@@ -1332,8 +1334,8 @@ struct DeveloperCachesTests {
         let listed = environments.filter { ["claudecode", "codex"].contains($0.id) }
             .flatMap(\.locations).map { $0.url.pathComponents.suffix(2).joined(separator: "/") }
         #expect(Set(listed) == [
-            ".claude/cache", ".claude/debug", ".claude/statsig", ".claude/image-cache", ".claude/logs", ".codex/log",
-            ".codex/cache",
+            ".claude/cache", ".claude/debug", ".claude/statsig", ".claude/image-cache", ".claude/logs",
+            ".claude/child-logs", ".codex/log", ".codex/cache",
         ])
     }
 

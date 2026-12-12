@@ -1349,6 +1349,7 @@ public enum DeveloperCaches {
             Folder(".claude/statsig", .cache, source: "https://code.claude.com/docs/en/claude-directory"),
             Folder(".claude/image-cache", .cache, source: "https://code.claude.com/docs/en/claude-directory"),
             Folder(".claude/logs", .logs, source: "https://code.claude.com/docs/en/claude-directory"),
+            Folder(".claude/child-logs", .logs, source: "https://code.claude.com/docs/en/claude-directory"),
         ]),
         // OpenClaw's gateway writes a log a day for each profile and prunes them only while it runs; the rest of its
         // folder is the person's, and without `logs` it writes elsewhere, so only the logs are listed.
