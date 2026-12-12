@@ -21,7 +21,7 @@ struct NotSearchedTests {
 
         let place = LinkedPlace(home.appending(path: "Caches"), home: home)
 
-        let leadsTo = try #require(NotSearched.leadsTo(place))
+        let leadsTo = NotSearched.leadsTo(place, writing: try #require(place.target?.abbreviatedPath))
         #expect(leadsTo.key == "A link to %@")
         #expect(String(localized: leadsTo).hasSuffix("elsewhere/Caches"))
         #expect(NotSearched.whyNot(place).symbol == "link")
@@ -39,7 +39,7 @@ struct NotSearchedTests {
 
         let place = LinkedPlace(home.appending(path: ".minikube/machines"), home: home)
 
-        let leadsTo = try #require(NotSearched.leadsTo(place))
+        let leadsTo = NotSearched.leadsTo(place, writing: try #require(place.target?.abbreviatedPath))
         #expect(leadsTo.key == "In %@, a link to %@")
         #expect(String(localized: leadsTo).contains(".minikube, a link to"))
     }

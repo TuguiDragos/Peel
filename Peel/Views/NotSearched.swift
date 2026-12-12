@@ -7,30 +7,36 @@ enum NotSearched {
     static let heading: LocalizedStringResource = "Not Searched"
     static let reason: LocalizedStringResource = "Peel does not look through links."
 
-    /// Where the link of `place` leads, or nil when the link could not be read.
-    static func leadsTo(_ place: LinkedPlace) -> LocalizedStringResource? {
-        guard let target = place.target?.abbreviatedPath else { return nil }
-        guard !place.isTheLink else { return "A link to \(target)" }
-        return "In \(place.link.abbreviatedPath), a link to \(target)"
+    /// Where the link of `place` leads, with `path` written for the place it leads to.
+    static func leadsTo(_ place: LinkedPlace, writing path: String) -> LocalizedStringResource {
+        guard !place.isTheLink else { return "A link to \(path)" }
+        return "In \(place.link.abbreviatedPath), a link to \(path)"
     }
 
     /// What the link's symbol says in place of a checkbox: the place, and its words in full, which its row may cut.
     static func whyNot(_ place: LinkedPlace) -> ExplainingCheckbox.WhyNot {
-        let words = [leadsTo(place), reason].compactMap(\.self).map { String(localized: $0) }
+        let whereItLeads = place.target.map { NotSearched.leadsTo(place, writing: $0.abbreviatedPath) }
+        let words = [whereItLeads, reason].compactMap(\.self).map { String(localized: $0) }
         return ExplainingCheckbox.WhyNot(
             heading: place.spelled.abbreviatedPath, detail: words.joined(separator: "\n"), symbol: "link"
         )
     }
 
-    /// The words under the place: where its link leads, on one line so a path is never broken, then why.
+    /// The words under the place: where its link leads, on one line, its path shortened in the middle until the line
+    /// fits, so the words before it stay whole; then why.
     struct Details: View {
         let place: LinkedPlace
 
         var body: some View {
-            if let leadsTo = NotSearched.leadsTo(place) {
-                Text(leadsTo)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+            if let target = place.target?.abbreviatedPath {
+                ViewThatFits(in: .horizontal) {
+                    ForEach(ShortenedPath.forms(of: target), id: \.self) { path in
+                        Text(NotSearched.leadsTo(place, writing: path))
+                    }
+                }
+                .lineLimit(1)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(NotSearched.leadsTo(place, writing: target)))
             }
             Text(NotSearched.reason)
         }
