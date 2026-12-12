@@ -3,63 +3,95 @@ import Foundation
 import PeelCore
 import Testing
 
+@MainActor
 struct HomeBannerTests {
-    @Test func theTitleSaysTheStepAndTheCircledIWhatElseThereIs() {
-        #expect(MissingPermissionsNotice.setUp.title(missing: "Full Disk Access").key == "Set up %@ below")
-        #expect(MissingPermissionsNotice.setUpWithHelperOfAnotherCopy.title(missing: "X").key == "Set up %@ below")
-        #expect(
-            MissingPermissionsNotice.setUpAndRepairTheHelper.title(missing: "X").key
-                == "Set up %@ below and repair the Peel helper"
-        )
-        #expect(MissingPermissionsNotice.repairTheHelper.title(missing: "").key == "The Peel helper is not answering")
-        #expect(
-            MissingPermissionsNotice.helperOfAnotherCopy.title(missing: "").key == "The Peel helper belongs to another copy"
-        )
+    @Test func eachStepSaysItsDeedThenWhatToDoAfterItsButton() {
+        let fullDiskAccess = PermissionStep.turnOnFullDiskAccess
+        #expect(fullDiskAccess.title.key == "Turn on Full Disk Access")
+        #expect(fullDiskAccess.button?.key == "Open System Settings")
+        for release in [PermissionStep.Release.macOS26, .macOS27] {
+            #expect(fullDiskAccess.line(on: release)?.key == "In the list that opens, turn on Peel. If macOS asks, click Quit & Reopen.")
+        }
+        #expect(fullDiskAccess.line(on: .macOS27Point3)?.key == "Click Full Disk Access and turn on Peel.\nWhen macOS offers folders, click Bypass System Protections, then Turn On Full Disk Access.")
 
-        #expect(
-            MissingPermissionsNotice.repairTheHelper.detail(otherCopy: "", reopens: false)
-                == "Until you repair it below, Peel cannot move anything that needs an administrator."
-        )
-        #expect(MissingPermissionsNotice.helperOfAnotherCopy.detail(otherCopy: "Another copy.", reopens: false) == "Another copy.")
-        #expect(
-            MissingPermissionsNotice.setUpWithHelperOfAnotherCopy.detail(otherCopy: "Another copy.", reopens: true)
-                == "Another copy.\n\n\(HomeModel.reopenForFullDiskAccess)"
-        )
-        #expect(MissingPermissionsNotice.setUpAndRepairTheHelper.detail(otherCopy: "", reopens: false) == nil)
+        #expect(PermissionStep.allowTheHelper.line(on: .macOS26)?.key == "In the list that opens, turn on the switch beside Peel.")
+        #expect(PermissionStep.allowTheHelper.line(on: .macOS27Point3)?.key == "In the list that opens, under Background App Activity, turn on the switch beside Peel.")
+        #expect(PermissionStep.allowTheHelper.button?.key == "Open Login Items & Extensions")
+
+        #expect(PermissionStep.installTheHelper(.administrator).line(on: .macOS26)?.key == "It moves what needs an administrator. macOS asks you to allow it once.")
+        #expect(PermissionStep.installTheHelper(.peelAsks).line(on: .macOS26)?.key == "It moves what needs an administrator. Peel first asks for an administrator name and password.")
+        #expect(PermissionStep.installTheHelper(.macOSAsks).line(on: .macOS27)?.key == "It moves what needs an administrator. macOS asks for an administrator name and password.")
+
+        #expect(PermissionStep.reopenForFullDiskAccess.button?.key == "Reopen Peel")
+        #expect(PermissionStep.appManagementRefused(app: "Editor").title.key == "macOS did not let Peel move %@")
+        #expect(PermissionStep.appManagementRefused(app: nil).title.key == "macOS did not let Peel move an app")
     }
 
-    @Test func whatWaitsInSystemSettingsIsTheTitle() {
-        let helper = HomeModel.Permission.Waiting(allowsPeel: true, others: [], appManagement: false)
-        #expect(helper.title(others: "").key == "Allow Peel in Login Items & Extensions")
-        let isMacOS27Point3 = ProcessInfo.processInfo.isOperatingSystemAtLeast(
-            OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)
-        )
-        #expect(helper.detail(others: "", refusal: nil) == (isMacOS27Point3
-            ? "Allow Peel in System Settings > General > Login Items & Extensions, under Background App Activity."
-            : "Allow Peel in System Settings > General > Login Items & Extensions."))
-
-        let others = HomeModel.Permission.Waiting(allowsPeel: false, others: [.fullDiskAccess], appManagement: false)
-        #expect(others.title(others: "Full Disk Access").key == "Check %@ in System Settings")
-        #expect(others.detail(others: "Full Disk Access", refusal: nil) == nil)
-
-        let both = HomeModel.Permission.Waiting(allowsPeel: true, others: [.fullDiskAccess], appManagement: false)
-        #expect(both.detail(others: "Full Disk Access", refusal: nil)?.hasSuffix("Check Full Disk Access in System Settings.") == true)
+    @Test func aStepWithNoButtonLeavesItsRowItsOwn() {
+        #expect(PermissionStep.checkFullDiskAccess.title.key == "Check %@ in System Settings")
+        #expect(PermissionStep.checkFullDiskAccess.line(on: .macOS27Point3) == nil)
+        #expect(PermissionStep.checkFullDiskAccess.button == nil)
+        #expect(PermissionStep.helperOfAnotherCopy.button == nil)
     }
 
-    @Test func afterARefusalAppManagementWaitsForTheNextUninstall() {
-        let waiting = HomeModel.Permission.inSystemSettings([.appManagement])
-        #expect(waiting.others.isEmpty)
-        #expect(waiting.title(others: "").key == "Peel checks App Management again at the next uninstall")
-        let refusal = HomeModel.AppManagementRefusal(app: "Editor", day: Date(timeIntervalSinceReferenceDate: 800_000_000))
-        let detail = waiting.detail(others: "", refusal: refusal)
-        #expect(detail?.hasPrefix(refusal.sentence + " ") == true)
-        #expect(refusal.sentence.contains("Editor"))
-        #expect(detail?.contains("System Settings > Privacy & Security > App Management") == true)
-        #expect(waiting.detail(others: "", refusal: nil)?.hasPrefix("If Peel is off") == true, "nothing unknown is said")
+    @Test func theRowTheCardIsAboutLeavesItsButtonToTheCard() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let off = home(.notAsking(), fullDiskAccess: .missing, defaults: madeUp.defaults)
+        await off.refresh()
+        #expect(off.step == .turnOnFullDiskAccess)
+        #expect(off.action(for: .fullDiskAccess) == nil)
+        #expect(off.action(for: .helper)?.key == "Install")
+        #expect(off.needsAttention)
 
-        let withTheHelper = HomeModel.Permission.inSystemSettings([.helper, .appManagement])
-        #expect(withTheHelper.title(others: "").key == "Allow Peel in Login Items & Extensions")
-        #expect(withTheHelper.detail(others: "", refusal: refusal)?.contains(refusal.sentence) == true)
+        let on = home(.notAsking(), fullDiskAccess: .granted, defaults: madeUp.defaults)
+        await on.refresh()
+        #expect(on.step == .installTheHelper(.administrator))
+        #expect(on.action(for: .helper) == nil)
+
+        let unknown = home(.answering(), fullDiskAccess: .unknown, defaults: madeUp.defaults)
+        await unknown.refresh()
+        #expect(unknown.step == .checkFullDiskAccess)
+        #expect(unknown.action(for: .fullDiskAccess)?.key == "Open System Settings")
+        #expect(!unknown.needsAttention)
+    }
+
+    @Test func aWaitingHelperIsAStepToTake() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let waiting = HelperModel(status: .requiresApproval, reading: {
+            .init(status: .requiresApproval, isAdministrator: true, isResponding: nil, isRegisteredByAnotherCopy: false)
+        })
+        let model = home(waiting, fullDiskAccess: .granted, defaults: madeUp.defaults)
+        await model.refresh()
+        #expect(model.step == .allowTheHelper)
+        #expect(model.needsAttention)
+        #expect(model.action(for: .helper) == nil)
+    }
+
+    @Test func theStepAfterSystemSettingsIsTheOneOfTheReleaseHomeIsFor() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let frontmost = FrontmostApp(observing: false)
+        frontmost.note("com.apple.systempreferences")
+        for (release, step) in [
+            (PermissionStep.Release.macOS26, PermissionStep.reopenForFullDiskAccess),
+            (.macOS27, .turnOnFullDiskAccess), (.macOS27Point3, .fullDiskAccessStillOff),
+        ] {
+            let model = HomeModel(
+                helper: .answering(), defaults: madeUp.defaults, frontmost: frontmost,
+                readsFullDiskAccess: { .missing }, readsModelName: { nil }, release: release
+            )
+            await model.refresh()
+            #expect(model.step == step)
+        }
+    }
+
+    private func home(_ helper: HelperModel, fullDiskAccess: AccessState, defaults: UserDefaults) -> HomeModel {
+        HomeModel(
+            helper: helper, defaults: defaults, frontmost: FrontmostApp(observing: false),
+            readsFullDiskAccess: { fullDiskAccess }, readsModelName: { nil }
+        )
     }
 
     @Test func theCircledINotesSayWhatEachPermissionDoes() {

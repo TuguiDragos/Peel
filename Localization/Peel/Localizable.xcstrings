@@ -21980,6 +21980,7 @@
       }
     },
     "Allow Peel in Login Items & Extensions" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -22403,6 +22404,7 @@
         }
       }
     },
+    "Allow the Peel helper" : {},
     "Allowed" : {
       "localizations" : {
         "cs" : {
@@ -26059,6 +26061,7 @@
         }
       }
     },
+    "Another copy of Peel installed the helper" : {},
     "Another copy of this extension is the one macOS runs." : {
       "localizations" : {
         "cs" : {
@@ -34680,6 +34683,7 @@
       }
     },
     "Check %@ in System Settings." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -39877,6 +39881,7 @@
         }
       }
     },
+    "Click Full Disk Access and turn on Peel.\nWhen macOS offers folders, click Bypass System Protections, then Turn On Full Disk Access." : {},
     "Click to see what it left behind, under Applications." : {
       "localizations" : {
         "cs" : {
@@ -69067,6 +69072,7 @@
         }
       }
     },
+    "Full Disk Access is still off" : {},
     "GNU GPL, version 3 or later" : {
       "comment" : "The license's name. GNU GPL stays as it is.",
       "localizations" : {
@@ -85065,7 +85071,6 @@
         }
       }
     },
-    "If Peel is off in System Settings > Privacy & Security > App Management, turn it on there. Peel learns whether macOS lets it move an app from another developer only when it moves one." : {},
     "If Peel isn’t allowed under App Management, macOS won’t let it move another developer’s app to the Trash." : {
       "localizations" : {
         "cs" : {
@@ -85596,6 +85601,7 @@
         }
       }
     },
+    "If you chose folders, Peel did not get it. Try again and click Bypass System Protections." : {},
     "If you quit now, Homebrew stops, and a package it is in the middle of installing may be left half installed. A cask’s app can stay in Homebrew’s folder until you reinstall the cask." : {
       "localizations" : {
         "cs" : {
@@ -85809,6 +85815,7 @@
         }
       }
     },
+    "If you turned on Full Disk Access, macOS gives it to Peel only after Peel reopens." : {},
     "If you turned on Full Disk Access, reopen Peel: macOS gives it only to an app opened after that." : {
       "localizations" : {
         "cs" : {
@@ -86658,6 +86665,9 @@
         }
       }
     },
+    "In the list that opens, turn on Peel. If macOS asks, click Quit & Reopen." : {},
+    "In the list that opens, turn on the switch beside Peel." : {},
+    "In the list that opens, under Background App Activity, turn on the switch beside Peel." : {},
     "In the window System Settings opens for it, turn on Peel, even when the window says File Providers." : {
       "localizations" : {
         "cs" : {
@@ -88038,6 +88048,7 @@
         }
       }
     },
+    "Install the Peel helper" : {},
     "Installed" : {
       "localizations" : {
         "cs" : {
@@ -102919,6 +102930,9 @@
         }
       }
     },
+    "It moves what needs an administrator. Peel first asks for an administrator name and password." : {},
+    "It moves what needs an administrator. macOS asks for an administrator name and password." : {},
+    "It moves what needs an administrator. macOS asks you to allow it once." : {},
     "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs." : {
       "localizations" : {
         "cs" : {
@@ -174031,7 +174045,6 @@
         }
       }
     },
-    "Peel checks App Management again at the next uninstall" : {},
     "Peel clears what %@ was allowed to access, such as the camera or the microphone, so it asks you again. History cannot bring that back." : {
       "localizations" : {
         "cs" : {
@@ -213931,6 +213944,7 @@
         }
       }
     },
+    "Reopen Peel to finish" : {},
     "Repair" : {
       "localizations" : {
         "cs" : {
@@ -214461,6 +214475,7 @@
         }
       }
     },
+    "Repair installs the helper that matches this version of Peel." : {},
     "Repairing…" : {
       "localizations" : {
         "cs" : {
@@ -229097,6 +229112,7 @@
       }
     },
     "Set up %@ below" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -229203,6 +229219,7 @@
       }
     },
     "Set up %@ below and repair the Peel helper" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -252348,6 +252365,7 @@
       }
     },
     "The Peel helper belongs to another copy" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -278208,6 +278226,7 @@
         }
       }
     },
+    "This copy cannot use it. Open the copy that installed it." : {},
     "This copy is built for Intel only, so it needs Rosetta to run. If its maker offers a version for Apple silicon, install that one instead." : {
       "localizations" : {
         "cs" : {
@@ -285682,6 +285701,8 @@
         }
       }
     },
+    "Turn on Full Disk Access" : {},
+    "Turn on Peel under App Management, or add it with +. Then click Quit & Reopen and try again." : {},
     "Turned off" : {
       "localizations" : {
         "cs" : {
@@ -289678,6 +289699,7 @@
       }
     },
     "Until you repair it below, Peel cannot move anything that needs an administrator." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -328846,6 +328868,7 @@
         }
       }
     },
+    "macOS did not let Peel move %@" : {},
     "macOS did not let Peel move %@ to the Trash on %@." : {
       "localizations" : {
         "en" : {
@@ -328856,6 +328879,7 @@
         }
       }
     },
+    "macOS did not let Peel move an app" : {},
     "macOS did not recognize %@, so its privacy permissions were not reset. If it has access to anything, such as the camera, you can turn it off in System Settings > Privacy & Security." : {
       "localizations" : {
         "cs" : {

@@ -1,5 +1,4 @@
 import PeelCore
-import ServiceManagement
 import SwiftUI
 import UserNotifications
 
@@ -171,11 +170,12 @@ struct HomePermissionsContent: View {
                     .buttonStyle(.stickerQuiet)
                     .accessibilityLabel(Text("\(String(localized: action)): \(String(localized: permission.title))", comment: "What VoiceOver reads for a button. The first %@ is the action, such as Install. The second is what it acts on, such as Helper."))
             } else {
+                // The card above holds the page's one red button.
                 Button { perform(permission, state: state) } label: {
                     Text(action)
                         .keepsWordsWhole(String(localized: action))
                 }
-                .buttonStyle(state.isMissing ? .sticker(fill: Album.redFill, size: 11.5) : .stickerQuiet)
+                .buttonStyle(.stickerQuiet)
                 .disabled(permission == .helper && helper.isChanging)
                 .accessibilityLabel(Text("\(String(localized: action)): \(String(localized: permission.title))", comment: "What VoiceOver reads for a button. The first %@ is the action, such as Install. The second is what it acts on, such as Helper."))
             }
@@ -236,44 +236,22 @@ struct HomePermissionsContent: View {
             }
         } else if case .historyUnwritable(let problem) = held {
             Notice(title: Text("Peel can’t write History"), detail: Text(problem.explanation()), isAlbum: true) {}
-        } else if home.needsAttention {
-            let notice = MissingPermissionsNotice(
-                helper: helper.standing,
-                othersMissing: home.missingRequired.contains { $0 != .helper },
-                helperBelongsToAnotherCopy: helper.isRegisteredByAnotherCopy
-            )
-            let toSetUp = home.missingRequired.filter { notice == .setUp || $0 != .helper }
-            let missing = toSetUp.map { String(localized: $0.title) }.formatted(.list(type: .and))
-            let detail = notice.detail(
-                otherCopy: String(
-                    localized: helper.standing.whyItCannotAct(registeredByAnotherCopy: true)
-                ),
-                reopens: home.needsRelaunchForFullDiskAccess
-            )
+        } else if let step = home.step {
+            // The step of now, with the only red button on the page; why Peel needs the permission stays in its row.
             Notice(
-                title: Text(notice.title(missing: missing)),
-                detail: detail.map { Text(verbatim: $0) },
-                isAlbum: true
+                title: Text(step.title),
+                detail: nil,
+                kind: step.asksToAct ? .problem : .note,
+                isAlbum: true,
+                step: step.line(on: home.release).map { Text($0) }
             ) {
-                if home.needsRelaunchForFullDiskAccess {
-                    Button("Reopen Peel") { home.relaunch() }
-                        .buttonStyle(.sticker(fill: Album.redFill, size: 11.5))
-                }
-            }
-        } else if !home.waitingRequired.isEmpty, home.hasChecked {
-            // A required permission that is still pending is not set up. For example, a helper waiting for
-            // approval cannot move anything that needs an administrator, so Home must not say "You're all set".
-            let waiting = HomeModel.Permission.inSystemSettings(home.waitingRequired)
-            let others = waiting.others.map { String(localized: $0.title) }.formatted(.list(type: .and))
-            Notice(
-                title: Text(waiting.title(others: others)),
-                detail: waiting.detail(others: others, refusal: home.appManagementRefusal).map { Text(verbatim: $0) },
-                kind: .note,
-                isAlbum: true
-            ) {
-                if waiting.allowsPeel {
-                    Button("Open Login Items & Extensions") { SMAppService.openSystemSettingsLoginItems() }
-                        .buttonStyle(.stickerQuiet)
+                if let button = step.button {
+                    Button { take(step) } label: {
+                        Text(button)
+                            .keepsWordsWhole(String(localized: button))
+                    }
+                    .buttonStyle(.sticker(fill: Album.redFill, size: 11.5))
+                    .disabled(step.subject == .helper && helper.isChanging)
                 }
             }
         } else {
@@ -300,6 +278,18 @@ struct HomePermissionsContent: View {
         case .helper: (Album.orange, Album.onOrange)
         case .appManagement: (Album.cream, Album.orangeOnCream)
         default: (Album.cream, Album.charcoal)
+        }
+    }
+
+    private func take(_ step: PermissionStep) {
+        switch step {
+        case .turnOnFullDiskAccess, .fullDiskAccessStillOff: home.openFullDiskAccessSettings()
+        case .reopenForFullDiskAccess: home.relaunch()
+        case .installTheHelper: Task { helperFailure = await helper.install() }
+        case .allowTheHelper: home.openLoginItemsSettings()
+        case .repairTheHelper: Task { helperFailure = await helper.repair() }
+        case .appManagementRefused: home.openAppManagementSettings()
+        case .checkFullDiskAccess, .helperOfAnotherCopy: break
         }
     }
 
@@ -392,6 +382,7 @@ extension HomeModel {
     var appManagementNotKnownYet: String {
         [
             String(localized: Permission.appManagement.detail),
+            appManagementRefusal?.sentence,
             String(localized: "macOS says whether Peel may move another developer’s app only when Peel moves one, so Peel can’t tell before then."),
             appManagementAwaitsARemoval
                 ? nil
@@ -401,6 +392,8 @@ extension HomeModel {
 
     func action(for permission: Permission) -> LocalizedStringResource? {
         guard hasChecked else { return nil }
+        // The card's button acts for the permission it is about.
+        if let step, step.button != nil, Permission(step.subject) == permission { return nil }
         let state = state(of: permission)
         switch permission {
         case .fullDiskAccess: return state == .on ? nil : "Open System Settings"

@@ -209,52 +209,54 @@ extension PreferenceBackup.Restored {
     }
 }
 
-extension MissingPermissionsNotice {
-    /// The title of Home's banner: the step, with what to set up below named by `missing`.
-    func title(missing: String) -> LocalizedStringResource {
+extension PermissionStep {
+    /// The card's title: the deed, in a few words.
+    var title: LocalizedStringResource {
         switch self {
-        case .setUp, .setUpWithHelperOfAnotherCopy: "Set up \(missing) below"
-        case .setUpAndRepairTheHelper: "Set up \(missing) below and repair the Peel helper"
+        case .turnOnFullDiskAccess: "Turn on Full Disk Access"
+        case .reopenForFullDiskAccess: "Reopen Peel to finish"
+        case .fullDiskAccessStillOff: "Full Disk Access is still off"
+        case .checkFullDiskAccess: "Check \(String(localized: HomeModel.Permission.fullDiskAccess.title)) in System Settings"
+        case .installTheHelper: "Install the Peel helper"
+        case .allowTheHelper: "Allow the Peel helper"
         case .repairTheHelper: "The Peel helper is not answering"
-        case .helperOfAnotherCopy: "The Peel helper belongs to another copy"
+        case .helperOfAnotherCopy: "Another copy of Peel installed the helper"
+        case .appManagementRefused(let app?): "macOS did not let Peel move \(app)"
+        case .appManagementRefused(nil): "macOS did not let Peel move an app"
         }
     }
 
-    /// What its circled i says: `otherCopy` for another copy's helper, and why to reopen Peel while Peel offers it, or
-    /// nil when the title says it all.
-    func detail(otherCopy: String, reopens: Bool) -> String? {
-        let said: String? = switch self {
-        case .setUp, .setUpAndRepairTheHelper: nil
-        case .repairTheHelper: String(localized: "Until you repair it below, Peel cannot move anything that needs an administrator.")
-        case .helperOfAnotherCopy, .setUpWithHelperOfAnotherCopy: otherCopy
+    /// What to do once the button is clicked, starting from what macOS shows then, in its words on `release`.
+    func line(on release: Release) -> LocalizedStringResource? {
+        switch self {
+        case .turnOnFullDiskAccess where release == .macOS27Point3:
+            "Click Full Disk Access and turn on Peel.\nWhen macOS offers folders, click Bypass System Protections, then Turn On Full Disk Access."
+        case .turnOnFullDiskAccess: "In the list that opens, turn on Peel. If macOS asks, click Quit & Reopen."
+        case .reopenForFullDiskAccess: "If you turned on Full Disk Access, macOS gives it to Peel only after Peel reopens."
+        case .fullDiskAccessStillOff: "If you chose folders, Peel did not get it. Try again and click Bypass System Protections."
+        case .checkFullDiskAccess: nil
+        case .installTheHelper(.administrator): "It moves what needs an administrator. macOS asks you to allow it once."
+        case .installTheHelper(.peelAsks): "It moves what needs an administrator. Peel first asks for an administrator name and password."
+        case .installTheHelper(.macOSAsks): "It moves what needs an administrator. macOS asks for an administrator name and password."
+        case .allowTheHelper where release == .macOS27Point3:
+            "In the list that opens, under Background App Activity, turn on the switch beside Peel."
+        case .allowTheHelper: "In the list that opens, turn on the switch beside Peel."
+        case .repairTheHelper: "Repair installs the helper that matches this version of Peel."
+        case .helperOfAnotherCopy: "This copy cannot use it. Open the copy that installed it."
+        case .appManagementRefused: "Turn on Peel under App Management, or add it with +. Then click Quit & Reopen and try again."
         }
-        let parts = [said, reopens ? HomeModel.reopenForFullDiskAccess : nil].compactMap(\.self)
-        return parts.isEmpty ? nil : parts.joined(separator: "\n\n")
-    }
-}
-
-extension HomeModel.Permission.Waiting {
-    /// The title of Home's note while required permissions wait: the step, with the others named by `others`. App
-    /// Management alone waits for the next uninstall.
-    func title(others: String) -> LocalizedStringResource {
-        if allowsPeel { return "Allow Peel in Login Items & Extensions" }
-        return self.others.isEmpty
-            ? "Peel checks App Management again at the next uninstall" : "Check \(others) in System Settings"
     }
 
-    /// What its circled i says: while Peel waits there too, the whole path and the others; while App Management waits,
-    /// the refusal it waits after, when Peel knows it, and what to do.
-    func detail(others: String, refusal: HomeModel.AppManagementRefusal?) -> String? {
-        let lines = [
-            allowsPeel ? String(localized: PrivilegedHelper.Standing.whereToAllow) : nil,
-            allowsPeel && !self.others.isEmpty ? String(localized: "Check \(others) in System Settings.") : nil,
-            appManagement ? [refusal?.sentence, Self.appManagementStep].compactMap(\.self).joined(separator: " ") : nil,
-        ].compactMap(\.self)
-        return lines.isEmpty ? nil : lines.joined(separator: "\n")
-    }
-
-    private static var appManagementStep: String {
-        String(localized: "If Peel is off in System Settings > Privacy & Security > App Management, turn it on there. Peel learns whether macOS lets it move an app from another developer only when it moves one.")
+    /// The card's button, or nil where the card has none: the row then keeps its own.
+    var button: LocalizedStringResource? {
+        switch self {
+        case .turnOnFullDiskAccess, .fullDiskAccessStillOff, .appManagementRefused: "Open System Settings"
+        case .reopenForFullDiskAccess: "Reopen Peel"
+        case .installTheHelper: "Install"
+        case .allowTheHelper: "Open Login Items & Extensions"
+        case .repairTheHelper: "Repair"
+        case .checkFullDiskAccess, .helperOfAnotherCopy: nil
+        }
     }
 }
 

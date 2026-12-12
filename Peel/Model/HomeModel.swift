@@ -26,20 +26,12 @@ final class HomeModel {
             }
         }
 
-        /// The permissions still waiting. macOS lists the helper under Login Items & Extensions as Peel itself, and App
-        /// Management waits only after a refusal, for the next uninstall, so neither is one of `others`.
-        struct Waiting: Equatable {
-            let allowsPeel: Bool
-            let others: [Permission]
-            let appManagement: Bool
-        }
-
-        static func inSystemSettings(_ waiting: [Permission]) -> Waiting {
-            Waiting(
-                allowsPeel: waiting.contains(.helper),
-                others: waiting.filter { $0 != .helper && $0 != .appManagement },
-                appManagement: waiting.contains(.appManagement)
-            )
+        init(_ subject: PermissionStep.Subject) {
+            self = switch subject {
+            case .fullDiskAccess: .fullDiskAccess
+            case .helper: .helper
+            case .appManagement: .appManagement
+            }
         }
 
         var title: LocalizedStringResource {
@@ -124,6 +116,10 @@ final class HomeModel {
     private var systemSettingsShowsAtRefusal: Int?
     /// Full Disk Access only applies to a new process, so Peel offers to reopen itself.
     private(set) var needsRelaunchForFullDiskAccess = false
+    private(set) var fullDiskAccess = AccessState.unknown
+    /// Whether System Settings had come forward since Peel started when Full Disk Access was last read, so a step
+    /// that follows a visit there is decided from a reading taken after it.
+    private var systemSettingsCameForwardAtRead = false
     /// Peel could not open a fresh copy of itself, so it stayed.
     var couldNotRelaunch = false
     /// False until the first check finishes. Until then no state is shown, so the panel never flashes a wrong one. The
@@ -132,7 +128,10 @@ final class HomeModel {
     private let frontmost: FrontmostApp
     private let defaults: UserDefaults
     private let readsFinderExtension: FinderExtensionReads
+    private let readsFullDiskAccess: @Sendable () async -> AccessState
     private let readsModelName: @Sendable () async -> String?
+    /// The release of macOS the steps are for, which decides them and their words alike.
+    let release: PermissionStep.Release
     private var hasAskedForTheModelName = false
     typealias FinderExtensionReads = (
         isEnabled: @Sendable () async -> Bool, runsFromAnotherCopy: @Sendable () async -> Bool
@@ -150,14 +149,18 @@ final class HomeModel {
             isEnabled: { await isFinderExtensionEnabled() },
             runsFromAnotherCopy: { await finderExtensionRunsFromAnotherCopy() }
         ),
-        readsModelName: @escaping @Sendable () async -> String? = { await DeviceInfo.marketingName() }
+        readsFullDiskAccess: @escaping @Sendable () async -> AccessState = { await FullDiskAccess.state() },
+        readsModelName: @escaping @Sendable () async -> String? = { await DeviceInfo.marketingName() },
+        release: PermissionStep.Release = .running
     ) {
         self.helper = helper
         self.loginItem = loginItem
         self.defaults = defaults
         self.frontmost = frontmost
         self.readsFinderExtension = readsFinderExtension
+        self.readsFullDiskAccess = readsFullDiskAccess
         self.readsModelName = readsModelName
+        self.release = release
         let stored = AccessState(stored: defaults.string(forKey: Self.appManagementKey))
         appManagementAwaitsARemoval = stored == .missing
         appManagement = stored == .missing ? .unknown : stored
@@ -179,11 +182,22 @@ final class HomeModel {
         return states
     }
 
-    var missingRequired: [Permission] {
-        Permission.allCases.filter { $0.isRequired && state(of: $0).isMissing }
+    /// The one step Home asks of the person now, or nil until the first check and when nothing is asked.
+    var step: PermissionStep? {
+        guard hasChecked else { return nil }
+        return PermissionStep(PermissionStep.Readings(
+            fullDiskAccess: fullDiskAccess,
+            systemSettingsCameForward: systemSettingsCameForwardAtRead,
+            helper: helper.hasChecked ? helper.standing : nil,
+            helperBelongsToAnotherCopy: helper.isRegisteredByAnotherCopy,
+            isAdministrator: helper.isAdministrator,
+            macOSAsksFirst: helper.macOSAsksFirst,
+            appManagementRefused: state(of: .appManagement) == .missing,
+            refusedApp: appManagementRefusal?.app
+        ), on: release)
     }
 
-    var needsAttention: Bool { !missingRequired.isEmpty }
+    var needsAttention: Bool { step?.asksToAct == true }
 
     /// The steps System Settings asks for on macOS 27.3, where its address for Full Disk Access opens
     /// Privacy & Security and macOS first offers folders instead. Nil before 27.3, where it opens the list itself.
@@ -240,15 +254,6 @@ final class HomeModel {
         }
     }
 
-    /// Required permissions still pending, such as a helper waiting for approval or a check that got no
-    /// answer. Home doesn't say "You're all set" while any remain. App Management counts only after a refusal: it is
-    /// often known only after the first removal.
-    var waitingRequired: [Permission] {
-        Permission.allCases.filter {
-            $0.isRequired && state(of: $0) == .pending && ($0 != .appManagement || appManagementAwaitsARemoval)
-        }
-    }
-
     func state(of permission: Permission) -> State {
         states[permission] ?? .pending
     }
@@ -277,7 +282,7 @@ final class HomeModel {
                 device = device?.named(known)
             }
         }
-        async let access = FullDiskAccess.state()
+        async let access = readsFullDiskAccess()
         async let helperChecked: Void = helper.checkConnection()
 
         notificationStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
@@ -285,6 +290,8 @@ final class HomeModel {
 
         let fullDisk = await access
         let reachesARunningApp = if #available(macOS 27, *) { true } else { false }
+        fullDiskAccess = fullDisk
+        systemSettingsCameForwardAtRead = frontmost.hasShownSystemSettings
         needsRelaunchForFullDiskAccess = FullDiskAccess.offersReopen(
             fullDisk, systemSettingsWasInFront: frontmost.hasShownSystemSettings, reachesARunningApp: reachesARunningApp
         )

@@ -17,20 +17,38 @@ struct HomeAppManagementTests {
         home.record(appManagement: .missing)
         home.followSystemSettings()
         #expect(home.state(of: .appManagement) == .missing)
-        #expect(home.missingRequired.contains(.appManagement))
 
         frontmost.note("com.apple.systempreferences")
         frontmost.note("com.tuguidragos.Peel")
         home.followSystemSettings()
         #expect(home.state(of: .appManagement) == .pending)
-        #expect(!home.missingRequired.contains(.appManagement))
-        #expect(home.waitingRequired.contains(.appManagement))
         #expect(home.appManagementAwaitsARemoval)
 
         home.record(appManagement: .granted)
         #expect(home.state(of: .appManagement) == .on)
-        #expect(!home.waitingRequired.contains(.appManagement))
         #expect(!home.appManagementAwaitsARemoval)
+    }
+
+    @Test func aRefusalIsTheStepUntilSystemSettingsHasBeenInFront() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let frontmost = FrontmostApp(observing: false)
+        let home = HomeModel(
+            helper: .answering(), defaults: madeUp.defaults, frontmost: frontmost, readsFullDiskAccess: { .granted },
+            readsModelName: { nil }
+        )
+        await home.refresh()
+        #expect(home.step == nil)
+
+        home.record(appManagement: .missing, refusedApp: "Editor")
+        #expect(home.step == .appManagementRefused(app: "Editor"))
+        #expect(home.action(for: .appManagement) == nil)
+
+        frontmost.note("com.apple.systempreferences")
+        frontmost.note("com.tuguidragos.Peel")
+        home.followSystemSettings()
+        #expect(home.step == nil)
+        #expect(home.appManagementNotKnownYet.contains("macOS did not let Peel move Editor to the Trash on"))
     }
 
     @Test func saysHowToAddPeelUntilMacOSHasListedIt() throws {
@@ -60,8 +78,8 @@ struct HomeAppManagementTests {
 
         let home = HomeModel(helper: .notAsking(), defaults: madeUp.defaults, frontmost: frontmost)
 
-        #expect(!home.missingRequired.contains(.appManagement))
-        #expect(home.waitingRequired.contains(.appManagement))
+        #expect(home.state(of: .appManagement) != .missing)
+        #expect(home.appManagementAwaitsARemoval)
     }
 
     @Test func saysWhenPeelLearnsItsAnswer() async throws {
@@ -107,7 +125,6 @@ struct HomeAppManagementTests {
         let home = HomeModel(helper: .notAsking(), defaults: madeUp.defaults, frontmost: frontmost)
 
         #expect(!home.appManagementAwaitsARemoval)
-        #expect(!home.waitingRequired.contains(.appManagement))
     }
 
     @Test func theRowsDontWaitForTheQuestionAboutAnotherCopy() async throws {
