@@ -152,10 +152,12 @@ public struct MakersUninstaller: Sendable, Hashable {
         let page: String
         let changedSetting: ChangedSetting?
         let deleting: [String]
+        /// Parts under its identifiers that its maker's step leaves on purpose, which it does not name.
+        let leaving: [String]
 
         init(
             _ team: String, _ identifiers: [Name], _ maker: String, _ step: Documented, _ page: String,
-            asking changedSetting: ChangedSetting? = nil, deleting: [String] = []
+            asking changedSetting: ChangedSetting? = nil, deleting: [String] = [], leaving: [String] = []
         ) {
             self.team = team
             self.identifiers = identifiers
@@ -164,6 +166,7 @@ public struct MakersUninstaller: Sendable, Hashable {
             self.page = page
             self.changedSetting = changedSetting
             self.deleting = deleting
+            self.leaving = leaving
         }
     }
 
@@ -777,6 +780,16 @@ public struct MakersUninstaller: Sendable, Hashable {
             .onlyWhile(["/Library/Extensions/LunaDisplay.kext"], .inTheApp),
             "https://support.astropad.com/en/articles/11835435-how-do-i-uninstall-the-luna-display-applications-from-mac-windows-or-ipad"
         ),
+        // Homebrew runs the script of Anka itself and also takes out the package of its agent, which the script leaves
+        // on purpose and Package Receipts then weighs like any other.
+        .init(
+            "TT9FAWP6V4", ["com.veertu.anka"], "Veertu",
+            .homebrewOtherwise(
+                cask: "anka-virtualization",
+                .script("/Library/Application Support/Veertu/Anka/tools/uninstall.sh", runner: "sudo")
+            ),
+            "https://docs.veertu.com/anka/anka-virtualization-cli/uninstalling/", leaving: ["com.veertu.anka.agent.pkg"]
+        ),
         // The uninstaller of Dante Controller removes ConMon only once no other Dante product uses it, while the cask
         // removes it always, so neither ConMon nor Homebrew is named here.
         .init(
@@ -1052,7 +1065,8 @@ public struct MakersUninstaller: Sendable, Hashable {
     private static func naming(_ part: String) -> [Product] {
         let part = part.lowercased()
         return known.filter { product in
-            product.identifiers.contains { name in
+            guard !product.leaving.contains(where: { part == $0 || part.hasPrefix($0 + ".") }) else { return false }
+            return product.identifiers.contains { name in
                 switch name {
                 case .identifier(let known), .part(let known): part == known || part.hasPrefix(known + ".")
                 case .place: false

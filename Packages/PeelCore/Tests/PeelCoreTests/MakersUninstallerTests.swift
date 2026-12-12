@@ -886,6 +886,34 @@ struct MakersUninstallerTests {
         #expect(MakersUninstaller.deletesForGood(ofCask: "osquery", isOnTheMac: { _ in true }).isEmpty)
     }
 
+    @Test func leavesAnkaToItsScriptAndItsAgentToPeel() {
+        let anka = agent("com.veertu.anka", team: "TT9FAWP6V4", at: "/Applications/Anka.app")
+        let script = MakersUninstaller.Step.command(
+            "sudo '/Library/Application Support/Veertu/Anka/tools/uninstall.sh'"
+        )
+        func found(_ app: InstalledApp, onlyRoot: Bool = true, byHomebrew: Bool = false) -> MakersUninstaller.Step? {
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in onlyRoot }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "anka-virtualization" && byHomebrew ? "brew" : nil }
+            )?.step
+        }
+        let left = { (part: String) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: "TT9FAWP6V4", part: part, installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: { _ in nil }
+            )?.step
+        }
+
+        #expect(found(anka) == script)
+        #expect(found(anka, byHomebrew: true) == .command("brew uninstall --cask anka-virtualization"))
+        #expect(found(anka, onlyRoot: false) == .notTrusted)
+        #expect(left("com.veertu.anka.license.pkg") == script)
+        #expect(left("com.veertu.anka.agent.pkg") == nil)
+        #expect(MakersUninstaller.teams(naming: "com.veertu.anka.agent.pkg").isEmpty)
+        #expect(found(agent("com.veertu.anka", team: "ABCDE12345")) == nil)
+    }
+
     @Test func leavesNTFSToolToItsOwnCommandWhileItsHelpersAreOnTheMac() {
         let classic = agent("com.ntfstool.aile", team: "JHJET42HR6", at: "/Applications/Ntfstool.app")
         let pro = agent("com.ntfstool.pro", team: "JHJET42HR6", at: "/Applications/NTFSTool Pro.app")

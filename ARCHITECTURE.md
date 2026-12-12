@@ -168,21 +168,22 @@ the Homebrew page's uninstall and cleanups are Homebrew's own.
      it, or points to the uninstaller on the app's disk image, and links the instructions, nothing of it is selected or
      moved, and `peel uninstall` refuses it. Once the app is gone the step is found again for what it left
      (`MakersUninstaller.ofWhatIsLeft`): from the team and identifier Peel remembers for the app, or from a part its
-     maker ships outside the app, such as a job's label or a package's identifier, signed by that team, and never
-     while an app of the same product is installed, which that uninstaller would take too. The receipt of a product with
-     no app, named only by such parts (`MakersUninstaller.productHasNoApp`), leaves every item to that step. An app
-     whose own command removes it names, for what it left, the other way its maker documents
-     (`Documented.inTheAppOtherwise`), such as TimeMachineEditor's `tmectl uninstall`, while that way is on the Mac. A
-     product Homebrew may have installed names `brew uninstall --cask` instead (`Documented.homebrewOtherwise`,
-     `Homebrew.mayHaveInstalled(cask:)`), since Homebrew runs the product's script itself, such as Git Credential
-     Manager on its receipt's page, or names it after the step where Homebrew's own steps leave something
-     (`Documented.thenHomebrew`, `thenTakingOffHomebrew`), such as macFUSE's helper. Where the cask runs the script of
-     the maker with `sudo`, the command of Homebrew is named, like the script, only while root alone can change that
-     script. The step also carries the setting of macOS its maker asked to change for the app, to choose again once it
-     is gone (`ChangedSetting`: Time Machine backing up manually, for TimeMachineEditor), said wherever the step is, and
-     what removing the product deletes for good with whatever the person keeps there, as its maker warns
-     (`deletesForGood`: everything in `/nix`, for Flox), said before the step, and on the Homebrew page of its cask
-     beside the command of Homebrew (`MakersUninstaller.deletesForGood(ofCask:)`).
+     maker ships outside the app, such as a job's label or a package's identifier, signed by that team, and never while
+     an app of the same product is installed, which that uninstaller would take too, nor for a part the step leaves on
+     purpose (`Product.leaving`), such as the package of the agent of Anka, which Package Receipts weighs like any
+     other. The receipt of a product with no app, named only by such parts (`MakersUninstaller.productHasNoApp`), leaves
+     every item to that step. An app whose own command removes it names, for what it left, the other way its maker
+     documents (`Documented.inTheAppOtherwise`), such as TimeMachineEditor's `tmectl uninstall`, while that way is on
+     the Mac. A product Homebrew may have installed names `brew uninstall --cask` instead
+     (`Documented.homebrewOtherwise`, `Homebrew.mayHaveInstalled(cask:)`), since Homebrew runs the product's script
+     itself, such as Git Credential Manager on its receipt's page, or names it after the step where Homebrew's own steps
+     leave something (`Documented.thenHomebrew`, `thenTakingOffHomebrew`), such as macFUSE's helper. Where the cask runs
+     the script of the maker with `sudo`, the command of Homebrew is named, like the script, only while root alone can
+     change that script. The step also carries the setting of macOS its maker asked to change for the app, to choose
+     again once it is gone (`ChangedSetting`: Time Machine backing up manually, for TimeMachineEditor), said wherever
+     the step is, and what removing the product deletes for good with whatever the person keeps there, as its maker
+     warns (`deletesForGood`: everything in `/nix`, for Flox), said before the step, and on the Homebrew page of its
+     cask beside the command of Homebrew (`MakersUninstaller.deletesForGood(ofCask:)`).
    - An agent an organization manages its Macs with is left to its IT administrator
      (`RemovedElsewhere.byYourOrganization`, `ManagedAgent`), known by its checked team and its identifiers: its page
      says so, with the maker's instructions where the maker gives them on one page for every Mac, `peel uninstall`
