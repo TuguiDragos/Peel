@@ -739,6 +739,19 @@ public struct MakersUninstaller: Sendable, Hashable {
             .thenHomebrew(cask: "sync", .fromTheMakersPage),
             "https://help.sync.com/hc/en-us/articles/38540007557139-How-to-uninstall-the-Sync-desktop-application"
         ),
+        // Nessus has no app, so its receipt and its daemon bear the step. The commands of its page delete what Nessus
+        // keeps in /Library/Nessus, its scans and policies included, which the cask leaves, so Homebrew comes after.
+        .init(
+            "4B8J598M7U", [.part("com.tenablesecurity.nessus.preferences"), .part("com.tenablesecurity.nessusd")],
+            "Tenable",
+            .thenHomebrew(
+                cask: "nessus",
+                .command(
+                    "sudo launchctl unload -w /Library/LaunchDaemons/com.tenablesecurity.nessusd.plist; sudo rm -rf /Library/Nessus && sudo rm -f /Library/LaunchDaemons/com.tenablesecurity.nessusd.plist && sudo rm -rf \"/Library/PreferencePanes/Nessus Preferences.prefPane\" && sudo rm -rf /Applications/Nessus && sudo pkgutil --forget com.tenablesecurity.Nessus.Preferences"
+                )
+            ),
+            "https://docs.tenable.com/nessus/Content/RemoveNessus.htm", deleting: ["/Library/Nessus"]
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(

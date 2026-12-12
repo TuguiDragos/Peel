@@ -1276,6 +1276,28 @@ struct MakersUninstallerTests {
         #expect(found(agent("com.sync.desktop", team: "ABCDE12345")) == nil)
     }
 
+    @Test func leavesNessusToTheCommandsOfItsPageThenToHomebrew() {
+        let left = { (team: String, part: String, byHomebrew: Bool) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: team, part: part, installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "nessus" && byHomebrew ? "brew" : nil }
+            )
+        }
+        let receipt = left("4B8J598M7U", "com.tenablesecurity.Nessus.Preferences", false)
+
+        #expect(receipt?.step == .command(
+            "sudo launchctl unload -w /Library/LaunchDaemons/com.tenablesecurity.nessusd.plist; sudo rm -rf /Library/Nessus && sudo rm -f /Library/LaunchDaemons/com.tenablesecurity.nessusd.plist && sudo rm -rf \"/Library/PreferencePanes/Nessus Preferences.prefPane\" && sudo rm -rf /Applications/Nessus && sudo pkgutil --forget com.tenablesecurity.Nessus.Preferences"
+        ))
+        #expect(receipt?.productHasNoApp == true)
+        #expect(receipt?.deletesForGood == ["/Library/Nessus"])
+        #expect(left("4B8J598M7U", "com.tenablesecurity.nessusd", false)?.step == receipt?.step)
+        let byHomebrew = left("4B8J598M7U", "com.tenablesecurity.Nessus.Preferences", true)
+        #expect(byHomebrew?.thenTakingOffHomebrew == "brew uninstall --cask nessus")
+        #expect(MakersUninstaller.deletesForGood(ofCask: "nessus", isOnTheMac: { _ in true }).isEmpty)
+        #expect(left("ABCDE12345", "com.tenablesecurity.nessusd", false) == nil)
+    }
+
     @Test func leavesFUSETToHomebrewOrToItsScript() {
         let fuseT = agent("org.fuset.fskit-srv", team: "6DY7Z4SVDZ", at: "/Applications/fuse-t.app")
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "fuse-t" && may ? "brew" : nil } }

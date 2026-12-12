@@ -452,7 +452,9 @@ first few pages and how many items the others hold.
   the uninstall script its package put on your Mac, each only while root alone can change the folder of that script,
   from which Homebrew also runs `zpool` with `sudo`; for Flox, `brew uninstall --cask` when Homebrew may have installed
   it, and otherwise the script its package put on your Mac, each only while root alone can change that script, after the
-  warning Flox gives first: both delete Nix and everything in `/nix` for good.
+  warning Flox gives first: both delete Nix and everything in `/nix` for good; for Tenable Nessus, the commands its page
+  gives, after a warning that they delete everything in `/Library/Nessus` for good, with the scans and policies Nessus
+  keeps there, and then `brew uninstall --cask` when Homebrew may have installed it.
 - **Intel Software:** what still needs Rosetta, which macOS 27 is the last release to offer for most Intel software:
   apps, apps built for both that ask macOS to open them as Intel, the Intel-only parts inside other apps, plug-ins,
   drivers, background items, the Java runtimes in either Library's `Java/JavaVirtualMachines`, and the commands in
