@@ -17,6 +17,7 @@ public struct LeftoverScanner: Sendable {
     /// The most folders listed per location while searching inside folders the app does not claim.
     private let nestedFolderLimit: Int
     private let nestedEntryLimit: Int
+    private let teamOf: @Sendable (URL) -> String?
 
     /// What keeps each folder in step with other devices, for the rows an uninstall adds to the scan.
     var keepers: SyncedFolders { reads.keepers }
@@ -36,7 +37,8 @@ public struct LeftoverScanner: Sendable {
         installedByApple: @escaping InstalledByApple = { await PackageReceipts.isInstalledByApple($0) },
         nestedFolderLimit: Int = NestedSearch.folderLimit,
         nestedEntryLimit: Int = NestedSearch.entryLimit,
-        list: @escaping ScanReads.List = ScanReads.listing(of:)
+        list: @escaping ScanReads.List = ScanReads.listing(of:),
+        teamOf: @escaping @Sendable (URL) -> String? = { CodeSignature.teamIdentifier(at: $0) }
     ) {
         self.environment = environment
         self.exclusions = exclusions
@@ -45,6 +47,7 @@ public struct LeftoverScanner: Sendable {
         self.installedByApple = installedByApple
         self.nestedFolderLimit = nestedFolderLimit
         self.nestedEntryLimit = nestedEntryLimit
+        self.teamOf = teamOf
     }
 
     /// Finds the files `app` keeps outside its bundle. `installedApps` should hold every app on the Mac, so files
@@ -134,6 +137,7 @@ public struct LeftoverScanner: Sendable {
     func scan(_ app: InstalledApp, matcher: LeftoverMatcher) async -> LeftoverScan {
         // Spelled as on disk, as the end of a link is, so the two compare.
         let bundle = PathPattern.comparablePath(of: PathPattern.canonicalWithoutOpening(app.url))
+        let jobsNamingTheApp = Self.jobsNaming(app, in: environment.locations, teamOf: teamOf)
         let results = await withTaskGroup(of: (location: SearchLocation, result: LocationResult).self) { group in
             // Safari's web app container is read only for one of its web apps: anything inside another app's
             // container makes macOS ask for its data unless Peel has Full Disk Access.
@@ -153,7 +157,8 @@ public struct LeftoverScanner: Sendable {
                         reads: reads,
                         installedByApple: installedByApple,
                         nestedFolderLimit: nestedFolderLimit,
-                        nestedEntryLimit: nestedEntryLimit
+                        nestedEntryLimit: nestedEntryLimit,
+                        jobsNamingTheApp: jobsNamingTheApp
                     ))
                 }
             }
@@ -290,7 +295,8 @@ public struct LeftoverScanner: Sendable {
         reads: ScanReads,
         installedByApple: @escaping InstalledByApple,
         nestedFolderLimit: Int,
-        nestedEntryLimit: Int
+        nestedEntryLimit: Int,
+        jobsNamingTheApp: JobsNamingTheApp
     ) async -> LocationResult {
         let entries: [String]
         switch await reads.listing(of: location.url) {
@@ -322,7 +328,10 @@ public struct LeftoverScanner: Sendable {
             let path = url.path(percentEncoded: false)
             // An app kept in a place an uninstall searches, as an input method is, is the app and not its own leftover.
             guard PathPattern.comparablePath(of: url) != bundle else { continue }
-            if let match = claim(name, at: url, kind: location.kind, matcher: matcher, bundle: bundle, home: home),
+            if let match = claim(
+                name, at: url, kind: location.kind, matcher: matcher, bundle: bundle, home: home,
+                jobs: jobsNamingTheApp
+            ),
                !isSharedWithTheWholeMac(url, home: home) {
                 guard await !reads.refuses(path, home: home), !exclusions.excludes(url),
                       location.kind == .temporaryItems || !FileAccess.cannotBeRemoved(url)
@@ -675,12 +684,14 @@ public struct LeftoverScanner: Sendable {
         kind: SearchLocation.Kind,
         matcher: LeftoverMatcher,
         bundle: String,
-        home: String
+        home: String,
+        jobs: JobsNamingTheApp
     ) -> LeftoverMatch? {
         guard !kind.isForLinks else { return leadsInside(bundle, link: url) }
         guard kind != .nativeMessagingHosts else { return runsSomethingInside(bundle, manifest: url) }
         guard let inside = runsSomethingInside(bundle, job: url, kind: kind) else {
-            return match(name, at: url, kind: kind, matcher: matcher, home: home)
+            return namedByItsJob(name, at: url, kind: kind, jobs: jobs, matcher: matcher)
+                ?? match(name, at: url, kind: kind, matcher: matcher, home: home)
                 ?? namesSomethingInside(bundle, job: url, kind: kind)
         }
         let byName = matcher.match(fileName: name, kind: kind, at: url)
@@ -733,6 +744,59 @@ public struct LeftoverScanner: Sendable {
               PathComponents.isPath(program, atOrInside: bundle)
         else { return nil }
         return LeftoverMatch(reason: .launchdJob, confidence: .certain, sharedWith: [])
+    }
+
+    /// The jobs whose file names the app in `AssociatedBundleIdentifiers`, as `launchd.plist(5)` asks of a plist an
+    /// app installs, and whose program the app's team signed, with the programs they run.
+    struct JobsNamingTheApp: Sendable {
+        var files: Set<String> = []
+        var programs: [String] = []
+    }
+
+    private static func jobsNaming(
+        _ app: InstalledApp, in locations: [SearchLocation], teamOf: (URL) -> String?
+    ) -> JobsNamingTheApp {
+        guard let identifier = app.bundleIdentifier?.lowercased(), let team = app.teamIdentifier else { return .init() }
+        let own = Set([identifier] + app.embeddedBundleIdentifiers.map { $0.lowercased() })
+        var found = JobsNamingTheApp()
+        for location in locations where location.kind == .launchDaemons || location.kind == .launchAgents {
+            let plists = try? FileManager.default.contentsOfDirectory(at: location.url, includingPropertiesForKeys: nil)
+            for plist in plists ?? [] where plist.pathExtension == "plist" {
+                // A job whose program sits in an app is that app's, whatever its file names.
+                guard let job = JobDefinition(contentsOf: plist), let program = job.program, program.hasPrefix("/"),
+                      PathComponents.outermostApp(of: program) == nil,
+                      case let named = Set(job.associated.map { $0.lowercased() }),
+                      named.contains(identifier), named.isSubset(of: own), teamOf(URL(filePath: program)) == team
+                else { continue }
+                found.files.insert(PathPattern.comparablePath(of: plist))
+                found.programs.append(PathPattern.comparablePath(of: URL(filePath: program)))
+            }
+        }
+        return found
+    }
+
+    /// A job `jobsNaming` found is the app's, and so is the entry of `PrivilegedHelperTools` holding its program. The
+    /// job names an identifier, so every copy of the app uses it, and another app that answers to its name shares it.
+    private static func namedByItsJob(
+        _ name: String, at url: URL, kind: SearchLocation.Kind, jobs: JobsNamingTheApp, matcher: LeftoverMatcher
+    ) -> LeftoverMatch? {
+        let path = PathPattern.comparablePath(of: url)
+        let reason: MatchReason
+        if jobs.files.contains(path) {
+            reason = .jobNamingTheApp
+        } else if kind == .privilegedHelperTools,
+                  jobs.programs.contains(where: { PathComponents.isPath($0, atOrInside: path) }) {
+            reason = .programOfTheAppsJob
+        } else {
+            return nil
+        }
+        let byName = matcher.match(fileName: name, kind: kind, at: url)
+        if let byName, byName.confidence == .certain { return byName }
+        let others = matcher.othersClaiming(fileName: name, kind: kind)
+        return LeftoverMatch(
+            reason: reason, confidence: .certain, sharedWith: Set(others.apps).union(byName?.sharedWith ?? []).sorted(),
+            otherCopies: matcher.otherCopies
+        )
     }
 
     /// A job that names something inside the app among its arguments, as `open -a` or `sh -c` run it, may be the

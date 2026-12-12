@@ -14,6 +14,8 @@ extension MatchReason {
         case .vendorPrefix: "Starts with the same maker’s identifier"
         case .namePrefix: "Starts with the app’s name"
         case .launchdJob: "Runs a program inside the app"
+        case .jobNamingTheApp: "Names the app and runs a program its maker signed"
+        case .programOfTheAppsJob: "Run by a background job of the app"
         case .linksToTheApp: "Leads to a tool inside the app"
         case .leadsToTheApp: "Leads to the app"
         case .nativeMessagingHost: "Lets a browser extension run a program inside the app"

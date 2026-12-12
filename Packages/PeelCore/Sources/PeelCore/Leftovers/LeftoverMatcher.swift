@@ -364,7 +364,7 @@ extension LeftoverMatcher {
             case .bundleIdentifier, .embeddedBundleIdentifier, .applicationGroup, .bundleIdentifierPrefix,
                 .launchdJob, .linksToTheApp, .leadsToTheApp, .nativeMessagingHost, .installerReceipt, .homebrewReceipt,
                 .leadsIntoItsHomebrewReceipt, .managedByTheApp, .updaterDownloads, .namedByTheApp,
-                .documentedByItsMaker:
+                .documentedByItsMaker, .jobNamingTheApp, .programOfTheAppsJob:
                 .identifier
             case .name, .namePrefix, .homebrewCask: .name
             case .teamIdentifier, .vendorPrefix, .inItsMakersFolder: .maker
@@ -388,7 +388,7 @@ extension LeftoverMatcher {
             // can share.
             case .launchdJob, .linksToTheApp, .leadsToTheApp, .nativeMessagingHost, .leadsIntoItsHomebrewReceipt: 8
             case .bundleIdentifier, .installerReceipt, .homebrewReceipt, .managedByTheApp, .updaterDownloads,
-                .namedByTheApp, .documentedByItsMaker: 7
+                .namedByTheApp, .documentedByItsMaker, .jobNamingTheApp, .programOfTheAppsJob: 7
             case .embeddedBundleIdentifier, .applicationGroup: 6
             case .bundleIdentifierPrefix: 5
             case .name: 4

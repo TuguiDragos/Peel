@@ -1043,6 +1043,83 @@ struct LeftoverScannerTests {
         #expect(heldBack == [groups[0]: .holdsPasswordsOrCodes, groups[1]: nil])
     }
 
+    @Test func aJobThatNamesTheAppAndRunsAProgramOfItsTeamIsTheApps() async throws {
+        let directory = try TemporaryDirectory()
+        let program = try directory.file("root/Library/PrivilegedHelperTools/net.helpers.tunnel")
+        let job: [String: Any] = [
+            "Label": "org.exampleservice.daemon", "Program": program.path(percentEncoded: false),
+            "AssociatedBundleIdentifiers": ["org.example.vpn"],
+        ]
+        _ = try directory.file(
+            "root/Library/LaunchDaemons/org.exampleservice.daemon.plist",
+            contents: PropertyListSerialization.data(fromPropertyList: job, format: .xml, options: 0)
+        )
+        let app = InstalledApp(
+            url: URL(filePath: "/Applications/VPN.app"), bundleIdentifier: "org.example.vpn", name: "VPN",
+            teamIdentifier: "ABCDE12345"
+        )
+        func certain(signedBy team: String) async -> [String: Bool] {
+            let scanner = LeftoverScanner(
+                environment: environment(in: directory), measure: LeftoverScanner.walk, teamOf: { _ in team }
+            )
+            let leftovers = await scanner.scan(app, installedApps: [app]).leftovers
+            return Dictionary(uniqueKeysWithValues: leftovers.map {
+                ($0.url.lastPathComponent, $0.match.confidence == .certain)
+            })
+        }
+
+        let ofItsTeam = await certain(signedBy: "ABCDE12345")
+        let ofAnother = await certain(signedBy: "ZZZZZ99999")
+
+        #expect(ofItsTeam["org.exampleservice.daemon.plist"] == true)
+        #expect(ofItsTeam["net.helpers.tunnel"] == true)
+        #expect(ofAnother["org.exampleservice.daemon.plist"] != true)
+        #expect(ofAnother["net.helpers.tunnel"] != true)
+    }
+
+    @Test func aJobThatNamesTheAppStaysSharedWithWhatElseAnswersToIt() async throws {
+        let directory = try TemporaryDirectory()
+        let helper = try directory.file("root/Library/PrivilegedHelperTools/net.helpers.tunnel")
+        let tool = try directory.file("root/Library/Tool.app/Contents/MacOS/tool")
+        for (label, program) in [("org.exampleservice.daemon", helper), ("net.tools.agent", tool)] {
+            let job: [String: Any] = [
+                "Label": label, "Program": program.path(percentEncoded: false),
+                "AssociatedBundleIdentifiers": ["org.example.vpn"],
+            ]
+            _ = try directory.file(
+                "root/Library/LaunchDaemons/\(label).plist",
+                contents: PropertyListSerialization.data(fromPropertyList: job, format: .xml, options: 0)
+            )
+        }
+        let app = InstalledApp(
+            url: URL(filePath: "/Applications/VPN.app"), bundleIdentifier: "org.example.vpn", name: "VPN",
+            teamIdentifier: "ABCDE12345"
+        )
+        let service = InstalledApp(
+            url: URL(filePath: "/Applications/Service.app"), bundleIdentifier: "org.exampleservice.app", name: "Service"
+        )
+        let copy = InstalledApp(
+            url: URL(filePath: "/Users/x/Applications/VPN.app"), bundleIdentifier: "org.example.vpn", name: "VPN",
+            teamIdentifier: "ABCDE12345"
+        )
+        func matches(beside others: [InstalledApp]) async -> [String: LeftoverMatch] {
+            let scanner = LeftoverScanner(
+                environment: environment(in: directory), measure: LeftoverScanner.walk, teamOf: { _ in "ABCDE12345" }
+            )
+            let leftovers = await scanner.scan(app, installedApps: [app] + others).leftovers
+            return Dictionary(uniqueKeysWithValues: leftovers.map { ($0.url.lastPathComponent, $0.match) })
+        }
+
+        let besideService = await matches(beside: [service])
+        let besideACopy = await matches(beside: [copy])
+
+        #expect(besideService["org.exampleservice.daemon.plist"]?.sharedWith == ["org.exampleservice.app"])
+        #expect(besideService["net.helpers.tunnel"]?.isTheAppsAlone == true)
+        #expect(besideService["net.tools.agent.plist"]?.confidence != .certain)
+        #expect(besideACopy["org.exampleservice.daemon.plist"]?.otherCopies == [copy.url])
+        #expect(besideACopy["net.helpers.tunnel"]?.otherCopies == [copy.url])
+    }
+
     @Test(.permissionsHold) func flagsItemsInReadOnlyLocationsAsRequiringPrivileges() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("root/Library/LaunchDaemons/net.example.client.helper.plist")

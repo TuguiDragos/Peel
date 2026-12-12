@@ -447,6 +447,8 @@ extension MatchReason {
         case .vendorPrefix: "developer"
         case .namePrefix: "name prefix"
         case .launchdJob: "runs the app"
+        case .jobNamingTheApp: "names the app, signed by its maker"
+        case .programOfTheAppsJob: "run by a job of the app"
         case .linksToTheApp: "leads into the app"
         case .leadsToTheApp: "leads to the app"
         case .nativeMessagingHost: "lets a browser extension run the app"

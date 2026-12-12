@@ -90,15 +90,17 @@ the Homebrew page's uninstall and cleanups are Homebrew's own.
    program it runs, since anyone can name its file: a job that runs a program inside the app is the app's, and one
    that runs a program inside another installed app is that app's. A job the app carries in its own
    `Contents/Library/LaunchDaemons` or `LaunchAgents` (`InstalledApp.jobLabels`) is the app's whatever maker its label
-   names, since the app registers it itself. What macOS keeps for its own services under a plain name directly in a
-   Library folder, such as `Application Support/Knowledge`, is no app's or maker's, whatever app is called by that name
-   (`SystemFolders`). The answer is a `LeftoverMatch`: a confidence (`certain`, `likely`, or `possible`), the reason,
-   the other installed apps that claim the file too (with the apps of the same maker that macOS knows outside the
-   Applications folders, the apps Peel saw installed before, whose identifiers stay theirs once they are gone, and, for
-   a file only the app's name claims, another maker's app whose name holds that name as whole words; a file tied to the
-   app only by its maker's identifier or team, and named for another app of that maker that macOS knows anywhere, such
-   as a build, is not listed), the other copies of the app that use it (any macOS knows, wherever they are, named by
-   their place), and, when Peel holds it back, why (`HoldBack`).
+   names, since the app registers it itself. So is a job whose file names the app in `AssociatedBundleIdentifiers`, as
+   `launchd.plist(5)` asks of a plist an app installs, and whose program, outside any app, the team of the app signed,
+   with that program in `PrivilegedHelperTools` (`LeftoverScanner.jobsNaming`). What macOS keeps for its own services
+   under a plain name directly in a Library folder, such as `Application Support/Knowledge`, is no app's or maker's,
+   whatever app is called by that name (`SystemFolders`). The answer is a `LeftoverMatch`: a confidence (`certain`,
+   `likely`, or `possible`), the reason, the other installed apps that claim the file too (with the apps of the same
+   maker that macOS knows outside the Applications folders, the apps Peel saw installed before, whose identifiers stay
+   theirs once they are gone, and, for a file only the app's name claims, another maker's app whose name holds that name
+   as whole words; a file tied to the app only by its maker's identifier or team, and named for another app of that
+   maker that macOS knows anywhere, such as a build, is not listed), the other copies of the app that use it (any macOS
+   knows, wherever they are, named by their place), and, when Peel holds it back, why (`HoldBack`).
 3. **Measure.** `FileSize` walks each folder on a thread of its own, with a time budget. A size is what moving
    the item would free: a file that shares its blocks with an APFS clone counts only what it holds alone, and one
    with another name outside the folder counts nothing. A folder that doesn't answer in time, or that macOS won't

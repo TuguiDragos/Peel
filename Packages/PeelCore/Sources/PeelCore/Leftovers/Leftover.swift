@@ -12,6 +12,10 @@ public enum MatchReason: String, Sendable, Hashable {
     case namePrefix
     /// A launchd job whose program sits inside the app, whatever the file is called.
     case launchdJob
+    /// A launchd job whose file names the app in `AssociatedBundleIdentifiers` and whose program the app's team signed.
+    case jobNamingTheApp
+    /// The program such a job runs, in `PrivilegedHelperTools`.
+    case programOfTheAppsJob
     /// A link in a folder commands are run from (`CommandFolders`) that leads to a tool inside the app.
     case linksToTheApp
     /// A link that leads to the app itself, such as an alias in an Applications folder.

@@ -133316,6 +133316,7 @@
         }
       }
     },
+    "Names the app and runs a program its maker signed" : {},
     "Navigation" : {
       "localizations" : {
         "cs" : {
@@ -217768,6 +217769,7 @@
         }
       }
     },
+    "Run by a background job of the app" : {},
     "Run the command in Terminal to use `peel` from anywhere, then type `peel --help` to see what it can do." : {
       "localizations" : {
         "cs" : {
