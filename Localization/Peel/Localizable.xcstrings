@@ -185240,6 +185240,7 @@
         }
       }
     },
+    "Peel found no orphaned files, but it did not search the places below, which it reaches through a link." : {},
     "Peel found no settings on this Mac that are certainly %@’s own." : {
       "localizations" : {
         "cs" : {

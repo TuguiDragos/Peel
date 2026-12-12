@@ -85,6 +85,19 @@ struct OrphanList: View {
                 .tag(OrphanPage.group(group.id))
             }
             .listRows()
+            if let scan = orphans.scan, scan.groups.isEmpty, scan.forAnAdministrator.isEmpty, searchText.isEmpty {
+                Group {
+                    if scan.unreadableLocations.isEmpty {
+                        ContentUnavailableView(
+                            "No Orphaned Files", systemImage: "checkmark.seal",
+                            description: Text("Peel found no orphaned files, but it did not search the places below, which it reaches through a link.")
+                        )
+                    } else {
+                        notEverythingRead(scan.unreadableLocations)
+                    }
+                }
+                .listRowSeparator(.hidden)
+            }
             if let places = orphans.scan?.keptElsewhere, !places.isEmpty {
                 Section {
                     ForEach(places, id: \.self) { place in
@@ -147,22 +160,7 @@ struct OrphanList: View {
                     }
                 }
             } else if listsNothing, let unreadable = orphans.scan?.unreadableLocations, !unreadable.isEmpty {
-                ContentUnavailableView {
-                    Label("Not Everything Could Be Read", systemImage: "exclamationmark.triangle")
-                } description: {
-                    UnreadableFoldersDetail(
-                        folders: unreadable.map(\.url),
-                        needsFullDiskAccess: orphans.scan?.needsFullDiskAccess == true,
-                        saying: Text("No orphaned files were found, but Peel did not read ^[\(unreadable.count) folder](inflect: true), so there may be some there.")
-                    )
-                } actions: {
-                    EmptyStateActions {
-                        UnreadableFoldersActions(
-                            folders: unreadable.map(\.url),
-                            needsFullDiskAccess: orphans.scan?.needsFullDiskAccess == true
-                        )
-                    }
-                }
+                notEverythingRead(unreadable)
             } else if listsNothing {
                 ContentUnavailableView(
                     "No Orphaned Files",
@@ -281,9 +279,34 @@ struct OrphanList: View {
         orphans.scan == nil && !orphans.scanRun.wasStopped
     }
 
-    /// True once a scan found nothing at all to list, before any search.
+    /// What the page says when it found nothing and could not read `unreadable`, with the folders to show.
+    private func notEverythingRead(_ unreadable: [SearchLocation]) -> some View {
+        ContentUnavailableView {
+            Label("Not Everything Could Be Read", systemImage: "exclamationmark.triangle")
+        } description: {
+            UnreadableFoldersDetail(
+                folders: unreadable.map(\.url),
+                needsFullDiskAccess: orphans.scan?.needsFullDiskAccess == true,
+                saying: Text("No orphaned files were found, but Peel did not read ^[\(unreadable.count) folder](inflect: true), so there may be some there.")
+            )
+        } actions: {
+            EmptyStateActions {
+                UnreadableFoldersActions(
+                    folders: unreadable.map(\.url),
+                    needsFullDiskAccess: orphans.scan?.needsFullDiskAccess == true
+                )
+            }
+        }
+    }
+
+    /// True once a scan found nothing at all to list, before any search, and left out no place it reaches through a
+    /// link: the page then names those places rather than saying only that it found nothing.
+    static func listsNothing(_ scan: OrphanScan) -> Bool {
+        scan.groups.isEmpty && scan.forAnAdministrator.isEmpty && scan.keptElsewhere.isEmpty
+    }
+
     private var listsNothing: Bool {
-        orphans.scan.map { $0.groups.isEmpty && $0.forAnAdministrator.isEmpty } ?? false
+        orphans.scan.map(Self.listsNothing) ?? false
     }
 
     private var filteredGroups: [OrphanGroup] {
