@@ -1415,6 +1415,24 @@ struct MakersUninstallerTests {
         #expect(found(agent("com.audinate.dante.DanteController", team: "ABCDE12345")) == nil)
     }
 
+    @Test func leavesApogeeControlToTheUninstallerOnItsDiskImageAndNotILok() {
+        let control = agent("com.apogeedigital.Control", team: "9HL766DC9Q", at: "/Applications/Apogee Control 2.app")
+        let ofAPart = { (part: String) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: "9HL766DC9Q", part: part, installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: { _ in nil }
+            )?.step
+        }
+
+        #expect(MakersUninstaller.of(control, isTheMakers: { _, _ in true })?.step == .onItsDiskImage)
+        #expect(ofAPart("com.apogeedigital.pkg.ApogeeGlue") == .onItsDiskImage)
+        #expect(ofAPart("com.apogeedigital.apogeemessenger") == .onItsDiskImage)
+        #expect(ofAPart("com.apogee.driver.ApogeeUSBDuetAudio") == .onItsDiskImage)
+        #expect(ofAPart("com.apogeedigital.SDOverride") == .onItsDiskImage)
+        #expect(ofAPart("com.paceap.pkg.eden.iLokLicenseManager") == nil)
+        #expect(MakersUninstaller.of(agent("com.apogeedigital.Control", team: "ABCDE12345")) == nil)
+    }
+
     @Test func leavesEgnyteToTheUninstallerInsideItThenToHomebrew() {
         let egnyte = agent("com.egnyte.DesktopApp", team: "FELUD555VC", at: "/Applications/Egnyte.app")
         func found(_ app: InstalledApp, byHomebrew: Bool = false) -> MakersUninstaller? {

@@ -808,6 +808,20 @@ public struct MakersUninstaller: Sendable, Hashable {
             "P4WCR6Y822", ["com.audinate.dante.dantecontroller"], "Audinate", .onItsDiskImage,
             "https://dev.audinate.com/GA/dante-controller/userguide/webhelp/content/uninstalling_dante_controller.htm"
         ),
+        // The uninstaller on the disk image of Apogee Control 2 removes the apps, helpers, and drivers of Apogee, but
+        // nothing of the iLok License Manager its package also installs.
+        .init(
+            "9HL766DC9Q",
+            [
+                "com.apogeedigital.control", .part("com.apogeedigital.pkg"), .part("com.apogee.pkg"),
+                .part("com.apogeedigital.apogeeglue"), .part("com.apogeedigital.apogeemessenger"),
+                .part("com.apogeedigital.sddetect"), .part("com.apogeedigital.boomoverride"),
+                .part("com.apogeedigital.duet3override"), .part("com.apogeedigital.sdoverride"),
+                .part("com.apogee.driver"),
+            ],
+            "Apogee", .onItsDiskImage,
+            "https://knowledge.apogeedigital.com/how-to-uninstall-everything-apogee-from-your-computer"
+        ),
         // The uninstaller inside Egnyte removes its File Provider domain and minds the files not yet synced, which no
         // step of its cask touches, so Homebrew comes after it.
         .init(
