@@ -1059,6 +1059,26 @@ struct MakersUninstallerTests {
         #expect(found(agent("com.paceap.eden.iLokLicenseManager", team: "ABCDE12345"), false) == nil)
     }
 
+    @Test func leavesAppVolumeToTheCommandInItsSettingsOrToHomebrew() {
+        let appVolume = agent("io.appvolume", team: "K9H62367J4", at: "/Applications/AppVolume.app")
+        let found = { (app: InstalledApp, may: Bool) in
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "appvolume" && may ? "brew" : nil }
+            )?.step
+        }
+        let left = MakersUninstaller.ofWhatIsLeft(
+            team: "K9H62367J4", part: "io.appvolume.daemon", installed: [], isOnTheMac: { _ in true },
+            isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: { _ in nil }
+        )
+
+        #expect(found(appVolume, false) == .inTheApp(appVolume.url))
+        #expect(found(appVolume, true) == .command("brew uninstall --cask appvolume"))
+        #expect(found(agent("io.appvolume", team: "ABCDE12345"), false) == nil)
+        #expect(left?.step == .notOnTheMac)
+    }
+
     @Test func leavesFUSETToHomebrewOrToItsScript() {
         let fuseT = agent("org.fuset.fskit-srv", team: "6DY7Z4SVDZ", at: "/Applications/fuse-t.app")
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "fuse-t" && may ? "brew" : nil } }

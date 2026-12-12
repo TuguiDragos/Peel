@@ -629,6 +629,12 @@ public struct MakersUninstaller: Sendable, Hashable {
             "PACE Anti-Piracy", .homebrewOtherwise(cask: "ilok-license-manager", .onItsDiskImage),
             "https://help.ilok.com/ilm_setup.html#uninstall"
         ),
+        // AppVolume copies its audio driver to the HAL folder and its daemon to the home, outside its receipt: the
+        // command in its settings removes them with the app; the cask stops the daemon and deletes the driver.
+        .init(
+            "K9H62367J4", ["io.appvolume"], "Jeroen Brouwer", .homebrewOtherwise(cask: "appvolume", .inTheApp),
+            "https://appvolume.app/docs/troubleshooting.html"
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(
