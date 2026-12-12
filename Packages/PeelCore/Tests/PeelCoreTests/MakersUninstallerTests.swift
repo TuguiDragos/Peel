@@ -1030,6 +1030,35 @@ struct MakersUninstallerTests {
         #expect(ofAReceipt(true) == .command("brew uninstall --cask virtualbox"))
     }
 
+    @Test func leavesILokLicenseManagerToHomebrewOrToTheUninstallerOnItsDiskImage() {
+        let byHomebrew = { (may: Bool) in { (cask: String) in cask == "ilok-license-manager" && may ? "brew" : nil } }
+        let found = { (app: InstalledApp, may: Bool) in
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: byHomebrew(may)
+            )?.step
+        }
+        let ofAPart = { (part: String) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: "TFZ8226T6X", part: part, installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: byHomebrew(false)
+            )?.step
+        }
+        let manager = agent(
+            "com.paceap.eden.iLokLicenseManager", team: "TFZ8226T6X", at: "/Applications/iLok License Manager.app"
+        )
+        let licenseDaemon = agent(
+            "com.paceap.eden.licenseDaemon", team: "TFZ8226T6X", at: "/Library/PrivilegedHelperTools/licenseDaemon.app"
+        )
+
+        #expect(found(manager, false) == .onItsDiskImage)
+        #expect(found(manager, true) == .command("brew uninstall --cask ilok-license-manager"))
+        #expect(found(licenseDaemon, false) == .onItsDiskImage)
+        #expect(ofAPart("com.paceap.eden.licensed.agent") == .onItsDiskImage)
+        #expect(ofAPart("com.paceap.pkg.eden.iLokLicenseManager") == .onItsDiskImage)
+        #expect(found(agent("com.paceap.eden.iLokLicenseManager", team: "ABCDE12345"), false) == nil)
+    }
+
     @Test func leavesFUSETToHomebrewOrToItsScript() {
         let fuseT = agent("org.fuset.fskit-srv", team: "6DY7Z4SVDZ", at: "/Applications/fuse-t.app")
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "fuse-t" && may ? "brew" : nil } }
