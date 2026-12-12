@@ -202,7 +202,8 @@ public struct OrphanScan: Sendable {
     private func keeping(_ isKept: (OrphanGroup) -> Bool) -> OrphanScan {
         OrphanScan(
             groups: groups.filter(isKept), unreadableLocations: unreadableLocations,
-            needsFullDiskAccess: needsFullDiskAccess, cutShortLocations: cutShortLocations,
+            needsFullDiskAccess: needsFullDiskAccess, keptElsewhere: keptElsewhere,
+            cutShortLocations: cutShortLocations,
             crowdedFolders: crowdedFolders, forAnAdministrator: forAnAdministrator, appsOnOtherDisks: appsOnOtherDisks,
             foldersOfThisAccountAlone: foldersOfThisAccountAlone
         )

@@ -238,6 +238,8 @@ struct OrphanScannerTests {
 
         #expect(scan.groups.isEmpty)
         #expect(scan.keptElsewhere.map(PathPattern.comparablePath) == [PathPattern.comparablePath(of: caches)])
+        #expect(scan.without("org.example.other").keptElsewhere == scan.keptElsewhere)
+        #expect(scan.leavingOut(given: [:], installedApps: [], tools: .notKnown).keptElsewhere == scan.keptElsewhere)
     }
 
     @Test func aGoneAppsAgentThatOpensItsHelperIsListedWithWhatIsNamedForIt() async throws {
