@@ -87,6 +87,16 @@ public struct MakersUninstaller: Sendable, Hashable {
             }
         }
 
+        /// Whether the step names `brew uninstall --cask` only after the maker's own, under any condition.
+        var homebrewComesAfter: Bool {
+            switch self {
+            case .thenHomebrew: true
+            case .onlyWhile(_, let step), .fromVersion(_, let step), .inTheAppOtherwise(let step):
+                step.homebrewComesAfter
+            default: false
+            }
+        }
+
         /// The path inside the app of the script the step runs, under any condition or form around it.
         var scriptInsideTheApp: String? {
             switch withoutConditions {
@@ -108,7 +118,8 @@ public struct MakersUninstaller: Sendable, Hashable {
     public var leftBehind: LeftInTheSystem? = nil
     /// The setting of macOS its maker asks the person to change for the app, which stays changed once the app goes.
     public var changedSetting: ChangedSetting? = nil
-    /// What removing the product deletes for good, as its maker warns, with whatever the person keeps there.
+    /// What removing the product deletes for good, as its maker warns or its uninstaller does, with whatever the person
+    /// keeps there.
     public var deletesForGood: [String] = []
     /// The command that takes the product off Homebrew's list once the maker's step is done, while Homebrew may have
     /// installed it, since Homebrew's own steps leave what the maker's step removes.
@@ -680,6 +691,18 @@ public struct MakersUninstaller: Sendable, Hashable {
             "Golden Frog", .thenHomebrew(cask: "vyprvpn", .onItsDiskImage),
             "https://support.vyprvpn.com/hc/en-us/articles/360039607451-How-do-I-uninstall-the-VyprVPN-macOS-app"
         ),
+        // The uninstaller on the page of ClamXAV also deletes its support folder, with what it holds in quarantine,
+        // which `brew uninstall` leaves, so Homebrew comes after it.
+        .init(
+            "75FD6A6E5A",
+            [
+                "uk.co.canimaansoftware.clamxav", .part("uk.co.canimaansoftware.clamxavhelper"),
+                .part("uk.co.canimaansoftware.clamxavhelperupdater"),
+            ],
+            "Canimaan Software", .thenHomebrew(cask: "clamxav", .fromTheMakersPage),
+            "https://www.clamxav.com/documentation/faq/uninstall-deactivate/",
+            deleting: ["/Library/Application Support/ClamXAV"]
+        ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.
         .init(
@@ -913,12 +936,12 @@ public struct MakersUninstaller: Sendable, Hashable {
         return uninstaller
     }
 
-    /// What removing the product of the Homebrew cask `token` deletes for good, as its maker warns, as far as it is on
-    /// this Mac.
+    /// What removing the product of the Homebrew cask `token` with Homebrew deletes for good, as far as it is on this
+    /// Mac: none of it when Homebrew comes only after the maker's step, which alone deletes it.
     public static func deletesForGood(
         ofCask token: String, isOnTheMac: (String) -> Bool = { !URL(filePath: $0).isMissing }
     ) -> [String] {
-        known.filter { $0.step.cask == token }.flatMap(\.deleting).filter(isOnTheMac)
+        known.filter { $0.step.cask == token && !$0.step.homebrewComesAfter }.flatMap(\.deleting).filter(isOnTheMac)
     }
 
     /// The word that runs in Terminal the Homebrew that may have installed `cask` (`Homebrew.wordForTerminal`): the one

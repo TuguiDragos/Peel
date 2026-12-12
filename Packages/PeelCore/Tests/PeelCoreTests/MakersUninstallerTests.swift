@@ -1173,6 +1173,32 @@ struct MakersUninstallerTests {
         #expect(found(agent("com.goldenfrog.vyprvpn.mac", team: "ABCDE12345")) == nil)
     }
 
+    @Test func leavesClamXAVToTheUninstallerFromItsPageThenToHomebrew() {
+        let clamXAV = agent("uk.co.canimaansoftware.ClamXAV", team: "75FD6A6E5A", at: "/Applications/ClamXAV.app")
+        func found(_ app: InstalledApp, byHomebrew: Bool = false) -> MakersUninstaller? {
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "clamxav" && byHomebrew ? "brew" : nil }
+            )
+        }
+        let ofAPart = { (part: String) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: "75FD6A6E5A", part: part, installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: { _ in nil }
+            )?.step
+        }
+
+        #expect(found(clamXAV)?.step == .fromTheMakersPage)
+        #expect(found(clamXAV)?.deletesForGood == ["/Library/Application Support/ClamXAV"])
+        #expect(found(clamXAV, byHomebrew: true)?.thenTakingOffHomebrew == "brew uninstall --cask clamxav")
+        #expect(ofAPart("uk.co.canimaansoftware.ClamXAV.UI-Helper") == .fromTheMakersPage)
+        #expect(ofAPart("uk.co.canimaansoftware.ClamXavHelperUpdater") == .fromTheMakersPage)
+        #expect(ofAPart("uk.co.canimaansoftware.ClamXAV-installer") == nil)
+        #expect(MakersUninstaller.deletesForGood(ofCask: "clamxav", isOnTheMac: { _ in true }).isEmpty)
+        #expect(found(agent("uk.co.canimaansoftware.ClamXAV", team: "ABCDE12345")) == nil)
+    }
+
     @Test func leavesFUSETToHomebrewOrToItsScript() {
         let fuseT = agent("org.fuset.fskit-srv", team: "6DY7Z4SVDZ", at: "/Applications/fuse-t.app")
         let byHomebrew = { (may: Bool) in { (cask: String) in cask == "fuse-t" && may ? "brew" : nil } }
