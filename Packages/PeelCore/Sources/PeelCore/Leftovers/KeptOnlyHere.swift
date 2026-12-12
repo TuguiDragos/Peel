@@ -410,6 +410,8 @@ enum KeptOnlyHere {
         (".config/configstore", "firebase-tools.json", .holdsSignIns),
         // ngrok's "Agent Configuration File": its `authtoken` is a setting there.
         ("Library/Application Support/ngrok", "ngrok.yml", .holdsSignIns),
+        // Pritunl's "Debugging Client": each profile's configuration, the keys of its VPN connection among them.
+        ("Library/Application Support/pritunl", "profiles", .holdsVPNConnections),
         // The `llm` command keeps its API keys in `keys.json` and logs every prompt and response in `logs.db`
         // (`llm/__init__.py`, "Logging to SQLite").
         ("Library/Application Support/io.datasette.llm", "keys.json", .holdsSignIns),

@@ -336,6 +336,19 @@ struct KeptOnlyHereTests {
         #expect(reason(".cache/.gemini/tmp/peel/chats") == .holdsWorkMadeWithTheApp)
     }
 
+    @Test func holdsTheProfilesOfPritunl() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.path(percentEncoded: false)
+        let reason = { (path: String) in KeptOnlyHere.reason(for: "\(home)/\(path)", home: home, root: "/") }
+        _ = try directory.file("Library/Application Support/pritunl/pritunl.log")
+
+        #expect(reason("Library/Application Support/pritunl") == nil)
+        _ = try directory.file("Library/Application Support/pritunl/profiles/0123.ovpn")
+        #expect(reason("Library/Application Support/pritunl") == .holdsVPNConnections)
+        #expect(reason("Library/Application Support/pritunl/profiles/0123.ovpn") == .holdsVPNConnections)
+        #expect(reason("Library/Application Support/pritunl/pritunl.log") == nil)
+    }
+
     @Test func holdsTheFolderOfAToolOnlyWhileItHoldsASignIn() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.path(percentEncoded: false)
