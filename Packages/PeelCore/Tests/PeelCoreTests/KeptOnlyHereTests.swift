@@ -387,6 +387,21 @@ struct KeptOnlyHereTests {
         #expect(reason(".config/goose/secrets.yaml") == .holdsSignIns)
     }
 
+    @Test func holdsTheDataAndSecretsOfLocalAI() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.path(percentEncoded: false)
+        let reason = { (path: String) in KeptOnlyHere.reason(for: "\(home)/\(path)", home: home, root: "/") }
+        _ = try directory.file(".localai/launcher.json")
+        _ = try directory.file(".localai/models/qwen3-8b.gguf")
+
+        #expect(reason(".localai") == nil)
+        _ = try directory.file(".localai/data/chats/1.json")
+        #expect(reason(".localai") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".localai/data/chats/1.json") == .holdsWorkMadeWithTheApp)
+        #expect(reason(".localai/secrets.json") == .holdsSignIns)
+        #expect(reason(".localai/models") == nil)
+    }
+
     @Test func holdsTheProfilesOfPritunl() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.path(percentEncoded: false)

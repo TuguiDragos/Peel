@@ -1577,6 +1577,11 @@ public enum DeveloperCaches {
         Definition(id: "goose", name: "Goose", systemImage: "brain", appBundleIdentifiers: ["com.electron.goose"], folders: [
             Folder(".local/share/goose/models", .models, source: "https://github.com/aaif-goose/goose/blob/b36eb94b2627949b741a07834646bb6b41717061/crates/goose/src/dictation/whisper.rs#L94"),
         ], programs: ["goose"], homebrewFormulae: ["block-goose-cli"]),
+        // The launcher of LocalAI keeps everything in `~/.localai`; its models and the backends it installs are listed.
+        Definition(id: "localai", name: "LocalAI", systemImage: "brain", appBundleIdentifiers: ["io.localai.launcher"], folders: [
+            Folder(".localai/models", .models, source: "https://github.com/mudler/LocalAI/blob/238b1cbdb5d3c60cb33e62f3afef347c520a6921/launcher/src/main/config.ts#L60"),
+            Folder(".localai/backends", .environments, source: "https://github.com/mudler/LocalAI/blob/238b1cbdb5d3c60cb33e62f3afef347c520a6921/launcher/src/main/config.ts#L61"),
+        ], programs: ["local-ai"], homebrewFormulae: ["localai"]),
         Definition(id: "huggingface", name: "Hugging Face", systemImage: "brain", appBundleIdentifiers: [], folders: [
             Folder(".cache/huggingface/hub", .models, source: "https://github.com/huggingface/huggingface_hub/blob/d711944ddf94abe9ef2a34f80d41007968ff9c30/docs/source/en/package_reference/environment_variables.md#L37-L42"),
             Folder(".cache/huggingface/datasets", .models, source: "https://github.com/huggingface/datasets/blob/af4347bd438a00e7c688661f7ae1e377674e0a97/docs/source/cache.mdx#L20"),

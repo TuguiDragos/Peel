@@ -426,6 +426,10 @@ enum KeptOnlyHere {
         (".local/share/goose", "sessions", .holdsWorkMadeWithTheApp),
         (".config/goose", "secrets.yaml", .holdsSignIns),
         (".config/goose", "memory", .holdsWorkMadeWithTheApp),
+        // LocalAI's launcher (`paths.ts`) and server (`run.go`): the secrets of the launcher, then the chats, files,
+        // collections, and jobs the server keeps in `data`.
+        (".localai", "secrets.json", .holdsSignIns),
+        (".localai", "data", .holdsWorkMadeWithTheApp),
         // Firebase CLI's `auth.ts` keeps its tokens in its Configstore, named after the package.
         (".config/configstore", "firebase-tools.json", .holdsSignIns),
         // ngrok's "Agent Configuration File": its `authtoken` is a setting there.

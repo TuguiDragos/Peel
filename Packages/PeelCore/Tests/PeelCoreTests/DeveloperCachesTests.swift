@@ -1462,6 +1462,25 @@ struct DeveloperCachesTests {
         #expect(listed.allSatisfy { $0.kind == .logs })
     }
 
+    @Test func listsTheModelsAndBackendsOfLocalAIAndNothingItKeepsBeside() async throws {
+        let directory = try TemporaryDirectory()
+        for path in [
+            ".localai/models/qwen3-8b.gguf", ".localai/backends/llama-cpp/run.sh", ".localai/data/chats/1.json",
+            ".localai/secrets.json", ".localai/launcher.json", ".localai/bin/local-ai",
+        ] {
+            try directory.file(path, bytes: 4_096)
+        }
+
+        let environments = await scanned(directory.url)
+
+        let home = directory.url.path(percentEncoded: false)
+        let listed = environments.filter { $0.id == "localai" }.flatMap(\.locations)
+        #expect(Set(listed.map { String($0.url.path(percentEncoded: false).dropFirst(home.count)) }) == [
+            ".localai/models", ".localai/backends",
+        ])
+        #expect(listed.allSatisfy { !$0.isRecommended })
+    }
+
     @Test func listsEachModelOfLMStudioAndJanOnARowOfItsOwn() async throws {
         let directory = try TemporaryDirectory()
         let jan = "Library/Application Support/Jan/data"
