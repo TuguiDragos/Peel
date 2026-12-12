@@ -146,6 +146,14 @@ public struct MakersUninstaller: Sendable, Hashable {
         }
     }
 
+    /// What NTFSTool puts in place when it runs, under the names its own uninstall script removes.
+    private static let helpersOfNTFSTool = [
+        "/Library/LaunchDaemons/com.ntfstool.ntfsservice.plist",
+        "/Library/LaunchDaemons/com.ntfsservice.helper.plist",
+        "/Library/LaunchDaemons/com.apple.ntfs.system.plist",
+        "/Library/PrivilegedHelperTools/com.apple.ntfs.system-helper",
+    ]
+
     static let known: [Product] = [
         .init(
             "PXPZ95SK77", ["com.paloaltonetworks.globalprotect"], "Palo Alto Networks",
@@ -581,6 +589,23 @@ public struct MakersUninstaller: Sendable, Hashable {
             "79DC3TR3CH", [.part("com.floxdev.flox")], "Flox",
             .homebrewOtherwise(cask: "flox", .script("/usr/local/share/flox/scripts/uninstall", runner: "sudo")),
             "https://flox.dev/docs/install-flox/uninstall/", deleting: ["/nix"]
+        ),
+        // NTFSTool puts background helpers in place when it runs, one under the name com.apple.ntfs.system, and takes
+        // them out with a command inside the app; without them, the app is all there is.
+        .init(
+            "JHJET42HR6",
+            [
+                "com.ntfstool.aile", .part("com.ntfstool.ntfsservice"), .part("com.ntfsservice"),
+                .part("com.apple.ntfs.system"),
+            ],
+            "NTFSTool", .onlyWhile(helpersOfNTFSTool, .thenHomebrew(cask: "ntfstool", .inTheApp)),
+            "https://ntfstool.com/uninstall"
+        ),
+        // NTFSTool Pro takes out its own helper, and those of NTFSTool, with the command in its settings.
+        .init(
+            "JHJET42HR6", ["com.ntfstool.pro"], "NTFSTool",
+            .onlyWhile(["/Library/PrivilegedHelperTools/NTFSTool Pro Helper"] + helpersOfNTFSTool, .inTheApp),
+            "https://ntfstool.com/uninstall"
         ),
         // The manual of Oracle VirtualBox, "Uninstallation": the uninstaller on the disk image removes the app, its
         // command-line tools and its receipts. Homebrew runs the same uninstaller from its cask.

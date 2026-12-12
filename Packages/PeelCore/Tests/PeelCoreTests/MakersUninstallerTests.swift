@@ -886,6 +886,33 @@ struct MakersUninstallerTests {
         #expect(MakersUninstaller.deletesForGood(ofCask: "osquery", isOnTheMac: { _ in true }).isEmpty)
     }
 
+    @Test func leavesNTFSToolToItsOwnCommandWhileItsHelpersAreOnTheMac() {
+        let classic = agent("com.ntfstool.aile", team: "JHJET42HR6", at: "/Applications/Ntfstool.app")
+        let pro = agent("com.ntfstool.pro", team: "JHJET42HR6", at: "/Applications/NTFSTool Pro.app")
+        let classicHelper = "/Library/PrivilegedHelperTools/com.apple.ntfs.system-helper"
+        let proHelper = "/Library/PrivilegedHelperTools/NTFSTool Pro Helper"
+        func found(_ app: InstalledApp, with paths: Set<String>, byHomebrew: Bool = false) -> MakersUninstaller? {
+            MakersUninstaller.of(
+                app, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { paths.contains($0) },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "ntfstool" && byHomebrew ? "brew" : nil }
+            )
+        }
+        let left = MakersUninstaller.ofWhatIsLeft(
+            team: "JHJET42HR6", part: "com.apple.ntfs.system", installed: [], isOnTheMac: { $0 == classicHelper },
+            isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true }, brewThatMayHaveInstalled: { _ in nil }
+        )
+
+        #expect(found(classic, with: [classicHelper])?.step == .inTheApp(classic.url))
+        #expect(found(pro, with: [proHelper])?.step == .inTheApp(pro.url))
+        #expect(found(pro, with: [classicHelper])?.step == .inTheApp(pro.url))
+        #expect(found(classic, with: [proHelper]) == nil)
+        #expect(found(classic, with: [classicHelper], byHomebrew: true)?.thenTakingOffHomebrew == "brew uninstall --cask ntfstool")
+        #expect(found(classic, with: []) == nil)
+        #expect(found(agent("com.ntfstool.aile", team: "ABCDE12345"), with: [classicHelper]) == nil)
+        #expect(left?.step == .notOnTheMac)
+    }
+
     @Test func leavesLittleSnitchToTheCommandInItsMenuFromVersion66() {
         let left = { (version: String?, cask: String?) in
             MakersUninstaller.of(
