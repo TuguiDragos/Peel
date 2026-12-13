@@ -236,6 +236,27 @@ final class HomeModel {
 
     var needsAttention: Bool { step?.asksToAct == true }
 
+    /// What Home read, for Report an Issue: fixed English words, like the rest of the form, and never a path or a name.
+    func whatPeelRead(appFoldersAdded: Int?) -> String {
+        let words = { (state: State) in state == .on ? "On" : state == .missing ? "Off" : "Not known" }
+        let helperWords = switch (helper.hasChecked, helper.standing) {
+        case (false, _): "Not checked"
+        case (_, .ready): "Ready"
+        case (_, .waitingForApproval): "Waiting to be allowed"
+        case (_, .notAnswering): "Not answering"
+        case (_, .notInstalled): helper.isRegisteredByAnotherCopy ? "Installed by another copy of Peel" : "Not installed"
+        }
+        let disk = device?.homeIsOnTheStartupDisk.map { $0 ? "yes" : "no" } ?? "not known"
+        return [
+            "Full Disk Access: \(words(state(of: .fullDiskAccess)))",
+            "App Management: \(words(state(of: .appManagement)))",
+            "Helper: \(helperWords)",
+            "Account: \(helper.isAdministrator ? "administrator" : "standard")",
+            "Home folder on the startup disk: \(disk)",
+            "App folders added: \(appFoldersAdded.map(String.init) ?? "not known")",
+        ].joined(separator: "\n")
+    }
+
     /// How far the wait to allow the helper has gone, from the checks shown, System Settings and the time kept.
     var helperWait: HelperWait {
         guard let since = helper.waitingSince, let read = helper.readBegan else { return .toBeAllowed }

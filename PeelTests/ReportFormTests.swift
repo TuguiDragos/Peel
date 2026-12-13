@@ -1,13 +1,53 @@
 import Foundation
 @testable import Peel
+import PeelCore
 import Testing
 
 struct ReportFormTests {
     private let repository = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
 
+    @Test @MainActor func theReportSaysWhatPeelReadInFixedWordsWithNoPath() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let reading = HelperModel.Reading(
+            status: .requiresApproval, isAdministrator: false, isResponding: nil, isRegisteredByAnotherCopy: false
+        )
+        let waiting = HelperModel(status: .requiresApproval, reading: { reading })
+        let home = HomeModel(
+            helper: waiting, defaults: madeUp.defaults, frontmost: FrontmostApp(observing: false),
+            readsFullDiskAccess: { .missing }, readsModelName: { nil }
+        )
+        await home.refresh()
+        let disk = try #require(home.device?.homeIsOnTheStartupDisk as Bool?)
+
+        let read = home.whatPeelRead(appFoldersAdded: 2)
+        #expect(read == """
+            Full Disk Access: Off
+            App Management: Not known
+            Helper: Waiting to be allowed
+            Account: standard
+            Home folder on the startup disk: \(disk ? "yes" : "no")
+            App folders added: 2
+            """)
+        let address = Links.report(read: read)
+        let items = try #require(URLComponents(url: address, resolvingAgainstBaseURL: false)?.queryItems)
+        #expect(items.first { $0.name == "peel-read" }?.value == read)
+    }
+
+    @Test func privacyNamesEveryLineTheReportFillsIn() throws {
+        let privacy = try String(contentsOf: repository.appending(path: "PRIVACY.md"), encoding: .utf8)
+        let paragraph = try #require(privacy.components(separatedBy: "\n\n").first { $0.hasPrefix("Report an Issue") })
+        let sentence = try #require(String(localized: PrivacySettingsView.whatPeelSends)
+            .components(separatedBy: ". ").first { $0.hasPrefix("Report an Issue") })
+        for words in ["Full Disk Access", "App Management", "helper", "administrator", "startup disk", "app folders"] {
+            #expect(paragraph.contains(words), "PRIVACY.md does not name \(words)")
+            #expect(sentence.contains(words), "Settings > Privacy does not name \(words)")
+        }
+    }
+
     /// Help > Report an Issue fills in fields by the form's ids, so a renamed id would leave its field empty.
     @Test func everyFieldTheReportLinkFillsIsOnTheForm() throws {
-        let items = try #require(URLComponents(url: Links.report, resolvingAgainstBaseURL: false)?.queryItems)
+        let items = try #require(URLComponents(url: Links.report(read: ""), resolvingAgainstBaseURL: false)?.queryItems)
         let template = try #require(items.first { $0.name == "template" }?.value)
         let form = repository.appending(path: ".github/ISSUE_TEMPLATE").appending(path: template)
         let text = try String(contentsOf: form, encoding: .utf8)

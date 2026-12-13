@@ -7,8 +7,8 @@ body:
     attributes:
       value: >
         Thank you for reporting this. One problem per report makes it easier to fix. In Peel, Help > Report an Issue…
-        opens this form with the versions already filled in. Please leave out anything personal, such as file names
-        you would rather not share. An idea goes to
+        opens this form with the versions and what Peel read on this Mac already filled in. Please leave out anything
+        personal, such as file names you would rather not share. An idea goes to
         [Ideas](https://github.com/TuguiDragos/Peel/discussions/new?category=ideas), a question to
         [Q&A](https://github.com/TuguiDragos/Peel/discussions/new?category=q-a), and a security problem is reported
         privately, as [SECURITY.md](https://github.com/TuguiDragos/Peel/blob/main/SECURITY.md) describes.
@@ -119,6 +119,11 @@ body:
       label: Mac
       description: Apple silicon or Intel.
       placeholder: Apple silicon
+  - type: textarea
+    id: peel-read
+    attributes:
+      label: What Peel read on this Mac
+      description: Report an Issue in Peel fills this in. You can change it or clear it before you submit.
   - type: textarea
     id: anything-else
     attributes:

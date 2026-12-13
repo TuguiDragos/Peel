@@ -23,15 +23,17 @@ enum Links {
     /// The address of a new GitHub issue on the bug report form, with Peel's environment already filled in.
     ///
     /// Nothing is sent from here: the browser opens a form the user can edit or close. Peel fills in only its
-    /// version, the macOS version, and the processor type, each in the form's own field. It never adds what is
-    /// installed on the Mac, because Settings > Privacy promises that only Homebrew's vulnerability scan sends that.
-    static var report: URL {
+    /// version, the macOS version, the processor type, and `read`, the states Home read in fixed words
+    /// (`HomeModel.whatPeelRead`), each in the form's own field. It never adds a path, a name, or what is installed on
+    /// the Mac, because Settings > Privacy promises that only Homebrew's vulnerability scan sends that.
+    static func report(read: String) -> URL {
         var components = URLComponents(url: repository.appending(path: "issues/new"), resolvingAgainstBaseURL: false)
         components?.queryItems = [
             URLQueryItem(name: "template", value: "bug_report.yml"),
             URLQueryItem(name: "version", value: AppVersion.display),
             URLQueryItem(name: "macos", value: systemVersion),
             URLQueryItem(name: "mac", value: HostArchitecture.isAppleSilicon ? "Apple silicon" : "Intel"),
+            URLQueryItem(name: "peel-read", value: read),
         ]
         return components?.url ?? repository
     }

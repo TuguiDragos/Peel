@@ -117,6 +117,20 @@ struct DeviceInfoTests {
         #expect(DeviceInfo.storage(total: nil, available: nil, important: nil) == DeviceInfo.Storage(total: 0, free: 0))
     }
 
+    @Test func saysWhetherTheHomeFolderIsOnTheDiskTheMacStartedFrom() async throws {
+        let directory = try TemporaryDirectory()
+        let disk = try await ScratchVolume(fileSystem: "APFS", mountedAt: directory.url.appending(path: "Disk"))
+
+        #expect(DeviceInfo.isOnTheStartupDisk(URL(filePath: "/")) == true)
+        #expect(DeviceInfo.isOnTheStartupDisk(directory.url) == true)
+        #expect(DeviceInfo.isOnTheStartupDisk(disk.url) == false)
+        #expect(DeviceInfo.isOnTheStartupDisk(URL(filePath: "/no/such/place")) == nil)
+
+        let elsewhere = await DeviceInfo.withoutTheModelName(home: disk.url)
+        #expect(elsewhere.homeIsOnTheStartupDisk == false)
+        #expect(await elsewhere.withStorageRead(of: disk.url).named("Mac").homeIsOnTheStartupDisk == false)
+    }
+
     @MainActor @Test func readsTheFreeSpaceAwayFromTheMainActor() async {
         final class Turn {
             var taken = false

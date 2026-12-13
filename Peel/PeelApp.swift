@@ -498,7 +498,7 @@ struct PeelApp: App {
         .defaultSize(width: 1120, height: 764)
         .commands {
             PeelCommands(
-                library: library, updater: updater, homebrew: homebrew, textEditing: textEditing,
+                library: library, home: home, updater: updater, homebrew: homebrew, textEditing: textEditing,
                 sheetInFront: sheetInFront
             )
         }

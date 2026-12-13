@@ -64,6 +64,7 @@ struct MenuCommand {
 struct PeelCommands: Commands {
     /// What the Applications toolbar's two menus act on, so the menu bar can offer them as well.
     let library: AppLibrary
+    let home: HomeModel
     let updater: PeelUpdater
     let homebrew: HomebrewLibrary
     let textEditing: TextEditing
@@ -142,7 +143,9 @@ struct PeelCommands: Commands {
                 .keyboardShortcut("?", modifiers: .command)
             Divider()
             Button("Peel on GitHub") { NSWorkspace.shared.open(Links.repository) }
-            Button("Report an Issue\u{2026}") { NSWorkspace.shared.open(Links.report) }
+            Button("Report an Issue\u{2026}") {
+                NSWorkspace.shared.open(Links.report(read: home.whatPeelRead(appFoldersAdded: library.folders?.count)))
+            }
             Button("Write a Review\u{2026}") { NSWorkspace.shared.open(Links.review) }
         }
 

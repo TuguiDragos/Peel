@@ -30,6 +30,8 @@ public struct DeviceInfo: Sendable, Hashable {
     public let systemVersion: String
     public let memory: Int64
     public let storage: Storage
+    /// Whether the home folder is on the disk the Mac started from, or nil when macOS does not say.
+    public let homeIsOnTheStartupDisk: Bool?
 
     public init(
         model: String,
@@ -37,7 +39,8 @@ public struct DeviceInfo: Sendable, Hashable {
         chip: String,
         systemVersion: String,
         memory: Int64,
-        storage: Storage
+        storage: Storage,
+        homeIsOnTheStartupDisk: Bool? = nil
     ) {
         self.model = model
         self.modelIdentifier = modelIdentifier
@@ -45,6 +48,7 @@ public struct DeviceInfo: Sendable, Hashable {
         self.systemVersion = systemVersion
         self.memory = memory
         self.storage = storage
+        self.homeIsOnTheStartupDisk = homeIsOnTheStartupDisk
     }
 
     /// Returns a copy with the disk's total and free space read again. The other details don't change while
@@ -58,7 +62,8 @@ public struct DeviceInfo: Sendable, Hashable {
             chip: chip,
             systemVersion: systemVersion,
             memory: memory,
-            storage: Self.storage(of: home)
+            storage: Self.storage(of: home),
+            homeIsOnTheStartupDisk: homeIsOnTheStartupDisk
         )
     }
 
@@ -73,7 +78,8 @@ public struct DeviceInfo: Sendable, Hashable {
             chip: sysctl("machdep.cpu.brand_string") ?? "",
             systemVersion: versionString(ProcessInfo.processInfo.operatingSystemVersion),
             memory: Int64(ProcessInfo.processInfo.physicalMemory),
-            storage: storage(of: home)
+            storage: storage(of: home),
+            homeIsOnTheStartupDisk: isOnTheStartupDisk(home)
         )
     }
 
@@ -86,7 +92,8 @@ public struct DeviceInfo: Sendable, Hashable {
             chip: chip,
             systemVersion: systemVersion,
             memory: memory,
-            storage: storage
+            storage: storage,
+            homeIsOnTheStartupDisk: homeIsOnTheStartupDisk
         )
     }
 
@@ -99,7 +106,8 @@ public struct DeviceInfo: Sendable, Hashable {
             chip: sysctl("machdep.cpu.brand_string") ?? "",
             systemVersion: versionString(ProcessInfo.processInfo.operatingSystemVersion),
             memory: Int64(ProcessInfo.processInfo.physicalMemory),
-            storage: storage(of: home)
+            storage: storage(of: home),
+            homeIsOnTheStartupDisk: isOnTheStartupDisk(home)
         )
     }
 
@@ -117,6 +125,11 @@ public struct DeviceInfo: Sendable, Hashable {
             available: values?.volumeAvailableCapacity,
             important: values?.volumeAvailableCapacityForImportantUsage
         )
+    }
+
+    /// Whether `url` is on the disk the Mac started from, or nil when macOS does not say.
+    public static func isOnTheStartupDisk(_ url: URL) -> Bool? {
+        (try? url.resourceValues(forKeys: [.volumeIsRootFileSystemKey]))?.volumeIsRootFileSystem
     }
 
     /// What is free is the room macOS would make for an important file, which counts what it can purge. A volume

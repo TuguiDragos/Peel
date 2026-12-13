@@ -39,8 +39,11 @@ still asks about Peel when you choose it, and the `peel updates` command still c
 that switch says.
 
 Report an Issue, in the Help menu, opens GitHub's form for a new issue with Peel's version, your macOS version, and
-whether your Mac has Apple silicon or Intel already filled in. They are in the address the browser opens, so GitHub sees
-them as the page loads, and they are posted only if you send the issue.
+whether your Mac has Apple silicon or Intel already filled in. It also fills in what Peel read on this Mac, in fixed
+words: whether Full Disk Access and App Management are on, the state of its helper, whether your account is an
+administrator, whether your home folder is on the startup disk, and how many app folders you added. No path, name, or
+app is among them. They are in the address the browser opens, so GitHub sees them as the page loads, and they are
+posted only if you send the issue.
 
 ## What Peel keeps on your Mac
 

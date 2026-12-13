@@ -74,6 +74,10 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   screen.
 - The Window menu no longer lists About Peel.
 - In the Edit menu, Select sits in a group of its own.
+- Report an Issue, in the Help menu, also fills in what Peel read on this Mac, in fixed words: whether Full Disk Access
+  and App Management are on, the state of the helper, whether your account is an administrator, whether your home
+  folder is on the startup disk, and how many app folders you added. No path or name is among them, and you can change
+  the field before you send the issue.
 
 #### Tweaks
 
