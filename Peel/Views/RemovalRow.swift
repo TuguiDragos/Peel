@@ -361,6 +361,7 @@ struct RemovalRow: View {
                 detail: explanation.characters.isEmpty ? nil : Text(explanation),
                 footnote: Text(verbatim: url.fullPath),
                 caution: warning.map { Text(Self.commandsMarked($0)) },
+                isAName: true,
                 isInRow: true,
                 opening: $isNoteOpen
             )

@@ -20,6 +20,8 @@ struct ExplainingCheckbox: View {
         let detail: String
         /// Drawn in place of the box, for a row that can never be selected, such as one only an administrator can move.
         var symbol: String?
+        /// True when the heading names an item (`NoteCard.headingIsAName`).
+        var headingIsAName = false
 
         /// What VoiceOver hears, the note's words.
         var spoken: String {
@@ -71,7 +73,8 @@ struct ExplainingCheckbox: View {
     private func note(_ whyNot: WhyNot) -> some View {
         NoteCard(
             heading: Text(verbatim: whyNot.heading),
-            detail: whyNot.detail.isEmpty ? nil : Text(verbatim: whyNot.detail)
+            detail: whyNot.detail.isEmpty ? nil : Text(verbatim: whyNot.detail),
+            headingIsAName: whyNot.headingIsAName
         )
     }
 

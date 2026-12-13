@@ -18,6 +18,8 @@ struct InfoNote: View {
     var caution: Text?
     /// Only Home passes this; see `noteTint`.
     var isAlbum = false
+    /// True when the heading names an item (`NoteCard.headingIsAName`).
+    var headingIsAName = false
     /// True for the note in each row of a list of items, whose button takes `RowButtonStyle`.
     var isInRow = false
     /// Whether the note is open, when something beside the button opens it as well, such as a row's menu.
@@ -41,6 +43,7 @@ struct InfoNote: View {
         link: URL? = nil,
         caution: Text? = nil,
         isAlbum: Bool = false,
+        isAName: Bool = false,
         isInRow: Bool = false,
         opening: Binding<Bool>? = nil
     ) {
@@ -52,6 +55,7 @@ struct InfoNote: View {
         self.link = link
         self.caution = caution
         self.isAlbum = isAlbum
+        headingIsAName = isAName
         self.isInRow = isInRow
         self.opening = opening
     }
@@ -120,7 +124,7 @@ struct InfoNote: View {
         .popover(isPresented: isOpen, arrowEdge: .bottom) {
             NoteCard(
                 heading: heading, detail: detail(), symbol: symbol ?? mark, footnote: footnote, link: link,
-                linkTitle: linkTitle, caution: caution, isAlbum: isAlbum
+                linkTitle: linkTitle, caution: caution, isAlbum: isAlbum, headingIsAName: headingIsAName
             )
         }
     }
@@ -138,6 +142,8 @@ struct NoteCard: View {
     var linkTitle: String?
     var caution: Text?
     var isAlbum = false
+    /// True for the name of a file, a folder, or an app, which is typeset as one (`typesetAsAName`).
+    var headingIsAName = false
     @Environment(\.dismiss) private var dismiss
 
     static let width: CGFloat = 262
@@ -155,6 +161,7 @@ struct NoteCard: View {
                 heading
                     .font(.headline)
                     .foregroundStyle(isAlbum ? Album.ink : .primary)
+                    .typesetAsAName(headingIsAName)
                 if let detail {
                     detail
                         .font(.callout)
@@ -169,6 +176,7 @@ struct NoteCard: View {
                     footnote
                         .font(.caption.monospaced())
                         .foregroundStyle(.secondary)
+                        .typesetAsAName()
                         .textSelection(.enabled)
                         .padding(.top, 2)
                 }
@@ -180,6 +188,7 @@ struct NoteCard: View {
                     LinkedText(Self.address(link))
                         .font(.caption.monospaced())
                         .foregroundStyle(.secondary)
+                        .typesetAsAName()
                         .textSelection(.enabled)
                         .padding(.top, 2)
                 }
@@ -215,6 +224,14 @@ struct NoteCard: View {
         var linked = AttributedString(words)
         linked.link = url
         return linked
+    }
+}
+
+extension View {
+    /// Typesets a name, a path, or an address as text of no language, which SwiftUI breaks anywhere when it is too long
+    /// for a line, where words would take a hyphen the name does not have.
+    func typesetAsAName(_ isAName: Bool = true) -> some View {
+        typesettingLanguage(Locale.Language(identifier: "zxx"), isEnabled: isAName)
     }
 }
 

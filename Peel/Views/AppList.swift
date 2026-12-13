@@ -350,7 +350,8 @@ struct AppRow: View {
         ExplainingCheckbox.WhyNot(
             heading: name,
             detail: String(localized: "Peel does not remove this app with others. Its page says how it is removed."),
-            symbol: "hand.raised"
+            symbol: "hand.raised",
+            headingIsAName: true
         )
     }
 

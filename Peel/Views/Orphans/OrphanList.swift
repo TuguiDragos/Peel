@@ -501,12 +501,16 @@ struct OrphanGroupRow: View {
     /// file alone, or they need the helper.
     static func whyNothingCanBeSelected(in group: OrphanGroup) -> ExplainingCheckbox.WhyNot {
         if let leftAlone = OrphanDetailView.whyNothingMoves(in: group) {
-            return ExplainingCheckbox.WhyNot(heading: group.title, detail: leftAlone, symbol: "hand.raised")
+            return ExplainingCheckbox.WhyNot(
+                heading: group.title, detail: leftAlone, symbol: "hand.raised", headingIsAName: true
+            )
         }
         let detail = group.items.count == 1
             ? String(localized: "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs.")
             : String(localized: "They need administrator access, which the Peel helper provides. Settings > Helper says what the helper needs.")
-        return ExplainingCheckbox.WhyNot(heading: group.title, detail: detail, symbol: "lock.fill")
+        return ExplainingCheckbox.WhyNot(
+            heading: group.title, detail: detail, symbol: "lock.fill", headingIsAName: true
+        )
     }
 }
 
