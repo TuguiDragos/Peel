@@ -75545,17 +75545,17 @@
         }
       }
     },
-    "Homebrew could not finish %@, on %@. What it deleted before then cannot be put back." : {
+    "Homebrew could not finish %@, on %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Homebrew could not finish %1$@, on %2$@. What it deleted before then cannot be put back."
+            "value" : "Homebrew could not finish %1$@, on %2$@."
           }
         }
       }
     },
-    "Homebrew could not finish on %@. What it deleted before then cannot be put back." : {},
+    "Homebrew could not finish on %@." : {},
     "Homebrew couldn’t finish" : {
       "localizations" : {
         "cs" : {
@@ -75769,17 +75769,17 @@
       }
     },
     "Homebrew counts this app as outdated by the version in its bundle, not by the version Homebrew installed. Upgrade installs %@ from Homebrew again." : {},
-    "Homebrew deleted these %@, on %@, and they cannot be put back." : {
+    "Homebrew deleted these %@, on %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Homebrew deleted these %1$@, on %2$@, and they cannot be put back."
+            "value" : "Homebrew deleted these %1$@, on %2$@."
           }
         }
       }
     },
-    "Homebrew deleted these on %@, and they cannot be put back." : {},
+    "Homebrew deleted these on %@." : {},
     "Homebrew deletes each app version it replaces, which History cannot put back." : {
       "localizations" : {
         "cs" : {
@@ -271920,6 +271920,7 @@
         }
       }
     },
+    "They cannot be put back." : {},
     "They changed after Peel looked at them. Scan again to review them." : {
       "localizations" : {
         "cs" : {
@@ -287114,6 +287115,7 @@
         }
       }
     },
+    "Uninstalled" : {},
     "Uninstalling…" : {
       "localizations" : {
         "cs" : {
@@ -296415,6 +296417,7 @@
         }
       }
     },
+    "What it deleted before then cannot be put back." : {},
     "What it runs is gone, or it names nothing to run, and no installed app claims it." : {},
     "What it sent isn’t an answer Peel can read." : {
       "localizations" : {

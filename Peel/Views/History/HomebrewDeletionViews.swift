@@ -48,7 +48,12 @@ struct HomebrewDeletionRow: View {
                     .truncationMode(.middle)
             } details: {
                 HStack(spacing: 6) {
-                    entry.finished ? Text(HomebrewDeletion.heading) : Text("Homebrew couldn’t finish")
+                    // A cleanup is named by its command, so only what its title does not say is said here.
+                    if !entry.finished {
+                        Text("Homebrew couldn’t finish")
+                    } else if HomebrewDeletion.Command(rawValue: entry.command) == .uninstall {
+                        Text("Uninstalled")
+                    }
                     TimelineView(.everyMinute) { _ in
                         Text(entry.date, format: .sinceNow)
                     }
@@ -77,6 +82,9 @@ struct HomebrewDeletionDetailView: View {
                 }
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                (entry.finished ? Text("They cannot be put back.") : Text("What it deleted before then cannot be put back."))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
             .listRowSeparator(.hidden)
 
@@ -85,6 +93,7 @@ struct HomebrewDeletionDetailView: View {
                     .font(.system(.callout, design: .monospaced))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .listRowSeparator(.hidden)
             } header: {
                 Text("What Homebrew Said")
             }
@@ -101,13 +110,13 @@ struct HomebrewDeletionDetailView: View {
         let date = entry.date
         return switch (entry.finished, isLater) {
         case (true, false):
-            Text("Homebrew deleted these \(date, format: .sinceNow), on \(date, format: .dateTime.day().month(.wide).year().hour().minute()), and they cannot be put back.")
+            Text("Homebrew deleted these \(date, format: .sinceNow), on \(date, format: .dateTime.day().month(.wide).year().hour().minute()).")
         case (true, true):
-            Text("Homebrew deleted these on \(date, format: .dateTime.day().month(.wide).year().hour().minute()), and they cannot be put back.")
+            Text("Homebrew deleted these on \(date, format: .dateTime.day().month(.wide).year().hour().minute()).")
         case (false, false):
-            Text("Homebrew could not finish \(date, format: .sinceNow), on \(date, format: .dateTime.day().month(.wide).year().hour().minute()). What it deleted before then cannot be put back.")
+            Text("Homebrew could not finish \(date, format: .sinceNow), on \(date, format: .dateTime.day().month(.wide).year().hour().minute()).")
         case (false, true):
-            Text("Homebrew could not finish on \(date, format: .dateTime.day().month(.wide).year().hour().minute()). What it deleted before then cannot be put back.")
+            Text("Homebrew could not finish on \(date, format: .dateTime.day().month(.wide).year().hour().minute()).")
         }
     }
 }
