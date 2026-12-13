@@ -7,7 +7,8 @@ struct HostingTests {
     @Test func peelShowsNothingWhileItHostsThem() {
         #expect(PeelApp.isHostingTests)
         #expect(NSApp.activationPolicy() == .prohibited)
-        let windows = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]] ?? []
+        // On the screen only: other tests lay out windows they never show, which `.optionAll` lists as well.
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
         let own = windows.filter {
             $0[kCGWindowOwnerPID as String] as? pid_t == ProcessInfo.processInfo.processIdentifier
         }
