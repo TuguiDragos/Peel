@@ -38,8 +38,7 @@ struct HomePermissionsContent: View {
         .helperFailureAlert($helperFailure)
     }
 
-    /// A card for one section, laid out as a grid so the states line up in one column and the actions in
-    /// another, whatever each row says. A strip of tape across `corner` names the section, so no heading
+    /// A card for one section, a row under another. A strip of tape across `corner` names the section, so no heading
     /// floats above the card.
     private func card(
         _ permissions: [HomeModel.Permission],
@@ -48,7 +47,7 @@ struct HomePermissionsContent: View {
         fill: Color = Album.orange,
         ink: Color = Album.onOrange
     ) -> some View {
-        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(permissions.enumerated()), id: \.element.id) { index, permission in
                 if index > 0 {
                     Perforation().padding(.leading, Self.markSize + 12)
@@ -71,54 +70,56 @@ struct HomePermissionsContent: View {
 
     private func row(_ permission: HomeModel.Permission) -> some View {
         let state = home.state(of: permission)
-        let changing = permission == .helper ? helper.changing : nil
         let offered = home.action(for: permission)
-        return GridRow {
-            // The state sits under the name, as in System Settings, and a long name wraps instead of
-            // shrinking. A column of its own for the state would leave a translated name almost no room.
-            HStack(spacing: 12) {
-                // The mark opens the same place as the name beside it, and lights up with it. VoiceOver and the
-                // keyboard reach that place through the name, so the mark is one more way in for the pointer only.
-                Button { show(permission) } label: {
-                    mark(permission, state: state)
-                        .scaleEffect(pointingAt == permission ? 1.07 : 1)
-                }
-                .buttonStyle(.plain)
-                .focusable(false)
-                .accessibilityHidden(true)
-                .pointerStyle(.link)
-                .motion(.touch, .movement, value: pointingAt == permission)
-                .onHover { pointingAt = $0 ? permission : nil }
-                .help(help(for: permission))
-                VStack(alignment: .leading, spacing: 1) {
-                    let status = changing?.progress ?? home.status(of: permission)
-                    HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        name(permission, state: state)
-                            // VoiceOver hears the state with the name it belongs to, so the line under it is left out.
-                            .accessibilityValue(Text(status))
-                        InfoNote(
-                            name: String(localized: permission.title),
-                            detail: home.detail(of: permission),
-                            symbol: permission.symbol,
-                            isAlbum: true
-                        )
-                    }
-                    Text(status)
-                        .font(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(state.isMissing && changing == nil ? Album.red : .secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityHidden(true)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // A row with no button lets its words run on into the column of the buttons.
-            .gridCellColumns(offered == nil ? 2 : 1)
+        return Group {
             if let offered {
-                action(permission, offered, state: state)
-                    .gridColumnAlignment(.trailing)
+                WordsAndButton { words(permission, state: state) } button: { action(permission, offered, state: state) }
+            } else {
+                words(permission, state: state)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .padding(.vertical, 6)
+    }
+
+    /// The mark, the name and the state. The state sits under the name, as in System Settings, and a long name wraps
+    /// instead of shrinking. A column of its own for the state would leave a translated name almost no room.
+    private func words(_ permission: HomeModel.Permission, state: HomeModel.State) -> some View {
+        let changing = permission == .helper ? helper.changing : nil
+        return HStack(spacing: 12) {
+            // The mark opens the same place as the name beside it, and lights up with it. VoiceOver and the
+            // keyboard reach that place through the name, so the mark is one more way in for the pointer only.
+            Button { show(permission) } label: {
+                mark(permission, state: state)
+                    .scaleEffect(pointingAt == permission ? 1.07 : 1)
+            }
+            .buttonStyle(.plain)
+            .focusable(false)
+            .accessibilityHidden(true)
+            .pointerStyle(.link)
+            .motion(.touch, .movement, value: pointingAt == permission)
+            .onHover { pointingAt = $0 ? permission : nil }
+            .help(help(for: permission))
+            VStack(alignment: .leading, spacing: 1) {
+                let status = changing?.progress ?? home.status(of: permission)
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    name(permission, state: state)
+                        // VoiceOver hears the state with the name it belongs to, so the line under it is left out.
+                        .accessibilityValue(Text(status))
+                    InfoNote(
+                        name: String(localized: permission.title),
+                        detail: home.detail(of: permission),
+                        symbol: permission.symbol,
+                        isAlbum: true
+                    )
+                }
+                Text(status)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(state.isMissing && changing == nil ? Album.red : .secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 
     private func name(_ permission: HomeModel.Permission, state: HomeModel.State) -> some View {
@@ -324,6 +325,20 @@ struct HomePermissionsContent: View {
         case .fullDiskAccess, .appManagement, .finderExtension: reveal(permission)
         // Its `CopyButton` copies the command by itself, so `perform` is never called for it.
         case .commandLine: break
+        }
+    }
+}
+
+/// The words of a row and its button: the button at the right end while both fit on one line, and otherwise at the
+/// right under the words, so the words never wrap to make room for it.
+struct WordsAndButton<Words: View, Action: View>: View {
+    @ViewBuilder let words: Words
+    @ViewBuilder let button: Action
+
+    var body: some View {
+        ActionRow(spacing: 12) {
+            words.leadsActionRow()
+            button
         }
     }
 }
