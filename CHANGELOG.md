@@ -22,8 +22,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 #### History
 
 - Deleted by Homebrew, after Not Moved, lists each uninstall and cleanup that Homebrew ran from the Homebrew page,
-  with the package and what Homebrew said. Nothing there can be put back, and an entry can be forgotten like the
-  others.
+  with what Homebrew said and, for an uninstall, the package. Nothing there can be put back, and an entry can be
+  forgotten like the others.
 
 #### Orphaned Files
 

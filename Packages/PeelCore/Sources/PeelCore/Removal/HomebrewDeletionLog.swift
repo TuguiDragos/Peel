@@ -38,16 +38,19 @@ public actor HomebrewDeletionLog {
 
     public nonisolated let url: URL
     private let maximumRecords: Int
+    /// What a read takes at most, which every write keeps the file within.
+    private let readLimit: Int
     private var kept: (file: FileIdentity, records: [HomebrewDeletion])?
     private var problem: Problem?
 
     public init(url: URL = RemovalHistory.homebrewDeletionsURL) {
-        self.init(url: url, maximumRecords: 1_000)
+        self.init(url: url, maximumRecords: 1_000, readLimit: Self.maximumBytes)
     }
 
-    init(url: URL, maximumRecords: Int) {
+    init(url: URL, maximumRecords: Int, readLimit: Int = maximumBytes) {
         self.url = url
         self.maximumRecords = maximumRecords
+        self.readLimit = readLimit
     }
 
     public static func url(beside history: URL) -> URL {
@@ -70,7 +73,7 @@ public actor HomebrewDeletionLog {
         )
         return FileLock.whileHeld(beside: url) {
             guard let existing = current() else { return problem }
-            if let failure = write(Array(([record] + existing).prefix(maximumRecords))) {
+            if let failure = write(Array(([record] + existing).prefix(maximumRecords)), keeping: [record.id]) {
                 problem = .couldNotRecord(failure)
             } else if hasUnrecordedCommand {
                 problem = nil
@@ -140,8 +143,8 @@ public actor HomebrewDeletionLog {
             note(nil)
             return kept.records
         }
-        guard let read = BoundedRead.contents(at: url, maximum: Self.maximumBytes) else {
-            note(.unreadable(BoundedRead.whyUnreadable(url, maximum: Self.maximumBytes)))
+        guard let read = BoundedRead.contents(at: url, maximum: readLimit) else {
+            note(.unreadable(BoundedRead.whyUnreadable(url, maximum: readLimit)))
             return nil
         }
         if let records = try? Self.decoder().decode([HomebrewDeletion].self, from: read.data) {
@@ -170,13 +173,18 @@ public actor HomebrewDeletionLog {
     }
 
     @discardableResult
-    private func write(_ records: [HomebrewDeletion]) -> FileProblem? {
+    /// Writes `records`, less the oldest that would not fit in what a read takes, never one in `protected`.
+    private func write(_ records: [HomebrewDeletion], keeping protected: Set<UUID> = []) -> FileProblem? {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = LogTime.encoding
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         do {
-            try PeelFolder.write(try encoder.encode(records), to: url)
-            kept = FileIdentity.of(url).map { ($0, records) }
+            let fitted = try Batches.fitting(
+                records, within: readLimit, batch: \.id, date: \.date, keeping: protected,
+                encode: { try encoder.encode($0) }
+            )
+            try PeelFolder.write(fitted.data, to: url)
+            kept = FileIdentity.of(url).map { ($0, fitted.records) }
             return nil
         } catch {
             return FileProblem(error)

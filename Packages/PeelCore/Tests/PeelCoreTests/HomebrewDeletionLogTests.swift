@@ -93,6 +93,23 @@ struct HomebrewDeletionLogTests {
         #expect(RemovalHistory.homebrewDeletionsURL.lastPathComponent == "homebrew-deletions.json")
     }
 
+    @Test func keepsTheFileWithinWhatItsReaderTakes() async throws {
+        let directory = try TemporaryDirectory()
+        let url = directory.url.appending(path: "homebrew-deletions.json")
+        let log = HomebrewDeletionLog(url: url, maximumRecords: 1_000, readLimit: 256 * 1_024)
+        let output = String(repeating: "x", count: HomebrewDeletionLog.maximumOutput)
+        for name in (1...10).map({ "package\($0)" }) {
+            await log.add(.uninstall, package: name, finished: true, output: output)
+        }
+        let reader = HomebrewDeletionLog(url: url, maximumRecords: 1_000, readLimit: 256 * 1_024)
+
+        let records = try #require(await reader.load().records)
+
+        #expect(records.first?.package == "package10")
+        #expect(records.count < 10)
+        #expect(try Data(contentsOf: url).count <= 256 * 1_024)
+    }
+
     @Test func dropsTheOldestPastItsCap() async throws {
         let directory = try TemporaryDirectory()
         let log = HomebrewDeletionLog(url: directory.url.appending(path: "homebrew-deletions.json"), maximumRecords: 2)

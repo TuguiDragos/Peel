@@ -540,8 +540,9 @@ It sets up the command line as well:
   very long, saying once how many older removals it no longer lists, and Peel moves no more at once than History can
   keep. Not Moved keeps the latest 5,000 items and says the same of what it no longer lists. A Not Moved entry shows in
   Finder each item still where it was, and opens the tool it was to move from, where a new scan judges it again.
-  Deleted by Homebrew lists each uninstall and cleanup that Homebrew ran from the Homebrew page, the latest 1,000, each
-  with its package and what Homebrew said. Nothing there can be put back. While Peel stays open, Undo in the Edit menu
+  Deleted by Homebrew lists each uninstall and cleanup that Homebrew ran from the Homebrew page, at most the latest
+  1,000, fewer when what Homebrew said is long, with what Homebrew said and, for an uninstall, the package. Nothing
+  there can be put back. While Peel stays open, Undo in the Edit menu
   puts back the last removal you made in it. Check the removals and entries you no longer need, or choose Select All,
   and Forget… at the foot takes off the list, after one question, what the checked removals moved that has already left
   the Trash, and the checked entries of Not Moved and Deleted by Homebrew whole. What is still in the Trash, or on a

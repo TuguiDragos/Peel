@@ -252,9 +252,10 @@ the Homebrew page's uninstall and cleanups are Homebrew's own.
      removal to an entry, the latest 5,000 items at most, leaving the oldest out whole and counting them in
      `totals.json`, so its page and `peel history --refused` say how many.
    - What Homebrew deletes when the app runs it (an uninstall, Clean Up, and clearing older or every download, the
-     commands `HomebrewLibrary.Command.deletion` names) is written down once the command ends, with the package and
-     what Homebrew said (`homebrew-deletions.json`, through `HomebrewDeletionLog`, the latest 1,000), and History
-     lists it under Deleted by Homebrew, as `peel history --homebrew` does. Nothing reads it to decide anything, and
+     commands `HomebrewLibrary.Command.deletion` names) is written down once the command ends, with what Homebrew said
+     and, for an uninstall, the package (`homebrew-deletions.json`, through `HomebrewDeletionLog`, at most the latest
+     1,000, fewer when what Homebrew said is long, since the file stays within what a read takes), and History lists
+     it under Deleted by Homebrew, as `peel history --homebrew` does. Nothing reads it to decide anything, and
      nothing in it can be put back.
    - What only an administrator can move, from a place the helper doesn't serve, stays where it is, and once the
      app has moved, an uninstall records it (`left-for-an-administrator.json`, through `LeftForAnAdministrator`),

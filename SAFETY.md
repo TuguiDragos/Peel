@@ -177,8 +177,8 @@ itself, and records everything so History can put it back; History keeps the mos
 their paths are very long. What it forgets is still in the Trash, and History says once how many older removals it
 no longer lists. A removal of more than History can keep is refused before anything moves. Its record of what Peel
 refused to move keeps the latest 5,000 items and says the same of what it no longer lists. What Homebrew deletes when
-Peel runs it is listed in History under Deleted by Homebrew, the latest 1,000 commands, each with what Homebrew said,
-and nothing there can be put back.
+Peel runs it is listed in History under Deleted by Homebrew, at most the latest 1,000 commands, fewer when what Homebrew
+said is long, each with what Homebrew said. Nothing there can be put back.
 The space is freed when *you* empty the Trash: Peel never does that for you.
 
 That includes what `pkgutil` and Homebrew would delete:
@@ -275,8 +275,8 @@ Forgetting a preference domain after a removal is not one of them: it happens on
 and putting the file back undoes it, until the app writes its settings again.
 
 After each uninstall and cleanup that Homebrew runs from Peel, History lists the command under Deleted by Homebrew,
-with the package and what Homebrew said, so the record stays after the window of its output closes. Nothing there can
-be put back.
+with what Homebrew said and, for an uninstall, the package, so the record stays after the window of its output closes.
+Nothing there can be put back.
 
 Five apps delete something of their own once they are moved, which Peel says before it moves them. Mullvad VPN's
 service logs the Mac out of its account and deletes its settings when the app leaves the Applications folder; what that
