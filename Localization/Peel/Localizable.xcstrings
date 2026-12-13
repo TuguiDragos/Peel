@@ -15502,7 +15502,7 @@
         }
       }
     },
-    "A copy in this folder is never moved, and Peel suggests moving its copies elsewhere." : {
+    "A copy in this folder is never moved, and Peel suggests moving the copies of it that are elsewhere." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {

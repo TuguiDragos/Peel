@@ -113,7 +113,7 @@ private struct FolderRow: View {
                 Toggle("Keep its copies", isOn: isKept)
                     .toggleStyle(.checkbox)
                     .controlSize(.small)
-                    .help(Text("A copy in this folder is never moved, and Peel suggests moving its copies elsewhere."))
+                    .help(Text("A copy in this folder is never moved, and Peel suggests moving the copies of it that are elsewhere."))
                 if let reason {
                     StatusLabel(title: Text(verbatim: reason.explanation))
                         .font(.caption)
