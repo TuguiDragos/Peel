@@ -47,11 +47,93 @@ Every change is below, in detail.
 - The uninstall of a browser built on Chromium, such as Chrome, lists as Copy of the App the copy of itself it keeps
   while it runs and can leave behind when it is stopped abruptly. It stays unselected while the browser runs, and the
   Shares storage note says that this copy is why moving the app alone frees much less than its size.
+- More apps are left to the uninstaller or the step their maker documents. The page of each and `peel uninstall` name
+  it, link to the instructions of the maker, and move nothing of the app: the apps of Intego X9, LuLu, BlockBlock,
+  RansomWhere?, SoundSource, Loopback, NTFS for Mac and extFS for Mac by Paragon Software, the Appgate client, RealVNC
+  Server, RealVNC Connect installed with its server, Murus while its boot scripts are installed, TimeMachineEditor,
+  FUSE-T, Oracle VirtualBox, Adobe Creative Cloud, Little Snitch from version 6.6, AWS VPN Client, Synology Drive
+  Client, Okta Verify while Desktop MFA is set up, NTFSTool and NTFSTool Pro while their helpers are installed, Chef
+  Workstation, iLok License Manager, AppVolume, Duo Desktop, TripMode, NordLayer, VyprVPN, ClamXAV, kDrive, Boom 3D,
+  Sync, AirParrot 3 while its drivers are installed, Luna Display while its driver is installed, Dante Controller,
+  Egnyte, Acronis True Image, Anka Virtualization, Apogee Control 2, and Webroot SecureAnywhere.
+- While Homebrew may have installed such an app, its page also names `brew uninstall --cask`: in place of the step of
+  the maker where Homebrew runs that step itself, as for Oracle VirtualBox and FUSE-T, and after it where the steps of
+  Homebrew leave something behind, as for Adobe Creative Cloud.
+- Where the step of a maker deletes for good what the app keeps, its page says so first: the uninstaller of ClamXAV
+  deletes its support folder with the files ClamXAV holds in quarantine.
+- Wherever Peel gives the step for TimeMachineEditor, it also says that Time Machine, if you set it to back up
+  manually as the app asks, backs up only when you ask once the app is gone, and where to choose a backup frequency
+  again.
+- Jamf Pro, Munki, Outset, Qualys Cloud Agent, Rapid7 Insight Agent, TrendAI Security Agent for Mac, and Forcepoint
+  Agent, which an organization manages its Macs with, are left to its IT administrator, as the other such agents are.
+- Before XQuartz or AnyDesk goes, its page and `peel uninstall` name what it leaves in `/opt` or `/etc`, with the
+  command that removes it. For AnyDesk they say first that `/etc/anydesk` holds the ID and alias AnyDesk gave the Mac,
+  which removing that folder deletes for good.
+- Before Wireshark goes, while ChmodBPF is on the Mac, its page and `peel uninstall` give the command that runs the
+  Uninstall ChmodBPF package inside Wireshark. That package removes ChmodBPF and the access_bpf group it lets capture
+  network traffic. Peel names the command only inside a Wireshark its maker signed, with nothing in it changed.
+- Uninstalling Reqable says that its root certificate, Reqable Proxy, stays trusted, and how Keychain Access stops
+  trusting it.
 
 #### Orphaned Files
 
 - With Full Disk Access, the data a Safari web app kept is listed with its settings once the web app is gone.
 - The copy of itself a browser built on Chromium kept while it ran is listed once the browser is gone.
+- What TimeMachineEditor leaves once its app is gone names the other way its maker documents,
+  `sudo /Library/TimeMachineEditor/tmectl uninstall`, while that tool is on the Mac, here, in Background Items, and in
+  Package Receipts.
+
+#### Package Receipts
+
+- The receipt of a product with no app names the way out its maker gives, and leaves every item of the package to it:
+  macFUSE, Git Credential Manager, Vagrant, Finch, osquery, OpenZFS on OS X, Flox, Tenable Nessus, and Enclave. That
+  way is the uninstaller of the maker, the commands of its page, a script its package put on the Mac, or
+  `brew uninstall --cask` while Homebrew may have installed the product. A script, or the Homebrew command that runs
+  it with `sudo`, is named only while root alone can change that script.
+- Where that way out deletes for good what you keep there, as everything in `/nix` for Flox, in `/Library/Nessus` for
+  Nessus, and in `/etc/enclave` for the script of Enclave, the page says so first.
+
+#### Homebrew
+
+- Uninstalling the AnyDesk or XQuartz cask says first what its app leaves in `/etc` or `/opt`, which the uninstall of
+  Homebrew does not remove, and the command that does. Uninstalling the Wireshark cask gives first the command that
+  removes ChmodBPF, while it is on the Mac.
+- Beside the command that uninstalls the cask of a product whose removal deletes for good what you keep there, such
+  as Flox with everything in `/nix`, the Homebrew page says so.
+
+#### Space
+
+- Logs also reads the `Library/Logs` folder of each group container that does not belong to Apple, as it reads the
+  logs in the container of each app.
+
+#### Developer
+
+- Developer lists more models and what their tools download: the Whisper models of Buzz and of goose, the models and
+  backends of LocalAI, the models of DiffusionBee, the engines Jan downloaded and what Jan cleans at every reset, and
+  the codebase index of Continue. Select Recommended passes by the models, backends, and engines among them.
+- It lists more of what coding tools keep: the older releases Codex kept beside the ones it runs, the plugin data of
+  Copilot CLI, the agent servers, Copilot server, and Prettier that Zed downloads, the npm cache Zed keeps for the Node
+  of the Mac, and the logs of OpenClaw, opencode, Kilo, Devin CLI, the local server of LM Studio, and the remote
+  control sessions of Claude Code.
+- It lists more of what browsers and the tools that drive them keep: the graphics caches of Edge, Helium, Vivaldi,
+  Yandex Browser, and BrowserOS, the web caches of Vesktop, each browser Playwright installed, the Chrome builds
+  agent-browser kept beside the one it runs, the browser Camoufox downloads, and the caches of the browser profiles
+  Playwright MCP and Chrome DevTools MCP keep, never a profile with its sign-ins.
+- It lists more caches, archives, and logs: the traces Instruments leaves in the temporary folder, the archives and
+  the build cache of Arduino, the caches of prek, act, giget, and Vite+, the package caches of Mambaforge and of an
+  Anaconda in `~/opt`, the community cache of TensorFlow Datasets, the 2 caches the documentation of Steam says to
+  delete, and the logs wget writes in your home folder.
+- While uv is on the Mac, its page gives the commands of uv that clean its cache, to copy into Terminal. Peel never
+  runs them.
+
+#### Build Artifacts
+
+- Build Artifacts finds the `.lake/build` of a Lean project, the `dist` GoReleaser built, which it shows and never
+  selects, and what Next.js built beside a `next.config.mts`
+- It searches the worktrees the Codex app keeps in `~/.codex/worktrees`, which it offers as a folder to search, and
+  those Claude Code keeps in the `.claude/worktrees` of a repository. Nothing else of a hidden folder is read.
+- Until you choose a folder, it also offers `~/dev`, `~/workspace`, and `~/repos` when you have them, each written as
+  the disk spells it.
 
 #### Duplicates
 
@@ -145,6 +227,8 @@ Every change is below, in detail.
   asking stays only once an administrator approves.
 - Settings > Helper, and every page that needs the helper, say the step the helper asks for in the words of Home, with
   the same button, and call a helper that waits Waiting to be allowed.
+- Remove Peel ends by naming the lines of your shell startup files that still name Peel, such as the line that runs
+  its command, as any other removal does. Peel changes none of those files.
 
 #### Applications
 
@@ -215,6 +299,13 @@ Every change is below, in detail.
 - An area macOS keeps closed until Peel has Full Disk Access reads Unknown at the end of its row, as any size Peel
   does not know, where it said Needs Full Disk Access. The note above the list says why, and the area's page offers to
   turn it on.
+- When a folder of an area runs out of time, Space asks once more 30 seconds later, without the page turning busy,
+  so the size shows without a Rescan.
+
+#### Developer
+
+- Each format of the pnpm store, such as `v3` or `v10`, is a row of its own with its size, wherever the store is, and
+  none is recommended, since Peel cannot tell which pnpm still reads it.
 
 #### Installers and Backups
 
@@ -249,6 +340,8 @@ Every change is below, in detail.
   or under them moves. A page that listed nothing the last time shows a bar across its middle instead, as Duplicates
   does, and so does a scan waiting for the answer to a question of macOS, which it says under the bar. A launch
   agent's editor shows the bar while it opens.
+- A search field finds an item when every word you type is in it, in any order, so "visual code" finds Visual Studio
+  Code.
 
 #### `peel`
 
@@ -256,6 +349,11 @@ Every change is below, in detail.
   `--dry-run`, and report each item and why it stays, what moved, and what failed and why, as `peel uninstall --json`
   does. They refused it.
 - `peel updates` leaves out web apps, which update with their site, as Applications does.
+- The JSON of `peel orphans` lists the places a link leaves out under `keptElsewhere`, and where each link leads under
+  `keptElsewhereLinks`. Beside the step of a maker, it gives the macOS setting that maker asked you to change as
+  `changedSetting`, and the command that takes the product off the list of Homebrew as `thenTakingOffHomebrew`
+- `peel` says of a folder of model weights that a model you made or imported may exist only on this Mac, as the app
+  does.
 
 ### Fixed
 
@@ -373,8 +471,8 @@ Every change is below, in detail.
   History then counts with the rest.
 - On the page of an app whose system extension has the name of the app, the note about it names the app once, where it
   said that LuLu came with LuLu.
-- The page of an app that its maker uninstaller removes, such as OpenSC Notify, lists under Commands to Run what that
-  uninstaller leaves in the system and the command that removes it, as `peel uninstall` says.
+- The page of an app that the uninstaller of its maker removes, such as OpenSC Notify, lists under Commands to Run what
+  that uninstaller leaves in the system and the command that removes it, as `peel uninstall` says.
 - While an app stays, as one macOS keeps or one that needs the helper while it is not there, its own files sit under
   Found with the App, which says why Peel recommends none of them, rather than under Recommended.
 - Several apps dropped together on the Dock icon of Peel, or opened with Open With, open together on one page, not only
@@ -402,6 +500,30 @@ Every change is below, in detail.
 - A reset no longer offers a folder of a container that holds backups or a virtual machine, nor anything in a
   container where an app may keep what exists only on this Mac anywhere inside it, as BBEdit does, and it no longer
   asks for Full Disk Access to look inside such a container.
+- An uninstall takes the file of a launch job the app carries in its own bundle, and of a job that names the app and
+  runs a program its team signed, with that program, whatever maker their labels name. Uninstalling Pritunl or Clash
+  Party left a service running as root.
+- While Spotlight does not answer, does not index the disk your home folder is on, or has stopped updating its index,
+  as on a nearly full disk, an uninstall leaves unselected what only the name of the app claims, and says that
+  Spotlight could not name the other apps of its maker. Such a folder was selected though one of those apps may use
+  it.
+- More of what may exist only on this Mac stays unselected at an uninstall, with its reason: the profiles of
+  DuckDuckGo and Ardia, the workspaces of SigmaOS, the VPN profiles of Pritunl, the game saves of RetroArch, PCSX2,
+  PPSSPP, RPCS3, Cemu, Azahar, Citra, and Lime3DS, and the conversations, sign-ins, memory, or images Gemini CLI, Qwen
+  Code, Grok, goose, LocalAI, DiffusionBee, Continue, Jan, and a Chatbox built from its source keep.
+- The scripts you put in the folder of an app in `~/Library/Application Scripts` stay unselected at its uninstall and
+  in Orphaned Files, while anything is in that folder. They were selected with the rest.
+- Uninstalling GarageBand, Logic Pro, or MainStage no longer selects a folder of the sound library the 3 share.
+- The folder of a tool that can keep a sign-in, such as `~/.docker`, is held back only while it holds one, so a
+  folder with only plug-ins no longer says it holds a sign-in.
+- The folder AnyDesk keeps in your home folder says that it holds the ID AnyDesk gave the Mac, while it does, where it
+  said only that it is named like the app.
+- An app whose last use Spotlight holds and does not give shows no date and never counts as unused. It read as never
+  opened.
+- The page of an app left to its maker, to your organization, or to Remove Peel no longer offers at its head a second
+  uninstaller Peel found on its own.
+- A folder named only `com.apple` is no longer shown for review at the uninstall of an app whose identifier begins
+  with `com.apple`
 
 #### Orphaned Files
 
@@ -416,8 +538,9 @@ Every change is below, in detail.
 - At the top of your home folder, Orphaned Files and `peel orphans` list only what came with an app Peel saw go, so a
   file of yours whose name has dots, such as `photos.tar.gz`, is no longer listed as an app's leftover.
 - A place Orphaned Files searches that is a link, such as `~/Library/Caches` linked to another folder, or that it
-  reaches only through one in your home folder, is left out and named at the top of the page and by `peel orphans`.
-  What was at the far end of the link was listed as left by apps that are gone.
+  reaches only through one in your home folder, is left out. It is listed at the end of the page, under Not Searched,
+  with where its link leads and Show in Finder, and `peel orphans` names it. What was at the far end of the link was
+  listed as left by apps that are gone.
 - What a running program has open, runs from, or listens at a socket in is no longer recommended.
 - A gone app's launch agent that starts its helper through `open` or a shell's command is listed, with the folders
   named for it, once that helper is gone. It counted as alive, since `open` and the shell are always there.
@@ -428,6 +551,10 @@ Every change is below, in detail.
   and certainty; its page in Background Items says so too.
 - A word many identifiers end with, such as client, desktop, or mac, no longer names a gone app, so a folder called
   Client is not listed under it.
+- A job whose program is on a share the automounter has not mounted, or on a network disk that stopped answering, is
+  no longer called orphaned, and the scan no longer waits for the server, here and in Background Items.
+- Once LM Studio is gone, `~/.lmstudio` is no longer listed as left behind while Bionic, the second app of LM Studio,
+  keeps its state there, and Developer moves none of its models while Bionic is open.
 
 #### Intel Software
 
@@ -444,6 +571,8 @@ Every change is below, in detail.
   so does the sentence about a receipt that waits for the helper.
 - A receipt Forget All, or the question on its page, said had nothing left stays when its package is installed again
   while the question is open.
+- A folder macOS makes in `/etc` or `/var`, such as `/etc/manpaths.d`, that holds only a file of one package is no
+  longer offered whole as that package: only the file is.
 
 #### Homebrew
 
@@ -462,18 +591,25 @@ Every change is below, in detail.
 - A cask whose app updates itself, which Homebrew counts as outdated by the version in its bundle, shows that version
   in the list of updates instead of the same version twice, and its page says why Homebrew sees an update and what
   Upgrade installs.
+- A link standing where Homebrew keeps the record of a cask no longer passes for that record, at an uninstall and in
+  Forget Cask.
 
 #### Space
 
 - An area whose size is Unknown because Peel could not read all of it says so in its circled i. Unknown stood alone.
 - An area whose folder is a link, or that Peel reaches through one in your home folder, such as `~/Library/Caches`
-  linked elsewhere, is left out and named at the top of the page. It offered what was at the far end of the link.
+  linked elsewhere, is left out. It is listed at the end of the page, under Not Searched, with where its link leads
+  and Show in Finder. It offered what was at the far end of the link.
 - A cache a running program has open, runs from, or listens at a socket in is no longer recommended, and waits for you
   to select it.
 - Five caches macOS keeps for itself (PackageKit's install sandbox in the account's own cache folder, softwareupdate,
   spindump, and Animoji) are no longer suggested.
 - On macOS 27, Space no longer asks you to quit Siri AI, which macOS starts at login with no Dock icon, before it
   moves caches.
+- While an app is open, App Caches leaves the cache folder named for its maker, which the apps of that maker share,
+  such as `Adobe`, and the folder a Chromium browser keeps its caches in, such as `BraveSoftware` for Brave.
+- App Caches no longer recommends a folder that is the home of rustup or Cargo, moved there through `RUSTUP_HOME` or
+  `CARGO_HOME`, and leaves the folder holding the sessions Zellij can bring back after you quit.
 
 #### Developer
 
@@ -487,6 +623,13 @@ Every change is below, in detail.
 - A tool the page names for an Electron app, such as ComfyUI or LM Studio, lists that app's Electron caches too, which
   showed nowhere before.
 - JetBrains Air and Aqua are among the IDEs Peel waits for before it moves the caches in `~/Library/Caches/JetBrains`.
+- A folder a running program has open, runs from, or listens at a socket in is no longer recommended, so a tool
+  writing its cache at that moment keeps it.
+- The folders of NuGet wait for `dotnet` to quit, since a running build reads the packages from there.
+- The cache of pre-commit is no longer recommended while it holds a copy of changes you had not staged, which
+  pre-commit sets aside at each run and never removes, and its row says why.
+- The caches of an app built on Electron are found in the data folder Electron names from the `package.json` of the
+  app, and in its container when the app has a sandbox. Developer looked only for a folder named after the app.
 
 #### Build Artifacts
 
@@ -496,6 +639,11 @@ Every change is below, in detail.
   found instead of the disk being taken for one that does not answer.
 - A scan ends by itself when a network disk stops answering, says its disk didn't answer in time, and no longer waits
   for the server, in the app and in `peel projects`.
+- Nothing is recommended in a project a launch agent or daemon runs from or in, whether or not it is running, nor in
+  one a program runs from, or runs a script in, right now, since either may need what a build made there.
+- A folder a running program has open, runs from, or listens at a socket in is no longer recommended.
+- `node_modules` is no longer recommended in a project with no lockfile beside its `package.json`, or in a folder
+  above it that declares a workspace, since installing again would bring other versions of its packages.
 
 #### Installers and Backups
 
@@ -505,7 +653,8 @@ Every change is below, in detail.
   could not read, and a disk mounted inside one, such as the shared folder of a virtual machine, is left alone, so macOS
   no longer asks about network volumes.
 - A folder of updates, firmware, or what an app keeps that Peel reaches through a link in your home folder is named as
-  kept elsewhere and no longer read.
+  kept elsewhere and no longer read. On macOS 27 it is listed at the end of the page, under Not Searched, with where
+  its link leads and Show in Finder.
 - When Peel comes forward, and when an upgrade with Homebrew opens again what it quit, a network disk that stopped
   answering no longer holds the window, here and in Plug-ins.
 - A kind whose items only the helper can move shows no size in the list while the helper can't act, instead of Zero
@@ -523,6 +672,8 @@ Every change is below, in detail.
 - When the memory of what Duplicates read called two different files copies, the move now says the two do not hold the
   same bytes, puts the memory right, and the group leaves the list, here and in `peel duplicates`, instead of saying
   the kept copy changed and showing the group at every scan.
+- A folder on another disk mounted inside a chosen folder is no longer offered as a copy of a folder on this Mac.
+  Choose the disk itself to compare what it holds.
 
 #### iCloud Drive
 
@@ -534,6 +685,9 @@ Every change is below, in detail.
 
 - A search Spotlight gives no answer to ends after 15 seconds and says so, and Stop ends it at once; before, `peel
   search` waited for good and Stop did nothing.
+- A search no longer ends as one Spotlight did not answer while Peel is busy with other scans.
+- A layer in a store of Ollama models, a file named for its digest that every model using it needs, is listed and
+  never recommended, wherever the store is.
 
 #### Background Items
 
@@ -648,6 +802,14 @@ Every change is below, in detail.
   still leaves it in History.
 - On a FAT32 disk, as many USB sticks are, a folder weighs what its files take. It read Zero kB, and a size floor
   could leave it out.
+- What sits in a folder the Nextcloud client keeps in step with your other devices stays where it is, as for the
+  other sync apps, while Nextcloud is on this Mac. It could be moved, which would take it from those devices too.
+- A long name in a note, such as a file name or an identifier, and the path under it, are no longer broken with a
+  hyphen they do not have.
+- Where Peel gives lines to copy, the sentence above them takes the whole width, and Copy stands on the middle of the
+  lines it copies. The sentence shared its row with the button and broke early.
+- A notice with a step to follow puts that line under its title and buttons, at the whole width. Beside wide buttons
+  it wrapped for a word or two.
 
 #### `peel`
 
