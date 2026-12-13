@@ -194570,6 +194570,7 @@
         }
       }
     },
+    "Peel sends no usage data and keeps no account. Update checks ask the update feed of each app, or the App Store for an app installed from it, about that app alone, and tell the App Store a country, since its answer depends on it: the country of the store an iPhone or iPad app came from, or else the region set on your Mac. Taken together, the checks show the App Store which of its apps you have, and GitHub which of your apps update through it. The Homebrew vulnerability scan, which you start yourself, is the one thing that sends a list of what is installed all at once: the source and version of each installed formula, to api.osv.dev. Report an Issue puts in the address it opens the Peel version, your macOS version, whether your Mac has Apple silicon or Intel, whether Full Disk Access and App Management are on, the state of the helper, whether your account is an administrator, whether your home folder is on the startup disk, and how many app folders you added, all in fixed words and with no path or name." : {},
     "Peel stays in the menu bar after you close its window, with what each tool found and the updates waiting. Without it, Peel quits when you close its window, unless it watches the Trash." : {},
     "Peel stays in the menu bar after you close its window, with what each tool found and the updates waiting. Without it, Peel quits when you close its window." : {
       "extractionState" : "stale",
