@@ -183,7 +183,10 @@ extension SearchLocation {
     /// The names of the copies of the apps `identifiers` name that are real folders here, in `X/`, which is never
     /// listed: each is looked up by its name, so nothing else in it is read.
     func clones(of identifiers: some Sequence<String>) -> [String] {
-        identifiers.map { $0 + Self.cloneSuffix }.filter { FileAccess.isARealFolder(url.appending(path: $0)) }
+        identifiers.map { $0 + Self.cloneSuffix }.filter { name in
+            // A name is judged before it names a place: an identifier is whatever a bundle or `apps.json` says.
+            Kind.cloneOwner(of: name) != nil && FileAccess.isARealFolder(url.appending(path: name))
+        }
     }
 }
 

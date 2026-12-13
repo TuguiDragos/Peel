@@ -54,6 +54,17 @@ struct CodeSignCloneTests {
         #expect(!kind.considers(fileName: "../org.example.browser.code_sign_clone"))
     }
 
+    @Test func anIdentifierIsJudgedBeforeItNamesAPlace() throws {
+        let directory = try TemporaryDirectory()
+        try directory.directory("var/X/org.example.browser.code_sign_clone")
+        try directory.directory("var/outside.code_sign_clone")
+        let location = SearchLocation(
+            kind: .codeSignClones, url: directory.url.appending(path: "var/X", directoryHint: .isDirectory)
+        )
+
+        #expect(location.clones(of: ["../outside", "org.example.browser"]) == ["org.example.browser.code_sign_clone"])
+    }
+
     @Test func theCloneIsLeftUnselectedWhileTheAppRuns() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("var/X/org.example.browser.code_sign_clone/code_sign_clone.tKdILk/data", bytes: 64)
