@@ -65598,13 +65598,13 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg Eintrag"
+                      "value" : "%arg weiteren Eintrag"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg Einträge"
+                      "value" : "%arg weitere Einträge"
                     }
                   }
                 }
@@ -108147,7 +108147,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Він переміщує те, для чого потрібен адміністратор. Peel спершу попросить його дані."
+            "value" : "Він переміщує те, для чого потрібен адміністратор. Peel спершу попросить його імʼя та пароль."
           }
         },
         "zh-Hans" : {
@@ -108253,7 +108253,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Він переміщує те, для чого потрібен адміністратор. macOS попросить його дані."
+            "value" : "Він переміщує те, для чого потрібен адміністратор. macOS попросить його імʼя та пароль."
           }
         },
         "zh-Hans" : {
@@ -217312,7 +217312,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La o nouă citire, nu conține aceiași octeți ca copia pe care o păstra Peel, așa că Peel l‑a lăsat pe loc."
+            "value" : "La o nouă citire, nu este identic, octet cu octet, cu copia pe care o păstra Peel, așa că Peel l‑a lăsat pe loc."
           }
         },
         "ru" : {
@@ -217418,7 +217418,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La o nouă citire, nu conțin aceiași octeți ca copiile pe care le păstra Peel, așa că Peel le‑a lăsat pe loc."
+            "value" : "La o nouă citire, nu sunt identice, octet cu octet, cu copiile pe care le păstra Peel, așa că Peel le‑a lăsat pe loc."
           }
         },
         "ru" : {
