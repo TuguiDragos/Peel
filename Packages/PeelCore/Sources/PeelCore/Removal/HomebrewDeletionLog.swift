@@ -172,8 +172,8 @@ public actor HomebrewDeletionLog {
         }
     }
 
-    @discardableResult
     /// Writes `records`, less the oldest that would not fit in what a read takes, never one in `protected`.
+    @discardableResult
     private func write(_ records: [HomebrewDeletion], keeping protected: Set<UUID> = []) -> FileProblem? {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = LogTime.encoding
