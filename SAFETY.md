@@ -1418,7 +1418,7 @@ open it, which takes an internet connection.
   the app `open` opens or the script a shell runs, or when its command looks unusual. It also tells you when an app
   gave the job to launchd itself, such as the installer of an update.
 - **An app in the Trash.** An item whose app is in the Trash says that macOS starts it from there each time you log
-  in, until you empty the Trash.
+  in, or each time the Mac starts up for a daemon, until you empty the Trash.
 - **An app with its own uninstaller.** A job of an app its maker removes with its own uninstaller, such as a security
   agent or a VPN, says so, as Applications does, and Disable and Move to Trash ask first.
 - **An app that has left.** A job whose program was signed by the maker of an app Peel saw go says that app has left.
