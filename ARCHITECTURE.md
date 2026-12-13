@@ -94,11 +94,12 @@ more. It then adds 4 things:
   (`HomebrewPackage.caskroomFolder`).
 - **What an area the app manages keeps in the home folder,** such as the Xcode simulators, unless a folder the scan
   already lists holds it.
-- **The copy of itself a browser built on Chromium keeps while it runs,** in the `X` folder of the account, beside
-  `C` and `T`. That folder is never listed. Only `<identifier>.code_sign_clone` is looked up there, by its name
-  (`SearchLocation.clones(of:)`), and it counts only as a real folder. Only that very identifier claims it
-  (`SearchLocation.Kind.codeSignClones`), and it stays unselected while a program runs from inside the app
-  (`HoldBack.keptWhileTheAppRuns`).
+
+One of the places the scanner looks through is searched for a single name: the `X` folder of the account, beside `C`
+and `T`, where a browser built on Chromium keeps a copy of itself while it runs. That folder is never listed. Only
+`<identifier>.code_sign_clone` is looked up there, by its name (`SearchLocation.clones(of:)`), and it counts only as a
+real folder. Only that very identifier claims it (`SearchLocation.Kind.codeSignClones`), and it stays unselected while
+a program runs from inside the app (`HoldBack.keptWhileTheAppRuns`).
 
 The scan of a page runs through its `ScanRun`, so a newer scan or the Stop button ends an older one. It counts what it
 reads, so the page can show progress.
