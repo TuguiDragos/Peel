@@ -597,8 +597,10 @@ struct MultipleAppsView: View {
                     appBundles: Set(plan.apps.map(\.url)),
                     movedByTheHelper: plan.privilegedURLs
                 ) {
-                    let refused = result.failures.first(where: AppManagement.refused)?.url
-                    home.record(appManagement: state, refusedApp: plan.apps.first { $0.url == refused }?.name)
+                    let refused = AppManagement.refusedApp(
+                        among: plan.apps, after: result, movedByTheHelper: plan.privilegedURLs
+                    )
+                    home.record(appManagement: state, refusedApp: refused?.name)
                 }
                 return result
             }

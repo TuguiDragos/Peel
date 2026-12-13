@@ -239,6 +239,16 @@ public enum AppManagement {
         return result.failures.contains { asked.contains($0.url) && refused($0) } ? .missing : nil
     }
 
+    /// The first of `apps` whose own move macOS refused for want of App Management, which Home names: an app the
+    /// helper moved is none, and neither is a leftover that is itself an app.
+    public static func refusedApp(
+        among apps: [InstalledApp], after result: TrashResult, movedByTheHelper: Set<URL> = []
+    ) -> InstalledApp? {
+        apps.first { app in
+            !movedByTheHelper.contains(app.url) && result.failures.contains { $0.url == app.url && refused($0) }
+        }
+    }
+
     /// Whether macOS refused `failure` for want of App Management: an app another team signs, refused from a folder
     /// the user can write to, with nothing locking it. The removal alert asks the same.
     public static func refused(_ failure: TrashFailure) -> Bool {

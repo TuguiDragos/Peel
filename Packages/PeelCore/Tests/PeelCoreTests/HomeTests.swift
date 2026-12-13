@@ -239,6 +239,24 @@ struct AccessTests {
         #expect(await AppManagement.state(after: refused, appBundles: []) == nil)
     }
 
+    @Test func namesTheAppOfTheRemovalThatWasRefusedNotALeftoverThatIsAnApp() throws {
+        let directory = try TemporaryDirectory()
+        let leftover = try directory.directory("Library/Application Support/Example/Helper.app")
+        let first = InstalledApp(
+            url: try directory.directory("Applications/First.app"), bundleIdentifier: "org.example.first", name: "First"
+        )
+        let second = InstalledApp(
+            url: try directory.directory("Applications/Second.app"), bundleIdentifier: "org.example.second",
+            name: "Second"
+        )
+        let refused = { (url: URL) in TrashFailure(url: url, reason: .notPermitted, isAnotherTeamsApp: true) }
+        let result = TrashResult(failures: [refused(leftover), refused(second.url)])
+
+        #expect(AppManagement.refusedApp(among: [first, second], after: result)?.name == "Second")
+        #expect(AppManagement.refusedApp(among: [first, second], after: result, movedByTheHelper: [second.url]) == nil)
+        #expect(AppManagement.refusedApp(among: [first], after: result) == nil)
+    }
+
     @MainActor @Test func whatARemovalShowsAboutAppManagementIsReadOffTheMainThread() async throws {
         let directory = try TemporaryDirectory()
         let bundle = try directory.directory("Applications/Example.app")
