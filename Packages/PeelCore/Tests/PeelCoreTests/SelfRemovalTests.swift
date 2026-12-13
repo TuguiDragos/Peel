@@ -286,7 +286,7 @@ struct SelfRemovalTests {
         let trash = try directory.directory("Trash")
         var steps: [String] = []
 
-        SelfRemoval.trashSettingsWrittenAgain(
+        let stayed = SelfRemoval.trashSettingsWrittenAgain(
             of: "org.example.peel",
             leaving: [],
             exclusions: .none,
@@ -298,8 +298,26 @@ struct SelfRemovalTests {
             }
         )
 
+        #expect(stayed == nil)
         #expect(steps == ["flush org.example.peel", "move org.example.peel.plist"])
         #expect(!file.isThere)
+    }
+
+    @Test func answersTheSettingsFileThatCouldNotBeMovedSoItIsNamedAmongWhatStayed() throws {
+        let directory = try TemporaryDirectory()
+        let file = try directory.file("home/Library/Preferences/org.example.peel.plist")
+
+        let stayed = SelfRemoval.trashSettingsWrittenAgain(
+            of: "org.example.peel",
+            leaving: [],
+            exclusions: .none,
+            environment: settingsEnvironment(in: directory),
+            flush: { _ in },
+            move: { _ in throw CocoaError(.fileWriteNoPermission) }
+        )
+
+        #expect(stayed == TrashFailure(url: file, reason: .notPermitted))
+        #expect(file.isThere)
     }
 
     @Test(arguments: ["stayed", "excluded", "missing"])
@@ -309,7 +327,7 @@ struct SelfRemovalTests {
         if reason != "missing" { _ = try directory.file("home/Library/Preferences/org.example.peel.plist") }
         var moved: [URL] = []
 
-        SelfRemoval.trashSettingsWrittenAgain(
+        let stayed = SelfRemoval.trashSettingsWrittenAgain(
             of: "org.example.peel",
             leaving: reason == "stayed" ? [TrashFailure(url: file, reason: .notPermitted)] : [],
             exclusions: reason == "excluded" ? Exclusions(paths: [file]) : .none,
@@ -318,6 +336,7 @@ struct SelfRemovalTests {
             move: { moved.append($0) }
         )
 
+        #expect(stayed == nil)
         #expect(moved.isEmpty)
         #expect(file.isThere == (reason != "missing"))
     }

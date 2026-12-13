@@ -222,14 +222,7 @@ final class SelfUninstall {
             Bundle(url: moved.trashedURL.appending(path: "Contents/Resources/\($0).lproj", directoryHint: .isDirectory))
         }
         _ = await DockTiles().takeOut([bundleURL], remembering: false)
-        var lines = RemovalFailureAlert.underTheirReasons(
-            Self.underTheirExclusions(stayed, exclusions: exclusions).map { stay in
-                (stay.url.abbreviatedPath, { [words] count in
-                    stay.reason.explanationOncePeelIsGone(for: count, in: words)
-                })
-            },
-            limit: nil
-        )
+        var lines = Self.lines(of: Self.underTheirExclusions(stayed, exclusions: exclusions), in: words)
         lines += await Self.shellLines(namingPeelAt: bundleURL, in: words)
         if opensAtLogin {
             lines.append(String(localized: "Peel is still set to open at login: remove it in System Settings > General > Login Items & Extensions.", bundle: words))
@@ -237,15 +230,28 @@ final class SelfUninstall {
         if keyStays {
             lines.append(String(localized: "The key named Peel History is still in your keychain: delete it in Keychain Access.", bundle: words))
         }
-        if let identifier = Bundle.main.bundleIdentifier {
-            // Once nothing more can write Peel's settings: the alert below is modal, and Peel then quits at once.
-            SelfRemoval.trashSettingsWrittenAgain(of: identifier, leaving: stayed, exclusions: exclusions)
+        // Once nothing more can write Peel's settings: the alert below is modal, and Peel then quits at once.
+        if let identifier = Bundle.main.bundleIdentifier,
+           let settings = SelfRemoval.trashSettingsWrittenAgain(
+               of: identifier, leaving: stayed, exclusions: exclusions
+           ) {
+            lines += Self.lines(of: [settings], in: words)
         }
         guard lines.isEmpty else {
             tell(.leftBehind(lines.joined(separator: "\n\n")), words)
             return
         }
         Self.quit()
+    }
+
+    /// What stayed, a paragraph for each reason with its items, in the words of `words`.
+    static func lines(of stayed: [TrashFailure], in words: Bundle?) -> [String] {
+        RemovalFailureAlert.underTheirReasons(
+            stayed.map { stay in
+                (stay.url.abbreviatedPath, { count in stay.reason.explanationOncePeelIsGone(for: count, in: words) })
+            },
+            limit: nil
+        )
     }
 
     /// The lines of the shell startup files that still name Peel once it moved from `app`, such as the one that runs

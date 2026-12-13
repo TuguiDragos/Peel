@@ -160,7 +160,8 @@ public enum SelfRemoval {
     }
 
     /// Moves Peel's settings file to the Trash again once nothing more can write it, since a setting written while
-    /// Remove Peel ran writes it back whole. One that stayed, or that the guard keeps, is left.
+    /// Remove Peel ran writes it back whole. One that stayed, or that the guard keeps, is left. Answers why the file
+    /// stayed when the move itself fails, so it is named with what else stayed.
     public static func trashSettingsWrittenAgain(
         of identifier: String,
         leaving stayed: [TrashFailure],
@@ -168,14 +169,19 @@ public enum SelfRemoval {
         environment: SearchEnvironment = .current,
         flush: (String) -> Void = { _ = CFPreferencesAppSynchronize($0 as CFString) },
         move: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
-    ) {
+    ) -> TrashFailure? {
         flush(identifier)
         let file = environment.homeDirectory.appending(path: "Library/Preferences/\(identifier).plist")
         let path = PathPattern.comparablePath(of: file)
         guard !file.isMissing, !stayed.contains(where: { PathPattern.comparablePath(of: $0.url) == path }),
               RemovalGuard(environment: environment, exclusions: exclusions).refusal(of: file) == nil
-        else { return }
-        try? move(file)
+        else { return nil }
+        do {
+            try move(file)
+            return nil
+        } catch {
+            return TrashFailure(url: file, reason: TrashService.reason(for: error))
+        }
     }
 
     public enum Stay: Equatable {
