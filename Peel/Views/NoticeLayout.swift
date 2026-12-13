@@ -10,6 +10,7 @@ struct NoticeLayout: Layout {
     var actionsGap: CGFloat = 10
     var actionsTop: CGFloat = 8
     var wrapping = NoticePlan.Wrapping.keepsTheLines
+    var detailClearsTheButtons = false
     var wordsMiddle: WordsMiddle?
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -52,7 +53,7 @@ struct NoticeLayout: Layout {
             actionsUnder: width.flatMap { width in actions.map { size(of: $0)(width) } } ?? oneLine,
             markGap: markGap, detailGap: detailGap, actionsGap: actionsGap, actionsTop: actionsTop,
             words: part(.words).map(size(of:)) ?? { _ in .zero }, detail: part(.detail).map(size(of:)),
-            markMiddle: markMiddle, wrapping: wrapping
+            markMiddle: markMiddle, wrapping: wrapping, detailClearsTheButtons: detailClearsTheButtons
         )
     }
 }

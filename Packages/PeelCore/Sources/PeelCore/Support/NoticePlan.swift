@@ -1,7 +1,8 @@
 public import CoreGraphics
 
 /// Where a notice's mark, words, detail and buttons go. With a detail, the buttons and the mark stand on the line of
-/// the words while those keep their lines there, and the detail takes the whole width under them. Otherwise the buttons
+/// the words while those keep their lines there, and the detail takes the whole width under them (for a detail that
+/// stays clear of the buttons, only while it does; otherwise it stands with the words, as below). Otherwise the buttons
 /// stand beside the words while the notice is shorter so, the words keep their lines, every word fits and the words
 /// stand no taller than three buttons (words told to wrap beside them take the detail along), while a title never
 /// breaks for one. Without buttons the words stand beside the mark while each fits on one line. Otherwise the buttons
@@ -24,10 +25,11 @@ public struct NoticePlan: Equatable, Sendable {
     ///   - detail: The detail's size likewise, under the words.
     ///   - markMiddle: Where the mark's middle goes beside the words' first line, from the words' top.
     ///   - wrapping: How words that would wrap beside the buttons give way to them.
+    ///   - detailClearsTheButtons: Whether the detail never runs under the buttons, as on Home's card.
     public init(
         width: CGFloat?, mark: CGSize, actions: CGSize, actionsUnder: CGSize, markGap: CGFloat, detailGap: CGFloat,
         actionsGap: CGFloat, actionsTop: CGFloat, words: (CGFloat?) -> CGSize, detail: ((CGFloat?) -> CGSize)?,
-        markMiddle: CGFloat? = nil, wrapping: Wrapping = .keepsTheLines
+        markMiddle: CGFloat? = nil, wrapping: Wrapping = .keepsTheLines, detailClearsTheButtons: Bool = false
     ) {
         let markRoom = mark.width > 0 ? mark.width + markGap : 0
         let hasActions = actions.width > 0
@@ -45,10 +47,11 @@ public struct NoticePlan: Equatable, Sendable {
         let room = max(width - markRoom - actionsRoom, 0)
         let wholeRoom = max(width - markRoom, 0)
         if hasActions, wrapping == .keepsTheLines, let detail {
-            let title = words(room)
-            if title.width <= room, title.height <= oneLine.words.height {
+            let title = words(room), under = detail(wholeRoom)
+            let staysClear = !detailClearsTheButtons || under.width <= room
+            if title.width <= room, title.height <= oneLine.words.height, staysClear {
                 self.init(
-                    title: title, detail: detail(wholeRoom), width: width, mark: mark, markRoom: markRoom,
+                    title: title, detail: under, width: width, mark: mark, markRoom: markRoom,
                     room: room, actions: actions, detailGap: detailGap, markMiddle: markMiddle
                 )
                 return

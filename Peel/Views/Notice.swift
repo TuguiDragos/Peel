@@ -39,7 +39,7 @@ struct Notice<Actions: View>: View {
 
     var body: some View {
         NoticeLayout(
-            markGap: isAlbum ? 10 : 6,
+            markGap: isAlbum ? 10 : 6, detailClearsTheButtons: isAlbum,
             wordsMiddle: WordsMiddle(of: titleFont, in: fontContext, onPixelsOf: displayScale)
         ) {
             mark

@@ -16,14 +16,46 @@ struct NoticePlanTests {
     private func plan(
         width: CGFloat?, mark: CGSize? = nil, actions: CGSize, markGap: CGFloat = 10,
         title: @escaping (CGFloat?) -> CGSize, detail: ((CGFloat?) -> CGSize)? = nil, markMiddle: CGFloat? = nil,
-        wrapping: NoticePlan.Wrapping = .keepsTheLines
+        wrapping: NoticePlan.Wrapping = .keepsTheLines, clears: Bool = false
     ) -> NoticePlan {
         let under = actions.width > 0 ? CGSize(width: width ?? actions.width, height: actions.height) : .zero
         return NoticePlan(
             width: width, mark: mark ?? self.mark, actions: actions, actionsUnder: under, markGap: markGap,
             detailGap: 1, actionsGap: 10, actionsTop: 8, words: title, detail: detail, markMiddle: markMiddle,
-            wrapping: wrapping
+            wrapping: wrapping, detailClearsTheButtons: clears
         )
+    }
+
+    @Test func aDetailThatClearsTheButtonsNeverRunsUnderThem() {
+        for (width, actions, detail) in [(520.0, 190.0, 400.0), (520, 190, 900), (900, 300, 3500), (330, 100, 1200)] {
+            let plan = plan(
+                width: width, actions: CGSize(width: actions, height: 28), title: text(120), detail: text(detail),
+                clears: true
+            )
+            let apart = plan.detail.maxX <= plan.actions.minX
+                || plan.actions.minY - plan.detail.maxY >= 8 || plan.detail.minY - plan.actions.maxY >= 8
+            #expect(apart)
+        }
+    }
+
+    @Test func aDetailTooWideBesideTheButtonsStandsWithTheTitleWhenItClearsThem() {
+        let plan = plan(
+            width: 520, actions: CGSize(width: 190, height: 28), title: text(250), detail: text(400), clears: true
+        )
+        #expect(plan.isBeside)
+        #expect(plan.mark == CGRect(x: 0, y: 0, width: 26, height: 26))
+        #expect(plan.words == CGRect(x: 36, y: 5.5, width: 284, height: 15))
+        #expect(plan.detail == CGRect(x: 36, y: 27, width: 284, height: 30))
+        #expect(plan.actions == CGRect(x: 330, y: 14.5, width: 190, height: 28))
+        #expect(plan.size == CGSize(width: 520, height: 57))
+    }
+
+    @Test func aDetailThatFitsBesideTheButtonsKeepsTheLineOfTheTitleWhenItClearsThem() {
+        let plain = plan(width: 520, actions: CGSize(width: 150, height: 28), title: text(200), detail: text(200))
+        let clearing = plan(
+            width: 520, actions: CGSize(width: 150, height: 28), title: text(200), detail: text(200), clears: true
+        )
+        #expect(clearing == plain)
     }
 
     @Test func aMarkBesideWordsOfOneLineSitsWhereItIsToldOnThatLine() {
