@@ -41,6 +41,17 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 #### Home
 
+- A card at the top shows the one step to take now, with its button and a line that says what to do once the button
+  is clicked, in the words macOS shows on your version. It takes the place of the banner that sent you to the rows.
+- Each row says its state in a few words, and a row that is off has a button, the optional rows included. App
+  Management says there is nothing to do until Peel uninstalls an app, or, on an account that is not an
+  administrator, that the helper moves its apps. The circled i of a row says why Peel needs that permission.
+- When the helper still waits after you allowed it, Home says to restart your Mac, and after a restart gives the
+  command that resets the approvals of background items, with Copy.
+- After Copy Command, the row of the command line tool says to paste it in Terminal and press Return.
+- On macOS 27.3, the row of the Finder extension says that the window it opens lists Peel under File Providers.
+- In the narrowest column, a row puts its button under its words when both do not fit, so a name no longer breaks
+  inside a word.
 - The greeting and the details of your Mac are centered between the sidebar and the cards, at any window size.
 - The greeting, the details of your Mac, and the cards sit halfway down the window, counting its title bar, so
   there is as much room above them as below.
@@ -94,6 +105,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   asks for an administrator's name and password when the helper is allowed, and Peel no longer asks before. A repair,
   an uninstall, and an install macOS remembers an approval for still ask first, and a helper macOS lets run without
   asking stays only once an administrator approves.
+- Settings > Helper, and every page that needs the helper, say the step the helper asks for in the words of Home, with
+  the same button, and call a helper that waits Waiting to be allowed.
 
 #### Applications
 
