@@ -5,14 +5,27 @@ import Testing
 
 @MainActor
 struct HelperReasonTests {
-    @Test func saysWhyTheHelperCannotActWithoutPromisingItWillSoon() {
-        let reason = { (standing: PrivilegedHelper.Standing, anotherCopy: Bool) in
-            String(localized: standing.whyItCannotAct(registeredByAnotherCopy: anotherCopy))
-        }
+    @Test func everyPageThatNeedsTheHelperSaysTheStepOfHome() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let notInstalled = HelperModel(status: .notRegistered, reading: {
+            .init(status: .notRegistered, isAdministrator: true, isResponding: nil, isRegisteredByAnotherCopy: false)
+        })
+        let home = HomeModel(
+            helper: notInstalled, defaults: madeUp.defaults, frontmost: FrontmostApp(observing: false),
+            readsFullDiskAccess: { .missing }, readsModelName: { nil }
+        )
+        await home.refresh()
+        #expect(home.step == .turnOnFullDiskAccess)
+        #expect(home.helperStep == .installTheHelper(.administrator))
+    }
 
-        #expect(reason(.notInstalled, false) == String(localized: "Install Peel’s helper, which does this as an administrator in the system folders it serves."))
-        #expect(reason(.notInstalled, true) == String(localized: "Peel’s helper was installed by another copy of Peel, and this copy can’t use it. Open the copy of Peel that installed it."))
-        #expect(reason(.notAnswering, false) == String(localized: "Peel’s helper isn’t answering. Repair it in Settings."))
+    @Test func settingsCallsAWaitingHelperAsHomeDoes() async {
+        let waiting = HelperModel(status: .requiresApproval, reading: {
+            .init(status: .requiresApproval, isAdministrator: true, isResponding: nil, isRegisteredByAnotherCopy: false)
+        })
+        await waiting.checkConnection()
+        #expect(waiting.stateWords == "Waiting to be allowed")
     }
 
     @Test func aCopySignedOtherwiseAsksWhetherAnotherCopyRegisteredTheHelper() {

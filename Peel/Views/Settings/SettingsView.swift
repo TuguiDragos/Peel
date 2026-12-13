@@ -779,10 +779,9 @@ extension GeneralSettingsView {
 
 struct HelperSettingsView: View {
     static let about: LocalizedStringResource = "A small tool with administrator rights that moves items to the Trash and back, controls background items, and forgets installer receipts. It takes no other orders."
-    static let notAnswering: LocalizedStringResource = "The Peel helper is not answering"
-    static let notAnsweringNote: LocalizedStringResource = "Repair installs the Peel helper that matches this version of Peel."
 
     @Environment(HelperModel.self) private var helper
+    @Environment(HomeModel.self) private var home
     @State private var failure: HelperModel.Failure?
     @State private var isConfirmingUninstall = false
 
@@ -800,18 +799,8 @@ struct HelperSettingsView: View {
                         ActionRow { actions }
                     }
                 }
-                // Several causes share this state: an older or newer helper, a signature that doesn't match, or a
-                // helper that didn't start.
-                if helper.standing == .notAnswering {
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text(Self.notAnswering)
-                        InfoNote(about: Text(Self.notAnswering), detail: Text(Self.notAnsweringNote), isAlbum: false)
-                    }
+                explanation
                     .font(.callout)
-                } else if let explanation {
-                    explanation
-                        .font(.callout)
-                }
             }
         }
         .groupedForm()
@@ -857,7 +846,7 @@ struct HelperSettingsView: View {
         case .waitingForApproval:
             // Opens System Settings instead of registering again, which returns an error in this state
             // (`SMAppService.h`).
-            Button("Open System Settings") {
+            Button("Open Login Items & Extensions") {
                 PrivilegedHelper.openLoginItemsSettings()
             }
             .buttonStyle(.borderedProminent)
@@ -872,24 +861,17 @@ struct HelperSettingsView: View {
         }
     }
 
-    /// What the helper's state asks of the person, said under its row.
-    private var explanation: Text? {
-        switch helper.standing {
-        case .notInstalled where helper.isRegisteredByAnotherCopy:
-            Text(helper.standing.whyItCannotAct(registeredByAnotherCopy: true))
-        case .notInstalled where helper.macOSAsksFirst:
-            Text("On this account, macOS asks for an administrator name and password when you allow the helper.")
-        case .notInstalled:
-            helper.isAdministrator
-                ? nil
-                : Text("On this account, Peel asks for an administrator name and password before it installs, repairs, or removes the helper.")
-        case .waitingForApproval:
-            Text(PrivilegedHelper.Standing.whereToAllow)
-        case .notAnswering:
-            nil
-        case .ready:
-            helper.isAdministrator
-                ? nil : Text("Peel asks for an administrator’s name and password each time this account needs the helper.")
+    /// What the helper's state asks of the person, said under its row in the words of the card on Home.
+    @ViewBuilder
+    private var explanation: some View {
+        if let step = home.helperStep, let line = step.line(on: home.release) {
+            if let command = step.command {
+                CopyableLines(caption: Text(line), lines: [command])
+            } else {
+                Text(line)
+            }
+        } else if helper.standing == .ready, !helper.isAdministrator {
+            Text("Peel asks for an administrator’s name and password each time this account needs the helper.")
         }
     }
 

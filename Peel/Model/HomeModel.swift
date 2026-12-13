@@ -197,7 +197,17 @@ final class HomeModel {
     /// The one step Home asks of the person now, or nil until the first check and when nothing is asked.
     var step: PermissionStep? {
         guard hasChecked else { return nil }
-        return PermissionStep(PermissionStep.Readings(
+        return PermissionStep(readings, on: release)
+    }
+
+    /// The step the helper asks for, in the words of Home, for Settings and the pages that need the helper. Nil until
+    /// the helper is checked and while it can act.
+    var helperStep: PermissionStep? {
+        PermissionStep.ofTheHelper(readings, on: release)
+    }
+
+    private var readings: PermissionStep.Readings {
+        PermissionStep.Readings(
             fullDiskAccess: fullDiskAccess,
             systemSettingsCameForward: systemSettingsCameForwardAtRead,
             helper: helper.hasChecked ? helper.standing : nil,
@@ -207,7 +217,21 @@ final class HomeModel {
             macOSAsksFirst: helper.macOSAsksFirst,
             appManagementRefused: state(of: .appManagement) == .missing,
             refusedApp: appManagementRefusal?.app
-        ), on: release)
+        )
+    }
+
+    /// Does what the button of `step` offers, and answers how an install or a repair of the helper failed.
+    func act(on step: PermissionStep) async -> HelperModel.Failure? {
+        switch step {
+        case .turnOnFullDiskAccess, .fullDiskAccessStillOff: openFullDiskAccessSettings()
+        case .reopenForFullDiskAccess: relaunch()
+        case .installTheHelper: return await helper.install()
+        case .allowTheHelper, .helperStillWaiting: openLoginItemsSettings()
+        case .repairTheHelper: return await helper.repair()
+        case .appManagementRefused: openAppManagementSettings()
+        case .checkFullDiskAccess, .helperOfAnotherCopy, .helperWaitingAfterARestart: break
+        }
+        return nil
     }
 
     var needsAttention: Bool { step?.asksToAct == true }

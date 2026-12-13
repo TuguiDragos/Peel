@@ -21,16 +21,10 @@ struct HomeNotesTests {
         #expect(next(.off, .somethingElse(.link(to: "/opt/other/bin/peel")), .applications) == "/usr/local/bin/peel is a link to /opt/other/bin/peel, not to Peel’s tool, and Peel offers no command that would replace it.")
     }
 
-    @Test func namesWhereMacOS27Point3PutsTheHelperAndTheFinderExtension() {
+    @Test func namesWhereMacOS27Point3PutsTheFinderExtension() {
         let isMacOS27Point3 = ProcessInfo.processInfo.isOperatingSystemAtLeast(
             OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)
         )
-        let section = isMacOS27Point3 ? ", under Background App Activity." : "."
-        let place = "in System Settings > General > Login Items & Extensions" + section
-
-        #expect(String(localized: PrivilegedHelper.Standing.whereToAllow) == "Allow Peel " + place)
-        let waiting = PrivilegedHelper.Standing.waitingForApproval.whyItCannotAct(registeredByAnotherCopy: false)
-        #expect(String(localized: waiting) == "The Peel helper is waiting to be allowed " + place)
         #expect(HomeModel.finderExtensionSteps == (isMacOS27Point3 ? "In the window System Settings opens for it, turn on Peel, even when the window says File Providers." : nil))
     }
 

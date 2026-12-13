@@ -5,6 +5,7 @@ struct PackageList: View {
     @Environment(PackageLibrary.self) private var packages
     @Environment(RemovalHistoryStore.self) private var history
     @Environment(HelperModel.self) private var helper
+    @Environment(HomeModel.self) private var home
     @State private var searchText = ""
     @State private var isRescanning = false
     @State private var receiptsToForget: ForgetAll?
@@ -49,9 +50,7 @@ struct PackageList: View {
                         }
                         .buttonStyle(.borderless)
                         .disabled(forgetAll?.isEnabled != true)
-                        .help(forgettable.isEmpty
-                            ? Text(helper.whyItCannotAct)
-                            : Text(verbatim: history.holdingReason?.explanation ?? ""))
+                        .help(forgetAllHelp(forgettable.isEmpty))
                     }
                 }
             }
@@ -141,6 +140,12 @@ struct PackageList: View {
         if packages.receipts?.isEmpty == true { return .message }
         if filtered.isEmpty, !searchText.isEmpty { return .message }
         return .content
+    }
+
+    /// Why Forget All is off: the step the helper asks for, when nothing can be forgotten without it.
+    private func forgetAllHelp(_ waitsForTheHelper: Bool) -> Text {
+        guard waitsForTheHelper else { return Text(verbatim: history.holdingReason?.explanation ?? "") }
+        return home.helperStep.map { Text($0.title) } ?? Text(verbatim: "")
     }
 
     private func row(for receipt: PackageReceipt, sayingForAllUsers: Bool) -> some View {

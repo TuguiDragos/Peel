@@ -92,7 +92,7 @@ public enum PermissionStep: Sendable, Equatable {
 
     /// The step for `readings` on `release`, or nil when nothing is asked.
     public init?(_ readings: Readings, on release: Release = .running) {
-        guard let step = Self.fullDiskAccess(readings, on: release) ?? Self.helper(readings, on: release)
+        guard let step = Self.fullDiskAccess(readings, on: release) ?? Self.ofTheHelper(readings, on: release)
             ?? (readings.appManagementRefused ? .appManagementRefused(app: readings.refusedApp) : nil)
             ?? (readings.fullDiskAccess == .unknown ? .checkFullDiskAccess : nil)
         else { return nil }
@@ -111,7 +111,8 @@ public enum PermissionStep: Sendable, Equatable {
             ? .fullDiskAccessStillOff : .turnOnFullDiskAccess
     }
 
-    private static func helper(_ readings: Readings, on release: Release) -> PermissionStep? {
+    /// The step the helper asks for, whatever Full Disk Access asks first: what a page that needs the helper says.
+    public static func ofTheHelper(_ readings: Readings, on release: Release = .running) -> PermissionStep? {
         switch readings.helper {
         case nil, .ready: nil
         case .notInstalled:

@@ -135,7 +135,7 @@ extension HelperModel {
         return switch standing {
         case .notAnswering: "Not answering"
         case .ready: "Installed"
-        case .waitingForApproval: "Needs approval, or was turned off"
+        case .waitingForApproval: "Waiting to be allowed"
         case .notInstalled where isRegisteredByAnotherCopy: "Installed by another copy of Peel"
         case .notInstalled: "Not installed"
         }

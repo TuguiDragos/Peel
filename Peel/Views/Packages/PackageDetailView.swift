@@ -5,6 +5,7 @@ import SwiftUI
 struct PackageDetailView: View {
     @Environment(PackageLibrary.self) private var packages
     @Environment(HelperModel.self) private var helper
+    @Environment(HomeModel.self) private var home
     @Environment(RemovalHistoryStore.self) private var history
     @State private var isConfirmingRemoval = false
     @State private var receiptToForget: PackageReceipt?
@@ -226,7 +227,7 @@ struct PackageDetailView: View {
             return Text("The app this package installed is excluded in Settings, so Peel leaves its receipt alone too.")
         }
         return forgettingWaitsForTheHelper
-            ? Text(helper.whyItCannotAct)
+            ? home.helperStep.map { Text($0.title) } ?? Text(verbatim: "")
             : Text("The receipt goes to the Trash. Files stay where they are.")
     }
 

@@ -34,11 +34,6 @@ final class HelperModel {
         PrivilegedHelper.Standing(status: status, isResponding: isResponding)
     }
 
-    /// Why the helper can't act for this account, as the pages that need it say it.
-    var whyItCannotAct: LocalizedStringResource {
-        standing.whyItCannotAct(registeredByAnotherCopy: isRegisteredByAnotherCopy)
-    }
-
     private(set) var isAdministrator = PrivilegedHelper.isAdministrator
 
     /// True when a Peel helper is registered, but not by a copy this one can use. A copy signed as the one that

@@ -252,7 +252,7 @@ struct HomePermissionsContent: View {
                 commandLines: step.command.map { [$0] } ?? []
             ) {
                 if let button = step.button {
-                    Button { take(step) } label: {
+                    Button { Task { helperFailure = await home.act(on: step) } } label: {
                         Text(button)
                             .keepsWordsWhole(String(localized: button))
                     }
@@ -288,18 +288,6 @@ struct HomePermissionsContent: View {
         case .helper: (Album.orange, Album.onOrange)
         case .appManagement: (Album.cream, Album.orangeOnCream)
         default: (Album.cream, Album.charcoal)
-        }
-    }
-
-    private func take(_ step: PermissionStep) {
-        switch step {
-        case .turnOnFullDiskAccess, .fullDiskAccessStillOff: home.openFullDiskAccessSettings()
-        case .reopenForFullDiskAccess: home.relaunch()
-        case .installTheHelper: Task { helperFailure = await helper.install() }
-        case .allowTheHelper, .helperStillWaiting: home.openLoginItemsSettings()
-        case .repairTheHelper: Task { helperFailure = await helper.repair() }
-        case .appManagementRefused: home.openAppManagementSettings()
-        case .checkFullDiskAccess, .helperOfAnotherCopy, .helperWaitingAfterARestart: break
         }
     }
 
@@ -394,7 +382,7 @@ extension HomeModel {
         switch permission {
         case .helper where state(of: .helper) == .missing && helper.standing != .notAnswering
             && helper.isRegisteredByAnotherCopy:
-            Text(helper.standing.whyItCannotAct(registeredByAnotherCopy: true))
+            Text(PermissionStep.helperOfAnotherCopy.line(on: release) ?? permission.detail)
         case .openAtLogin where loginItem.failure != nil:
             Text(verbatim: loginItem.failure ?? "")
         case .appManagement where state(of: .appManagement) == .pending:

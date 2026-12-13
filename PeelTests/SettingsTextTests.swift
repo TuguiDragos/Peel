@@ -34,8 +34,6 @@ struct SettingsTextTests {
         #expect(GeneralSettingsView.removedWithHomebrewToo.key == "A copy Homebrew installed is removed with Homebrew.")
         #expect(GeneralSettingsView.moveToApplicationsFirst.key == "Move Peel to the Applications folder first")
         #expect(GeneralSettingsView.linkBreaksIfPeelMoves("/Users/me/Downloads/Peel.app").key == "The link points at Peel where it is now, %@, so it breaks if Peel moves.")
-        #expect(HelperSettingsView.notAnswering.key == "The Peel helper is not answering")
-        #expect(HelperSettingsView.notAnsweringNote.key == "Repair installs the Peel helper that matches this version of Peel.")
         #expect(SavedSettingsSection.unreadable.key == "Peel cannot read the saved copies")
         #expect(SavedSettingsSection.unreadableNote.key == "None can be listed or put back until it can.")
         let denied = SystemError(domain: NSCocoaErrorDomain, code: NSFileReadNoPermissionError)
