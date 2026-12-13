@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 @testable import Peel
 import PeelCore
@@ -32,6 +33,29 @@ struct SelectionCarrierTests {
         func lists(_ moved: MovedItems) -> Bool { false }
         func refresh(after parts: [CarriedSelection.Part], moved: MovedItems, apps: AppLibrary) async {}
         func deselect(_ part: CarriedSelection.Part) {}
+    }
+
+    /// A tool that moves each part at once, and is asked to quit while it moves.
+    private final class QuitAskedMidway: CarriesSelection {
+        var isRemoving = false
+        let quitGuard: QuitGuard
+        var replies: [NSApplication.TerminateReply] = []
+        init(_ quitGuard: QuitGuard) { self.quitGuard = quitGuard }
+        var carriedParts: [CarriedSelection.Part] { [] }
+        func move(_ part: CarriedSelection.Part, apps: AppLibrary) async -> TrashResult? {
+            replies.append(quitGuard.replyToQuit())
+            let name = part.page.scope
+            let json = #"{"originalURL": "file:///Users/me/\#(name)", "trashedURL": "file:///Users/me/.Trash/\#(name)", "date": 0}"#
+            let item = try? JSONDecoder().decode(TrashedItem.self, from: Data(json.utf8))
+            return TrashResult(trashed: [item].compactMap(\.self))
+        }
+        func lists(_ moved: MovedItems) -> Bool { false }
+        func refresh(after parts: [CarriedSelection.Part], moved: MovedItems, apps: AppLibrary) async {}
+        func deselect(_ part: CarriedSelection.Part) {}
+    }
+
+    private final class Seen {
+        var historyWasWritten: Bool?
     }
 
     /// A tool that notes, at each step of a pass, whether it and `other` count as removing.
@@ -123,6 +147,38 @@ struct SelectionCarrierTests {
         let batch = try #require(await log.load().records?.first?.batch)
         #expect(recording.seen.map { $0?.batch } == [batch, batch])
         #expect(recording.seen.map { $0?.part } == [part("npm").removalPart, part("pip").removalPart])
+    }
+
+    @Test func aQuitAskedDuringAMoveIsAnsweredOnlyOnceHistoryHasTheRemoval() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let removals = folder.appending(path: "removals.json")
+        let seen = Seen()
+        let quitGuard = QuitGuard(asksToStop: { true }) { _ in
+            seen.historyWasWritten = FileManager.default.fileExists(atPath: removals.path(percentEncoded: false))
+        }
+        let tool = QuitAskedMidway(quitGuard)
+        let carrier = SelectionCarrier(
+            tools: [.developer: tool],
+            apps: AppLibrary(
+                defaults: made.defaults, releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "notes.json")),
+                appMemory: AppMemory(url: folder.appending(path: "apps.json"))
+            ),
+            history: RemovalHistoryStore(
+                log: RemovalLog(url: removals),
+                refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
+                knowsTheExclusions: { true }
+            ),
+            outcome: RemovalOutcome(),
+            quitGuard: quitGuard
+        )
+
+        await carrier.move([part("npm")])
+
+        #expect(tool.replies == [.terminateLater])
+        #expect(seen.historyWasWritten == true)
     }
 
     @Test func everyToolOfAPassCountsAsRemovingUntilTheLastIsUpToDate() async throws {

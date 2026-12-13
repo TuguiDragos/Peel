@@ -54,12 +54,17 @@ final class SelectionCarrier {
     @ObservationIgnored private let apps: AppLibrary
     @ObservationIgnored private let history: RemovalHistoryStore
     @ObservationIgnored private let outcome: RemovalOutcome
+    @ObservationIgnored private let quitGuard: QuitGuard
 
-    init(tools: [Tool: any CarriesSelection], apps: AppLibrary, history: RemovalHistoryStore, outcome: RemovalOutcome) {
+    init(
+        tools: [Tool: any CarriesSelection], apps: AppLibrary, history: RemovalHistoryStore, outcome: RemovalOutcome,
+        quitGuard: QuitGuard = .shared
+    ) {
         self.tools = tools
         self.apps = apps
         self.history = history
         self.outcome = outcome
+        self.quitGuard = quitGuard
     }
 
     func saw(_ page: CarriedSelection.Page) {
@@ -108,8 +113,9 @@ final class SelectionCarrier {
         Navigator.shared.requestedTool = tool
     }
 
-    /// Moves `parts` as one removal. Each part is in History as soon as it moved, so nothing that moved is lost if
-    /// Peel stops halfway, and a part whose tool kept it stays selected, with the app to quit named after.
+    /// Moves `parts` as one removal. The journal has each part as soon as it moved, and History is written once, at
+    /// the end, before a quit asked meanwhile is answered, so nothing that moved is lost if Peel stops halfway. A part
+    /// whose tool kept it stays selected, with the app to quit named after.
     func move(_ parts: [CarriedSelection.Part]) async {
         let moving = parts.compactMap(tool(of:))
         moving.forEach { $0.isRemoving = true }
@@ -118,9 +124,9 @@ final class SelectionCarrier {
             var removal = RemovalInProgress()
             let batch = removal.batch
             var appsToQuit: [String] = []
-            let pass = await QuitGuard.shared.run {
+            let pass = await quitGuard.run {
                 // Every part shares one administrator's approval, for an account that isn't one.
-                await PrivilegedHelper.withOneConsent {
+                let pass = await PrivilegedHelper.withOneConsent {
                     await CarriedSelection.pass(parts, move: { part in
                         // What a part moves is written down with the removal and the part, so a stop before the part is
                         // recorded leaves one removal in History, not two.
@@ -138,8 +144,9 @@ final class SelectionCarrier {
                         await history.record(result, part: part.removalPart, sizes: part.measuredSizes, in: &removal)
                     })
                 }
+                await history.finish(removal)
+                return pass
             }
-            await history.finish(removal)
             outcome.report(pass.result, appsToQuit: appsToQuit)
             for part in pass.refused {
                 tool(of: part)?.deselect(part)

@@ -430,8 +430,6 @@ final class RemovalHistoryStore {
         await finish(removal)
     }
 
-    /// Runs `move`, whose items the journal writes down under this name, so a removal a stop leaves unrecorded comes
-    /// back in History as what it was and not as an interrupted removal.
     /// Runs `move` as one removal of `part`, whose items the journal keeps with the `sizes` the page measured, so a
     /// removal cut short comes back into History as `record` would have written it.
     func moving<Answer>(
