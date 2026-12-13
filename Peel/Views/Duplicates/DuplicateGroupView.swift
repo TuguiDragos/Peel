@@ -47,7 +47,7 @@ struct DuplicateGroupView: View {
         if group.everyCopySyncs {
             "These copies sync to your other devices, so Peel lists them and never moves one: the Trash would take it from every device."
         } else if group.holdsACopyInAFolderYouKeep, group.holdsASyncedCopy || group.holdsACopyWithWhatOthersLack {
-            "Selected copies go to the Trash. A copy marked Stays is in a folder you keep, syncs to your other devices, or has Finder tags, a Finder comment, or a resource fork the others don’t, and is never moved."
+            "Selected copies go to the Trash. A copy marked Stays is in a folder you keep, syncs to your other devices, or has Finder tags, a Finder comment, or a resource fork the others lack, and is never moved."
         } else if group.holdsACopyInAFolderYouKeep {
             "Selected copies go to the Trash. A copy marked Stays is in a folder you keep and is never moved, so every other copy may go."
         } else if group.holdsASyncedCopy, group.holdsACopyWithWhatOthersLack {
