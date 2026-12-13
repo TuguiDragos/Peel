@@ -47,14 +47,16 @@ public struct NoticePlan: Equatable, Sendable {
         let room = max(width - markRoom - actionsRoom, 0)
         let wholeRoom = max(width - markRoom, 0)
         if hasActions, wrapping == .keepsTheLines, let detail {
-            let title = words(room), under = detail(wholeRoom)
-            let staysClear = !detailClearsTheButtons || under.width <= room
-            if title.width <= room, title.height <= oneLine.words.height, staysClear {
-                self.init(
-                    title: title, detail: under, width: width, mark: mark, markRoom: markRoom,
-                    room: room, actions: actions, detailGap: detailGap, markMiddle: markMiddle
-                )
-                return
+            let title = words(room)
+            if title.width <= room, title.height <= oneLine.words.height {
+                let under = detail(wholeRoom)
+                if !detailClearsTheButtons || under.width <= room {
+                    self.init(
+                        title: title, detail: under, width: width, mark: mark, markRoom: markRoom,
+                        room: room, actions: actions, detailGap: detailGap, markMiddle: markMiddle
+                    )
+                    return
+                }
             }
         }
         let beside = Parts(words: words(room), detail: detail?(room))
