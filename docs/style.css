@@ -80,8 +80,10 @@ a {
   text-decoration: none;
 }
 
-a:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  a:hover {
+    text-decoration: underline;
+  }
 }
 
 :focus-visible {
@@ -178,8 +180,10 @@ code {
   transition: color 0.2s var(--ease);
 }
 
-.brand:hover {
-  text-decoration: none;
+@media (hover: hover) {
+  .brand:hover {
+    text-decoration: none;
+  }
 }
 
 /* The head turns and leans past its square. */
@@ -244,9 +248,11 @@ code {
   transition: color 0.2s var(--ease);
 }
 
-.nav-links a:hover {
-  color: var(--text);
-  text-decoration: none;
+@media (hover: hover) {
+  .nav-links a:hover {
+    color: var(--text);
+    text-decoration: none;
+  }
 }
 
 .pill {
@@ -276,9 +282,11 @@ code {
   transition: background-color 0.2s var(--ease), box-shadow 0.2s var(--ease), scale 0.4s var(--ease-out);
 }
 
-.pill:hover {
-  --shape: var(--orange-hover);
-  text-decoration: none;
+@media (hover: hover) {
+  .pill:hover {
+    --shape: var(--orange-hover);
+    text-decoration: none;
+  }
 }
 
 /* Under a pointer only the shape of a button grows, so its words stay sharp; main.js has it give under a press. */
@@ -389,8 +397,10 @@ code {
   color: var(--text);
 }
 
-.pill-ghost:hover {
-  --shape: rgba(255, 242, 224, 0.08);
+@media (hover: hover) {
+  .pill-ghost:hover {
+    --shape: rgba(255, 242, 224, 0.08);
+  }
 }
 
 .pill-ghost svg {
@@ -416,8 +426,10 @@ code {
   color: var(--ink-2);
 }
 
-.nav.over-paper .nav-links a:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .nav.over-paper .nav-links a:hover {
+    color: var(--ink);
+  }
 }
 
 .nav.over-paper .pill-ghost {
@@ -425,8 +437,10 @@ code {
   color: var(--ink);
 }
 
-.nav.over-paper .pill-ghost:hover {
-  --shape: rgba(32, 31, 29, 0.06);
+@media (hover: hover) {
+  .nav.over-paper .pill-ghost:hover {
+    --shape: rgba(32, 31, 29, 0.06);
+  }
 }
 
 /* The arrow stands in the line of its words, between where Safari and Chrome draw it, moved left by its empty half. */
@@ -1112,9 +1126,14 @@ body::before {
   border-radius: 12px;
 }
 
-.choice-button:hover,
 .choice-button[aria-expanded="true"] {
   color: var(--text);
+}
+
+@media (hover: hover) {
+  .choice-button:hover {
+    color: var(--text);
+  }
 }
 
 .choice-button .icon {
@@ -1253,10 +1272,15 @@ html .choice.is-still .choice-panel {
   color: var(--ink-2);
 }
 
-.paper .choice-button:hover,
 .paper .choice-button[aria-expanded="true"],
 .paper .choice.is-stacked .choice-button {
   color: var(--ink);
+}
+
+@media (hover: hover) {
+  .paper .choice-button:hover {
+    color: var(--ink);
+  }
 }
 
 .paper .choice-button .icon {
@@ -1434,9 +1458,11 @@ main :is(p, .faq li) a:not(.more) {
   stroke-linejoin: round;
 }
 
-.book-turn:hover:not([aria-disabled="true"]) {
-  border-color: rgba(255, 242, 224, 0.3);
-  color: var(--text);
+@media (hover: hover) {
+  .book-turn:hover:not([aria-disabled="true"]) {
+    border-color: rgba(255, 242, 224, 0.3);
+    color: var(--text);
+  }
 }
 
 .book-turn[aria-disabled="true"] {
@@ -1489,8 +1515,10 @@ main :is(p, .faq li) a:not(.more) {
   color: var(--ink);
 }
 
-.paper .pill-ghost:hover {
-  --shape: rgba(32, 31, 29, 0.06);
+@media (hover: hover) {
+  .paper .pill-ghost:hover {
+    --shape: rgba(32, 31, 29, 0.06);
+  }
 }
 
 .paper .lede,
@@ -1726,18 +1754,24 @@ main :is(p, .faq li) a:not(.more) {
 
 /* A closed card shows no line. Light spreads along it from the mark, with a soft edge. */
 .card-line {
-  --light: radial-gradient(circle farthest-corner at var(--mark-x) var(--mark-y), #000 calc(var(--lit) - 24%),
-    transparent var(--lit));
+  --light: radial-gradient(circle farthest-corner at var(--mark-x) var(--mark-y), #000 calc(var(--lit, 0%) - 24%),
+    transparent max(var(--lit, 0%), 0.1%));
   -webkit-mask: var(--light);
   mask: var(--light);
   transition: --lit var(--spread, 0.55s var(--ease));
 }
 
 /* A state names its timing in --spread, so the transition above is the only one to still. */
-.faq summary:hover .card-line,
 .faq summary:focus-visible .card-line {
   --lit: 36%;
   --spread: 0.7s cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .faq summary:hover .card-line {
+    --lit: 36%;
+    --spread: 0.7s cubic-bezier(0.3, 0, 0.2, 1);
+  }
 }
 
 .faq details[open]:not(.is-closing) .card-line {
@@ -1786,8 +1820,10 @@ main :is(p, .faq li) a:not(.more) {
     color 0.3s var(--ease), scale 0.2s var(--ease);
 }
 
-.faq summary:hover::before {
-  background-color: rgba(255, 153, 51, 0.28);
+@media (hover: hover) {
+  .faq summary:hover::before {
+    background-color: rgba(255, 153, 51, 0.28);
+  }
 }
 
 .faq summary:active::before,
@@ -1811,8 +1847,10 @@ main :is(p, .faq li) a:not(.more) {
   animation: mark-pop 0.5s var(--ease-out);
 }
 
-.faq details[open]:not(.is-closing) summary:hover::before {
-  background-color: var(--orange-hover);
+@media (hover: hover) {
+  .faq details[open]:not(.is-closing) summary:hover::before {
+    background-color: var(--orange-hover);
+  }
 }
 
 .faq details[open]:not(.is-closing) summary::after {
@@ -2084,8 +2122,10 @@ footer .maker + nav ul {
   transition: opacity 0.3s var(--ease), transform 0.3s var(--ease), visibility 0s 0.3s;
 }
 
-.to-top:hover {
-  color: var(--orange);
+@media (hover: hover) {
+  .to-top:hover {
+    color: var(--orange);
+  }
 }
 
 .to-top:focus-visible {
