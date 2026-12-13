@@ -44,7 +44,8 @@ struct HistoryList: View {
             || !history.untoldSetAsideCopies.isEmpty
     }
 
-    /// Whether a section shows its heading: Not Moved under the removals, Deleted by Homebrew under either.
+    /// Whether a section shows its heading, read from what History holds and never from what a search leaves: a new
+    /// margin builds the list again, which takes the focus from the search field.
     private var showsSectionHeadings: Bool {
         let listsAbove = !history.batches.isEmpty || !history.refusalBatches.isEmpty
         return !history.batches.isEmpty && !history.refusalBatches.isEmpty
