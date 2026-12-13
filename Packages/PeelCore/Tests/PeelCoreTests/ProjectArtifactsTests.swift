@@ -2128,6 +2128,23 @@ struct ProjectArtifactsTests {
         #expect(held == [.sharedWithEveryone, .sharedWithEveryone, nil, .trackedByGit])
     }
 
+    @Test(.everySyncAppOnThisMac) func aChosenFolderThatIsALinkToASyncedFolderIsRefusedHoweverItIsWritten() throws {
+        let directory = try TemporaryDirectory()
+        let synced = try directory.directory("Synced")
+        try directory.directory("Synced/.stfolder")
+        let place = directory.url.appending(path: "Link")
+        try FileManager.default.createSymbolicLink(at: place, withDestinationURL: synced)
+        let home = try directory.directory("home")
+
+        for hint in [URL.DirectoryHint.isDirectory, .notDirectory] {
+            let link = directory.url.appending(path: "Link", directoryHint: hint)
+            guard case .inTheCloud(.app(.syncthing, _))? = ProjectArtifacts.refusal(for: link, home: home) else {
+                Issue.record("\(link.path(percentEncoded: false)) is searched though it leads to a synced folder")
+                continue
+            }
+        }
+    }
+
     @Test func refusesRootsThatAreTooBroadOrNotOurs() {
         #expect(ProjectArtifacts.refusal(for: URL(filePath: "/")) == .tooBroad)
         #expect(ProjectArtifacts.refusal(for: URL(filePath: "/Users")) == .systemFolder)
@@ -2170,7 +2187,10 @@ struct ProjectArtifactsTests {
         let scan = await ProjectArtifacts.scan(roots: [code, shared])
 
         #expect(scan.artifacts.map(\.project.lastPathComponent) == ["kept"])
-        let mega = SyncKeeper.app(.mega, marker: directory.url.appending(path: "Shared/.megaignore"))
+        // A chosen folder is judged where it leads, so its marker is named as the kernel names it.
+        let mega = SyncKeeper.app(
+            .mega, marker: PathPattern.canonical(directory.url).appending(path: "Shared/.megaignore")
+        )
         #expect(scan.refusedRoots.first?.reason == .inTheCloud(mega))
         #expect(scan.refusedRoots.map(\.url.lastPathComponent) == ["app", "synced"])
         guard case .inTheCloud(.app(let app, let marker))? = scan.refusedRoots.last?.reason else {

@@ -1444,7 +1444,9 @@ public enum ProjectArtifacts {
         }
 
         if let problem = FolderReach.problem(with: root) { return .unreachable(problem) }
-        if let keeper = keepers.keeper(of: root) { return .inTheCloud(keeper) }
+        if let keeper = keepers.keeper(of: URL(filePath: kernelName, directoryHint: .isDirectory)) {
+            return .inTheCloud(keeper)
+        }
         if root.isOrIsInsideAPackage { return .inAPackage }
         // The worktrees of the Codex app are checkouts of projects, though they sit in a hidden folder.
         let names = PathComponents.of(kernelName)
