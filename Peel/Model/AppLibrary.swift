@@ -1340,7 +1340,6 @@ final class AppLibrary {
         AppInspector.inspect(url)
     }
 
-
     /// The name of the app `reference` names (`InstalledApp.reference`): the listed app's, or the one Finder shows
     /// for an app macOS knows elsewhere by that identifier, such as a helper or a Nightly build on another disk. The
     /// reference itself when macOS knows none.
