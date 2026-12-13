@@ -243,6 +243,31 @@ private struct StandInBrew {
         #expect(await run.value?.ending == .stopped)
     }
 
+    @Test func historyListsWhatACleanupDeletedAndNothingOfOneThatNeverRan() async throws {
+        let brew = try StandInBrew(cleanup: "echo 'Removing: /opt/homebrew/Cellar/tool/1.0 (4 files, 12KB)'")
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer {
+            brew.goAway()
+            try? FileManager.default.removeItem(at: folder)
+        }
+        try FileManager.default.createDirectory(at: brew.folder.appending(path: "Cellar"), withIntermediateDirectories: true)
+        let deletions = HomebrewDeletionLog(url: folder.appending(path: "homebrew-deletions.json"))
+
+        let unread = HomebrewLibrary(exclusions: { .none }, deletions: deletions)
+        let notRun = await Homebrew.$standIn.withValue(brew.url) { await unread.run(.cleanup, showsResult: false) }
+        #expect(notRun?.ending == .notRun)
+        #expect(await deletions.load().records == [])
+
+        let homebrew = HomebrewLibrary(exclusions: { .none }, deletions: deletions)
+        await Homebrew.$standIn.withValue(brew.url) { await homebrew.refresh() }
+        let ran = await Homebrew.$standIn.withValue(brew.url) { await homebrew.run(.cleanup, showsResult: false) }
+
+        #expect(ran?.ending == .finished)
+        let records = try #require(await deletions.load().records)
+        #expect(records.map(\.command) == ["cleanup"])
+        #expect(records.first?.output.contains("Removing: /opt/homebrew/Cellar/tool/1.0") == true)
+    }
+
     @Test func aCommandPeelNeverStartedSaysSo() async throws {
         let brew = try StandInBrew()
         defer { brew.goAway() }

@@ -19,6 +19,12 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - Command-A, outside a text field, selects every row of the page, as Select All in Edit > Select does, and asks first
   when that takes what Peel does not recommend. It works with any keyboard layout and with Caps Lock on.
 
+#### History
+
+- Deleted by Homebrew, after Not Moved, lists each uninstall and cleanup that Homebrew ran from the Homebrew page,
+  with the package and what Homebrew said. Nothing there can be put back, and an entry can be forgotten like the
+  others.
+
 #### Orphaned Files
 
 - With Full Disk Access, the data a Safari web app kept is listed with its settings once the web app is gone.
@@ -36,6 +42,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 - `peel duplicates --keep <folder>` keeps every copy in that folder, as Keep its copies does, and looks in it too.
 - The JSON of `peel duplicates` lists under `shared` the copies in /Users/Shared, which Peel never suggests, for
   folders as for files.
+- `peel history --homebrew` lists what Homebrew deleted when the app ran it, and its JSON gives each command with what
+  Homebrew said.
 
 ### Changed
 

@@ -68,7 +68,7 @@ struct HistoryCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "history",
         abstract: "List what Peel moved to the Trash.",
-        discussion: "The same History the Peel app shows, written by both. Put a removal back with `peel restore`. With --refused, it lists what Peel was asked to move and wouldn't. Nothing else keeps that record."
+        discussion: "The same History the Peel app shows, written by both. Put a removal back with `peel restore`. With --homebrew, it lists what Homebrew deleted when the Peel app ran it, which nothing can put back. With --refused, it lists what Peel was asked to move and wouldn't. Nothing else keeps that record."
     )
 
     static let defaultLimit = 20
@@ -78,6 +78,9 @@ struct HistoryCommand: AsyncParsableCommand {
 
     @Flag(help: "List what stayed and why, instead of what moved.")
     var refused = false
+
+    @Flag(help: "List what Homebrew deleted when the Peel app ran it, instead of what moved. Nothing can put it back.")
+    var homebrew = false
 
     @Flag(help: "Move the record of every refusal to the Trash. Only with --refused.")
     var clear = false
@@ -176,8 +179,36 @@ struct HistoryCommand: AsyncParsableCommand {
         }
     }
 
+    /// One command of Homebrew that deleted for good, as `--homebrew --json` writes it.
+    private struct Deletion: Encodable {
+        let id: String
+        let date: Date
+        let command: String
+        let package: String?
+        let finished: Bool
+        let output: String
+
+        private enum CodingKeys: String, CodingKey {
+            case id, date, command, package, finished, output
+        }
+
+        /// Written by hand so a cleanup says `"package": null` rather than leaving the key out.
+        func encode(to encoder: any Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(id, forKey: .id)
+            try container.encode(date, forKey: .date)
+            try container.encode(command, forKey: .command)
+            try container.encode(package, forKey: .package)
+            try container.encode(finished, forKey: .finished)
+            try container.encode(output, forKey: .output)
+        }
+    }
+
     func validate() throws {
         if let limit, limit < 1 { throw ValidationError("--limit has to be at least 1.") }
+        guard !homebrew || !refused else {
+            throw ValidationError("--homebrew and --refused list different things, so only one goes at a time.")
+        }
         guard !clear || refused else { throw ValidationError("--clear only goes with --refused. What moved is forgotten from History in the Peel app.") }
         guard !clear || !output.json else {
             throw ValidationError("--clear writes nothing to read, so it doesn't go with --json.")
@@ -197,6 +228,9 @@ struct HistoryCommand: AsyncParsableCommand {
 
     func run(in log: RemovalLog, refusals: RefusalLog, trash: TrashService) async throws {
         guard !refused else { return try await listRefusals(in: refusals, trash: trash) }
+        guard !homebrew else {
+            return try await listDeletions(in: HomebrewDeletionLog(url: HomebrewDeletionLog.url(beside: log.url)))
+        }
         let outcome = await log.loadForgettingWhatIsBack()
         guard let records = outcome.records else {
             throw CommandFailure("Peel couldn't read its History.\(outcome.problem.map { " \($0.summary)" } ?? "")")
@@ -279,6 +313,44 @@ struct HistoryCommand: AsyncParsableCommand {
     /// Why an item stayed, in the words the rest of `peel` uses. A reason a newer Peel wrote reads as recorded.
     static func why(_ record: RefusalRecord) -> String {
         record.failureReason?.summary ?? record.detail ?? record.reason
+    }
+
+    static func rows(for deletions: [HomebrewDeletion]) -> [[String]] {
+        [["WHEN", "WHAT", "HOMEBREW"]] + deletions.map { deletion in
+            [Output.day(deletion.date), what(deletion), deletion.finished ? "finished" : "couldn't finish"]
+        }
+    }
+
+    /// The command, with the package an uninstall named. A command a newer Peel wrote reads as recorded.
+    static func what(_ deletion: HomebrewDeletion) -> String {
+        switch HomebrewDeletion.Command(rawValue: deletion.command) {
+        case .uninstall: "uninstall \(deletion.package.map(Output.plain) ?? "")"
+        case .cleanup: "clean up"
+        case .olderDownloads: "clear older downloads"
+        case .everyDownload: "clear every download"
+        case nil: Output.plain(deletion.command)
+        }
+    }
+
+    private func listDeletions(in log: HomebrewDeletionLog) async throws {
+        let read = await log.load()
+        guard let records = read.records else { throw CommandFailure((read.problem ?? .unreadable(nil)).summary) }
+        if let problem = read.problem {
+            Output.note(problem.summary)
+        }
+        let deletions = Array(records.prefix(shown))
+        if output.json {
+            try Output.json(deletions.map { deletion in
+                Deletion(
+                    id: deletion.id.uuidString, date: deletion.date, command: deletion.command,
+                    package: deletion.package, finished: deletion.finished, output: deletion.output
+                )
+            })
+        } else if deletions.isEmpty {
+            Output.line("The Peel app hasn't run a command of Homebrew that deletes.")
+        } else {
+            Output.table(Self.rows(for: deletions))
+        }
     }
 
     private func listRefusals(in log: RefusalLog, trash: TrashService) async throws {

@@ -92,6 +92,35 @@ struct ForgetCheckedTests {
         #expect(ForgetCheckedBar.question(for: nothing) == nil)
     }
 
+    @Test func listsWhatHomebrewDeletedAndForgetsACheckedEntryWhole() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let deletions = HomebrewDeletionLog(url: folder.appending(path: "homebrew-deletions.json"))
+        await deletions.add(.uninstall, package: "wget", finished: true, output: "Uninstalling wget")
+        await deletions.add(.cleanup, package: nil, finished: true, output: "")
+        let history = history(in: folder)
+
+        await history.load()
+
+        #expect(history.homebrewDeletions.map(\.title) == ["Clean Up", "wget"])
+        #expect(!history.isKnownEmpty)
+        #expect(history.summary == nil)
+        let wget = try #require(history.homebrewDeletions.last)
+        #expect(history.homebrewSearchKeys[wget.id]?.contains("wget") == true)
+        history.selection = wget.id
+        #expect(history.selectedHomebrewDeletion == wget)
+        history.checkedHomebrewDeletions = [wget.id]
+        let found = ForgetCheckedBar.Found(leftTheTrash: LeftTheTrash([]), entries: [], deletions: [wget.id])
+        #expect(ForgetCheckedBar.question(for: found) == "Forget 1 entry?")
+        #expect(ForgetCheckedBar.message(for: found) == "History stops listing what Homebrew deleted. Nothing on your Mac changes.")
+
+        await history.forgetChecked(found.leftTheTrash, entries: found.entries, deleted: found.deletions)
+
+        #expect(history.homebrewDeletions.map(\.title) == ["Clean Up"])
+        #expect(history.checkedHomebrewDeletions.isEmpty)
+        #expect(await deletions.load().records?.count == 1)
+    }
+
     @Test func forgetsNothingWhileRemovalsAreHeld() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }

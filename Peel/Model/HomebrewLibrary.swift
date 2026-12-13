@@ -24,15 +24,18 @@ final class HomebrewLibrary {
     @ObservationIgnored private let ownProgram: () -> OwnProgram
     /// Where the exclusions are read, each time they are asked: what is excluded keeps Homebrew from deleting it.
     @ObservationIgnored private let readExclusions: () -> Exclusions
+    @ObservationIgnored private let deletions: HomebrewDeletionLog
 
     init(
         appsOfCask: @escaping (HomebrewPackage) -> [InstalledApp] = { _ in [] },
         ownProgram: @escaping () -> OwnProgram = OwnProgram.init,
-        exclusions: @escaping () -> Exclusions = { ExclusionsStore.shared.exclusions }
+        exclusions: @escaping () -> Exclusions = { ExclusionsStore.shared.exclusions },
+        deletions: HomebrewDeletionLog = HomebrewDeletionLog()
     ) {
         self.appsOfCask = appsOfCask
         self.ownProgram = ownProgram
         readExclusions = exclusions
+        self.deletions = deletions
     }
 
     enum Command: Equatable {
@@ -64,10 +67,16 @@ final class HomebrewLibrary {
             }
         }
 
-        var deletesFormulae: Bool {
+        var deletesFormulae: Bool { deletion != nil }
+
+        /// How History names the command when it deletes for good, or nil for one that deletes nothing of its own.
+        var deletion: HomebrewDeletion.Command? {
             switch self {
-            case .uninstall, .cleanup, .clearOlderDownloads, .clearEveryDownload: true
-            case .upgrade, .upgradeAll, .update, .repairTaps, .health, .vulnerabilities: false
+            case .uninstall: .uninstall
+            case .cleanup: .cleanup
+            case .clearOlderDownloads: .olderDownloads
+            case .clearEveryDownload: .everyDownload
+            case .upgrade, .upgradeAll, .update, .repairTaps, .health, .vulnerabilities: nil
             }
         }
 
@@ -604,6 +613,8 @@ final class HomebrewLibrary {
             (runningCommand, isReadingWhatChanged) = (nil, false)
         }
         let program = ownProgram()
+        // Read before Homebrew runs: an uninstall takes the package off the list.
+        let packageName: String? = if case .uninstall(let id) = command { package(id)?.name } else { nil }
         let task = Task { await outcome(of: command) }
         runningTask = task
         // A quit waits for what changes something, and asks before it stops an upgrade, which can take long.
@@ -618,6 +629,11 @@ final class HomebrewLibrary {
             // Inside the guard: a quit of Peel asked for meanwhile ends as soon as this does.
             outcome = await QuitGuard.shared.run(stoppingWith: stop) {
                 let outcome = await task.value
+                if let deletion = command.deletion, let outcome, outcome.ending != .notRun {
+                    await deletions.add(
+                        deletion, package: packageName, finished: outcome.succeeded, output: outcome.output
+                    )
+                }
                 await reopen()
                 return outcome
             }

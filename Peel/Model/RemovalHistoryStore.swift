@@ -134,6 +134,7 @@ nonisolated struct RefusalBatch: Identifiable, Hashable {
 final class RemovalHistoryStore {
     private let log: RemovalLog
     private let refusals: RefusalLog
+    private let deletions: HomebrewDeletionLog
     /// Where a removal History couldn't record is told, with whatever else the removal left to tell, and what an
     /// Undo left in the Trash.
     private let outcome: RemovalOutcome?
@@ -161,6 +162,10 @@ final class RemovalHistoryStore {
     /// What Peel was asked to move and did not, one removal to an entry, newest first.
     private(set) var refusalBatches: [RefusalBatch] = []
     private(set) var refusalSearchKeys: [RefusalBatch.ID: String] = [:]
+    /// What Homebrew deleted when Peel ran it, newest first, which nothing can put back.
+    private(set) var homebrewDeletions: [HomebrewDeletion] = []
+    private(set) var homebrewSearchKeys: [HomebrewDeletion.ID: String] = [:]
+    private(set) var homebrewDeletionProblem: HomebrewDeletionLog.Problem?
     /// Moves only when the removals or refusals listed change, so a search over the earlier lists is made again.
     private(set) var revision = 0
     /// What the last read or change of the refusal log met, which the Not Moved list says.
@@ -187,6 +192,7 @@ final class RemovalHistoryStore {
     /// The removals and the Not Moved entries checked in History's list, for its Forget.
     var checkedRemovals: Set<RemovalBatch.ID> = []
     var checkedRefusals: Set<RefusalBatch.ID> = []
+    var checkedHomebrewDeletions: Set<HomebrewDeletion.ID> = []
     var failures: [RemovalRecord.ID: RestoreFailure] = [:]
     /// Counts the times a removal's page has to look in the Trash again: History read again, by Reload or as Peel came
     /// forward, and a Put Back that brought something back, whatever History could write of it.
@@ -201,6 +207,7 @@ final class RemovalHistoryStore {
     /// older change must never replace a newer one.
     private var listedChange = 0
     private var refusalChange = 0
+    private var deletionChange = 0
     @ObservationIgnored private let defaults: UserDefaults
 
     var selectedBatch: RemovalBatch? {
@@ -211,11 +218,17 @@ final class RemovalHistoryStore {
         refusalBatches.first { $0.id == selection }
     }
 
+    var selectedHomebrewDeletion: HomebrewDeletion? {
+        homebrewDeletions.first { $0.id == selection }
+    }
+
     /// `restoring` puts items back, for each the reason it stayed or nil, and `knowsTheExclusions` says whether
-    /// anything may move: both are the app's own unless a test stands in for them.
+    /// anything may move: both are the app's own unless a test stands in for them. Without `deletions`, the list of
+    /// what Homebrew deleted is the one beside `log`.
     init(
         log: RemovalLog = RemovalLog(),
         refusals: RefusalLog = RefusalLog(),
+        deletions: HomebrewDeletionLog? = nil,
         outcome: RemovalOutcome? = nil,
         knowsTheExclusions: @escaping () -> Bool = { ExclusionsStore.shared.exclusions.isKnown },
         removesPeel: @escaping () -> Bool = { false },
@@ -228,6 +241,7 @@ final class RemovalHistoryStore {
         self.log = log
         self.defaults = defaults
         self.refusals = refusals
+        self.deletions = deletions ?? HomebrewDeletionLog(url: HomebrewDeletionLog.url(beside: log.url))
         self.outcome = outcome
         self.knowsTheExclusions = knowsTheExclusions
         self.removesPeel = removesPeel
@@ -238,6 +252,7 @@ final class RemovalHistoryStore {
     func load() async {
         await apply(await log.loadForgettingWhatIsBack())
         await loadRefusals()
+        await loadHomebrewDeletions()
         hasLoaded = true
     }
 
@@ -266,7 +281,7 @@ final class RemovalHistoryStore {
 
     /// Whether History was read and lists nothing. One that can't be read now isn't known to be empty.
     var isKnownEmpty: Bool {
-        guard hasLoaded, batches.isEmpty, refusalBatches.isEmpty else { return false }
+        guard hasLoaded, batches.isEmpty, refusalBatches.isEmpty, homebrewDeletions.isEmpty else { return false }
         if case .unreadable = shownProblem { return false }
         return true
     }
@@ -340,11 +355,34 @@ final class RemovalHistoryStore {
         return answer
     }
 
+    @discardableResult
+    func startOverHomebrewDeletions() async -> StartOver {
+        let answer = await deletions.startOver()
+        await loadHomebrewDeletions()
+        return answer
+    }
+
     var historyFile: URL { log.url }
     var refusalsFile: URL { refusals.url }
+    var homebrewDeletionsFile: URL { deletions.url }
 
     private func loadRefusals() async {
         await showRefusals(await refusals.load())
+    }
+
+    private func loadHomebrewDeletions() async {
+        deletionChange += 1
+        let change = deletionChange
+        let read = await deletions.load()
+        // A read older than one still on its way is dropped, as for the refusals.
+        guard change == deletionChange else { return }
+        homebrewDeletionProblem = read.problem
+        let entries = read.records ?? []
+        guard entries != homebrewDeletions else { return }
+        homebrewDeletions = entries
+        homebrewSearchKeys = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0.searchKey) })
+        checkedHomebrewDeletions.formIntersection(entries.map(\.id))
+        revision += 1
     }
 
     private func showRefusals(
@@ -677,9 +715,11 @@ final class RemovalHistoryStore {
         await forget(await RemovalStanding.stillGone(found.records))
     }
 
-    /// Forgets what has still left the Trash among `found`, and the Not Moved `entries` whole, then clears the checks.
-    /// Nothing on the Mac changes: what is still in the Trash stays listed, with Put Back.
-    func forgetChecked(_ found: LeftTheTrash, entries: Set<RefusalBatch.ID>) async {
+    /// Forgets what has still left the Trash among `found`, and the Not Moved `entries` and Homebrew's `deleted` whole,
+    /// then clears the checks. Nothing on the Mac changes: what is still in the Trash stays listed, with Put Back.
+    func forgetChecked(
+        _ found: LeftTheTrash, entries: Set<RefusalBatch.ID>, deleted: Set<HomebrewDeletion.ID> = []
+    ) async {
         guard mayMove else { return }
         if !found.records.isEmpty {
             await forgetWhatLeftTheTrash(found)
@@ -688,8 +728,13 @@ final class RemovalHistoryStore {
             await loadRefusals()
             announcing(AttributedString(localized: "Forgot ^[\(entries.count) entry](inflect: true) under Not Moved."))
         }
+        if !deleted.isEmpty, await deletions.forget(deleted) {
+            await loadHomebrewDeletions()
+            announcing(AttributedString(localized: "Forgot ^[\(deleted.count) entry](inflect: true) under Deleted by Homebrew."))
+        }
         checkedRemovals = []
         checkedRefusals = []
+        checkedHomebrewDeletions = []
     }
 
     func isSelected(_ record: RemovalRecord) -> Bool {

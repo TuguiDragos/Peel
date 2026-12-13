@@ -435,6 +435,21 @@ extension RefusalLogProblem {
     }
 }
 
+extension HomebrewDeletionLog.Problem {
+    var summary: String {
+        switch self {
+        case .damaged(let setAside):
+            "The list of what Homebrew deleted was damaged, so it was kept as \(Output.plain(Output.path(setAside)))"
+                + " and started again."
+        case .unreadable(let why):
+            "The list of what Homebrew deleted couldn't be read, so Peel writes nothing to it until you start it over"
+                + " in the Peel app's History." + why.sentence
+        case .couldNotRecord(let why):
+            "The list of what Homebrew deleted couldn't be saved, so the last command isn't in it." + why.sentence
+        }
+    }
+}
+
 extension MatchReason {
     var summary: String {
         switch self {

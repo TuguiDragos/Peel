@@ -539,11 +539,13 @@ It sets up the command line as well:
   Peel looked. It puts back what is still in the Trash and keeps the latest 20,000 items, fewer when their paths are
   very long, saying once how many older removals it no longer lists, and Peel moves no more at once than History can
   keep. Not Moved keeps the latest 5,000 items and says the same of what it no longer lists. A Not Moved entry shows in
-  Finder each item still where it was, and opens the tool it was to move from, where a new scan judges it again. While
-  Peel stays open, Undo in the Edit menu puts back the last removal you made in it. Check the removals and Not Moved
-  entries you no longer need, or choose Select All, and Forget… at the foot takes off the list, after one question, what
-  the checked removals moved that has already left the Trash, and the checked Not Moved entries whole; what is still in
-  the Trash, or on a disk that isn't connected, stays listed. Select What Left the Trash, first in the toolbar's Select
+  Finder each item still where it was, and opens the tool it was to move from, where a new scan judges it again.
+  Deleted by Homebrew lists each uninstall and cleanup that Homebrew ran from the Homebrew page, the latest 1,000, each
+  with its package and what Homebrew said. Nothing there can be put back. While Peel stays open, Undo in the Edit menu
+  puts back the last removal you made in it. Check the removals and entries you no longer need, or choose Select All,
+  and Forget… at the foot takes off the list, after one question, what the checked removals moved that has already left
+  the Trash, and the checked entries of Not Moved and Deleted by Homebrew whole. What is still in the Trash, or on a
+  disk that is not connected, stays listed. Select What Left the Trash, first in the toolbar's Select
   menu, checks only the removals from which something has left the Trash, each marked in the list with a crossed-out
   Trash symbol, which says under the pointer whether all of it has left or only a part. Edit > Select and Command-A act
   where the keyboard focus is: in the list of removals they check removals, and after a click on the name of an item,

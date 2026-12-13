@@ -315,4 +315,9 @@ public enum RemovalHistory {
     public static var refusalsURL: URL {
         PeelFolder.url.appending(path: "refusals.json")
     }
+
+    /// The list of what Homebrew deleted when Peel ran it, which History shows and nothing can put back.
+    public static var homebrewDeletionsURL: URL {
+        PeelFolder.url.appending(path: "homebrew-deletions.json")
+    }
 }

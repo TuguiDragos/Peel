@@ -256,6 +256,32 @@ struct HistoryCommandTests {
         #expect(try listed(try await printed(["history", "--refused", "--json"], from: logs)).isEmpty)
     }
 
+    @Test func listsWhatHomebrewDeletedFromTheListBesideHistory() async throws {
+        let directory = try TemporaryDirectory()
+        let logs = logs(in: directory)
+        let deletions = HomebrewDeletionLog(url: HomebrewDeletionLog.url(beside: logs.removals.url))
+        #expect(try await printed(["history", "--homebrew"], from: logs) == "The Peel app hasn't run a command of Homebrew that deletes.\n")
+        await deletions.add(.uninstall, package: "wget", finished: true, output: "Uninstalling wget")
+        await deletions.add(.everyDownload, package: nil, finished: false, output: "Error: no space")
+
+        let text = try await printed(["history", "--homebrew"], from: logs)
+        let json = try listed(try await printed(["history", "--homebrew", "--json"], from: logs))
+
+        let lines = text.split(separator: "\n").map { $0.split(separator: " ", omittingEmptySubsequences: true) }
+        #expect(lines.first == ["WHEN", "WHAT", "HOMEBREW"])
+        #expect(text.contains("clear every download") && text.contains("couldn't finish"))
+        #expect(text.contains("uninstall wget") && text.contains("finished"))
+        let rows = try #require(json as? [[String: Any]])
+        #expect(rows.map { $0["command"] as? String } == ["everyDownload", "uninstall"])
+        #expect(rows.first?["package"] is NSNull && rows.last?["package"] as? String == "wget")
+        #expect(rows.map { $0["finished"] as? Bool } == [false, true])
+        #expect(rows.last?["output"] as? String == "Uninstalling wget")
+        #expect(throws: (any Error).self) { try PeelCommand.parseAsRoot(["history", "--homebrew", "--refused"]) }
+        #expect(throws: (any Error).self) {
+            try PeelCommand.parseAsRoot(["history", "--homebrew", "--clear", "--yes"])
+        }
+    }
+
     @Test func saysWhatHistoryNoLongerListsWhereTheListEnds() async throws {
         let directory = try TemporaryDirectory()
         let removals = RemovalLog(url: directory.url.appending(path: "Peel/removals.json"), flush: { _ in true }, readLimit: 4_096)

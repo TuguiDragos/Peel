@@ -251,6 +251,11 @@ the Homebrew page's uninstall and cleanups are Homebrew's own.
    - What Peel refused to move is recorded too (`refusals.json`), and History lists it under Not Moved, one
      removal to an entry, the latest 5,000 items at most, leaving the oldest out whole and counting them in
      `totals.json`, so its page and `peel history --refused` say how many.
+   - What Homebrew deletes when the app runs it (an uninstall, Clean Up, and clearing older or every download, the
+     commands `HomebrewLibrary.Command.deletion` names) is written down once the command ends, with the package and
+     what Homebrew said (`homebrew-deletions.json`, through `HomebrewDeletionLog`, the latest 1,000), and History
+     lists it under Deleted by Homebrew, as `peel history --homebrew` does. Nothing reads it to decide anything, and
+     nothing in it can be put back.
    - What only an administrator can move, from a place the helper doesn't serve, stays where it is, and once the
      app has moved, an uninstall records it (`left-for-an-administrator.json`, through `LeftForAnAdministrator`),
      so Orphaned Files lists it under Needs an Administrator, judged again as its scan judges what it finds.
@@ -633,6 +638,7 @@ where a Homebrew install takes them from.
 | `~/Library/Application Support/Peel/removals.json` | History: every removal, so it can be put back. |
 | `~/Library/Application Support/Peel/removals.journal` | What a removal has moved so far, item by item, until History has it. |
 | `~/Library/Application Support/Peel/refusals.json` | What Peel was asked to move and refused, and why. |
+| `~/Library/Application Support/Peel/homebrew-deletions.json` | What Homebrew deleted when the app ran it, with what Homebrew said, which History lists and nothing can put back. |
 | `~/Library/Application Support/Peel/totals.json` | The totals Home and the menu bar panel show: what the app and `peel` moved since Peel was installed. |
 | `~/Library/Application Support/Peel/exclusions.json` | The user's exclusions. |
 | `~/Library/Application Support/Peel/Preference Backups/` | The settings Peel saved before resetting an app, and before putting a saved copy back. |

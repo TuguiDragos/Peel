@@ -156,7 +156,7 @@ anything, and `peel help <command>` lists every option. With a Homebrew install,
 | `peel duplicates [folders]` | Finds files and folders with identical contents. `--remove` keeps one copy of each and moves the rest, but never a copy that syncs to your other devices, one with Finder tags, a comment, or a resource fork the others lack, one in a folder given with `--keep`, or one in `/Users/Shared`. |
 | `peel search` | Searches Spotlight by name, kind, or size, and by age along with one of them. |
 | `peel updates` | Checks your apps for updates. |
-| `peel history` | Lists what Peel moved to the Trash, from the app and from Terminal alike. `--refused` lists what it was asked to move and wouldn't, and why. |
+| `peel history` | Lists what Peel moved to the Trash, from the app and from Terminal alike. `--refused` lists what it was asked to move and wouldn't, and why. `--homebrew` lists what Homebrew deleted when the app ran it. |
 | `peel restore <id>` | Puts one of those removals back. |
 | `peel exclusions` | Shows what Peel leaves alone. `add` and `remove` change it. |
 

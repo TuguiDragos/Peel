@@ -17,6 +17,7 @@ struct HistoryList: View {
     private struct Found {
         let batches: [RemovalBatch]
         let refusals: [RefusalBatch]
+        let deletions: [HomebrewDeletion]
     }
 
     /// What starts the search again: other words, or other lists.
@@ -33,9 +34,21 @@ struct HistoryList: View {
         searchText.isEmpty ? history.refusalBatches : found?.refusals ?? history.refusalBatches
     }
 
+    private var deletions: [HomebrewDeletion] {
+        searchText.isEmpty ? history.homebrewDeletions : found?.deletions ?? history.homebrewDeletions
+    }
+
     private var hasNotices: Bool {
-        history.shownProblem != nil || history.refusalProblem != nil || history.untoldNoLongerListed != nil
-            || history.untoldRefusalsNoLongerListed != nil || !history.untoldSetAsideCopies.isEmpty
+        history.shownProblem != nil || history.refusalProblem != nil || history.homebrewDeletionProblem != nil
+            || history.untoldNoLongerListed != nil || history.untoldRefusalsNoLongerListed != nil
+            || !history.untoldSetAsideCopies.isEmpty
+    }
+
+    /// Whether a section shows its heading: Not Moved under the removals, Deleted by Homebrew under either.
+    private var showsSectionHeadings: Bool {
+        let listsAbove = !history.batches.isEmpty || !history.refusalBatches.isEmpty
+        return !history.batches.isEmpty && !history.refusalBatches.isEmpty
+            || listsAbove && !history.homebrewDeletions.isEmpty
     }
 
     /// What the page says under each count of older removals left out, with the limit that left them out.
@@ -52,6 +65,7 @@ struct HistoryList: View {
         // Filtered once per body, since the list and the overlay both use the result.
         let listed = batches
         let refused = refusals
+        let deleted = deletions
 
         List(selection: $history.selection) {
             ForEach(listed) { batch in
@@ -73,38 +87,58 @@ struct HistoryList: View {
                     Text("Not Moved")
                 }
             }
+            if listed.isEmpty, refused.isEmpty {
+                ForEach(deleted) { HomebrewDeletionRow(entry: $0) }
+                    .listRows(lined: false)
+            } else if !deleted.isEmpty {
+                Section {
+                    ForEach(deleted) { HomebrewDeletionRow(entry: $0) }
+                        .listRows(lined: false)
+                } header: {
+                    Text(HomebrewDeletion.heading)
+                }
+            }
         }
         .accessibilityLabel(Text(Tool.history.title))
-        .scrollBarBelowSectionHeaders(!history.batches.isEmpty && !history.refusalBatches.isEmpty)
+        .scrollBarBelowSectionHeaders(showsSectionHeadings)
         .edgeBar(.bottom) {
             let removals = listed.filter { history.checkedRemovals.contains($0.id) }
             let entries = refused.filter { history.checkedRefusals.contains($0.id) }
-            if !removals.isEmpty || !entries.isEmpty {
-                ForgetCheckedBar(removals: removals, entries: entries)
+            let homebrew = deleted.filter { history.checkedHomebrewDeletions.contains($0.id) }
+            if !removals.isEmpty || !entries.isEmpty || !homebrew.isEmpty {
+                ForgetCheckedBar(removals: removals, entries: entries, deletions: homebrew)
             }
         }
-        .focusedSceneValue(\.selectRows, listed.isEmpty && refused.isEmpty ? nil : selectCommands(listed, refused))
+        .focusedSceneValue(
+            \.selectRows,
+            listed.isEmpty && refused.isEmpty && deleted.isEmpty ? nil : selectCommands(listed, refused, deleted)
+        )
         .overlay {
             emptyView(Self.emptyState(
                 hasLoaded: history.hasLoaded, isKnownEmpty: history.isKnownEmpty,
-                listsNothing: listed.isEmpty && refused.isEmpty, isSearching: !searchText.isEmpty
+                listsNothing: listed.isEmpty && refused.isEmpty && deleted.isEmpty, isSearching: !searchText.isEmpty
             ))
         }
         .scanState(
             history.hasLoaded ? .content : .scanning(.walk),
-            rows: (history.batches.map(\.id) + history.refusalBatches.map(\.id)).map(AnyHashable.init)
+            rows: (history.batches.map(\.id) + history.refusalBatches.map(\.id) + history.homebrewDeletions.map(\.id))
+                .map(AnyHashable.init)
         ) {
             EmptyView()
         } skeleton: {
             HistorySkeleton()
         }
         .remembersSkeletonShape(of: .history) {
-            history.hasLoaded ? SkeletonShapes.counted([history.batches.count, history.refusalBatches.count]) : nil
+            history.hasLoaded
+                ? SkeletonShapes.counted(
+                    [history.batches.count, history.refusalBatches.count, history.homebrewDeletions.count]
+                )
+                : nil
         }
         .columnSearch(
             text: $searchText, prompt: "Search History",
-            when: !history.batches.isEmpty || !history.refusalBatches.isEmpty
-                || !history.hasLoaded && SkeletonShapes.listed(0..<2, of: .history)
+            when: !history.batches.isEmpty || !history.refusalBatches.isEmpty || !history.homebrewDeletions.isEmpty
+                || !history.hasLoaded && SkeletonShapes.listed(0..<3, of: .history)
         )
         .edgeBar(.top) {
             VStack(spacing: 8) {
@@ -114,6 +148,10 @@ struct HistoryList: View {
                 }
                 if let problem = history.refusalProblem {
                     RefusalProblemNotice(problem: problem)
+                        .transition(.opacity)
+                }
+                if let problem = history.homebrewDeletionProblem {
+                    HomebrewDeletionProblemNotice(problem: problem)
                         .transition(.opacity)
                 }
                 // Said once: the page has said it when it goes away.
@@ -151,6 +189,7 @@ struct HistoryList: View {
             .padding(.bottom, hasNotices ? 8 : 0)
             .motion(.settle, .movement, value: history.shownProblem != nil)
             .motion(.settle, .movement, value: history.refusalProblem != nil)
+            .motion(.settle, .movement, value: history.homebrewDeletionProblem != nil)
             .motion(.settle, .movement, value: history.untoldNoLongerListed != nil)
             .motion(.settle, .movement, value: history.untoldSetAsideCopies.isEmpty)
         }
@@ -163,12 +202,12 @@ struct HistoryList: View {
                         Self.selectWhatLeftTheTrash(among: listed, gone: gone, in: history)
                     }
                     .disabled(Self.whatLeftTheTrash(among: listed, gone: gone).isEmpty)
-                    Button("Select All") { check(listed, refused) }
+                    Button("Select All") { check(listed, refused, deleted) }
                     Button("Deselect All") { uncheck() }
                 } label: {
                     ToolbarMenuLabel(title: "Select", systemImage: "checklist")
                 }
-                .disabled(listed.isEmpty && refused.isEmpty)
+                .disabled(listed.isEmpty && refused.isEmpty && deleted.isEmpty)
             }
             ToolbarItem {
                 RescanButton(isRunning: $isReloading, title: "Reload") {
@@ -194,9 +233,14 @@ struct HistoryList: View {
                       searchText,
                       among: history.refusalBatches,
                       keys: history.refusalSearchKeys
+                  ),
+                  let deletions = await SearchText.matching(
+                      searchText,
+                      among: history.homebrewDeletions,
+                      keys: history.homebrewSearchKeys
                   )
             else { return }
-            found = Found(batches: batches, refusals: refusals)
+            found = Found(batches: batches, refusals: refusals, deletions: deletions)
         }
     }
 
@@ -275,29 +319,35 @@ extension HistoryList {
     ) {
         history.checkedRemovals = Set(whatLeftTheTrash(among: listed, gone: gone).map(\.id))
         history.checkedRefusals = []
+        history.checkedHomebrewDeletions = []
     }
 
-    private func check(_ removals: [RemovalBatch], _ entries: [RefusalBatch]) {
+    private func check(_ removals: [RemovalBatch], _ entries: [RefusalBatch], _ deleted: [HomebrewDeletion]) {
         history.checkedRemovals.formUnion(removals.map(\.id))
         history.checkedRefusals.formUnion(entries.map(\.id))
+        history.checkedHomebrewDeletions.formUnion(deleted.map(\.id))
     }
 
     private func uncheck() {
         history.checkedRemovals = []
         history.checkedRefusals = []
+        history.checkedHomebrewDeletions = []
     }
 
     /// The Select menu's commands in the Edit menu, which the keyboard reaches, for what the list shows.
-    private func selectCommands(_ removals: [RemovalBatch], _ entries: [RefusalBatch]) -> SelectCommands {
+    private func selectCommands(
+        _ removals: [RemovalBatch], _ entries: [RefusalBatch], _ deleted: [HomebrewDeletion]
+    ) -> SelectCommands {
         let isAnyChecked = removals.contains { history.checkedRemovals.contains($0.id) }
             || entries.contains { history.checkedRefusals.contains($0.id) }
+            || deleted.contains { history.checkedHomebrewDeletions.contains($0.id) }
         let gone = gone
         return SelectCommands(
             part: MenuCommand(
                 title: "Select What Left the Trash",
                 isEnabled: !Self.whatLeftTheTrash(among: removals, gone: gone).isEmpty
             ) { Self.selectWhatLeftTheTrash(among: removals, gone: gone, in: history) },
-            all: MenuCommand(title: "Select All", isEnabled: true) { check(removals, entries) },
+            all: MenuCommand(title: "Select All", isEnabled: true) { check(removals, entries, deleted) },
             none: MenuCommand(title: "Deselect All", isEnabled: isAnyChecked) { uncheck() }
         )
     }
@@ -495,11 +545,13 @@ private struct RefusalBatchRow: View {
     }
 }
 
-/// History while it is read for the first time: its removals, then what was not moved, as many as last time.
+/// History while it is read for the first time: its removals, then what was not moved, then what Homebrew deleted, as
+/// many as last time.
 private struct HistorySkeleton: View {
     var body: some View {
         let removals = SkeletonShapes.part(0, of: .history, fresh: Array(repeating: 0, count: 12))
         let refusals = SkeletonShapes.part(1, of: .history, fresh: [])
+        let deletions = SkeletonShapes.part(2, of: .history, fresh: [])
         SkeletonList {
             ForEach(removals, content: row)
                 .listRows(lined: false)
@@ -514,8 +566,21 @@ private struct HistorySkeleton: View {
                     SkeletonText(String(localized: "Not Moved"))
                 }
             }
+            if removals.isEmpty, refusals.isEmpty {
+                ForEach(deletions, content: row)
+                    .listRows(lined: false)
+            } else if !deletions.isEmpty {
+                Section {
+                    ForEach(deletions, content: row)
+                        .listRows(lined: false)
+                } header: {
+                    SkeletonText(String(localized: HomebrewDeletion.heading))
+                }
+            }
         }
-        .scrollBarBelowSectionHeaders(!removals.isEmpty && !refusals.isEmpty)
+        .scrollBarBelowSectionHeaders(
+            !removals.isEmpty && !refusals.isEmpty || (!removals.isEmpty || !refusals.isEmpty) && !deletions.isEmpty
+        )
     }
 
     private func row(_ row: SkeletonRow) -> some View {

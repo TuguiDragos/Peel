@@ -176,7 +176,9 @@ Peel itself never deletes anything of yours. It moves what it removes to the Tra
 itself, and records everything so History can put it back; History keeps the most recent 20,000 items, fewer when
 their paths are very long. What it forgets is still in the Trash, and History says once how many older removals it
 no longer lists. A removal of more than History can keep is refused before anything moves. Its record of what Peel
-refused to move keeps the latest 5,000 items and says the same of what it no longer lists.
+refused to move keeps the latest 5,000 items and says the same of what it no longer lists. What Homebrew deletes when
+Peel runs it is listed in History under Deleted by Homebrew, the latest 1,000 commands, each with what Homebrew said,
+and nothing there can be put back.
 The space is freed when *you* empty the Trash: Peel never does that for you.
 
 That includes what `pkgutil` and Homebrew would delete:
@@ -272,6 +274,10 @@ Five things Peel starts can't be undone by History, and Peel asks before each of
 Forgetting a preference domain after a removal is not one of them: it happens only once the file is in the Trash,
 and putting the file back undoes it, until the app writes its settings again.
 
+After each uninstall and cleanup that Homebrew runs from Peel, History lists the command under Deleted by Homebrew,
+with the package and what Homebrew said, so the record stays after the window of its output closes. Nothing there can
+be put back.
+
 Five apps delete something of their own once they are moved, which Peel says before it moves them. Mullvad VPN's
 service logs the Mac out of its account and deletes its settings when the app leaves the Applications folder; what that
 service removes (its launch daemon's file, its command links and shell completions, its receipt, its logs, its caches,
@@ -337,7 +343,7 @@ Some of what Peel does is not a move to the Trash. Each is here with how it is u
 | An uninstalled app's icon is taken out of the Dock, which restarts the Dock | Putting the app back from History puts its icon back where it was; the icon of an app that was already in the Trash doesn't come back |
 | An app's privacy permissions are reset, when it is uninstalled unless you deselect it, or when you choose it on its page | Can't be undone: the app asks again for each permission |
 | An app Launch Services knows no copy of is registered with it before its privacy permissions are reset, since `tccutil` finds an app only through Launch Services, and an app History puts back is registered again | Nothing to undo: it is the same record macOS makes of an app Finder shows |
-| Homebrew uninstalls a package, or cleans up its downloads, the old versions it kept, and the formulae nothing needs anymore | Can't be undone: Homebrew deletes what it removes |
+| Homebrew uninstalls a package, or cleans up its downloads, the old versions it kept, and the formulae nothing needs anymore | Can't be undone: Homebrew deletes what it removes. History lists each command under Deleted by Homebrew, with what Homebrew said |
 | Homebrew upgrades a package, updates itself and its taps, or repairs its taps' links (Upgrade, Upgrade All, Update, Repair Taps) | Not through History: an upgrade replaces the version that was installed, a cask's deleting the app it replaces, and the earlier versions of a formula stay until you clean up |
 | An app that would not quit is force quit, only when you choose it | Can't be undone: what the app had not saved is lost |
 | Remove Downloads frees this Mac's copy of a file in iCloud Drive | The file stays in iCloud and downloads again when you open it |

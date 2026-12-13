@@ -506,6 +506,9 @@ struct ContentView: View {
         } else if let refusals = history.selectedRefusals {
             RefusalDetailView(batch: refusals)
                 .id(refusals.id)
+        } else if let deletion = history.selectedHomebrewDeletion {
+            HomebrewDeletionDetailView(entry: deletion)
+                .id(deletion.id)
         } else {
             DetailPlaceholder(tool: .history, summary: history.summary, instruction: "Choose a removal to put any of it back.")
         }

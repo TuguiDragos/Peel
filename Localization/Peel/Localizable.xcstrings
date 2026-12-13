@@ -47669,6 +47669,7 @@
         }
       }
     },
+    "Deleted by Homebrew" : {},
     "Deletes every download Homebrew keeps, even for the latest versions, as well as what Clean Up deletes. The downloads of what is installed now stay." : {
       "localizations" : {
         "cs" : {
@@ -62317,6 +62318,7 @@
         }
       }
     },
+    "Forget ^[%lld entry](inflect: true)?" : {},
     "Forget ^[%lld item](inflect: true) in ^[%lld removal](inflect: true) and ^[%lld entry](inflect: true) under Not Moved?" : {
       "localizations" : {
         "cs" : {
@@ -63465,6 +63467,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要移除%2$lld次移除作業中%1$lld個項目的記錄，以及「未移動」中的%3$lld筆記錄嗎？"
+          }
+        }
+      }
+    },
+    "Forget ^[%lld item](inflect: true) in ^[%lld removal](inflect: true) and ^[%lld entry](inflect: true)?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Forget ^[%1$lld item](inflect: true) in ^[%2$lld removal](inflect: true) and ^[%3$lld entry](inflect: true)?"
           }
         }
       }
@@ -65835,6 +65847,7 @@
         }
       }
     },
+    "Forgot ^[%lld entry](inflect: true) under Deleted by Homebrew." : {},
     "Forgot ^[%lld entry](inflect: true) under Not Moved." : {
       "localizations" : {
         "cs" : {
@@ -73195,6 +73208,7 @@
         }
       }
     },
+    "History stops listing what Homebrew deleted. Nothing on your Mac changes." : {},
     "History stops listing what has already left the Trash, so nothing on your Mac changes." : {
       "localizations" : {
         "cs" : {
@@ -75531,6 +75545,17 @@
         }
       }
     },
+    "Homebrew could not finish %@, on %@. What it deleted before then cannot be put back." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Homebrew could not finish %1$@, on %2$@. What it deleted before then cannot be put back."
+          }
+        }
+      }
+    },
+    "Homebrew could not finish on %@. What it deleted before then cannot be put back." : {},
     "Homebrew couldn’t finish" : {
       "localizations" : {
         "cs" : {
@@ -75744,6 +75769,17 @@
       }
     },
     "Homebrew counts this app as outdated by the version in its bundle, not by the version Homebrew installed. Upgrade installs %@ from Homebrew again." : {},
+    "Homebrew deleted these %@, on %@, and they cannot be put back." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Homebrew deleted these %1$@, on %2$@, and they cannot be put back."
+          }
+        }
+      }
+    },
+    "Homebrew deleted these on %@, and they cannot be put back." : {},
     "Homebrew deletes each app version it replaces, which History cannot put back." : {
       "localizations" : {
         "cs" : {
@@ -239986,6 +240022,7 @@
         }
       }
     },
+    "Started the Deleted by Homebrew list over." : {},
     "Started the Not Moved list over." : {
       "localizations" : {
         "cs" : {
@@ -249664,6 +249701,9 @@
         }
       }
     },
+    "The Deleted by Homebrew list cannot be read" : {},
+    "The Deleted by Homebrew list could not be saved" : {},
+    "The Deleted by Homebrew list was damaged" : {},
     "The Developer page frees them, keeping what is more than a cache." : {
       "localizations" : {
         "cs" : {
@@ -288491,6 +288531,7 @@
         }
       }
     },
+    "Until you start the list over, Peel adds nothing to it. Starting over keeps the old file beside a new one." : {},
     "Until you start the record over, Peel can’t warn you when an app’s signer changes. Starting over keeps the old file beside a new one." : {
       "localizations" : {
         "cs" : {
@@ -295099,6 +295140,8 @@
         }
       }
     },
+    "What Homebrew Said" : {},
+    "What Homebrew deleted last is not listed here." : {},
     "What Homebrew formulae keep in its var folder, such as the data of a database. Uninstalling with Homebrew leaves it, and a folder no installed formula names is marked." : {
       "localizations" : {
         "cs" : {
