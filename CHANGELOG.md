@@ -5,6 +5,23 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 ## 1.5.0 (not released yet)
 
+### In short
+
+Peel 1.5.0 is the most careful Peel so far, and the calmest to look at. Compared with 1.4.1:
+
+- It recognizes over **twice as many** apps and tools with their own uninstaller: 103, up from 48.
+- It protects your work, passwords, and sign-ins in **32% more** locations: 237, up from 179.
+- Its logic is **more refined**: more apps were tested, each installed and uninstalled individually.
+- It also got **visual refinements**: the look you know, with text and symbols that line up.
+
+You will never see most of this work. It is there for the one day it matters.
+
+If Peel has helped you, please help me too: write
+[a short review on GitHub](https://github.com/TuguiDragos/Peel/discussions/new?category=reviews). It means a lot to
+me.
+
+Every change is below, in detail.
+
 ### Added
 
 #### Menus

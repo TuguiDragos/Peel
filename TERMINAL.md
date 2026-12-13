@@ -1,41 +1,51 @@
 # Terminal
 
-Peel's Terminal page gives Terminal a theme and sets up the command line around it, on six tabs:
+The Terminal page in Peel gives Terminal a theme and sets up the command line around it, on 6 tabs:
 
-- **Themes**: 29 dark themes, each a Terminal profile built on Apple's own Clear Dark.
+- **Themes**: 29 dark themes for Terminal.
 - **Terminal**: how Terminal opens, and the theme in use.
-- **Shell**, **Git**, and **SSH**: settings zsh, Git, and ssh already have, from their own manuals, each with a switch.
+- **Shell**, **Git**, and **SSH**: settings that zsh, Git, and ssh already have, from their manuals, each with a
+  switch.
 - **Tools**: command-line tools worth having, with the commands that install them and set them up.
 
 <p align="center">
-  <img src="Terminal/Renders/Hadal.png" width="49%" alt="The Hadal theme in Terminal">
-  <img src="Terminal/Renders/Noctiluca.png" width="49%" alt="The Noctiluca theme in Terminal">
+  <img src="Terminal/Renders/Incandescence.png" width="49%" alt="The Incandescence theme in Terminal">
+  <img src="Terminal/Renders/Selenium.png" width="49%" alt="The Selenium theme in Terminal">
 </p>
 
 ## Themes
 
-Each theme is a Terminal profile built on Apple's own Clear Dark: the same font and window, with colors of its own,
-each checked for contrast against its background.
+Each theme is a Terminal profile built on the Apple profile Clear Dark. It keeps the font and the window of Clear Dark
+and has colors of its own. Each color is checked for contrast against the theme background.
 
 ### With Peel
 
-The Terminal page starts turned off in Peel's sidebar: turn it on in Settings > General > Sidebar, or open it from
-the View menu. Choose a theme there, and Terminal opens with it and uses it in every new window. Put Back gives
-Terminal the profiles it used before and takes away Peel's own profiles that are still as Peel wrote them. Peel
-changes Terminal's profiles, and the one it opens with, only while Terminal is closed, and offers to quit it first.
+The Terminal page starts turned off in the Peel sidebar. Turn it on in Settings > General > Sidebar, or open it from
+the View menu. Choose a theme there, and Terminal opens with it and uses it in every new window.
+
+Put Back gives Terminal the profiles it used before. It also takes away the Peel profiles that are still as Peel wrote
+them.
+
+Peel changes the Terminal profiles, and the profile Terminal opens with, only while Terminal is closed. If Terminal is
+open, Peel offers to quit it first.
 
 ### Without Peel
 
-Download a theme below: its link opens the file on GitHub, where Download raw file saves it. In Terminal, choose
-Terminal > Settings, click Profiles, and drag the file into the list of profiles, or click the Action pop-up menu and
-choose Import. Select the theme and click Default to open every new window with it. To have Terminal open with it
-too, as Peel does, click General and, next to "On startup, open", choose "New window with profile" and then the
-theme. Apple describes the steps in
+1. Open [The themes](#the-themes) below and click Download under a theme. The link opens the file on GitHub, where
+   Download raw file saves it.
+2. In Terminal, choose Terminal > Settings and click Profiles.
+3. Drag the file into the list of profiles, or click the Action pop-up menu and choose Import.
+4. Select the theme and click Default. Every new window then opens with it.
+5. To have Terminal open with it too, as Peel does, click General. Next to "On startup, open", choose "New window with
+   profile" and then the theme.
+
+Apple describes the steps in
 [Import and export Terminal profiles on Mac](https://support.apple.com/guide/terminal/import-and-export-terminal-profiles-trml4299c696/mac)
 and
-[Specify default and startup Terminal window profiles on Mac](https://support.apple.com/guide/terminal/default-startup-terminal-window-profiles-trml5856b1f2/mac).
+[Specify default and startup Terminal window profiles on Mac](https://support.apple.com/guide/terminal/default-startup-terminal-window-profiles-trml5856b1f2/mac)
 
-### The themes
+<details>
+<summary><h3>The themes</h3></summary>
 
 <table>
   <tr>
@@ -100,80 +110,97 @@ and
   </tr>
 </table>
 
+</details>
+
 ## The Terminal tab
 
-The Terminal tab, under When Terminal Opens and Theme in Use, can leave out the "Last login" line in new windows,
-keep Terminal from reopening its windows when it quits (its switch shows only while Terminal would reopen them),
-make Option the Meta key and silence the bell in the theme you use when it is one of Peel's, and show the line that
-stops the shell from saving its sessions, with a Copy button. Peel never edits your shell's files.
+The Terminal tab has 2 sections.
 
-What each writes:
+Under When Terminal Opens, the tab can:
 
-- Leaving out the "Last login" line makes an empty `~/.hushlogin`, the file `login` and `sshd` look for, so logins
-  to this Mac over SSH leave the line out too; turning it off moves that file to the Trash, and History can put it
-  back.
-- Option as Meta and the bell set `useOptionAsMetaKey` to true and `Bell` to false in the Peel profile in use. With
-  Option as Meta, Option no longer types the characters it types on your keyboard, such as @ on a German keyboard.
-- Not reopening windows sets Terminal's `NSQuitAlwaysKeepsWindows` to false, at once even while Terminal is open,
-  since Terminal reads it only when it quits.
-- The line that stops zsh from saving its sessions, `SHELL_SESSIONS_DISABLE=1`, goes in `~/.zshenv`, for you to add.
-  For bash, the command is `touch ~/.bash_sessions_disable`.
+- Leave out the "Last login" line in new windows. Peel makes an empty `~/.hushlogin`, the file that `login` and `sshd`
+  look for, so logins to this Mac over SSH leave the line out too. Turning the switch off moves that file to the
+  Trash, and History can put it back.
+- Show the line that stops the shell from saving its sessions, with a Copy button. For zsh the line is
+  `SHELL_SESSIONS_DISABLE=1`, and it goes in `~/.zshenv`. For bash, the command is `touch ~/.bash_sessions_disable`.
+  You add the line or run the command yourself, because Peel never edits your shell files.
+- Keep Terminal from reopening its windows when it quits. Peel sets `NSQuitAlwaysKeepsWindows` to false for Terminal,
+  at once, even while Terminal is open, since Terminal reads it only when it quits. This switch shows only while
+  Terminal would reopen its windows.
+
+Under Theme in Use, the tab can make Option the Meta key and silence the bell in the theme you use, when that theme is
+one of the Peel themes. Peel sets `useOptionAsMetaKey` to true and `Bell` to false in the Peel profile in use. With
+Option as Meta, Option no longer types the characters it types on your keyboard, such as @ on a German keyboard.
 
 ## Shell, Git, and SSH
 
-Every setting on these tabs is one that zsh, Git, or ssh already has, or `ls` for its colors, and each has a switch;
-the prompt is built from parts you choose. Peel never edits your shell's or ssh's own files, and changes Git's only
-through Git itself. Removing Peel leaves all of them in force, its two files included. Peel's record of what each Git
-setting held before, and of the profiles Terminal used, goes with Peel's own settings, so turn off first what you
-want put back.
+Every setting on these tabs is one that zsh, Git, or ssh already has, or that `ls` has for its colors. Each setting
+has a switch. Peel never edits your shell files or your ssh files, and changes the Git settings only through Git
+itself.
 
-- **zsh** reads Peel's settings from a file of Peel's own, `~/Library/Application Support/Peel/Terminal/zshrc`, once
-  you add the line below to `~/.zshrc`. The Shell tab gives a command that adds it at the end. If you load tools
-  there, keep zsh-completions' lines above Peel's line, since its folder has to be in `FPATH` before the completion
-  system starts, and Peel's file then doesn't start it again; below Peel's line, every new shell builds the
-  completion system's cache, `~/.zcompdump`, again. Move Peel's line above the other tools' lines, such as
-  fzf-tab's, since their settings have to come after Peel's; zsh-syntax-highlighting's line stays the very last.
-- **ssh** reads them from `~/Library/Application Support/Peel/Terminal/ssh_config`, once you add two lines at the end
-  of `~/.ssh/config`. The SSH tab gives a command that adds them, and makes `~/.ssh` first when it isn't there. What
-  you set for a server earlier in that file stays in force, since ssh uses the first value it finds. An `Include` of
-  Peel's file written elsewhere counts only where ssh reads it for every server: before any `Host` or `Match` line,
-  or under `Match all` or `Host *`.
-- **Git**'s settings are changed with `git config --global`, Git's own command, and turning one off puts back what
-  you had before Peel set it; a setting you made yourself goes back to Git's default. A setting that a file your Git
-  settings include already sets, through `include` or `includeIf`, is left to that file: Git reads it where it is
-  included and the last value wins, so a value Peel added would take its place in every folder it serves. So is one
-  that `~/.config/git/config` or the installed Git's own settings file sets while `~/.gitconfig` doesn't, such as the
-  `init.defaultBranch` Apple's Git sets to `main`: its switch says where it is set.
+Removing Peel leaves all these settings in force, and the 2 files Peel wrote for zsh and ssh stay. Peel keeps a
+record of what each Git setting held before, and of the profiles Terminal used. That record is kept with the settings
+of the Peel app, so removing Peel removes it. Before you remove Peel, turn off what you want put back.
 
-The line that makes zsh read Peel's file:
+- **zsh** reads the Peel settings from a file that belongs to Peel,
+  `~/Library/Application Support/Peel/Terminal/zshrc`, once you add the line below to `~/.zshrc`. The Shell tab gives
+  a command that adds the line at the end. If you also load tools in `~/.zshrc`, [For the Shell](#for-the-shell) says
+  where the Peel line goes among their lines.
+- **ssh** reads the Peel settings from `~/Library/Application Support/Peel/Terminal/ssh_config`, once you add the 2
+  lines under [SSH](#ssh) at the end of `~/.ssh/config`. The SSH tab gives a command that adds them. The command first
+  makes the `~/.ssh` folder when that folder is not there.
+  - What you set for a server earlier in `~/.ssh/config` stays in force, since ssh uses the first value it finds.
+  - If you write the `Include` of the Peel file in another place, Peel counts it only where ssh reads it for every
+    server: before any `Host` or `Match` line, or under `Match all` or `Host *`
+- **Git**: Peel changes the Git settings with `git config --global`. When you turn a setting off, Peel puts back what
+  you had before Peel set it. A setting you made yourself goes back to the Git default. In these cases Peel leaves a
+  setting to the file that sets it, and the switch says where the setting is set:
+  - A file that your Git settings include, through `include` or `includeIf`, already sets it. Git reads an included
+    file at the place of its include line, and the last value wins. So a value that Peel added would win over the
+    value from that file, in every folder that file serves.
+  - `~/.config/git/config`, or the settings file of the installed Git, sets it while `~/.gitconfig` does not. An
+    example is `init.defaultBranch`, which the Apple Git sets to `main`
+
+The line that makes zsh read the Peel file:
 
 ```zsh
 [[ -r "$HOME/Library/Application Support/Peel/Terminal/zshrc" ]] && source "$HOME/Library/Application Support/Peel/Terminal/zshrc"
 ```
 
-Peel offers a setting only when the zsh, Git, or ssh on your Mac knows it, and the Shell tab's settings only when
-Terminal opens zsh. Turn All Off on each tab undoes what Peel set there; on the Git tab it also turns off what you set
-yourself, as its question says. Without Peel, add the lines below to `~/.zshrc` or `~/.ssh/config` yourself, or run
-the `git config` commands.
+Peel offers a setting only when the zsh, Git, or ssh on your Mac knows it. Peel offers the Shell tab settings only
+when Terminal opens zsh. Turn All Off on each tab undoes what Peel set there. On the Git tab, Turn All Off also turns
+off what you set yourself, as its question says. Without Peel, add the lines below to `~/.zshrc` or `~/.ssh/config`
+yourself, or run the `git config` commands.
 
 ### Prompt
 
 The prompt is what zsh shows before each command you type. Peel builds it from parts you choose on the Shell tab:
-what comes before the symbol, the Git branch, the symbol, whether the symbol turns red after a command that fails,
-and whether the symbol and the command start a line of their own. The colors are the Terminal theme's, and the branch
-comes from zsh's own
-[vcs_info](https://zsh.sourceforge.io/Doc/Release/User-Contributions.html#Version-Control-Information).
-Peel writes no prompt until you turn on **Use Peel's prompt**. With it on, **Ask zsh** asks zsh which prompt a new
-window shows, starting one as Terminal does, with your startup files: a prompt your `~/.zshrc` sets after Peel's line,
-as Starship does when it is set up below that line, or one a function sets before each command, as Powerlevel10k does,
-is the one zsh shows, and the Shell tab says so and names the function when there is one. Until you press it, Peel
-reads your startup files only as text, and names a line below Peel's that runs other code, as Starship's does, since it
-may set the prompt.
+
+- what comes before the symbol
+- the Git branch
+- the symbol
+- whether the symbol turns red after a command that fails
+- whether the symbol and the command start a line of their own
+
+The colors are the Terminal theme colors. The branch comes from
+[vcs_info](https://zsh.sourceforge.io/Doc/Release/User-Contributions.html#Version-Control-Information),
+which is part of zsh.
+
+Peel writes no prompt until you turn on the switch for the Peel prompt. With that switch on, the **Ask zsh** button
+asks zsh which prompt a new window shows. The button starts zsh as Terminal does, with your startup files. In 2
+cases zsh shows another prompt:
+
+- your `~/.zshrc` sets a prompt after the Peel line, as Starship does when it is set up below that line
+- a function sets the prompt before each command, as Powerlevel10k does
+
+The Shell tab then says so, and names the function when there is one. Until you press **Ask zsh**, Peel reads your
+startup files only as text. From that text, Peel names a line below the Peel line that runs other code, as the
+Starship line does, since such a line may set the prompt.
 
 <table>
   <tr>
     <td width="45%"><img src="Terminal/Prompts/folder.png" alt="A prompt with the folder, the branch, and a chevron"></td>
-    <td><b>Folder</b><br>The folder you're in, <code>~</code> at home, then the branch and the symbol. This is the
+    <td><b>Folder</b><br>The folder you are in, <code>~</code> at home, then the branch and the symbol. This is the
     prompt Peel starts with.</td>
   </tr>
   <tr>
@@ -183,7 +210,7 @@ may set the prompt.
   </tr>
   <tr>
     <td width="45%"><img src="Terminal/Prompts/nameAndFolder.png" alt="A prompt with the name, the computer, and the folder"></td>
-    <td><b>Your name, the computer, and the folder</b><br>As the prompt macOS sets begins, in color.</td>
+    <td><b>Your name, the computer, and the folder</b><br>It begins like the prompt macOS sets, in color.</td>
   </tr>
   <tr>
     <td width="45%"><img src="Terminal/Prompts/ownLine.png" alt="A prompt whose symbol starts a line of its own"></td>
@@ -192,10 +219,10 @@ may set the prompt.
   </tr>
 </table>
 
-The symbol is one of `❯` `➜` `›` `▸` `»` `$` `%` `>`, each a character Unicode gives one column, so Terminal never
-draws it over the command. Peel writes `%` as `%%`, since a single one starts zsh's own codes.
+The symbol is one of `❯` `➜` `›` `▸` `»` `$` `%` `>`. Unicode gives each of these characters one column, so Terminal
+never draws the symbol over the command. Peel writes `%` as `%%`, since a single `%` starts a zsh code.
 
-The lines a prompt with the branch adds:
+A prompt with the branch adds these lines:
 
 ```zsh
 autoload -Uz vcs_info add-zsh-hook
@@ -206,7 +233,7 @@ add-zsh-hook precmd vcs_info
 setopt PROMPT_SUBST
 ```
 
-Then the prompt itself, one line. These are the four above, and one with `%` that stays green after a failure:
+The prompt itself is one line. These are the 4 prompts above, and one with `%` that stays green after a failure:
 
 ```zsh
 PROMPT='%F{cyan}%1~%f${vcs_info_msg_0_} %(?.%F{green}.%F{red})❯%f '
@@ -223,13 +250,13 @@ PROMPT='%F{cyan}%1~%f${vcs_info_msg_0_} %F{green}%%%f '
 | Setting | What it does |
 | --- | --- |
 | [Remember 50,000 commands](https://zsh.sourceforge.io/Doc/Release/Parameters.html#index-HISTSIZE) | zsh keeps your last 50,000 commands and saves all of them, instead of keeping 2,000 and saving 1,000 as macOS sets it. |
-| [Share history between windows](https://zsh.sourceforge.io/Doc/Release/Options.html#index-SHARE_005fHISTORY) | Each window adds its commands to the history as they run and reads the others', so the Up Arrow finds them in every window. |
+| [Share history between windows](https://zsh.sourceforge.io/Doc/Release/Options.html#index-SHARE_005fHISTORY) | Each window adds its commands to the history as they run and reads the commands from the other windows, so the Up Arrow finds them in every window. |
 | [Save when each command ran](https://zsh.sourceforge.io/Doc/Release/Options.html#index-EXTENDED_005fHISTORY) | Each command is saved with the time it started and how long it ran, which `history -iD` shows. |
-| [Skip repeated commands](https://zsh.sourceforge.io/Doc/Release/Options.html#index-HIST_005fIGNORE_005fALL_005fDUPS) | When you run a command that is already in the history, the older copy goes, so each command appears once. |
-| [Leave out commands that start with a space](https://zsh.sourceforge.io/Doc/Release/Options.html#index-HIST_005fIGNORE_005fSPACE) | A command typed after a space isn't saved, which keeps a password or token you type out of the history. |
-| [Remove extra spaces](https://zsh.sourceforge.io/Doc/Release/Options.html#index-HIST_005fREDUCE_005fBLANKS) | Spaces a command doesn't need are taken out before it is saved. |
+| [Skip repeated commands](https://zsh.sourceforge.io/Doc/Release/Options.html#index-HIST_005fIGNORE_005fALL_005fDUPS) | When you run a command that is already in the history, zsh removes the older copy, so each command appears once. |
+| [Leave out commands that start with a space](https://zsh.sourceforge.io/Doc/Release/Options.html#index-HIST_005fIGNORE_005fSPACE) | A command typed after a space is not saved, which keeps a password or token you type out of the history. |
+| [Remove extra spaces](https://zsh.sourceforge.io/Doc/Release/Options.html#index-HIST_005fREDUCE_005fBLANKS) | Spaces a command does not need are taken out before it is saved. |
 | [Check recalled commands first](https://zsh.sourceforge.io/Doc/Release/Options.html#index-HIST_005fVERIFY) | `!!` and the other history shortcuts put the command on the line for you to check, instead of running it at once. |
-| [Lock the history file safely](https://zsh.sourceforge.io/Doc/Release/Options.html#index-HIST_005fFCNTL_005fLOCK) | Saving the history locks the file with the system's `fcntl` call instead of zsh's own locking, which zsh's manual says may be faster and avoids damage to a history kept on a network disk. |
+| [Lock the history file safely](https://zsh.sourceforge.io/Doc/Release/Options.html#index-HIST_005fFCNTL_005fLOCK) | Saving the history locks the file with the system `fcntl` call instead of the locking zsh does itself. The zsh manual says this may be faster and avoids damage to a history kept on a network disk. |
 
 ```zsh
 # Remember 50,000 commands
@@ -263,8 +290,8 @@ setopt HIST_FCNTL_LOCK
 | Setting | What it does |
 | --- | --- |
 | [Allow comments in commands](https://zsh.sourceforge.io/Doc/Release/Options.html#index-INTERACTIVE_005fCOMMENTS) | A word that starts with `#` begins a comment that runs to the end of the line, as in a script, so a pasted command with comments runs. |
-| [Search history with the arrow keys](https://zsh.sourceforge.io/Doc/Release/User-Contributions.html#index-up_002dline_002dor_002dbeginning_002dsearch) | Type the start of a command, and the Up Arrow and Down Arrow go only through the commands that start that way, whichever of its two sequences each arrow key sends (`^[[A` or `^[OA` for the Up Arrow). |
-| [Delete paths one folder at a time](https://zsh.sourceforge.io/Doc/Release/Parameters.html#index-WORDCHARS) | Deleting a word back stops at each slash, so a path goes one folder at a time. |
+| [Search history with the arrow keys](https://zsh.sourceforge.io/Doc/Release/User-Contributions.html#index-up_002dline_002dor_002dbeginning_002dsearch) | Type the start of a command, and the Up Arrow and Down Arrow go only through the commands that start that way. This works with both sequences that an arrow key can send (`^[[A` or `^[OA` for the Up Arrow). |
+| [Delete paths one folder at a time](https://zsh.sourceforge.io/Doc/Release/Parameters.html#index-WORDCHARS) | Deleting a word back stops at each slash, so you delete a path one folder at a time. |
 
 ```zsh
 # Allow comments in commands
@@ -287,8 +314,8 @@ WORDCHARS=${WORDCHARS//[\/]}
 
 | Setting | What it does |
 | --- | --- |
-| [Go to a folder by typing its name](https://zsh.sourceforge.io/Doc/Release/Options.html#index-AUTO_005fCD) | Typing only a folder's name goes to it, as `cd` does. |
-| [Remember the folders you visit](https://zsh.sourceforge.io/Doc/Release/Options.html#index-AUTO_005fPUSHD) | The folders you leave are remembered, each only once: `dirs -v` lists them, and `cd +1`, `cd +2`, and so on go back. |
+| [Go to a folder by typing its name](https://zsh.sourceforge.io/Doc/Release/Options.html#index-AUTO_005fCD) | Typing only a folder name goes to that folder, as `cd` does. |
+| [Remember the folders you visit](https://zsh.sourceforge.io/Doc/Release/Options.html#index-AUTO_005fPUSHD) | zsh remembers the folders you leave, each only once. `dirs -v` lists them, and `cd +1`, `cd +2`, and so on go back to them. |
 
 ```zsh
 # Go to a folder by typing its name
@@ -303,11 +330,11 @@ setopt AUTO_PUSHD PUSHD_IGNORE_DUPS
 | Setting | What it does |
 | --- | --- |
 | [Choose completions from a menu](https://zsh.sourceforge.io/Doc/Release/Completion-System.html#index-menu_002c-completion-style) | When Tab finds several completions, it opens a menu you move through with the arrow keys. |
-| [Complete names in any case](https://zsh.sourceforge.io/Doc/Release/Completion-System.html#index-matcher_002dlist_002c-completion-style) | Tab completes a name whatever its case, so `doc` completes to `Documents`. |
+| [Complete names in any case](https://zsh.sourceforge.io/Doc/Release/Completion-System.html#index-matcher_002dlist_002c-completion-style) | Tab completes a name whatever its case, so `doc` completes to `Documents` |
 
-The completion settings also start zsh's completion system, once, which the first line does. Its `-i` leaves out,
-without asking, a folder of completions other accounts can write, which zsh would otherwise ask about in every new
-window.
+The completion settings also start the zsh completion system, once. The first line below does that. Its `-i` leaves
+out, without asking, a folder of completions that other accounts can write. Without `-i`, zsh would ask about such a
+folder in every new window.
 
 ```zsh
 # Start the completion system once
@@ -324,7 +351,7 @@ zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 
 | Setting | What it does |
 | --- | --- |
-| Show colors in ls | `ls` shows folders, links, and programs in the Terminal theme's colors, as `man ls` describes `CLICOLOR`. |
+| Show colors in ls | `ls` shows folders, links, and programs in the Terminal theme colors. `man ls` describes this under `CLICOLOR` |
 
 ```zsh
 # Show colors in ls
@@ -333,16 +360,17 @@ export CLICOLOR=1
 
 ### Git
 
-Peel uses the Git in the developer folder `xcode-select -p` names, from the Command Line Tools or Xcode, or else
-Homebrew's, and offers only the settings that Git lists in `git help --config`. If Git isn't on your Mac, the Git
-tab gives `xcode-select --install`, Apple's command for the tools.
+Peel uses the Git in the developer folder that `xcode-select -p` names, from the Command Line Tools or Xcode. If that
+folder has no Git, Peel uses the Homebrew Git. Peel offers only the settings that Git lists in `git help --config`. If
+Git is not on your Mac, the Git tab gives `xcode-select --install`, the Apple command that installs the Command Line
+Tools.
 
 **Pull and Push**
 
 | Setting | What it does |
 | --- | --- |
 | [Rebase when pulling](https://git-scm.com/docs/git-config#Documentation/git-config.txt-pullrebase) | `git pull` puts your commits after what it fetched, instead of adding a merge commit. |
-| [Push new branches without setting them up](https://git-scm.com/docs/git-config#Documentation/git-config.txt-pushautoSetupRemote) | `git push` on a new branch creates it on the remote and follows it, without `--set-upstream`. |
+| [Push new branches without setting them up](https://git-scm.com/docs/git-config#Documentation/git-config.txt-pushautoSetupRemote) | `git push` on a new branch creates it on the remote and follows it, without `--set-upstream` |
 | [Remove branches deleted on the remote](https://git-scm.com/docs/git-config#Documentation/git-config.txt-fetchprune) | `git fetch` removes its copies of the branches deleted on the remote, and your own branches stay. |
 | [Stash changes before a rebase](https://git-scm.com/docs/git-config#Documentation/git-config.txt-rebaseautoStash) | A rebase puts uncommitted changes aside and brings them back when it ends. |
 
@@ -366,7 +394,7 @@ git config --global rebase.autoStash true
 | --- | --- |
 | [Use the histogram diff](https://git-scm.com/docs/git-config#Documentation/git-config.txt-diffalgorithm) | Diffs first match the lines that appear rarely, so changes line up around them. |
 | [Color moved lines](https://git-scm.com/docs/git-config#Documentation/git-config.txt-diffcolorMoved) | Lines that moved without changing get colors of their own in a diff. |
-| [Show the original in conflicts](https://git-scm.com/docs/git-config#Documentation/git-config.txt-mergeconflictStyle) | A conflict shows the lines as they were before both changes, between the two sides. |
+| [Show the original in conflicts](https://git-scm.com/docs/git-config#Documentation/git-config.txt-mergeconflictStyle) | A conflict shows the lines as they were before both changes, between the 2 sides. |
 | [Reuse conflict resolutions](https://git-scm.com/docs/git-config#Documentation/git-config.txt-rerereenabled) | Git remembers how you resolved a conflict and resolves the same conflict the same way next time. |
 
 ```sh
@@ -406,7 +434,7 @@ git config --global column.ui auto
 
 | Setting | What it does |
 | --- | --- |
-| [Sign commits with your SSH key](https://git-scm.com/docs/git-config#Documentation/git-config.txt-commitgpgSign) | Every commit is signed with your SSH key, and GitHub shows it as Verified once you add the key there as a signing key. Peel signs with the key Git already signs with when `gpg.format` is `ssh`, and otherwise with the first of `id_ed25519.pub`, `id_ecdsa.pub`, and `id_rsa.pub` in `~/.ssh`; it offers the setting when it has such a key, or when signing is already on. Turning it off puts the three keys back as they were before Peel set them: a key Peel found already set stays, so signing you had with another format, such as GPG, goes on as before, and signing you set up yourself with an SSH key stops, as a setting you made yourself goes back to Git's default. |
+| [Sign commits with your SSH key](https://git-scm.com/docs/git-config#Documentation/git-config.txt-commitgpgSign) | Every commit is signed with your SSH key, and GitHub shows it as Verified once you add the key there as a signing key. Peel chooses the key that Git already signs with, when `gpg.format` is `ssh`. Otherwise Peel chooses the first of `id_ed25519.pub`, `id_ecdsa.pub`, and `id_rsa.pub` in `~/.ssh`. Peel offers the setting when it finds such a key, or when signing is already on. Turning it off puts the 3 Git settings below back as they were before Peel set them. A setting Peel found already set stays, so signing you had with another format, such as GPG, continues as before. Signing you set up yourself with an SSH key stops, as a setting you made yourself goes back to the Git default. |
 
 ```sh
 # Sign commits with your SSH key
@@ -417,8 +445,8 @@ git config --global commit.gpgSign true
 
 ### SSH
 
-The two lines that make ssh read Peel's file go at the end of `~/.ssh/config`. `Match all` comes first so they
-reach every server, even after a `Host` block:
+The 2 lines that make ssh read the Peel file go at the end of `~/.ssh/config`. `Match all` comes first, so that the
+lines reach every server, even after a `Host` block:
 
 ```
 Match all
@@ -429,9 +457,9 @@ Match all
 
 | Setting | What it does |
 | --- | --- |
-| [Keep key passphrases in your keychain](https://developer.apple.com/library/archive/technotes/tn2449/_index.html) | ssh asks for a key's passphrase once, saves it in your keychain, and adds the key to the agent. `UseKeychain` is macOS's own, so Peel's file names it in an `IgnoreUnknown` line first, as Apple's note shows, and an ssh installed from elsewhere, such as Homebrew's, passes over it. An `IgnoreUnknown` your own `~/.ssh/config` sets earlier wins, since ssh keeps the first value it finds. |
-| [Keep connections alive](https://man.openbsd.org/ssh_config#ServerAliveInterval) | On a quiet connection, ssh checks on the server every minute, so a router doesn't drop it. |
-| [Reuse connections to a server](https://man.openbsd.org/ssh_config#ControlMaster) | A new connection to a server you're already connected to opens at once through the first, which stays open 10 minutes after the last one ends. Leave it off if you use two accounts on one server, such as two GitHub accounts: ssh would send the second through the first one's connection. |
+| [Keep key passphrases in your keychain](https://developer.apple.com/library/archive/technotes/tn2449/_index.html) | ssh asks for a key passphrase once, saves it in your keychain, and adds the key to the agent. `UseKeychain` is a macOS option. So the Peel file names it in an `IgnoreUnknown` line first, as the Apple note shows, and an ssh installed from elsewhere, such as the Homebrew ssh, passes over it. An `IgnoreUnknown` that your `~/.ssh/config` sets earlier wins, since ssh keeps the first value it finds. |
+| [Keep connections alive](https://man.openbsd.org/ssh_config#ServerAliveInterval) | On a quiet connection, ssh asks the server for an answer every minute, so a router does not drop the connection. |
+| [Reuse connections to a server](https://man.openbsd.org/ssh_config#ControlMaster) | A new connection to a server you are already connected to opens at once through the first connection, which stays open 10 minutes after the last one ends. Leave it off if you use 2 accounts on one server, such as 2 GitHub accounts: ssh would send the second account through the connection of the first account. |
 
 Without Peel, these lines can go at the end of `~/.ssh/config`, in a `Match all` block of their own:
 
@@ -453,30 +481,42 @@ Match all
 
 ## Tools
 
-Peel installs nothing: each tool comes with its Homebrew command and the lines its own documentation gives, and a few
-of Peel's own, so the colors are the Terminal theme's (`--color=16` for fzf, `BAT_THEME=ansi` for bat). If Homebrew
-isn't on your Mac, the Tools tab says so and gives the command from [brew.sh](https://brew.sh). The lines below use
-`$HOMEBREW_PREFIX`, as most of Homebrew's own notes do: `brew shellenv`, which Homebrew's installer asks you to add to
-`~/.zprofile`, sets it, and without it you write your Homebrew folder, `/opt/homebrew` or `/usr/local`, in its place.
-Peel writes your Mac's Homebrew folder there for you.
+Peel installs nothing. For each tool, Peel gives the Homebrew command and the lines from the documentation of that
+tool. Peel adds a few lines of its own, so that the tools use the Terminal theme colors: `--color=16` for fzf and
+`BAT_THEME=ansi` for bat. If Homebrew is not on your Mac, the Tools tab says so and gives the command from
+[brew.sh](https://brew.sh)
+
+The lines below use `$HOMEBREW_PREFIX`, as most Homebrew notes do. The Homebrew installer asks you to add
+`brew shellenv` to `~/.zprofile`, and `brew shellenv` sets that variable. Without `brew shellenv`, write your Homebrew
+folder, `/opt/homebrew` or `/usr/local`, in place of the variable. On the Tools tab, Peel writes that folder in the
+lines for you.
 
 ### For the Shell
 
 | Tool | What it does | Install |
 | --- | --- | --- |
 | [zsh-completions](https://github.com/zsh-users/zsh-completions) | Completions for many more commands. If zsh then warns about insecure folders, `brew info zsh-completions` says how to fix it. | `brew install zsh-completions` |
-| [fzf-tab](https://github.com/Aloxaf/fzf-tab) | Tab completion in fzf, where typing narrows the list. It needs fzf, and its lines go after the completion system starts, which zsh-completions' lines or Peel's Completion settings do. Its `menu no` takes the place of Peel's menu. | `brew install fzf fzf-tab` |
+| [fzf-tab](https://github.com/Aloxaf/fzf-tab) | Tab completion in fzf, where typing narrows the list. It needs fzf. Its lines go after the completion system starts, which the zsh-completions lines or the Peel Completion settings do. Its `menu no` takes the place of the Peel menu. | `brew install fzf fzf-tab` |
 | [zoxide](https://github.com/ajeetdsouza/zoxide) | `z` goes to a folder you use from part of its name, and `zi` lets you choose one in fzf. | `brew install zoxide` |
-| [fzf](https://github.com/junegunn/fzf) | Control-R searches your history, Control-T pastes files and folders, and Option-C, with Option as Meta, goes to a folder. `--color=16` uses the Terminal theme's colors. | `brew install fzf` |
-| [direnv](https://github.com/direnv/direnv) | Sets a project's environment variables in its folder, from its `.envrc` once you allow it with `direnv allow`. | `brew install direnv` |
+| [fzf](https://github.com/junegunn/fzf) | Control-R searches your history, Control-T pastes files and folders, and Option-C, with Option as Meta, goes to a folder. | `brew install fzf` |
+| [direnv](https://github.com/direnv/direnv) | Sets the environment variables of a project in its folder, from its `.envrc` once you allow it with `direnv allow` | `brew install direnv` |
 | [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions) | Suggests the rest of a command from your history. | `brew install zsh-autosuggestions` |
 | [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting) | Colors commands as you type them. | `brew install zsh-syntax-highlighting` |
 
-Their lines go in `~/.zshrc` in this order, zsh-completions' above Peel's line and the others below it, and
-zsh-syntax-highlighting's must be the last line. zoxide's and direnv's own pages ask for the end of `~/.zshrc` too,
-zoxide's so that it comes after the completion system starts; here only zsh-autosuggestions' and
-zsh-syntax-highlighting's lines follow them. fzf's lines come after fzf-tab's: fzf takes Tab for its `**` completion and
-hands every other Tab to fzf-tab.
+Their lines go in `~/.zshrc` in the order of the table above. The Peel line is the line that makes zsh read the Peel
+file, from [Shell, Git, and SSH](#shell-git-and-ssh)
+
+- The zsh-completions lines go above the Peel line. The zsh-completions folder has to be in `FPATH` before the
+  completion system starts, and the Peel file then does not start that system again. With those lines below the Peel
+  line, every new shell builds the completion system cache, `~/.zcompdump`, again.
+- The lines of the other tools, such as fzf-tab, go below the Peel line, since their settings have to come after the
+  Peel settings.
+- The fzf lines come after the fzf-tab lines. fzf takes Tab for its `**` completion and passes every other Tab to
+  fzf-tab.
+- The zsh-syntax-highlighting line must be the last line.
+- The zoxide and direnv pages ask for the end of `~/.zshrc` too. The zoxide page asks for it so that the zoxide line
+  comes after the completion system starts. Here only the zsh-autosuggestions and zsh-syntax-highlighting lines follow
+  them.
 
 ```zsh
 # zsh-completions
@@ -533,8 +573,9 @@ git lfs install
 | [hyperfine](https://github.com/sharkdp/hyperfine) | Measures how long commands take, such as `hyperfine "zsh -i -c exit"` for a new shell. | `brew install hyperfine` |
 | [tlrc](https://github.com/tldr-pages/tlrc) | Short, practical examples for a command: `tldr` followed by its name. | `brew install tlrc` |
 
-bat's lines go in `~/.zshrc`. bat's README now gives another `MANPAGER` line; Peel's, which it gave before, runs
-`col -bx` first because macOS's `man` marks bold text with backspaces, which bat would show as they are.
+The bat lines go in `~/.zshrc`. The bat README now gives another `MANPAGER` line. Peel gives the line that README gave
+before. That line runs `col -bx` first, because the macOS `man` marks bold text with backspaces, which bat would show
+as they are.
 
 ```zsh
 # bat
@@ -551,9 +592,9 @@ export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 <h3 align="center">Tapetum</h3>
 
 <p align="center">
-  The palettes of these themes come from Tapetum, a free theme pack for VS Code and the editors built on it, by
-  Țugui Dragoș: 58 themes in 28 families, each in dark and light, plus a high contrast pair for Coherence, with every
-  color placed by hand and its contrast measured on the surface it sits on.
+  The palettes of these themes come from Tapetum, my free theme pack for VS Code and the editors built on it: 58
+  themes in 28 families, each in dark and light, plus a high contrast pair for Coherence. I placed every color by hand
+  and measured its contrast on the surface it sits on.
 </p>
 
 <p align="center">

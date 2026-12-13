@@ -38,10 +38,10 @@ prove, and only then fix.
    could happen counts as a bug.
 6. **Build and test after every change**, not only at the end: the whole package suite with warnings as errors,
    the app's Debug build, and the app's own tests, which run inside Peel
-   ([CONTRIBUTING.md](CONTRIBUTING.md#what-you-need) has the commands). Before proposing the change, run what the
+   ([CONTRIBUTING.md](CONTRIBUTING.md#build-and-test) has the commands). Before proposing the change, run what the
    Checks workflow runs too: the Release build with `ENABLE_POINTER_AUTHENTICATION=YES` and
    `MACOSX_DEPLOYMENT_TARGET=26.0`, since some of Swift's checks run only on optimized code, the accessibility audit's
-   build, and `python3 Scripts/sync_localizations.py --check` and `python3 Scripts/generate_manual.py --check`.
+   build, and `python3 Scripts/sync_localizations.py --check` and `python3 Scripts/generate_manual.py --check`
 7. **Check it where it shows**, live: open the page the change touches, or run the `peel` command it changes, and see
    the result, on the path people take most. Check the build from before the change the same way and see the problem
    there, since a check that passes on both proves nothing. Never on anyone's real files: tests use a temporary home,
@@ -62,9 +62,8 @@ down what you checked. Tests that pass don't make a change right: one such secon
 commits that all passed their tests.
 
 **When you're stuck, read before you try.** Don't guess at how macOS, Swift, or a tool behaves, and don't change
-Peel's code to see whether something helps. Read the current official documentation for the version Peel runs on:
-Apple's documentation and release notes, the SDK's headers, the man page on this Mac, or the tool's own source at a
-named commit. Rely on what the source itself says, never on a summary of it, and prove it on a Mac with a probe
+Peel's code to see whether something helps. Read the sources step 1 names, and Apple's release notes, for the version
+Peel runs on. Rely on what the source itself says, never on a summary of it, and prove it on a Mac with a probe
 before a fix rests on it.
 
 A choice about what Peel does for people, what it selects, what it says, or how it looks, is the maintainer's.
@@ -83,15 +82,16 @@ fail, the rule is right and the change is wrong.
 
 - **Nothing of the user's is ever deleted for good.** Every removal goes to the Trash through `TrashService` and is
   recorded, so History can put it back. In the app it runs inside `QuitGuard.shared.run` from its first move until
-  History has it, and so does a Put Back, so quitting waits for them. Peel deletes outright only six things, none of
+  History has it, and so does a Put Back, so quitting waits for them. Peel deletes outright only 6 things, none of
   them the user's: the empty placeholder `TrashMover` makes to hold a name on a disk that can't rename without replacing
   (exFAT), once the move it was made for has failed; the folder `PreferenceBackup` makes for a reset's saved settings,
   when saving fails while it is still empty; the folders Put Back makes on the way back
   (`DirectoryHandle.child(_:makingIfMissing:)`), when the item then stays in the Trash and each is still the empty
   folder it made; the folder Remove Peel gathers its own files in (`SelfRemoval`), once they are back out of it because
   its move was refused; the empty file cfprefsd writes back where a moved settings file was, when `PreferenceCleanup`
-  forgets a domain cfprefsd still holds; and the key History's seal is made with (`HistorySeal.forgetTheKeychainKey`),
-  which Remove Peel deletes from the keychain once History is in the Trash, the item Peel made, found by its service and
+  forgets a domain cfprefsd still holds; and the key History's seal is made with, which Remove Peel deletes from the
+  keychain before Peel moves, since the keychain refuses the app once it has moved, and adds again when Peel or History
+  stays (`HistorySeal.setTheKeyAside`, `HistorySeal.putTheKeyBack`), the item Peel made, found by its service and
   account and never by its name. Peel's list of refusals, with any copy of it
   set aside because it couldn't be read, goes to the Trash when `peel history --refused --clear` asks.
 - **What History can't undo is asked about where the person confirms it**: Homebrew's own uninstall and its cleanups, a
@@ -102,7 +102,10 @@ fail, the rule is right and the change is wrong.
   first, so putting the file back undoes it; putting saved settings back clears a domain only once it has been saved as
   a copy of its own, and asks first. Every `brew` call runs with `HOMEBREW_NO_INSTALL_CLEANUP`, so an upgrade never
   cleans up on its own, and when a `brew.env` file turns that back on (`Homebrew.overrides()`), Peel leaves upgrades to
-  Terminal.
+  Terminal. Each command of Homebrew that the app runs and that deletes for good (`HomebrewLibrary.Command.deletion`)
+  is written down once it ends, with what Homebrew said and, for an uninstall, the package (`HomebrewDeletionLog`,
+  beside History, kept within what a read takes), which History lists under Deleted by Homebrew and
+  `peel history --homebrew` prints; nothing reads it to decide anything, and nothing in it can be put back.
 - **`RemovalGuard` refuses what nothing can bring back**, in every account on the Mac: iCloud Drive and other cloud
   storage, the folders another app keeps in step with other devices (`SyncedFolders`), the home's Trash and every
   disk's, keychains, `~/.ssh`, `~/.gnupg`, and the other keys and credentials `ProtectedData.homeFolders` and
@@ -115,6 +118,11 @@ fail, the rule is right and the change is wrong.
   folder on the way to one that stays itself stays too, such as `~/Library/Audio` on the way to the plug-in folders
   Peel searches, since moving it would take that place along (`ProtectedObjects.ancestors`); a browser's own data
   folder still goes with the browser.
+- **The `X` folder macOS keeps beside the cache and temporary folders of the account is never listed.** A search
+  looks up only a real folder named `<identifier>.code_sign_clone` there, by that name
+  (`SearchLocation.clones(of:)`, `SearchLocation.Kind.codeSignClones`), claimed only by that very identifier and left
+  unselected while the app runs. A search reads and offers nothing else of that folder, and no other folder macOS
+  keeps beside those 2.
 - **The item the guard judged is the item that moves.** A move holds open the folder the item sits in (`OpenItem`),
   asks the guard again about that folder as the kernel names it, and renames through the descriptor, never over
   something already there. The helper checks each item again in its `Staging` folder.
@@ -145,7 +153,7 @@ fail, the rule is right and the change is wrong.
   finish reading, is shown with its reason and moves only when the user selects it. `peel uninstall`, `peel orphans
   --remove`, and `peel projects --remove` pass it by, and Select All takes it only once the user has answered the
   question that counts what Peel doesn't recommend (`SelectableRows.notRecommendedAdded`). A repository can still be
-  selected in two places, since its tool clones it again: inside Swift Package Manager's `.build`, which it tags as a
+  selected in 2 places, since its tool clones it again: inside Swift Package Manager's `.build`, which it tags as a
   cache (`CACHEDIR.TAG`), and inside a cache on the Developer page; a tag alone never makes a repository selectable
   (`Definition.remakesItsClones`).
 - **The user's exclusions reach every scanner**, so an excluded item never appears in the first place, but for an
@@ -158,6 +166,9 @@ fail, the rule is right and the change is wrong.
   installation, and an editor's extension keeps its `package.json` beside the `node_modules` it runs with. So a
   folder chosen to scan that is one of those, or sits inside one, is refused like a package
   (`ProjectArtifacts.refusal(for:)`), in the app and in `peel projects` alike.
+  The one exception is a hidden folder documented to hold checkouts of projects: the worktrees of the Codex app in
+  `~/.codex/worktrees`, taken as a root (`ProjectArtifacts.codexWorktrees`), and the ones Claude Code keeps in a
+  repository's `.claude/worktrees`, which the walk goes into and nothing else of `.claude`
 - **Peel never runs Git in a project, and never suggests a folder Git tracks.** A project's own Git settings can
   name a program for Git to run (`core.fsmonitor`), so whether a build folder holds files Git tracks is read from
   the index itself, as `gitformat-index(5)` describes it (`GitIndex`), never asked of Git. A folder that holds
@@ -166,7 +177,7 @@ fail, the rule is right and the change is wrong.
   reason.
 - **Resetting an app clears its settings, never the app.** It takes the app's own data only when the user selects
   it, needs the app to be quit, and inside a sandboxed app's container never touches `Documents`,
-  `Application Support`, or `Autosave Information`.
+  `Application Support`, or `Autosave Information`
 - **A Homebrew cask counts as evidence only when it is proved**, by naming the app bundle, the identifier it quits,
   or an installer receipt that is on this Mac. A guessed name is never believed on its own.
 - **Duplicates always keep at least one copy**, and refuse a file that changed since the scan.
@@ -174,12 +185,15 @@ fail, the rule is right and the change is wrong.
   language, a redirect is followed only to https, the session keeps no cache or cookie a server could read back,
   and Apple is asked only about an app bought from the App Store (`UpdatePrivacyTests`). Peel's own check, through
   Sparkle, carries Peel's name and no language, and Peel takes no cookie (`PeelUpdater`).
+- **Of this Mac, Report an Issue fills in only what Home read**, beside the versions of Peel and macOS and the kind
+  of chip: fixed English words (`HomeModel.whatPeelRead`), never a path, a name, or an identifier. Each line it fills
+  in is named in PRIVACY.md and in Settings > Privacy in the same change, which `ReportFormTests` holds together.
 - **No code reads macOS's privacy database.** What macOS records about privacy is not API, and from macOS 27 apps
   can't read it, so App Management is learned from what a removal shows, on every macOS (`PrivateDatabaseTests`).
-- **What can't be read is unknown, never empty or zero.** A folder macOS won't let Peel read, or one that doesn't
+- **What can't be read is unknown, never empty or 0.** A folder macOS won't let Peel read, or one that doesn't
   answer in time, has no size (`FileSize` answers nil) and is never taken for empty. Only a name that isn't there
   (`lstat` answering `ENOENT`) makes one of Peel's own files empty; anything else reads as unreadable, and while
-  History or the exclusions can't be read, nothing moves. The guard's rules that look a level or two inside a folder
+  History or the exclusions can't be read, nothing moves. The guard's rules that look 1 or 2 levels inside a folder
   answer `ProtectedData.Finding`, and a folder with one inside they couldn't list is refused, unless only the helper
   can move it, which looks inside as root. The exclusions' look for an excluded app answers nil the same way
   (`Exclusions.appFolders(inside:)`), which refuses even what the helper would move: the helper has no exclusions.
@@ -240,7 +254,7 @@ disk that somebody may have replaced.
   administrator's password).
   Registering again right after unregistering is refused until macOS has saved its records, a few seconds later,
   so `PrivilegedHelper.register` waits and tries again.
-  Keep one copy of a version of Peel on the Mac. With two, macOS can start the helper from the other copy and refuse
+  Keep one copy of a version of Peel on the Mac. With 2, macOS can start the helper from the other copy and refuse
   it for breaking its launch constraint, and every check of the helper then waits until it gives up. A Release build
   or an export made for a check goes once the check is done, and a build made with `CODE_SIGNING_ALLOWED=NO` goes
   into a folder of its own, never `build/DerivedData`, which it would leave signed ad hoc.
@@ -259,15 +273,15 @@ If you are unsure whether something belongs in the helper, it doesn't.
   names with Finder's reads Finder's as Peel does.
 - **A test that compares a view's size measures both sides in a window.** `fittingSize` and `sizeThatFits` answer in
   whole points, rounded up, while in a window SwiftUI lays a view out on the display's pixels, so on a Retina
-  display the same button stands up to a point narrower. A test that compares the two passes only where the main
+  display the same button stands up to a point narrower. A test that compares the 2 passes only where the main
   display has one pixel to a point. `OwnSize.of` gives a view's own size as it is laid out in place.
 - **A test that fails now and then has a cause.** Run the whole suite again and again until it fails, find what
   differed, and fix that. Never run it again until it passes, and never widen a timeout to hide it.
 - **Never bound a test by the clock.** In a full run a short sleep or a timer can resume seconds late, so a test
   waits for the thing it measures (a program's end, a file's change), and work it waits on runs at user-initiated
   priority rather than the default. A test that reads this Mac through a tool (`pluginkit`, `mdfind`) waits for the
-  tool's whole answer, never the time limit the page gives it: a runner with three processors takes longer. A test
-  that waits for another task never loops on `Task.yield()`: on three processors such a loop, above all at a high
+  tool's whole answer, never the time limit the page gives it: a runner with 3 processors takes longer. A test
+  that waits for another task never loops on `Task.yield()`: on 3 processors such a loop, above all at a high
   priority, keeps a processor from the lower-priority work it waits for, such as Security checking a seal, and the
   suite never ends. It sleeps a little between looks, or waits on a continuation.
 - **Every scan can be stopped.** A page's scan runs through its model's `ScanRun`, which stops an older scan when a
@@ -276,8 +290,14 @@ If you are unsure whether something belongs in the helper, it doesn't.
 - The files a test scans sit in a temporary home, never in yours, and nothing is registered with Launch Services from a
   test. In the package's tests that home is a `TemporaryDirectory`, which takes it away when the test ends, and no other
   test there names the temporary folder (`TemporaryDirectoryTests`); a test of the app removes the folder it made before
-  it returns. An app a test expects Peel to act on is a made-up one, named under a domain kept for examples
-  (`org.example`, `com.example`, `net.example`). A program a test starts from a folder of its own is a copy of
+  it returns. No link a test makes leads out of its temporary home into yours: a removal the test runs would follow
+  it to your files. Making a Finder alias of something named as an app registers it with Launch Services, which keeps
+  the record once the test's folder goes, so a test makes one only through `TemporaryDirectory.finderAlias(to:at:)`.
+  An app a test expects Peel to act on is a made-up one, named under a domain kept for examples
+  (`org.example`, `com.example`, `net.example`). The tests take such a domain as a maker no Mac has: on a Mac whose
+  Spotlight knows an app with such an identifier, the tests about a maker's folder fail, so an app made for a check is
+  kept in a folder ending in `.noindex` from the start.
+  A program a test starts from a folder of its own is a copy of
   `/bin/cat` signed ad hoc (`TemporaryDirectory.runningProgram`, or `runningPrograms` for several): macOS kills a plain
   copy of one of its own programs started from anywhere else, usually within a second, for breaking its launch
   constraints. Every copy is made before any starts, since once a program inside an app runs, macOS takes away other
@@ -312,21 +332,29 @@ If you are unsure whether something belongs in the helper, it doesn't.
 - Slower checks run only when asked for, and both are worth running before a release. `PEEL_TEST_THIS_MAC=1` runs
   the tests that read this Mac rather than a fixture: with
   `--filter SuggestedSelectionOnThisMacTests` it scans every app installed on the Mac and checks that nothing Peel
-  would select is refused or shared, and without the filter three more read this Mac's system extensions, Trash, and
+  would select is refused or shared, and without the filter 3 more read this Mac's system extensions, Trash, and
   storage, the first of them failing on a Mac with no system extension. The `PeelUITests` scheme runs Xcode's
   accessibility audit on every page, on a row's page of every list that has rows (on Applications the second app's,
-  with its Reset sheet and a circled i's note), in light and dark, and two tests of the keyboard, moving the pointer,
-  typing, and quitting a Peel that is open,
+  with its Reset sheet and a circled i's note), in light and dark, and 3 more tests, 2 of the keyboard and one of
+  the Edit menu's Select commands, moving the pointer, typing, and quitting a Peel that is open,
   so it runs on a Mac nobody is using; macOS asks once for Accessibility for the test runner, and for an
   administrator's password each time Automation Mode turns on:
   `xcodebuild test -project Peel.xcodeproj -scheme PeelUITests -destination "platform=macOS,arch=$(uname -m)"
-  -derivedDataPath build/DerivedData DEVELOPMENT_TEAM=YOUR_TEAM_ID`.
+  -derivedDataPath build/DerivedData DEVELOPMENT_TEAM=YOUR_TEAM_ID`
 - For work on Peel itself: `PEEL_SNAPSHOT=<folder>`, in a Debug build, renders Home, About, and the menu bar panel
   to PNG files in that folder, made if it isn't there, in light and dark, each also with Increase Contrast, then
   quits; `PEEL_TERMINAL_EXPORT=<repository>/Terminal`, in a Debug build, writes the themes and pictures `Terminal/`
   holds, then quits, and a change to a theme or to the prompt preview needs it, since `TerminalThemeTests` compares
   `Terminal/` with what Peel writes; and `PEEL_MEASURE=<name>`, in every build, appends launch and
-  frame timings to `~/Library/Logs/Peel/<name>`.
+  frame timings to `~/Library/Logs/Peel/<name>`
+- A hosted test that waits takes the `.untilItIsAHang` time limit, which a test holds.
+- A test that waits for what a program does waits only while that program runs.
+- 2 icons macOS draws are compared by the sizes they hold, never by their bytes: macOS draws a size when it is first
+  asked for.
+- A probe program reports its child only once the child runs a program of its own: until then the child is a copy of
+  the shell and loses an interrupt.
+- A test that fills a disk writes only on a disk it mounted, and calls full what the code it tries needs, such as a
+  line written, never an empty file.
 
 ## Facts of macOS the code relies on
 
@@ -415,6 +443,9 @@ If you are unsure whether something belongs in the helper, it doesn't.
   below the person's (`TweakStore`).
   `defaults write` with no type stores a number as text, so a number is read from its text too, as
   `UserDefaults.double(forKey:)` reads it.
+- **A Spotlight query is asked at user-initiated quality**, from a thread (`AppInspector.askingSpotlight`) or a queue
+  (`SpotlightGathering.queue`) of that quality: a process takes in a query's answer on a worker thread of the quality
+  it was asked at, and none is free while the process keeps every worker of that quality busy.
 
 ## Code
 
@@ -432,6 +463,8 @@ If you are unsure whether something belongs in the helper, it doesn't.
   `FolderEntries.count`), names one holding more than `ScanReads.entryLimit` instead of reading it, and the guard's look
   inside stops at `FolderEntries.lookLimit`, reading further only for a move the person asks for in the app, name by
   name and keeping none (`ProtectedData.WholeLook`).
+- **A list read once for the whole run is read to its end**, with no budget, or is not kept when part of it went
+  unread (`AppCatalog.shippedApps`).
 - **A directory entry is read where it lies, and no further.** `readdir` gives a record only as long as its name, so
   a name is read for `d_namlen` bytes at the offset of `d_name`, never as the struct's whole name field, which reaches
   a kilobyte past a short record and past the buffer for its last one (`ProtectedData.WholeLook.nameAndType`).
@@ -462,10 +495,10 @@ If you are unsure whether something belongs in the helper, it doesn't.
 
 ## macOS 26 and macOS 27
 
-Peel runs on macOS 26 and later, and the two versions are treated differently in one way only.
+Peel runs on macOS 26 and later, and the 2 versions are treated differently in one way only.
 
 - **A fix is for every version.** A bug in what Peel does, whether in what it finds, selects, moves, refuses, or
-  says, or a crash, is fixed once for macOS 26 and 27 alike, with no `if #available`.
+  says, or a crash, is fixed once for macOS 26 and 27 alike, with no `if #available`
 - **A change to how Peel looks is for macOS 27 alone.** How Peel looks and lays out on macOS 26 is settled, so a
   visual change goes in the macOS 27 branch of an `if #available(macOS 27, *)`, and the macOS 26 branch keeps exactly
   the code it had. Before committing, read the diff and confirm that no line that runs on macOS 26 changed.
@@ -480,7 +513,7 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   it can move (`Face` in `PeelFace.swift`): a change to the logo's shape changes those numbers too. A Debug build
   wears `PeelDebug.icon`, which only the Debug configurations name: a blueprint of `Peel.icon` drawn by
   [blueprint](https://github.com/MustafaNatur/blueprint), and drawn again whenever `Peel.icon` changes:
-  `blueprint Logo/Peel.icon --no-open -o Logo/PeelDebug.icon --color "#FFB25E,#FF9933,#F07A10" --badge DEV`.
+  `blueprint Logo/Peel.icon --no-open -o Logo/PeelDebug.icon --color "#FFB25E,#FF9933,#F07A10" --badge DEV`
 - **Glass goes only on controls that float over the content, and never on other glass**, which it can't sample:
   under the face at the head of the sidebar, the bar's edge effect blurs the rows instead.
 - Everything can be used without a pointer. VoiceOver, Voice Control, and Switch Control can press every switch,
@@ -493,7 +526,10 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
 - **Words take no color of their own** outside Home, the menu bar panel, and About: orange, green, red, blue, or the
   accent color read under the 4.5:1 text needs on a light background. The color goes on a symbol beside the words,
   which keep the style of the text around them: `StatusLabel` for a warning or a state, a `Badge`'s `tint`, and a
-  note's `caution`.
+  note's `caution`
+- **A mark that stands for the theme**, such as Update available or the cloud of a copy that syncs, is never a fixed
+  blue (`InflectionMarkupTests`), and the symbols of the menu bar panel's rows take the theme's color, where only
+  Peel's mark keeps its orange.
 - **Motion follows Reduce Motion.** A figure changes through `numberTransition(value:)`, which fades it rather than
   rolling its digits when the person asks for less motion (`InflectionMarkupTests` holds every use), and the face at
   the head of the sidebar holds still.
@@ -507,7 +543,11 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   no longer be selected, or was suggested and no longer is.
 - **A page's buttons follow one rule:** they go in `PageActions`, under its last group at the right, with no box and
   no symbol, the main action last, laid out by `ActionRow`, which takes a second line at the right when a language's
-  words leave no room, so never lay such a row out by hand. What concerns one row sits at that row's right end, after
+  words leave no room, so never lay such a row out by hand. Why a button is off, or what is under way, stands among
+  the buttons of `PageActions`, right before the button it is about, never on a line under them.
+  In a sheet, a button sits in the bar at its foot, never in the heading of a list inside it: Tab does not reach into
+  a list, and no menu works under a sheet (`ResetOutcomeBar`; `HeadingButtonsTests` holds every list heading).
+  What concerns one row sits at that row's right end, after
   its lines (`MarksAfterLines`), `ShowInFinderButton` on the row that says where the item is, and a section heading
   with nothing under it holds its button through `HeadingWithActions`. What stands at either end of a row, its
   checkbox and the item's own symbol, or a figure, its kind, a badge, a note, or a button, sits on the middle of the
@@ -518,13 +558,17 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   opens lists what it sums up as rows of the list, never inside itself: `tableRow` draws a row's line in the room the
   list leaves between its rows, so a row drawn inside another sits on the line under it (`MoreAboutSectionTests`).
   Adding to and removing from a list are `+` and `-` at its foot (`ListEditingButtons`). One button a page is
-  prominent. A sheet's footer stays on the right, and buttons under a title stay in a `FlowLayout`.
+  prominent. A sheet's footer stays on the right, and buttons under a title stay in a `FlowLayout`
 - **A note says what happened in a short title, and what more there is to know goes in its circled i.** A `Notice`
   takes no line under its title but `step`, for what has to be read to act there, such as the sentence before a
   command to copy; the rest is its `detail`, which the circled i beside the title shows. Its buttons stand beside the
   title while they fit and go under it otherwise, the title's line and the buttons then in the middle (`NoticePlan`),
   and every button Peel draws fits alone in a note on the narrowest page, in every language (`StringCatalogTests`). An
-  empty state's buttons go in `EmptyStateActions`, which never cuts one. A state in a row is a few words in
+  empty state's buttons go in `EmptyStateActions`, which never cuts one. A notice inside a grouped form draws no box
+  of its own, since the section's box frames it: every grouped form is `groupedForm()`, which tells its notices so
+  (`InflectionMarkupTests`), and a notice standing alone at the head of a list keeps its box, with the room
+  `noticeRoom()` gives it there.
+  A state in a row is a few words in
   `NotedStatus`, with why in its circled i; a state beside a title, such as Installed, is a `StatePill`. A mark
   beside words puts its middle on the middle of their capitals, where macOS draws a symbol inside text and centers a
   checkbox beside its title: the circled i, a capsule such as a state, the count beside a page's title
@@ -543,10 +587,15 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   their baseline: the count in a list's heading (`SectionHeaderLine`), a bar's figure and the words after it
   (`FigureAndWords`), and a figure of the menu bar panel and its label. A page where nothing can be selected is a list
   to read, with no checkboxes and no Select menu, and the bar at its foot shows only while something can be selected,
-  there or on another page.
+  there or on another page. A page shown beside a list that offers its own Select commands gives them with
+  `focusedValue`, on the whole page with its bar, rather than `focusedSceneValue`, so Edit > Select and Command-A act
+  on the list that has the keyboard focus (the page of a removal in History, `HistorySelectFocusTests`).
 - Rows of a long list stay cheap to build. A checkbox in a row is `NativeCheckbox` beside the item, with
   `checkboxTitle()` on the item, rather than a checkbox `Toggle` whose label is the row, which SwiftUI measures again
-  with every row and which keeps its box on the label's first line. A button in a row takes `RowButtonStyle` or
+  with every row and which keeps its box on the label's first line. A row that can never be selected keeps no
+  checkbox: the symbol of why stands in its place, at its size (`WhyNot.symbol`), and a click on it says why, through a
+  target of 20 by 20 points (`MinimumTarget.missing(from:)`).
+  A button in a row takes `RowButtonStyle` or
   `.borderless`, and the `ForEach` that repeats rows gives them their room and their line with `listRows()`, never a row
   its own. Every list and table draws the same faint line between its rows (`RowLine`), and History none
   (`listRows(lined: false)`). Under the heading a list opens with, macOS draws a line the whole width of the column, so
@@ -555,7 +604,7 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   own words, so a status or a tag sits in `LeavesRowSeparatorAlone`, as `StatusLabel` and `Badge` do. A `Layout` in a
   row places each part with the proposal it measured it with, since any other proposal makes SwiftUI measure that part
   again (`PathAndKind`, `WordsBesideWordsTests`).
-- **A mark on the corner of a row's symbol has its place cut out of the symbol**, so the row shows between the two
+- **A mark on the corner of a row's symbol has its place cut out of the symbol**, so the row shows between the 2
   whatever it stands on: `ToolRow` cuts it with `blendMode(.destinationOut)` inside one `compositingGroup()`, for a row
   that takes a mark. Never paint a ground behind such a mark in a color guessed from the row's state: a chosen row
   whose list has lost the focus, or whose window is behind another app, is drawn gray while its
@@ -579,7 +628,7 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   `reloads`); otherwise Rescan and Reload leave it as it was.
 - **A frame with only a maximum height keeps any larger height it is offered**, as Apple's documentation of `frame`
   says, so a popover or a Settings tab that has to shrink again adds `fixedSize(horizontal: false, vertical: true)`
-  after `frame(maxHeight:)`.
+  after `frame(maxHeight:)`
 - **`.accessibilityHidden(false)` on a container shows VoiceOver everything inside it again**, a decorative image
   included, so each part is hidden or shown on its own, as the column's search field does.
 - **A view of Peel's own that takes the keyboard stops Tab as a control of macOS does, and shows its focus.** An
@@ -610,7 +659,7 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   closes with Return, an OK beside other buttons keeps `.keyboardShortcut(.defaultAction)`, and a question whose
   answer moves something leaves Return to no button, so Escape cancels it (`AlertDefaultButtonTests`).
 - **An alert names the first few of a list that can grow.** AppKit never caps an alert's height, so a list of apps,
-  pages, folders, or lines in one names its first four and counts the rest (`RemovalFailureAlert.mostListed`,
+  pages, folders, or lines in one names its first 4 and counts the rest (`RemovalFailureAlert.mostListed`,
   `RemovalFailureAlert.firstItems`), and Copy Details, where the alert offers it, gives them all. What the person has
   to know whole before acting, the apps Peel asks to quit or would force quit and the formulae Clean Up uninstalls
   for good, is named whole, in one sentence.
@@ -625,7 +674,7 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
 
 - **One English, American**, as the Apple Style Guide writes it: color, catalog, license, canceled, the serial
   comma. A checkbox is selected or deselected, never ticked. A place of macOS is spelled as macOS spells it, and a
-  path through menus reads `System Settings > General`.
+  path through menus reads `System Settings > General`
 - **No em or en dashes**, anywhere, and no spaced hyphen standing in for one: a colon, a comma, or parentheses say
   the same thing, and a range reads "3 to 4". Interface text writes the curly apostrophe (’), as macOS does.
 - **Every translation lives in `Localization/`**, and nowhere else. Peel speaks English and 17 other languages:
@@ -647,7 +696,7 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   French one before ? : ! and ; and inside « », App Store keeps one in the languages whose macOS writes it so, Czech,
   Polish, and Russian keep a one-letter word, and Polish a count, with the next word through a no-break space, and
   Romanian joins a Romanian word with a non-breaking hyphen (U+2011) but never a name or an option someone may
-  copy. `StringCatalogTests` checks these, and also wants the ellipsis character, never three periods, each sidebar
+  copy. `StringCatalogTests` checks these, and also wants the ellipsis character, never 3 periods, each sidebar
   name and tab title within the room it is given, and SwiftUI's own words for the menu items SwiftUI builds.
 - New or changed text is seen in the languages that run longest, such as Dutch, German, and Russian, in a window at
   its smallest (`WindowFloor`: 1307 by 756 points, or the screen's visible size when that is smaller).
@@ -669,17 +718,17 @@ Peel runs on macOS 26 and later, and the two versions are treated differently in
   GUIDE.md, SAFETY.md, PRIVACY.md, SECURITY.md, ARCHITECTURE.md, CHANGELOG.md, and TERMINAL.md, and this file and
   CONTRIBUTING.md when a rule they state changes.
 - CHANGELOG.md's entry for the next release gives each place in Peel a heading of its own under Added, Changed, and
-  Fixed, in the sidebar's order, with its lines under it. A line about two places goes under the first and names the
+  Fixed, in the sidebar's order, with its lines under it. A line about 2 places goes under the first and names the
   other, or under a heading that names both where it holds for both alike.
 - The documents say what Peel does and why, with Apple's or the tool's own documentation as the source. Nothing in
   the repository or the app (code, comments, tests, the interface, documents, commit messages, release notes) names
   another cleaner or uninstaller or compares Peel with one. README's Thank you, which names the apps that inspired
   Peel, is the one exception.
 - Documents are written plainly: each point once, in the place it belongs, a heading that says something, and no
-  slogans, no "not X, but Y", and no lists of three kept for their rhythm.
+  slogans, no "not X, but Y", and no lists of 3 kept for their rhythm.
 - `docs/` is Peel's website. Only its text changes, and only to stay true to the app; its questions are written
   twice in `index.html`, the page and its data, and a change updates `dateModified` there and `lastmod` in
-  `sitemap.xml`. A link to another site opens in a new tab, with `rel="noopener"`, but for the two Download buttons
+  `sitemap.xml`. A link to another site opens in a new tab, with `rel="noopener"`, but for the 2 Download buttons
   (`data-download`), which start the download where `main.js` finds the disk image and otherwise open the latest
   release in the same tab.
 

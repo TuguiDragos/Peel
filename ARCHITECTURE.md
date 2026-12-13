@@ -1,20 +1,21 @@
 # How Peel is built
 
-This page is for anyone who wants to read or change Peel's code. It describes the parts, how a removal travels
-through them, and the few ideas that hold the whole thing together. [AGENTS.md](AGENTS.md) has the rules a change
-has to keep, [CONTRIBUTING.md](CONTRIBUTING.md) how to propose one, and [SAFETY.md](SAFETY.md) the full list of what
-Peel protects.
+> [!NOTE]
+> This page is for anyone who wants to read or change the code of Peel. It describes the parts, how a removal
+> travels through them, and the few ideas that hold the whole thing together. [AGENTS.md](AGENTS.md) has the rules
+> a change has to keep, [CONTRIBUTING.md](CONTRIBUTING.md) says how to propose one, and [SAFETY.md](SAFETY.md) has
+> the full list of what Peel protects.
 
 ## The parts
 
-Peel is four programs built from one Xcode project, and a Swift package that holds almost all of the logic.
+Peel is 4 programs built from one Xcode project, and a Swift package that holds almost all of the logic.
 
 | Part | Folder | Runs as | What it does |
 |---|---|---|---|
 | Peel.app | `Peel/` | You | The SwiftUI app: every page, and a model for each. |
-| The helper | `PeelHelper/` | root | A launch daemon for the few things only an administrator can do: move items to the Trash and back, start, stop, enable, or disable another vendor's launch daemon, and read who signed the program such a daemon runs when your account can't open it. |
-| The Finder extension | `PeelFinder/` | You, sandboxed | Adds Uninstall with Peel to the menu Finder shows when you Control-click an app on the startup disk, or in an Applications folder of another disk or network share that can be written to, and opens Peel with `peel://open?path=`. |
-| The `peel` tool | `PeelCLI/` | You | The command-line tool, shipped inside `Peel.app/Contents/Helpers`. |
+| The helper | `PeelHelper/` | root | A launch daemon for the few things only an administrator can do, listed under [The helper](#the-helper) |
+| The Finder extension | `PeelFinder/` | You, sandboxed | Adds Uninstall with Peel to the menu Finder shows when you Control-click an app on the startup disk, or in an Applications folder on another disk or network share that can be written to. It opens Peel with `peel://open?path=` |
+| The `peel` tool | `PeelCLI/` | You | The command-line tool, shipped inside `Peel.app/Contents/Helpers` |
 
 ```mermaid
 flowchart LR
@@ -24,19 +25,23 @@ flowchart LR
     CLI["peel command<br>runs as you"] --> Commands["PeelCommandLine<br>the peel commands"]
     Commands --> Core["PeelCore<br>scans, matches, moves"]
     App --> Core
+    App --> Sparkle["Sparkle<br>updates Peel"]
     App -- "XPC, an administrator or their approval" --> Helper["Helper<br>runs as root"]
     Core --> Privileged["PeelPrivileged<br>what may be touched"]
     Helper --> Privileged
 ```
 
-The package, `Packages/PeelCore`, has four libraries:
+Sparkle is the framework the app embeds to update itself. It is the only box that is not Peel code, and [Updates of
+Peel](#updates-of-peel) says how it is set up.
 
-- **PeelCore** decides and acts: it finds apps and their leftovers, measures folders, matches files to apps,
-  and moves things to the Trash. It has no pages or windows, only three pieces of interface the app's lists and
-  sheets use (`RowCheckboxButton`, `SheetInFront`, `TextEditing`), and it speaks plain English: the app words
-  everything a person reads in Peel, and `PeelCommandLine` what `peel` prints.
-- **PeelPrivileged** is the part the helper shares: which paths may be touched, what is protected, how a tool
-  is run, and how a path is split into names. The helper links nothing else, so it stays small.
+The package, `Packages/PeelCore`, has 4 libraries:
+
+- **PeelCore** decides and acts. It finds apps and their leftovers, measures folders, matches files to apps, and moves
+  things to the Trash. It has no pages or windows, only 3 pieces of interface that the lists and sheets of the app
+  use (`RowCheckboxButton`, `SheetInFront`, `TextEditing`). It speaks plain English: the app words everything a person
+  reads in Peel, and `PeelCommandLine` words what `peel` prints.
+- **PeelPrivileged** is the part the helper shares: which paths may be touched, what is protected, how a tool is run,
+  and how a path is split into names. The helper links nothing else, so it stays small.
 - **PeelCommandLine** holds the `peel` commands. `PeelCLI` is only their entry point.
 - **PeelLink** says what a `peel://open?path=` link means, for the Finder extension that sends it and the app that
   reads it. The extension links nothing else.
@@ -46,742 +51,1193 @@ whole suite without building the app.
 
 ## Where to start reading
 
-- `Peel/PeelApp.swift`: the app's entry point, its windows, and the menu bar panel.
-- `Peel/Navigation/`: the sidebar and the tools it lists (`ToolSidebar`, `Tool`), the menu commands
-  (`PeelCommands`), and the App Shortcuts (`PeelShortcuts`).
+- `Peel/PeelApp.swift`: the entry point of the app, its windows, and the menu bar panel.
+- `Peel/Navigation/`: the sidebar and the tools it lists (`ToolSidebar`, `Tool`), the menu commands (`PeelCommands`),
+  and the App Shortcuts (`PeelShortcuts`).
 - `Peel/Views/ContentView.swift`: the main window, its sidebar, and how a page is chosen.
-- `Packages/PeelCore/Sources/PeelCore/Removal/Uninstallation.swift`: what an uninstall offers, and what it selects
-  for you.
+- `Packages/PeelCore/Sources/PeelCore/Removal/Uninstallation.swift`: what an uninstall offers, and what it selects for
+  the person.
 - `Packages/PeelCore/Sources/PeelCore/Leftovers/LeftoverScanner.swift` and `LeftoverMatcher.swift`: where leftovers
   are looked for, and how each one is judged.
 - `Packages/PeelCore/Sources/PeelCore/Removal/TrashService.swift` and `RemovalGuard.swift`: how an item moves to the
   Trash, and what is refused.
 - `Packages/PeelCore/Sources/PeelPrivileged/ProtectedData.swift` and `PrivilegedPathPolicy.swift`: what nothing may
   remove, and what the helper may touch.
-- `Packages/PeelCore/Sources/PeelPrivileged/HelperOperations.swift`: the helper's operations, which
+- `Packages/PeelCore/Sources/PeelPrivileged/HelperOperations.swift`: the helper operations, which
   `PeelHelper/HelperService.swift` serves over XPC.
 - `Packages/PeelCore/Sources/PeelCommandLine/PeelCommand.swift`, which registers the `peel` commands kept in
   `Commands/`, and `Support/Cleanup.swift`, the one path every command that removes what a scan found goes through.
 
-## How a removal travels
+<details>
+<summary><h2>How a removal travels</h2></summary>
 
 Take the most common case, uninstalling an app. Every other page that moves something to the Trash follows the same
-path with its own scanner; iCloud Drive's Remove Downloads only asks iCloud to drop this Mac's copy of a file, and
-the Homebrew page's uninstall and cleanups are Homebrew's own.
+path with its own scanner. 2 actions are different. Remove Downloads on iCloud Drive only asks iCloud to drop the
+copy this Mac keeps of a file. The uninstall and the cleanups on the Homebrew page are the work of Homebrew itself.
 
-1. **Scan.** `Uninstallation.prepare` asks `LeftoverScanner` to look through every place an app keeps files
-   (`SearchLocation`): Application Support, Caches, Containers, Preferences, launch agents, plug-in folders, the
-   top of the home folder, and more. It adds the paths the app's Homebrew cask names in its `uninstall` and `zap`
-   stanzas, whether or not Homebrew installed the app (`CaskEvidence`: a cask found by the bundle's name counts unless
-   every identifier it goes by, what it quits or else what its paths are named for, is another maker's, and of a
-   product's lines, such as `firefox@esr`, it is the one the copy's version is on); the installer receipt that proves
-   the app, its two files in `/private/var/db/receipts`, or in the home's `Library/Receipts` for a package installed
-   for one account, while what the package installed stays with the Package Receipts page, which lists it only while the
-   receipt is there, so a receipt whose package left more outside the app is held back; the cask's own folder in
-   Homebrew's Caskroom when Homebrew installed it (`HomebrewPackage.caskroomFolder`);
-   and what an area the app manages keeps in the home folder, such as Xcode's simulators, unless a folder the scan
-   already lists holds it. The `X` folder of the account, beside `C` and `T`, is never listed: only
-   `<identifier>.code_sign_clone` is looked up there by its name (`SearchLocation.clones(of:)`), a real folder that is
-   the copy of itself a browser built on Chromium keeps while it runs, claimed only by that very identifier
-   (`SearchLocation.Kind.codeSignClones`) and unselected while a program runs from inside the app
-   (`HoldBack.keptWhileTheAppRuns`). A page's scan runs
-   through its `ScanRun`, so a newer scan or the Stop button ends an older one, and it counts what it reads so the
-   page can show progress.
-2. **Match.** For each file, `LeftoverMatcher` weighs the evidence that it belongs to the app: its bundle
-   identifier, the identifiers of what the app embeds, its application groups, its signing team, and its name. A
-   plug-in and a container named by a UUID are also weighed by the identifier they declare: a plug-in's name says
-   what it does and a UUID says nothing, so the identifier decides whose they are. A launch job is weighed by the
-   program it runs, since anyone can name its file: a job that runs a program inside the app is the app's, and one
-   that runs a program inside another installed app is that app's. A job the app carries in its own
-   `Contents/Library/LaunchDaemons` or `LaunchAgents` (`InstalledApp.jobLabels`) is the app's whatever maker its label
-   names, since the app registers it itself. So is a job whose file names the app in `AssociatedBundleIdentifiers`, as
-   `launchd.plist(5)` asks of a plist an app installs, and whose program, outside any app, the team of the app signed,
-   with that program in `PrivilegedHelperTools` (`LeftoverScanner.jobsNaming`). What macOS keeps for its own services
-   under a plain name directly in a Library folder, such as `Application Support/Knowledge`, is no app's or maker's,
-   whatever app is called by that name (`SystemFolders`). The answer is a `LeftoverMatch`: a confidence (`certain`,
-   `likely`, or `possible`), the reason, the other installed apps that claim the file too (with the apps of the same
-   maker that macOS knows outside the Applications folders, the apps Peel saw installed before, whose identifiers stay
-   theirs once they are gone, and, for a file only the app's name claims, another maker's app whose name holds that name
-   as whole words; a file tied to the app only by its maker's identifier or team, and named for another app of that
-   maker that macOS knows anywhere, such as a build, is not listed), the other copies of the app that use it (any macOS
-   knows, wherever they are, named by their place), and, when Peel holds it back, why (`HoldBack`).
-3. **Measure.** `FileSize` walks each folder on a thread of its own, with a time budget. A size is what moving
-   the item would free: a file that shares its blocks with an APFS clone counts only what it holds alone, and one
-   with another name outside the folder counts nothing. A folder that doesn't answer in time, or that macOS won't
-   open, even a folder inside it, has an unknown size, never zero, and every list shows it that way. A walk that
-   runs out of time goes on, and its answer waits for the next question, which Applications and Space ask once more
-   30 seconds later.
-4. **Plan.** The page shows every match with its reason. Only `certain` and `likely` matches that nothing else
-   claims are selected for the user (`Uninstallation.suggestedSelection`), and nothing is selected for an app
-   that would stay. The user can change the selection freely, and what they choose stays through the page's
-   later scans and as the helper comes and goes: `KeptSelection` keeps the checkbox of every row they could
-   already choose and gives Peel's suggestion only to a row they could not, and every page that selects for the
-   user and scans again on its own keeps its choices by it. Among several apps, one whose bundle the user
-   deselects stays, and its files leave the selection with it (`UninstallSelection`).
-5. **Move.**
-   - The question before the move freezes what it asks about, and the move takes exactly that
-     (`RemovalQuestion`, which also runs one removal at a time and holds the page's scans until it is over).
-   - Before any of it, the app has to quit, though not its extensions, which run on for their host, nor what launchd
-     keeps running as its jobs (`RunningCopies.toQuit`), and Peel offers Force Quit when it doesn't
-     (`QuitBeforeRemoving`).
-     When the app had to quit, its page scans again before asking, since what it wrote until then was not there
-     when the page scanned.
-   - The app moves first, and its files follow only once it has moved, so an app that stays keeps everything of
-     its own (`TrashService`'s
-     `trash(apps:thenFiles:usingHelperFor:lettingTheirProgramsRun:emptiedFoldersNamed:)`, which an app's page,
-     several apps' page, Remove Peel, and `peel uninstall` share). The user's app extensions still running from an
-     app in the Trash, where nobody can quit them, are ended before its files move (`ExtensionsLeftRunning`). A
-     folder named for the app or its maker that the move leaves empty goes with them, unless macOS keeps it under
-     that name for its own services (`MakersFolders`).
-   - `TrashService` asks `RemovalGuard` about each item first, holds the folder around the item open, asks again
-     about what the kernel calls that folder, and moves the item through it, so the thing judged is the thing
-     moved. Items only an administrator can move go through the helper, and the links an app's tools and their
-     shell completions left in `/usr/local` or MacPorts' `/opt/local` go last, once the app they lead into has
-     moved. A browser's manifest in `/Library` goes through the helper too, which takes it only once the program
-     it names is gone.
-   - An item stays where it is while a program holds it (`OpenFiles`): a file one of the user's programs holds
-     open, the program any process runs from it, or a script in it a program such as Node.js was given to run.
-     When only an app's own background programs hold it, the move stops their launch jobs, moves the app, and
-     starts each job again unless its file went to the Trash too.
-     Inside an app, which is code and loses nothing when it moves, a file open only for reading holds nothing, and
-     neither does the program running from an app that uninstalls itself once it has moved (`UninstallsItself`:
-     the daemons of Mullvad VPN and IDrive, known by the app's place, and Citrix Workspace's agent, TeamViewer's daemon,
-     the cleanup daemon BlueStacks installs, and NoMachine's uninstall daemon, each known by the `WatchPaths` of its job
-     file, and each only while launchd has that job), whose uninstaller's files are held back (`leftToItsUninstaller`)
-     rather than moved first. Any other job launchd has loaded whose `WatchPaths` names the app and whose program sits
-     outside it makes the app `watchedByAJob`: that job's file and what holds its program are held back
-     (`neededWhenTheAppLeaves`), and the app's own programs stop as any app's do. A folder only named `.app`, such as
-     the web data an app keeps under its identifier, is no app bundle (`AppBundleLayout.isAnApp`), so a file open for
-     reading there holds it.
-   - What Peel itself runs from never moves, nor anything holding it, such as the folder a copy built from source
-     runs from: only Remove Peel moves Peel (`TrashFailure.Reason.peelRunsFromIt`).
-   - An app carrying a system extension macOS installed is left to Finder (`RemovedElsewhere.byFinder`): Finder's
-     move asks macOS to remove the extension and Peel's would not, so Peel moves nothing of the app, on its page,
-     among several apps, on the Package Receipts and Homebrew pages, and in `peel uninstall` alike
-     (`AppExtensions.installed(carriedBy:asking:)`, which also says whether System Settings deletes every one:
-     `AppExtension.systemSettingsDeletesIt`, a network extension on macOS 27, by the category `systemextensionsctl`
-     lists it under). One macOS runs for an app bundled inside the app, by the app its record names
-     (`AppExtension.installedFor`, `CarriedSystemExtensions.inAnAppInside`), stays installed whoever moves the app, so
-     the app waits until it is turned off in System Settings (`RemovedElsewhere.onceItsSystemExtensionsAreOff`), and
-     the page says why when its maker says it keeps the app from being moved
-     (`CarriedSystemExtensions.keepsTheAppInPlace`, SAP's Privileges).
-   - A security or management agent, a VPN, or another app whose maker removes it with an uninstaller of its own is left
-     to that uninstaller (`RemovedElsewhere.byItsMaker`, `MakersUninstaller`), and so is an uninstaller app its maker
-     documents, such as Chrome Remote Desktop Host Uninstaller. Each is known by its checked signing team and the
-     identifier its maker documents or signs; its page names the maker's step, opens the app whose own command removes
-     it, or points to the uninstaller on the app's disk image, and links the instructions, nothing of it is selected or
-     moved, and `peel uninstall` refuses it. Once the app is gone the step is found again for what it left
-     (`MakersUninstaller.ofWhatIsLeft`): from the team and identifier Peel remembers for the app, or from a part its
-     maker ships outside the app, such as a job's label or a package's identifier, signed by that team, and never while
-     an app of the same product is installed, which that uninstaller would take too, nor for a part the step leaves on
-     purpose (`Product.leaving`), such as the package of the agent of Anka, which Package Receipts weighs like any
-     other. The receipt of a product with no app, named only by such parts (`MakersUninstaller.productHasNoApp`), leaves
-     every item to that step. An app whose own command removes it names, for what it left, the other way its maker
-     documents (`Documented.inTheAppOtherwise`), such as TimeMachineEditor's `tmectl uninstall`, while that way is on
-     the Mac. A product Homebrew may have installed names `brew uninstall --cask` instead
-     (`Documented.homebrewOtherwise`, `Homebrew.mayHaveInstalled(cask:)`), since Homebrew runs the product's script
-     itself, such as Git Credential Manager on its receipt's page, or names it after the step where Homebrew's own steps
-     leave something (`Documented.thenHomebrew`, `thenTakingOffHomebrew`), such as macFUSE's helper. Where the cask runs
-     the script of the maker with `sudo`, the command of Homebrew is named, like the script, only while root alone can
-     change that script. The step also carries the setting of macOS its maker asked to change for the app, to choose
-     again once it is gone (`ChangedSetting`: Time Machine backing up manually, for TimeMachineEditor), said wherever
-     the step is, and what removing the product deletes for good with whatever the person keeps there, as its maker
-     warns (`deletesForGood`: everything in `/nix`, for Flox), said before the step, and on the Homebrew page of its
-     cask beside the command of Homebrew (`MakersUninstaller.deletesForGood(ofCask:)`), unless Homebrew keeps it
-     (`Documented.homebrewKeepsWhatItDeletes`), as it keeps the settings and private keys of Enclave: then neither page
-     says it beside the command of Homebrew.
-   - An agent an organization manages its Macs with is left to its IT administrator
-     (`RemovedElsewhere.byYourOrganization`, `ManagedAgent`), known by its checked team and its identifiers: its page
-     says so, with the maker's instructions where the maker gives them on one page for every Mac, `peel uninstall`
-     refuses it, and its jobs offer no control (`BackgroundItemOwnership.managedAgent`). An app its maker asks people
-     to uninstall for its security flaws, Intel Power Gadget, says so on its page (`DiscontinuedApp`).
-   - A program another account runs, root's included, can't be quit by the person or by Peel (`kill(2)` answers
-     `EPERM`), so it is never in the question to quit apps (`RunningCopies.Process.mayBeQuit`), and what it runs
-     from stays with a reason of its own: `openForAnotherUser` when it is another user's of this Mac (an account
-     from 501, read with `sysctl`), who can quit it in their own account, and `heldByAnotherAccount` for the system's
-     own services, as does an item only macOS's own programs hold (`inUseByMacOS`), since nobody quits those.
-     `OpenFiles.refusal(heldBy:)` is the one rule.
-   - The app's privacy permissions are reset, unless that was deselected in the question, just before the move and
-     only once the checks the move makes first (the guard, History, and the programs holding it) say it will go
-     (`PrivacyReset`). macOS keeps one set of permissions for every copy of an app, so an app is reset only when its
-     other copies go with it, none of them while one stays, and copies that go together are reset once. An app
-     Launch Services knows no copy of is registered there first, since `tccutil` finds an app only through Launch
-     Services.
-6. **Finish.** Only for what really moved: the launch jobs whose files went are stopped, macOS is told to
-   forget the preference domains whose files went, and an uninstalled app's Dock icon comes out (`DockTiles`: the
-   tile naming the app's place, or naming its identifier with a bookmark that finds the app where it went, so an app
-   the person moved or had already put in the Trash loses its icon too),
-   unless Remove from the Dock was deselected in the question before the move, or `peel uninstall` was given
-   `--keep-in-dock`. On macOS 27,
-   an app's page and several apps' page also say when macOS still starts the app's login items at login, now from
-   the Trash, until the Trash is emptied (`TrashResult.startsFromTheTrash`). Both pages, and `peel uninstall`, also
-   name the lines of the shell startup files that still point to what moved, such as a `PATH` entry into the app
-   (`ShellReferences`, which reads the files zsh, bash, tcsh, and fish start with and never changes them).
-7. **Record.**
-   - Every removal goes into History (`removals.json`, through `RemovalLog`), with where each item came from and
-     where it went, so it can be put back; History keeps the most recent 20,000 items, fewer when their paths are
-     very long, since it never writes more than it reads back (`Batches.fitting`). It counts the removals it leaves
-     out with the totals below, so its page says once how many it no longer lists, and `peel history` says so where
-     its list ends. A removal of more than History can keep and read back (`RemovalLog.mostAtOnce`) is refused
-     before anything moves, by the storage pages' bar and by `Cleanup`. A removal is one entry, even when it moved
-     what was selected on several pages.
-   - Each record and journal line the app writes carries a seal (`HistorySeal`), an HMAC with a key the app keeps in
-     the keychain and reads once, at launch beside the rest, since any program of the account can write History's
-     files. Only what writes History or judges a seal waits for that read (`HistorySeal.answered`). Put Back moves
-     nothing for a record whose seal doesn't match, and takes one without a seal into a place macOS guards
-     (`GuardedPlace`) only once the person says so; `peel` never reads the key. A seal begins with a mark of the key
-     that made it, so one an earlier key made reads as no seal, never as one something else wrote.
-   - As it records, History adds what moved to the totals Home and the menu bar panel show (`totals.json`, through
-     `RemovalTotals`), so the app and `peel` count alike.
-   - Each item is also written down before it moves, a request to the helper before it goes, and again once it moved
-     (`removals.journal`, through `RemovalJournal`); an item that can't be written down first doesn't move, nor does
-     anything after it in that removal. The line before a move reaches the drive ahead of it (`DriveFlush.ahead`: a
-     barrier on the journal's drive, a full flush for an item on another), so no power cut keeps a move without it.
-     A move that then didn't happen takes its line back while the item is still in its place
-     (`RemovalJournal.takeBack`), unless the helper never answered and may move it yet.
-     A line written before a move with none after it is settled on the disk when
-     it is taken in: the item still in its place never moved, and one in its Trash under a name a move gives, with the
-     identity the line keeps, is the one that moved. So what a removal moved before it was cut short reaches
-     History the next time History is read, as what it was when History couldn't write it, since its line then keeps
-     the record (`RemovalJournal.keep`), and otherwise under the name its page gave it: each line carries its batch
-     and its part (`RecordedRemoval`), so what a part left there joins that removal under the part's name. Only a
-     removal from `peel`, or a line without a part, comes back as an interrupted removal. Quitting the app waits for a
-     removal until History has it (`QuitGuard`), as `peel` carries on
-     through Control-C (`Uninterrupted`).
-   - While History cannot be read nothing moves (`RemovalLog.canBeRead`, asked by `TrashService` before a removal)
-     until Start Over, on the History page, sets the unreadable file aside, and while it cannot be written, its folder
-     closed, its disk without room for the copy a safe write makes or silent about its free space, or the journal
-     beside it unusable, nothing moves either, and Peel says which (`RemovalLog.writeProblem`).
-   - What Peel refused to move is recorded too (`refusals.json`), and History lists it under Not Moved, one
-     removal to an entry, the latest 5,000 items at most, leaving the oldest out whole and counting them in
-     `totals.json`, so its page and `peel history --refused` say how many.
-   - What Homebrew deletes when the app runs it (an uninstall, Clean Up, and clearing older or every download, the
-     commands `HomebrewLibrary.Command.deletion` names) is written down once the command ends, with what Homebrew said
-     and, for an uninstall, the package (`homebrew-deletions.json`, through `HomebrewDeletionLog`, at most the latest
-     1,000, fewer when what Homebrew said is long, since the file stays within what a read takes), and History lists
-     it under Deleted by Homebrew, as `peel history --homebrew` does. Nothing reads it to decide anything, and
-     nothing in it can be put back.
-   - What only an administrator can move, from a place the helper doesn't serve, stays where it is, and once the
-     app has moved, an uninstall records it (`left-for-an-administrator.json`, through `LeftForAnAdministrator`),
-     so Orphaned Files lists it under Needs an Administrator, judged again as its scan judges what it finds.
-8. **Put back.** History's Put Back reads its record as a request, not as a fact: an item returns only from a
-   real Trash, only to a place the guard allows, only when it is the item that went (`TrashedItem.identity`,
-   its inode and birth time, read in the Trash as it landed and asked again of the item Put Back holds open),
-   and, through the helper, only if the helper's own ledger says it moved that very item from that very place.
-   A folder gone on the way that History holds in the Trash, and that went there empty, comes back itself first
-   (`withTheFoldersTheyLeft`). When Peel puts an item back itself, the other folders gone on the way are made again, as
-   closed as the folder around them, through descriptors, never through a link, once the guard has allowed the place,
-   and are taken away again if the item then stays in the Trash; the helper puts an item back only into a folder that
-   is still there, so Put Back says first when that folder is gone.
-   An app that comes back gets its Dock icon back where it was, a launch job the move stopped starts again as the
-   file back in place declares it, and the apps put back are made known to Launch Services again only once every
-   item is back.
+### 1. Scan
 
-## What keeps data safe
+`Uninstallation.prepare` asks `LeftoverScanner` to look through every place an app keeps files (`SearchLocation`):
+Application Support, Caches, Containers, Preferences, launch agents, plug-in folders, the top of the home folder, and
+more. It then adds 4 things:
 
-A handful of ideas carry most of the weight. Each is enforced in one place and tested there.
+- **The paths the Homebrew cask of the app names** in its `uninstall` and `zap` stanzas, whether or not Homebrew
+  installed the app (`CaskEvidence`). A cask found by the name of the bundle counts unless every identifier it goes by
+  belongs to another maker. Those identifiers are what the cask quits or, when it quits nothing, what its paths are
+  named for. When a product has several lines, such as `firefox@esr`, the cask that counts is the one whose line the
+  version of the copy is on.
+- **The installer receipt that proves the app:** its 2 files in `/private/var/db/receipts`, or in `Library/Receipts`
+  in the home folder, for a package installed for one account. What the package installed stays with the Package
+  Receipts page, which lists it only while the receipt is there. So a receipt whose package left more outside the app
+  is held back.
+- **The folder of the cask in the Homebrew Caskroom,** when Homebrew installed the app
+  (`HomebrewPackage.caskroomFolder`).
+- **What an area the app manages keeps in the home folder,** such as the Xcode simulators, unless a folder the scan
+  already lists holds it.
+- **The copy of itself a browser built on Chromium keeps while it runs,** in the `X` folder of the account, beside
+  `C` and `T`. That folder is never listed. Only `<identifier>.code_sign_clone` is looked up there, by its name
+  (`SearchLocation.clones(of:)`), and it counts only as a real folder. Only that very identifier claims it
+  (`SearchLocation.Kind.codeSignClones`), and it stays unselected while a program runs from inside the app
+  (`HoldBack.keptWhileTheAppRuns`).
 
-- **Nothing in Peel deletes anything of the user's.** What it deletes outright holds nothing of theirs: the empty
-  placeholder `TrashMover` makes to hold a name on a disk that cannot rename without replacing (exFAT), when the move it
-  was made for fails; the folder `PreferenceBackup` makes for a reset's saved settings, when saving fails while it is
-  still empty; the folders Put Back makes on the way back (`DirectoryHandle.child(_:makingIfMissing:)`), when the item
-  then stays in the Trash and each is still the empty folder it made; the folder Remove Peel gathers its own files in
-  (`SelfRemoval`), once they are back out of it because its move was refused; the empty file cfprefsd writes back where
-  a moved settings file was when `PreferenceCleanup` forgets a domain it still holds, which would keep History from
-  putting that file back; and the key of History's seal, which Remove Peel deletes from the keychain before Peel moves,
-  since the keychain refuses the app once it has moved, and adds again when Peel or History stays
-  (`HistorySeal.setTheKeyAside`, `HistorySeal.putTheKeyBack`), found by its service and account, never by its name.
-  Peel's list of
-  refusals, with any copy of it set aside because it couldn't be read, goes
-  to the Trash when `peel history --refused --clear` asks. Five actions can't be undone by History, and each is asked
-  about where it is confirmed: Homebrew's own uninstall and cleanups, a cask's upgrade, which deletes the app version it
-  replaces (`HomebrewUpgradeWarning`), resetting an app's privacy permissions (an option of an uninstall's question,
-  `UninstallQuestion`, selected until deselected), and Force Quit for an app that is still open 10 seconds after Peel
-  asked it to quit (`QuitBeforeRemoving`). Moving Mullvad VPN, Citrix Workspace, TeamViewer, BlueStacks, NoMachine, or
-  IDrive starts that app's own uninstaller, which deletes what History
-  can't bring back, and moving an app a loaded launch job watches starts that job's program, which may delete too; Peel
-  says so before it moves them (`UninstallsItself`). Forgetting a preference domain happens only once its file is in the
-  Trash, so putting the file back undoes it, or, when saved settings are put back, once the settings in use are saved as
-  a copy of their own (`PreferenceBackup`). Every `brew` call runs without Homebrew's automatic cleanup
-  (`HOMEBREW_NO_INSTALL_CLEANUP`), so an upgrade never cleans up on its own; when a `brew.env` file of the user's turns
-  that back on (`Homebrew.overrides()`, from `brew config`), the Homebrew page says so and leaves upgrades to Terminal.
-- **One guard judges every item.** `RemovalGuard` answers for the app and the `peel` tool alike. Its
-  list of what nothing can bring back lives in `ProtectedData`, in PeelPrivileged, so the helper applies the
-  same list without asking the app. The guard judges the item and not the spelling of its path: each rule is
-  asked of the path as written, as found on disk, and as the kernel names the item, and the places it protects
-  by path (in the home, the keychains, and the folders that stay themselves) are known by device and inode as
-  well, wherever a link leads them. It finds those places without opening them, since opening a folder inside
-  another app's container makes macOS ask for that app's data. A path is read name by name (`PathComponents`),
-  never as text, since a slash and a combining mark after it are one Swift `Character`. The guard also refuses
-  anything that syncs to other devices (`SyncedFolders`): what iCloud or a File Provider keeps, and what sits in a
-  folder Syncthing, Resilio Sync, Synology Drive Client, MEGA, Nextcloud, or Dropbox outside File Provider keeps in step
-  while that app is on this Mac (`SyncApp.isOnThisMac`), since the Trash would take it from those devices too.
-  Nextcloud's journal has no fixed name, so each folder on the way is read whole for it, name by name and keeping none,
-  once per scan, under a move's whole look when there is one. It looks a level or two inside a folder for a library, a
-  wallet, or work kept only in a cache, and refuses a folder holding a folder macOS won't let Peel list, unless only the
-  helper can move it, which looks inside as root (`ProtectedData.Finding`).
-- **The user's exclusions reach every scanner.** An excluded item never appears (but an excluded app's jobs, which
-  Background Items lists marked and acts on none of, since that tab says what runs), and a folder with something
-  excluded inside is never moved, nor one Peel can't look into for an excluded app, since the helper knows nothing of
-  the exclusions.
-- **What can't be read is unknown, never empty or zero.** A size that couldn't be measured, a list a tool didn't give,
-  an answer that didn't come, whether an item is still in the Trash when macOS won't let Peel look
-  (`TrashedItem.standing`): each is kept as not known, shown as such, never selected for the user, and never forgotten
-  from History.
+The scan of a page runs through its `ScanRun`, so a newer scan or the Stop button ends an older one. It counts what it
+reads, so the page can show progress.
+
+### 2. Match
+
+For each file, `LeftoverMatcher` weighs the evidence that it belongs to the app: its bundle identifier, the
+identifiers of what the app embeds, its application groups, its signing team, and its name.
+
+- **A plug-in, and a container named by a UUID,** are also weighed by the identifier they declare. The name of a
+  plug-in says what it does and a UUID says nothing, so the identifier decides whose they are.
+- **A launch job is weighed by the program it runs,** since anyone can name its file. A job that runs a program inside
+  the app belongs to the app, and a job that runs a program inside another installed app belongs to that app.
+- **A job the app carries** in its own `Contents/Library/LaunchDaemons` or `LaunchAgents` (`InstalledApp.jobLabels`)
+  belongs to the app whatever maker its label names, since the app registers it itself.
+- **A job whose file names the app** in `AssociatedBundleIdentifiers`, as `launchd.plist(5)` asks of a plist an app
+  installs, belongs to the app too when its program sits outside any app and the team of the app signed it. That
+  program in `PrivilegedHelperTools` goes with the job (`LeftoverScanner.jobsNaming`).
+- **What macOS keeps for its own services** under a plain name directly in a Library folder, such as
+  `Application Support/Knowledge`, belongs to no app and to no maker, whatever app is called by that name
+  (`SystemFolders`).
+
+The answer is a `LeftoverMatch`:
+
+- a confidence: `certain`, `likely`, or `possible`
+- the reason
+- the other installed apps that claim the file too. These include the apps of the same maker that macOS knows outside
+  the Applications folders, and the apps Peel saw installed before, whose identifiers stay theirs once they are gone.
+  For a file only the name of the app claims, they also include an app of another maker whose name holds that name as
+  whole words.
+- the other copies of the app that use the file: any copy macOS knows, wherever it is, named by its place
+- when Peel holds the file back, why (`HoldBack`)
+
+A file tied to the app only by the identifier or the team of its maker, and named for another app of that maker that
+macOS knows anywhere, such as a build, is not listed.
+
+### 3. Measure
+
+`FileSize` walks each folder on a thread of its own, with a time budget.
+
+- **A size is what moving the item would free.** A file that shares its blocks with an APFS clone counts only what it
+  holds alone, and a file with another name outside the folder counts nothing.
+- **A size that is not known is never 0.** A folder has an unknown size when it does not answer in time, or when
+  macOS will not open it or even one folder inside it. Every list shows it that way.
+- **A walk that runs out of time goes on,** and its answer waits for the next question. Applications and Space ask
+  once more 30 seconds later.
+
+### 4. Plan
+
+The page shows every match with its reason.
+
+- Only `certain` and `likely` matches that nothing else claims are selected for the person
+  (`Uninstallation.suggestedSelection`), and nothing is selected for an app that would stay.
+- The person can change the selection freely. What they choose stays through the later scans of the page, and when the
+  helper becomes able or unable to act. `KeptSelection` keeps the checkbox of every row they could already choose.
+  Only a row they could not choose takes what Peel suggests. Every page that selects for the person and scans again on
+  its own keeps its selection by that rule.
+- Among several apps, an app whose bundle the person deselects stays, and its files leave the selection with it
+  (`UninstallSelection`).
+
+### 5. Move
+
+- **The question freezes what it asks about,** and the move takes exactly that (`RemovalQuestion`). `RemovalQuestion`
+  also runs one removal at a time, and holds the scans of the page until the removal is over.
+- **The app has to quit first** (`RunningCopies.toQuit`). Its extensions do not have to quit, since they run on for
+  their host. The programs launchd keeps running as jobs of the app do not have to quit either. Peel offers Force Quit
+  when the app does not quit (`QuitBeforeRemoving`). When the app had to quit, its page scans again before asking,
+  since what the app wrote until then was not there when the page scanned.
+- **The app moves first,** and its files follow only once it has moved, so an app that stays keeps everything of its
+  own. That is `trash(apps:thenFiles:usingHelperFor:lettingTheirProgramsRun:emptiedFoldersNamed:)` of `TrashService`,
+  which the page of an app, the page of several apps, Remove Peel, and `peel uninstall` share. Nobody can quit an app
+  extension that still runs from an app in the Trash. So Peel ends those that run for the person before the files of
+  the app move (`ExtensionsLeftRunning`). A folder named for the app or its maker that the move leaves empty goes with
+  them, unless macOS keeps it under that name for its own services (`MakersFolders`).
+- **The thing judged is the thing moved.** `TrashService` asks `RemovalGuard` about each item first. It holds the
+  folder around the item open, asks again about what the kernel calls that folder, and moves the item through it.
+- **What goes through the helper, and what goes last.** Items only an administrator can move go through the helper.
+  The links that the tools of an app and their shell completions left in `/usr/local`, or in the MacPorts folder
+  `/opt/local`, go last, once the app they lead into has moved. A browser manifest in `/Library` goes through the
+  helper too. The helper takes it only once the program it names is gone.
+- **What Peel itself runs from never moves,** and nothing holding it moves either, such as the folder a copy built
+  from source runs from. Only Remove Peel moves Peel (`TrashFailure.Reason.peelRunsFromIt`).
+
+#### While a program holds an item
+
+An item stays where it is while a program holds it (`OpenFiles`). That means a file that one of the programs of the
+person holds open, the program that any process runs from the item, or a script in the item that a program such as
+Node.js was given to run.
+
+- **The background programs of the app.** When only they hold the app, the move stops their launch jobs, moves the
+  app, and starts each job again unless its file went to the Trash too.
+- **Inside an app,** which is code and loses nothing when it moves, a file open only for reading holds nothing.
+- **An app that uninstalls itself once it has moved** (`UninstallsItself`). The program running from such an app holds
+  nothing either. Those programs are the Mullvad VPN and IDrive daemons, known by the place of the app. They are also
+  the Citrix Workspace agent, the TeamViewer daemon, the cleanup daemon BlueStacks installs, and the NoMachine
+  uninstall daemon, each known by the `WatchPaths` in its job file. Each of the 6 counts only while launchd has its
+  job. The files of such an uninstaller are held back (`leftToItsUninstaller`) rather than moved first.
+- **A job that watches the app.** Any other job launchd has loaded whose `WatchPaths` names the app, and whose program
+  sits outside it, makes the app `watchedByAJob`. That job file and what holds its program are held back
+  (`neededWhenTheAppLeaves`), and the programs of the app stop as the programs of any app do.
+- **A folder only named `.app`,** such as the web data an app keeps under its identifier, is no app bundle
+  (`AppBundleLayout.isAnApp`), so a file open for reading there holds it.
+- **A program another account runs,** root included, cannot be quit by the person or by Peel (`kill(2)` answers
+  `EPERM`). So it is never in the question to quit apps (`RunningCopies.Process.mayBeQuit`), and what it runs from
+  stays with one of 3 reasons, all from the one rule `OpenFiles.refusal(heldBy:)`:
+  - `openForAnotherUser`, when the program belongs to another user of this Mac (an account from 501, read with
+    `sysctl`), who can quit it in their own account
+  - `heldByAnotherAccount`, for system services
+  - `inUseByMacOS`, for an item only the programs of macOS hold, since nobody quits those
+
+#### Apps Peel leaves to someone else
+
+- **An app carrying a system extension macOS installed is left to Finder** (`RemovedElsewhere.byFinder`). The move
+  Finder makes asks macOS to remove the extension, and the move Peel makes would not. So Peel moves nothing of the
+  app: on its page, among several apps, on the Package Receipts and Homebrew pages, and in `peel uninstall` alike.
+  - `AppExtensions.installed(carriedBy:asking:)` finds those extensions. It also says whether System Settings deletes
+    every one of them (`AppExtension.systemSettingsDeletesIt`): a network extension on macOS 27, by the category
+    `systemextensionsctl` lists it under.
+  - An extension macOS runs for an app bundled inside the app, known by the app its record names
+    (`AppExtension.installedFor`, `CarriedSystemExtensions.inAnAppInside`), stays installed whoever moves the app. So
+    the app waits until that extension is turned off in System Settings
+    (`RemovedElsewhere.onceItsSystemExtensionsAreOff`).
+  - The page says why when the maker says the extension keeps the app from being moved
+    (`CarriedSystemExtensions.keepsTheAppInPlace`, Privileges from SAP).
+- **An agent an organization manages its Macs with is left to its IT administrator**
+  (`RemovedElsewhere.byYourOrganization`, `ManagedAgent`). It is known by its checked team and its identifiers. Its
+  page says so, with the instructions of the maker where the maker gives them on one page for every Mac.
+  `peel uninstall` refuses it, and its jobs offer no control (`BackgroundItemOwnership.managedAgent`).
+- **An app its maker asks people to uninstall** for its security flaws, Intel Power Gadget, says so on its page
+  (`DiscontinuedApp`).
+- **An app its maker removes with an uninstaller of its own is left to that uninstaller**
+  (`RemovedElsewhere.byItsMaker`, `MakersUninstaller`). That is a security or management agent, a VPN, or another such
+  app. An uninstaller app its maker documents, such as Chrome Remote Desktop Host Uninstaller, is handled the same
+  way.
+  - Each is known by its checked signing team and by the identifier its maker documents or signs.
+  - Its page names the step of the maker, opens the app whose own command removes it, or points to the uninstaller on
+    the disk image of the app, and links the instructions. Nothing of it is selected or moved, and `peel uninstall`
+    refuses it.
+
+#### The step of a maker, once the app is gone
+
+- **The step is found again for what the app left** (`MakersUninstaller.ofWhatIsLeft`). Peel finds it from the team
+  and identifier it remembers for the app. It also finds it from a part the maker ships outside the app, signed by
+  that team, such as the label of a job or the identifier of a package.
+- **When it is not found.** The step is never found while an app of the same product is installed, since that
+  uninstaller would take that app too. It is never found for a part the step leaves on purpose (`Product.leaving`)
+  either, such as the package of the Anka agent, which Package Receipts weighs like any other.
+- **A product with no app** is named only by such parts (`MakersUninstaller.productHasNoApp`). Its receipt leaves
+  every item to that step.
+- **An app whose own command removes it.** For what such an app left, Peel names the other way its maker documents
+  (`Documented.inTheAppOtherwise`), such as `tmectl uninstall` for TimeMachineEditor, while that way is on the Mac.
+- **A product Homebrew may have installed.** For such a product, Peel names `brew uninstall --cask` in place of the
+  step (`Documented.homebrewOtherwise`, `Homebrew.mayHaveInstalled(cask:)`), since Homebrew itself runs the script of
+  the product. An example is Git Credential Manager, on the page of its receipt. Where the Homebrew steps leave
+  something, Peel names the step first and the Homebrew command after it (`Documented.thenHomebrew`,
+  `thenTakingOffHomebrew`), as for the macFUSE helper.
+- **A script run with `sudo`.** Where the cask runs the script of the maker with `sudo`, the Homebrew command is named
+  only while root alone can change that script, as the script itself is.
+- **A setting to choose again.** The step also carries the macOS setting its maker asked people to change for the app,
+  so they can choose it again once the app is gone (`ChangedSetting`: Time Machine backing up manually, for
+  TimeMachineEditor). That setting is said wherever the step is.
+- **What the step deletes for good.** The step carries what removing the product deletes for good, with whatever the
+  person keeps there, as its maker warns (`deletesForGood`: everything in `/nix`, for Flox). That is said before the
+  step. On the Homebrew page of its cask, it is said beside the Homebrew command
+  (`MakersUninstaller.deletesForGood(ofCask:)`). When Homebrew keeps what the step deletes
+  (`Documented.homebrewKeepsWhatItDeletes`), as it keeps the Enclave settings and private keys, no page says it beside
+  the Homebrew command.
+
+#### The privacy permissions
+
+The privacy permissions of the app are reset just before the move, unless that was deselected in the question
+(`PrivacyReset`). They are reset only once the checks the move makes first (the guard, History, and the programs
+holding the app) say the app will go. macOS keeps one set of permissions for all the copies of an app. So an app is
+reset only when its other copies go with it, no copy is reset while one stays, and copies that go together are reset
+once. When Launch Services knows no copy of the app, Peel registers the app there first, since `tccutil` finds an app
+only through Launch Services.
+
+### 6. Finish
+
+These steps happen only for what really moved:
+
+- The launch jobs whose files went are stopped.
+- macOS is told to forget the preference domains whose files went.
+- The Dock icon of an uninstalled app comes out (`DockTiles`), unless Remove from the Dock was deselected in the
+  question before the move, or `peel uninstall` was given `--keep-in-dock`. `DockTiles` takes the tile that names the
+  place of the app, or the tile that names its identifier with a bookmark that finds the app where it went. So an app
+  the person moved, or had already put in the Trash, loses its icon too.
+- On macOS 27, the page of an app and the page of several apps also say when macOS still starts the login items of the
+  app at login. It starts them from the Trash now, until the Trash is emptied (`TrashResult.startsFromTheTrash`).
+- Both pages, and `peel uninstall`, also name the lines of the shell startup files that still point to what moved,
+  such as a `PATH` entry into the app. That is `ShellReferences`, which reads the files zsh, bash, tcsh, and fish
+  start with and never changes them.
+
+### 7. Record
+
+- **Every removal goes into History** (`removals.json`, through `RemovalLog`), with where each item came from and
+  where it went, so it can be put back. A removal is one entry, even when it moved what was selected on several pages.
+  - History keeps the most recent 20,000 items, fewer when their paths are very long, since it never writes more than
+    it reads back (`Batches.fitting`).
+  - It counts the removals it leaves out with the totals below. So its page says once how many it no longer lists, and
+    `peel history` says so where its list ends.
+  - A removal of more than History can keep and read back (`RemovalLog.mostAtOnce`) is refused before anything moves,
+    by the bar on the storage pages and by `Cleanup`
+- **Each record and journal line the app writes carries a seal** (`HistorySeal`), since any program of the account can
+  write the History files. The seal is an HMAC with a key the app keeps in the keychain and reads once, at launch,
+  beside the rest.
+  - Only what writes History or judges a seal waits for that read (`HistorySeal.answered`).
+  - Put Back moves nothing for a record whose seal does not match. For a record without a seal, it puts an item back
+    into a place macOS guards (`GuardedPlace`) only once the person says so.
+  - `peel` never reads the key.
+  - A seal begins with a mark of the key that made it. So a seal an earlier key made reads as no seal, never as one
+    something else wrote.
+- **The totals.** As it records, History adds what moved to the totals Home and the menu bar panel show
+  (`totals.json`, through `RemovalTotals`), so the app and `peel` count alike.
+- **Each item is also written down before it moves,** and again once it moved (`removals.journal`, through
+  `RemovalJournal`). A request to the helper is written down before it goes.
+  - An item that cannot be written down first does not move, and nothing after it in that removal moves either.
+  - The line before a move reaches the drive ahead of the move (`DriveFlush.ahead`: a barrier on the drive the journal
+    is on, a full flush for an item on another drive). So a power cut never leaves a move without its line.
+  - A move that then did not happen takes its line back while the item is still in its place
+    (`RemovalJournal.takeBack`), unless the helper never answered and may move the item yet.
+  - A line written before a move, with none after it, is settled by what is on the disk when the line is taken in. An
+    item still in its place never moved. An item in its Trash, under a name a move gives and with the identity the
+    line keeps, is the one that moved.
+  - So what a removal moved before it was cut short reaches History the next time History is read. When History could
+    not write a record, the line keeps that record (`RemovalJournal.keep`), so the removal comes back as it was.
+    Otherwise it comes back under the name its page gave it: each line carries its batch and its part
+    (`RecordedRemoval`), so what a part left there joins that removal under the name of the part. Only a removal from
+    `peel`, or a line without a part, comes back as an interrupted removal.
+  - Quitting the app waits for a removal until History has it (`QuitGuard`), as `peel` carries on through Control-C
+    (`Uninterrupted`).
+- **While History cannot be read, nothing moves** (`RemovalLog.canBeRead`, asked by `TrashService` before a removal),
+  until Start Over, on the History page, sets the unreadable file aside. While History cannot be written, nothing
+  moves either, and Peel says which problem it is (`RemovalLog.writeProblem`). Its folder may be closed. Its disk may
+  have no room for the copy a safe write makes, or may not say how much room is free. The journal beside it may be
+  unusable.
+- **What Peel refused to move is recorded too** (`refusals.json`). History lists it under Not Moved, one removal to an
+  entry, the latest 5,000 items at most. It leaves the oldest out whole and counts them in `totals.json`, so its page
+  and `peel history --refused` say how many.
+- **What Homebrew deletes when the app runs it is written down too** (`homebrew-deletions.json`, through
+  `HomebrewDeletionLog`). That is an uninstall, Clean Up, and clearing older or every download, the commands
+  `HomebrewLibrary.Command.deletion` names. It is written once the command ends, with what Homebrew said and, for an
+  uninstall, the package. It keeps at most the latest 1,000, fewer when what Homebrew said is long, since the file
+  stays within what a read takes. History lists it under Deleted by Homebrew, as `peel history --homebrew` does.
+  Nothing reads it to decide anything, and nothing in it can be put back.
+- **What only an administrator can move,** from a place the helper does not serve, stays where it is. Once the app has
+  moved, an uninstall records it (`left-for-an-administrator.json`, through `LeftForAnAdministrator`). So Orphaned
+  Files lists it under Needs an Administrator, judged again as its scan judges what it finds.
+
+### 8. Put back
+
+Put Back in History reads its record as a request, not as a fact. An item returns:
+
+- only from a real Trash
+- only to a place the guard allows
+- only when it is the item that went (`TrashedItem.identity`: its inode and birth time, read in the Trash as it
+  landed, and asked again of the item Put Back holds open)
+- through the helper, only if the helper ledger says the helper moved that very item from that very place
+
+Folders that are gone on the way come back like this:
+
+- A folder gone on the way that History holds in the Trash, and that went there empty, comes back itself first
+  (`withTheFoldersTheyLeft`).
+- When Peel puts an item back itself, the other folders gone on the way are made again, as closed as the folder around
+  them. They are made through descriptors, never through a link, once the guard has allowed the place, and are taken
+  away again if the item then stays in the Trash.
+- The helper puts an item back only into a folder that is still there, so Put Back says first when that folder is
+  gone.
+
+An app that comes back gets its Dock icon back where it was. A launch job the move stopped starts again as the file
+back in place declares it. The apps put back are made known to Launch Services again only once every item is back.
+
+</details>
+
+<details>
+<summary><h2>What keeps data safe</h2></summary>
+
+A few ideas do most of the work. Each is enforced in one place and tested there. [SAFETY.md](SAFETY.md) has the rules
+in full. This part says which code holds each.
+
+### Nothing in Peel deletes anything that belongs to the person
+
+What Peel deletes outright holds nothing of theirs:
+
+- the empty placeholder `TrashMover` makes to hold a name on a disk that cannot rename without replacing (exFAT), when
+  the move it was made for fails
+- the folder `PreferenceBackup` makes for the saved settings of a reset, when saving fails while the folder is still
+  empty
+- the folders Put Back makes on the way back (`DirectoryHandle.child(_:makingIfMissing:)`), when the item then stays
+  in the Trash and each is still the empty folder it made
+- the folder Remove Peel gathers its own files in (`SelfRemoval`), once they are back out of it because its move was
+  refused
+- the empty file cfprefsd writes back where a moved settings file was, when `PreferenceCleanup` forgets a domain
+  cfprefsd still holds. That file would keep History from putting the real one back.
+- the key that seals History. Remove Peel deletes it from the keychain before Peel moves, since the keychain refuses
+  the app once it has moved, and adds it again when Peel or History stays (`HistorySeal.setTheKeyAside`,
+  `HistorySeal.putTheKeyBack`). It finds the key by its service and account, never by its name.
+
+The list of refusals, with any copy of it set aside because it could not be read, goes to the Trash when
+`peel history --refused --clear` asks.
+
+### What History cannot undo
+
+5 actions cannot be undone by History, and each is asked about where it is confirmed:
+
+- the uninstall Homebrew does itself
+- the cleanups Homebrew does itself
+- the upgrade of a cask, which deletes the app version it replaces (`HomebrewUpgradeWarning`)
+- resetting the privacy permissions of an app, an option in the uninstall question (`UninstallQuestion`) that stays
+  selected until the person deselects it
+- Force Quit, for an app that is still open 10 seconds after Peel asked it to quit (`QuitBeforeRemoving`)
+
+3 related rules:
+
+- **Apps that uninstall themselves.** Moving one of the 6 apps that uninstall themselves, named in step 5 of [How a
+  removal travels](#how-a-removal-travels), starts the uninstaller of that app, which deletes what History cannot
+  bring back. Moving an app a loaded launch job watches starts the program of that job, which may delete too. Peel
+  says so before it moves them (`UninstallsItself`).
+- **Forgetting a preference domain** happens only once its file is in the Trash, so putting the file back undoes it.
+  When saved settings are put back, it happens once the settings in use are saved as a copy of their own
+  (`PreferenceBackup`).
+- **The Homebrew cleanup.** Every `brew` call runs without the automatic Homebrew cleanup
+  (`HOMEBREW_NO_INSTALL_CLEANUP`), so an upgrade never cleans up on its own. When a `brew.env` file of the person
+  turns that back on (`Homebrew.overrides()`, from `brew config`), the Homebrew page says so and leaves upgrades to
+  Terminal.
+
+### One guard judges every item
+
+`RemovalGuard` answers for the app and the `peel` tool alike. Its list of what nothing can bring back lives in
+`ProtectedData`, in PeelPrivileged, so the helper applies the same list without asking the app.
+
+- **The item, not the spelling of its path.** Each rule is asked of the path as written, as found on disk, and as the
+  kernel names the item. The places the guard protects by path (in the home, the keychains, and the folders that stay
+  themselves) are known by device and inode as well, wherever a link leads them.
+- **Without opening.** The guard finds those places without opening them, since opening a folder inside the container
+  of another app makes macOS ask for the data of that app.
+- **Name by name.** A path is read name by name (`PathComponents`), never as text, since a slash and a combining mark
+  after it are one Swift `Character`
+- **What syncs to other devices** is refused too (`SyncedFolders`), since the Trash would take it from those devices.
+  That is what iCloud or a File Provider keeps. It is also what sits in a folder that Syncthing, Resilio Sync,
+  Synology Drive Client, MEGA, Nextcloud, or Dropbox outside File Provider keeps in step, while that app is on this
+  Mac (`SyncApp.isOnThisMac`).
+- **Nextcloud.** Its journal has no fixed name. So each folder on the way is read whole for it, name by name and
+  keeping none. That happens once per scan and, when a move is under way, as part of the whole look that move makes
+  (`ProtectedData.WholeLook`).
+- **1 or 2 levels inside.** The guard looks 1 or 2 levels inside a folder for a library, a wallet, or work kept only
+  in a cache. It refuses a folder holding a folder macOS will not let Peel list, unless only the helper can move it,
+  since the helper looks inside as root (`ProtectedData.Finding`).
+
+### Other rules
+
+- **The exclusions of the person reach every scanner.** An excluded item never appears. The one exception is the jobs
+  of an excluded app: Background Items lists them, marked, and acts on none of them, since that page says what runs. A
+  folder with something excluded inside is never moved. A folder Peel cannot look into for an excluded app is never
+  moved either, since the helper knows nothing of the exclusions.
+- **What cannot be read is unknown, never empty or 0:** a size that could not be measured, a list a tool did not
+  give, an answer that did not come, and whether an item is still in the Trash when macOS will not let Peel look
+  (`TrashedItem.standing`). Each is kept as not known, shown as such, never selected for the person, and never
+  forgotten from History.
 - **When Peel takes a checkmark away, the row says why.**
 
-## The helper
+</details>
 
-The helper (`com.tuguidragos.Peel.Helper`) is registered with `SMAppService` when the user asks for it, and
-macOS asks the user to approve it once. It talks to the app over XPC.
+<details>
+<summary><h2>The helper</h2></summary>
 
-- An administrator installs, repairs, or uninstalls it, and another account only once an administrator approves the
-  change in macOS's own window, asked at that moment (`PrivilegedHelper.changeAsAnAdministrator`), since macOS lets
-  any account unregister a daemon. On macOS 27, while macOS has no record of the helper, another account installs it
-  without that window, since macOS asks an administrator in Login Items before it runs it; should macOS let it run
-  without asking, Peel asks then and unregisters it unless an administrator approves
-  (`PrivilegedHelper.macOSAsksFirst`, `PrivilegedHelper.install`). Remove Peel, from an account that isn't an administrator, leaves a registered
-  helper and Peel where they are, and says the steps that account can take: Uninstall Helper in Settings > Helper
-  first, then Remove Peel, or, where the account may not move Peel, Finder, which asks for an administrator
-  (`SelfUninstall.helperGoesFirst`, `explanation(of:isAdministrator:helperIsRegistered:)`).
-- It answers an administrator, and another account only with an administrator's approval for each action, which
-  Peel asks for once per action in macOS's own window (`AdministratorConsent`, for `system.privilege.admin`), asked
-  again with each message, and it accepts only a copy of Peel signed by the same team and no older a build than
-  itself, checked when a connection opens and for every message after it.
-  A released helper refuses a build that can be debugged, and launchd starts the helper only as the team's own
-  build of it (`SpawnConstraint` in its launchd property list).
-- Its calls are declared by `PeelHelperProtocol`, in
-  `Packages/PeelCore/Sources/PeelPrivileged/HelperInterface.swift`, and the app reaches them through
-  `PrivilegedHelper`, which first asks whether the helper answers, within 15 seconds, and waits at most 120 seconds
-  for a request. The helper begins nothing of a request after 90 seconds and answers with what it got to
-  (`HelperRequest.timeToMove`), so its answer comes before Peel stops waiting. Every request passes
-  `HelperRequest.admit` before any work: the protocol version, at most 100 items, no path longer than macOS allows,
-  and then the account behind it.
-- It does three things: moves items to the Trash, puts them back, and starts, stops, enables, or disables another
-  vendor's launch daemon, never one macOS ships and never itself. When Peel is removed, it also moves its own ledger
-  to the Trash. And it reads which team signed the program such a daemon runs, by its label, for an administrator
-  kept out of that program's folder (`HelperOperations.teamsOfDaemonPrograms`, which asks for no approval), so
-  Background Items knows an organization's agent by its signature (`BackgroundItems.scan(teamsOfDaemons:)`).
-- It serves a fixed list of folders (`PrivilegedPathPolicy`), refuses everything else, and refuses whatever
-  `ProtectedData` protects. It has no shell.
-- It writes a line to the unified log for each request (`HelperLog`): the request, the account, and what came of
-  it, with a line for each item it left where it was, its path private.
-- It opens folders by descriptor and works through them, so a path swapped for a link after the check leads
-  nowhere.
-- A rename goes by name, so something else can take an item's name between the last look and the move. The helper
-  takes every item through `Staging`, a folder beside its ledger that only root can reach, and checks there that what
-  arrived is the item it opened and, for a Put Back, that the place takes it as it is now; anything else goes back
-  where it came from. So it moves nothing to or from another disk than its own folder's (`HelperLedger.reaches`,
-  asked of the Trash and of each item, and by `HelperReach` of each item's folder), nor where a rename can't refuse
-  to replace a name. An account whose home folder is on another disk has its Trash for the startup disk at the top of
-  the startup disk's data, `/System/Volumes/Data/.Trashes/<uid>`, where macOS names it but makes none, so the helper
-  makes it as macOS makes one on any other disk: `.Trashes` root's and closed to everyone else, the account's folder
-  its own alone (`AccountTrash`, `PrivilegedPathPolicy.openTrash(ownedBy:making:)`). Peel's own moves reach it only
-  once it is there, so Peel asks the helper to make it before them (`HelperOperations.makeTrash`), and says why an
-  item stays when it still isn't (`TrashFailure.Reason.noTrashOnThisDisk`). What a move cut short
-  leaves in `Staging` goes to its account's Trash when the helper starts and before Remove Peel moves the ledger
-  (`HelperLedger.recoverStaged`); an item that could neither reach its place nor go back keeps its record meanwhile, and
-  the answer says so (`StagedFailure.leftInStaging`).
-- It keeps a ledger of what it moved, in a folder only root can write (`/private/var/db/com.tuguidragos.Peel.Helper`),
-  and puts back only what that ledger knows. An item moves only once its record is on the drive (`DriveFlush`,
-  `F_FULLFSYNC`), and History is on the drive before the journal lets a removal's items go; a record taken off once
-  its item is back doesn't wait for the drive, since it can move nothing. A move to the Trash and a Put Back each take
-  up to `HelperRequest.maximumItems` items in one request, which reads and writes the ledger once. Each new ledger is written beside the old
-  one and renamed over it once its bytes are on the drive ahead of the rename (`F_BARRIERFSYNC`), so a power cut
-  leaves one ledger or the other whole. While the ledger can't be read it moves nothing, and one it can't make sense
-  of is kept under another name (`DamagedFile`), never written over.
-- An update needs nothing from the person, although Apple's `SMAppService.h` asks an app that changes a daemon's
-  program or property list to register it again, or it may not launch. launchd starts `Contents/MacOS/PeelHelper`
-  from the app as it is at that moment, under a spawn constraint that names only the team and the helper's
-  identifier, so the next request runs the new helper, and a helper still running when an update replaced its
-  program quits as soon as it is idle (`HelperLifetime`). Until then it answers with its own version, or, once the
-  update has deleted its program as Sparkle does, with an answer XPC turns away under the helper's code
-  requirement, so Peel waits for that process to end, named by XPC or else by launchd, and asks once more
-  (`PrivilegedHelper.isResponding`).
-  That holds only while the helper's identifier and its launchd property list stay the same: a version that
-  changes either has to register the helper again.
-- Any change to the helper means bumping `HelperIdentity.protocolVersion`, so Peel never works with a helper of
-  another version.
+The helper (`com.tuguidragos.Peel.Helper`) is registered with `SMAppService` when the person asks for it, and macOS
+asks the person to approve it once. It talks to the app over XPC.
+
+### Who installs it
+
+- **An administrator** installs, repairs, or uninstalls the helper. Another account does so only once an administrator
+  approves the change in a macOS window, asked at that moment (`PrivilegedHelper.changeAsAnAdministrator`), since
+  macOS lets any account unregister a daemon.
+- **On macOS 27,** while macOS has no record of the helper, another account installs it without that window, since
+  macOS asks an administrator in Login Items before it runs the helper. If macOS lets the helper run without asking,
+  Peel asks then, and unregisters the helper unless an administrator approves (`PrivilegedHelper.macOSAsksFirst`,
+  `PrivilegedHelper.install`).
+- **Remove Peel, from an account that is not an administrator,** leaves a registered helper and Peel where they are.
+  It says the steps that account can take: Uninstall Helper in Settings > Helper first, then Remove Peel. Where the
+  account may not move Peel, the step is Finder, which asks for an administrator (`SelfUninstall.helperGoesFirst`,
+  `explanation(of:isAdministrator:helperIsRegistered:)`).
+
+### Who it answers
+
+- **An administrator.** The helper answers an administrator. It answers another account only with the approval of an
+  administrator for each action. Peel asks for that approval once per action, in a macOS window
+  (`AdministratorConsent`, for `system.privilege.admin`), and the helper checks the account again with each message.
+- **Only Peel.** It accepts only a copy of Peel that the same team signed and whose build is not older than its own.
+  That is checked when a connection opens and for every message after it. A released helper refuses a build that can
+  be debugged.
+- **Only the real helper runs.** launchd starts the helper only when its program is a build of the helper that the
+  team signed (`SpawnConstraint` in its launchd property list).
+
+### How the app reaches it
+
+- Its calls are declared by `PeelHelperProtocol`, in `Packages/PeelCore/Sources/PeelPrivileged/HelperInterface.swift`.
+  The app reaches them through `PrivilegedHelper`, which first asks whether the helper answers, within 15 seconds, and
+  waits at most 120 seconds for a request.
+- The helper begins nothing of a request after 90 seconds, and answers with what it got to
+  (`HelperRequest.timeToMove`). So its answer comes before Peel stops waiting.
+- Every request passes `HelperRequest.admit` before any work: the protocol version, at most 100 items, no path longer
+  than macOS allows, and then the account behind it.
+
+### What it does
+
+- **3 things.** It moves items to the Trash, puts them back, and starts, stops, enables, or disables the launch
+  daemon of another vendor. It never does that for a daemon macOS ships, and never for itself.
+- **Its own ledger.** When Peel is removed, it also moves its own ledger to the Trash.
+- **Who signed a daemon.** It reads which team signed the program such a daemon runs, by the label of the daemon. It
+  does that for an administrator whose account is kept out of the folder of that program
+  (`HelperOperations.teamsOfDaemonPrograms`, which asks for no approval). That is how Background Items knows the agent
+  of an organization by its signature (`BackgroundItems.scan(teamsOfDaemons:)`).
+- **A fixed list of folders.** It serves a fixed list of folders (`PrivilegedPathPolicy`), refuses everything else,
+  and refuses whatever `ProtectedData` protects. It has no shell.
+- **A line in the log.** It writes a line to the unified log for each request (`HelperLog`): the request, the account,
+  and what came of it. It adds a line for each item it left where it was, with the path of the item private.
+
+### How it moves an item
+
+- **By descriptor.** It opens folders by descriptor and works through them, so a path swapped for a link after the
+  check leads nowhere.
+- **Through `Staging`.** A rename goes by name, so something else can take the name of an item between the last look
+  and the move. The helper takes every item through `Staging`, a folder beside its ledger that only root can reach.
+  There it checks that what arrived is the item it opened and, for a Put Back, that the place takes the item as it is
+  now. Anything else goes back where it came from.
+- **Only its own disk.** Every item passes through `Staging`, so the helper moves nothing to or from a disk other than
+  the one its own folder is on (`HelperLedger.reaches`, asked of the Trash and of each item, and by `HelperReach` of
+  the folder of each item). It also moves nothing where a rename cannot refuse to replace a name.
+- **A home folder on another disk.** An account whose home folder is on another disk has its Trash for the startup
+  disk at the top of the data volume of that disk, `/System/Volumes/Data/.Trashes/<uid>`. macOS names that Trash but
+  does not make it. So the helper makes it as macOS makes one on any other disk: `.Trashes` belongs to root and is
+  closed to everyone else, and the folder of the account belongs to the account alone (`AccountTrash`,
+  `PrivilegedPathPolicy.openTrash(ownedBy:making:)`).
+- **The moves Peel makes itself** reach that Trash only once it is there. So Peel asks the helper to make it before
+  those moves (`HelperOperations.makeTrash`), and says why an item stays when the Trash is still not there
+  (`TrashFailure.Reason.noTrashOnThisDisk`).
+- **What a move cut short leaves in `Staging`** goes to the Trash of its account when the helper starts, and before
+  Remove Peel moves the ledger (`HelperLedger.recoverStaged`). An item that could not reach its place and could not go
+  back keeps its record meanwhile, and the answer says so (`StagedFailure.leftInStaging`).
+
+### Its ledger
+
+- **What it is.** The helper keeps a ledger of what it moved, in a folder only root can write
+  (`/private/var/db/com.tuguidragos.Peel.Helper`), and puts back only what that ledger knows.
+- **The record first.** An item moves only once its record is on the drive (`DriveFlush`, `F_FULLFSYNC`), and History
+  is on the drive before the journal lets the items of a removal go. A record taken off once its item is back does not
+  wait for the drive, since it can move nothing.
+- **One read and one write.** A move to the Trash and a Put Back each take up to `HelperRequest.maximumItems` items in
+  one request, which reads and writes the ledger once.
+- **A whole ledger after a power cut.** Each new ledger is written beside the old one, and renamed over it once its
+  bytes are on the drive ahead of the rename (`F_BARRIERFSYNC`). So a power cut leaves one ledger or the other whole.
+- **A ledger that cannot be read.** While the ledger cannot be read, the helper moves nothing. A ledger it cannot make
+  sense of is kept under another name (`DamagedFile`), never written over.
+
+### Updates
+
+- **An update needs nothing from the person.** The header `SMAppService.h` from Apple asks an app that changes the
+  program or the property list of a daemon to register it again, or the daemon may not launch. Here that is not
+  needed: launchd starts `Contents/MacOS/PeelHelper` from the app as it is at that moment, under a spawn constraint
+  that names only the team and the identifier of the helper. So the next request runs the new helper.
+- **A helper still running** when an update replaced its program quits as soon as it is idle (`HelperLifetime`). Until
+  then it answers with its own version. Once the update has deleted its program, as Sparkle does, it gives an answer
+  XPC turns away under the code requirement of the helper. So Peel waits for that process to end, named by XPC or else
+  by launchd, and asks once more (`PrivilegedHelper.isResponding`).
+- **This holds only while 2 things stay the same:** the identifier of the helper and its launchd property list. A
+  version that changes either has to register the helper again.
+- **The protocol version.** Any change to the helper means bumping `HelperIdentity.protocolVersion`, so Peel never
+  works with a helper of another version.
+
+</details>
 
 ## The app
 
-- **Pages and models.** The sidebar lists the tools (`ToolSidebar`, over `Tool`, in `Peel/Navigation/` with the
-  menu commands and the App Shortcuts). Each tool has its views in `Peel/Views/<Tool>/`, named for its case of
-  `Tool`, and a model in `Peel/Model/` (`AppLibrary`, `OrphanLibrary`, `DuplicateLibrary`, and so on) that owns
-  its scan and its selection. Applications' views sit directly in `Peel/Views/`, beside the views every page
-  shares: `RemovalRow` for a row that can be selected and `RemovalBar` for the button that moves the selection. On
-  the pages that free space (Orphaned Files, Space, Developer, Build Artifacts, Installers and Backups,
-  Duplicates, and File Search) the selection travels: what is selected on every such page the user has opened
-  stays selected, and Move to Trash on any of them moves it all as one removal, each page's part by its own tool
-  with that tool's checks (`SelectionCarrier`, over `CarriedSelection` in PeelCore). After such a move, each of those
-  pages whose list shows something that moved, sits inside it, or holds it reads its list again
-  (`CarriesSelection.lists`, `MovedItems`).
-- **Concurrency.** Everything builds with Swift 6.4 in the Swift 6 language mode (Xcode 27). The app target runs on
-  the main actor by default (`SWIFT_DEFAULT_ACTOR_ISOLATION`). Heavy work lives in PeelCore and is marked
-  `@concurrent`, so it runs off the main actor.
-- **Two looks.** Home, the menu bar panel, and About use Peel's own look, a paper sheet with stickers. Every
-  other page reads as macOS: system type, forms, native controls, color on symbols rather than on words, and Liquid
-  Glass only on floating controls.
-- **Languages.** Every string a person reads is in the string catalogs in `Localization/`, translated into 17
-  languages. The key is the English, so changing a sentence means translating it again; the tests fail until
-  every language has it. PeelCore never translates: it returns plain English, and the app turns known
-  sentences into the reader's language (`FixedSentence`). What only a Debug build shows is in
-  `DebugBuild.xcstrings`, which the Release configuration leaves out.
-- **Tweaks.** The Tweaks page changes 40 settings of macOS and of its apps, each one preference key of one domain
-  (`TweakCatalog`), through CFPreferences and never by editing a file: cfprefsd keeps its own copy of a domain and
-  writes it back over a file changed behind it (`TweakStore`). It writes the layer System Settings writes, the
-  person's own for any host, and reads a setting's state from every layer macOS searches; a value set for this Mac
-  alone, which comes before Peel's layer, or for every account by an administrator or for every app at once in the
-  global domain, which removing Peel's key to turn a switch off could not change, shows with a lock and is left alone,
-  as a value a configuration profile sets is.
-  `TweakLedger` keeps in Peel's preferences which tweaks Peel turned on, what each key held before, and what Peel
-  wrote: turning a tweak off puts back what was there, removes a key that held nothing, leaves a value the person
-  changed since as it is, and removes the key of a setting the person made themselves, so macOS falls back to its
-  default; Turn All Off puts back only what Peel changed. The Dock, Finder, Control Center, and the window manager
-  are restarted with `killall` so they read a setting, once per change, which for Finder ends anything it is
-  copying; the keys AppKit reads take effect when an app is reopened, and `DSDontWriteNetworkStores` after a log
-  out, as Apple's article says, which the page remembers for the login session.
-- **Terminal.** The Terminal page writes Terminal's own preferences, makes `~/.hushlogin`, and changes Git's
-  settings through `git config --global`; everything else it writes is a file of Peel's own:
-  - Peel's themes are profiles of their own, each built by `TerminalProfile` from Apple's Clear Dark, beside the
-    profile Terminal opens with and two keys in the Peel theme in use (`TerminalOption`). `TerminalThemeLedger`
-    keeps what Terminal used before and the fingerprint of each profile Peel wrote, so Put Back takes away only a
-    profile still as Peel wrote it. Peel writes these only while Terminal is closed: an open Terminal does not read
-    a change made outside it, and writes its own settings over it.
-  - To hide the "Last login" line Terminal prints, Peel makes an empty `~/.hushlogin` (`HushLogin`), which turning
-    the switch off moves to the Trash. The switch that keeps Terminal from reopening its windows is a tweak
-    (`TweakCatalog.terminalWindows`) and sets Terminal's `NSQuitAlwaysKeepsWindows` at once, since Terminal reads
-    it only when it quits.
-  - The Shell and SSH tabs write only files of Peel's own in its folder, `Terminal/zshrc` (`ShellFile`, with the
-    prompt from `Prompt`) and `Terminal/ssh_config` (`SSHFile`), which zsh and ssh read through lines the person
-    adds: Peel never edits `~/.zshrc` or `~/.ssh/config`.
-  - The Git tab changes Git's settings only through `git config --global` (`GitConfig`), and `GitLedger` keeps what
-    each key held before Peel set it, so turning a setting off puts that back, leaves a value the person changed
-    since as it is, and returns a setting the person made themselves to Git's default.
-  - A setting is offered only when the tool on the Mac knows it: zsh lists its options and functions
-    (`ZshRequirements`), Git its keys (`git help --config`), and ssh accepts the options on its own command line.
-    The tab finds the `.zshrc` zsh reads from the startup files' text, and zsh is asked, only when the person presses
-    Ask zsh, which `.zshrc` it reads and, while Peel's prompt is on, which prompt a new window shows
-    (`ShellSessions`), by running it with the person's startup files as Terminal does; Peel changes none of them.
-    The Tools tab installs nothing: `TerminalTool` gives each tool's Homebrew formulae and the lines its
-    documentation gives, and Homebrew is asked, from its local copy of the definitions, whether it still offers
-    them, unless its own settings would make it update its lists over the network first (`Homebrew.overrides`), so
-    the Terminal page goes nowhere.
-- **Peel's own updates.** Sparkle, built from its source by `Scripts/build_sparkle.sh`, reads Peel's signed feed
-  on GitHub (`PeelUpdater`) and installs a new version only when the person chooses it, once the feed and the disk
-  image it offers are signed with Peel's update key. For a change of key, Sparkle keeps a second way: a disk image
-  signed with Peel's Developer ID passes when the key's signature does not, and a feed whose signature has kept
-  failing for 20 days is read anyway, without its release notes or its critical mark. So the update key, the
-  Developer ID, and the account that publishes the releases are what guard every copy. What Sparkle may do is set
-  in the Info.plist (`SUFeedURL`, `SUPublicEDKey` from the project's `SPARKLE_PUBLIC_ED_KEY`, `SURequireSignedFeed`,
-  `SUVerifyUpdateBeforeExtraction`, and `SUAllowsAutomaticUpdates` off), the one place Sparkle reads its security
-  settings from. It asks on its own only while Check for app updates is on (`OwnUpdateCheck`), and the update
+Each part of the app opens below.
+
+<details>
+<summary><h3>Pages and models</h3></summary>
+
+The sidebar lists the tools (`ToolSidebar`, over `Tool`, in `Peel/Navigation/` with the menu commands and the App
+Shortcuts). Each tool has its views in `Peel/Views/<Tool>/`, named after its `Tool` case, and a model in `Peel/Model/`
+(`AppLibrary`, `OrphanLibrary`, `DuplicateLibrary`, and so on) that owns its scan and its selection. The views of
+Applications sit directly in `Peel/Views/`, beside the views every page shares: `RemovalRow` for a row that can be
+selected, and `RemovalBar` for the button that moves the selection.
+
+On the pages that free space (Orphaned Files, Space, Developer, Build Artifacts, Installers and Backups, Duplicates,
+and File Search) the selection travels. What is selected on every such page the person has opened stays selected, and
+Move to Trash on any of them moves it all as one removal. The part of each page is moved by its own tool, with the
+checks of that tool (`SelectionCarrier`, over `CarriedSelection` in PeelCore). After such a move, each of those pages
+reads its list again when the list shows something that moved, something inside what moved, or something that holds
+what moved (`CarriesSelection.lists`, `MovedItems`).
+
+</details>
+
+<details>
+<summary><h3>Concurrency</h3></summary>
+
+Everything builds with Swift 6.4 in the Swift 6 language mode (Xcode 27). The app target runs on the main actor by
+default (`SWIFT_DEFAULT_ACTOR_ISOLATION`). Heavy work lives in PeelCore and is marked `@concurrent`, so it runs off
+the main actor.
+
+</details>
+
+<details>
+<summary><h3>2 looks</h3></summary>
+
+Home, the menu bar panel, and About use the look of Peel itself, a paper sheet with stickers. Every other page reads
+as macOS: system type, forms, native controls, color on symbols rather than on words, and Liquid Glass only on
+floating controls.
+
+</details>
+
+<details>
+<summary><h3>Languages</h3></summary>
+
+Every string a person reads is in the string catalogs in `Localization/`, translated into 17 languages. The key is the
+English, so changing a sentence means translating it again, and the tests fail until every language has it. PeelCore
+never translates: it returns plain English, and the app turns known sentences into the language of the reader
+(`FixedSentence`). What only a Debug build shows is in `DebugBuild.xcstrings`, which the Release configuration leaves
+out.
+
+</details>
+
+<details>
+<summary><h3>Tweaks</h3></summary>
+
+The Tweaks page changes 40 settings of macOS and of its apps, each one preference key of one domain (`TweakCatalog`).
+It changes them through CFPreferences and never by editing a file: cfprefsd keeps its own copy of a domain, and writes
+it back over a file changed behind it (`TweakStore`).
+
+- **Which layer.** Peel writes the layer System Settings writes: the layer of the person, for any host. It reads the
+  state of a setting from every layer macOS searches.
+- **What shows with a lock and is left alone:**
+  - a value set for this Mac alone, which comes before the layer Peel writes
+  - a value set for every account by an administrator, or for every app at once in the global domain (Peel turns a
+    switch off by removing its own key, which could not change such a value)
+  - a value a configuration profile sets
+- **The ledger.** `TweakLedger` keeps in the Peel preferences which tweaks Peel turned on, what each key held before,
+  and what Peel wrote. Turning a tweak off puts back what was there, removes a key that held nothing, and leaves a
+  value the person changed since as it is. It removes the key of a setting the person made themselves, so macOS falls
+  back to its default. Turn All Off puts back only what Peel changed.
+- **When a setting takes effect.** The Dock, Finder, Control Center, and the window manager are restarted with
+  `killall` so they read a setting, once per change, which for Finder ends anything it is copying. The keys AppKit
+  reads take effect when an app is reopened. `DSDontWriteNetworkStores` takes effect after a log out, as the article
+  from Apple says, and the page remembers that for the login session.
+
+</details>
+
+<details>
+<summary><h3>Terminal</h3></summary>
+
+The Terminal page writes the preferences of Terminal itself, makes `~/.hushlogin`, and changes the Git settings
+through `git config --global`. Everything else it writes is a file that belongs to Peel.
+
+- **Themes.** The themes of Peel are profiles of their own, each built by `TerminalProfile` from Clear Dark, the
+  profile from Apple. Peel also writes the profile Terminal opens with, and 2 keys in the Peel theme in use
+  (`TerminalOption`). `TerminalThemeLedger` keeps what Terminal used before, and the fingerprint of each profile Peel
+  wrote, so Put Back takes away only a profile still as Peel wrote it. Peel writes these only while Terminal is
+  closed: an open Terminal does not read a change made outside it, and writes its own settings over it.
+- **The "Last login" line.** To hide the line Terminal prints, Peel makes an empty `~/.hushlogin` (`HushLogin`), which
+  turning the switch off moves to the Trash.
+- **Reopening windows.** The switch that keeps Terminal from reopening its windows is a tweak
+  (`TweakCatalog.terminalWindows`). It sets `NSQuitAlwaysKeepsWindows` for Terminal at once, since Terminal reads it
+  only when it quits.
+- **Shell and SSH.** The Shell and SSH tabs write only files that belong to Peel, in its folder: `Terminal/zshrc`
+  (`ShellFile`, with the prompt from `Prompt`) and `Terminal/ssh_config` (`SSHFile`). zsh and ssh read them through
+  lines the person adds. Peel never edits `~/.zshrc` or `~/.ssh/config`
+- **Git.** The Git tab changes the Git settings only through `git config --global` (`GitConfig`). `GitLedger` keeps
+  what each key held before Peel set it. So turning a setting off puts that back, leaves a value the person changed
+  since as it is, and returns a setting the person made themselves to the Git default.
+- **Only what the tool knows.** A setting is offered only when the tool on the Mac knows it. zsh lists its options and
+  functions (`ZshRequirements`), Git lists its keys (`git help --config`), and ssh accepts the options on its own
+  command line.
+- **Asking zsh.** The tab finds the `.zshrc` zsh reads from the text of the startup files. zsh is asked only when the
+  person presses Ask zsh. It then says which `.zshrc` it reads and, while the Peel prompt is on, which prompt a new
+  window shows (`ShellSessions`). Peel asks by running zsh with the startup files of the person, as Terminal does, and
+  changes none of them.
+- **Tools.** The Tools tab installs nothing. `TerminalTool` gives the Homebrew formulae of each tool and the lines its
+  documentation gives. Homebrew is asked, from its local copy of the definitions, whether it still offers them. It is
+  not asked when its own settings would make it update its lists over the network first (`Homebrew.overrides`), so the
+  Terminal page contacts no server.
+
+</details>
+
+<details>
+<summary><h3>Updates of Peel</h3></summary>
+
+Sparkle, built from its source by `Scripts/build_sparkle.sh`, reads the signed Peel feed on GitHub (`PeelUpdater`). It
+installs a new version only when the person chooses it, once the feed and the disk image it offers are signed with the
+Peel update key.
+
+- **A second way, for a change of key.** A disk image signed with the Peel Developer ID passes when its update key
+  signature does not. A feed whose signature has kept failing for 20 days is read anyway, without its release notes or
+  its critical mark. So the update key, the Developer ID, and the account that publishes the releases are what guard
+  every copy.
+- **Where Sparkle is set up.** What Sparkle may do is set in the Info.plist, the one place Sparkle reads its security
+  settings from: `SUFeedURL`, `SUPublicEDKey` from the project setting `SPARKLE_PUBLIC_ED_KEY`, `SURequireSignedFeed`,
+  `SUVerifyUpdateBeforeExtraction`, and `SUAllowsAutomaticUpdates` off.
+- **When it asks.** Sparkle asks on its own only while Check for app updates is on (`OwnUpdateCheck`), and the update
   round of the other apps passes over Peel.
-- **Updates of other apps.** `UpdateChecker` asks each app's own feed (a Sparkle appcast, electron-updater's file, or,
-  for a stable build of VS Code, the latest build the service its `product.json` names offers, `VSCodeUpdateService`),
-  or the App Store about an app from the App Store, and uses what Homebrew knows for an app a cask installed: first with
-  Automatic or Homebrew preferred, and under any choice once the app's own source can't answer, an "up to date" only
-  for a day after Homebrew last checked for new versions (`Homebrew.lastUpdateCheck`: while it reads its API, the date
-  of the definitions file it downloads or confirms, since a fetch of its own repository leaves them as they were;
-  otherwise the time of `.git/FETCH_HEAD` in its repository, which Homebrew itself compares before updating on its
-  own). An answer Homebrew gives in place of the app's own source carries what that source answered
-  (`UpdateAnswer.standsInFor`, kept in `UpdateMemory`): the source's answer stands again once Homebrew's no longer
-  counts, the next check follows the source's own count, and an update the source found earlier stays. What Homebrew's
-  casks and the app's own files decide without a server, and what Homebrew knows where the app's own source last had
-  no answer (`statusWithoutAsking`), shows as soon as Homebrew is read, and again at every round, an update Homebrew
-  no longer reports is forgotten then, and Peel reads Homebrew again once it has checked since. From the App Store it
-  reads the listing of the installed bundle (`AppStoreListing`): the Mac's, which Apple gives for the desktop, also
-  for an app sold once for iPhone and Mac, or the iPhone and iPad one for an app of those devices installed on the
-  Mac, at most 20 lookups in any minute in a process, the pace Apple documents for its lookup (`RequestWindow`). An
-  app that came with macOS or from Setapp gets no feed (`UpdateFeed.detect`, `InstalledApp.isFromSetapp`): Software
-  Update and Setapp keep them current, whatever feed the bundle carries. A check waits up to 30 seconds for a Mac just
-  awake to go online, and one made while it isn't online counts for nothing (`UpdateAnswer.wasOffline`): what was
-  known stays and the app is asked at the next round. Every answer that changes nothing makes the next check of that
-  app wait longer, up to a week (`UpdateSchedule`), though the first round after Peel opens also asks about every app
-  whose answer is a day old (`UpdateMemory.isADayOld`). `UpdateMemory` keeps the last answer across launches, with the
-  revision of the checker that gave it (`UpdateChecker.revision`): an answer an earlier revision gave about an app it
-  couldn't check, or about one this revision asks nobody about, is dropped, so the app is asked again at the next
-  round. An app that updates itself outside its bundle, as Obsidian does, is compared at the version it runs
-  (`InstalledApp.versionItRuns`, which `ObsidianLoader` reads as Obsidian's loader picks it). Nothing in the folders
-  of apps changes then, so the folder watch never tells of it: Peel asks each time it comes forward and before each
-  round, and reads the apps again when one runs another version (`AppLibrary.readAgainIfAnAppUpdatedItself`). An
-  app's page is made anew for another build of it, the version it runs included (`InstalledApp.Build`).
-- **Orphaned Files.** `OrphanScanner` lists what no installed app claims, under the app Peel saw go when it can name it
-  (`AppMemory`), and selects nothing for the person. Where a name proves nothing by itself, the folders of code macOS
-  loads, which an installer can fill with no app, the account's temporary folder, where every program writes files
-  named as it likes, and the top of the home folder, where the person names their own, it lists only what came with
-  an app Peel saw go (`listsOnlyWhatCameWithAnApp`). A name under
-  Apple's (`com.apple.`) is never listed, except one that is exactly the identifier the App Store signed a gone app
-  under, Apple's own App Store apps among them (`RememberedApp.isSignedByTheAppStore`). Once every location
-  is read, the identifiers it found teach their apps' names (`learnedNames`), which it looks for in the places an app
-  keeps a folder under its name; a name, remembered or learned, is compared without case, spaces, or punctuation
-  (`nameKey`). An app macOS knows on another disk that claims something is remembered too
-  (`OrphanScan.appsOnOtherDisks`, `Disks`), so its files stay its own while that disk isn't connected, and a link into
-  an app on such a disk is not one into an app that is gone. A group the person gave to an app or to a command-line
-  tool (`OrphanOwner`) stays out while that app or tool is installed (`OrphanOwners.given`), the tools read right before
-  each scan (`InstalledTools.read`), in the app and in `peel orphans` alike: Homebrew's formulae from its Cellar as
-  Homebrew counts them (`Homebrew.installedFormulae`), and the commands in the tool folders Intel Software reads
-  (`CommandLineTools`), a command that leads into an app or into the Cellar left to its app or formula. A launchd job
-  whose program sits outside any installed app, signed by the team of an app Peel saw go while no installed app has
-  that team, is listed under that app with its program (`BackgroundItemOwnership.appThatLeft`), and what any other
-  installed job runs, its program or the script an interpreter starts (`UnusualCommand.runs`), or a folder holding
-  it, is never listed (`BackgroundItemOwnership.needs`).
-- **Intel Software.** `IntelInspector` judges by the code itself: what a bundle runs, or a file, is Intel only when
-  its Mach-O slices are x86_64 alone (`MachOHeader`), and a file found inside an app or beside a printer driver counts
-  only when it is a program (`MH_EXECUTE`), since a library runs in whatever loads it. It looks at the installed apps
-  and, inside each, at the folders that hold code of its own (`embeddedDirectories`, and in `Contents/Frameworks` only
-  the apps and services kept there), at the plug-ins the Plug-ins page lists, at the drivers in `Image Capture` and
-  `Printers` and what else sits in `Audio/Plug-Ins` and `ColorPickers`, at the programs launchd jobs run, at the
-  tools in `/usr/local`, Homebrew's `/opt/homebrew`, MacPorts' `/opt/local`, and the home's `bin` and `.local/bin`
-  (`toolDirectories`, each found with its `CommandFolder`, and one from Homebrew with its formula or cask), and at the
-  Java runtimes in each Library's `Java/JavaVirtualMachines`, judged by their `java`, since the library their bundle
-  names is run by nothing. It only reports: an app goes from Applications, a plug-in the Plug-ins page lists from
-  there, a Java runtime as its folder, and the rest with the software that installed it.
-- **Space.** `SpaceInventory` measures each area its definitions name (`SpaceReport`), the folders inside apps'
-  containers included, and lists an area from 50 MB (`minimumSize`), one whose size didn't come back in time, and the
-  area open on its page. An area's figure is all its folders hold, or only what it offers where it leaves macOS's own
-  out or offers only a folder's files (`measuresWhatItOffers`). An area Peel moves from is planned when its page opens
-  (`SpaceRemoval.plan`): each child moved whole, never the area's own folders (`emptiedFolders`, which the guard
-  refuses), with what an open app is writing to and a tool's folder the Developer page knows
-  (`FoldersLeftToDeveloper`) kept out, and macOS's own held back or not listed at all; the move asks again which apps
-  are open (`movableNow`). An area only its own app or tool should empty is explained, with that app's or tool's own
-  step, and an area its apps manage (`managedBy`) says so once they are all gone from the Mac.
-- **Installers and Backups.** `Installers.scan` looks in Downloads, Desktop, Documents, Public, and `/Users/Shared`,
-  and in the folders directly inside them, for disk images, packages, archives that hold an app or an installer (a zip
-  is looked into), downloads a browser never finished, and device firmware, then at the macOS installers there and in
-  the folders Peel reads apps from (`AppCatalog.directories`), the updates Sparkle, Squirrel, electron-updater, and
-  Velopack keep until they install them, the packages apps keep in Application Support, and, with Full Disk Access, the
-  device backups, which it only lists. What is smaller than `minimumSize` isn't listed, a backup whatever its size. What
-  it suggests can be downloaded again: an installed app's installer, one that says where it was downloaded from
-  (`DownloadOrigins`), a macOS installer, firmware, a browser's unfinished download a day after its last change, and
-  an update whose app is closed. The rest is held back, such as an installer that arrived in the last hour, what
-  changed in the last day, what a program has open or is mounted, a disk image while `hdiutil` doesn't say which are
-  mounted (`AttachedDiskImages`), what syncs to other devices, and what is in `/Users/Shared`. The summary counts and
-  sizes only what can move now (`movableItems`).
-- **Developer.** `DeveloperCaches.definitions` names each tool's folders, under the home folder, the account's cache
-  folder, or its temporary folder, each with what it holds (`ContentKind`) and where the tool documents it, a page or
-  a file in its repository at a commit, which the tests hold. Only what one tool owns outright is listed: no toolchain
-  or tool version in use, nothing holding an account or a token, and of a folder that keeps work beside a cache only
-  the cache. A folder a tool's configuration moved is found where it went (`Relocation`, read by `ToolSettings` from
-  the file the tool's `config set` or its own settings write, or from Homebrew's `brew.env` files, never by running
-  the tool), the apps built on Electron by a rule over the installed apps (`electronDefinitions`, in the data folder
-  Electron names from the app's `package.json`, inside its container when it has a sandbox), and some folders are
-  listed entry by entry: each workspace Xcode built in DerivedData, each archive, an editor's state for a project that
-  is gone, and the versions an installer keeps beside the one it runs. `Location.isRecommended` is what Peel suggests:
-  build data, downloads, caches, and logs, once measured and not held back (a secret inside, a clone of another
-  repository, a recent write or a listening port where a server may still use it, a workspace that may still be in use),
-  and `peel caches` gives each other row's reason by the same rule. Nothing moves while one of the tool's apps runs
-  (`runningApp`), and a folder in the temporary folder that a program holds open isn't listed.
-- **Background Items.** `BackgroundItems.scan` reads the job files in `~/Library/LaunchAgents`,
-  `/Library/LaunchAgents`, and `/Library/LaunchDaemons`, and asks launchd which jobs are loaded, in the GUI domain, the
-  user's own, and the system's, and which it keeps disabled (`launchctl print-disabled`). A loaded job no file there
-  declares is one an app registered or submitted, asked about on its own and listed only while it is loaded, and a
-  disabled job that isn't loaded is listed from what launchd keeps disabled. Whose a job is comes from
-  `BackgroundItemOwnership`: an app it runs from inside, else the app its label names, else the one installed app of
-  the team that signed its program, said as only its maker (`isOnlyItsMaker`), a rule Orphaned Files reads too; a job
-  whose program the team of an app Peel saw go signed names that app (`appThatLeft`). What each program is, its team
-  and the app it sits in are read once per scan, each place on a thread of its own within the budget
-  (`BackgroundItemOwnership.knowing(programs:reading:)`), in Orphaned Files too: a place that does not answer, on a
-  disk that is not connected or on a share the automounter has not mounted (`MountTable`), is not known, never gone.
-  Start, Stop, Enable, and Disable go to `launchctl`, a daemon's through the helper, never under a label macOS uses for
-  its own jobs (`SystemDaemons`, `SystemAgents`), and a job ServiceManagement manages is turned off only in System
-  Settings. A job file System Settings keeps from running (`LoginItemsStatus`, from
-  `SMAppService.statusForLegacyPlist(at:)`, read with each scan and asked again before a start) is only ever stopped,
-  and neither a removal nor Put Back starts it again (`LaunchdCleanup.Job.isKeptOffBySystemSettings`).
-  Move to Trash takes the job's file, and the job is stopped once the file has moved. The job of an app its maker
-  removes with an uninstaller of its own (`MakersUninstaller`) says so, and Disable and Move to Trash ask first; an
-  agent its file limits to the login window (`LimitLoadToSessionType`) is never loaded in the person's session.
-- **Extensions.** `AppExtensions.scan` reads `pluginkit -m -v` and `systemextensionsctl list`. Each ends by counting its
-  rows, so a listing read short of its count is no answer, and the page says which kind is missing. macOS's own
-  extensions are left out by where they sit. A system extension's copy, the app it was installed for, its version, and
-  every category macOS keeps it under come from `/Library/SystemExtensions/db.plist`, with the listing's header as the
-  category when that record has none. The page changes nothing: it says where each one is turned on and off.
-- **Resetting an app.** `AppReset` selects an app's settings, caches, and window state, which the app makes again
-  when it next opens, and offers its website data and the data it keeps for the person without selecting them. It
-  never offers the app itself, only files certainly the app's that nothing else claims, and it saves each preference
-  domain first (`PreferenceBackup`): a reset whose copy fails moves nothing, and one that finds the app open once the
-  copy is made moves nothing either and puts that copy in the Trash.
-- **Watching the Trash.** `TrashMonitor` notices an app the user moves to the Trash: the home's, and the Trash of
-  each other disk Peel lists apps on (`VolumeTrashes`), where an app thrown away from that disk lands. `TrashService`
-  tells it about Peel's own moves (`OwnTrashMoves`), by where each item landed, so Peel never offers to clean up
-  after itself.
-- **Out of the Dock.** Settings can keep Peel out of the Dock while it shows in the menu bar with no window open
-  (`DockPresence`): the activation policy turns to accessory with the last window, and back to regular, with Peel
-  active, as soon as one opens. A window counts as open while it is minimized, or on screen and able to be main
-  (`countsAsOpen`), since AppKit answers that a minimized window can't be main and the menu bar panel's never can.
-  macOS hides a menu bar item when the menu bar has no room for it, and `isInserted` stays true, so Peel can then run
-  with no window, no Dock icon, and no item to see; the setting's note says to open Peel from Finder or Spotlight.
-- **Opened for a shortcut.** On macOS 27 the system's intents service, `linkd`, quits an app it started for a
-  shortcut once the action has ended and the app isn't in front, with a quit that gives no reason. Peel declines only
-  that quit, and only while it shows a window, its menu bar item, or, while it watches the Trash, its Dock icon
-  (`IntentIdleQuit`, `DockPresence.keepsRunningWithoutAWindow`), so it never runs unseen; a
-  quit from its menu, the Dock, another app, or a logout goes on as before.
 
-## The `peel` tool
+</details>
 
-`PeelCommandLine` builds each command on `swift-argument-parser`. The commands that remove what a scan found
-(`peel orphans`, `caches`, `projects`, and `duplicates`) go through `Cleanup`, and `peel uninstall`, which also
-takes out the app's Dock icon and may reset its permissions, has a plan and a question of its own and ends through
-`Cleanup.end`. So all of them ask, record, and exit the same way: they print the plan with the guard's answer beside
-each item, stop there with `--dry-run`, ask unless given `-y`, exit 2 when the answer is no and 1 when a removal
-couldn't finish, and write the same History the app shows. The tool never uses the helper. Everything it prints goes
-through `Output`, so scripts can read it: its own words are plain ASCII, and names, paths, and what macOS says in an
-error are printed as they are, in UTF-8, with every character that could hide or reorder text shown as `?`
-(`PlainText`). JSON keeps each value whole, by JSON's own rules, since a script needs the real name. A long scan says
-how far it has got on one line of standard error, written over itself and cleared
-before anything else is printed (`ProgressLine`). Only a terminal shows it, and only while `peel` is its foreground
-job, so a script reading standard error gets nothing.
+<details>
+<summary><h3>Updates of other apps</h3></summary>
 
-The app's build puts the tool's shell completions, written by the tool it just built, and its manual page,
-`Support/peel.1`, in `Peel.app/Contents/Resources/completions` and `man` (the Command Line Documentation phase),
-where a Homebrew install takes them from.
+For each app, `UpdateChecker` asks one of these:
 
-## What Peel writes on disk
+- **The feed of the app:** a Sparkle appcast, the electron-updater file, or, for a stable build of VS Code, the latest
+  build offered by the service its `product.json` names (`VSCodeUpdateService`).
+- **The App Store,** about an app from the App Store. Peel reads the listing of the installed bundle
+  (`AppStoreListing`). For a Mac app, that is the Mac listing, which Apple gives for the desktop, even for an app sold
+  once for iPhone and Mac. For an iPhone or iPad app installed on the Mac, it is the listing for those devices. Peel
+  makes at most 20 lookups in any minute in a process, the pace Apple documents for its lookup (`RequestWindow`).
+- **Homebrew,** for an app a cask installed. What Homebrew knows comes first with Automatic or Homebrew preferred, and
+  under any choice once the source the app itself has, its feed or the App Store, cannot answer.
+- **Nobody,** for an app that came with macOS or from Setapp (`UpdateFeed.detect`, `InstalledApp.isFromSetapp`).
+  Software Update and Setapp keep them current, whatever feed the bundle carries.
+
+#### What Homebrew says
+
+- **For a day.** An "up to date" from Homebrew counts only for a day after Homebrew last checked for new versions
+  (`Homebrew.lastUpdateCheck`). While Homebrew reads its API, that time is the date of the definitions file it
+  downloads or confirms, since a fetch of its own repository leaves the definitions as they were. Otherwise it is the
+  time of `.git/FETCH_HEAD` in its repository, which Homebrew itself compares before updating on its own.
+- **In place of the feed or the App Store.** An answer Homebrew gives in place of the feed of the app or the App Store
+  carries what that source answered (`UpdateAnswer.standsInFor`, kept in `UpdateMemory`). So the answer of that source
+  counts again once the Homebrew answer no longer does. The next check is scheduled by what that source answered, and
+  an update that source found earlier stays.
+- **Without a server.** What Homebrew casks and the files of the app decide without a server shows as soon as Homebrew
+  is read, and again at every round. The same goes for what Homebrew knows about an app whose own source last had no
+  answer (`statusWithoutAsking`). An update Homebrew no longer reports is forgotten then, and Peel reads Homebrew
+  again once Homebrew has checked since.
+
+#### When Peel asks
+
+- **Offline.** A check waits up to 30 seconds for a Mac just awake to go online. A check made while the Mac is not
+  online counts for nothing (`UpdateAnswer.wasOffline`): what was known stays, and Peel asks about the app at the next
+  round.
+- **The schedule.** Every answer that changes nothing makes the next check of that app wait longer, up to a week
+  (`UpdateSchedule`). The first round after Peel opens also asks about every app whose answer is a day old
+  (`UpdateMemory.isADayOld`).
+- **The memory.** `UpdateMemory` keeps the last answer across launches, with the revision of the checker that gave it
+  (`UpdateChecker.revision`). An answer an earlier revision gave about an app it could not check, or about an app this
+  revision asks nobody about, is dropped, so Peel asks about the app again at the next round.
+
+#### An app that updates itself outside its bundle
+
+- Such an app, Obsidian for example, is compared at the version it runs (`InstalledApp.versionItRuns`, which
+  `ObsidianLoader` reads the way the Obsidian loader picks it).
+- Nothing in the app folders changes then, so the folder watch never reports it. Peel asks each time it comes forward
+  and before each round, and reads the apps again when one runs another version
+  (`AppLibrary.readAgainIfAnAppUpdatedItself`).
+- The page of an app is made anew for another build of it, the version it runs included (`InstalledApp.Build`).
+
+</details>
+
+<details>
+<summary><h3>Orphaned Files</h3></summary>
+
+`OrphanScanner` lists what no installed app claims, under the app Peel saw go when it can name it (`AppMemory`), and
+selects nothing for the person.
+
+- **Where a name proves nothing by itself,** it lists only what came with an app Peel saw go
+  (`listsOnlyWhatCameWithAnApp`). Those places are:
+  - the folders macOS loads code from, which an installer can fill with no app
+  - the temporary folder of the account, where every program writes files named as it likes
+  - the top of the home folder, where the person names their own things
+- **A name that begins with `com.apple.`** is never listed. The one exception is a name that is exactly the identifier
+  the App Store signed a gone app under, the App Store apps from Apple among them
+  (`RememberedApp.isSignedByTheAppStore`).
+- **Learned names.** Once every location is read, the identifiers the scanner found teach it the names of their apps
+  (`learnedNames`). It looks for those names in the places an app keeps a folder under its name. A name, remembered or
+  learned, is compared without case, spaces, or punctuation (`nameKey`).
+- **Apps on other disks.** An app macOS knows on another disk that claims something is remembered too
+  (`OrphanScan.appsOnOtherDisks`, `Disks`). So its files stay its own while that disk is not connected, and a link
+  into an app on such a disk is not a link into an app that is gone.
+- **A group the person gave to an app or to a command-line tool** (`OrphanOwner`) stays out while that app or tool is
+  installed (`OrphanOwners.given`). The tools are read right before each scan (`InstalledTools.read`), in the app and
+  in `peel orphans` alike. They are the Homebrew formulae in its Cellar, as Homebrew counts them
+  (`Homebrew.installedFormulae`), and the commands in the tool folders Intel Software reads (`CommandLineTools`). A
+  command that leads into an app or into the Cellar is left to its app or formula.
+- **A job an app left** is listed under that app, with its program (`BackgroundItemOwnership.appThatLeft`). That is a
+  launchd job whose program sits outside any installed app, and was signed by the team of an app Peel saw go while no
+  installed app has that team.
+- **What an installed job runs** is never listed (`BackgroundItemOwnership.needs`): its program, the script an
+  interpreter starts (`UnusualCommand.runs`), or a folder holding it.
+
+</details>
+
+<details>
+<summary><h3>Intel Software</h3></summary>
+
+`IntelInspector` judges by the code itself. What a bundle runs, or a file, is Intel only when its Mach-O slices are
+x86_64 alone (`MachOHeader`). A file found inside an app or beside a printer driver counts only when it is a program
+(`MH_EXECUTE`), since a library runs in whatever loads it.
+
+It looks at:
+
+- the installed apps and, inside each, the folders that hold code of its own (`embeddedDirectories`, and in
+  `Contents/Frameworks` only the apps and services kept there)
+- the plug-ins the Plug-ins page lists
+- the drivers in `Image Capture` and `Printers`, and what else sits in `Audio/Plug-Ins` and `ColorPickers`
+- the programs launchd jobs run
+- the tools in `/usr/local`, in the Homebrew folder `/opt/homebrew`, in the MacPorts folder `/opt/local`, and in `bin`
+  and `.local/bin` in the home folder (`toolDirectories`, each found with its `CommandFolder`, and a tool from
+  Homebrew with its formula or cask)
+- the Java runtimes in the `Java/JavaVirtualMachines` folder of each Library, judged by their `java`, since nothing
+  runs the library their bundle names
+
+It only reports. An app goes from Applications, a plug-in the Plug-ins page lists goes from there, a Java runtime goes
+as its folder, and the rest goes with the software that installed it.
+
+</details>
+
+<details>
+<summary><h3>Space</h3></summary>
+
+`SpaceInventory` measures each area its definitions name (`SpaceReport`), the folders inside the containers of apps
+included. It lists an area from 50 MB (`minimumSize`), an area whose size did not come back in time, and the area open
+on its page.
+
+- **The figure of an area** is all its folders hold. Where the area leaves out what belongs to macOS, or offers only
+  the files of a folder, the figure is only what it offers (`measuresWhatItOffers`).
+- **An area Peel moves from is planned when its page opens** (`SpaceRemoval.plan`). Each child is moved whole, never
+  the folders of the area itself (`emptiedFolders`, which the guard refuses). What an open app is writing to is kept
+  out, and a folder of a tool the Developer page knows is kept out too (`FoldersLeftToDeveloper`). What belongs to
+  macOS is held back or not listed at all. The move asks again which apps are open (`movableNow`).
+- **An area only its own app or tool should empty** is explained, with the step of that app or tool. An area its apps
+  manage (`managedBy`) says so once they are all gone from the Mac.
+
+</details>
+
+<details>
+<summary><h3>Installers and Backups</h3></summary>
+
+`Installers.scan` looks in Downloads, Desktop, Documents, Public, and `/Users/Shared`, and in the folders directly
+inside them.
+
+- **What it looks for there:** disk images, packages, archives that hold an app or an installer (a zip is looked
+  into), downloads a browser never finished, and device firmware.
+- **What else it lists:**
+  - the macOS installers there and in the folders Peel reads apps from (`AppCatalog.directories`)
+  - the updates Sparkle, Squirrel, electron-updater, and Velopack keep until they install them
+  - the packages apps keep in Application Support
+  - with Full Disk Access, the device backups, which it only lists
+- **Size.** What is smaller than `minimumSize` is not listed. A backup is listed whatever its size.
+- **What it suggests can be downloaded again:**
+  - the installer of an installed app
+  - an installer that says where it was downloaded from (`DownloadOrigins`)
+  - a macOS installer
+  - firmware
+  - an unfinished browser download, a day after its last change
+  - an update whose app is closed
+- **The rest is held back,** such as:
+  - an installer that arrived in the last hour
+  - what changed in the last day
+  - what a program has open, or what is mounted
+  - a disk image, while `hdiutil` does not say which are mounted (`AttachedDiskImages`)
+  - what syncs to other devices
+  - what is in `/Users/Shared`
+- **The summary** counts and sizes only what can move now (`movableItems`).
+
+</details>
+
+<details>
+<summary><h3>Developer</h3></summary>
+
+`DeveloperCaches.definitions` names the folders of each tool, under the home folder, the cache folder of the account,
+or its temporary folder. Each folder comes with what it holds (`ContentKind`) and where the tool documents it: a page,
+or a file in its repository at a commit, which the tests hold.
+
+- **Only what one tool owns outright is listed:** no toolchain or tool version in use, nothing holding an account or a
+  token, and of a folder that keeps work beside a cache, only the cache.
+- **A folder the configuration of a tool moved** is found where it went (`Relocation`). `ToolSettings` reads where it
+  went from the file that the `config set` command of the tool, or the settings of the tool, write, or from the
+  Homebrew `brew.env` files. It never runs the tool.
+- **The apps built on Electron** are found by a rule over the installed apps (`electronDefinitions`), in the data
+  folder Electron names from the `package.json` of the app, inside its container when it has a sandbox.
+- **Some folders are listed entry by entry:** each workspace Xcode built in DerivedData, each archive, the state of an
+  editor for a project that is gone, and the versions an installer keeps beside the one it runs.
+- **What Peel suggests** is `Location.isRecommended`: build data, downloads, caches, and logs, once measured and not
+  held back. `peel caches` gives the reason for each other row by the same rule. A row is held back for:
+  - a secret inside
+  - a clone of another repository
+  - a recent write or a listening port, where a server may still use it
+  - a workspace that may still be in use
+- **Nothing moves while one of the apps of the tool runs** (`runningApp`), and a folder in the temporary folder that a
+  program holds open is not listed.
+
+</details>
+
+<details>
+<summary><h3>Background Items</h3></summary>
+
+`BackgroundItems.scan` reads the job files in `~/Library/LaunchAgents`, `/Library/LaunchAgents`, and
+`/Library/LaunchDaemons`. It asks launchd which jobs are loaded, in the GUI domain, the user domain, and the system
+domain, and which jobs it keeps disabled (`launchctl print-disabled`).
+
+- **Jobs with no file.** A loaded job no file there declares is one an app registered or submitted. It is asked about
+  on its own and listed only while it is loaded. A disabled job that is not loaded is listed from what launchd keeps
+  disabled.
+- **Whose job it is** comes from `BackgroundItemOwnership`. It is the app the job runs from inside. Otherwise it is
+  the app its label names. Otherwise it is the one installed app of the team that signed its program, marked as tied
+  to the job only by its maker (`isOnlyItsMaker`). Orphaned Files reads that rule too. A job whose program the team of
+  an app Peel saw go signed names that app (`appThatLeft`).
+- **What each program is.** Its team and the app it sits in are read once per scan, each place on a thread of its own
+  within the budget (`BackgroundItemOwnership.knowing(programs:reading:)`), in Orphaned Files too. A place that does
+  not answer, on a disk that is not connected or on a share the automounter has not mounted (`MountTable`), is not
+  known, never gone.
+- **The controls.** Start, Stop, Enable, and Disable go to `launchctl`, those of a daemon through the helper. They
+  never go under a label macOS uses for its own jobs (`SystemDaemons`, `SystemAgents`), and a job ServiceManagement
+  manages is turned off only in System Settings.
+- **A job file System Settings keeps from running** (`LoginItemsStatus`, from
+  `SMAppService.statusForLegacyPlist(at:)`, read with each scan and asked again before a start) is only ever stopped.
+  A removal does not start it again, and Put Back does not either (`LaunchdCleanup.Job.isKeptOffBySystemSettings`).
+- **Move to Trash** takes the job file, and the job is stopped once the file has moved.
+- **The job of an app its maker removes with an uninstaller of its own** (`MakersUninstaller`) says so, and Disable
+  and Move to Trash ask first.
+- **An agent its file limits to the login window** (`LimitLoadToSessionType`) is never loaded in the session of the
+  person.
+
+</details>
+
+<details>
+<summary><h3>Extensions</h3></summary>
+
+`AppExtensions.scan` reads `pluginkit -m -v` and `systemextensionsctl list`
+
+- Each listing ends by counting its rows, so a listing read short of its count is no answer, and the page says which
+  kind is missing.
+- The extensions of macOS itself are left out by where they sit.
+- For a system extension, its copy, the app it was installed for, its version, and every category macOS keeps it under
+  come from `/Library/SystemExtensions/db.plist`. The header of the listing is the category when that record has none.
+- The page changes nothing: it says where each extension is turned on and off.
+
+</details>
+
+<details>
+<summary><h3>Resetting an app</h3></summary>
+
+`AppReset` selects the settings, caches, and window state of an app, which the app makes again when it next opens. It
+offers the website data of the app and the data it keeps for the person without selecting them.
+
+- It never offers the app itself, only files that certainly belong to the app and that nothing else claims.
+- It saves each preference domain first (`PreferenceBackup`). A reset whose copy fails moves nothing.
+- A reset that finds the app open once the copy is made moves nothing either, and puts that copy in the Trash.
+
+</details>
+
+<details>
+<summary><h3>Watching the Trash</h3></summary>
+
+`TrashMonitor` notices an app the person moves to the Trash: the Trash in the home folder, and the Trash of each other
+disk Peel lists apps on (`VolumeTrashes`), where an app thrown away from that disk lands. `TrashService` tells it
+about the moves Peel makes itself (`OwnTrashMoves`), by where each item landed, so Peel never offers to clean up after
+itself.
+
+</details>
+
+<details>
+<summary><h3>Out of the Dock</h3></summary>
+
+Settings can keep Peel out of the Dock while it shows in the menu bar with no window open (`DockPresence`).
+
+- The activation policy turns to accessory with the last window, and back to regular, with Peel active, as soon as one
+  opens.
+- A window counts as open while it is minimized, or on screen and able to be main (`countsAsOpen`). That is because
+  AppKit answers that a minimized window cannot be main, and the window of the menu bar panel never can.
+- macOS hides a menu bar item when the menu bar has no room for it, and `isInserted` stays true. So Peel can then run
+  with no window, no Dock icon, and no item to see. The note of the setting says to open Peel from Finder or
+  Spotlight.
+
+</details>
+
+<details>
+<summary><h3>Opened for a shortcut</h3></summary>
+
+On macOS 27 the intents service of the system, `linkd`, quits an app it started for a shortcut once the action has
+ended and the app is not in front. That quit gives no reason. Peel declines only that quit, and only while it shows a
+window, its menu bar item, or, while it watches the Trash, its Dock icon (`IntentIdleQuit`,
+`DockPresence.keepsRunningWithoutAWindow`). So it never runs unseen. A quit from its menu, the Dock, another app, or a
+logout goes on as before.
+
+</details>
+
+<details>
+<summary><h2>The <code>peel</code> tool</h2></summary>
+
+`PeelCommandLine` builds each command on `swift-argument-parser`
+
+- **One way to remove.** The commands that remove what a scan found (`peel orphans`, `space`, `caches`, `projects`, and
+  `duplicates`) go through `Cleanup`. `peel uninstall`, which also takes out the Dock icon of the app and may reset
+  its permissions, has a plan and a question of its own, and ends through `Cleanup.end`
+- **They all ask, record, and exit the same way.** They print the plan with the answer of the guard beside each item,
+  stop there with `--dry-run`, and ask unless given `-y`. They exit 2 when the answer is no and 1 when a removal could
+  not finish, and they write the same History the app shows.
+- **The tool never uses the helper.**
+- **What it prints goes through `Output`,** so scripts can read it. Its own words are plain ASCII. Names, paths, and
+  what macOS says in an error are printed as they are, in UTF-8, with every character that could hide or reorder text
+  shown as `?` (`PlainText`). JSON keeps each value whole, by the rules of JSON itself, since a script needs the real
+  name.
+- **Progress.** A long scan says how far it has got on one line of standard error, written over itself and cleared
+  before anything else is printed (`ProgressLine`). Only a terminal shows it, and only while `peel` is its foreground
+  job, so a script reading standard error gets nothing.
+
+The build of the app puts the shell completions of the tool, written by the tool it just built, and its manual page,
+`Support/peel.1`, in `Peel.app/Contents/Resources/completions` and `man` (the Command Line Documentation phase). A
+Homebrew install takes them from there.
+
+</details>
+
+<details>
+<summary><h2>What Peel writes on disk</h2></summary>
 
 | Where | What |
 |---|---|
 | `~/Library/Application Support/Peel/removals.json` | History: every removal, so it can be put back. |
 | `~/Library/Application Support/Peel/removals.journal` | What a removal has moved so far, item by item, until History has it. |
 | `~/Library/Application Support/Peel/refusals.json` | What Peel was asked to move and refused, and why. |
-| `~/Library/Application Support/Peel/homebrew-deletions.json` | What Homebrew deleted when the app ran it, with what Homebrew said, which History lists and nothing can put back. |
+| `~/Library/Application Support/Peel/homebrew-deletions.json` | What Homebrew deleted when the app ran it, with what Homebrew said. History lists it, and nothing can put it back. |
 | `~/Library/Application Support/Peel/totals.json` | The totals Home and the menu bar panel show: what the app and `peel` moved since Peel was installed. |
-| `~/Library/Application Support/Peel/exclusions.json` | The user's exclusions. |
+| `~/Library/Application Support/Peel/exclusions.json` | The exclusions of the person. |
 | `~/Library/Application Support/Peel/Preference Backups/` | The settings Peel saved before resetting an app, and before putting a saved copy back. |
-| `~/Library/Application Support/Peel/digests.bin` | What Duplicates already read, so an unchanged file on APFS isn't read again. |
-| `~/Library/Application Support/Peel/apps.json` | The apps Peel has seen, and those macOS knows on another disk that claimed a file, kept once they are gone or out of reach, so Orphaned Files can name what they left (`AppMemory`), each place on another disk with that disk's volume (`DiskPlace`), so a disk is known by its volume, not by the name another disk can take. |
+| `~/Library/Application Support/Peel/digests.bin` | What Duplicates already read, so an unchanged file on APFS is not read again. |
+| `~/Library/Application Support/Peel/apps.json` | The apps Peel has seen, and those macOS knows on another disk that claimed a file. They are kept once they are gone or out of reach, so Orphaned Files can name what they left (`AppMemory`). Each place on another disk is kept with the volume of that disk (`DiskPlace`), so a disk is known by its volume, not by the name another disk can take. |
 | `~/Library/Application Support/Peel/teams.json` | Which team signs each app, so a change of signer can be told (`TeamRegistry`). |
-| `~/Library/Application Support/Peel/orphan-owners.json` | The orphaned files the user said belong to an app, to a command-line tool Homebrew installed, by its formula, or to a command in the tool folders, by its name (`OrphanOwner`). |
-| `~/Library/Application Support/Peel/left-for-an-administrator.json` | What an uninstall left that only an administrator can move, from a place the helper doesn't serve, so Orphaned Files lists it under Needs an Administrator once the app is gone. |
+| `~/Library/Application Support/Peel/orphan-owners.json` | The orphaned files the person said belong to an app, to a command-line tool Homebrew installed, by its formula, or to a command in the tool folders, by its name (`OrphanOwner`). |
+| `~/Library/Application Support/Peel/left-for-an-administrator.json` | What an uninstall left that only an administrator can move, so Orphaned Files can list it under Needs an Administrator. |
 | `~/Library/Application Support/Peel/dock-tiles.json` | The Dock icons an uninstall took out, and where each was, so History puts them back with their app. |
-| `~/Library/Application Support/Peel/app-folders.json` | The folders the user chose for Peel to look for apps in, beside the Applications folders. |
-| `~/Library/Application Support/Peel/homebrew.json` | The `brew` the user chose for a Homebrew in a folder of its own, which the app and `peel` run, and no other while it is chosen, even when it can no longer be run or the file can't be read. Its upgrades and uninstalls go to Terminal, since any program of the account can write this file. |
-| `~/Library/Application Support/Peel/Terminal/zshrc`, `Terminal/ssh_config` | The shell and ssh settings chosen on the Terminal page, which zsh and ssh read through the lines the user adds. |
-| `~/Library/Application Support/Peel/release-notes.json` | What is new in each update that waits, as the app's own sources say it, so its page shows it with no connection. |
+| `~/Library/Application Support/Peel/app-folders.json` | The folders the person chose for Peel to look for apps in, beside the Applications folders. |
+| `~/Library/Application Support/Peel/homebrew.json` | The `brew` the person chose for a Homebrew in a folder of its own. The app and `peel` run it, and no other while it is chosen, even when it can no longer be run or the file cannot be read. Its upgrades and uninstalls go to Terminal, since any program of the account can write this file. |
+| `~/Library/Application Support/Peel/Terminal/zshrc`, `Terminal/ssh_config` | The shell and ssh settings chosen on the Terminal page, which zsh and ssh read through the lines the person adds. |
+| `~/Library/Application Support/Peel/release-notes.json` | What is new in each update that waits, as the update sources of the app say it, so its page shows it with no connection. |
 | `~/Library/Application Support/Peel/*.lock` | The lock beside each file the app and `peel` both change, so a read and the write after it are one step (`FileLock`). |
-| `~/Library/Application Support/Peel/*-damaged-*` | A file of Peel's that could not be read, set aside under another name so the next save doesn't overwrite it (`DamagedFile`). |
+| `~/Library/Application Support/Peel/*-damaged-*` | A file of Peel that could not be read, set aside under another name so the next save does not overwrite it (`DamagedFile`). |
 | `~/Library/Logs/Peel/<name>` | What the app measured while `PEEL_MEASURE=<name>` was set. |
-| `~/Library/Caches/com.tuguidragos.Peel/org.sparkle-project.Sparkle/` | Sparkle's download of an update the user chose to install, and what it prepares to install it. |
-| `~/Library/Caches/com.tuguidragos.Peel/Cache.db`, `fsCachedData/`, `~/Library/HTTPStorages/com.tuguidragos.Peel/`, `~/Library/HTTPStorages/com.tuguidragos.Peel.binarycookies` | What macOS's networking keeps for Sparkle's requests: a cache of their answers, what servers said about reaching them again, and a store of cookies that stays empty, since Peel accepts none (`PeelUpdater`). |
-| `/private/var/db/com.tuguidragos.Peel.Helper/` | The helper's ledger of what it moved, and `Staging`, where it checks each item on the way. |
-| Peel's preferences | Settings, the day Peel was installed, what each tool found the last time it looked, the last answer of each update check, when Sparkle last looked for a new Peel, the Mac's model name (read once, under its model identifier), what Peel last learned of App Management, and what the tweaks, Terminal, and Git held before Peel changed them, so turning a setting off puts that back. |
-| Outside Peel's own files | `~/.hushlogin` from the Terminal page; the Dock's two lists of icons (`persistent-apps` and `recent-apps`, through `DockTiles`); the settings Tweaks changes; Terminal's profiles and options; Git's settings; the Time Machine mark on each folder Build Artifacts leaves out of backups, with an attribute beside it that says Peel put it; and the background items disabled on the Background Items page, which launchd keeps disabled across restarts. |
+| `~/Library/Caches/com.tuguidragos.Peel/org.sparkle-project.Sparkle/` | The download Sparkle makes of an update the person chose to install, and what it prepares to install it. |
+| `~/Library/Caches/com.tuguidragos.Peel/Cache.db`, `fsCachedData/`, `~/Library/HTTPStorages/com.tuguidragos.Peel/`, `~/Library/HTTPStorages/com.tuguidragos.Peel.binarycookies` | What macOS networking keeps for the requests Sparkle makes: a cache of their answers, what servers said about reaching them again, and a store of cookies that stays empty, since Peel accepts none (`PeelUpdater`). |
+| `/private/var/db/com.tuguidragos.Peel.Helper/` | The ledger the helper keeps of what it moved, and `Staging`, where it checks each item on the way. |
+| The Peel preferences | Settings, the day Peel was installed, what each tool found the last time it looked, the last answer of each update check, when Sparkle last looked for a new Peel, the model name of the Mac (read once, under its model identifier), what Peel last learned of App Management, and what the tweaks, Terminal, and Git held before Peel changed them, so turning a setting off puts that back. |
+| Outside the Peel files | `~/.hushlogin` from the Terminal page. The 2 Dock icon lists (`persistent-apps` and `recent-apps`, through `DockTiles`). The settings Tweaks changes. The Terminal profiles and options. The Git settings. The Time Machine mark on each folder Build Artifacts leaves out of backups, with an attribute beside it that says Peel put it. The background items disabled on the Background Items page, which launchd keeps disabled across restarts. |
 
-Remove Peel, in Settings, takes all of Peel's own files to the Trash but `Terminal/`, the settings zsh and ssh read
-through the user's own lines (`SelfRemoval`), gathered first into one folder named Peel so the Trash shows one item, and
-leaves what it changed outside them as it is. It takes no step while Peel's own move would be refused. It starts only
-while nothing moves, comes back or runs Homebrew (`SelfUninstall.runAlone`), and while it runs nothing else may
-(`RemovalHistoryStore.holdingReason`, `.peelRemovesItself`). The helper moves its own ledger there, since nothing else
-can, just before Peel unregisters it, and before that the link to the `peel` command when only an administrator can move
-it (`Uninstallation.unreviewedLinks`): it leads into Peel until Peel has moved, and the helper takes such a link only
-when it leads to the tool of the Peel it runs from (`PrivilegedPathPolicy`'s `ownTool`). Both are asked of the helper
-only once it has answered (`SelfRemoval.beforeTheHelperGoes`): one that cannot start would keep each request waiting, so
-then both stay, and Remove Peel names them with what stayed. Peel's login item is unregistered before Peel moves, and
-once Peel is in the Trash, its Finder extension still running from it is ended, as any app's is, and Remove Peel
-takes Peel's icon out of the Dock without remembering it. It is the only way Peel removes itself: Peel's own page in
-Applications, and Peel among several chosen apps, list it and select nothing of it (`RemovedElsewhere.byRemovePeel`),
-and `peel uninstall` refuses it. For a copy Homebrew installed, Settings shows `brew uninstall --zap --cask peel` in its
-place (`SettingsView`), whose zap takes Peel's whole folder, `Terminal/` included.
+### Remove Peel
 
-## Testing
+Remove Peel, in Settings, takes all the Peel files to the Trash except `Terminal/`, the settings zsh and ssh read
+through the lines the person added (`SelfRemoval`). It gathers them first into one folder named Peel, so the Trash
+shows one item, and leaves what Peel changed outside them as it is.
 
-- `swift test --package-path Packages/PeelCore -Xswiftc -warnings-as-errors` runs the whole suite, held to
-  warnings as errors as the app is. Tests use temporary folders (`TemporaryDirectory`) and never touch the user's
-  own state.
-- `PeelTests` holds the tests of the app's own models, run inside Peel, which the scheme launches with
-  `PEEL_HOSTS_TESTS` set: Peel then starts none of its work, opens no window, and shows no menu bar item, so the tests
-  drive the models alone and leave the Mac's own Peel as it was. Only a Debug build answers that variable; a release
-  carries nothing of the host. `xcodebuild test -project Peel.xcodeproj -scheme PeelTests -destination
-  "platform=macOS,arch=$(uname -m)" -derivedDataPath build/DerivedData` runs them.
-- Scanners take their slow parts as parameters (how to measure a folder, how to run a tool), so a test can
-  stand in for a folder that never answers or a tool that fails.
-- The `Attack*Tests` files try to get past the safety rules on purpose: another case, a link, a `/.vol` path, a
-  folder swapped between the check and the move, an object swapped into an item's name while the helper moves it.
-- A few tests read this Mac instead of a fixture, and the slowest ones run only when asked for
+- **When it runs.** It takes no step while the move of Peel itself would be refused. It starts only while nothing is
+  being moved, nothing is being put back, and no Homebrew command runs (`SelfUninstall.runAlone`). While it runs, none
+  of those may start (`RemovalHistoryStore.holdingReason`, `.peelRemovesItself`).
+- **What the helper does first.** The helper moves its own ledger to the Trash, since nothing else can, just before
+  Peel unregisters it. Before that it moves the link to the `peel` command, when only an administrator can move that
+  link (`Uninstallation.unreviewedLinks`). The link leads into Peel until Peel has moved, and the helper takes such a
+  link only when it leads to the `peel` tool inside the Peel it runs from (`ownTool` of `PrivilegedPathPolicy`).
+- **Only a helper that answers is asked.** Peel asks the helper for both moves only once the helper has answered
+  (`SelfRemoval.beforeTheHelperGoes`). A helper that cannot start would keep each request waiting. So in that case the
+  ledger and the link both stay, and Remove Peel names them with what stayed.
+- **The login item, the Finder extension, and the Dock icon.** The login item of Peel is unregistered before Peel
+  moves. Once Peel is in the Trash, its Finder extension, which still runs from there, is ended as for any app, and
+  Remove Peel takes the Peel icon out of the Dock without remembering it.
+- **The only way.** Remove Peel is the only way Peel removes itself. The page of Peel in Applications, and Peel among
+  several chosen apps, list it and select nothing of it (`RemovedElsewhere.byRemovePeel`), and `peel uninstall`
+  refuses it.
+- **A copy Homebrew installed.** For such a copy, Settings shows `brew uninstall --zap --cask peel` in place of Remove
+  Peel (`SettingsView`). Its zap takes the whole Peel folder, `Terminal/` included.
+
+</details>
+
+<details>
+<summary><h2>Testing</h2></summary>
+
+- **The package.** `swift test --package-path Packages/PeelCore -Xswiftc -warnings-as-errors` runs the whole suite,
+  held to warnings as errors as the app is. Tests use temporary folders (`TemporaryDirectory`) and never touch
+  anything that belongs to the person.
+- **The app.** `PeelTests` holds the tests of the app models, run inside Peel. The scheme launches Peel with
+  `PEEL_HOSTS_TESTS` set. Peel then starts none of its work, opens no window, and shows no menu bar item, so the tests
+  drive the models alone and leave the Peel on the Mac as it was. Only a Debug build answers that variable, and a
+  release carries nothing of the host. This runs them:
+  ```bash
+  xcodebuild test -project Peel.xcodeproj -scheme PeelTests \
+    -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath build/DerivedData
+  ```
+- **Slow parts as parameters.** Scanners take their slow parts as parameters (how to measure a folder, how to run a
+  tool), so a test can stand in for a folder that never answers or a tool that fails.
+- **Attacks.** The `Attack*Tests` files try to get past the safety rules on purpose. They try another case, a link, a
+  `/.vol` path, a folder swapped between the check and the move, and an object swapped into the name of an item while
+  the helper moves it.
+- **This Mac.** A few tests read this Mac and not a fixture, and the slowest ones run only when asked for
   (`PEEL_TEST_THIS_MAC=1`).
-- `PeelUITests` runs Xcode's accessibility audit on every page, a row's page of each list that has rows, an app's
-  Reset sheet and a circled i's note, About, Settings, and the menu bar panel, in both appearances, and two tests of
-  the keyboard. It drives the pointer and quits a Peel that is open, so it has a scheme of its own and runs by hand
-  before a release; the Checks workflow only builds it.
-- `Scripts/sync_localizations.py --check` fails when a string catalog is behind the code, and
-  `Scripts/generate_manual.py --check` when the manual page of `peel` is behind the tool.
-- The Checks workflow (`.github/workflows/checks.yml`) runs on every push to main, on the tag of a release, and on
-  every pull request, as four jobs side by side, so a failure in one hides nothing in another: the suites of
-  PeelCore that make disk images, the rest of its suite, the app in Debug with its own tests, the accessibility
-  audit's build, and both `--check` scripts, and the app in Release with every binary's three slices and its class
-  data signed. A fifth job, `test`, passes only when those four did. `Scripts/test_package.sh` runs PeelCore's tests
-  for it, whole or one part, stops them when they hang, and with `Scripts/test_report.py` says which test failed
-  and what it recorded. The workflow passes over a push that changes only `.github/downloads.json`.
-- The Downloads workflow (`.github/workflows/downloads.yml`) counts the downloads and reads the repository's stars on
-  the 16th of each month, and writes both in one commit: the downloads in that file, which the README's badge shows,
-  and both counts as text in `docs/index.html` and `docs/llms.txt`, with the day in the page's data and the sitemap,
-  so the site shows them before it asks GitHub anything. That commit changes the site's files, so Checks runs on it.
-  It counts only disk images and zips: every installed copy reads `appcast.xml` each day, which
-  downloads nothing, and Homebrew's installs are already in the zips, which its cask downloads from the release.
-  `GITHUB_TOKEN` can't commit to main, which takes only pull requests, so a GitHub App on the ruleset's bypass list
-  does.
+- **Accessibility.** `PeelUITests` runs the Xcode accessibility audit, in both appearances, and 3 more tests: 2 of
+  the keyboard, and one that finds the Select commands of a page in the Edit menu. It drives the pointer and quits a
+  Peel that is open, so it has a scheme of its own and runs by hand before a release. The Checks workflow only builds
+  it. The audit covers:
+  - every page
+  - the page a row opens, for each list that has rows
+  - the Reset sheet of an app, and the note a circled i opens
+  - About, Settings, and the menu bar panel
+- **The check scripts.** `Scripts/sync_localizations.py --check` fails when a string catalog is behind the code, and
+  `Scripts/generate_manual.py --check` fails when the `peel` manual page is behind the tool.
 
-## Releases
+### The Checks workflow
+
+The Checks workflow (`.github/workflows/checks.yml`) runs on every push to main, on a release tag, and on every pull
+request. It runs 4 jobs side by side, so a failure in one hides nothing in another:
+
+- the PeelCore suites that make disk images
+- the rest of the PeelCore suite
+- the app in Debug with its own tests, the build of the accessibility audit, and both `--check` scripts
+- the app in Release, with the 3 slices of every binary and its class data signed
+
+A fifth job, `test`, passes only when those 4 did. `Scripts/test_package.sh` runs the PeelCore tests for the
+workflow, whole or one part, stops them when they hang, and with `Scripts/test_report.py` says which test failed and
+what it recorded. The workflow passes over a push that changes only `.github/downloads.json`
+
+### The Downloads workflow
+
+The Downloads workflow (`.github/workflows/downloads.yml`) runs on the 16th of each month. It counts the downloads and
+reads the stars of the repository, and writes both in one commit:
+
+- the downloads in `.github/downloads.json`, which the README badge shows
+- both counts as text in `docs/index.html` and `docs/llms.txt`, with the day in the data of the page and in the
+  sitemap, so the site shows them before it asks GitHub anything
+
+That commit changes the files of the site, so Checks runs on it.
+
+It counts only disk images and zips. Every installed copy reads `appcast.xml` each day, which downloads nothing, and
+Homebrew installs are already in the zips, which the Homebrew cask downloads from the release.
+
+`GITHUB_TOKEN` cannot commit to main, which takes only pull requests, so a GitHub App on the bypass list of the
+ruleset does.
+
+</details>
+
+<details>
+<summary><h2>Releases</h2></summary>
 
 `Scripts/release.sh` builds a Release copy, signs it with a Developer ID, has Apple notarize it, staples the ticket,
-checks the result with Gatekeeper, and prints the path and SHA-256 of `Peel-<version>.dmg`, for people, and of
-`Peel-<version>.zip`, for Homebrew, and the path of its update feed. The disk image is signed by the certificate
-that signed the app, named by its SHA-1 so a renewed certificate of the same name can't make the name ambiguous,
-then notarized and stapled too. It opens on a window of the album's paper with an arc from Peel to Applications, which
-`Scripts/make_dmg.sh` lays out with dmgbuild, which uv installs into an environment of its own from
-`Scripts/dmgbuild-requirements.txt`, each package pinned by the hashes of its files, so nothing drives Finder; the
-background carries no words, since Finder writes the names in each Mac's language. It starts only from a committed
-tree whose package tests pass with warnings as errors, builds Sparkle from its source, and refuses a build:
+and checks the result with Gatekeeper. It prints the path and SHA-256 of `Peel-<version>.dmg`, for people, and of
+`Peel-<version>.zip`, for Homebrew, and the path of its update feed.
 
-- in which any program, Sparkle's included, can be debugged, or is not signed with Peel's Developer ID, the hardened
-  runtime, and a secure timestamp;
-- in which a program carries an entitlement beyond its own: none for the app, Sparkle, and its Updater, the application
-  identifier alone for the helper, `peel`, and Sparkle's Autoupdate, and the sandbox alone for the Finder extension;
-- in which Peel or its helper still holds the requirement that lets an Apple Development build reach the helper;
-- in which any program or library lacks its arm64e, arm64, or x86_64 slice, or has its class data unsigned;
-- in which Sparkle carries its XPC services, or a language is missing;
-- or which `syspolicy_check distribution` says macOS would not open.
+- **The disk image** is signed by the certificate that signed the app, named by its SHA-1 so that a renewed
+  certificate of the same name cannot make the name ambiguous. It is then notarized and stapled too.
+- **Its window** opens on the paper of the album, with an arc from Peel to Applications. `Scripts/make_dmg.sh` lays it
+  out with dmgbuild, so nothing drives Finder. uv installs dmgbuild into an environment of its own from
+  `Scripts/dmgbuild-requirements.txt`, each package pinned by the hashes of its files. The background carries no
+  words, since Finder writes the names in the language of each Mac.
+- **Where it starts.** The script starts only from a committed tree whose package tests pass with warnings as errors,
+  and it builds Sparkle from its source.
 
-Last, it makes `appcast.xml`, the update feed every copy of Peel reads from the latest release: Sparkle's
-`generate_appcast` offers the disk image at the release's download address, signs it and the feed with the update key
-in the Keychain, marks the update critical, so Sparkle's window offers no Skip This Version, and embeds the changelog's
-entry for the version as Markdown release notes. `Scripts/check_appcast.swift` then refuses a feed that offers
-anything but this one update, another version, build, or minimum macOS than the app's, an update that isn't critical
-from every version, a hardware requirement (which keeps an update from every Mac without that processor), another
-address or length, a disk image or a feed whose signature the app's own `SUPublicEDKey` doesn't verify, or no release
-notes. `generate_appcast` leaves the disk image unsigned, with only a warning, when the app inside names another key,
-and such a feed would fail every update.
+The script refuses a build:
 
-The script publishes nothing. The release on GitHub, `v<version>`, carries the disk image, the zip, and
-`appcast.xml`, and every copy reads the feed of the latest release only, so the feed goes up with the files it
-points to, in a release that is neither a draft nor a prerelease.
-`Scripts/check_release.swift <version> build/Release` then checks the release on GitHub, on its draft and again
-once it is published: it holds the three files under their names, the feed is the one `check_appcast.swift`
-passed, byte for byte, the disk image and the zip are the ones the script made (by the SHA-256 GitHub keeps of
-each), the feed's signature verifies with the project's update key and it offers that disk image at its address
-and length, and once published, the latest release serves that very feed.
+- in which any program, the Sparkle programs included, can be debugged, or is not signed with the Peel Developer ID,
+  the hardened runtime, and a secure timestamp
+- in which a program carries an entitlement beyond its own:
+  - none for the app, Sparkle, and its Updater
+  - the application identifier alone for the helper, `peel`, and the Sparkle Autoupdate
+  - the sandbox alone for the Finder extension
+- in which Peel or its helper still holds the requirement that lets an Apple Development build reach the helper
+- in which any program or library lacks its arm64e, arm64, or x86_64 slice, or has its class data unsigned
+- in which Sparkle carries its XPC services, or a language is missing
+- which `syspolicy_check distribution` says macOS would not open
 
-Before it runs, `Scripts/set_version.py <version> <build>` sets the version wherever it is named: in each of the
-project's targets, `MARKETING_VERSION`, and `CURRENT_PROJECT_VERSION`, the build every program carries, written as the
-year, month, and day it was set, such as 261127 for 1.4.1; in the bug form's example; in a test of the helper; and on
-the site, in its header and in the way it gives to check a download, whose page and sitemap then take the day.
-`DocumentationTests` holds every one of them to the targets, and the release gets its entry in CHANGELOG.md. The
-release script needs a Developer ID Application certificate in the keychain, a notary profile stored once with
-`xcrun notarytool store-credentials` (it uses the one named Peel unless given another), the update key in the Keychain
-under the account peel, made once with Sparkle's `generate_keys --account peel`, and uv (`brew install uv`), and it
-refuses to start without uv.
+### The update feed
 
-A Release build of every program has pointer authentication (`ENABLE_POINTER_AUTHENTICATION`, an arm64e slice beside
-arm64 and x86_64). The helper's target turns on Enhanced Security as well, whose other build settings act only on C
-and C++ code, and the helper is Swift alone; the protections Enhanced Security adds at run time are entitlements,
-which the helper doesn't carry. Xcode gives the Swift packages only the settings of the command line, so a Release
-build passes pointer authentication there as well, with `MACOSX_DEPLOYMENT_TARGET=26.0`: a package that names no
-platform, such as swift-argument-parser, would otherwise be built for an older macOS with its class data unsigned, and
-the linker would then leave the class data of the whole `peel` tool unsigned. `release.sh` and the Checks workflow
-pass both, and Xcode's own Archive, which cannot, fails. A Debug build leaves pointer authentication off, since it
-builds only the Mac's own architecture, which the programs would read as arm64e and the packages as arm64.
+Last, the script makes `appcast.xml`, the update feed every copy of Peel reads from the latest release. The Sparkle
+tool `generate_appcast` offers the disk image at the download address of the release, and signs it and the feed with
+the update key in the Keychain. It marks the update critical, so the Sparkle window offers no Skip This Version. It
+embeds the changelog entry for the version as Markdown release notes.
 
-A Debug build keeps the app's code in its own executable (`ENABLE_DEBUG_DYLIB` off for the app's target). With
-Xcode's default the code goes into a `Peel.debug.dylib` that a stub executable loads, and the App Intents step, which
-reads the executable, finds no App Intents there: the Debug app then has no Shortcuts actions, and the App Shortcuts
-phrases `Scripts/sync_localizations.py` checks the catalogs against are missing. The dylib serves Xcode's SwiftUI
-previews, and Peel has none.
+`Scripts/check_appcast.swift` then refuses a feed that:
+
+- offers anything but this one update
+- names another version, build, or minimum macOS than the app
+- offers an update that is not critical from every version
+- carries a hardware requirement, which keeps an update from every Mac without that processor
+- gives another address or length
+- offers a disk image or a feed whose signature the `SUPublicEDKey` in the app does not verify
+- has no release notes
+
+`generate_appcast` leaves the disk image unsigned, with only a warning, when the app inside names another key, and
+such a feed would fail every update.
+
+### Publishing
+
+The script publishes nothing. The release on GitHub, `v<version>`, carries the disk image, the zip, and `appcast.xml`.
+Every copy reads the feed of the latest release only, so the feed goes up with the files it points to, in a release
+that is not a draft and not a prerelease.
+
+`Scripts/check_release.swift <version> build/Release` then checks the release on GitHub, on its draft and again once
+it is published:
+
+- it holds the 3 files under their names
+- the feed is the one `check_appcast.swift` passed, byte for byte
+- the disk image and the zip are the ones the script made, by the SHA-256 GitHub keeps of each
+- the signature of the feed verifies with the update key of the project, and the feed offers that disk image at its
+  address and length
+- once published, the latest release serves that very feed
+
+### Before a release
+
+`Scripts/set_version.py <version> <build>` sets the version wherever it is named:
+
+- in each target of the project: `MARKETING_VERSION`, and `CURRENT_PROJECT_VERSION`, the build every program carries,
+  written as the year, month, and day it was set, such as 261127 for 1.4.1
+- in the example in the bug form
+- in a helper test
+- on the site, in its header and in the way it gives to check a download (the page and the sitemap then take the day)
+
+`DocumentationTests` holds every one of them to the targets, and the release gets its entry in CHANGELOG.md.
+
+The release script needs:
+
+- a Developer ID Application certificate in the keychain
+- a notary profile stored once with `xcrun notarytool store-credentials` (it uses the one named Peel unless given
+  another)
+- the update key in the Keychain under the account peel, made once with the Sparkle tool
+  `generate_keys --account peel`
+- uv (`brew install uv`), and it refuses to start without uv
+
+### Build settings
+
+- **Pointer authentication.** A Release build of every program has pointer authentication
+  (`ENABLE_POINTER_AUTHENTICATION`, an arm64e slice beside arm64 and x86_64).
+- **Enhanced Security.** The helper target turns on Enhanced Security as well. Its other build settings act only on C
+  and C++ code, and the helper is Swift alone. The protections Enhanced Security adds at run time are entitlements,
+  which the helper does not carry.
+- **The Swift packages.** Xcode gives the Swift packages only the settings passed on the command line. So a Release
+  build passes pointer authentication there as well, with `MACOSX_DEPLOYMENT_TARGET=26.0`. A package that names no
+  platform, such as swift-argument-parser, would otherwise be built for an older macOS, with its class data unsigned.
+  The linker would then leave the class data of the whole `peel` tool unsigned. `release.sh` and the Checks workflow
+  pass both. The Archive command in Xcode cannot pass them, so it fails.
+- **Debug.** A Debug build leaves pointer authentication off, since it builds only the architecture of the Mac, which
+  the programs would read as arm64e and the packages as arm64.
+- **No debug dylib.** A Debug build keeps the code of the app in its own executable (`ENABLE_DEBUG_DYLIB` off for the
+  app target). With the Xcode default the code goes into a `Peel.debug.dylib` that a stub executable loads, and the
+  App Intents step, which reads the executable, finds no App Intents there. The Debug app then has no Shortcuts
+  actions, and the App Shortcuts phrases that `Scripts/sync_localizations.py` checks the catalogs against are missing.
+  The dylib serves the SwiftUI previews in Xcode, and Peel has none.
+
+</details>
