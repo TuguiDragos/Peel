@@ -144,7 +144,7 @@ struct PeelCommands: Commands {
             Divider()
             Button("Peel on GitHub") { NSWorkspace.shared.open(Links.repository) }
             Button("Report an Issue\u{2026}") {
-                NSWorkspace.shared.open(Links.report(read: home.whatPeelRead(appFoldersAdded: library.folders?.count)))
+                NSWorkspace.shared.open(Links.report(read: home.whatPeelRead(appFoldersAdded: library.foldersAdded)))
             }
             Button("Write a Review\u{2026}") { NSWorkspace.shared.open(Links.review) }
         }

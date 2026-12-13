@@ -78,6 +78,8 @@ final class AppLibrary {
     private(set) var folders: [URL]?
     /// The folders on the list that are no longer read, which Settings names.
     private(set) var foldersLeftOut: [AppFolders.LeftOut] = []
+    /// How many folders the list holds, those read and those left out, or nil while it cannot be read.
+    var foldersAdded: Int? { folders.map { $0.count + foldersLeftOut.count } }
     /// Counts the changes the person makes to that list, so a reading that began before one never shows its older list.
     @ObservationIgnored private var folderChanges = 0
     private(set) var couldNotSaveFolders = false

@@ -1687,6 +1687,7 @@ private nonisolated final class TestClock: Sendable {
         await library.load()
         #expect(library.folders?.map(\.lastPathComponent) == ["Tools"])
         #expect(library.foldersLeftOut.map(\.refusal) == [.tooBroad])
+        #expect(library.foldersAdded == 2, "Report an Issue counts the folders the person added, those left out too")
 
         library.addFolders([other])
         #expect(library.folders?.map(\.lastPathComponent) == ["Tools", "Other"])
