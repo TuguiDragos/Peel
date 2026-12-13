@@ -94,7 +94,7 @@ struct AppHeader<Actions: View>: View {
                         title: Text("Shares storage"), systemImage: "link",
                         name: String(localized: "Shares storage"),
                         detail: keepsARunningCopy
-                            ? Text("Most of its files share their space on disk with the copy of it that it keeps while it runs, listed below as Copy of the App, so moving the app alone frees much less than its size.")
+                            ? Text("Most of its files share their space on disk with the copy the app keeps of itself while it runs, listed below as Copy of the App, so moving the app alone frees much less than its size.")
                             : Text("Most of this app’s files share their space on disk with another copy of it, such as one in the Trash, so moving it frees much less than its size.")
                     )
                 }
