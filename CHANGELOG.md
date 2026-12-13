@@ -116,6 +116,7 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 #### Applications
 
+- After a reset, Show in Finder and Put Settings Back sit at the foot of the sheet, beside Done, where Tab reaches them.
 - On an app's page, and on the page of several apps, an item inside another one on the list shows its whole path on
   one line, as every other row does, and its note still says that moving the folder around it moves it too.
 - Move to Trash on an app's page, or on the page of several apps, asks in one alert that holds Reset privacy

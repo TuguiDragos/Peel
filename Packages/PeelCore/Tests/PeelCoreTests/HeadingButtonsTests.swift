@@ -2,9 +2,6 @@ import Foundation
 import Testing
 
 struct HeadingButtonsTests {
-    /// Headings whose buttons the keyboard does not reach yet.
-    static let waiting: Set<String> = ["ResetSheet.swift"]
-
     /// A list takes the keyboard focus whole, so Tab never reaches a button in the heading of one of its sections: that
     /// button presses a command its page gives the menu bar (`perform`), or has a shortcut.
     @Test func aButtonInTheHeadingOfAListIsReachableFromTheKeyboard() throws {
@@ -29,7 +26,7 @@ struct HeadingButtonsTests {
             }
         }
         #expect(!files.isEmpty)
-        #expect(Set(unreachable) == Self.waiting, "unreachable from the keyboard: \(unreachable.sorted())")
+        #expect(unreachable.isEmpty, "unreachable from the keyboard: \(unreachable.sorted())")
     }
 
     /// The `actions:` block of every `SectionHeaderLine` and `HeadingWithActions` in a source file.

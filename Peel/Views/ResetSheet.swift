@@ -358,42 +358,29 @@ struct ResetSheet: View {
                     .padding(.vertical, 2)
                     .listRowSeparator(.hidden)
                 } header: {
-                    HeadingWithActions {
-                        heading("If You Change Your Mind", Self.changeOfMindNote)
-                    } actions: {
-                        Button("Show in Finder") {
-                            NSWorkspace.shared.activateFileViewerSelecting([backup])
-                        }
-                        Button("Put Settings Back") {
-                            isPuttingBack = true
-                            Task {
-                                let restored = await plan.putSettingsBack(from: backup)
-                                putBack = restored
-                                switch restored {
-                                case .complete, .incomplete: changedFiles = true
-                                case .notSaved, .appIsOpen, .exclusionsNotKnown, .excluded, .copyUnreadable: break
-                                }
-                                isPuttingBack = false
-                            }
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(isPuttingBack || plan.isAppRunning || plan.putBackRefusal != nil)
-                    }
+                    heading("If You Change Your Mind", Self.changeOfMindNote)
                 }
             }
         }
         .scrollBarBelowSectionHeaders()
         .edgeBar(.bottom, holdsWords: true) {
-            HStack {
-                Spacer()
-                // Closed while the settings go back, the sheet would let the page scan again before they are back.
-                Button("Done") { dismiss() }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(isPuttingBack)
+            ResetOutcomeBar(
+                backup: plan.backup, mayPutBack: !plan.isAppRunning && plan.putBackRefusal == nil,
+                isPuttingBack: isPuttingBack, putBack: putSettingsBack(from:), done: { dismiss() }
+            )
+        }
+    }
+
+    private func putSettingsBack(from backup: URL) {
+        isPuttingBack = true
+        Task {
+            let restored = await plan.putSettingsBack(from: backup)
+            putBack = restored
+            switch restored {
+            case .complete, .incomplete: changedFiles = true
+            case .notSaved, .appIsOpen, .exclusionsNotKnown, .excluded, .copyUnreadable: break
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 14)
+            isPuttingBack = false
         }
     }
 
@@ -466,6 +453,36 @@ struct ResetSheet: View {
 
     private var sizes: [URL: Int64] {
         Dictionary(plan.items.map { ($0.url, $0.size) }, uniquingKeysWith: { first, _ in first })
+    }
+}
+
+/// The bar at the foot of the sheet once a reset is done: what the saved copy of the settings allows, then Done. In the
+/// bar Tab reaches its buttons, as it cannot inside a list, and no menu works under a sheet.
+struct ResetOutcomeBar: View {
+    let backup: URL?
+    let mayPutBack: Bool
+    let isPuttingBack: Bool
+    let putBack: (URL) -> Void
+    let done: () -> Void
+
+    var body: some View {
+        ActionRow {
+            if let backup {
+                Button("Show in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([backup])
+                }
+                .leadsActionRow()
+                Button("Put Settings Back") { putBack(backup) }
+                    .disabled(isPuttingBack || !mayPutBack)
+            }
+            // Closed while the settings go back, the sheet would let the page scan again before they are back.
+            Button("Done", action: done)
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
+                .disabled(isPuttingBack)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
     }
 }
 
