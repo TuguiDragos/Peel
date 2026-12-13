@@ -22,7 +22,7 @@ struct CommandsToRunTests {
         }
         let environment = SearchEnvironment(homeDirectory: root.appending(path: "home"), rootDirectory: root)
         let cask = HomebrewPackage(name: "battery", kind: .cask, uninstallNeedsAnAdministrator: true)
-        let first = try #require(CommandToRunFirst.of(cask, environment: environment))
+        let first = try #require(CommandToRunFirst.of(cask, apps: [], environment: environment))
         let left = try #require(LeftInTheSystem.of(cask, environment: environment))
         let app = InstalledApp(url: URL(filePath: "/Applications/battery.app"), bundleIdentifier: nil, name: "battery")
 
@@ -79,7 +79,7 @@ struct CommandsToRunTests {
         }
         let environment = SearchEnvironment(homeDirectory: root.appending(path: "home"), rootDirectory: root)
         let cask = HomebrewPackage(name: "battery", kind: .cask, uninstallNeedsAnAdministrator: true)
-        let first = try #require(CommandToRunFirst.of(cask, environment: environment))
+        let first = try #require(CommandToRunFirst.of(cask, apps: [], environment: environment))
         let left = try #require(LeftInTheSystem.of(cask, environment: environment))
         let app = InstalledApp(url: URL(filePath: "/Applications/battery.app"), bundleIdentifier: nil, name: "battery")
 

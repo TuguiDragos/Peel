@@ -126,7 +126,9 @@ or a path in `/etc/paths.d`. It tells you about it, with the command that remove
   turns charging back on if battery paused it at a limit.
 - **Packet capture.** Peel does not change the packet capture devices of the Mac. Before Wireshark goes, or Homebrew
   uninstalls its cask, while ChmodBPF is on the Mac, Peel names the command that runs the Uninstall ChmodBPF package
-  inside Wireshark. That package removes ChmodBPF and the access_bpf group it lets capture network traffic.
+  inside Wireshark. That package removes ChmodBPF and the access_bpf group it lets capture network traffic. The
+  command runs the package as root, so Peel names it only inside a Wireshark its maker signed, with nothing in it
+  changed.
 
 ### Everywhere on the Mac
 

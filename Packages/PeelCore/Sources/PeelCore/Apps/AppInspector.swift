@@ -289,7 +289,8 @@ public enum AppInspector {
             carriesSystemExtensions: AppExtensions.systemExtensions(carriedBy: url).map { !$0.isEmpty } ?? true,
             isSealIntact: MakersUninstaller.keepsItsScriptInside(
                 team: signing.teamIdentifier, identifier: bundleIdentifier
-            ) ? CodeSignature.sealHolds(at: url) : nil
+            ) || CommandToRunFirst.runsAPackageInside(team: signing.teamIdentifier, identifier: bundleIdentifier)
+                ? CodeSignature.sealHolds(at: url) : nil
         )
     }
 

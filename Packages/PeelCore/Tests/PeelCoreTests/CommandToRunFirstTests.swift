@@ -24,16 +24,41 @@ import Testing
                 == CommandToRunFirst(command: "battery uninstall", undoes: .chargingLimit)
         )
         #expect(
-            CommandToRunFirst.of(HomebrewPackage(name: "battery", kind: .cask), environment: environment)?.command
-                == "battery uninstall"
+            CommandToRunFirst.of(HomebrewPackage(name: "battery", kind: .cask), apps: [], environment: environment)?
+                .command == "battery uninstall"
         )
-        #expect(CommandToRunFirst.of(HomebrewPackage(name: "battery", kind: .formula), environment: environment) == nil)
+        let formula = HomebrewPackage(name: "battery", kind: .formula)
+        #expect(CommandToRunFirst.of(formula, apps: [], environment: environment) == nil)
         let other = InstalledApp(
             url: directory.url.appending(path: "root/Applications/Example.app"),
             bundleIdentifier: "org.example.battery",
             name: "Example"
         )
         #expect(CommandToRunFirst.of(other, environment: environment) == nil)
+    }
+
+    @Test func namesThePackageOnlyInsideAnAppItsMakerSignedWhoseSealHolds() throws {
+        let directory = try TemporaryDirectory()
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let app = try directory.directory("root/Applications/Wireshark.app")
+        try directory.file("root/Applications/Wireshark.app/Contents/Resources/Extras/Uninstall ChmodBPF.pkg")
+        try directory.file("root/Library/LaunchDaemons/org.wireshark.ChmodBPF.plist")
+        func command(team: String?, isSealIntact: Bool?) -> CommandToRunFirst? {
+            let wireshark = InstalledApp(
+                url: app, bundleIdentifier: "org.wireshark.Wireshark", name: "Wireshark", teamIdentifier: team,
+                isSealIntact: isSealIntact
+            )
+            return CommandToRunFirst.of(wireshark, environment: environment)
+        }
+
+        #expect(command(team: "7Z6EMTD2C6", isSealIntact: true) != nil)
+        #expect(command(team: "A1B2C3D4E5", isSealIntact: true) == nil)
+        #expect(command(team: nil, isSealIntact: true) == nil)
+        #expect(command(team: "7Z6EMTD2C6", isSealIntact: false) == nil)
+        #expect(command(team: "7Z6EMTD2C6", isSealIntact: nil) == nil)
     }
 
     @Test func namesThePackageWiresharkCarriesForChmodBPFOnlyWhileChmodBPFIsThere() throws {
@@ -45,10 +70,13 @@ import Testing
         let package = "Contents/Resources/Extras/Uninstall ChmodBPF.pkg"
         let app = try directory.directory("root/Applications/Wireshark.app")
         try directory.file("root/Applications/Wireshark.app/\(package)")
-        let wireshark = InstalledApp(url: app, bundleIdentifier: "org.wireshark.Wireshark", name: "Wireshark")
+        let wireshark = InstalledApp(
+            url: app, bundleIdentifier: "org.wireshark.Wireshark", name: "Wireshark", teamIdentifier: "7Z6EMTD2C6",
+            isSealIntact: true
+        )
         let cask = HomebrewPackage(name: "wireshark-app", kind: .cask, appTargets: ["/Applications/Wireshark.app"])
         #expect(CommandToRunFirst.of(wireshark, environment: environment) == nil)
-        #expect(CommandToRunFirst.of(cask, environment: environment) == nil)
+        #expect(CommandToRunFirst.of(cask, apps: [wireshark], environment: environment) == nil)
 
         try directory.file("root/Library/LaunchDaemons/org.wireshark.ChmodBPF.plist")
 
@@ -58,7 +86,20 @@ import Testing
             CommandToRunFirst.of(wireshark, environment: environment)
                 == CommandToRunFirst(command: command, undoes: .packetCaptureAccess)
         )
-        #expect(CommandToRunFirst.of(cask, environment: environment)?.command == command)
+        #expect(CommandToRunFirst.of(cask, apps: [wireshark], environment: environment)?.command == command)
+        // Only the app standing where the cask puts its own counts, and only with the same proof.
+        let elsewhere = InstalledApp(
+            url: directory.url.appending(path: "root/Users/Shared/Wireshark.app"),
+            bundleIdentifier: "org.wireshark.Wireshark", name: "Wireshark", teamIdentifier: "7Z6EMTD2C6",
+            isSealIntact: true
+        )
+        let unsealed = InstalledApp(
+            url: app, bundleIdentifier: "org.wireshark.Wireshark", name: "Wireshark", teamIdentifier: "7Z6EMTD2C6",
+            isSealIntact: false
+        )
+        #expect(CommandToRunFirst.of(cask, apps: [elsewhere], environment: environment) == nil)
+        #expect(CommandToRunFirst.of(cask, apps: [unsealed], environment: environment) == nil)
+        #expect(CommandToRunFirst.of(cask, apps: [], environment: environment) == nil)
         let said = "ChmodBPF from Wireshark lets members of the access_bpf group capture the network traffic of this Mac."
             + " Before Wireshark goes, run `\(command)`, which removes ChmodBPF and the access_bpf group."
         for isAdministrator in [true, false] {

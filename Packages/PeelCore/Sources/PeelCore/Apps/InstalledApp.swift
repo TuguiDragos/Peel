@@ -57,7 +57,8 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
     public let webApp: WebApp?
     /// Whether the bundle carries a system extension, which macOS removes only when Finder moves the app.
     public let carriesSystemExtensions: Bool
-    /// Whether the whole seal of the bundle holds, read only for an app whose maker keeps its uninstall script in it.
+    /// Whether the whole seal of the bundle holds, read only for an app Peel names a command inside: its maker's
+    /// uninstall script, or a package `installer` runs.
     public let isSealIntact: Bool?
 
     /// What tells one build of the app at a path from another, for a reading of the apps and for the app's page alike.

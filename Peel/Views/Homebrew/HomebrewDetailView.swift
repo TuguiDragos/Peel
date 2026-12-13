@@ -413,7 +413,7 @@ struct HomebrewDetailView: View {
     /// Read as the page shows, as Peel comes forward, and before Uninstall asks, so what it says matches the Mac.
     private func readWhatItLeaves() {
         leftInTheSystem = LeftInTheSystem.of(package)
-        commandToRunFirst = CommandToRunFirst.of(package)
+        commandToRunFirst = CommandToRunFirst.of(package, apps: library.apps)
         let theMakerWarnsOf = package.kind == .cask ? MakersUninstaller.deletesForGood(ofCask: package.fullName) : []
         deletesForGood = package.deletesWhatMayBeOnlyHere()
             + theMakerWarnsOf.map { URL(filePath: $0) }

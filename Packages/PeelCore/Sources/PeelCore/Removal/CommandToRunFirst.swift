@@ -17,39 +17,56 @@ public struct CommandToRunFirst: Sendable, Hashable {
 
     /// The command for `app`, when the tool that runs it is on this Mac.
     public static func of(_ app: InstalledApp, environment: SearchEnvironment = .current) -> CommandToRunFirst? {
-        app.bundleIdentifier.flatMap { byApp[$0] }
-            .flatMap { found($0, apps: [app.url], under: environment.rootDirectory) }
+        app.bundleIdentifier.flatMap { byApp[$0] }.flatMap { found($0, apps: [app], under: environment.rootDirectory) }
     }
 
-    /// The command for a cask's app, before `brew uninstall` takes the app and what the cask's own steps delete.
+    /// The command for a cask's app, before `brew uninstall` takes the app and what the cask's own steps delete. The
+    /// cask's apps are those among `apps`, the apps read on this Mac, that stand where the cask puts its own.
     public static func of(
         _ package: HomebrewPackage,
+        apps: [InstalledApp],
         environment: SearchEnvironment = .current
     ) -> CommandToRunFirst? {
         guard package.kind == .cask else { return nil }
         let root = environment.rootDirectory
-        let apps = package.appTargets.map { root.appending(path: String($0.drop { $0 == "/" })) }
-        return byCask[package.fullName].flatMap { byApp[$0] }.flatMap { found($0, apps: apps, under: root) }
+        let targets = Set(
+            package.appTargets.map { PathPattern.comparablePath(of: root.appending(path: String($0.drop { $0 == "/" }))) }
+        )
+        let its = apps.filter { targets.contains(PathPattern.comparablePath(of: $0.url)) }
+        return byCask[package.fullName].flatMap { byApp[$0] }.flatMap { found($0, apps: its, under: root) }
     }
 
-    private static func found(_ entry: Entry, apps: [URL], under root: URL) -> CommandToRunFirst? {
+    /// Whether the command for the app `team` signed under `identifier` runs a package inside the app, whose whole
+    /// seal is then read with the app (`InstalledApp.isSealIntact`).
+    static func runsAPackageInside(team: String?, identifier: String?) -> Bool {
+        guard let team, let entry = identifier.flatMap({ byApp[$0] }),
+              case .packageInTheApp(_, let signer, _) = entry.tool
+        else { return false }
+        return signer == team
+    }
+
+    private static func found(_ entry: Entry, apps: [InstalledApp], under root: URL) -> CommandToRunFirst? {
         switch entry.tool {
         case .onTheDisk(let tool, let command):
             return root.appending(path: tool).isThere ? CommandToRunFirst(command: command, undoes: entry.undoes) : nil
-        case .packageInTheApp(let package, let whileThere):
+        case .packageInTheApp(let package, let team, let whileThere):
+            // `installer` runs as root whatever package it is given, and any program of the account can change an
+            // app the account installed, so the package is named only inside an app its maker signed whose whole seal
+            // holds.
             guard root.appending(path: whileThere).isThere,
-                  let path = apps.map({ $0.appending(path: package) }).first(where: \.isThere)
+                  let path = apps.filter({ $0.teamIdentifier == team && $0.isSealIntact == true })
+                      .map({ $0.url.appending(path: package) }).first(where: \.isThere)
             else { return nil }
             let command = "sudo installer -pkg \(path.path(percentEncoded: false).wordForTheShell) -target /"
             return CommandToRunFirst(command: command, undoes: entry.undoes)
         }
     }
 
-    /// Where the command's tool is: a program on the startup disk, named from its root, or a package inside the app,
-    /// which counts while what it removes, named from the root, is there.
+    /// Where the command's tool is: a program on the startup disk, named from its root, or a package inside the app
+    /// `signedBy` its maker's team, which counts while what it removes, named from the root, is there.
     private enum Tool {
         case onTheDisk(String, command: String)
-        case packageInTheApp(String, whileThere: String)
+        case packageInTheApp(String, signedBy: String, whileThere: String)
     }
 
     private struct Entry {
@@ -67,7 +84,7 @@ public struct CommandToRunFirst: Sendable, Hashable {
         // the access_bpf group.
         "org.wireshark.Wireshark": Entry(
             tool: .packageInTheApp(
-                "Contents/Resources/Extras/Uninstall ChmodBPF.pkg",
+                "Contents/Resources/Extras/Uninstall ChmodBPF.pkg", signedBy: "7Z6EMTD2C6",
                 whileThere: "Library/LaunchDaemons/org.wireshark.ChmodBPF.plist"
             ),
             undoes: .packetCaptureAccess

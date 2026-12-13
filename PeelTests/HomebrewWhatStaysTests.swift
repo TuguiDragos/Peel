@@ -23,12 +23,12 @@ struct HomebrewWhatStaysTests {
         let said = { (package: HomebrewPackage) in
             HomebrewDetailView.besideTheCommand(
                 package,
-                commandToRunFirst: CommandToRunFirst.of(package, environment: environment),
+                commandToRunFirst: CommandToRunFirst.of(package, apps: [], environment: environment),
                 leftInTheSystem: LeftInTheSystem.of(package, environment: environment), deletesForGood: []
             )
         }
 
-        let first = try #require(CommandToRunFirst.of(battery, environment: environment))
+        let first = try #require(CommandToRunFirst.of(battery, apps: [], environment: environment))
         let left = try #require(LeftInTheSystem.of(battery, environment: environment))
         #expect(said(battery) == .init(name: "battery", commandToRunFirst: first, leftInTheSystem: left))
         #expect(said(postgres) == nil, "a cask Peel uninstalls says it in its question")
