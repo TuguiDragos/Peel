@@ -20,6 +20,8 @@ struct AppHeader<Actions: View>: View {
     var total: SizeTotal?
     /// True when the app frees much less than its size, because most of it is shared with another copy.
     var sharesStorage = false
+    /// True when that copy is the one a browser built on Chromium keeps of itself in `X/`, listed with its files.
+    var keepsARunningCopy = false
     @ViewBuilder var actions: Actions
 
     var body: some View {
@@ -91,7 +93,9 @@ struct AppHeader<Actions: View>: View {
                     NoteBadge(
                         title: Text("Shares storage"), systemImage: "link",
                         name: String(localized: "Shares storage"),
-                        detail: Text("Most of this app’s files share their space on disk with another copy of it, such as one in the Trash, so moving it frees much less than its size.")
+                        detail: keepsARunningCopy
+                            ? Text("Most of its files share their space on disk with the copy of it that it keeps while it runs, listed below as Copy of the App, so moving the app alone frees much less than its size.")
+                            : Text("Most of this app’s files share their space on disk with another copy of it, such as one in the Trash, so moving it frees much less than its size.")
                     )
                 }
                 if app.isSystemProtected {

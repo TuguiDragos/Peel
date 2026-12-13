@@ -113,6 +113,8 @@ public enum HoldBack: String, Sendable, Hashable {
     /// In this account's temporary folder and marked so nothing may move it (`SF_NOUNLINK`): macOS removes it at the
     /// next startup.
     case goneAtNextStartup
+    /// The copy of itself a browser keeps in `X/` (`SearchLocation.Kind.codeSignClones`), while the browser runs.
+    case keptWhileTheAppRuns
     /// A sandboxed app's container whose `Data/Documents` is not empty or cannot be read. That is where the app
     /// keeps what the user made, and `RemovalGuard` refuses to move it.
     case holdsDocuments
@@ -556,6 +558,23 @@ public struct LeftoverScan: Sendable {
             leftovers: leftovers.map { leftover in
                 guard leftover.match.heldBack == nil, leftover.match.restsOnAName else { return leftover }
                 return leftover.heldBack(.makersAppsNotKnown)
+            },
+            unreadableLocations: unreadableLocations,
+            cutShortLocations: cutShortLocations,
+            crowdedFolders: crowdedFolders,
+            needsFullDiskAccess: needsFullDiskAccess
+        )
+    }
+
+    /// Holds back the copy of itself `app` keeps in `X/` while a program runs from inside the app, unless something
+    /// else already holds it back.
+    func holdingBack(theCopyKeptWhile app: InstalledApp) -> LeftoverScan {
+        guard leftovers.contains(where: { $0.kind == .codeSignClones }), OpenFiles().runsSomething(inside: app.url)
+        else { return self }
+        return LeftoverScan(
+            leftovers: leftovers.map { leftover in
+                guard leftover.kind == .codeSignClones, leftover.match.heldBack == nil else { return leftover }
+                return leftover.heldBack(.keptWhileTheAppRuns)
             },
             unreadableLocations: unreadableLocations,
             cutShortLocations: cutShortLocations,

@@ -181,7 +181,9 @@ under Not Searched, with where its link leads.
   What an installed job runs, a program or a script a shell starts, or a folder holding it, is never listed apart from
   that job. In your account's temporary folder, where every program writes files named as it likes, and at the top
   of your home folder, where you name your own, it lists only what came with an app it saw go, as it does for
-  plug-ins. A place it searches that is a link, or that it reaches only through one, is left out and listed at the end
+  plug-ins. In the folder macOS keeps beside the temporary folder (`X`), it looks only at the copy of itself a browser
+  built on Chromium, such as Chrome, can leave there, named for the identifier of the browser. A place it searches that
+  is a link, or that it reaches only through one, is left out and listed at the end
   of the page, under Not Searched, with where its link leads. A folder the Developer page knows as a tool's, such as
   Carthage's cache, is left to that page, unless Peel saw the app it's named for go. Nothing is selected for you, and
   Peel doesn't recommend what a program has open,

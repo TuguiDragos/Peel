@@ -578,6 +578,7 @@ extension HoldBack {
             "a folder inside holds too many items for a quick look; the app looks through it whole when you move it there"
         case .tooManyToList: "holds too many items to read quickly, so nothing inside it is listed"
         case .goneAtNextStartup: "macOS removes it at the next startup"
+        case .keptWhileTheAppRuns: "the app is running and keeps this copy of itself while it runs"
         case .holdsDocuments: "holds the app's documents"
         case .holdsALibrary: "holds a photo, music, or video library"
         case .holdsAWallet: "holds a wallet or a signing key"

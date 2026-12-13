@@ -85,6 +85,7 @@ extension SearchLocation.Kind {
         case .homebrewReceipt: "Homebrew Receipt"
         case .library: "Library Folder"
         case .temporaryItems: "Temporary Files"
+        case .codeSignClones: "Copy of the App"
         case .commandLineTools: "Command-Line Tool"
         case .shellCompletions: "Shell Completion"
         case .applicationLinks: "Alias"
@@ -102,6 +103,7 @@ extension SearchLocation.Kind {
         case .applicationScripts: "applescript"
         case .caches: "archivebox"
         case .temporaryItems: "hourglass"
+        case .codeSignClones: "square.on.square"
         case .commandLineTools, .shellCompletions: "terminal"
         case .applicationLinks: "link"
         case .nativeMessagingHosts: "puzzlepiece.extension"
@@ -1148,6 +1150,8 @@ extension HoldBack {
             "Left alone: this folder holds too many items to read quickly, so nothing inside it is listed."
         case .goneAtNextStartup:
             "Left alone: macOS removes this at the next startup, and nothing else may move it."
+        case .keptWhileTheAppRuns:
+            "Not selected: the app is running and keeps this copy of itself while it runs."
         case .holdsDocuments:
             "Left alone: the app’s own Documents folder is inside and may hold what you made with it. Peel never removes that."
         case .holdsALibrary:

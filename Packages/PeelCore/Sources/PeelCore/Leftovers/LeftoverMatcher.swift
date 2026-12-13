@@ -141,6 +141,8 @@ struct LeftoverMatcher: Sendable {
             else { return nil }
             return match(fileName: carried, kind: kind, at: url, nested: nested)?.atMost(.possible)
         }
+        // A copy in `X/` is named by the identifier of the very app, never by its maker, its team, or a name.
+        guard kind != .codeSignClones || evidence.reason == .bundleIdentifier else { return nil }
 
         var sharedWith: Set<String> = []
         var otherCopies: [URL] = []
@@ -274,6 +276,8 @@ struct LeftoverMatcher: Sendable {
             fileName.hasPrefix(".") ? String(fileName.dropFirst()) : fileName
         case .caches, .temporaryItems:
             webKitsClient(in: fileName) ?? withoutTheDotBeforeAnIdentifier(fileName)
+        case .codeSignClones:
+            SearchLocation.Kind.cloneOwner(of: fileName) ?? fileName
         default:
             withoutTheDotBeforeAnIdentifier(fileName)
         }

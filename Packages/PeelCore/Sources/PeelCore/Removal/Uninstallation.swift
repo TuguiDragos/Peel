@@ -142,6 +142,7 @@ public struct Uninstallation: Sendable {
         scan = scan.holdingBack(signInPlugInsUnder: environment.rootDirectory)
             .holdingBack(plugInsOtherAppsLoadIn: environment)
             .holdingBack(theSoundLibraryUnder: environment.rootDirectory)
+            .holdingBack(theCopyKeptWhile: app)
         // Last of the reasons that wait for a row with none, so a row says the one that tells it apart.
         if !matcher.makersAreKnown { scan = scan.holdingBackWhatRestsOnAName() }
         let reach = HelperReach(environment: environment)

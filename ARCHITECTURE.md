@@ -80,7 +80,11 @@ the Homebrew page's uninstall and cleanups are Homebrew's own.
    receipt is there, so a receipt whose package left more outside the app is held back; the cask's own folder in
    Homebrew's Caskroom when Homebrew installed it (`HomebrewPackage.caskroomFolder`);
    and what an area the app manages keeps in the home folder, such as Xcode's simulators, unless a folder the scan
-   already lists holds it. A page's scan runs
+   already lists holds it. The `X` folder of the account, beside `C` and `T`, is never listed: only
+   `<identifier>.code_sign_clone` is looked up there by its name (`SearchLocation.clones(of:)`), a real folder that is
+   the copy of itself a browser built on Chromium keeps while it runs, claimed only by that very identifier
+   (`SearchLocation.Kind.codeSignClones`) and unselected while a program runs from inside the app
+   (`HoldBack.keptWhileTheAppRuns`). A page's scan runs
    through its `ScanRun`, so a newer scan or the Stop button ends an older one, and it counts what it reads so the
    page can show progress.
 2. **Match.** For each file, `LeftoverMatcher` weighs the evidence that it belongs to the app: its bundle

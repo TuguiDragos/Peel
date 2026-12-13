@@ -152,6 +152,7 @@ public struct LeftoverScanner: Sendable {
                         home: home,
                         root: root,
                         bundle: bundle,
+                        identifier: app.bundleIdentifier,
                         exclusions: exclusions,
                         measure: measure,
                         reads: reads,
@@ -290,6 +291,7 @@ public struct LeftoverScanner: Sendable {
         home: String,
         root: String,
         bundle: String,
+        identifier: String?,
         exclusions: Exclusions,
         measure: @escaping Measure,
         reads: ScanReads,
@@ -299,17 +301,21 @@ public struct LeftoverScanner: Sendable {
         jobsNamingTheApp: JobsNamingTheApp
     ) async -> LocationResult {
         let entries: [String]
-        switch await reads.listing(of: location.url) {
-        case .names(let names):
-            entries = names
-            ScanCount.current?.add(entries.count)
-        case .missing:
-            return .found([], cutShort: nil, unreadable: [], crowded: [], jobs: [])
-        case .unreadable:
-            return .unreadable(location)
-        case .holdsTooMany(let count):
-            let crowded = CrowdedFolder(url: location.url, entries: count)
-            return .found([], cutShort: nil, unreadable: [], crowded: [crowded], jobs: [])
+        if location.kind == .codeSignClones {
+            entries = location.clones(of: [identifier].compactMap(\.self))
+        } else {
+            switch await reads.listing(of: location.url) {
+            case .names(let names):
+                entries = names
+                ScanCount.current?.add(entries.count)
+            case .missing:
+                return .found([], cutShort: nil, unreadable: [], crowded: [], jobs: [])
+            case .unreadable:
+                return .unreadable(location)
+            case .holdsTooMany(let count):
+                let crowded = CrowdedFolder(url: location.url, entries: count)
+                return .found([], cutShort: nil, unreadable: [], crowded: [crowded], jobs: [])
+            }
         }
 
         let parent = await reads.parentAccess(location.url)

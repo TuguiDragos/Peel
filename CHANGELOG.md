@@ -25,9 +25,16 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
   with what Homebrew said and, for an uninstall, the package. Nothing there can be put back, and an entry can be
   forgotten like the others.
 
+#### Applications
+
+- The uninstall of a browser built on Chromium, such as Chrome, lists as Copy of the App the copy of itself it keeps
+  while it runs and can leave behind when it is stopped abruptly. It stays unselected while the browser runs, and the
+  Shares storage note says that this copy is why moving the app alone frees much less than its size.
+
 #### Orphaned Files
 
 - With Full Disk Access, the data a Safari web app kept is listed with its settings once the web app is gone.
+- The copy of itself a browser built on Chromium kept while it ran is listed once the browser is gone.
 
 #### Duplicates
 

@@ -79,6 +79,11 @@ final class RemovalPlan {
         uninstallation?.appSharesStorage ?? false
     }
 
+    /// Whether the files of the app include the copy of itself a browser built on Chromium keeps in `X/` while it runs.
+    var keepsARunningCopy: Bool {
+        uninstallation?.scan.leftovers.contains { $0.kind == .codeSignClones } ?? false
+    }
+
     var appRequiresPrivileges: Bool {
         uninstallation?.appRequiresPrivileges ?? false
     }

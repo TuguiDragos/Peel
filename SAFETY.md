@@ -74,6 +74,13 @@ nothing can remove or rename it, such as the private folders it makes in your te
 in a sandbox. Peel lists such a folder in that temporary folder only when it is an app's, at its uninstall and in
 Orphaned Files, left alone and saying that macOS removes it at the next startup.
 
+Of the folder macOS keeps beside your cache and temporary folders (`X`), Peel looks at one thing only: a folder named
+for the identifier of an app and `.code_sign_clone`, the copy of itself a browser built on Chromium, such as Chrome,
+keeps there while it runs and can leave behind when it is stopped abruptly. Peel lists it with that app, at its
+uninstall and, once the app is gone, in Orphaned Files, and only when it is a real folder named for that very app, never
+for another app of the same maker or for Apple. While the app runs, Peel leaves it unselected. Nothing else in that
+folder is read, listed, or moved, and the folder itself stays.
+
 Peel never searches or changes what an app leaves in `/etc` or `/opt`, such as a rule for `sudo` in `/etc/sudoers.d` or
 a path in `/etc/paths.d`. Before battery, Rancher Desktop, Postgres.app, Wireshark, SAP's Privileges, AnyDesk, or
 XQuartz goes, and before Homebrew uninstalls the battery, Postgres.app, AnyDesk, or XQuartz cask, Peel names what of

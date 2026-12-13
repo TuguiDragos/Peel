@@ -158,8 +158,9 @@ public struct OrphanScanner: Sendable {
                     }
                     return (location, await Self.scan(
                         location, ownership: ownership, jobs: jobs, linkedApps: linkedApps, goneNames: goneNames,
-                        goneFolders: goneFolders, home: home, root: root, userCache: environment.userCacheDirectory,
-                        exclusions: exclusions, nestedFolderLimit: nestedFolderLimit, walk: walk
+                        goneIdentifiers: gone.map(\.bundleIdentifier), goneFolders: goneFolders, home: home, root: root,
+                        userCache: environment.userCacheDirectory, exclusions: exclusions,
+                        nestedFolderLimit: nestedFolderLimit, walk: walk
                     ))
                 }
             }
@@ -729,6 +730,8 @@ public struct OrphanScanner: Sendable {
                     )
                 }),
             !onlyWhatCameWithAnApp || ownership.cameWithAnAppThatLeft(identifier),
+            // A copy in `X/` is named by the identifier of the very app, never by its maker's.
+            kind != .codeSignClones || ownership.isAGoneApp(identifier),
             !ownership.isClaimed(fileName: name, kind: kind, identifier: identifier),
             !ownership.isAToolsFolder(url, identifier: identifier),
             !jobs.ownsItem(named: identifier),
@@ -923,7 +926,8 @@ public struct OrphanScanner: Sendable {
         let isTheUserCache = userCache.map {
             PathPattern.comparablePath(of: $0) == PathPattern.comparablePath(of: location.url)
         } == true
-        return kind.isLoadedCode || kind == .temporaryItems || kind == .homeFolder || isTheUserCache
+        return kind.isLoadedCode || kind == .temporaryItems || kind == .codeSignClones || kind == .homeFolder
+            || isTheUserCache
     }
 
     private enum LocationResult: Sendable {
@@ -951,6 +955,7 @@ public struct OrphanScanner: Sendable {
         jobs: BackgroundItemOwnership,
         linkedApps: LinkedApps,
         goneNames: [String: String],
+        goneIdentifiers: [String],
         goneFolders: GoneFolders,
         home: String,
         root: String,
@@ -960,15 +965,19 @@ public struct OrphanScanner: Sendable {
         walk: @escaping LeftoverScanner.Measure
     ) async -> LocationResult {
         let entries: [String]
-        switch ScanReads.listing(of: location.url) {
-        case .names(let names):
-            entries = names
-            ScanCount.current?.add(entries.count)
-        case .missing: return .found([], cutShort: nil, unreadable: [])
-        case .unreadable: return .unreadable(location)
-        case .holdsTooMany(let count):
-            let crowded = CrowdedFolder(url: location.url, entries: count)
-            return .found([], cutShort: nil, unreadable: [], crowded: [crowded])
+        if location.kind == .codeSignClones {
+            entries = location.clones(of: goneIdentifiers)
+        } else {
+            switch ScanReads.listing(of: location.url) {
+            case .names(let names):
+                entries = names
+                ScanCount.current?.add(entries.count)
+            case .missing: return .found([], cutShort: nil, unreadable: [])
+            case .unreadable: return .unreadable(location)
+            case .holdsTooMany(let count):
+                let crowded = CrowdedFolder(url: location.url, entries: count)
+                return .found([], cutShort: nil, unreadable: [], crowded: [crowded])
+            }
         }
 
         let parent = ParentAccess(location.url)

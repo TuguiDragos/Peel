@@ -34,6 +34,9 @@ public struct SearchLocation: Sendable, Hashable {
         /// The top of a Library itself, where a vendor keeps a folder of its own beside macOS's.
         case library
         case temporaryItems
+        /// The folder beside the account's cache and temporary folders (`X/`) where a browser built on Chromium keeps a
+        /// copy of itself while it runs. Only a folder there named `<its identifier>.code_sign_clone` is looked at.
+        case codeSignClones
         /// `/Users/Shared`, where apps meant for everyone on the Mac keep their files.
         case sharedFolder
         /// What an app hides in the home folder itself, like `~/.hammerspoon` or `~/.config/op`.
@@ -159,8 +162,28 @@ extension SearchLocation.Kind {
         switch self {
         case .hiddenHomeFiles: fileName.hasPrefix(".")
         case .homeFolder: !fileName.hasPrefix(".") && !SearchEnvironment.accountFolderNames.contains(fileName.lowercased())
+        case .codeSignClones: Self.cloneOwner(of: fileName) != nil
         default: true
         }
+    }
+
+    /// The identifier a folder in `X/` is named for, as Chromium names its copy (`code_sign_clone_manager.mm`), or nil
+    /// for any other name, one that is no valid identifier, and Apple's.
+    static func cloneOwner(of fileName: String) -> String? {
+        guard fileName.hasSuffix(SearchLocation.cloneSuffix) else { return nil }
+        let identifier = String(fileName.dropLast(SearchLocation.cloneSuffix.count))
+        guard Identifier.isValid(identifier), !ProtectedData.isApplesName(identifier) else { return nil }
+        return identifier
+    }
+}
+
+extension SearchLocation {
+    static let cloneSuffix = ".code_sign_clone"
+
+    /// The names of the copies of the apps `identifiers` name that are real folders here, in `X/`, which is never
+    /// listed: each is looked up by its name, so nothing else in it is read.
+    func clones(of identifiers: some Sequence<String>) -> [String] {
+        identifiers.map { $0 + Self.cloneSuffix }.filter { FileAccess.isARealFolder(url.appending(path: $0)) }
     }
 }
 
@@ -169,6 +192,7 @@ public struct SearchEnvironment: Sendable {
     public let rootDirectory: URL
     public let userCacheDirectory: URL?
     public let userTemporaryDirectory: URL?
+    public let codeSignCloneDirectory: URL?
     /// Made on the first read and kept for every copy, since the folders it is made from never change.
     private let searchedPlaces = SearchedPlaces()
 
@@ -176,17 +200,27 @@ public struct SearchEnvironment: Sendable {
         homeDirectory: URL,
         rootDirectory: URL,
         userCacheDirectory: URL? = nil,
-        userTemporaryDirectory: URL? = nil
+        userTemporaryDirectory: URL? = nil,
+        codeSignCloneDirectory: URL? = nil
     ) {
         self.homeDirectory = homeDirectory
         self.rootDirectory = rootDirectory
         self.userCacheDirectory = userCacheDirectory
         self.userTemporaryDirectory = userTemporaryDirectory
+        self.codeSignCloneDirectory = codeSignCloneDirectory
     }
 
-    /// The folders only this account writes in: its home, and the cache and temporary folders macOS gives it.
+    /// The folders only this account writes in: its home, and the folders macOS gives it beside its caches.
     var foldersOfThisAccountAlone: [URL] {
-        [homeDirectory, userCacheDirectory, userTemporaryDirectory].compactMap(\.self)
+        [homeDirectory, userCacheDirectory, userTemporaryDirectory, codeSignCloneDirectory].compactMap(\.self)
+    }
+
+    /// The account's `X/` beside its cache folder `C/`, or nil when `cache` is not named `C` or `X` is not a real
+    /// folder: no other folder of `/private/var` is ever read.
+    public static func codeSignClones(besideCache cache: URL) -> URL? {
+        guard cache.lastPathComponent == "C" else { return nil }
+        let folder = cache.deletingLastPathComponent().appending(path: "X", directoryHint: .isDirectory)
+        return FileAccess.isARealFolder(folder) ? folder : nil
     }
 
     /// Every place a search looks in.
@@ -195,7 +229,7 @@ public struct SearchEnvironment: Sendable {
             if let made { return made }
             let searched = Self.searched(
                 home: homeDirectory, root: rootDirectory, userCache: userCacheDirectory,
-                userTemporary: userTemporaryDirectory
+                userTemporary: userTemporaryDirectory, codeSignClones: codeSignCloneDirectory
             )
             made = searched
             return searched
@@ -207,11 +241,13 @@ public struct SearchEnvironment: Sendable {
     }
 
     public static var current: SearchEnvironment {
-        SearchEnvironment(
+        let cache = darwinUserDirectory(_CS_DARWIN_USER_CACHE_DIR)
+        return SearchEnvironment(
             homeDirectory: .homeDirectory,
             rootDirectory: URL(filePath: "/", directoryHint: .isDirectory),
-            userCacheDirectory: darwinUserDirectory(_CS_DARWIN_USER_CACHE_DIR),
-            userTemporaryDirectory: darwinUserDirectory(_CS_DARWIN_USER_TEMP_DIR)
+            userCacheDirectory: cache,
+            userTemporaryDirectory: darwinUserDirectory(_CS_DARWIN_USER_TEMP_DIR),
+            codeSignCloneDirectory: cache.flatMap(codeSignClones(besideCache:))
         )
     }
 
@@ -265,7 +301,8 @@ public struct SearchEnvironment: Sendable {
         home homeDirectory: URL,
         root rootDirectory: URL,
         userCache userCacheDirectory: URL?,
-        userTemporary userTemporaryDirectory: URL?
+        userTemporary userTemporaryDirectory: URL?,
+        codeSignClones codeSignCloneDirectory: URL?
     ) -> [SearchLocation] {
         let userLibrary = homeDirectory.appending(path: "Library", directoryHint: .isDirectory)
         let localLibrary = rootDirectory.appending(path: "Library", directoryHint: .isDirectory)
@@ -292,6 +329,9 @@ public struct SearchEnvironment: Sendable {
         }
         if let userTemporaryDirectory {
             locations.append(SearchLocation(kind: .temporaryItems, url: userTemporaryDirectory))
+        }
+        if let codeSignCloneDirectory {
+            locations.append(SearchLocation(kind: .codeSignClones, url: codeSignCloneDirectory))
         }
         locations += commandFolders(root: rootDirectory, home: homeDirectory).map {
             SearchLocation(kind: .commandLineTools, url: $0)

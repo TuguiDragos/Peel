@@ -37,7 +37,8 @@ struct AppPageHeader: View {
                 cannotCheck: library.whyItCannotCheck(plan.app),
                 brew: homebrew.wordForTerminal,
                 total: plan.total,
-                sharesStorage: plan.appSharesStorage
+                sharesStorage: plan.appSharesStorage,
+                keepsARunningCopy: plan.keepsARunningCopy
             ) {
                 appActions
             }

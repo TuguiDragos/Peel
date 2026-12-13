@@ -195,9 +195,9 @@ public struct AppReset: Sendable {
         case .applicationSupport, .containers, .groupContainers, .applicationScripts:
             .appData
         // A reset leaves these alone. What every account on the Mac shares is not one user's to reset, and a
-        // plug-in or a framework is code that macOS loads, not a setting.
+        // plug-in, a framework or a copy of the app is code, not a setting.
         case .launchAgents, .launchDaemons, .privilegedHelperTools, .startupItems, .plugIns, .frameworks, .receipts,
-             .homebrewReceipt, .library,
+             .homebrewReceipt, .library, .codeSignClones,
              .sharedFolder, .hiddenHomeFiles, .homeFolder, .commandLineTools, .shellCompletions, .applicationLinks,
              .nativeMessagingHosts, .elsewhere:
             nil
