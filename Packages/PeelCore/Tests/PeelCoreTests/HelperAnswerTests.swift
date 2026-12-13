@@ -259,6 +259,22 @@ struct HelperAnswerTests {
         #expect(file.isThere)
     }
 
+    @Test func aPutBackOfMoreThanOneRequestHoldsIsRefusedForEveryItemAndAsksTheHelperNothing() async {
+        let helper = StandInHelper(answering: HelperIdentity.protocolVersion)
+        defer { helper.stop() }
+        let items = (0...HelperRequest.maximumItems).map { index in
+            TrashedItem(
+                originalURL: URL(filePath: "/Library/Application Support/org.example.item\(index)"),
+                trashedURL: URL(filePath: "/Users/Shared/.Trash/org.example.item\(index)"), date: .now
+            )
+        }
+
+        let answers = await PrivilegedHelper.restore(items, connecting: helper.connecting, answerWait: Self.anyWait)
+
+        #expect(answers == items.map { _ in HelperRefusal.tooManyItems.rawValue })
+        #expect(helper.questions.withLock { $0 } == 0)
+    }
+
     @Test func aRequestIsSentToTheHelperOfThisVersion() async {
         let helper = StandInHelper(answering: HelperIdentity.protocolVersion)
         defer { helper.stop() }

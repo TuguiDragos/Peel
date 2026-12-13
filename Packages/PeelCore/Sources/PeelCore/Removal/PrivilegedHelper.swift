@@ -495,15 +495,29 @@ public enum PrivilegedHelper {
         }
     }
 
-    /// Puts `items` back in one request, in order, so at most `HelperRequest.maximumItems` of them: the helper refuses
-    /// more. For each item, nil once it is back, or why it stayed.
+    /// Puts `items` back in one request, in order. For each item, nil once it is back, or why it stayed. More than
+    /// `HelperRequest.maximumItems` are refused here, each of them: the helper answers such a request only for the
+    /// first of them, and an item it does not answer for reads as back.
     @concurrent
     static func restore(_ items: [TrashedItem]) async -> [String?] {
+        await restore(items, connecting: helperConnection, answerWait: answerWait)
+    }
+
+    @concurrent
+    static func restore(
+        _ items: [TrashedItem], connecting connect: @escaping @Sendable () -> NSXPCConnection?,
+        answerWait wait: TimeInterval
+    ) async -> [String?] {
+        guard items.count <= HelperRequest.maximumItems else {
+            return items.map { _ in HelperRefusal.tooManyItems.rawValue }
+        }
         let trashPaths = items.map { $0.trashedURL.path(percentEncoded: false) }
         let destinations = items.map { $0.originalURL.path(percentEncoded: false) }
         let all = { (sentence: String) in Dictionary(trashPaths.map { ($0, sentence) }) { one, _ in one } }
         let refused = all(HelperRefusal.notAuthorized.rawValue)
-        let left = await withHelper(fallback: all(Self.unavailable), refused: refused) { helper, approval, finish in
+        let left = await withHelper(
+            connecting: connect, answerWait: wait, fallback: all(Self.unavailable), refused: refused
+        ) { helper, approval, finish in
             helper.restoreItems(
                 version: HelperIdentity.protocolVersion,
                 approval: approval,
