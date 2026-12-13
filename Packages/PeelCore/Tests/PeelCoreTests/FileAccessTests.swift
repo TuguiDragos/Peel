@@ -73,6 +73,18 @@ struct FileAccessTests {
         #expect(!FileAccess.isProtectedByPrivacy(try directory.directory("Plain.app")))
     }
 
+    @Test func aLinkToAFolderIsNoRealFolderHoweverItIsNamed() throws {
+        let directory = try TemporaryDirectory()
+        let folder = try directory.directory("Folder")
+        let link = directory.url.appending(path: "Link", directoryHint: .notDirectory)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: folder)
+
+        #expect(FileAccess.isARealFolder(folder))
+        #expect(FileAccess.isARealFolder(directory.url.appending(path: "Folder", directoryHint: .notDirectory)))
+        #expect(!FileAccess.isARealFolder(link))
+        #expect(!FileAccess.isARealFolder(directory.url.appending(path: "Link", directoryHint: .isDirectory)))
+    }
+
     @Test func whatMacOSOwnsTheAccountCannotMove() {
         let calculator = URL(filePath: "/System/Applications/Calculator.app")
         // With System Integrity Protection off, the sealed disk answers first that it can only be read.

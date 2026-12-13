@@ -88,7 +88,8 @@ public enum FileAccess {
 
     static func isARealFolder(_ url: URL) -> Bool {
         var info = stat()
-        return lstat(url.path(percentEncoded: false), &info) == 0 && info.st_mode & S_IFMT == S_IFDIR
+        // Without a slash at its end, which would make `lstat` follow a link.
+        return lstat(PathPattern.comparablePath(of: url), &info) == 0 && info.st_mode & S_IFMT == S_IFDIR
     }
 
     /// Whether `url` is locked (`chflags uchg` or `schg`), which blocks a move whatever the permissions say.
