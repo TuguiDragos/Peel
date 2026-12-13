@@ -93,6 +93,8 @@ its changes the way [Keep a Changelog](https://keepachangelog.com/) suggests.
 
 #### History
 
+- Edit > Select and Command-A act where the keyboard focus is: in the list of removals they check removals, and in the
+  page of a removal they select its items, as Select All in its Items heading does.
 - The list of removals has no lines between its rows, and a little more room between them.
 - A removal that something has left the Trash from shows the crossed-out Trash on the corner of its symbol.
 - On the page of a removal, an item no longer has a Trash symbol before it or a line under it saying whether it

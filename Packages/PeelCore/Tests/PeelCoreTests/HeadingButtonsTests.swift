@@ -3,7 +3,7 @@ import Testing
 
 struct HeadingButtonsTests {
     /// Headings whose buttons the keyboard does not reach yet.
-    static let waiting: Set<String> = ["History/HistoryDetailView.swift", "ResetSheet.swift"]
+    static let waiting: Set<String> = ["ResetSheet.swift"]
 
     /// A list takes the keyboard focus whole, so Tab never reaches a button in the heading of one of its sections: that
     /// button presses a command its page gives the menu bar (`perform`), or has a shortcut.
@@ -22,7 +22,8 @@ struct HeadingButtonsTests {
             let buttons = blocks.map { $0.matches(of: #/\b\w*Button\b/#).count }.reduce(0, +)
             let pressed = blocks.map { $0.matches(of: #/\.perform\b/#).count }.reduce(0, +)
             let shortcuts = blocks.map { $0.matches(of: #/\.keyboardShortcut\(/#).count }.reduce(0, +)
-            let offered = source.matches(of: #/\.focusedSceneValue\(\\\./#).count
+            // To the whole window, or, for a page beside another list, while the keyboard focus is in it.
+            let offered = source.matches(of: #/\.focused(Scene)?Value\(\\\./#).count
             if buttons > min(pressed, offered) + shortcuts {
                 unreachable.append(String(file.path(percentEncoded: false).dropFirst(root.count)))
             }

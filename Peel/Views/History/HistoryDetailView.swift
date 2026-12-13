@@ -49,6 +49,9 @@ struct HistoryDetailView: View {
         BusyShown(isBusy: history.isRestoring) { isShowingRestore in
             page(isShowingRestore: isShowingRestore)
         }
+        // While the keyboard focus is in this page, its bar included, Edit > Select and Command-A act on its items;
+        // elsewhere, on the removals, as the list beside it offers them to the whole window.
+        .focusedValue(\.selectRows, standing.flatMap(itemCommands(in:)))
     }
 
     private func page(isShowingRestore: Bool) -> some View {
@@ -190,14 +193,38 @@ struct HistoryDetailView: View {
             SectionHeaderLine {
                 Text("Items")
             } actions: {
-                SelectAllButton(
-                    selectable: standing.restorable,
-                    rows: batch.records.map(\.id),
-                    selection: Bindable(history).selectedIDs
-                )
+                if let commands = itemCommands(in: standing) {
+                    let isAllSelected = !commands.all.isEnabled
+                    Button {
+                        (isAllSelected ? commands.none : commands.all).perform()
+                    } label: {
+                        Text(isAllSelected ? "Deselect All" : "Select All")
+                            .minimumTarget()
+                    }
+                    .buttonStyle(.borderless)
+                }
             }
         }
         .disabled(isShowingRestore)
+    }
+
+    /// Select All and Deselect All over the items that can still be put back, for the heading and, while this page
+    /// has the keyboard focus, for Edit > Select and Command-A.
+    private func itemCommands(in standing: RemovalStanding) -> SelectCommands? {
+        guard !standing.restorable.isEmpty else { return nil }
+        let list = SelectableRows(
+            rows: batch.records.map(\.id), selectable: standing.restorable, recommended: standing.restorable
+        )
+        let selected = history.selectedIDs
+        return SelectCommands(
+            part: nil,
+            all: MenuCommand(title: "Select All", isEnabled: !list.isAllSelected(in: selected)) { [history] in
+                history.selectedIDs = list.selectingAll(in: history.selectedIDs)
+            },
+            none: MenuCommand(title: "Deselect All", isEnabled: list.rows.contains(where: selected.contains)) { [history] in
+                history.selectedIDs = list.deselectingAll(in: history.selectedIDs)
+            }
+        )
     }
 
     /// The head of a removal's page: its title with the count of items beside it, when it moved, and the size of what
