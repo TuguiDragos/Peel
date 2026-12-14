@@ -19,7 +19,7 @@ struct SlowQuestionTests {
     @Test func asksOnceWhileTheAnswerIsOnTheWayAndHandsALateOneToTheNextAsking() async {
         let asked = Mutex(0)
         let answers = DispatchSemaphore(value: 0)
-        let question = SlowQuestion {
+        let question = SlowQuestion(keepingALateAnswerFor: .seconds(3_600)) {
             let asking = asked.withLock { asked in
                 asked += 1
                 return asked
@@ -40,6 +40,25 @@ struct SlowQuestionTests {
         answers.signal()
         #expect(await question.answer(within: 60) == 2)
         await question.whenAnswered()
+    }
+
+    @Test func aLateAnswerOlderThanItsAgeIsAskedAgain() async {
+        let asked = Mutex(0)
+        let answers = DispatchSemaphore(value: 0)
+        let question = SlowQuestion(keepingALateAnswerFor: .zero) {
+            let asking = asked.withLock { asked in
+                asked += 1
+                return asked
+            }
+            if asking == 1 { answers.wait() }
+            return asking
+        }
+
+        #expect(await question.answer(within: 0.1) == nil)
+        answers.signal()
+        await question.whenAnswered()
+
+        #expect(await question.answer(within: 60) == 2)
     }
 
     @Test func aTaskCanceledBeforeItAsksAsksNothing() async {

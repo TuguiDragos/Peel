@@ -502,7 +502,7 @@ public struct TrashService: Sendable {
             forgetDomains: { await PreferenceCleanup.forgetDomains(for: $0, ownedBy: $1) },
             moveThroughHelper: Self.moveThroughTheHelper,
             putBackThroughHelper: (
-                isEnabled: { PrivilegedHelper.status == .enabled }, restore: { await PrivilegedHelper.restore($0) }
+                isEnabled: { await PrivilegedHelper.isEnabled() }, restore: { await PrivilegedHelper.restore($0) }
             ),
             putBackDockTiles: { await DockTiles().putBack($0) },
             runningInside: { await LaunchdCleanup.running(inside: $0, environment: environment) },
@@ -934,7 +934,7 @@ public struct TrashService: Sendable {
     /// uses the helper, and only while the helper is set up, since one macOS keeps off would be waited for in vain.
     private static func makeTheTrashThroughTheHelper() async {
         guard Bundle.main.bundleIdentifier == HelperIdentity.appIdentifier,
-              await PrivilegedHelper.currentStatus() == .enabled
+              await PrivilegedHelper.isEnabled()
         else { return }
         _ = await PrivilegedHelper.makeTrash()
     }
@@ -1244,10 +1244,10 @@ public struct TrashService: Sendable {
         return reason.map { TrashFailure(url: failure.url, reason: $0, error: failure.error) } ?? failure
     }
 
-    /// Moves `urls` through the helper. When the helper is not enabled, nothing moves and every item fails with
-    /// `.needsHelper`.
+    /// Moves `urls` through the helper. When macOS does not say the helper is enabled, nothing moves and every item
+    /// fails with `.needsHelper`.
     private static func moveThroughTheHelper(_ urls: [URL]) async -> TrashResult {
-        guard PrivilegedHelper.status == .enabled else { return await asIfThereWereNoHelper(urls) }
+        guard await PrivilegedHelper.isEnabled() else { return await asIfThereWereNoHelper(urls) }
         return await PrivilegedHelper.moveToTrash(urls)
     }
 

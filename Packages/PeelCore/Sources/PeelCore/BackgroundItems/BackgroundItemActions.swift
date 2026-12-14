@@ -190,7 +190,7 @@ public enum BackgroundItemActions {
         try await PrivilegedHelper.withOneConsent { () async throws(Failure) -> Moved in
             try await moveToTrash(
                 item,
-                isHelperEnabled: PrivilegedHelper.status == .enabled,
+                isHelperEnabled: await PrivilegedHelper.isEnabled(),
                 trash: TrashService(exclusions: exclusions)
             ) { item in
                 do throws(Failure) {
@@ -247,7 +247,7 @@ public enum BackgroundItemActions {
     }
 
     private static func runPrivileged(_ command: DaemonCommand, for item: BackgroundItem) async throws(Failure) {
-        guard PrivilegedHelper.status == .enabled else { throw .requiresPrivileges }
+        guard await PrivilegedHelper.isEnabled() else { throw .requiresPrivileges }
         if let failure = await PrivilegedHelper.runDaemonCommand(command, label: item.label) {
             throw .launchctl(failure.trimmingCharacters(in: .whitespacesAndNewlines))
         }

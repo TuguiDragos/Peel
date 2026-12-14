@@ -1,5 +1,7 @@
+import Dispatch
 @testable import PeelCore
 import ServiceManagement
+import Synchronization
 import Testing
 
 @MainActor
@@ -58,23 +60,91 @@ struct LoginItemTests {
     }
 
     @Test func dropsAReadThatOverlappedAChange() async throws {
-        var release: CheckedContinuation<Void, Never>?
+        let asked = Mutex(0)
+        let answers = DispatchSemaphore(value: 0)
         let item = LoginItem(
             read: {
-                await withCheckedContinuation { release = $0 }
-                return .notRegistered
+                let asking = asked.withLock { asked in
+                    asked += 1
+                    return asked
+                }
+                guard asking > 1 else {
+                    answers.wait()
+                    return .notRegistered
+                }
+                return .enabled
             },
             change: { _ in LoginItem.Answer(status: .enabled) }
         )
         let reading = Task { await item.refresh() }
-        while release == nil { try await Task.sleep(for: .milliseconds(1)) }
+        let deadline = ContinuousClock.now + .seconds(900)
+        while asked.withLock({ $0 }) == 0, .now < deadline { try await Task.sleep(for: .milliseconds(1)) }
+        try #require(asked.withLock { $0 } > 0)
 
         item.set(on: true)
-        while item.status != .enabled { try await Task.sleep(for: .milliseconds(1)) }
-        release?.resume()
+        while item.status != .enabled, .now < deadline { try await Task.sleep(for: .milliseconds(1)) }
+        try #require(item.status == .enabled)
+        answers.signal()
         await reading.value
 
         #expect(item.status == .enabled && item.isOn)
+    }
+
+    @Test func aReadMacOSDoesNotAnswerLeavesTheItemNotKnownUntilItAnswers() async throws {
+        let asked = Mutex(0)
+        let answers = DispatchSemaphore(value: 0)
+        let item = LoginItem(
+            read: {
+                let asking = asked.withLock { asked in
+                    asked += 1
+                    return asked
+                }
+                if asking == 1 { answers.wait() }
+                return .enabled
+            },
+            change: { _ in LoginItem.Answer(status: .enabled) }
+        )
+
+        await item.refresh()
+        #expect(!item.isKnown)
+
+        answers.signal()
+        let deadline = ContinuousClock.now + .seconds(900)
+        while !item.isKnown, .now < deadline { try await Task.sleep(for: .milliseconds(1)) }
+        #expect(item.isOn)
+    }
+
+    @Test func aReadAfterAChangeTakesNoAnswerAskedBeforeIt() async throws {
+        let asked = Mutex(0)
+        let answers = DispatchSemaphore(value: 0)
+        let item = LoginItem(
+            read: {
+                let asking = asked.withLock { asked in
+                    asked += 1
+                    return asked
+                }
+                guard asking > 1 else {
+                    answers.wait()
+                    return .notRegistered
+                }
+                return .enabled
+            },
+            change: { _ in LoginItem.Answer(status: .enabled) }
+        )
+        let before = Task { await item.refresh() }
+        let deadline = ContinuousClock.now + .seconds(900)
+        while asked.withLock({ $0 }) == 0, .now < deadline { try await Task.sleep(for: .milliseconds(1)) }
+        try #require(asked.withLock { $0 } > 0)
+        item.set(on: true)
+        while item.status != .enabled, .now < deadline { try await Task.sleep(for: .milliseconds(1)) }
+        try #require(item.status == .enabled)
+        await before.value
+
+        let after = Task { await item.refresh() }
+        answers.signal()
+        await after.value
+
+        #expect(item.status == .enabled)
     }
 
     @Test func saysWhyAChangeFailedOnlyWhileTheItemIsNotAsAsked() async throws {

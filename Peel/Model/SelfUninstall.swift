@@ -153,14 +153,15 @@ final class SelfUninstall {
     }
 
     /// What Remove Peel asks of the helper along the way. Whether it is registered comes from macOS at that moment,
-    /// never from the model's last answer, which a change of the helper under way leaves behind.
+    /// never from the model's last answer, which a change of the helper under way leaves behind. A helper macOS says
+    /// nothing of may still be registered, so Peel does not move.
     static func steps(
         helper: HelperModel,
         work: StandingWork,
-        status: @escaping () async -> PrivilegedHelper.Status = PrivilegedHelper.currentStatus
+        status: @escaping () async -> PrivilegedHelper.Status? = PrivilegedHelper.currentStatus
     ) -> SelfRemoval.Steps {
         SelfRemoval.Steps(
-            helperIsRegistered: { await status().isRegistered },
+            helperIsRegistered: { await status()?.isRegistered ?? true },
             helperIsEnabled: { await status() == .enabled },
             uninstallHelper: { await helper.uninstall()?.reason },
             work: work

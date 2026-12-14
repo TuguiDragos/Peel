@@ -1,6 +1,8 @@
+import Dispatch
 @testable import Peel
 import PeelCore
 import ServiceManagement
+import Synchronization
 import Testing
 
 @MainActor
@@ -64,6 +66,35 @@ struct HomeLoginItemTests {
         await home.refresh()
 
         #expect(home.status(of: .openAtLogin) == "Off in Login Items & Extensions")
+    }
+
+    @Test func homeEndsItsReadingWhileMacOSDoesNotAnswerAboutTheLoginItem() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let asked = Mutex(0)
+        let answers = DispatchSemaphore(value: 0)
+        let item = LoginItem(
+            read: {
+                let asking = asked.withLock { asked in
+                    asked += 1
+                    return asked
+                }
+                if asking == 1 { answers.wait() }
+                return .enabled
+            },
+            change: { _ in LoginItem.Answer(status: .enabled) }
+        )
+        let home = read(item, defaults: madeUp.defaults)
+
+        await home.refresh()
+        #expect(home.hasChecked)
+        #expect(home.status(of: .openAtLogin) == "Checking…")
+        #expect(home.action(for: .openAtLogin) == nil)
+
+        answers.signal()
+        let deadline = ContinuousClock.now + .seconds(900)
+        while item.status == nil, .now < deadline { try await Task.sleep(for: .milliseconds(1)) }
+        #expect(home.state(of: .openAtLogin) == .on)
     }
 
     @Test func saysWhenTurningItOnFailed() async throws {

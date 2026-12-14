@@ -603,9 +603,13 @@ Everything builds with Swift 6.4 in the Swift 6 language mode (Xcode 27). The ap
 default (`SWIFT_DEFAULT_ACTOR_ISOLATION`). Heavy work lives in PeelCore and is marked `@concurrent`, so it runs off
 the main actor.
 
-Home asks whether the Finder extension is on through `SlowQuestion`. macOS answers from another process and may never
-do so, so the question runs on a thread of its own rather than on the threads Swift runs its tasks on, one at a time
-and within a budget, and the row says Checking… until the answer comes.
+Home asks whether the Finder extension is on, and Peel asks `smd` about its login item and its helper, through
+`SlowQuestion`. macOS answers from another process and may never do so, so each question runs on a thread of its own
+rather than on the threads Swift runs its tasks on, one at a time and within a budget. Until the answer comes, the row
+says Checking… and the helper counts as not ready. A late answer counts for two seconds only, since what it says may
+change, and a change of the helper or of the login item makes the next question a new one. The one read that waits
+for `smd` with no budget is the status of the helper at launch, so the items it can move are known from the first
+frame.
 
 </details>
 

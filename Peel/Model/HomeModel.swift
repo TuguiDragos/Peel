@@ -192,9 +192,7 @@ final class HomeModel {
         if hasChecked {
             states[.helper] = helperState
         }
-        if let status = loginItem.status {
-            states[.openAtLogin] = status == .enabled ? .on : .off
-        }
+        states[.openAtLogin] = loginItem.status.map { $0 == .enabled ? .on : .off } ?? .checking
         return states
     }
 
@@ -383,6 +381,7 @@ final class HomeModel {
         async let access = readsFullDiskAccess()
         async let helperChecked: Void = helper.checkConnection()
         async let finderExtensionAnswer = finderExtension.answer(within: Self.finderExtensionWait)
+        async let loginItemRead: Void = loginItem.refresh()
 
         notificationStatus = await readsNotifications()
         let isFinderExtensionEnabled = await finderExtensionAnswer
@@ -394,7 +393,7 @@ final class HomeModel {
         needsRelaunchForFullDiskAccess = FullDiskAccess.offersReopen(
             fullDisk, systemSettingsWasInFront: frontmost.hasShownSystemSettings, reachesARunningApp: reachesARunningApp
         )
-        await loginItem.refresh()
+        await loginItemRead
         followSystemSettings()
         found = [
             .fullDiskAccess: state(for: fullDisk),

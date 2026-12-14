@@ -2,11 +2,11 @@ public import Foundation
 import Synchronization
 
 /// A question to macOS that may never be answered, asked on a thread of its own and one at a time: an asking while one
-/// is on the way waits for it, and an answer that comes once nobody waits goes to the next asking.
+/// is on the way waits for it, and an answer that comes once nobody waits goes to an asking within `keptFor` of it.
 public final class SlowQuestion<Value: Sendable>: Sendable {
     private struct State {
         var isOnTheWay = false
-        var kept: Value?
+        var kept: (value: Value, at: ContinuousClock.Instant)?
         var askings: [Int: CheckedContinuation<Value?, Never>] = [:]
         var lastAsking = 0
         var watchers: [CheckedContinuation<Void, Never>] = []
@@ -18,9 +18,12 @@ public final class SlowQuestion<Value: Sendable>: Sendable {
     }
 
     private let state = Mutex(State())
+    private let keptFor: Duration
     private let question: @Sendable () -> Value
 
-    public init(_ question: @escaping @Sendable () -> Value) {
+    /// A late answer says what was true when it came, so after `keptFor` it is asked again.
+    public init(keepingALateAnswerFor keptFor: Duration = .seconds(2), _ question: @escaping @Sendable () -> Value) {
+        self.keptFor = keptFor
         self.question = question
     }
 
@@ -31,7 +34,7 @@ public final class SlowQuestion<Value: Sendable>: Sendable {
             let begun = state.withLock { state -> Begun in
                 if let kept = state.kept {
                     state.kept = nil
-                    return .answered(kept)
+                    if kept.at.duration(to: .now) <= keptFor { return .answered(kept.value) }
                 }
                 state.lastAsking += 1
                 state.askings[state.lastAsking] = continuation
@@ -66,7 +69,7 @@ public final class SlowQuestion<Value: Sendable>: Sendable {
             let value = question()
             let (askings, watchers) = state.withLock { state in
                 state.isOnTheWay = false
-                if state.askings.isEmpty { state.kept = value }
+                if state.askings.isEmpty { state.kept = (value, .now) }
                 defer {
                     state.askings = [:]
                     state.watchers = []

@@ -20,10 +20,10 @@ final class HelperModel {
         changing != nil
     }
 
-    /// Whether the helper can move items: it is registered and has not failed to answer, and for an account that isn't
-    /// an administrator each action asks an administrator first. Otherwise the items that need it stay locked.
+    /// Whether the helper can move items: macOS said at the last check that it is registered, and it has not failed to
+    /// answer. For an account that isn't an administrator each action asks an administrator first.
     var canAct: Bool {
-        standing == .ready
+        !statusWentUnanswered && standing == .ready
     }
 
     var isRegistered: Bool {
@@ -41,6 +41,8 @@ final class HelperModel {
     /// This lets it say why.
     private(set) var isRegisteredByAnotherCopy = false
     private(set) var hasChecked = false
+    private(set) var statusWentUnanswered = false
+    private var waitsForMacOS = false
     /// When the check shown began.
     private(set) var readBegan: Date?
     /// When the first check began that found the helper waiting for approval since one last found it otherwise.
@@ -50,6 +52,7 @@ final class HelperModel {
     @ObservationIgnored private let performing: (Action) async throws -> Void
     @ObservationIgnored private let announcing: (AttributedString) -> Void
     @ObservationIgnored private let reading: () async -> Reading
+    @ObservationIgnored private let whenMacOSAnswers: () async -> Void
     @ObservationIgnored private let approving: () async -> PrivilegedHelper.ChangeApproval
     @ObservationIgnored private let openingLoginItems: () -> Void
     @ObservationIgnored private let asksMacOSFirst: (_ isAdministrator: Bool, _ status: PrivilegedHelper.Status) -> Bool
@@ -59,10 +62,10 @@ final class HelperModel {
         asksMacOSFirst(isAdministrator, status)
     }
 
-    /// What a check of the helper reads: its status, whether this account is an administrator, whether the helper
-    /// answers, and whether another copy of Peel registered it.
+    /// What a check of the helper reads: its status (nil when macOS does not answer), whether this account is an
+    /// administrator, whether the helper answers, and whether another copy of Peel registered it.
     struct Reading {
-        var status: PrivilegedHelper.Status
+        var status: PrivilegedHelper.Status?
         var isAdministrator: Bool
         var isResponding: Bool?
         var isRegisteredByAnotherCopy: Bool
@@ -73,6 +76,7 @@ final class HelperModel {
         announcing: @escaping (AttributedString) -> Void = { AccessibilityNotification.Announcement($0).post() },
         status: PrivilegedHelper.Status = PrivilegedHelper.status,
         reading: @escaping () async -> Reading = HelperModel.read,
+        whenMacOSAnswers: @escaping () async -> Void = PrivilegedHelper.whenStatusAnswered,
         approving: @escaping () async -> PrivilegedHelper.ChangeApproval = PrivilegedHelper.approvalToChange,
         openingLoginItems: @escaping () -> Void = PrivilegedHelper.openLoginItemsSettings,
         asksMacOSFirst: @escaping (Bool, PrivilegedHelper.Status) -> Bool = PrivilegedHelper.macOSAsksFirst
@@ -81,6 +85,7 @@ final class HelperModel {
         self.announcing = announcing
         self.status = status
         self.reading = reading
+        self.whenMacOSAnswers = whenMacOSAnswers
         self.approving = approving
         self.openingLoginItems = openingLoginItems
         self.asksMacOSFirst = asksMacOSFirst
@@ -91,7 +96,7 @@ final class HelperModel {
         let status = await PrivilegedHelper.currentStatus()
         let isAdministrator = await PrivilegedHelper.isAdministratorNow()
         let isResponding = status == .enabled ? await PrivilegedHelper.isResponding() : nil
-        let isRegisteredByAnotherCopy = asksWhetherAnotherCopyRegistered(status)
+        let isRegisteredByAnotherCopy = status.map(asksWhetherAnotherCopyRegistered) == true
             ? await PrivilegedHelper.isRegisteredByAnyCopy()
             : false
         return Reading(
@@ -115,18 +120,37 @@ final class HelperModel {
         }
     }
 
+    /// A check macOS leaves without the helper's status shows Checking… and keeps the helper from acting, until the
+    /// answer comes and the helper is checked again.
     func checkConnection() async {
         let check = checks.start()
         let began = Date.now
         let read = await reading()
         guard checks.mayShow(check) else { return }
-        status = read.status
         isAdministrator = read.isAdministrator
+        guard let status = read.status else {
+            statusWentUnanswered = true
+            hasChecked = false
+            checkAgainWhenMacOSAnswers()
+            return
+        }
+        statusWentUnanswered = false
+        self.status = status
         isResponding = read.isResponding
         isRegisteredByAnotherCopy = read.isRegisteredByAnotherCopy
         hasChecked = true
         readBegan = began
         waitingSince = standing == .waitingForApproval ? waitingSince ?? began : nil
+    }
+
+    private func checkAgainWhenMacOSAnswers() {
+        guard !waitsForMacOS else { return }
+        waitsForMacOS = true
+        Task {
+            await whenMacOSAnswers()
+            waitsForMacOS = false
+            await checkConnection()
+        }
     }
 
     /// Registers the helper, and opens Login Items settings when it needs the user's approval. Per
@@ -172,12 +196,13 @@ final class HelperModel {
         checks.changeStarts()
         var answer: (approval: PrivilegedHelper.ChangeApproval, error: (any Error)?) = (.approved, nil)
         if action == .install {
-            // Who asks is decided from what macOS answers now, never from the last check.
+            // Who asks is decided from what macOS answers now, never from the last check, and with no answer an
+            // administrator is asked first.
             let now = await reading()
             answer = await PrivilegedHelper.install(
                 { try await performing(.install) }, approval: approving,
                 unregister: { try await performing(.uninstall) }, status: { await reading().status },
-                macOSAsksFirst: asksMacOSFirst(now.isAdministrator, now.status)
+                macOSAsksFirst: now.status.map { asksMacOSFirst(now.isAdministrator, $0) } ?? false
             )
         } else {
             do {

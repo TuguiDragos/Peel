@@ -58,9 +58,17 @@ public enum PrivilegedHelper {
         .daemon(plistName: HelperIdentity.launchdPlistName)
     }
 
+    /// What macOS says of the helper, waited for with no budget on the thread that asks, read so only at launch and
+    /// inside a change. Any other read is `currentStatus()`.
     public static var status: Status {
         status(of: service.status)
     }
+
+    public static let statusWait: TimeInterval = 2
+
+    /// The one question about the helper on its way at a time, made anew by each change, which makes earlier answers
+    /// old.
+    private static let statusQuestion = Mutex(SlowQuestion { PrivilegedHelper.status })
 
     static func status(of status: SMAppService.Status) -> Status {
         switch status {
@@ -72,14 +80,27 @@ public enum PrivilegedHelper {
         }
     }
 
-    /// `status`, read away from the caller's actor: `SMAppService` asks `smd` over XPC, which takes milliseconds.
-    @concurrent
-    public static func currentStatus() async -> Status {
-        status
+    /// What macOS says of the helper, or nil when `smd` does not answer within `statusWait`.
+    public static func currentStatus() async -> Status? {
+        await statusQuestion.withLock { $0 }.answer(within: statusWait)
+    }
+
+    /// Whether macOS says the helper is enabled. An answer that does not come counts as not enabled.
+    public static func isEnabled() async -> Bool {
+        await currentStatus() == .enabled
+    }
+
+    public static func whenStatusAnswered() async {
+        await statusQuestion.withLock { $0 }.whenAnswered()
+    }
+
+    private static func forgetStatus() {
+        statusQuestion.withLock { $0 = SlowQuestion { PrivilegedHelper.status } }
     }
 
     @concurrent
     public static func register() async throws {
+        defer { forgetStatus() }
         try await register(service.register, status: { status }, pause: { try await Task.sleep(for: .seconds(4)) })
     }
 
@@ -105,6 +126,7 @@ public enum PrivilegedHelper {
     }
 
     public static func unregister() async throws {
+        defer { forgetStatus() }
         try await service.unregister()
     }
 
@@ -205,7 +227,7 @@ public enum PrivilegedHelper {
         _ register: () async throws -> Void,
         approval: () async -> ChangeApproval,
         unregister: () async throws -> Void,
-        status: () async -> Status,
+        status: () async -> Status?,
         macOSAsksFirst: Bool
     ) async -> (approval: ChangeApproval, error: (any Error)?) {
         guard macOSAsksFirst else {
@@ -221,7 +243,9 @@ public enum PrivilegedHelper {
         } catch {
             thrown = error
         }
-        guard await status() == .enabled else { return (.approved, thrown) }
+        // A status macOS does not give may be a helper it lets run, so it is asked about like one.
+        let after = await status()
+        guard after == .enabled || after == nil else { return (.approved, thrown) }
         let answer = await approval()
         guard answer != .approved else { return (answer, thrown) }
         do {

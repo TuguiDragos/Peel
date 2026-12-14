@@ -146,7 +146,7 @@ enum LaunchdCleanup {
 
     private static func bootout(_ label: String, in domain: String, isDaemon: Bool, canUseHelper: Bool) async -> Bool {
         if isDaemon {
-            guard canUseHelper, PrivilegedHelper.status == .enabled else { return false }
+            guard canUseHelper, await PrivilegedHelper.isEnabled() else { return false }
             return await PrivilegedHelper.runDaemonCommand(.bootout, label: label) == nil
         }
         return await Launchctl.run(["bootout", "\(domain)/\(label)"]).status == 0
@@ -156,7 +156,7 @@ enum LaunchdCleanup {
     @concurrent
     static func start(_ job: Job, canUseHelper: Bool) async -> String? {
         if job.isDaemon {
-            guard canUseHelper, PrivilegedHelper.status == .enabled else { return nil }
+            guard canUseHelper, await PrivilegedHelper.isEnabled() else { return nil }
             return await PrivilegedHelper.runDaemonCommand(.bootstrap, label: job.label)
         }
         let started = await Launchctl.run(["bootstrap", job.domain, job.plist.path(percentEncoded: false)])

@@ -127,6 +127,17 @@ struct HelperStandingTests {
         }
     }
 
+    @Test func aHelperMacOSSaysNothingOfAfterItsInstallStaysOnlyOnceApproved() async {
+        var unregistered = false
+
+        let answer = await PrivilegedHelper.install(
+            {}, approval: { .refused }, unregister: { unregistered = true }, status: { nil }, macOSAsksFirst: true
+        )
+
+        #expect(answer.approval == .refused)
+        #expect(unregistered)
+    }
+
     @Test func aHelperThatCannotBeUnregisteredAgainSaysWhy() async {
         struct StillThere: Error {}
         var status = PrivilegedHelper.Status.notFound
