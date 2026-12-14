@@ -152,21 +152,46 @@ code {
   pointer-events: none;
 }
 
-/* The header is a pill of glass. Its padding is equal at both ends, so its links stand on the middle of the page. */
+/* The glass of the header, named once: the note that flows out of the header is made of the same. */
+.nav,
+.nav .lang-tone {
+  --glass: rgba(28, 27, 25, 0.5);
+  --frost: blur(44px) saturate(160%);
+  --ring-ink: var(--line);
+  --shade: 0 16px 40px -16px rgba(0, 0, 0, 0.55);
+}
+
+/* The header is a pill of glass. Its links stand on the middle of the room between the name and the buttons. */
 .nav .wrap {
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   column-gap: 24px;
   height: 64px;
   padding: 0 12px;
   border-radius: 999px;
-  background: rgba(28, 27, 25, 0.5);
-  -webkit-backdrop-filter: blur(44px) saturate(160%);
-  backdrop-filter: blur(44px) saturate(160%);
-  box-shadow: inset 0 0 0 1px var(--line), 0 16px 40px -16px rgba(0, 0, 0, 0.55);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow: var(--shade);
   pointer-events: auto;
   transition: background-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+/* The line around the pill is a layer of its own, so the note can open it where it hangs from the pill. */
+.nav .wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--ring-ink);
+  pointer-events: none;
+  transition: box-shadow 0.2s var(--ease);
+}
+
+.nav nav {
+  justify-self: center;
 }
 
 .brand {
@@ -372,12 +397,13 @@ code {
   translate: 0 -7px;
 }
 
+/* The last button stands in the round end of the pill as the face does in the other: as far from it all around. */
 .nav-actions {
   display: flex;
   grid-column: 3;
   justify-self: end;
   gap: 8px;
-  margin-right: 10px;
+  margin-right: 2px;
 }
 
 .nav-actions .pill {
@@ -412,9 +438,11 @@ code {
 }
 
 /* Over the paper the glass of the header turns light and its words dark. */
-.nav.over-paper .wrap {
-  background: rgba(255, 252, 246, 0.72);
-  box-shadow: inset 0 0 0 1px rgba(32, 31, 29, 0.1), 0 16px 40px -16px rgba(60, 40, 10, 0.32);
+.nav.over-paper,
+.nav .lang-tone.over-paper {
+  --glass: rgba(255, 252, 246, 0.72);
+  --ring-ink: rgba(32, 31, 29, 0.1);
+  --shade: 0 16px 40px -16px rgba(60, 40, 10, 0.32);
 }
 
 .nav.over-paper .brand {
@@ -473,8 +501,13 @@ code {
 
 /* Even padding sets these words a pixel low in Safari, so they stand a point higher. */
 .link-line .pill {
+  max-width: 100%;
   padding: 8px 18px 10px;
   font-size: 15px;
+  text-align: center;
+  /* A long name takes two even lines where one does not fit the window. */
+  white-space: normal;
+  text-wrap: balance;
 }
 
 .tape {
@@ -534,6 +567,14 @@ code {
   font-weight: 600;
   line-height: 1.381;
   letter-spacing: 0.011em;
+  text-wrap: pretty;
+}
+
+/* A few lines are even ones, so none ends on a word or two alone. Many lines only keep their last from it. */
+@media (min-width: 768px) {
+  .lede {
+    text-wrap: balance;
+  }
 }
 
 .lede strong {
@@ -742,6 +783,7 @@ body::before {
   color: var(--text-3);
   font-size: 14px;
   letter-spacing: -0.016em;
+  text-wrap: balance;
 }
 
 .brew {
@@ -835,9 +877,15 @@ body::before {
   white-space: pre;
 }
 
+/* Without motion an arriving letter fades in and a leaving one goes at once, as its room changes at once. */
 .copy-icon,
-.copy-letter {
+.copy-asked .copy-letter,
+.copy.is-answering .copy-said .copy-letter {
   transition: opacity 0.12s linear;
+}
+
+.copy.is-answering .copy-asked .copy-letter {
+  transition: none;
 }
 
 .copy-check,
@@ -889,6 +937,11 @@ body::before {
     transition: width 0.45s var(--ease-out) 0.02s;
   }
 
+  /* A room that narrows waits until the last letter has left it. */
+  .copy-ends.is-narrowing {
+    transition-delay: calc(var(--last) * 0.02s + 0.12s);
+  }
+
   /* The old ending rises out of the word and the new one into it, each letter a little after the one before. */
   .copy-asked .copy-letter,
   .copy.is-answering .copy-said .copy-letter {
@@ -930,6 +983,7 @@ body::before {
   font-weight: 600;
   line-height: 1.12;
   text-align: center;
+  text-wrap: balance;
 }
 
 .statement strong {
@@ -1184,6 +1238,7 @@ html .choice.is-still .choice-panel {
   color: var(--text-2);
   font-size: 18px;
   line-height: 1.55;
+  text-wrap: pretty;
 }
 
 /* A link that ends a point stands whole on a line of its own. */
@@ -1649,6 +1704,7 @@ main :is(p, .faq li) a:not(.more) {
 }
 
 .languages {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -1661,7 +1717,7 @@ main :is(p, .faq li) a:not(.more) {
 
 .languages li {
   --turn: 0deg;
-  padding: 10px 18px;
+  position: relative;
   border: 3px solid var(--sticker-edge);
   border-radius: 16px;
   background: var(--sticker-dark);
@@ -1695,6 +1751,472 @@ main :is(p, .faq li) a:not(.more) {
 .languages li:nth-child(7n) {
   background: var(--orange);
   color: var(--ink);
+}
+
+/* Each sticker is a link to the page in its language. */
+.languages a {
+  position: relative;
+  display: block;
+  padding: 10px 18px;
+  border-radius: 13px;
+  color: inherit;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (hover: hover) {
+  .languages a:hover {
+    text-decoration: none;
+  }
+}
+
+.languages a:focus-visible {
+  outline-offset: 6px;
+}
+
+/* The script moves the body of a sticker, a layer of its own, and leaves its words still, so they stay sharp. */
+.languages.is-live li {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.lang-skin {
+  position: absolute;
+  inset: -3px;
+  border: 3px solid var(--sticker-edge);
+  border-radius: 16px;
+  background: var(--skin);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.26);
+}
+
+/* The language of the page: a ring around its sticker and a check on its corner, which take no room, so every
+   sticker stands in the same place in every language. Without the script they are an outline and a mark. */
+.languages:not(.is-marked) li:has([aria-current]) {
+  --turn: 0deg;
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+
+.languages:not(.is-marked) [aria-current]::after {
+  content: "";
+  position: absolute;
+  top: -13px;
+  right: -13px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--orange) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.95 8.2 6.85 11 12.05 5' fill='none' stroke='%23201f1d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat;
+  box-shadow: 0 0 0 3px var(--black);
+}
+
+/* With the script the ring and the check stand in the body of their sticker and move with it. */
+.lang-mark {
+  position: absolute;
+  inset: -3px;
+  pointer-events: none;
+}
+
+.lang-mark > svg,
+.lang-air {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* The gap of the dashes is longer than the ring: at the end of a ring wound in, a browser may draw the start of
+   the next dash as a dot. */
+.lang-mark > svg path {
+  fill: none;
+  stroke: var(--orange);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+}
+
+.lang-seat {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* The dark line around the check parts it from the ring and, in the air, from a sticker it flies over. */
+.lang-badge {
+  position: absolute;
+  top: -11px;
+  left: -11px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--orange);
+  box-shadow: 0 0 0 3px var(--black);
+}
+
+.lang-badge svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.lang-badge path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The note that offers the page in the language of the visitor hangs from the header and is made of its glass.
+   It is drawn in two stages: as liquid, one outline with the header, and then as a pill of its own. */
+.lang-body,
+.lang-body-cast,
+.lang-body-cast-bar,
+.lang-body-edge,
+.lang-body-shade,
+.lang-pill,
+.lang-drop {
+  position: absolute;
+}
+
+.lang-body,
+.lang-body-cast,
+.lang-body-edge {
+  left: 0;
+  width: 100%;
+}
+
+.lang-body-cast {
+  z-index: -1;
+}
+
+.lang-body-shade {
+  z-index: 1;
+}
+
+.lang-body-cast-bar,
+.lang-body-shade {
+  border-radius: 999px;
+  box-shadow: var(--shade);
+  transition: box-shadow 0.2s var(--ease);
+}
+
+.lang-body,
+.lang-pill {
+  z-index: 2;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  transition: background-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.lang-pill {
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--ring-ink);
+  pointer-events: auto;
+}
+
+.lang-body-edge {
+  z-index: 3;
+  overflow: visible;
+}
+
+.lang-body-edge path {
+  fill: none;
+  stroke: var(--ring-ink);
+  stroke-width: 1px;
+  stroke-linejoin: round;
+  transition: stroke 0.2s var(--ease);
+}
+
+/* While the note is liquid the header gives its shadow and the hanging part of its line to the note. */
+.lang-flow .nav .wrap {
+  box-shadow: none;
+}
+
+.lang-flow .nav .wrap::after {
+  -webkit-clip-path: var(--ring-cut, none);
+  clip-path: var(--ring-cut, none);
+}
+
+.lang-still .nav .wrap {
+  transition: none;
+}
+
+.lang-drop {
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 9px 9px 9px 18px;
+  color: var(--text);
+  font-size: 14.5px;
+  line-height: 20px;
+  letter-spacing: -0.01em;
+  pointer-events: auto;
+  transition: color 0.2s var(--ease);
+}
+
+.lang-drop.over-paper {
+  color: var(--ink);
+}
+
+.lang-ruler {
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.lang-drop > * {
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 0.22s var(--ease), transform 0.22s var(--ease-out);
+}
+
+.lang-drop > .arrived {
+  opacity: 1;
+  transform: none;
+}
+
+.lang-drop.leaving > * {
+  transition-duration: 0.14s;
+}
+
+.lang-drop p {
+  margin: 0;
+  text-wrap: balance;
+}
+
+/* Where the sentence would take three lines the buttons stand alone, and a screen reader still says the sentence. */
+.lang-drop.lang-terse {
+  padding-left: 9px;
+}
+
+.lang-drop.lang-terse p {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lang-go,
+.lang-more {
+  flex: none;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.lang-go {
+  background: var(--orange);
+  color: var(--ink);
+}
+
+/* The way to the other languages and the button that closes the note are quiet beside the offer. */
+.lang-more,
+.lang-close {
+  background: rgba(255, 242, 224, 0.08);
+  transition: opacity 0.22s var(--ease), transform 0.22s var(--ease-out), background-color 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+.lang-more {
+  color: var(--text);
+}
+
+.lang-close {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.lang-close::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+
+.lang-close svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+.lang-close path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.lang-drop.over-paper :is(.lang-more, .lang-close) {
+  background: rgba(32, 31, 29, 0.07);
+}
+
+.lang-drop.over-paper .lang-more {
+  color: var(--ink);
+}
+
+.lang-drop.over-paper .lang-close {
+  color: var(--ink-2);
+}
+
+@media (hover: hover) {
+  .lang-go:hover {
+    background: #ffa64d;
+    text-decoration: none;
+  }
+
+  :is(.lang-more, .lang-close):hover {
+    background: rgba(255, 242, 224, 0.16);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .lang-drop.over-paper :is(.lang-more, .lang-close):hover {
+    background: rgba(32, 31, 29, 0.13);
+    color: var(--ink);
+  }
+}
+
+/* While the page changes language, a bar stands over each line in view whose words change, and a band of light
+   crosses the bars. The bars of the page lie on the page, so they scroll with it. */
+.lang-skel {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 40;
+  opacity: 0;
+  background-repeat: no-repeat;
+  background-size: 45% 100%;
+  pointer-events: none;
+  transition: opacity 0.16s var(--ease);
+  animation: lang-sweep 1.1s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+
+.lang-skel.is-bar {
+  inset: 0;
+  z-index: 6;
+}
+
+.lang-skel.shown,
+.lang-skel.is-page.leaving {
+  opacity: 1;
+}
+
+/* The bars of the page leave from the top down behind a soft edge, as the new words come. The mask is the layer
+   and that edge tall twice over: clear above the edge, whole below it. */
+.lang-skel.is-page {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 43.48%, #000 56.52%);
+  mask-image: linear-gradient(to bottom, transparent 43.48%, #000 56.52%);
+  -webkit-mask-size: 100% 230%;
+  mask-size: 100% 230%;
+  -webkit-mask-position: 0 100%;
+  mask-position: 0 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  transition: opacity 0.16s var(--ease), -webkit-mask-position 0.42s linear, mask-position 0.42s linear;
+}
+
+.lang-skel.is-page.leaving {
+  -webkit-mask-position: 0 0;
+  mask-position: 0 0;
+}
+
+.lang-skel.is-light {
+  background-color: rgba(255, 242, 224, 0.13);
+  background-image: linear-gradient(100deg, transparent 22%, rgba(255, 242, 224, 0.2) 50%, transparent 78%);
+}
+
+.lang-skel.is-dark {
+  background-color: rgba(32, 31, 29, 0.11);
+  background-image: linear-gradient(100deg, transparent 22%, rgba(255, 255, 255, 0.6) 50%, transparent 78%);
+}
+
+@keyframes lang-sweep {
+  from {
+    background-position: -90% 0;
+  }
+
+  to {
+    background-position: 190% 0;
+  }
+}
+
+/* Words leave and come back through their ink, so nothing on the page moves. They leave together, and come
+   back each when the edge of the bars passes its box. Each element is given its own ink: one that took it from
+   the box around it would start over at every step of that box, and come back late. */
+.lang-ink,
+.lang-ink * {
+  -webkit-text-fill-color: currentcolor;
+  transition: -webkit-text-fill-color 0.2s var(--ease) var(--wait, 0s),
+    text-decoration-color 0.2s var(--ease) var(--wait, 0s) !important;
+}
+
+.lang-ink.lang-out,
+.lang-ink.lang-out * {
+  -webkit-text-fill-color: transparent !important;
+  text-decoration-color: transparent !important;
+  transition-duration: 0.12s !important;
+  transition-delay: 0s !important;
+}
+
+.lang-paint {
+  transition: opacity 0.2s var(--ease) var(--wait, 0s) !important;
+}
+
+.lang-paint.lang-gone {
+  opacity: 0;
+  transition-duration: 0.12s !important;
+  transition-delay: 0s !important;
+}
+
+/* Painted words that came with the new language are away from their first frame. */
+.lang-paint.lang-new {
+  transition: none !important;
+}
+
+/* Without the script a sticker loads the page in its language: the header and the stickers stay where they are
+   while the rest fades from one page to the other. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-group(header),
+::view-transition-group(stickers) {
+  animation-duration: 0.42s;
+  animation-timing-function: var(--ease);
+}
+
+.nav .wrap {
+  view-transition-name: header;
+}
+
+.languages {
+  view-transition-name: stickers;
 }
 
 /* The round mark of a question stands level with its first line, as far from the end of the card as from its top. */
@@ -1895,6 +2417,7 @@ main :is(p, .faq li) a:not(.more) {
   margin: -4px var(--answer-room) 22px 0;
   color: var(--text-2);
   line-height: 1.53;
+  text-wrap: pretty;
   -webkit-user-select: text;
   user-select: text;
 }
@@ -1905,8 +2428,10 @@ main :is(p, .faq li) a:not(.more) {
   list-style: none;
 }
 
+/* A point is a few lines, so they are even ones. */
 .faq details li {
   position: relative;
+  text-wrap: balance;
 }
 
 .faq details li + li {
@@ -1945,7 +2470,7 @@ main :is(p, .faq li) a:not(.more) {
   height: 128px;
 }
 
-/* The notice is a card of the Questions' kind: main.js draws its shape, whose top wraps its mark. */
+/* The notice is a card of the kind Questions has: main.js draws its shape, whose top wraps its mark. */
 .notice {
   --mark: 36px;
   --mark-gap: 6px;
@@ -2082,6 +2607,7 @@ footer a {
 
 footer p {
   margin: 0 0 10px;
+  text-wrap: balance;
 }
 
 footer p a {
@@ -2182,6 +2708,16 @@ footer .maker + nav ul {
     scroll-behavior: auto;
   }
 
+  @view-transition {
+    navigation: none;
+  }
+
+  .lang-drop > *,
+  .lang-more,
+  .lang-close {
+    transition: none;
+  }
+
   .js .to-top:not(.shown) {
     transform: none;
   }
@@ -2229,6 +2765,62 @@ footer .maker + nav ul {
 
   .nav-actions {
     grid-column: 2;
+  }
+}
+
+/* A language with longer words gets its links where they fit with room to spare, and the stars beside them a
+   little wider still. Until then its pill is the one of a narrower window. */
+@media (min-width: 960px) and (max-width: 1023px) {
+  :root:is(:lang(ro), :lang(nl), :lang(cs), :lang(es), :lang(pt), :lang(it), :lang(ja),
+    :lang(de), :lang(fr), :lang(pl), :lang(uk), :lang(ru)) .nav nav {
+    display: none;
+  }
+
+  :root:is(:lang(ro), :lang(nl), :lang(cs), :lang(es), :lang(pt), :lang(it), :lang(ja),
+    :lang(de), :lang(fr), :lang(pl), :lang(uk), :lang(ru)) .nav .wrap {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+  }
+
+  :root:is(:lang(ro), :lang(nl), :lang(cs), :lang(es), :lang(pt), :lang(it), :lang(ja),
+    :lang(de), :lang(fr), :lang(pl), :lang(uk), :lang(ru)) .nav-actions {
+    grid-column: 2;
+  }
+
+  :root:is(:lang(ro), :lang(nl), :lang(cs), :lang(es), :lang(pt), :lang(it), :lang(ja),
+    :lang(de), :lang(fr), :lang(pl), :lang(uk), :lang(ru)) .pill-stars {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1083px) {
+  :root:is(:lang(de), :lang(fr), :lang(pl), :lang(uk), :lang(ru)) .nav nav {
+    display: none;
+  }
+
+  :root:is(:lang(de), :lang(fr), :lang(pl), :lang(uk), :lang(ru)) .nav .wrap {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+  }
+
+  :root:is(:lang(de), :lang(fr), :lang(pl), :lang(uk), :lang(ru)) .nav-actions {
+    grid-column: 2;
+  }
+
+  :root:is(:lang(de), :lang(fr), :lang(pl), :lang(uk), :lang(ru)) .pill-stars {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 1060px) and (max-width: 1079px) {
+  :root:is(:lang(ro), :lang(nl), :lang(cs), :lang(es), :lang(pt), :lang(it), :lang(ja)) .pill-stars {
+    display: none;
+  }
+}
+
+@media (min-width: 1084px) and (max-width: 1123px) {
+  :root:is(:lang(de), :lang(fr), :lang(pl), :lang(uk), :lang(ru)) .pill-stars {
+    display: none;
   }
 }
 
@@ -2335,8 +2927,24 @@ footer .maker + nav ul {
   }
 
   .languages li {
-    padding: 8px 14px;
     font-size: 15px;
+  }
+
+  .languages a {
+    padding: 8px 14px;
+  }
+
+  .lang-drop {
+    gap: 8px;
+    padding: 8px 8px 8px 14px;
+    font-size: 13.5px;
+    line-height: 18px;
+  }
+
+  .lang-go,
+  .lang-more {
+    padding: 7px 12px;
+    font-size: 13.5px;
   }
 
   .faq {
@@ -2387,7 +2995,7 @@ footer .maker + nav ul {
   .nav .wrap {
     column-gap: 12px;
     height: 56px;
-    padding: 0 8px 0 10px;
+    padding: 0 10px 0 12px;
   }
 
   .nav-actions {
@@ -2436,6 +3044,48 @@ footer .maker + nav ul {
   }
 }
 
+/* A longer word for Sponsor fits beside Peel only in a wider window, and the stars after it wider still. */
+@media (min-width: 390px) and (max-width: 407px) {
+  :root:is(:lang(de), :lang(pl), :lang(es), :lang(pt), :lang(ja), :lang(tr), :lang(fr), :lang(it), :lang(ro),
+    :lang(cs), :lang(ru), :lang(uk)) .nav-actions .pill-ghost .label {
+    display: none;
+  }
+
+  :root:is(:lang(de), :lang(pl), :lang(es), :lang(pt), :lang(ja), :lang(tr), :lang(fr), :lang(it), :lang(ro),
+    :lang(cs), :lang(ru), :lang(uk)) .nav-actions .pill-ghost {
+    width: 36px;
+    padding: 0;
+  }
+}
+
+@media (min-width: 408px) and (max-width: 417px) {
+  :root:is(:lang(fr), :lang(it), :lang(ro), :lang(cs), :lang(ru), :lang(uk)) .nav-actions .pill-ghost .label {
+    display: none;
+  }
+
+  :root:is(:lang(fr), :lang(it), :lang(ro), :lang(cs), :lang(ru), :lang(uk)) .nav-actions .pill-ghost {
+    width: 36px;
+    padding: 0;
+  }
+}
+
+@media (min-width: 418px) and (max-width: 433px) {
+  :root:is(:lang(ru), :lang(uk)) .nav-actions .pill-ghost .label {
+    display: none;
+  }
+
+  :root:is(:lang(ru), :lang(uk)) .nav-actions .pill-ghost {
+    width: 36px;
+    padding: 0;
+  }
+}
+
+@media (min-width: 480px) and (max-width: 499px) {
+  :root:is(:lang(ru), :lang(uk)) .pill-stars {
+    display: none;
+  }
+}
+
 /* Under 390px only the heart fits, in a circle as tall as GitHub beside it. */
 @media (max-width: 389px) {
   .nav-actions .pill-ghost .label {
@@ -2445,6 +3095,35 @@ footer .maker + nav ul {
   .nav-actions .pill-ghost {
     width: 36px;
     padding: 0;
+  }
+}
+
+/* A longer word for Copy, or for what the button says once it has copied, needs a wider window to stand beside
+   the command. Until then the button stands under it. */
+@media (min-width: 414px) and (max-width: 459px) {
+  :root:is(:lang(ja), :lang(pl)) .brew {
+    flex-direction: column;
+    padding: 14px;
+    border-radius: 20px;
+  }
+}
+
+@media (min-width: 382px) and (max-width: 413px) {
+  :root:is(:lang(ja), :lang(pl),
+    :lang(nl), :lang(ru), :lang(tr), :lang(cs), :lang(uk)) .brew {
+    flex-direction: column;
+    padding: 14px;
+    border-radius: 20px;
+  }
+}
+
+@media (min-width: 364px) and (max-width: 381px) {
+  :root:is(:lang(ja), :lang(pl),
+    :lang(nl), :lang(ru), :lang(tr), :lang(cs), :lang(uk),
+    :lang(es), :lang(pt), :lang(it), :lang(de), :lang(sv), :lang(zh)) .brew {
+    flex-direction: column;
+    padding: 14px;
+    border-radius: 20px;
   }
 }
 
@@ -2464,6 +3143,10 @@ footer .maker + nav ul {
 
 /* Under 361px GitHub keeps only its mark too, so everything fits at 320px. */
 @media (max-width: 360px) {
+  .nav .wrap {
+    padding-right: 11px;
+  }
+
   .nav-actions .label {
     display: none;
   }

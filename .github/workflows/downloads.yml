@@ -41,11 +41,8 @@ jobs:
             def commas: tostring | if length > 3 then (.[:-3] | commas) + "," + .[-3:] else . end;
             $stars | commas')
           head=$(gh api "$repo/git/ref/heads/main" --jq .object.sha)
-          for file in docs/index.html docs/llms.txt docs/sitemap.xml; do
-            mkdir -p "$(dirname "$file")"
-            gh api "$repo/contents/$file?ref=$head" --jq .content | base64 -d > "$file"
-          done
-          mkdir -p .github
+          # The pages in the other languages are written from the English one, so the whole repository comes along.
+          gh api "$repo/tarball/$head" | tar -xzf - --strip-components=1
           jq -n --arg message "$count times" \
             '{schemaVersion: 1, label: "Downloaded", message: $message, labelColor: "201F1D", color: "FF9933"}' \
             > .github/downloads.json
@@ -74,16 +71,18 @@ jobs:
           change(page, r'(data-stars>.*?<span>)[^<]*(</span>)', rf"\g<1>{short(stars)}\g<2>", 1)
           change(page, r'(data-downloads>)[^<]*(</span>)', rf"\g<1>Downloaded {count} times\g<2>", 2)
           change(page, rf'("dateModified": "){day}(")', rf"\g<1>{today}\g<2>", 1)
-          change("docs/sitemap.xml", rf"(<lastmod>){day}(</lastmod>)", rf"\g<1>{today}\g<2>", 1)
           change("docs/llms.txt", rf"^- Stars: [\d,]+ on {day}$", f"- Stars: {stars:,} on {today}", 1)
           change("docs/llms.txt", rf"^(- Downloads: )[\d,]+ on {day}(,)", rf"\g<1>{count} on {today}\g<2>", 1)
           PY
-          tree=$(jq -n --arg base "$(gh api "$repo/git/commits/$head" --jq .tree.sha)" \
-            --rawfile badge .github/downloads.json --rawfile page docs/index.html \
-            --rawfile numbers docs/llms.txt --rawfile map docs/sitemap.xml '
-            def blob(path; content): {path: path, mode: "100644", type: "blob", content: content};
-            {base_tree: $base, tree: [blob(".github/downloads.json"; $badge), blob("docs/index.html"; $page),
-              blob("docs/llms.txt"; $numbers), blob("docs/sitemap.xml"; $map)]}' \
+          written=$(python3 Scripts/translate_site.py | sed -n 's/^wrote //p')
+          base=$(gh api "$repo/git/commits/$head" --jq .tree.sha)
+          # Each file goes up on its own, so no request grows with the number of languages.
+          for file in .github/downloads.json docs/index.html docs/llms.txt $written; do
+            blob=$(jq -n --rawfile content "$file" '{content: $content, encoding: "utf-8"}' \
+              | gh api "$repo/git/blobs" --input - --jq .sha)
+            jq -n --arg path "$file" --arg sha "$blob" '{path: $path, mode: "100644", type: "blob", sha: $sha}'
+          done > "$RUNNER_TEMP/files.json"
+          tree=$(jq -s --arg base "$base" '{base_tree: $base, tree: .}' "$RUNNER_TEMP/files.json" \
             | gh api "$repo/git/trees" --input - --jq .sha)
           title="Update the download count to $count and the stars to $starred"
           commit=$(jq -n --arg message "$title"$'\n\n'"$COMMIT_BODY" \

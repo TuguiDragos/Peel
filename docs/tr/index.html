@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Peel: Mac İçin Ücretsiz Açık Kaynak Kaldırıcı ve Temizleyici</title>
+  <meta name="description" content="Peel, Mac uygulamalarını kalıntılarıyla kaldırır, her dosyanın neden uygulamaya ait olduğunu gösterir. Ücretsiz, açık kaynak, macOS Tahoe 26 veya sonrası için.">
+  <link rel="canonical" href="https://peel.tuguidragos.com/tr/">
+  <link rel="alternate" hreflang="en" href="https://peel.tuguidragos.com/">
+  <link rel="alternate" hreflang="ro" href="https://peel.tuguidragos.com/ro/">
+  <link rel="alternate" hreflang="de" href="https://peel.tuguidragos.com/de/">
+  <link rel="alternate" hreflang="fr" href="https://peel.tuguidragos.com/fr/">
+  <link rel="alternate" hreflang="es" href="https://peel.tuguidragos.com/es/">
+  <link rel="alternate" hreflang="pt" href="https://peel.tuguidragos.com/pt/">
+  <link rel="alternate" hreflang="it" href="https://peel.tuguidragos.com/it/">
+  <link rel="alternate" hreflang="ja" href="https://peel.tuguidragos.com/ja/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://peel.tuguidragos.com/zh-hans/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://peel.tuguidragos.com/zh-hant/">
+  <link rel="alternate" hreflang="nl" href="https://peel.tuguidragos.com/nl/">
+  <link rel="alternate" hreflang="ko" href="https://peel.tuguidragos.com/ko/">
+  <link rel="alternate" hreflang="ru" href="https://peel.tuguidragos.com/ru/">
+  <link rel="alternate" hreflang="pl" href="https://peel.tuguidragos.com/pl/">
+  <link rel="alternate" hreflang="tr" href="https://peel.tuguidragos.com/tr/">
+  <link rel="alternate" hreflang="sv" href="https://peel.tuguidragos.com/sv/">
+  <link rel="alternate" hreflang="cs" href="https://peel.tuguidragos.com/cs/">
+  <link rel="alternate" hreflang="uk" href="https://peel.tuguidragos.com/uk/">
+  <link rel="alternate" hreflang="x-default" href="https://peel.tuguidragos.com/">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="author" content="Țugui Dragoș">
+  <meta name="application-name" content="Peel">
+  <meta name="apple-mobile-web-app-title" content="Peel">
+  <meta name="theme-color" content="#0b0a09">
+  <meta name="color-scheme" content="dark">
+
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+
+  <link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(min-width: 1334px)"
+    href="/images/peel-home-960.avif"
+    imagesrcset="/images/peel-home-960.avif 960w, /images/peel-home-1920.avif 1920w"
+    imagesizes="960px">
+  <link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(max-width: 1333.98px)"
+    href="/images/peel-home-1307.avif"
+    imagesrcset="/images/peel-home-800.avif 800w, /images/peel-home-1307.avif 1307w, /images/peel-home-2614.avif 2614w"
+    imagesizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+  <script>document.documentElement.classList.add("js")</script>
+  <link rel="stylesheet" href="/style.css">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Peel">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="ro_RO">
+  <meta property="og:locale:alternate" content="de_DE">
+  <meta property="og:locale:alternate" content="fr_FR">
+  <meta property="og:locale:alternate" content="es_ES">
+  <meta property="og:locale:alternate" content="pt_BR">
+  <meta property="og:locale:alternate" content="it_IT">
+  <meta property="og:locale:alternate" content="ja_JP">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:locale:alternate" content="zh_TW">
+  <meta property="og:locale:alternate" content="nl_NL">
+  <meta property="og:locale:alternate" content="ko_KR">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta property="og:locale:alternate" content="pl_PL">
+  <meta property="og:locale:alternate" content="sv_SE">
+  <meta property="og:locale:alternate" content="cs_CZ">
+  <meta property="og:locale:alternate" content="uk_UA">
+  <meta property="og:url" content="https://peel.tuguidragos.com/tr/">
+  <meta property="og:title" content="Peel: Mac uygulamalarını tamamen kaldırın">
+  <meta property="og:description" content="macOS için ücretsiz, açık kaynak bir uygulama kaldırıcı ve temizleyici.">
+  <meta property="og:image" content="https://peel.tuguidragos.com/images/peel-social.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Spotify’ı kaldıran Peel’in üzerinde Peel simgesi ile “Uninstall Mac apps completely” ve “See why each file belongs to its app” yazıları">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Peel: Mac uygulamalarını tamamen kaldırın">
+  <meta name="twitter:description" content="macOS için ücretsiz, açık kaynak bir uygulama kaldırıcı ve temizleyici.">
+  <meta name="twitter:image" content="https://peel.tuguidragos.com/images/peel-social.png">
+  <meta name="twitter:image:alt" content="Spotify’ı kaldıran Peel’in üzerinde Peel simgesi ile “Uninstall Mac apps completely” ve “See why each file belongs to its app” yazıları">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://peel.tuguidragos.com/#website",
+        "url": "https://peel.tuguidragos.com/",
+        "name": "Peel",
+        "inLanguage": [
+          "en",
+          "ro",
+          "de",
+          "fr",
+          "es",
+          "pt-BR",
+          "it",
+          "ja",
+          "zh-Hans",
+          "zh-Hant",
+          "nl",
+          "ko",
+          "ru",
+          "pl",
+          "tr",
+          "sv",
+          "cs",
+          "uk"
+        ],
+        "publisher": {
+          "@id": "https://tuguidragos.com/#person"
+        }
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://peel.tuguidragos.com/tr/#webpage",
+        "url": "https://peel.tuguidragos.com/tr/",
+        "name": "Peel: Mac İçin Ücretsiz Açık Kaynak Kaldırıcı ve Temizleyici",
+        "description": "Peel, Mac uygulamalarını kalıntılarıyla kaldırır, her dosyanın neden uygulamaya ait olduğunu gösterir. Ücretsiz, açık kaynak, macOS Tahoe 26 veya sonrası için.",
+        "inLanguage": "tr",
+        "isPartOf": {
+          "@id": "https://peel.tuguidragos.com/#website"
+        },
+        "about": {
+          "@id": "https://peel.tuguidragos.com/#app"
+        },
+        "mainEntity": {
+          "@id": "https://peel.tuguidragos.com/#app"
+        },
+        "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
+        "dateModified": "2026-12-14"
+      },
+      {
+        "@type": "Person",
+        "@id": "https://tuguidragos.com/#person",
+        "name": "Țugui Dragoș",
+        "alternateName": [
+          "Tugui Dragos",
+          "Țugui Dragoș-Constantin",
+          "Tugui Dragos-Constantin",
+          "Dragoș Țugui",
+          "Dragos Tugui"
+        ],
+        "url": "https://tuguidragos.com/",
+        "image": "https://tuguidragos.com/content/images/2026/06/Dragos-Tugui.webp",
+        "jobTitle": "Automation & AI Systems Builder",
+        "description": "Self-taught automation builder, learning quantum computing in public.",
+        "hasCredential": [
+          {
+            "@type": "EducationalOccupationalCredential",
+            "name": "IBM AI Engineering Professional Certificate (V3)",
+            "credentialCategory": "Professional Certificate",
+            "recognizedBy": {
+              "@type": "Organization",
+              "name": "IBM"
+            },
+            "url": "https://www.credly.com/badges/9823158b-c0a7-4e64-996c-95e2a05a011d"
+          }
+        ],
+        "sameAs": [
+          "https://www.linkedin.com/in/tuguidragos/",
+          "https://github.com/TuguiDragos",
+          "https://x.com/TuguiDragos",
+          "https://www.facebook.com/TuguiDragos/",
+          "https://www.instagram.com/tuguidragos/",
+          "https://n8n.io/creators/tuguidragos/",
+          "https://www.credly.com/users/tuguidragos",
+          "https://tuguidragos.gumroad.com",
+          "https://bsky.app/profile/tuguidragos.com",
+          "https://mastodon.social/@tuguidragos",
+          "https://www.threads.com/@tuguidragos",
+          "https://www.tiktok.com/@tuguidragos",
+          "https://www.youtube.com/@TuguiDragos"
+        ]
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://peel.tuguidragos.com/#app",
+        "name": "Peel",
+        "url": "https://peel.tuguidragos.com/",
+        "sameAs": [
+          "https://github.com/TuguiDragos/Peel"
+        ],
+        "description": "macOS için ücretsiz, açık kaynak bir uygulama kaldırıcı ve temizleyici. Peel bir uygulamayı geride bıraktığı dosyalarla birlikte kaldırır, her dosyanın neden ona ait olduğunu söyler ve seçtiklerinizi Çöp Sepeti’ne taşır; Geçmiş onları oradan yerine koyabilir.",
+        "applicationCategory": "UtilitiesApplication",
+        "applicationSubCategory": "Uninstaller",
+        "operatingSystem": "macOS 26 veya sonrası",
+        "softwareRequirements": "macOS Tahoe 26 veya sonrası; Apple Silicon çipli tüm Mac’lerde ve Apple’ın macOS 26 için listelediği Intel işlemcili Mac’lerde",
+        "downloadUrl": "https://github.com/TuguiDragos/Peel/releases/latest",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "license": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "author": {
+          "@id": "https://tuguidragos.com/#person"
+        },
+        "inLanguage": [
+          "en",
+          "ro",
+          "de",
+          "fr",
+          "es",
+          "pt-BR",
+          "it",
+          "ja",
+          "zh-Hans",
+          "zh-Hant",
+          "nl",
+          "ko",
+          "ru",
+          "pl",
+          "tr",
+          "sv",
+          "cs",
+          "uk"
+        ],
+        "image": "https://peel.tuguidragos.com/images/peel-icon-512.png",
+        "screenshot": [
+          "https://peel.tuguidragos.com/images/peel-uninstall-1307.webp",
+          "https://peel.tuguidragos.com/images/peel-home-1307.webp",
+          "https://peel.tuguidragos.com/images/peel-space-1307.webp",
+          "https://peel.tuguidragos.com/images/peel-history-1307.webp"
+        ],
+        "featureList": [
+          "Uygulamaları geride bıraktıkları dosyalarla birlikte kaldırır ve her dosyanın neden eşleştiğini gösterir",
+          "Kaldırdıklarını Çöp Sepeti’ne taşır, Geçmiş onları oradan yerine koyabilir; az sayıdaki istisnayı da siz onaylamadan önce belirtir",
+          "Daha önce kaldırılmış uygulamaların bıraktığı dosyaları, geliştirici önbelleklerini, derleme çıktılarını, yinelenenleri, yükleyicileri ve iCloud Drive indirmelerini bulur",
+          "Arka plan öğelerini, genişletmeleri, yazılım eklerini, paket makbuzlarını ve Intel yazılımlarını listeler; arka plan öğelerini başlatır veya durdurur; Homebrew’un güncellemelerini, temizlik işlemlerini ve güvenlik açığı taramasını çalıştırır",
+          "Birçoğu gözden uzak, her biri açıklanmış 40 macOS ayarı, altı grupta",
+          "Terminal’i yapılandırır: Terminal’in Clear Dark profili üzerine kurulu 29 koyu tema, bir bilgi istemi ve zsh, Git ile ssh için zaten var olan ayarlara ait düğmeler",
+          "Güncellemenin Peel ile aynı şekilde imzalandığını denetledikten sonra, siz seçtiğinizde kendini günceller",
+          "Yüklü olanları ve her uygulamanın nereden geldiğini JSON, CSV, düz metin veya Brewfile olarak dışa aktarır",
+          "Terminal için peel komutu",
+          "Analiz verisi yok, reklam yok, hesap yok"
+        ]
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": "https://peel.tuguidragos.com/#source",
+        "name": "Peel",
+        "codeRepository": "https://github.com/TuguiDragos/Peel",
+        "programmingLanguage": "Swift",
+        "runtimePlatform": "macOS",
+        "license": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "author": {
+          "@id": "https://tuguidragos.com/#person"
+        },
+        "maintainer": {
+          "@id": "https://tuguidragos.com/#person"
+        },
+        "targetProduct": {
+          "@id": "https://peel.tuguidragos.com/#app"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://peel.tuguidragos.com/tr/#questions",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Peel nedir?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel, macOS için ücretsiz ve açık kaynak bir uygulamadır: uygulamaları geride bıraktıkları dosyalarla birlikte kaldırır ve her dosyanın neden o uygulamaya ait olduğunu size söyler. Ayrıca disk alanı boşaltır, Homebrew’la ve arka planda çalışanlarla ilgilenir, Terminal’i de yapılandırır. Bir de macOS’te zaten bulunan, birçoğu gözden uzak ayarları değiştirir."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Mac’te bir uygulama nasıl tamamen kaldırılır?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel’i açın, Tüm Uygulamalar’da uygulamayı seçin, Peel’in bulduklarını gözden geçirin ve Çöp Sepeti’ne Taşı’yı tıklayın. Ardından gelen soru, uygulamanın gizlilik izinlerini de sıfırlar ve onu Dock’tan çıkarır; bunlardan birinin seçimini kaldırırsanız o yapılmaz. Uygulama ve kalıntıları birlikte Çöp Sepeti’ne gider ve Geçmiş onları yerine koyabilir. Ayrıca Finder genişletmesi Sistem Ayarları’nda açıksa uygulamayı Finder’da Kontrol tuşuna basarak tıklayıp Peel ile Kaldır’ı seçebilirsiniz."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel ihtiyacım olan bir şeyi silebilir mi?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel dosyaları silmek yerine Çöp Sepeti’ne taşır; dosyalar orada durduğu sürece Geçmiş onları yerine koyabilir (Geçmiş en son 20.000 öğeyi tutar, yolları çok uzun olduğunda daha azını). Peel, Homebrew’un kendisinin yürüttüğü bir yükleme kaldırma işlemi gibi geri alınamayan şeyleri, siz onaylamadan önce belirtir. Başka bir uygulamanın kullandığı bir dosyayı hiçbir zaman seçmez; iCloud Drive’ı, anahtar zincirlerinizi, Mail’i, Mesajlar’ı ve fotoğraf arşivlerini taşımayı reddeder."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel neden Finder’dan daha küçük bir boyut gösteriyor?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel, bir öğeyi Çöp Sepeti’ne taşımanın ne kadar yer boşaltacağını gösterir; Finder ise öğenin kapladığı alanı gösterir. Dosyalar alanlarını paylaştığında ikisi farklı olur: Finder’ın APFS biçimli bir diskte oluşturduğu bir kopya, ikisinden biri değişene kadar bloklarını orijinaliyle paylaşır; ayrıca bir dosyanın başka bir yerde ikinci bir adı olabilir, bu yüzden ilk adı gittiğinde dosya diskte kalır. Peel yalnızca gerçekten gidecek olanı sayar. Docker’ın tuttuğu gibi bir sanal makine diski de çoğu zaman seyrek bir dosyadır: Finder onun büyüyebileceği boyutu, Peel ise şu anda diskte kapladığı yeri gösterir."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel’in boşalttığı alan ne zaman gerçekten boşalır?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Çöp Sepeti’ni boşalttığınızda. Peel dosyaları Çöp Sepeti’ne taşır ve onu hiçbir zaman boşaltmaz; böylece Geçmiş, öğeler orada durduğu sürece her şeyi yerine koyabilir ve o zamana kadar alan dolu kalır. Taşınanları Geçmiş’te veya Çöp Sepeti’nde gözden geçirdiyseniz ve hiçbirine ihtiyacınız yoksa Finder > Çöp Sepeti’ni Boşalt’ı seçin. Bundan sonra hiçbir şey yerine konamaz. Çöp Sepeti’ni macOS’in sizin yerinize boşaltmasını isterseniz Finder > Ayarlar’ı seçin, İleri Düzey’i tıklayın ve “30 gün sonra Çöp Sepeti’ndeki öğeleri sil” seçeneğini seçin."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel neden Tam Disk Erişimi istiyor?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "macOS, diğer uygulamaların verilerini ve Çöp Sepeti’ni bu izne sahip olmayan hiçbir uygulamaya göstermez. Peel bu izin olmadan da çalışır, ama bir uygulamanın geride bıraktığı her şeyi göremez."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel herhangi bir veri topluyor mu?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Hayır. Peel’de analiz verisi de yok, hesap da yok. Kendiliğinden yalnızca uygulamalarınızın ve kendisinin güncellemelerini denetlemek için internete bağlanır; bunu kapatabilirsiniz. Homebrew, siz ondan bir şey yapmasını istediğinizde internete bağlanır."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel gerçekten ücretsiz mi?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Evet. Peel, GNU General Public License sürüm 3 veya sonrası kapsamında ücretsiz ve açık kaynaktır; ücretli bir sürümü, reklamı ve hesabı yoktur."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel’i Homebrew ile yükleyebilir miyim?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Evet. Peel, Homebrew’un resmî cask paketlerinden biridir. Terminal’de brew install --cask peel komutunu çalıştırın. Bu sayfadaki indirmeyle aynı uygulamayı, GitHub’daki aynı sürümden yükler ve peel komutunu PATH’e ekler."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel nasıl güncellenir?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel menüsünde Güncellemeleri Denetle’yi seçin ya da Peel Hakkında penceresi yeni bir sürümün çıktığını söylediğinde orada Güncellemeyi Yükle’yi seçin. “Uygulama güncellemelerini denetle” açıkken Peel günde bir kez kendisi de denetler. Yenilikleri gösterir ve güncellemeyi, Peel ile aynı şekilde imzalandığını denetledikten sonra yalnızca siz seçtiğinizde yükler. Homebrew’un yüklediği bir kopya da aynı şekilde güncellenir; brew upgrade --cask peel komutu da onu günceller."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel kopyamın gerçek olduğunu nasıl anlarım?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Terminal’de spctl -a -vv /Applications/Peel.app komutunu çalıştırın. Benim yayımladığım bir kopya, source=Notarized Developer ID ve origin=Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2) ile birlikte accepted yanıtını verir. invalid API object reference yanıtını verirse o yolda bir uygulama yoktur: onun yerine kendi kopyanızın yolunu yazın. Başka birinin adını veriyorsa ya da kabul edilmiyorsa o kopya benden gelmemiştir: onu Çöp Sepeti’ne taşıyın ve Peel’i github.com/TuguiDragos/Peel adresinden yeniden indirin. İndirdiğiniz dosyayı açmadan önce GitHub’ın gh aracı onu sürümüne göre denetleyebilir: gh auth login ile oturum açtıktan sonra gh release verify-asset v1.4.1 ~/Downloads/Peel-1.4.1.dmg -R TuguiDragos/Peel komutu (kendi sürümünüzü ve dosyanızın bulunduğu yeri yazarak) Verification succeeded! Peel-1.4.1.dmg is present in release v1.4.1 yanıtını verir."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel, Intel işlemcili Mac’lerde ve macOS’in eski sürümlerinde çalışır mı?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel, macOS Tahoe 26 veya sonrasında, bu sistemi çalıştıran her Mac’te çalışır: Apple Silicon çipli tüm Mac’lerde ve Apple’ın macOS 26 için listelediği, 2019 ve 2020 yıllarından az sayıdaki Intel işlemcili Mac’te. macOS’in daha önceki sürümlerinde çalışmaz: macOS’in her sürümü uygulamaların dosyalarını tuttuğu yerleri değiştirir; bu yüzden Peel’in her sürümünü yayımlamadan önce macOS 26’da ve sonraki her macOS sürümünde kendim test ederim."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel’in kendisi nasıl kaldırılır?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Ayarlar > Genel bölümünde “Peel’i Kaldır” düğmesini tıklayın. Peel yardımcısını ve oturum açma öğesini kaldırır; kendisini, kesinlikle kendisine ait olan dosyaları ve Application Support içindeki klasörünü Çöp Sepeti’ne taşır ve ayarlarını temizler. zsh ve ssh tarafından okunan Terminal ayarları o klasörde kalır; İnce Ayarlar’da ve Terminal sayfasında ayarladıklarınız da olduğu gibi kalır. Yönetici olmayan bir hesaptan, önce Ayarlar > Yardımcı bölümünde bir yöneticinin adı ve parolasıyla yardımcıyı kaldırın, ardından “Peel’i Kaldır” düğmesini tıklayın. Bu hesabın Peel’i taşıyamadığı bir yerde, örneğin Uygulamalar klasöründe, Peel’den çıkın ve onu Finder’da Çöp Sepeti’ne sürükleyin; Finder da bir yönetici ister. Peel’i Homebrew ile yüklediyseniz Ayarlar bunun yerine çalıştırmanız gereken Homebrew komutunu gösterir."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">İçeriğe geç</a>
+
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="#top">
+        <svg class="face" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="face-shadow" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+              <feGaussianBlur in="SourceAlpha" stdDeviation="1.12"/>
+              <feOffset dx="-0.7" dy="0.7" result="shade"/>
+              <feFlood flood-color="#000" flood-opacity="0.55"/>
+              <feComposite in2="shade" operator="in"/>
+            </filter>
+            <path id="face-eye" d="M5 0C5 8.615 3.916 11 0 11C-3.916 11-5 8.615-5 0C-5-8.615-3.916-11 0-11C3.916-11 5-8.615 5 0Z"/>
+            <path id="face-corner" d="M56.863 1.958C59.913 23.31 76.69 40.087 98.042 43.137Z"/>
+          </defs>
+          <g class="face-head">
+            <path class="face-body" d="M98.522 49.131C99.002 75.929 77.667 98.042 50.869 98.522C24.071 99.002 1.958 77.667 1.478 50.869C0.998 24.071 22.333 1.958 49.131 1.478C49.71 1.467 50.29 1.467 50.869 1.478C53.822 26.471 73.529 46.178 98.522 49.131Z"/>
+            <use href="#face-corner" filter="url(#face-shadow)"/>
+            <use class="face-flap" href="#face-corner"/>
+            <use class="face-eye" href="#face-eye" transform="translate(30.5 59)"/>
+            <use class="face-eye" href="#face-eye" transform="translate(51.5 59)"/>
+          </g>
+        </svg>
+        <span class="brand-text"><span class="brand-name">Peel</span> <span class="brand-version" data-build>1.4.1 (261127)</span></span><span class="visually-hidden">, sayfanın başına dön</span>
+      </a>
+      <nav aria-label="Bölümler">
+        <ul class="nav-links">
+          <li><a href="#uninstall">Kaldırma</a></li>
+          <li><a href="#space">Disk Alanı</a></li>
+          <li><a href="#safety">Güvenlik</a></li>
+          <li><a href="#privacy">Gizlilik</a></li>
+          <li><a href="#languages">Diller</a></li>
+          <li><a href="#questions">Sorular</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <a class="pill pill-small pill-ghost" href="https://github.com/sponsors/TuguiDragos" target="_blank" rel="noopener" aria-label="GitHub’da Peel’e Sponsor Ol"><svg class="heart" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M7.655 14.916v-.001h-.002l-.006-.003-.018-.01a22.066 22.066 0 0 1-3.744-2.584C2.045 10.731 0 8.35 0 5.5 0 2.836 2.086 1 4.25 1 5.797 1 7.153 1.802 8 3.02 8.847 1.802 10.203 1 11.75 1 13.914 1 16 2.836 16 5.5c0 2.85-2.044 5.231-3.886 6.818a22.094 22.094 0 0 1-3.433 2.414 7.152 7.152 0 0 1-.31.17l-.018.01-.008.004a.75.75 0 0 1-.69 0Z"/></svg><span class="label">Sponsor Ol</span></a>
+        <a class="pill pill-small" href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg><span class="label">GitHub</span><span class="pill-stars" data-stars><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg><span class="visually-hidden"> yıldız sayısı&nbsp; </span><span>790</span></span></a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap">
+        <div class="hero-head">
+          <span class="hero-icon"><img src="/images/peel-icon-256.webp" width="104" height="104" fetchpriority="high" alt="Peel simgesi: köşesi geriye kıvrılmış turuncu bir çıkartma"></span>
+          <h1>Mac uygulamalarını <span class="together">tamamen kaldırın.</span></h1>
+          <p class="tagline"><span class="gradient">Her dosyanın neden uygulamasına ait&nbsp;olduğunu&nbsp;görün.</span></p>
+          <p class="lede">macOS için ücretsiz, açık kaynak bir uygulama kaldırıcı ve&nbsp;temizleyici.</p>
+          <div class="actions">
+            <a class="pill pill-large" href="https://github.com/TuguiDragos/Peel/releases/latest" data-download>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>
+              <span class="pill-lines">
+                <span>Mac İçin İndir</span>
+                <span class="pill-note" data-downloads>26.450 kez indirildi</span>
+              </span>
+            </a>
+          </div>
+          <p class="requirements">macOS Tahoe 26 veya sonrası · Apple Silicon ve macOS 26’nın desteklediği Intel işlemcili Mac’ler</p>
+          <p class="requirements">Dragos-Constantin Tugui (6R6J264YA2) tarafından imzalanmış ve Apple tarafından onaylanmış</p>
+          <div class="brew">
+            <code>brew install --cask peel</code>
+            <button class="copy" type="button" data-copy="brew install --cask peel">Kopyala</button>
+          </div>
+        </div>
+        <a class="shot stage window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-home-permissions-and-disk-space.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-home-960.avif 960w, /images/peel-home-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-home-800.avif 800w, /images/peel-home-1307.avif 1307w, /images/peel-home-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-home-960.webp 960w, /images/peel-home-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-home-1307.webp" srcset="/images/peel-home-800.webp 800w, /images/peel-home-1307.webp 1307w, /images/peel-home-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" fetchpriority="high"
+              alt="Peel’de Ana Sayfa: bu Mac’in çipi, belleği, macOS sürümü ve boş alanı, Peel’in şimdiye kadar Çöp Sepeti’ne taşıdıkları ve hangi izinlerin açık olduğu">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="statement" aria-label="Peel’in yaptıkları">
+      <div class="wrap">
+        <p><strong>Bir uygulamayı Çöp Sepeti’ne sürüklediğinizde parçaları geride kalır.</strong> Önbellekler, ayarlar, kapsayıcılar, başlatma aracıları ve destek dosyaları Kitaplık klasörünüzün dört bir yanına dağılmış hâlde durur ve bazen gigabaytlarca yer kaplar. <strong>Peel bir uygulamanın geride bıraktıklarını bulur, her dosyanın neden ona ait olduğunu ve bundan ne kadar emin olduğunu söyler, seçtiklerinizi de Çöp Sepeti’ne taşır.</strong></p>
+      </div>
+    </section>
+
+    <section class="section" id="uninstall" aria-labelledby="uninstall-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">Kaldırma</p>
+          <h2 class="headline" id="uninstall-title">Her dosyanın<br>bir nedeni var.</h2>
+          <p class="lede">Peel, uygulamaların dosya tuttuğu yerleri arar ve her dosyanın hangi nedenle eşleştiğini gösterir: <strong>örneğin uygulamanın paket kimliği, uygulamayı imzalayan takım ya da dosyayı adıyla anan bir Homebrew cask&nbsp;tanımı.</strong></p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-uninstall-app-with-leftover-files.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-uninstall-960.avif 960w, /images/peel-uninstall-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-uninstall-800.avif 800w, /images/peel-uninstall-1307.avif 1307w, /images/peel-uninstall-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-uninstall-960.webp 960w, /images/peel-uninstall-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-uninstall-1307.webp" srcset="/images/peel-uninstall-800.webp 800w, /images/peel-uninstall-1307.webp 1307w, /images/peel-uninstall-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Spotify’ı kaldıran Peel: uygulamanın kendisi ve Application Support klasöründe, önbelleklerde, günlüklerde, web saklama alanında, çerezlerde ve tercihlerde bıraktıkları, her biri türü ve büyüklüğüyle">
+          </picture>
+        </a>
+        <ul class="points icons" data-choice>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.2 12.3 2.6 2.6 5-5.2"/></svg>
+            <h3>Paylaşılan hiçbir şey seçilmez.</h3>
+            <p>Peel, yalnızca o uygulamaya ait olduğunu bulduklarını seçer; ancak birini geri tutmak için bir nedeni varsa, örneğin içinde başka hiçbir yerde bulunmayabilecek bir şey varsa, onu seçmez. Başka bir uygulamanın da kullandığı bir dosya gösterilir ama hiçbir zaman sizin yerinize&nbsp;seçilmez.</p>
+          </li>
+          <li data-chosen>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="0.9" fill="currentColor" stroke="none"/></svg>
+            <h3>Kaldırmadan Önce Gözden Geçirin.</h3>
+            <p>Peel’in daha az emin olduğu dosyalar, başka bir uygulamanın da kullandığı dosyalar ve Peel’in geri tuttuğu dosyalar orada bekler. Her birinin yanındaki not, nedenini açıklar.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v10M8 9.5l4 4 4-4"/><rect x="4" y="16.5" width="16" height="3.5" rx="1.75"/></svg>
+            <h3>Başlamanın birkaç yolu.</h3>
+            <p>Listeden bir uygulama seçin, birini Dock’taki Peel simgesinin üzerine bırakın ya da Finder genişletmesi Sistem Ayarları’nda açıksa onu Finder’da Kontrol tuşuna basarak tıklayıp Peel ile Kaldır’ı&nbsp;seçin.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v3.7h3.7"/></svg>
+            <h3>Bir uygulamanın ayarlarını sıfırlayın.</h3>
+            <p>Bir uygulamanın yüklemesini kaldırmadan ayarlarını unutmasını sağlayın. Peel önce bu ayarların bir kopyasını alır, böylece onları yerine&nbsp;koyabilirsiniz.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 16V8.5M8.8 11.5 12 8.3l3.2 3.2"/></svg>
+            <h3>Uygulamalarınız için güncellemeler.</h3>
+            <p>Peel, güncellemeleri her uygulamanın onları aldığı yerde arar: uygulamanın kendi güncelleme akışında, App Store’dan yüklenen uygulamalar için App Store’da, Homebrew’un yüklediği ya da kataloğunda listelediği uygulamalar için Homebrew’da. Ardından yenilikleri gösterir.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
+            <h3>Çöp Sepeti’ni izle.</h3>
+            <p>Bu ayarı açın ve Peel’in bildirimlerine izin verin. Peel’in Tam Disk Erişimi varsa, Çöp Sepeti’ne kendiniz sürüklediğiniz bir uygulama için sizi onun geride bıraktıklarına götüren bir bildirim gelir. Peel, siz penceresini kapattıktan sonra da menü çubuğunda veya Dock’ta izlemeye devam&nbsp;eder.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="space" aria-labelledby="space-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">Disk Alanı</p>
+          <h2 class="headline" id="space-title">Diskinizi neyin doldurduğunu görün.</h2>
+          <p class="lede">Disk Alanı sayfası, diskinizin ne kadar dolu olduğunu ve ardından en çok yer kaplayan konumları gösterir, her birinin ne olduğunu da söyler. <strong>Birkaç sayfada seçim yapabilir</strong> ve hepsini tek seferde, Geçmiş’te tek bir kaldırma işlemi olarak Çöp Sepeti’ne&nbsp;taşıyabilirsiniz.</p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-space-areas-of-your-disk.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-space-960.avif 960w, /images/peel-space-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-space-800.avif 800w, /images/peel-space-1307.avif 1307w, /images/peel-space-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-space-960.webp 960w, /images/peel-space-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-space-1307.webp" srcset="/images/peel-space-800.webp 800w, /images/peel-space-1307.webp 1307w, /images/peel-space-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel’in Disk Alanı sayfası: diskin ne kadarının boş, ne kadarının dolu olduğu, en çok yer kaplayan konumlar ve büyüklükleri, ayrıca açık hâldeki Gizli Uygulama Önbellekleri ve her uygulamanın orada tuttuğu önbellek">
+          </picture>
+        </a>
+        <ul class="points icons" data-choice>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2h7.4a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M10.4 11.3a1.7 1.7 0 1 1 2.4 1.5c-.5.2-.8.6-.8 1.1v.2"/><circle cx="12" cy="16.4" r="0.9" fill="currentColor" stroke="none"/></svg>
+            <h3>Sahipsiz Dosyalar</h3>
+            <p>Daha önce kaldırdığınız uygulamaların geride bıraktığı ve bu Mac’teki hiçbir uygulamanın sahiplenmediği dosyalar. Yalnızca bir yöneticinin kaldırabileceği her şey, Finder’da nasıl kaldırılacağıyla birlikte ayrı&nbsp;listelenir.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 19.5 7.7v8.6L12 20.5l-7.5-4.2V7.7z"/><path d="M4.5 7.7 12 12l7.5-4.3M12 12v8.5"/></svg>
+            <h3>Derleme Çıktıları</h3>
+            <p>Derlemelerin projelerinizde bıraktığı <span class="unbroken"><code>node_modules</code>,</span> <span class="unbroken"><code>DerivedData</code></span> ya da <span class="unbroken"><code>target</code></span> gibi klasörler; her biri yalnızca onu oluşturan aracın bir dosyası bunu kanıtladığında listelenir. Derleme Çıktıları’nı Ayarlar&nbsp;&gt; Genel&nbsp;&gt; Kenar&nbsp;Çubuğu bölümünden&nbsp;açın.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="3.5" width="11" height="13" rx="2"/><path d="M15.5 16.5v2a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2"/></svg>
+            <h3>Yinelenenler</h3>
+            <p>İçeriği aynı olan dosyalar ve tümüyle aynı klasörler; karşılaştırma SHA-256 ile yapılır. Bir kopya her zaman&nbsp;tutulur.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
+            <h3>Yükleyiciler ve Yedeklemeler</h3>
+            <p>İndirilenler, Masaüstü, Belgeler, Ortak ve Paylaşılan klasörlerindeki disk görüntüleri ve paketler. Ayrıca macOS yükleyicileri, aygıt firmware’i, tamamlanmamış indirmeler ve yüklenmeyi bekleyen güncellemeler. iPhone ve iPad yedeklemeleriniz, Peel’in Tam Disk Erişimi olduğunda büyüklükleriyle birlikte listelenir ve hiçbir zaman taşınmaz. Hiçbir şey sizin yerinize seçilmez; bir disk görüntüsü sizin oluşturduğunuz bir görüntü de olabilir, bu yüzden seçmeden önce ona&nbsp;bakın.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
+            <h3>iCloud Drive</h3>
+            <p>iCloud’da zaten güvende olan ve bu Mac’e de indirilmiş dosyalar. İndirilenleri Sil, yalnızca bu Mac’teki kopyayı&nbsp;kaldırır.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h4"/><path d="M13.5 3.5 18.5 8.5v2"/><circle cx="15.5" cy="15.5" r="3"/><path d="m17.7 17.7 2.3 2.3"/></svg>
+            <h3>Dosya Arama</h3>
+            <p>Spotlight ile ada, türe veya büyüklüğe göre bulunan ve ne kadar eski olduklarına göre daraltılan büyük ya da eski&nbsp;dosyalar.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="developer-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">Geliştirici</p>
+          <h2 class="headline" id="developer-title">Klasör klasör önbellekler.</h2>
+          <p class="lede">Peel, geliştirici araçlarınızın her birinin tuttuklarını listeler. <strong>Hiçbir şey sizin yerinize seçilmez.</strong> Önerilenleri Seç, yeniden isteyebileceğiniz şeyleri atlar; araç zincirleri ve bir hesap barındıran şeyler ise hiçbir zaman&nbsp;listelenmez.</p>
+          <ul class="chips">
+            <li>Xcode</li>
+            <li>Paket yöneticileri</li>
+            <li>Derleme sistemleri</li>
+            <li>Düzenleyiciler</li>
+            <li>Tarayıcılar</li>
+            <li>Bulut araçları</li>
+            <li>Sanal makine araçları</li>
+            <li>Oyun motorları</li>
+            <li>Yapay zekâ modelleri</li>
+          </ul>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-developer-caches-of-your-tools.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-developer-960.avif 960w, /images/peel-developer-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-developer-800.avif 800w, /images/peel-developer-1307.avif 1307w, /images/peel-developer-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-developer-960.webp 960w, /images/peel-developer-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-developer-1307.webp" srcset="/images/peel-developer-800.webp 800w, /images/peel-developer-1307.webp 1307w, /images/peel-developer-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel’in Geliştirici sayfası: önbelleklerini bulduğu araçlar, en büyüğü başta; ayrıca açık hâldeki npm ve hiçbiri seçili olmayan dört klasörü">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="system-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">Sistem</p>
+          <h2 class="headline" id="system-title">Homebrew’u düzenli tutun.</h2>
+          <p class="lede">Peel, her öğeyi ekleyen uygulamayı bulabildiğinde onun adını verir. Hâlâ Rosetta gerektirenleri bulun ve <strong>Homebrew’u güncel, temiz ve bilinen güvenlik açıklarına karşı denetlenmiş tutun.</strong> Arka Plan Öğeleri, Genişletmeler, Yazılım Ekleri ve Intel Yazılımları kenar çubuğunda başlangıçta kapalıdır: bunları Ayarlar&nbsp;&gt; Genel&nbsp;&gt; Kenar&nbsp;Çubuğu bölümünden&nbsp;açın.</p>
+          <ul class="chips">
+            <li>Arka Plan Öğeleri</li>
+            <li>Genişletmeler</li>
+            <li>Yazılım Ekleri</li>
+            <li>Paket Makbuzları</li>
+            <li>Intel Yazılımları</li>
+            <li>Homebrew</li>
+          </ul>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-homebrew-updates-and-cleanup.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-homebrew-960.avif 960w, /images/peel-homebrew-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-homebrew-800.avif 800w, /images/peel-homebrew-1307.avif 1307w, /images/peel-homebrew-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-homebrew-960.webp 960w, /images/peel-homebrew-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-homebrew-1307.webp" srcset="/images/peel-homebrew-800.webp 800w, /images/peel-homebrew-1307.webp 1307w, /images/peel-homebrew-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel’in Homebrew sayfası: Homebrew’un sürümü ve konumu, bakım düğmeleri ve güncellemesi bekleyen paketler; yanlarında açık hâldeki cloudflared">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="section" id="tweaks" aria-labelledby="tweaks-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">İnce Ayarlar</p>
+          <h2 class="headline" id="tweaks-title"><span class="gradient">Geri alabileceğiniz</span><br>küçük değişiklikler.</h2>
+          <p class="lede">Peel, macOS’te zaten bulunan ve birçoğu gözden uzak 40 ayar sunar. <strong>Her ince ayar neyi değiştirdiğini söyler</strong>; birini kapatmak, önceden orada olanı ya da macOS’in saptanmış değerini geri&nbsp;getirir.</p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-tweaks-hidden-macos-settings.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-tweaks-960.avif 960w, /images/peel-tweaks-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-tweaks-800.avif 800w, /images/peel-tweaks-1307.avif 1307w, /images/peel-tweaks-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-tweaks-960.webp 960w, /images/peel-tweaks-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel’in İnce Ayarlar sayfası, Ekran Resimleri sekmesinde: serbest küçük resmin gösterilmemesi, ekran resimlerinin kaydedileceği yer, yakalanan pencerenin çevresinde gölge olmaması ve dahası; her biri kendi denetimiyle">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="section paper" id="safety" aria-labelledby="safety-title">
+      <span class="tape seam" aria-hidden="true">Güvenlik</span>
+      <div class="wrap">
+        <div class="feature-head center">
+          <h2 class="headline" id="safety-title">Bir temizleyici size istediğiniz bir şeyi asla kaybettirmemeli.</h2>
+          <p class="lede"><strong>Önceden size sorulmadan hiçbir şeyiniz silinmez.</strong> Peel’i ilk başta kendim için yaptım. Önemli dosyalarını kaybeden insanlara dair çok fazla hikâye okumuştum; bu yüzden Peel kaldırdıklarını Çöp Sepeti’ne taşır ve Geçmiş onları yerine koyabilir.</p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-history-put-back-from-trash.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-history-960.avif 960w, /images/peel-history-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-history-800.avif 800w, /images/peel-history-1307.avif 1307w, /images/peel-history-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-history-960.webp 960w, /images/peel-history-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-history-1307.webp" srcset="/images/peel-history-800.webp 800w, /images/peel-history-1307.webp 1307w, /images/peel-history-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel’de Geçmiş: uygulaması, destek klasörü, önbellekleri ve kayıtlı pencereleriyle birlikte üç saat önce Çöp Sepeti’ne taşınan Blender; her öğe yerine konmaya hazır">
+          </picture>
+        </a>
+        <ul class="points icons" data-choice>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.3h6.2a1.5 1.5 0 0 0 1.5-1.3L17.5 7M10.2 11v5.5M13.8 11v5.5"/></svg>
+            <h3>Beş işlem geri alınamaz.</h3>
+            <p>Geçmiş beş şeyi geri alamaz. Üçünü Homebrew yapar: bir paketin yüklemesini kaldırır, temizlik yapar ve bir cask paketini yükseltir; bu yükseltme, yerini aldığı sürümü siler. Diğer ikisi, bir uygulamanın gizlilik izinlerinin sıfırlanması ve çıkmayan bir uygulamada Çıkmaya Zorla’nın kullanılmasıdır. Peel bunların her birinden önce sorar; kendi yükleme kaldırıcısı ardından daha fazlasını silen bir uygulamayı taşımadan önce de uyarır. Mullvad VPN, Citrix Workspace ve TeamViewer böyle&nbsp;uygulamalardır.</p>
+          </li>
+          <li data-chosen>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg>
+            <h3>Bazı yerlere dokunulmaz.</h3>
+            <p>Peel, iCloud Drive’ı ve diğer aygıtlarınızla eşzamanlanan başka her şeyi taşımayı reddeder. Anahtar zincirlerinizi, SSH ve imzalama anahtarlarınızı ve kripto cüzdanlarının anahtarlarını bulundukları yerde bırakır; Mail, Mesajlar, Safari, Kişiler, Takvimler ve Notlar’ı, fotoğraf ve müzik arşivlerinizi ve iPhone ile iPad yedeklemelerinizi de. Masaüstü, Belgeler ve İndirilenler klasörlerinin kendileri hiçbir zaman taşınmaz. Hiçbir seçim bunu geçersiz&nbsp;kılamaz.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.8"/><path d="M3.5 10h17"/><circle cx="16.3" cy="14.5" r="1.1" fill="currentColor" stroke="none"/></svg>
+            <h3>Kripto cüzdanları yerinde kalır.</h3>
+            <p>Peel’in tanıdığı bir cüzdan genişletmesini ya da Brave tarayıcısının yerleşik cüzdanını barındıran bir tarayıcı profili bulunduğu yerde kalır; böylece bir tarayıcıyı kaldırmak cüzdanı hiçbir zaman beraberinde götürmez. İçinde bir cüzdan dosyası olan bir klasör, nedeniyle birlikte gösterilir ve hiçbir zaman sizin yerinize&nbsp;seçilmez.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+            <h3>Son anda yeniden denetlenir.</h3>
+            <p>Peel her öğeyi, taşımadan hemen önce kurallarına göre bir kez daha denetler. Bu arada öğenin yerine Peel’in koruduğu bir şey geçmişse, o şey bulunduğu yerde kalır.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>
+            <h3>Hariç tutulanlar her sayfada geçerlidir.</h3>
+            <p>Hariç tuttuğunuz hiçbir şey hiçbir zaman taşınmaz; hariç tuttuğunuz bir şeyi barındıran bir klasör de taşınmaz. Hariç tutulan bir uygulama Tüm Uygulamalar’da görünmeye devam eder ama onun için bir kaldırma planı oluşturulmaz; önbellekleri gibi, onun tanıtıcısıyla adlandırılmış klasörler de artık hiçbir sayfada listelenmez. Diğer dosyalarını korumak için onları da hariç&nbsp;tutun.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="0.9" fill="currentColor" stroke="none"/></svg>
+            <h3>Peel nedenlerini gösterir.</h3>
+            <p>Peel bir dosyayı geri tuttuğunda, ilgili satır nedenini söyler. Ölçemediği veya okuyamadığı bir klasör bilinmeyen olarak gösterilir, hiçbir zaman boş olarak&nbsp;gösterilmez.</p>
+          </li>
+        </ul>
+        <p class="link-line center"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/SAFETY.md" target="_blank" rel="noopener">Peel’in koruduğu her şeyi oku</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="trust" aria-labelledby="trust-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">Güven</p>
+          <h2 class="headline" id="trust-title">Peel’i kendiniz denetleyin.</h2>
+          <p class="lede">Peel dosyalarınızı taşır ve Tam Disk Erişimi ister; bu yüzden<br><strong>onu&nbsp;denetleyebilmelisiniz</strong>.</p>
+        </div>
+        <ul class="points rows" data-choice>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9.5" r="6"/><path d="m9.4 9.6 1.8 1.8 3.4-3.4M8.6 14.4 7.6 20.5l4.4-2.3 4.4 2.3-1-6.1"/></svg>
+            <h3>İmzalı ve onaylı.</h3>
+            <p>Yayımladığım her kopya Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2) imzasını taşır ve Apple tarafından onaylanmıştır. Terminal’de <code>spctl -a -vv</code> ve ardından uygulamanın yolunu yazdığınızda ikisini de görürsünüz.<br><a class="choice-link" href="#real-copy">Kopyanız nasıl denetlenir</a></p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V4.6a1.1 1.1 0 0 1 1.1-1.1h7.6l8.3 8.3a1.2 1.2 0 0 1 0 1.7l-6.7 6.7a1.2 1.2 0 0 1-1.7 0z"/><circle cx="8" cy="8" r="1.4"/></svg>
+            <h3>Bir sürüm yayımlandıktan sonra dosyaları değişemez.</h3>
+            <p>GitHub’daki her sürüm değişmezdir: yayımlandıktan sonra dosyaları başkalarıyla değiştirilemez ve GitHub’ın <code>gh release verify-asset</code> komutu, indirdiğiniz disk görüntüsünü bu sürüme göre&nbsp;denetler.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 5 6.4v5.3c0 4.2 2.9 7.6 7 8.8 4.1-1.2 7-4.6 7-8.8V6.4z"/><path d="m9.3 12 1.9 1.9 3.7-3.7"/></svg>
+            <h3>Tek işi olan bir yardımcı.</h3>
+            <p>Yalnızca yönetici gerektiren işlemler Peel yardımcısından geçer; ona Oturum Açma Öğeleri ve Genişletmeler’de bir kez izin verirsiniz. Yardımcı yalnızca benim imzaladığım ve bir yöneticinin kullandığı ya da onayladığı Peel’den gelen istekleri kabul eder. Sabit bir klasör listesiyle çalışır, hiçbir kabuk kullanmaz ve taşıdıklarının kaydını kendisi tutar; bu yüzden yalnızca kendi aldığını yerine&nbsp;koyar.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8.5 7.5-4.5 4.5 4.5 4.5M15.5 7.5l4.5 4.5-4.5 4.5M13.6 5l-3.2 14"/></svg>
+            <h3>Kod GitHub’da.</h3>
+            <p>Peel, GNU GPL sürüm 3 veya sonrası kapsamında özgür bir yazılımdır ve yardımcısı da dahil olmak üzere tamamı GitHub’da&nbsp;bulunur.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.6 7.2 7.4 5.8 7.4-5.8"/></svg>
+            <h3>Bir güvenlik sorununu özel olarak bildirin.</h3>
+            <p>Deponun Security and quality sekmesindeki <a href="https://github.com/TuguiDragos/Peel/security/advisories/new" target="_blank" rel="noopener">Report a vulnerability</a> düğmesini kullanın ya da konu satırına “Peel security” yazarak <a href="mailto:contact@tuguidragos.com?subject=Peel%20security">contact@tuguidragos.com</a> adresine e-posta gönderin. Amaç, raporunuzun alındığını iki iş günü içinde size bildirmektir; bundan sonra ne olacağını güvenlik politikası&nbsp;anlatır.</p>
+          </li>
+        </ul>
+        <p class="link-line center"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/SECURITY.md" target="_blank" rel="noopener">Güvenlik politikasını oku</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="privacy" aria-labelledby="privacy-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">Gizlilik</p>
+          <h2 class="headline" id="privacy-title">Analiz verisi yok,<br>hesap da yok.</h2>
+          <p class="lede">Peel kendiliğinden yalnızca uygulamalarınızın ve kendisinin güncellemelerini denetlemek için internete bağlanır; bunu kapatabilirsiniz. <strong>Her denetim tek bir uygulamayı sorar</strong>; bunu o uygulamanın kendi güncelleme akışı ya da App Store aracılığıyla yapar. Uygulamanın sürümünü, macOS sürümünüzü veya dillerinizi göndermez. App Store’a yalnızca bir ülke bildirilir: bir iPhone veya iPad uygulamasının geldiği mağazanın ülkesi, aksi hâlde Mac’inizde ayarlı bölge. Bu denetimler hep birlikte ele alındığında App Store’a onun uygulamalarından hangilerine sahip olduğunuzu, GitHub’a da uygulamalarınızdan hangilerinin GitHub üzerinden güncellendiğini gösterir. Bir akış çıkış notlarını birkaç dilde sunduğunda Peel sizin dilinizdekini ister; böylece notları tutan sunucu hangi dili okuduğunuzu anlayabilir.</p>
+          <p class="lede">Homebrew yalnızca siz istediğinizde internete bağlanır; ayrıca başarısız bir güncellemenin ardından kendi Ruby kopyasını yeniden indirmesi gerektiğinde de. Yüklü olanların listesini gönderen tek şey, Homebrew’un sizin başlattığınız güvenlik açığı taramasıdır: bu tarama her formula için kaynağı ve sürümü api.osv.dev adresine&nbsp;gönderir.</p>
+          <p class="lede">Ayarlar &gt; Gizlilik bölümü, Peel’in ne gönderdiğini ve Peel’in ya da Homebrew’un bağlanabileceği her adresi&nbsp;gösterir.</p>
+          <p class="link-line"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/PRIVACY.md" target="_blank" rel="noopener">Peel’in ne gönderdiğini oku</a></p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-settings-privacy-and-hosts.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-privacy-960.avif 960w, /images/peel-privacy-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-privacy-800.avif 800w, /images/peel-privacy-1307.avif 1307w, /images/peel-privacy-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-privacy-960.webp 960w, /images/peel-privacy-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-privacy-1307.webp" srcset="/images/peel-privacy-800.webp 800w, /images/peel-privacy-1307.webp 1307w, /images/peel-privacy-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel’de Ayarlar, Gizlilik sekmesinde: Peel’in ne gönderdiği ve Peel’in ya da Homebrew’un bağlanabileceği her adres, her birinin nedeniyle birlikte">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="section" id="terminal" aria-labelledby="terminal-title">
+      <div class="wrap center">
+        <div class="feature-head center" id="command">
+          <p class="eyebrow">Terminal</p>
+          <h2 class="headline" id="terminal-title">Peel’in büyük kısmını<br>Terminal’den kullanın.</h2>
+          <p class="lede"><code>peel</code> komutu uygulamanın içinde gelir. Homebrew onu PATH’e ekler; Peel’i başka bir yolla yüklediyseniz bunu yapan satırı Ayarlar &gt; Genel bölümü gösterir. Komut, dosyalarınızı taşımadan önce sorar; <code>--dry-run</code> ise yalnızca planı gösterir. <strong>Taşıdığı her şey uygulamadakiyle aynı denetimlerden geçer ve aynı Geçmiş’e&nbsp;kaydedilir.</strong></p>
+        </div>
+        <div class="themes">
+          <div class="book" role="region" aria-roledescription="galeri" aria-label="Terminal temaları">
+            <div class="book-stage">
+              <div class="book-page" style="--swatch: #151920; --ink: #cbdde4; --path: #0ed8d8; --prompt: #6aa96b; --flag: #f2a47a; --dim: #757e83" data-name="Aerogel" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #171718; --ink: #e2e2e4; --path: #46c7c2; --prompt: #39b871; --flag: #e8b54a; --dim: #7c7c7d" data-name="Anodise" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1b1f26; --ink: #d6dbe4; --path: #4fc2ce; --prompt: #65c28e; --flag: #f09a18; --dim: #7b7f85" data-name="Borrow" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0f131a; --ink: #cadce3; --path: #00a7bb; --prompt: #5bb7a4; --flag: #ce8c54; --dim: #747c81" data-name="Cavitation" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0e2138; --ink: #cadee6; --path: #0de6d6; --prompt: #4fbe6f; --flag: #caa20a; --dim: #72818e" data-name="Cherenkov" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1b1512; --ink: #e2d6d1; --path: #11b4b3; --prompt: #0ccea0; --flag: #f2ba24; --dim: #817a75" data-name="Cinnabar" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #2a1219; --ink: #edd6da; --path: #49bfbd; --prompt: #8fc9a4; --flag: #e8b54a; --dim: #8a787c" data-name="Cochineal" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0d0e11; --ink: #d4d9e1; --path: #16dff4; --prompt: #0ef477; --flag: #f4d00c; --dim: #77797c" data-name="Coherence" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #000000; --ink: #ffffff; --path: #12ebff; --prompt: #10ff7d; --flag: #ffe20e; --dim: #818181" data-name="Coherence High Contrast" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0f1c19; --ink: #d3e1dd; --path: #14bfa0; --prompt: #3cffce; --flag: #d8c07a; --dim: #727f7b" data-name="Dichroic" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #101a16; --ink: #ccd8d2; --path: #4cc5d6; --prompt: #5fd8c0; --flag: #ffa03c; --dim: #747e7a" data-name="Effect" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1f1f28; --ink: #d7dce5; --path: #13c5b5; --prompt: #60d53d; --flag: #f2c17a; --dim: #7c7f85" data-name="Epitaxy" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #12151d; --ink: #dde1e8; --path: #00e5c0; --prompt: #7ce85c; --flag: #ffc93c; --dim: #787b81" data-name="Fraunhofer" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #243343; --ink: #dceaf2; --path: #0ecccb; --prompt: #6becbe; --flag: #f6b464; --dim: #7e8a93" data-name="Glacier" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0c1f2b; --ink: #cce2e7; --path: #0fcdd2; --prompt: #0cc681; --flag: #b69f4b; --dim: #708087" data-name="Hadal" aria-hidden="true"></div>
+              <div class="book-page shown" style="--swatch: #171110; --ink: #e6d8d6; --path: #14b2b1; --prompt: #17b000; --flag: #e8cc6a; --dim: #817977" data-name="Incandescence" role="group" aria-roledescription="slayt" aria-label="Terminal’de Incandescence teması, 16 / 29">
+                <div class="terminal">
+                  <div class="terminal-bar" aria-hidden="true"><i></i><i></i><i></i><span>peel</span></div>
+                  <dl class="terminal-lines">
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel leftovers Spotify</code></dt>
+                    <dd># bir uygulamanın geride bıraktıkları ve&nbsp;nedenleri</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel uninstall Spotify <span class="f">--dry-run</span></code></dt>
+                    <dd># yalnızca planı göster</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel orphans</code></dt>
+                    <dd># artık yüklü olmayan uygulamaların dosyaları</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel duplicates ~/Downloads</code></dt>
+                    <dd># özdeş dosyalar ve klasörler</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel history</code></dt>
+                    <dd># Peel’in Çöp Sepeti’ne taşıdıkları</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel restore <span class="f">&lt;id&gt;</span></code></dt>
+                    <dd># bunlardan birini yerine koy</dd>
+                  </dl>
+                </div>
+              </div>
+              <div class="book-page" style="--swatch: #0d1418; --ink: #cbdddc; --path: #23a8b3; --prompt: #11d9a9; --flag: #aebd0f; --dim: #737c7d" data-name="Noctiluca" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #242019; --ink: #e8e1d2; --path: #7ea6a0; --prompt: #b3c6a4; --flag: #d98c4a; --dim: #837f78" data-name="Palimpsest" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #33333a; --ink: #e6e4de; --path: #81b1ac; --prompt: #8fb080; --flag: #d8a83c; --dim: #898988" data-name="Passepartout" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #141613; --ink: #dce0d8; --path: #4ecfc0; --prompt: #82e642; --flag: #ffb742; --dim: #797c77" data-name="Persistence" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #22252b; --ink: #dfe1e5; --path: #5fc4b0; --prompt: #a1b398; --flag: #f0b75a; --dim: #808185" data-name="Provenance" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #141827; --ink: #cdd8fa; --path: #4de0d0; --prompt: #71ea9c; --flag: #ffc24a; --dim: #767c8f" data-name="Quantum" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #211d16; --ink: #e8e2d4; --path: #5fbcc4; --prompt: #4cc886; --flag: #ffee3c; --dim: #827e75" data-name="Riso" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #352316; --ink: #fae6c8; --path: #8fbab0; --prompt: #c6c080; --flag: #ffc24a; --dim: #8b8170" data-name="Safelight" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1e1d26; --ink: #d6deec; --path: #5dc0c3; --prompt: #80ba8f; --flag: #ddac7b; --dim: #7b7e87" data-name="Selenium" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #242427; --ink: #dddde1; --path: #9dcad2; --prompt: #9ab09a; --flag: #c8ba96; --dim: #818184" data-name="Silverpoint" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1f1b16; --ink: #e4daca; --path: #7ca8a1; --prompt: #a9c699; --flag: #bda153; --dim: #827c73" data-name="Stratum" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #15121b; --ink: #d8d5e0; --path: #0cb2b2; --prompt: #20d12e; --flag: #f2b486; --dim: #7c7a81" data-name="Valence" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #171410; --ink: #e0d6d2; --path: #00ccb8; --prompt: #41bf76; --flag: #e4bf39; --dim: #7f7a75" data-name="Verdigris" aria-hidden="true"></div>
+            </div>
+            <div class="book-title">
+              <button class="book-turn" type="button" data-turn="-1" aria-label="Önceki tema"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+              <p class="theme-name" aria-hidden="true">Incandescence</p>
+              <button class="book-turn" type="button" data-turn="1" aria-label="Sonraki tema"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            </div>
+            <p class="visually-hidden" role="status"></p>
+          </div>
+        </div>
+        <p class="lede">Yukarıdaki her pencere, Peel’in Terminal için sunduğu 29 koyu temadan biridir; hepsi, Terminal ile birlikte gelen bir profil olan Clear Dark üzerine kuruludur. Peel’in Terminal sayfasında bir tema ve bir bilgi istemi seçersiniz; zsh, Git ve ssh için zaten var olan ayarları da açarsınız. <strong>Her ayarın kendi düğmesi vardır.</strong> Bu sayfa başlangıçta kenar çubuğunda kapalıdır: Ayarlar&nbsp;&gt; Genel&nbsp;&gt; Kenar&nbsp;Çubuğu bölümünden&nbsp;açın.</p>
+        <p class="link-line"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/TERMINAL.md" target="_blank" rel="noopener">Tüm temaları ve ayarları gör</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="languages" aria-labelledby="languages-title">
+      <div class="wrap center">
+        <div class="feature-head center">
+          <p class="eyebrow">Diller</p>
+          <h2 class="headline" id="languages-title">18&nbsp;dil konuşur.</h2>
+          <p class="lede">Peel, Mac’inizin listelediği diller arasından konuştuğu ilk dili kullanır; <strong>yerleri ve komutları da macOS’in o dilde adlandırdığı gibi&nbsp;adlandırır.</strong></p>
+        </div>
+        <ul class="languages">
+          <li lang="en"><a href="/#languages" hreflang="en">English</a></li>
+          <li lang="ro"><a href="/ro/#languages" hreflang="ro">Română</a></li>
+          <li lang="de"><a href="/de/#languages" hreflang="de">Deutsch</a></li>
+          <li lang="fr"><a href="/fr/#languages" hreflang="fr">Français</a></li>
+          <li lang="es"><a href="/es/#languages" hreflang="es">Español</a></li>
+          <li lang="pt-BR"><a href="/pt/#languages" hreflang="pt">Português (Brasil)</a></li>
+          <li lang="it"><a href="/it/#languages" hreflang="it">Italiano</a></li>
+          <li lang="ja"><a href="/ja/#languages" hreflang="ja">日本語</a></li>
+          <li lang="zh-Hans"><a href="/zh-hans/#languages" hreflang="zh-Hans">简体中文</a></li>
+          <li lang="zh-Hant"><a href="/zh-hant/#languages" hreflang="zh-Hant">繁體中文</a></li>
+          <li lang="nl"><a href="/nl/#languages" hreflang="nl">Nederlands</a></li>
+          <li lang="ko"><a href="/ko/#languages" hreflang="ko">한국어</a></li>
+          <li lang="ru"><a href="/ru/#languages" hreflang="ru">Русский</a></li>
+          <li lang="pl"><a href="/pl/#languages" hreflang="pl">Polski</a></li>
+          <li lang="tr"><a href="/tr/#languages" hreflang="tr" aria-current="page">Türkçe</a></li>
+          <li lang="sv"><a href="/sv/#languages" hreflang="sv">Svenska</a></li>
+          <li lang="cs"><a href="/cs/#languages" hreflang="cs">Čeština</a></li>
+          <li lang="uk"><a href="/uk/#languages" hreflang="uk">Українська</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="questions" aria-labelledby="questions-title">
+      <div class="wrap">
+        <h2 class="headline center" id="questions-title">Sorular.</h2>
+        <div class="faq">
+          <details>
+            <summary>Peel nedir?</summary>
+            <p>Peel, macOS için ücretsiz ve açık kaynak bir uygulamadır: uygulamaları geride bıraktıkları dosyalarla birlikte kaldırır ve her dosyanın neden o uygulamaya ait olduğunu size söyler. Ayrıca disk alanı boşaltır, Homebrew’la ve arka planda çalışanlarla ilgilenir, Terminal’i de yapılandırır. Bir de macOS’te zaten bulunan, birçoğu gözden uzak ayarları değiştirir.</p>
+          </details>
+          <details>
+            <summary>Mac’te bir uygulama nasıl tamamen kaldırılır?</summary>
+            <p>Peel’i açın, Tüm Uygulamalar’da uygulamayı seçin, Peel’in bulduklarını gözden geçirin ve Çöp Sepeti’ne Taşı’yı tıklayın. Ardından gelen soru, uygulamanın gizlilik izinlerini de sıfırlar ve onu Dock’tan çıkarır; bunlardan birinin seçimini kaldırırsanız o yapılmaz. Uygulama ve kalıntıları birlikte Çöp Sepeti’ne gider ve Geçmiş onları yerine koyabilir. Ayrıca Finder genişletmesi Sistem Ayarları’nda açıksa uygulamayı Finder’da Kontrol tuşuna basarak tıklayıp Peel ile Kaldır’ı&nbsp;seçebilirsiniz.</p>
+          </details>
+          <details>
+            <summary>Peel ihtiyacım olan bir şeyi silebilir&nbsp;mi?</summary>
+            <p>Peel dosyaları silmek yerine Çöp Sepeti’ne taşır; dosyalar orada durduğu sürece Geçmiş onları yerine koyabilir (Geçmiş en son 20.000 öğeyi tutar, yolları çok uzun olduğunda daha azını). Peel, Homebrew’un kendisinin yürüttüğü bir yükleme kaldırma işlemi gibi geri alınamayan şeyleri, siz onaylamadan önce belirtir. Başka bir uygulamanın kullandığı bir dosyayı hiçbir zaman seçmez; iCloud Drive’ı, anahtar zincirlerinizi, Mail’i, Mesajlar’ı ve fotoğraf arşivlerini taşımayı&nbsp;reddeder.</p>
+          </details>
+          <details>
+            <summary>Peel neden Finder’dan daha küçük bir boyut gösteriyor?</summary>
+            <p>Peel, bir öğeyi Çöp Sepeti’ne taşımanın ne kadar yer boşaltacağını gösterir; Finder ise öğenin kapladığı alanı gösterir. Dosyalar alanlarını paylaştığında ikisi farklı olur: Finder’ın APFS biçimli bir diskte oluşturduğu bir kopya, ikisinden biri değişene kadar bloklarını orijinaliyle paylaşır; ayrıca bir dosyanın başka bir yerde ikinci bir adı olabilir, bu yüzden ilk adı gittiğinde dosya diskte kalır. Peel yalnızca gerçekten gidecek olanı sayar. Docker’ın tuttuğu gibi bir sanal makine diski de çoğu zaman seyrek bir dosyadır: Finder onun büyüyebileceği boyutu, Peel ise şu anda diskte kapladığı yeri&nbsp;gösterir.</p>
+          </details>
+          <details>
+            <summary>Peel’in boşalttığı alan ne zaman gerçekten boşalır?</summary>
+            <p>Çöp Sepeti’ni boşalttığınızda. Peel dosyaları Çöp Sepeti’ne taşır ve onu hiçbir zaman boşaltmaz; böylece Geçmiş, öğeler orada durduğu sürece her şeyi yerine koyabilir ve o zamana kadar alan dolu kalır. Taşınanları Geçmiş’te veya Çöp Sepeti’nde gözden geçirdiyseniz ve hiçbirine ihtiyacınız yoksa Finder &gt; Çöp Sepeti’ni Boşalt’ı seçin. Bundan sonra hiçbir şey yerine konamaz. Çöp Sepeti’ni macOS’in sizin yerinize boşaltmasını isterseniz Finder &gt; Ayarlar’ı seçin, İleri Düzey’i tıklayın ve “30 gün sonra Çöp Sepeti’ndeki öğeleri sil” seçeneğini&nbsp;seçin.</p>
+          </details>
+          <details>
+            <summary>Peel neden Tam Disk Erişimi istiyor?</summary>
+            <p>macOS, diğer uygulamaların verilerini ve Çöp Sepeti’ni bu izne sahip olmayan hiçbir uygulamaya göstermez. Peel bu izin olmadan da çalışır, ama bir uygulamanın geride bıraktığı her şeyi göremez.</p>
+          </details>
+          <details>
+            <summary>Peel herhangi bir veri topluyor&nbsp;mu?</summary>
+            <p>Hayır. Peel’de analiz verisi de yok, hesap da yok. Kendiliğinden yalnızca uygulamalarınızın ve kendisinin güncellemelerini denetlemek için internete bağlanır; bunu kapatabilirsiniz. Homebrew, siz ondan bir şey yapmasını istediğinizde internete&nbsp;bağlanır.</p>
+          </details>
+          <details>
+            <summary>Peel gerçekten ücretsiz&nbsp;mi?</summary>
+            <p>Evet. Peel, GNU General Public License sürüm 3 veya sonrası kapsamında ücretsiz ve açık kaynaktır; ücretli bir sürümü, reklamı ve hesabı&nbsp;yoktur.</p>
+          </details>
+          <details>
+            <summary>Peel’i Homebrew ile yükleyebilir&nbsp;miyim?</summary>
+            <ul>
+              <li>Evet. Peel, <a href="https://formulae.brew.sh/cask/peel" target="_blank" rel="noopener">Homebrew’un resmî cask paketlerinden</a> biridir</li>
+              <li>Terminal’de <code>brew install --cask peel</code> komutunu çalıştırın</li>
+              <li>Bu sayfadaki indirmeyle aynı uygulamayı, GitHub’daki aynı sürümden yükler ve <code>peel</code> komutunu PATH’e ekler</li>
+            </ul>
+          </details>
+          <details>
+            <summary>Peel nasıl güncellenir?</summary>
+            <p>Peel menüsünde Güncellemeleri Denetle’yi seçin ya da Peel Hakkında penceresi yeni bir sürümün çıktığını söylediğinde orada Güncellemeyi Yükle’yi seçin. “Uygulama güncellemelerini denetle” açıkken Peel günde bir kez kendisi de denetler. Yenilikleri gösterir ve güncellemeyi, Peel ile aynı şekilde imzalandığını denetledikten sonra yalnızca siz seçtiğinizde yükler. Homebrew’un yüklediği bir kopya da aynı şekilde güncellenir; <code>brew upgrade --cask peel</code> komutu da onu&nbsp;günceller.</p>
+          </details>
+          <details id="real-copy">
+            <summary>Peel kopyamın gerçek olduğunu nasıl anlarım?</summary>
+            <ul>
+              <li>Terminal’de <code>spctl -a -vv /Applications/Peel.app</code> komutunu çalıştırın</li>
+              <li>Benim yayımladığım bir kopya, <code>source=Notarized Developer ID</code> ve <code>origin=Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2)</code> ile birlikte <span class="unbroken"><code>accepted</code></span> yanıtını verir</li>
+              <li><span class="unbroken"><code>invalid API object reference</code></span> yanıtını verirse o yolda bir uygulama yoktur: onun yerine kendi kopyanızın yolunu yazın</li>
+              <li>Başka birinin adını veriyorsa ya da kabul edilmiyorsa o kopya benden gelmemiştir: onu Çöp Sepeti’ne taşıyın ve Peel’i <a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">github.com/TuguiDragos/Peel</a> adresinden yeniden indirin</li>
+              <li>İndirdiğiniz dosyayı açmadan önce GitHub’ın <code>gh</code> aracı onu sürümüne göre denetleyebilir: <span class="unbroken"><code>gh auth login</code></span> ile oturum açtıktan sonra <code data-version>gh release verify-asset v1.4.1 ~/Downloads/Peel-1.4.1.dmg -R TuguiDragos/Peel</code> komutu (kendi sürümünüzü ve dosyanızın bulunduğu yeri yazarak) <code data-version>Verification succeeded! Peel-1.4.1.dmg is present in release&nbsp;v1.4.1</code> yanıtını&nbsp;verir</li>
+            </ul>
+          </details>
+          <details>
+            <summary>Peel, Intel işlemcili Mac’lerde ve macOS’in eski sürümlerinde çalışır&nbsp;mı?</summary>
+            <ul>
+              <li>Peel, macOS Tahoe 26 veya sonrasında, bu sistemi çalıştıran her Mac’te çalışır: Apple Silicon çipli tüm Mac’lerde ve <a href="https://support.apple.com/tr-tr/122867" target="_blank" rel="noopener">Apple’ın macOS 26 için listelediği</a>, 2019 ve 2020 yıllarından az sayıdaki Intel işlemcili Mac’te</li>
+              <li>macOS’in daha önceki sürümlerinde çalışmaz: macOS’in her sürümü uygulamaların dosyalarını tuttuğu yerleri değiştirir; bu yüzden Peel’in her sürümünü yayımlamadan önce macOS 26’da ve sonraki her macOS sürümünde kendim test&nbsp;ederim</li>
+            </ul>
+          </details>
+          <details>
+            <summary>Peel’in kendisi nasıl kaldırılır?</summary>
+            <ul>
+              <li>Ayarlar &gt; Genel bölümünde “Peel’i Kaldır” düğmesini tıklayın</li>
+              <li>Peel yardımcısını ve oturum açma öğesini kaldırır; kendisini, kesinlikle kendisine ait olan dosyaları ve Application Support içindeki klasörünü Çöp Sepeti’ne taşır ve ayarlarını temizler</li>
+              <li>zsh ve ssh tarafından okunan Terminal ayarları o klasörde kalır; İnce Ayarlar’da ve Terminal sayfasında ayarladıklarınız da olduğu gibi kalır</li>
+              <li>Yönetici olmayan bir hesaptan, önce Ayarlar &gt; Yardımcı bölümünde bir yöneticinin adı ve parolasıyla yardımcıyı kaldırın, ardından “Peel’i Kaldır” düğmesini tıklayın</li>
+              <li>Bu hesabın Peel’i taşıyamadığı bir yerde, örneğin Uygulamalar klasöründe, Peel’den çıkın ve onu Finder’da Çöp Sepeti’ne sürükleyin; Finder da bir yönetici ister</li>
+              <li>Peel’i Homebrew ile yüklediyseniz Ayarlar bunun yerine çalıştırmanız gereken Homebrew komutunu&nbsp;gösterir</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="download" id="download" aria-labelledby="download-title">
+      <div class="wrap center">
+        <span class="hero-icon"><img src="/images/peel-icon-256.webp" width="128" height="128" loading="lazy" decoding="async" alt="Peel simgesi" aria-hidden="true"></span>
+        <h2 class="headline" id="download-title">Peel’i edinin.</h2>
+        <p class="lede">Peel, GNU General Public License kapsamında ücretsiz ve açık kaynaktır. Disk görüntüsünü açın ve Peel’i Uygulamalar klasörünüze&nbsp;sürükleyin.</p>
+        <div class="actions">
+          <a class="pill pill-large" href="https://github.com/TuguiDragos/Peel/releases/latest" data-download>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>
+            <span class="pill-lines">
+              <span>Mac İçin İndir</span>
+              <span class="pill-note" data-downloads>26.450 kez indirildi</span>
+            </span>
+          </a>
+        </div>
+        <p class="requirements">macOS Tahoe 26 veya sonrası · Apple Silicon ve macOS 26’nın desteklediği Intel işlemcili Mac’ler</p>
+        <div class="brew">
+          <code>brew install --cask peel</code>
+          <button class="copy" type="button" data-copy="brew install --cask peel">Kopyala</button>
+        </div>
+        <div class="notice">
+          <span class="notice-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 19 6.3v5.2c0 4.3-2.9 7.7-7 9-4.1-1.3-7-4.7-7-9V6.3z"/><path d="M12 8.5v4.5"/><circle cx="12" cy="16" r="0.9" fill="currentColor" stroke="none"/></svg></span>
+          <p><strong>Peel yalnızca tek bir yerde yayımlanır: <a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">github.com/TuguiDragos/Peel</a></strong> Bu sayfadaki her indirme bağlantısı oraya götürür.</p>
+          <ul>
+            <li>Bu sayfadaki Homebrew komutu Peel’i yükleyen tek komuttur; bu yüzden Peel’i edinmeniz için Terminal’e başka herhangi bir şey yapıştırmanızı isteyen bir site benim değildir.</li>
+            <li>Peel’i sunan başka herhangi bir site, indirme sayfası veya mağaza benim değildir; size verdiği şey de benim derleyip imzaladığım uygulama olmayabilir.</li>
+            <li>Peel ücretsizdir, bu yüzden sizden onun için para isteyen kişi ben&nbsp;değilim.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p class="in-english">Peel’in GitHub’daki belgeleri İngilizcedir.</p>
+      <nav aria-label="Peel hakkında daha fazlası">
+        <ul>
+          <li><a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">Kaynak Kodu</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/releases" target="_blank" rel="noopener">Sürümler</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Değişiklik Günlüğü</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/GUIDE.md" target="_blank" rel="noopener">Kılavuz</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/SAFETY.md" target="_blank" rel="noopener">Güvenlik</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/PRIVACY.md" target="_blank" rel="noopener">Gizlilik</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/SECURITY.md" target="_blank" rel="noopener">Güvenlik Politikası</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/issues/new/choose" target="_blank" rel="noopener">Sorun Bildir</a></li>
+          <li><a href="https://github.com/sponsors/TuguiDragos" target="_blank" rel="noopener">Sponsor Ol</a></li>
+        </ul>
+      </nav>
+      <p class="maker"><a href="https://tuguidragos.com/about/" target="_blank" rel="noopener">Țugui Dragoș</a> tarafından yapıldı</p>
+      <nav aria-label="Țugui Dragoș’un diğer hesapları">
+        <ul>
+          <li><a href="https://github.com/TuguiDragos" target="_blank" rel="noopener" aria-label="GitHub’da Țugui Dragoș">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/tuguidragos/" target="_blank" rel="noopener">LinkedIn</a></li>
+          <li><a href="https://www.credly.com/users/tuguidragos/badges" target="_blank" rel="noopener">Credly</a></li>
+          <li><a href="https://x.com/TuguiDragos" target="_blank" rel="noopener">X</a></li>
+          <li><a href="https://bsky.app/profile/tuguidragos.com" target="_blank" rel="noopener">Bluesky</a></li>
+          <li><a href="https://mastodon.social/@tuguidragos" target="_blank" rel="noopener">Mastodon</a></li>
+          <li><a href="https://www.threads.com/@tuguidragos" target="_blank" rel="noopener">Threads</a></li>
+          <li><a href="https://www.instagram.com/tuguidragos/" target="_blank" rel="noopener">Instagram</a></li>
+          <li><a href="https://www.youtube.com/@TuguiDragos" target="_blank" rel="noopener">YouTube</a></li>
+        </ul>
+      </nav>
+      <p>Telif hakkı © 2026 Țugui Dragoș-Constantin. Peel, <a href="https://github.com/TuguiDragos/Peel/blob/main/LICENSE" target="_blank" rel="noopener">GNU General Public License, sürüm 3 veya sonrası</a> kapsamında özgür yazılımdır ve yasaların izin verdiği ölçüde hiçbir garanti olmaksızın&nbsp;sunulur.</p>
+      <p>Bu sayfa, Peel’in en son sürümünün hangisi olduğunu, bunun hangi derleme olduğunu ve Peel’in kaç yıldızı olduğunu GitHub’a sorar; bu yüzden tarayıcınız her ziyarette api.github.com ve raw.githubusercontent.com adreslerine bağlanır. Site hiçbir analiz verisi&nbsp;tutmaz.</p>
+      <p>Apple, Mac ve macOS, Apple Inc.’in ABD’de ve diğer ülke ve bölgelerde tescilli ticari markalarıdır. Peel, Apple’ın yaptığı ya da desteklediği bir uygulama&nbsp;değildir.</p>
+    </div>
+  </footer>
+  <a class="to-top" href="#top" aria-label="Sayfanın başına dön">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="22.5"/><circle class="ring" cx="24" cy="24" r="22.5"/><path d="M24 31.5v-15m-6.5 6.5 6.5-6.5 6.5 6.5"/></svg>
+  </a>
+  <script type="application/json" id="words">
+  {
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "copyByHand": "⌘C tuşlarına basın",
+    "slide": "slayt",
+    "theme": "Terminal’de {name} teması, {index} / {count}",
+    "themeShown": "{name}, {index} / {count}",
+    "stars": {
+      "one": "GitHub, {stars} yıldız",
+      "other": "GitHub, {stars} yıldız"
+    },
+    "offer": "Peel Türkçe de konuşur.",
+    "read": "Türkçe oku",
+    "others": "Diğer diller",
+    "close": "Kapat"
+  }
+  </script>
+  <!-- Plain scripts at the end of the body, never deferred ones in the head: WebKit runs a deferred script before
+       the stylesheet has loaded, and these measure the page. languages.js notes the words of the page before
+       main.js moves them. -->
+  <script src="/light.js"></script>
+  <script src="/face.js"></script>
+  <script src="/languages.js"></script>
+  <script src="/main.js"></script>
+</body>
+</html>

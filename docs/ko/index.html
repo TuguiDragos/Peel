@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Peel: 무료 오픈소스 Mac 앱 제거 프로그램, 클리너</title>
+  <meta name="description" content="Peel은 Mac 앱과 잔여 파일을 함께 제거하고 파일마다 왜 그 앱에 속하는지 보여 줍니다. 무료 오픈소스, macOS Tahoe 26 이상.">
+  <link rel="canonical" href="https://peel.tuguidragos.com/ko/">
+  <link rel="alternate" hreflang="en" href="https://peel.tuguidragos.com/">
+  <link rel="alternate" hreflang="ro" href="https://peel.tuguidragos.com/ro/">
+  <link rel="alternate" hreflang="de" href="https://peel.tuguidragos.com/de/">
+  <link rel="alternate" hreflang="fr" href="https://peel.tuguidragos.com/fr/">
+  <link rel="alternate" hreflang="es" href="https://peel.tuguidragos.com/es/">
+  <link rel="alternate" hreflang="pt" href="https://peel.tuguidragos.com/pt/">
+  <link rel="alternate" hreflang="it" href="https://peel.tuguidragos.com/it/">
+  <link rel="alternate" hreflang="ja" href="https://peel.tuguidragos.com/ja/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://peel.tuguidragos.com/zh-hans/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://peel.tuguidragos.com/zh-hant/">
+  <link rel="alternate" hreflang="nl" href="https://peel.tuguidragos.com/nl/">
+  <link rel="alternate" hreflang="ko" href="https://peel.tuguidragos.com/ko/">
+  <link rel="alternate" hreflang="ru" href="https://peel.tuguidragos.com/ru/">
+  <link rel="alternate" hreflang="pl" href="https://peel.tuguidragos.com/pl/">
+  <link rel="alternate" hreflang="tr" href="https://peel.tuguidragos.com/tr/">
+  <link rel="alternate" hreflang="sv" href="https://peel.tuguidragos.com/sv/">
+  <link rel="alternate" hreflang="cs" href="https://peel.tuguidragos.com/cs/">
+  <link rel="alternate" hreflang="uk" href="https://peel.tuguidragos.com/uk/">
+  <link rel="alternate" hreflang="x-default" href="https://peel.tuguidragos.com/">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="author" content="Țugui Dragoș">
+  <meta name="application-name" content="Peel">
+  <meta name="apple-mobile-web-app-title" content="Peel">
+  <meta name="theme-color" content="#0b0a09">
+  <meta name="color-scheme" content="dark">
+
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+
+  <link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(min-width: 1334px)"
+    href="/images/peel-home-960.avif"
+    imagesrcset="/images/peel-home-960.avif 960w, /images/peel-home-1920.avif 1920w"
+    imagesizes="960px">
+  <link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(max-width: 1333.98px)"
+    href="/images/peel-home-1307.avif"
+    imagesrcset="/images/peel-home-800.avif 800w, /images/peel-home-1307.avif 1307w, /images/peel-home-2614.avif 2614w"
+    imagesizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+  <script>document.documentElement.classList.add("js")</script>
+  <link rel="stylesheet" href="/style.css">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Peel">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="ro_RO">
+  <meta property="og:locale:alternate" content="de_DE">
+  <meta property="og:locale:alternate" content="fr_FR">
+  <meta property="og:locale:alternate" content="es_ES">
+  <meta property="og:locale:alternate" content="pt_BR">
+  <meta property="og:locale:alternate" content="it_IT">
+  <meta property="og:locale:alternate" content="ja_JP">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:locale:alternate" content="zh_TW">
+  <meta property="og:locale:alternate" content="nl_NL">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta property="og:locale:alternate" content="pl_PL">
+  <meta property="og:locale:alternate" content="tr_TR">
+  <meta property="og:locale:alternate" content="sv_SE">
+  <meta property="og:locale:alternate" content="cs_CZ">
+  <meta property="og:locale:alternate" content="uk_UA">
+  <meta property="og:url" content="https://peel.tuguidragos.com/ko/">
+  <meta property="og:title" content="Peel: Mac 앱을 완전히 제거합니다">
+  <meta property="og:description" content="macOS용 무료 오픈소스 앱 제거 프로그램이자 클리너입니다.">
+  <meta property="og:image" content="https://peel.tuguidragos.com/images/peel-social.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Peel 아이콘과 ‘Uninstall Mac apps completely’, ‘See why each file belongs to its app’이라는 문구, 그리고 그 아래에서 Spotify를 제거하는 Peel">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Peel: Mac 앱을 완전히 제거합니다">
+  <meta name="twitter:description" content="macOS용 무료 오픈소스 앱 제거 프로그램이자 클리너입니다.">
+  <meta name="twitter:image" content="https://peel.tuguidragos.com/images/peel-social.png">
+  <meta name="twitter:image:alt" content="Peel 아이콘과 ‘Uninstall Mac apps completely’, ‘See why each file belongs to its app’이라는 문구, 그리고 그 아래에서 Spotify를 제거하는 Peel">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://peel.tuguidragos.com/#website",
+        "url": "https://peel.tuguidragos.com/",
+        "name": "Peel",
+        "inLanguage": [
+          "en",
+          "ro",
+          "de",
+          "fr",
+          "es",
+          "pt-BR",
+          "it",
+          "ja",
+          "zh-Hans",
+          "zh-Hant",
+          "nl",
+          "ko",
+          "ru",
+          "pl",
+          "tr",
+          "sv",
+          "cs",
+          "uk"
+        ],
+        "publisher": {
+          "@id": "https://tuguidragos.com/#person"
+        }
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://peel.tuguidragos.com/ko/#webpage",
+        "url": "https://peel.tuguidragos.com/ko/",
+        "name": "Peel: 무료 오픈소스 Mac 앱 제거 프로그램, 클리너",
+        "description": "Peel은 Mac 앱과 잔여 파일을 함께 제거하고 파일마다 왜 그 앱에 속하는지 보여 줍니다. 무료 오픈소스, macOS Tahoe 26 이상.",
+        "inLanguage": "ko",
+        "isPartOf": {
+          "@id": "https://peel.tuguidragos.com/#website"
+        },
+        "about": {
+          "@id": "https://peel.tuguidragos.com/#app"
+        },
+        "mainEntity": {
+          "@id": "https://peel.tuguidragos.com/#app"
+        },
+        "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
+        "dateModified": "2026-12-14"
+      },
+      {
+        "@type": "Person",
+        "@id": "https://tuguidragos.com/#person",
+        "name": "Țugui Dragoș",
+        "alternateName": [
+          "Tugui Dragos",
+          "Țugui Dragoș-Constantin",
+          "Tugui Dragos-Constantin",
+          "Dragoș Țugui",
+          "Dragos Tugui"
+        ],
+        "url": "https://tuguidragos.com/",
+        "image": "https://tuguidragos.com/content/images/2026/06/Dragos-Tugui.webp",
+        "jobTitle": "Automation & AI Systems Builder",
+        "description": "Self-taught automation builder, learning quantum computing in public.",
+        "hasCredential": [
+          {
+            "@type": "EducationalOccupationalCredential",
+            "name": "IBM AI Engineering Professional Certificate (V3)",
+            "credentialCategory": "Professional Certificate",
+            "recognizedBy": {
+              "@type": "Organization",
+              "name": "IBM"
+            },
+            "url": "https://www.credly.com/badges/9823158b-c0a7-4e64-996c-95e2a05a011d"
+          }
+        ],
+        "sameAs": [
+          "https://www.linkedin.com/in/tuguidragos/",
+          "https://github.com/TuguiDragos",
+          "https://x.com/TuguiDragos",
+          "https://www.facebook.com/TuguiDragos/",
+          "https://www.instagram.com/tuguidragos/",
+          "https://n8n.io/creators/tuguidragos/",
+          "https://www.credly.com/users/tuguidragos",
+          "https://tuguidragos.gumroad.com",
+          "https://bsky.app/profile/tuguidragos.com",
+          "https://mastodon.social/@tuguidragos",
+          "https://www.threads.com/@tuguidragos",
+          "https://www.tiktok.com/@tuguidragos",
+          "https://www.youtube.com/@TuguiDragos"
+        ]
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://peel.tuguidragos.com/#app",
+        "name": "Peel",
+        "url": "https://peel.tuguidragos.com/",
+        "sameAs": [
+          "https://github.com/TuguiDragos/Peel"
+        ],
+        "description": "macOS용 무료 오픈소스 앱 제거 프로그램이자 클리너입니다. Peel은 앱과 그 앱이 남긴 파일을 함께 제거하고, 각 파일이 왜 그 앱에 속하는지 알려 주며, 선택한 항목을 휴지통으로 이동합니다. 휴지통에 있는 항목은 기록에서 되돌려 놓을 수 있습니다.",
+        "applicationCategory": "UtilitiesApplication",
+        "applicationSubCategory": "Uninstaller",
+        "operatingSystem": "macOS 26 이상",
+        "softwareRequirements": "macOS Tahoe 26 이상, Apple silicon이 탑재된 모든 Mac과 Apple이 macOS 26 호환 모델로 나열한 Intel Mac",
+        "downloadUrl": "https://github.com/TuguiDragos/Peel/releases/latest",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "license": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "author": {
+          "@id": "https://tuguidragos.com/#person"
+        },
+        "inLanguage": [
+          "en",
+          "ro",
+          "de",
+          "fr",
+          "es",
+          "pt-BR",
+          "it",
+          "ja",
+          "zh-Hans",
+          "zh-Hant",
+          "nl",
+          "ko",
+          "ru",
+          "pl",
+          "tr",
+          "sv",
+          "cs",
+          "uk"
+        ],
+        "image": "https://peel.tuguidragos.com/images/peel-icon-512.png",
+        "screenshot": [
+          "https://peel.tuguidragos.com/images/peel-uninstall-1307.webp",
+          "https://peel.tuguidragos.com/images/peel-home-1307.webp",
+          "https://peel.tuguidragos.com/images/peel-space-1307.webp",
+          "https://peel.tuguidragos.com/images/peel-history-1307.webp"
+        ],
+        "featureList": [
+          "앱과 그 앱이 남기는 파일을 함께 제거하며, 각 파일이 일치한 이유를 보여 줍니다",
+          "제거하는 항목을 휴지통으로 이동하므로 기록에서 되돌려 놓을 수 있으며, 몇 안 되는 예외는 확인하기 전에 알려 줍니다",
+          "이미 제거된 앱이 남긴 파일, 개발자 캐시, 빌드 산출물, 중복된 항목, 설치 프로그램, iCloud Drive 다운로드를 찾습니다",
+          "백그라운드 항목, 확장 프로그램, 플러그인, 패키지 수신 정보, Intel 소프트웨어를 나열하고, 백그라운드 항목을 시작하거나 중단하며, Homebrew의 업데이트, 정리, 취약점 스캔을 실행합니다",
+          "macOS 설정 40개를 그룹 6개로 나누어 각각 설명하며, 그중 상당수는 숨겨진 설정입니다",
+          "터미널을 설정합니다: 터미널의 Clear Dark 프로필을 바탕으로 한 어두운 테마 29개, 프롬프트, 그리고 zsh, Git, ssh에 이미 있는 설정의 스위치",
+          "업데이트가 Peel과 같은 방식으로 서명되었는지 확인한 후, 사용자가 선택할 때 스스로 업데이트합니다",
+          "설치된 항목과 각 앱의 출처를 JSON, CSV, 일반 텍스트 또는 Brewfile로 내보냅니다",
+          "터미널용 peel 명령",
+          "분석 기능, 광고, 계정 없음"
+        ]
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": "https://peel.tuguidragos.com/#source",
+        "name": "Peel",
+        "codeRepository": "https://github.com/TuguiDragos/Peel",
+        "programmingLanguage": "Swift",
+        "runtimePlatform": "macOS",
+        "license": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "author": {
+          "@id": "https://tuguidragos.com/#person"
+        },
+        "maintainer": {
+          "@id": "https://tuguidragos.com/#person"
+        },
+        "targetProduct": {
+          "@id": "https://peel.tuguidragos.com/#app"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://peel.tuguidragos.com/ko/#questions",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Peel이란 무엇인가요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel은 앱과 그 앱이 남기는 파일을 함께 제거하고, 각 파일이 왜 그 앱에 속하는지 알려 주는 macOS용 무료 오픈소스 앱입니다. 디스크 공간도 확보하고, Homebrew와 백그라운드에서 실행되는 항목을 관리하며, 터미널을 설정합니다. 그리고 macOS에 이미 있는 설정을 바꿀 수 있는데, 그중 상당수는 숨겨진 설정입니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Mac에서 앱을 완전히 제거하려면 어떻게 하나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel을 열고 응용 프로그램 페이지에서 앱을 선택한 다음, Peel이 찾은 항목을 살펴보고 ‘휴지통으로 이동’을 클릭하십시오. 이어서 나타나는 대화상자에서 확인하면 앱의 개인정보 보호 권한도 재설정되고 앱이 Dock에서도 제거됩니다. 둘 중 원하지 않는 것은 선택을 해제하면 됩니다. 앱과 잔여 파일은 함께 휴지통으로 이동하며, 기록에서 되돌려 놓을 수 있습니다. 시스템 설정에서 Finder 확장 프로그램이 켜져 있다면 Finder에서 앱을 Control-클릭하고 ‘Peel로 제거’를 선택할 수도 있습니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel이 내게 필요한 것을 삭제할 수도 있나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel은 파일을 삭제하지 않고 휴지통으로 이동하며, 파일이 휴지통에 남아 있는 동안에는 기록에서 되돌려 놓을 수 있습니다(기록은 최근 항목 20,000개를 보관하며, 경로가 매우 길면 그보다 적게 보관합니다). Homebrew가 직접 실행하는 제거처럼 되돌릴 수 없는 작업은 사용자가 확인하기 전에 알려 줍니다. 다른 앱이 사용하는 파일은 절대 선택하지 않으며, iCloud Drive, 키체인, Mail, 메시지, 사진 보관함의 이동은 거부합니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel은 왜 Finder보다 작은 크기를 표시하나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel은 항목을 휴지통으로 이동했을 때 확보되는 공간을 보여 주고, Finder는 그 항목이 차지하는 공간을 보여 줍니다. 두 값은 파일이 공간을 공유할 때 달라집니다. APFS 디스크에서 Finder가 만드는 복사본은 둘 중 하나가 바뀌기 전까지 원본과 블록을 공유하며, 파일은 다른 곳에 두 번째 이름을 가질 수 있어서 첫 번째 이름이 사라져도 디스크에 남습니다. Peel은 실제로 사라질 공간만 계산합니다. Docker가 보관하는 디스크처럼 가상 컴퓨터의 디스크도 흔히 스파스 파일이어서, Finder는 디스크가 커질 수 있는 크기를 보여 주고 Peel은 지금 디스크에서 차지하는 크기를 보여 줍니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel이 확보한 공간은 언제 실제로 비워지나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "휴지통을 비운 다음입니다. Peel은 파일을 휴지통으로 이동하기만 하고 휴지통을 절대 비우지 않으므로, 휴지통에 남아 있는 동안에는 기록에서 무엇이든 되돌려 놓을 수 있으며, 그전까지는 그 공간이 비워지지 않습니다. 기록이나 휴지통에서 이동된 항목을 살펴보고 필요한 것이 없다면 Finder > 휴지통 비우기를 선택하십시오. 그 후에는 아무것도 되돌려 놓을 수 없습니다. macOS가 대신 휴지통을 비우게 하려면 Finder > 설정을 선택하고 ‘고급’을 클릭한 다음, ‘휴지통에서 30일이 지난 항목 제거’를 선택하십시오."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel은 왜 전체 디스크 접근 권한을 요청하나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "macOS는 이 권한이 없는 앱에는 다른 앱의 데이터와 휴지통을 보여 주지 않습니다. Peel은 이 권한 없이도 작동하지만, 앱이 남기는 항목을 모두 볼 수는 없습니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel은 데이터를 수집하나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "아니요. Peel에는 분석 기능도 계정도 없습니다. Peel이 스스로 온라인에 연결하는 것은 앱과 Peel 자체의 업데이트를 확인할 때뿐이며, 이 기능은 끌 수 있습니다. Homebrew는 사용자가 무언가를 요청할 때 온라인에 연결합니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel은 정말 무료인가요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "예. Peel은 GNU General Public License 버전 3 또는 그 이후 버전에 따른 무료 오픈소스 앱이며, 유료 버전도, 광고도, 계정도 없습니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Homebrew로 Peel을 설치할 수 있나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "예. Peel은 Homebrew의 공식 cask 중 하나입니다. 터미널에서 brew install --cask peel을 실행하십시오. 이 페이지에서 다운로드하는 것과 같은 앱을 GitHub의 같은 릴리즈에서 설치하며, peel 명령을 PATH에 추가합니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel은 어떻게 업데이트하나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel 메뉴에서 ‘업데이트 확인’을 선택하거나, ‘Peel에 관하여’에 새 버전이 나왔다고 표시되면 그곳에서 ‘업데이트 설치’를 선택하십시오. ‘앱 업데이트 확인’이 켜져 있는 동안에는 Peel이 하루에 한 번 확인하기도 합니다. Peel은 새로운 기능을 보여 주며, 업데이트가 Peel과 같은 방식으로 서명되었는지 확인한 후 사용자가 선택할 때만 업데이트를 설치합니다. Homebrew로 설치한 복사본도 같은 방식으로 업데이트되며, brew upgrade --cask peel로도 업데이트할 수 있습니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "내 Peel 복사본이 진짜인지 어떻게 알 수 있나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "터미널에서 spctl -a -vv /Applications/Peel.app을 실행하십시오. 제가 배포한 복사본은 accepted로 응답하며, source=Notarized Developer ID와 origin=Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2)도 함께 표시합니다. invalid API object reference라고 응답하면 그 경로에 앱이 없는 것이므로, 대신 사용자의 복사본이 있는 경로를 입력하십시오. 다른 사람의 이름이 나오거나 허용되지 않는다면 제가 배포한 것이 아니므로, 휴지통으로 이동한 다음 github.com/TuguiDragos/Peel에서 Peel을 다시 다운로드하십시오. 다운로드한 파일을 열기 전에 GitHub의 gh 도구로 그 파일을 해당 릴리즈와 대조해 확인할 수 있습니다. gh auth login으로 로그인한 다음, 버전과 파일 위치를 사용자의 것으로 바꾸어 gh release verify-asset v1.4.1 ~/Downloads/Peel-1.4.1.dmg -R TuguiDragos/Peel을 실행하면 다음과 같이 응답합니다: Verification succeeded! Peel-1.4.1.dmg is present in release v1.4.1."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel은 Intel Mac과 이전 버전의 macOS에서도 작동하나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel은 macOS Tahoe 26 이상을 실행하는 모든 Mac에서 작동합니다. Apple silicon이 탑재된 모든 Mac과, Apple이 macOS 26 호환 모델로 나열한 2019년 및 2020년의 몇몇 Intel Mac이 이에 해당합니다. 이전 버전의 macOS에서는 실행되지 않습니다. macOS는 버전마다 앱이 파일을 보관하는 위치가 바뀌기 때문에, 저는 모든 릴리즈를 배포하기 전에 macOS 26과 그 이후의 모든 버전에서 직접 테스트합니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel 자체는 어떻게 제거하나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "설정 > 일반에서 ‘Peel 제거’를 선택하십시오. Peel은 보조 프로그램과 로그인 항목을 제거하고, Peel 앱과 확실히 Peel의 것인 파일, Application Support에 있는 Peel 폴더를 휴지통으로 이동한 다음, 설정을 지웁니다. zsh와 ssh가 읽는 터미널 설정은 그 폴더에 남고, 미세 조정 페이지와 터미널 페이지에서 설정한 내용은 그대로 유지됩니다. 관리자가 아닌 계정에서는 먼저 설정 > 보조 프로그램에서 관리자 이름과 암호를 입력해 보조 프로그램을 제거한 다음, ‘Peel 제거’를 선택하십시오. 응용 프로그램 폴더처럼 그 계정으로 Peel을 이동할 수 없는 위치라면, Peel을 종료한 다음 Finder에서 휴지통으로 드래그하십시오. Finder에서도 관리자 인증이 필요합니다. Homebrew로 Peel을 설치했다면 설정에 대신 실행할 Homebrew 명령이 표시됩니다."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">본문 바로가기</a>
+
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="#top">
+        <svg class="face" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="face-shadow" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+              <feGaussianBlur in="SourceAlpha" stdDeviation="1.12"/>
+              <feOffset dx="-0.7" dy="0.7" result="shade"/>
+              <feFlood flood-color="#000" flood-opacity="0.55"/>
+              <feComposite in2="shade" operator="in"/>
+            </filter>
+            <path id="face-eye" d="M5 0C5 8.615 3.916 11 0 11C-3.916 11-5 8.615-5 0C-5-8.615-3.916-11 0-11C3.916-11 5-8.615 5 0Z"/>
+            <path id="face-corner" d="M56.863 1.958C59.913 23.31 76.69 40.087 98.042 43.137Z"/>
+          </defs>
+          <g class="face-head">
+            <path class="face-body" d="M98.522 49.131C99.002 75.929 77.667 98.042 50.869 98.522C24.071 99.002 1.958 77.667 1.478 50.869C0.998 24.071 22.333 1.958 49.131 1.478C49.71 1.467 50.29 1.467 50.869 1.478C53.822 26.471 73.529 46.178 98.522 49.131Z"/>
+            <use href="#face-corner" filter="url(#face-shadow)"/>
+            <use class="face-flap" href="#face-corner"/>
+            <use class="face-eye" href="#face-eye" transform="translate(30.5 59)"/>
+            <use class="face-eye" href="#face-eye" transform="translate(51.5 59)"/>
+          </g>
+        </svg>
+        <span class="brand-text"><span class="brand-name">Peel</span> <span class="brand-version" data-build>1.4.1 (261127)</span></span><span class="visually-hidden">, 맨 위로 이동</span>
+      </a>
+      <nav aria-label="섹션">
+        <ul class="nav-links">
+          <li><a href="#uninstall">제거</a></li>
+          <li><a href="#space">공간</a></li>
+          <li><a href="#safety">안전</a></li>
+          <li><a href="#privacy">개인정보 보호</a></li>
+          <li><a href="#languages">언어</a></li>
+          <li><a href="#questions">질문</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <a class="pill pill-small pill-ghost" href="https://github.com/sponsors/TuguiDragos" target="_blank" rel="noopener" aria-label="GitHub에서 Peel 후원하기"><svg class="heart" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M7.655 14.916v-.001h-.002l-.006-.003-.018-.01a22.066 22.066 0 0 1-3.744-2.584C2.045 10.731 0 8.35 0 5.5 0 2.836 2.086 1 4.25 1 5.797 1 7.153 1.802 8 3.02 8.847 1.802 10.203 1 11.75 1 13.914 1 16 2.836 16 5.5c0 2.85-2.044 5.231-3.886 6.818a22.094 22.094 0 0 1-3.433 2.414 7.152 7.152 0 0 1-.31.17l-.018.01-.008.004a.75.75 0 0 1-.69 0Z"/></svg><span class="label">후원하기</span></a>
+        <a class="pill pill-small" href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg><span class="label">GitHub</span><span class="pill-stars" data-stars><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg><span class="visually-hidden"> 스타 </span><span>790</span></span></a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap">
+        <div class="hero-head">
+          <span class="hero-icon"><img src="/images/peel-icon-256.webp" width="104" height="104" fetchpriority="high" alt="Peel 아이콘: 모서리가 벗겨진 주황색 스티커"></span>
+          <h1>Mac 앱을 <span class="together">완전히 제거합니다.</span></h1>
+          <p class="tagline"><span class="gradient">각 파일이 왜 그 앱에 속하는지&nbsp;보여&nbsp;줍니다.</span></p>
+          <p class="lede">macOS용 무료 오픈소스 앱 제거 프로그램이자&nbsp;클리너입니다.</p>
+          <div class="actions">
+            <a class="pill pill-large" href="https://github.com/TuguiDragos/Peel/releases/latest" data-download>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>
+              <span class="pill-lines">
+                <span>Mac용 다운로드</span>
+                <span class="pill-note" data-downloads>26,450회 다운로드됨</span>
+              </span>
+            </a>
+          </div>
+          <p class="requirements">macOS Tahoe 26 이상 · Apple silicon 및 macOS 26이 지원하는 Intel Mac</p>
+          <p class="requirements">Dragos-Constantin Tugui (6R6J264YA2)가 서명하고 Apple이 공증함</p>
+          <div class="brew">
+            <code>brew install --cask peel</code>
+            <button class="copy" type="button" data-copy="brew install --cask peel">복사</button>
+          </div>
+        </div>
+        <a class="shot stage window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-home-permissions-and-disk-space.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-home-960.avif 960w, /images/peel-home-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-home-800.avif 800w, /images/peel-home-1307.avif 1307w, /images/peel-home-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-home-960.webp 960w, /images/peel-home-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-home-1307.webp" srcset="/images/peel-home-800.webp 800w, /images/peel-home-1307.webp 1307w, /images/peel-home-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" fetchpriority="high"
+              alt="Peel의 홈 페이지: 이 Mac의 칩, 메모리, macOS 버전, 사용 가능한 공간, 지금까지 Peel이 휴지통으로 이동한 항목, 켜져 있는 권한">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="statement" aria-label="Peel이 하는 일">
+      <div class="wrap">
+        <p><strong>앱을 휴지통으로 드래그하면 앱의 일부가 남습니다.</strong> 캐시, 설정, 컨테이너, 런치 에이전트, 지원 파일이 라이브러리 곳곳에 흩어진 채 남으며, 그 양이 수 기가바이트에 이를 때도 있습니다. <strong>Peel은 앱이 남긴 항목을 찾아, 각 파일이 왜 그 앱에 속하는지와 Peel이 이를 얼마나 확신하는지 알려 주고, 선택한 항목을 휴지통으로 이동합니다.</strong></p>
+      </div>
+    </section>
+
+    <section class="section" id="uninstall" aria-labelledby="uninstall-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">제거</p>
+          <h2 class="headline" id="uninstall-title">파일마다<br>이유를 밝힙니다.</h2>
+          <p class="lede">Peel은 앱이 파일을 보관하는 위치를 검색하고, 찾은 파일마다 일치한 이유를 보여 줍니다. <strong>예를 들면 앱의 번들 식별자, 앱에 서명한 팀, 그 앱을 명시한 Homebrew&nbsp;cask입니다.</strong></p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-uninstall-app-with-leftover-files.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-uninstall-960.avif 960w, /images/peel-uninstall-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-uninstall-800.avif 800w, /images/peel-uninstall-1307.avif 1307w, /images/peel-uninstall-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-uninstall-960.webp 960w, /images/peel-uninstall-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-uninstall-1307.webp" srcset="/images/peel-uninstall-800.webp 800w, /images/peel-uninstall-1307.webp 1307w, /images/peel-uninstall-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Spotify를 제거하는 Peel: 앱 자체와, 앱이 Application Support, 캐시, 로그, 웹 저장소, 쿠키, 환경설정에 남긴 항목이 각각의 종류 및 크기와 함께 표시됨">
+          </picture>
+        </a>
+        <ul class="points icons" data-choice>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.2 12.3 2.6 2.6 5-5.2"/></svg>
+            <h3>공유되는 항목은 선택되지 않습니다.</h3>
+            <p>Peel은 그 앱에만 속한다고 확인한 항목을 선택합니다. 다만 다른 곳에는 없을 수도 있는 것이 안에 들어 있는 경우처럼 보류할 이유가 있으면 선택하지 않습니다. 다른 앱도 사용하는 파일은 표시되지만, 절대 미리 선택되지&nbsp;않습니다.</p>
+          </li>
+          <li data-chosen>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="0.9" fill="currentColor" stroke="none"/></svg>
+            <h3>제거하기 전에 검토.</h3>
+            <p>Peel이 덜 확신하는 파일, 다른 앱도 사용하는 파일, Peel이 보류한 파일은 이곳에서 검토를 기다립니다. 각 파일의 메모에 그 이유가 나와 있습니다.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v10M8 9.5l4 4 4-4"/><rect x="4" y="16.5" width="16" height="3.5" rx="1.75"/></svg>
+            <h3>방법은 여러 가지입니다.</h3>
+            <p>목록에서 앱을 선택하거나, 앱을 Dock에 있는 Peel 아이콘으로 드래그하거나, 시스템 설정에서 Finder 확장 프로그램이 켜져 있다면 Finder에서 앱을 Control-클릭하고 ‘Peel로 제거’를&nbsp;선택하십시오.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v3.7h3.7"/></svg>
+            <h3>앱 설정 재설정.</h3>
+            <p>앱을 제거하지 않고 설정만 지웁니다. Peel이 먼저 설정을 복사해 두므로 되돌려 놓을 수&nbsp;있습니다.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 16V8.5M8.8 11.5 12 8.3l3.2 3.2"/></svg>
+            <h3>앱 업데이트.</h3>
+            <p>Peel은 각 앱이 업데이트를 받는 곳에서 업데이트를 찾습니다. 앱 자체의 피드에서, App&nbsp;Store에서 설치한 앱은 App&nbsp;Store에서, Homebrew가 설치했거나 Homebrew 카탈로그에 있는 앱은 Homebrew에서 찾습니다. 그런 다음 새로운 기능을 보여 줍니다.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
+            <h3>휴지통 지켜보기.</h3>
+            <p>이 기능을 켜고 알림을 허용하십시오. Peel에 전체 디스크 접근 권한이 있으면, 앱을 직접 휴지통으로 드래그했을 때 그 앱이 남긴 항목으로 안내하는 알림이 나타납니다. Peel은 윈도우를 닫은 후에도 메뉴 막대나 Dock에서 계속&nbsp;지켜봅니다.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="space" aria-labelledby="space-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">공간</p>
+          <h2 class="headline" id="space-title">무엇이 디스크를 채우는지 보여 줍니다.</h2>
+          <p class="lede">공간 페이지는 먼저 디스크가 얼마나 찼는지, 이어서 공간을 가장 많이 차지하는 위치를 보여 주고, 각 위치가 무엇인지 알려 줍니다. <strong>여러 페이지에서 선택할 수 있으며</strong>, 선택한 모든 항목을 한 번에 휴지통으로 이동하면 기록에 한 건으로&nbsp;남습니다.</p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-space-areas-of-your-disk.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-space-960.avif 960w, /images/peel-space-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-space-800.avif 800w, /images/peel-space-1307.avif 1307w, /images/peel-space-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-space-960.webp 960w, /images/peel-space-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-space-1307.webp" srcset="/images/peel-space-800.webp 800w, /images/peel-space-1307.webp 1307w, /images/peel-space-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel의 공간 페이지: 디스크의 사용 가능한 공간과 사용된 공간, 공간을 가장 많이 차지하는 위치와 그 크기, 그리고 열려 있는 숨겨진 앱 캐시와 각 앱이 그 안에 보관하는 캐시">
+          </picture>
+        </a>
+        <ul class="points icons" data-choice>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2h7.4a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M10.4 11.3a1.7 1.7 0 1 1 2.4 1.5c-.5.2-.8.6-.8 1.1v.2"/><circle cx="12" cy="16.4" r="0.9" fill="currentColor" stroke="none"/></svg>
+            <h3>주인 없는 파일</h3>
+            <p>이미 제거한 앱이 남긴 파일 가운데 이 Mac의 어떤 앱도 소유하지 않는 파일입니다. 관리자만 제거할 수 있는 항목은 Finder에서 제거하는 방법과 함께 따로&nbsp;나열됩니다.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 19.5 7.7v8.6L12 20.5l-7.5-4.2V7.7z"/><path d="M4.5 7.7 12 12l7.5-4.3M12 12v8.5"/></svg>
+            <h3>빌드 산출물</h3>
+            <p><span class="unbroken"><code>node_modules</code>,</span> <span class="unbroken"><code>DerivedData</code>,</span> <span class="unbroken"><code>target</code>처럼</span> 빌드가 프로젝트에 남기는 폴더입니다. 각 폴더는 그 폴더를 만든 도구의 파일로 확인될 때만 나열됩니다. 빌드 산출물 페이지는 설정&nbsp;&gt; 일반&nbsp;&gt; 사이드바에서&nbsp;켜십시오.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="3.5" width="11" height="13" rx="2"/><path d="M15.5 16.5v2a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2"/></svg>
+            <h3>중복된 항목</h3>
+            <p>SHA-256으로 비교해 찾은, 내용이 같은 파일과 내용 전체가 같은 폴더입니다. 복사본 하나는 항상&nbsp;유지됩니다.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
+            <h3>설치 프로그램 및 백업</h3>
+            <p>다운로드, 데스크탑, 문서, 공용, 공유 폴더에 있는 디스크 이미지와 패키지입니다. macOS 설치 프로그램, 기기 펌웨어, 완료되지 않은 다운로드, 설치를 기다리는 업데이트도 있습니다. iPhone 및 iPad 백업은 Peel에 전체 디스크 접근 권한이 있으면 크기와 함께 나열되며, 절대 이동되지 않습니다. 미리 선택되는 항목은 없으며, 디스크 이미지는 사용자가 직접 만든 것일 수도 있으므로 선택하기 전에&nbsp;확인하십시오.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
+            <h3>iCloud Drive</h3>
+            <p>이미 iCloud에 안전하게 보관되어 있으면서 이 Mac에도 다운로드되어 있는 파일입니다. ‘다운로드 제거’는 이 Mac에 있는 복사본만&nbsp;제거합니다.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h4"/><path d="M13.5 3.5 18.5 8.5v2"/><circle cx="15.5" cy="15.5" r="3"/><path d="m17.7 17.7 2.3 2.3"/></svg>
+            <h3>파일 검색</h3>
+            <p>크기가 크거나 오래된 파일입니다. Spotlight를 통해 이름, 종류 또는 크기로 찾고, 오래된 정도로 범위를&nbsp;좁힙니다.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="developer-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">개발자</p>
+          <h2 class="headline" id="developer-title">캐시, 폴더별로.</h2>
+          <p class="lede">Peel은 각 개발자 도구가 보관하는 항목을 나열합니다. <strong>미리 선택되는 항목은 없습니다.</strong> ‘추천 항목 선택’은 다시 필요할 수 있는 항목을 건너뛰며, 툴체인이나 계정 정보가 들어 있는 항목은 절대 나열되지&nbsp;않습니다.</p>
+          <ul class="chips">
+            <li>Xcode</li>
+            <li>패키지 관리자</li>
+            <li>빌드 시스템</li>
+            <li>편집기</li>
+            <li>브라우저</li>
+            <li>클라우드 도구</li>
+            <li>가상 컴퓨터 도구</li>
+            <li>게임 엔진</li>
+            <li>AI 모델</li>
+          </ul>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-developer-caches-of-your-tools.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-developer-960.avif 960w, /images/peel-developer-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-developer-800.avif 800w, /images/peel-developer-1307.avif 1307w, /images/peel-developer-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-developer-960.webp 960w, /images/peel-developer-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-developer-1307.webp" srcset="/images/peel-developer-800.webp 800w, /images/peel-developer-1307.webp 1307w, /images/peel-developer-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel의 개발자 페이지: 캐시가 발견된 도구가 큰 순서대로 나열되어 있고, npm이 열려 있어 폴더 4개가 보이며 아무것도 선택되지 않은 상태">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="system-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">시스템</p>
+          <h2 class="headline" id="system-title">Homebrew를 깔끔하게 관리합니다.</h2>
+          <p class="lede">Peel은 각 항목을 추가한 앱을 찾을 수 있으면 그 앱의 이름을 알려 줍니다. 아직 Rosetta가 필요한 항목을 찾을 수 있고, <strong>Homebrew를 최신 상태로 깔끔하게 유지하며 알려진 취약점이 있는지 점검할 수 있습니다.</strong> 백그라운드 항목, 확장 프로그램, 플러그인, Intel 소프트웨어는 처음에 사이드바에서 꺼져 있으므로, 설정&nbsp;&gt; 일반&nbsp;&gt; 사이드바에서&nbsp;켜십시오.</p>
+          <ul class="chips">
+            <li>백그라운드 항목</li>
+            <li>확장 프로그램</li>
+            <li>플러그인</li>
+            <li>패키지 수신 정보</li>
+            <li>Intel 소프트웨어</li>
+            <li>Homebrew</li>
+          </ul>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-homebrew-updates-and-cleanup.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-homebrew-960.avif 960w, /images/peel-homebrew-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-homebrew-800.avif 800w, /images/peel-homebrew-1307.avif 1307w, /images/peel-homebrew-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-homebrew-960.webp 960w, /images/peel-homebrew-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-homebrew-1307.webp" srcset="/images/peel-homebrew-800.webp 800w, /images/peel-homebrew-1307.webp 1307w, /images/peel-homebrew-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel의 Homebrew 페이지: Homebrew의 버전과 위치, 유지 관리 버튼, 업데이트를 기다리는 패키지, 그리고 그 옆에 열린 cloudflared">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="section" id="tweaks" aria-labelledby="tweaks-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">미세 조정</p>
+          <h2 class="headline" id="tweaks-title"><span class="gradient">되돌릴 수 있는</span><br>작은&nbsp;변경.</h2>
+          <p class="lede">Peel은 macOS에 이미 있는 설정 40개를 제공하며, 그중 상당수는 숨겨져 있습니다. <strong>각 항목은 무엇을 바꾸는지 알려 주며</strong>, 끄면 원래 값이나 macOS의 기본값으로&nbsp;돌아갑니다.</p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-tweaks-hidden-macos-settings.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-tweaks-960.avif 960w, /images/peel-tweaks-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-tweaks-800.avif 800w, /images/peel-tweaks-1307.avif 1307w, /images/peel-tweaks-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-tweaks-960.webp 960w, /images/peel-tweaks-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel의 미세 조정 페이지 중 스크린샷 탭: 미리보기 썸네일 없음, 스크린샷 저장 위치, 캡처한 윈도우의 그림자 없음 등이 각각의 컨트롤과 함께 표시됨">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="section paper" id="safety" aria-labelledby="safety-title">
+      <span class="tape seam" aria-hidden="true">안전</span>
+      <div class="wrap">
+        <div class="feature-head center">
+          <h2 class="headline" id="safety-title">클리너 때문에 원하던 것을 잃는 일은 절대 없어야 합니다.</h2>
+          <p class="lede"><strong>먼저 묻지 않고는 사용자의 어떤 것도 삭제하지 않습니다.</strong> Peel은 원래 제가 쓰려고 만들었습니다. 중요한 파일을 잃어버린 사람들의 이야기를 너무 많이 읽었기 때문에, Peel은 제거하는 항목을 휴지통으로 이동하며 기록에서 이를 되돌려 놓을 수 있습니다.</p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-history-put-back-from-trash.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-history-960.avif 960w, /images/peel-history-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-history-800.avif 800w, /images/peel-history-1307.avif 1307w, /images/peel-history-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-history-960.webp 960w, /images/peel-history-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-history-1307.webp" srcset="/images/peel-history-800.webp 800w, /images/peel-history-1307.webp 1307w, /images/peel-history-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel의 기록: 3시간 전에 휴지통으로 이동한 Blender의 앱, 지원 폴더, 캐시, 저장된 윈도우가 각각 되돌려 놓을 수 있는 상태로 표시됨">
+          </picture>
+        </a>
+        <ul class="points icons" data-choice>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.3h6.2a1.5 1.5 0 0 0 1.5-1.3L17.5 7M10.2 11v5.5M13.8 11v5.5"/></svg>
+            <h3>다섯 가지 작업은 되돌릴 수 없습니다.</h3>
+            <p>기록에서 되돌릴 수 없는 작업이 다섯 가지 있습니다. 세 가지는 Homebrew가 직접 실행하는 작업으로, 제거, 정리, 그리고 교체되는 버전을 삭제하는 cask 업그레이드입니다. 나머지 두 가지는 앱의 개인정보 보호 권한 재설정과, 종료되지 않는 앱의 강제 종료입니다. Peel은 각 작업 전에 먼저 묻고, 앱 자체의 제거 프로그램이 이어서 더 많은 항목을 삭제하는 앱이라면 그 앱을 이동하기 전에 경고합니다. Mullvad VPN, Citrix Workspace, TeamViewer가 그런&nbsp;앱입니다.</p>
+          </li>
+          <li data-chosen>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg>
+            <h3>일부 위치는 손대지 않습니다.</h3>
+            <p>Peel은 iCloud Drive를 비롯해 다른 기기와 동기화되는 모든 항목의 이동을 거부합니다. 키체인, SSH 키와 서명 키, 암호화폐 지갑의 키는 물론 Mail, 메시지, Safari, 연락처, 캘린더, 메모, 사진 및 음악 보관함, iPhone 및 iPad 백업도 그대로 둡니다. 데스크탑, 문서, 다운로드 폴더 자체는 절대 이동하지 않습니다. 어떤 선택도 이를 뒤집을 수&nbsp;없습니다.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.8"/><path d="M3.5 10h17"/><circle cx="16.3" cy="14.5" r="1.1" fill="currentColor" stroke="none"/></svg>
+            <h3>암호화폐 지갑은 그대로 남습니다.</h3>
+            <p>Peel이 아는 지갑 확장 프로그램이나 Brave에 내장된 지갑이 들어 있는 브라우저 프로필은 그대로 남으므로, 브라우저를 제거해도 지갑이 함께 사라지는 일은 절대 없습니다. 지갑 파일이 들어 있는 폴더는 그 이유와 함께 표시되며, 절대 미리 선택되지&nbsp;않습니다.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+            <h3>마지막 순간에 다시 확인합니다.</h3>
+            <p>Peel은 각 항목을 이동하기 직전에 자체 규칙에 비추어 한 번 더 확인합니다. 그사이에 Peel이 보호하는 무언가가 그 자리를 차지했다면, 그것은 그대로 남습니다.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>
+            <h3>제외 항목은 모든 페이지에 적용됩니다.</h3>
+            <p>제외한 항목은 절대 이동되지 않으며, 제외한 항목이 들어 있는 폴더도 마찬가지입니다. 제외된 앱은 응용 프로그램 페이지에 계속 표시되지만 제거 계획이 세워지지 않으며, 캐시처럼 그 앱의 식별자로 이름 붙은 폴더는 어떤 페이지에도 더 이상 나열되지 않습니다. 앱의 다른 파일도 남겨 두려면 그 파일들도&nbsp;제외하십시오.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="0.9" fill="currentColor" stroke="none"/></svg>
+            <h3>Peel은 이유를 보여 줍니다.</h3>
+            <p>Peel이 파일을 보류하면 그 행에 이유가 표시됩니다. 크기를 측정하거나 읽을 수 없었던 폴더는 ‘알 수 없음’으로 표시되며, 절대 비어 있는 것으로 표시되지&nbsp;않습니다.</p>
+          </li>
+        </ul>
+        <p class="link-line center"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/SAFETY.md" target="_blank" rel="noopener">Peel이 보호하는 모든 항목 보기</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="trust" aria-labelledby="trust-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">신뢰</p>
+          <h2 class="headline" id="trust-title">Peel을 직접 확인하십시오.</h2>
+          <p class="lede">Peel은 사용자의 파일을 이동하고 전체 디스크 접근 권한을 요청하므로,<br><strong>사용자가 직접 확인할 수 있어야&nbsp;합니다</strong>.</p>
+        </div>
+        <ul class="points rows" data-choice>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9.5" r="6"/><path d="m9.4 9.6 1.8 1.8 3.4-3.4M8.6 14.4 7.6 20.5l4.4-2.3 4.4 2.3-1-6.1"/></svg>
+            <h3>서명 및 공증됨.</h3>
+            <p>제가 배포하는 모든 복사본은 Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2)로 서명되며 Apple이 공증합니다. 터미널에서 <code>spctl -a -vv</code> 뒤에 앱의 경로를 붙여 실행하면 두 가지를 모두 확인할 수 있습니다.<br><a class="choice-link" href="#real-copy">복사본을 확인하는 방법</a></p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V4.6a1.1 1.1 0 0 1 1.1-1.1h7.6l8.3 8.3a1.2 1.2 0 0 1 0 1.7l-6.7 6.7a1.2 1.2 0 0 1-1.7 0z"/><circle cx="8" cy="8" r="1.4"/></svg>
+            <h3>배포 후에는 릴리즈 파일을 바꿀 수 없습니다.</h3>
+            <p>GitHub의 각 릴리즈는 변경할 수 없도록 고정되어 있어, 게시된 후에는 파일을 교체할 수 없습니다. 또한 GitHub의 <code>gh release verify-asset</code> 명령은 다운로드한 디스크 이미지를 그 릴리즈와 대조해&nbsp;확인합니다.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 5 6.4v5.3c0 4.2 2.9 7.6 7 8.8 4.1-1.2 7-4.6 7-8.8V6.4z"/><path d="m9.3 12 1.9 1.9 3.7-3.7"/></svg>
+            <h3>한 가지 일만 하는 보조 프로그램.</h3>
+            <p>관리자 권한이 필요한 작업만 Peel 보조 프로그램을 거치며, 보조 프로그램은 로그인 항목 및 확장 프로그램에서 한 번만 허용하면 됩니다. 보조 프로그램은 제가 서명한 Peel의 요청만 받으며, 그 Peel을 관리자가 사용하거나 관리자가 승인한 경우로 한정됩니다. 정해진 폴더 목록만 다루고, 셸이 없으며, 이동한 항목을 자체적으로 기록하므로 자신이 가져간 항목만 되돌려&nbsp;놓습니다.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8.5 7.5-4.5 4.5 4.5 4.5M15.5 7.5l4.5 4.5-4.5 4.5M13.6 5l-3.2 14"/></svg>
+            <h3>코드는 GitHub에 있습니다.</h3>
+            <p>Peel은 GNU GPL 버전 3 또는 그 이후 버전에 따른 자유 소프트웨어이며, 보조 프로그램을 포함한 모든 코드가 GitHub에&nbsp;있습니다.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.6 7.2 7.4 5.8 7.4-5.8"/></svg>
+            <h3>보안 문제는 비공개로 알려 주십시오.</h3>
+            <p>저장소의 Security and quality 탭에서 <a href="https://github.com/TuguiDragos/Peel/security/advisories/new" target="_blank" rel="noopener">Report a vulnerability</a>를 사용하거나, 제목에 ‘Peel security’를 넣어 <a href="mailto:contact@tuguidragos.com?subject=Peel%20security">contact@tuguidragos.com</a>으로 이메일을 보내 주십시오. 영업일 기준 2일 이내에 제보 접수를 확인해 드리는 것을 목표로 하며, 그다음 절차는 보안 정책에 나와&nbsp;있습니다.</p>
+          </li>
+        </ul>
+        <p class="link-line center"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/SECURITY.md" target="_blank" rel="noopener">보안 정책 읽기</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="privacy" aria-labelledby="privacy-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">개인정보 보호</p>
+          <h2 class="headline" id="privacy-title">분석 기능도,<br>계정도 없습니다.</h2>
+          <p class="lede">Peel이 스스로 온라인에 연결하는 것은 앱과 Peel 자체의 업데이트를 확인할 때뿐이며, 이 기능은 끌 수 있습니다. <strong>확인은 매번 앱 하나에 대해서만 이루어지며</strong>, 그 앱의 업데이트 피드나 App&nbsp;Store에 묻습니다. 앱의 버전이나 사용 중인 macOS, 사용하는 언어는 보내지 않습니다. App&nbsp;Store에는 국가 하나만 전달됩니다. iPhone 또는 iPad 앱이라면 그 앱을 받은 스토어의 국가이고, 그 밖의 경우에는 Mac의 지역입니다. 이러한 확인을 모두 합하면, App&nbsp;Store는 사용자가 App&nbsp;Store의 어떤 앱을 가지고 있는지 알 수 있고, GitHub는 사용자의 어떤 앱이 GitHub를 통해 업데이트되는지 알 수 있습니다. 피드가 릴리즈 노트를 여러 언어로 제공하면 Peel은 사용자의 언어로 된 노트를 요청하므로, 노트를 보관하는 서버는 사용자가 어떤 언어를 읽는지 알 수 있습니다.</p>
+          <p class="lede">Homebrew는 사용자가 요청할 때만 온라인에 연결하며, 업데이트가 실패하여 Homebrew 자체의 Ruby 복사본이 이전 버전으로 남아 있으면 이를 다시 받기 위해서도 연결합니다. 설치된 항목의 목록을 보내는 것은 사용자가 직접 시작하는 취약점 스캔 하나뿐이며, 이 스캔은 각 formula의 소스와 버전을 api.osv.dev로&nbsp;보냅니다.</p>
+          <p class="lede">설정 &gt; 개인정보 보호에 Peel이 보내는 정보와, Peel 또는 Homebrew가 연결할 수 있는 모든 주소가&nbsp;표시됩니다.</p>
+          <p class="link-line"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/PRIVACY.md" target="_blank" rel="noopener">Peel이 보내는 정보 읽기</a></p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-settings-privacy-and-hosts.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-privacy-960.avif 960w, /images/peel-privacy-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-privacy-800.avif 800w, /images/peel-privacy-1307.avif 1307w, /images/peel-privacy-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-privacy-960.webp 960w, /images/peel-privacy-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-privacy-1307.webp" srcset="/images/peel-privacy-800.webp 800w, /images/peel-privacy-1307.webp 1307w, /images/peel-privacy-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel 설정의 개인정보 보호 탭: Peel이 보내는 정보와, Peel 또는 Homebrew가 연결할 수 있는 모든 주소가 각각의 이유와 함께 표시됨">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="section" id="terminal" aria-labelledby="terminal-title">
+      <div class="wrap center">
+        <div class="feature-head center" id="command">
+          <p class="eyebrow">터미널</p>
+          <h2 class="headline" id="terminal-title">Peel의 많은 기능을<br>터미널에서 쓸 수 있습니다.</h2>
+          <p class="lede"><code>peel</code> 명령은 앱 안에 들어 있습니다. Homebrew는 이 명령을 PATH에 추가하며, Peel을 다른 방법으로 설치했다면 설정 &gt; 일반에 PATH에 추가하는 줄이 표시됩니다. 이 명령은 파일을 이동하기 전에 먼저 묻고, <code>--dry-run</code>은 계획만 보여 줍니다. <strong>이 명령으로 이동하는 모든 항목은 앱과 같은 검사를 거쳐 같은 기록에&nbsp;남습니다.</strong></p>
+        </div>
+        <div class="themes">
+          <div class="book" role="region" aria-roledescription="캐러셀" aria-label="터미널 테마">
+            <div class="book-stage">
+              <div class="book-page" style="--swatch: #151920; --ink: #cbdde4; --path: #0ed8d8; --prompt: #6aa96b; --flag: #f2a47a; --dim: #757e83" data-name="Aerogel" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #171718; --ink: #e2e2e4; --path: #46c7c2; --prompt: #39b871; --flag: #e8b54a; --dim: #7c7c7d" data-name="Anodise" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1b1f26; --ink: #d6dbe4; --path: #4fc2ce; --prompt: #65c28e; --flag: #f09a18; --dim: #7b7f85" data-name="Borrow" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0f131a; --ink: #cadce3; --path: #00a7bb; --prompt: #5bb7a4; --flag: #ce8c54; --dim: #747c81" data-name="Cavitation" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0e2138; --ink: #cadee6; --path: #0de6d6; --prompt: #4fbe6f; --flag: #caa20a; --dim: #72818e" data-name="Cherenkov" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1b1512; --ink: #e2d6d1; --path: #11b4b3; --prompt: #0ccea0; --flag: #f2ba24; --dim: #817a75" data-name="Cinnabar" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #2a1219; --ink: #edd6da; --path: #49bfbd; --prompt: #8fc9a4; --flag: #e8b54a; --dim: #8a787c" data-name="Cochineal" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0d0e11; --ink: #d4d9e1; --path: #16dff4; --prompt: #0ef477; --flag: #f4d00c; --dim: #77797c" data-name="Coherence" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #000000; --ink: #ffffff; --path: #12ebff; --prompt: #10ff7d; --flag: #ffe20e; --dim: #818181" data-name="Coherence High Contrast" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0f1c19; --ink: #d3e1dd; --path: #14bfa0; --prompt: #3cffce; --flag: #d8c07a; --dim: #727f7b" data-name="Dichroic" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #101a16; --ink: #ccd8d2; --path: #4cc5d6; --prompt: #5fd8c0; --flag: #ffa03c; --dim: #747e7a" data-name="Effect" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1f1f28; --ink: #d7dce5; --path: #13c5b5; --prompt: #60d53d; --flag: #f2c17a; --dim: #7c7f85" data-name="Epitaxy" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #12151d; --ink: #dde1e8; --path: #00e5c0; --prompt: #7ce85c; --flag: #ffc93c; --dim: #787b81" data-name="Fraunhofer" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #243343; --ink: #dceaf2; --path: #0ecccb; --prompt: #6becbe; --flag: #f6b464; --dim: #7e8a93" data-name="Glacier" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0c1f2b; --ink: #cce2e7; --path: #0fcdd2; --prompt: #0cc681; --flag: #b69f4b; --dim: #708087" data-name="Hadal" aria-hidden="true"></div>
+              <div class="book-page shown" style="--swatch: #171110; --ink: #e6d8d6; --path: #14b2b1; --prompt: #17b000; --flag: #e8cc6a; --dim: #817977" data-name="Incandescence" role="group" aria-roledescription="슬라이드" aria-label="터미널의 Incandescence 테마, 29개 중 16번째">
+                <div class="terminal">
+                  <div class="terminal-bar" aria-hidden="true"><i></i><i></i><i></i><span>peel</span></div>
+                  <dl class="terminal-lines">
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel leftovers Spotify</code></dt>
+                    <dd># 앱이 남기는 파일과 그&nbsp;이유</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel uninstall Spotify <span class="f">--dry-run</span></code></dt>
+                    <dd># 계획만 표시</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel orphans</code></dt>
+                    <dd># 더 이상 설치되어 있지 않은 앱의 파일</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel duplicates ~/Downloads</code></dt>
+                    <dd># 동일한 파일과 폴더</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel history</code></dt>
+                    <dd># Peel이 휴지통으로 이동한 항목</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel restore <span class="f">&lt;id&gt;</span></code></dt>
+                    <dd># 그중 하나를 되돌려 놓기</dd>
+                  </dl>
+                </div>
+              </div>
+              <div class="book-page" style="--swatch: #0d1418; --ink: #cbdddc; --path: #23a8b3; --prompt: #11d9a9; --flag: #aebd0f; --dim: #737c7d" data-name="Noctiluca" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #242019; --ink: #e8e1d2; --path: #7ea6a0; --prompt: #b3c6a4; --flag: #d98c4a; --dim: #837f78" data-name="Palimpsest" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #33333a; --ink: #e6e4de; --path: #81b1ac; --prompt: #8fb080; --flag: #d8a83c; --dim: #898988" data-name="Passepartout" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #141613; --ink: #dce0d8; --path: #4ecfc0; --prompt: #82e642; --flag: #ffb742; --dim: #797c77" data-name="Persistence" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #22252b; --ink: #dfe1e5; --path: #5fc4b0; --prompt: #a1b398; --flag: #f0b75a; --dim: #808185" data-name="Provenance" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #141827; --ink: #cdd8fa; --path: #4de0d0; --prompt: #71ea9c; --flag: #ffc24a; --dim: #767c8f" data-name="Quantum" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #211d16; --ink: #e8e2d4; --path: #5fbcc4; --prompt: #4cc886; --flag: #ffee3c; --dim: #827e75" data-name="Riso" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #352316; --ink: #fae6c8; --path: #8fbab0; --prompt: #c6c080; --flag: #ffc24a; --dim: #8b8170" data-name="Safelight" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1e1d26; --ink: #d6deec; --path: #5dc0c3; --prompt: #80ba8f; --flag: #ddac7b; --dim: #7b7e87" data-name="Selenium" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #242427; --ink: #dddde1; --path: #9dcad2; --prompt: #9ab09a; --flag: #c8ba96; --dim: #818184" data-name="Silverpoint" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1f1b16; --ink: #e4daca; --path: #7ca8a1; --prompt: #a9c699; --flag: #bda153; --dim: #827c73" data-name="Stratum" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #15121b; --ink: #d8d5e0; --path: #0cb2b2; --prompt: #20d12e; --flag: #f2b486; --dim: #7c7a81" data-name="Valence" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #171410; --ink: #e0d6d2; --path: #00ccb8; --prompt: #41bf76; --flag: #e4bf39; --dim: #7f7a75" data-name="Verdigris" aria-hidden="true"></div>
+            </div>
+            <div class="book-title">
+              <button class="book-turn" type="button" data-turn="-1" aria-label="이전 테마"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+              <p class="theme-name" aria-hidden="true">Incandescence</p>
+              <button class="book-turn" type="button" data-turn="1" aria-label="다음 테마"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            </div>
+            <p class="visually-hidden" role="status"></p>
+          </div>
+        </div>
+        <p class="lede">위의 각 윈도우는 Peel이 터미널용으로 제공하는 어두운 테마 29개 중 하나이며, 모두 터미널에 기본으로 포함된 프로필인 Clear Dark를 바탕으로 합니다. Peel의 터미널 페이지에서는 테마와 프롬프트를 고르고, zsh, Git, ssh에 이미 있는 설정을 켤 수 있으며, <strong>설정마다 스위치가 따로 있습니다.</strong> 터미널 페이지는 처음에 사이드바에서 꺼져 있으므로, 설정&nbsp;&gt; 일반&nbsp;&gt; 사이드바에서&nbsp;켜십시오.</p>
+        <p class="link-line"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/TERMINAL.md" target="_blank" rel="noopener">모든 테마와 설정 보기</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="languages" aria-labelledby="languages-title">
+      <div class="wrap center">
+        <div class="feature-head center">
+          <p class="eyebrow">언어</p>
+          <h2 class="headline" id="languages-title">18개&nbsp;언어를 지원합니다.</h2>
+          <p class="lede">Peel은 Mac에 나열된 언어 중 Peel이 지원하는 첫 번째 언어를 사용하며, <strong>위치와 명령을 그 언어의 macOS와 똑같은 이름으로&nbsp;부릅니다.</strong></p>
+        </div>
+        <ul class="languages">
+          <li lang="en"><a href="/#languages" hreflang="en">English</a></li>
+          <li lang="ro"><a href="/ro/#languages" hreflang="ro">Română</a></li>
+          <li lang="de"><a href="/de/#languages" hreflang="de">Deutsch</a></li>
+          <li lang="fr"><a href="/fr/#languages" hreflang="fr">Français</a></li>
+          <li lang="es"><a href="/es/#languages" hreflang="es">Español</a></li>
+          <li lang="pt-BR"><a href="/pt/#languages" hreflang="pt">Português (Brasil)</a></li>
+          <li lang="it"><a href="/it/#languages" hreflang="it">Italiano</a></li>
+          <li lang="ja"><a href="/ja/#languages" hreflang="ja">日本語</a></li>
+          <li lang="zh-Hans"><a href="/zh-hans/#languages" hreflang="zh-Hans">简体中文</a></li>
+          <li lang="zh-Hant"><a href="/zh-hant/#languages" hreflang="zh-Hant">繁體中文</a></li>
+          <li lang="nl"><a href="/nl/#languages" hreflang="nl">Nederlands</a></li>
+          <li lang="ko"><a href="/ko/#languages" hreflang="ko" aria-current="page">한국어</a></li>
+          <li lang="ru"><a href="/ru/#languages" hreflang="ru">Русский</a></li>
+          <li lang="pl"><a href="/pl/#languages" hreflang="pl">Polski</a></li>
+          <li lang="tr"><a href="/tr/#languages" hreflang="tr">Türkçe</a></li>
+          <li lang="sv"><a href="/sv/#languages" hreflang="sv">Svenska</a></li>
+          <li lang="cs"><a href="/cs/#languages" hreflang="cs">Čeština</a></li>
+          <li lang="uk"><a href="/uk/#languages" hreflang="uk">Українська</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="questions" aria-labelledby="questions-title">
+      <div class="wrap">
+        <h2 class="headline center" id="questions-title">질문.</h2>
+        <div class="faq">
+          <details>
+            <summary>Peel이란 무엇인가요?</summary>
+            <p>Peel은 앱과 그 앱이 남기는 파일을 함께 제거하고, 각 파일이 왜 그 앱에 속하는지 알려 주는 macOS용 무료 오픈소스 앱입니다. 디스크 공간도 확보하고, Homebrew와 백그라운드에서 실행되는 항목을 관리하며, 터미널을 설정합니다. 그리고 macOS에 이미 있는 설정을 바꿀 수 있는데, 그중 상당수는 숨겨진 설정입니다.</p>
+          </details>
+          <details>
+            <summary>Mac에서 앱을 완전히 제거하려면 어떻게 하나요?</summary>
+            <p>Peel을 열고 응용 프로그램 페이지에서 앱을 선택한 다음, Peel이 찾은 항목을 살펴보고 ‘휴지통으로 이동’을 클릭하십시오. 이어서 나타나는 대화상자에서 확인하면 앱의 개인정보 보호 권한도 재설정되고 앱이 Dock에서도 제거됩니다. 둘 중 원하지 않는 것은 선택을 해제하면 됩니다. 앱과 잔여 파일은 함께 휴지통으로 이동하며, 기록에서 되돌려 놓을 수 있습니다. 시스템 설정에서 Finder 확장 프로그램이 켜져 있다면 Finder에서 앱을 Control-클릭하고 ‘Peel로 제거’를 선택할 수도&nbsp;있습니다.</p>
+          </details>
+          <details>
+            <summary>Peel이 내게 필요한 것을 삭제할 수도 있나요?</summary>
+            <p>Peel은 파일을 삭제하지 않고 휴지통으로 이동하며, 파일이 휴지통에 남아 있는 동안에는 기록에서 되돌려 놓을 수 있습니다(기록은 최근 항목 20,000개를 보관하며, 경로가 매우 길면 그보다 적게 보관합니다). Homebrew가 직접 실행하는 제거처럼 되돌릴 수 없는 작업은 사용자가 확인하기 전에 알려 줍니다. 다른 앱이 사용하는 파일은 절대 선택하지 않으며, iCloud Drive, 키체인, Mail, 메시지, 사진 보관함의 이동은&nbsp;거부합니다.</p>
+          </details>
+          <details>
+            <summary>Peel은 왜 Finder보다 작은 크기를 표시하나요?</summary>
+            <p>Peel은 항목을 휴지통으로 이동했을 때 확보되는 공간을 보여 주고, Finder는 그 항목이 차지하는 공간을 보여 줍니다. 두 값은 파일이 공간을 공유할 때 달라집니다. APFS 디스크에서 Finder가 만드는 복사본은 둘 중 하나가 바뀌기 전까지 원본과 블록을 공유하며, 파일은 다른 곳에 두 번째 이름을 가질 수 있어서 첫 번째 이름이 사라져도 디스크에 남습니다. Peel은 실제로 사라질 공간만 계산합니다. Docker가 보관하는 디스크처럼 가상 컴퓨터의 디스크도 흔히 스파스 파일이어서, Finder는 디스크가 커질 수 있는 크기를 보여 주고 Peel은 지금 디스크에서 차지하는 크기를&nbsp;보여&nbsp;줍니다.</p>
+          </details>
+          <details>
+            <summary>Peel이 확보한 공간은 언제 실제로 비워지나요?</summary>
+            <p>휴지통을 비운 다음입니다. Peel은 파일을 휴지통으로 이동하기만 하고 휴지통을 절대 비우지 않으므로, 휴지통에 남아 있는 동안에는 기록에서 무엇이든 되돌려 놓을 수 있으며, 그전까지는 그 공간이 비워지지 않습니다. 기록이나 휴지통에서 이동된 항목을 살펴보고 필요한 것이 없다면 Finder &gt; 휴지통 비우기를 선택하십시오. 그 후에는 아무것도 되돌려 놓을 수 없습니다. macOS가 대신 휴지통을 비우게 하려면 Finder &gt; 설정을 선택하고 ‘고급’을 클릭한 다음, ‘휴지통에서 30일이 지난 항목 제거’를&nbsp;선택하십시오.</p>
+          </details>
+          <details>
+            <summary>Peel은 왜 전체 디스크 접근 권한을 요청하나요?</summary>
+            <p>macOS는 이 권한이 없는 앱에는 다른 앱의 데이터와 휴지통을 보여 주지 않습니다. Peel은 이 권한 없이도 작동하지만, 앱이 남기는 항목을 모두 볼 수는 없습니다.</p>
+          </details>
+          <details>
+            <summary>Peel은 데이터를 수집하나요?</summary>
+            <p>아니요. Peel에는 분석 기능도 계정도 없습니다. Peel이 스스로 온라인에 연결하는 것은 앱과 Peel 자체의 업데이트를 확인할 때뿐이며, 이 기능은 끌 수 있습니다. Homebrew는 사용자가 무언가를 요청할 때 온라인에&nbsp;연결합니다.</p>
+          </details>
+          <details>
+            <summary>Peel은 정말 무료인가요?</summary>
+            <p>예. Peel은 GNU General Public License 버전 3 또는 그 이후 버전에 따른 무료 오픈소스 앱이며, 유료 버전도, 광고도, 계정도&nbsp;없습니다.</p>
+          </details>
+          <details>
+            <summary>Homebrew로 Peel을 설치할 수 있나요?</summary>
+            <ul>
+              <li>예. Peel은 <a href="https://formulae.brew.sh/cask/peel" target="_blank" rel="noopener">Homebrew의 공식 cask</a> 중 하나입니다</li>
+              <li>터미널에서 <code>brew install --cask peel</code>을 실행하십시오</li>
+              <li>이 페이지에서 다운로드하는 것과 같은 앱을 GitHub의 같은 릴리즈에서 설치하며, <code>peel</code> 명령을 PATH에 추가합니다</li>
+            </ul>
+          </details>
+          <details>
+            <summary>Peel은 어떻게 업데이트하나요?</summary>
+            <p>Peel 메뉴에서 ‘업데이트 확인’을 선택하거나, ‘Peel에 관하여’에 새 버전이 나왔다고 표시되면 그곳에서 ‘업데이트 설치’를 선택하십시오. ‘앱 업데이트 확인’이 켜져 있는 동안에는 Peel이 하루에 한 번 확인하기도 합니다. Peel은 새로운 기능을 보여 주며, 업데이트가 Peel과 같은 방식으로 서명되었는지 확인한 후 사용자가 선택할 때만 업데이트를 설치합니다. Homebrew로 설치한 복사본도 같은 방식으로 업데이트되며, <code>brew upgrade --cask peel</code>로도 업데이트할 수&nbsp;있습니다.</p>
+          </details>
+          <details id="real-copy">
+            <summary>내 Peel 복사본이 진짜인지 어떻게 알 수 있나요?</summary>
+            <ul>
+              <li>터미널에서 <code>spctl -a -vv /Applications/Peel.app</code>을 실행하십시오</li>
+              <li>제가 배포한 복사본은 <span class="unbroken"><code>accepted</code>로</span> 응답하며, <code>source=Notarized Developer ID</code>와 <code>origin=Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2)</code>도 함께 표시합니다</li>
+              <li><span class="unbroken"><code>invalid API object reference</code>라고</span> 응답하면 그 경로에 앱이 없는 것이므로, 대신 사용자의 복사본이 있는 경로를 입력하십시오</li>
+              <li>다른 사람의 이름이 나오거나 허용되지 않는다면 제가 배포한 것이 아니므로, 휴지통으로 이동한 다음 <a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">github.com/TuguiDragos/Peel</a>에서 Peel을 다시 다운로드하십시오</li>
+              <li>다운로드한 파일을 열기 전에 GitHub의 <code>gh</code> 도구로 그 파일을 해당 릴리즈와 대조해 확인할 수 있습니다. <span class="unbroken"><code>gh auth login</code>으로</span> 로그인한 다음, 버전과 파일 위치를 사용자의 것으로 바꾸어 <code data-version>gh release verify-asset v1.4.1 ~/Downloads/Peel-1.4.1.dmg -R TuguiDragos/Peel</code>을 실행하면 다음과 같이 응답합니다: <code data-version>Verification succeeded! Peel-1.4.1.dmg is present in release&nbsp;v1.4.1</code></li>
+            </ul>
+          </details>
+          <details>
+            <summary>Peel은 Intel Mac과 이전 버전의 macOS에서도 작동하나요?</summary>
+            <ul>
+              <li>Peel은 macOS Tahoe 26 이상을 실행하는 모든 Mac에서 작동합니다. Apple silicon이 탑재된 모든 Mac과, <a href="https://support.apple.com/ko-kr/122867" target="_blank" rel="noopener">Apple이 macOS 26 호환 모델로 나열한</a> 2019년 및 2020년의 몇몇 Intel Mac이 이에 해당합니다</li>
+              <li>이전 버전의 macOS에서는 실행되지 않습니다. macOS는 버전마다 앱이 파일을 보관하는 위치가 바뀌기 때문에, 저는 모든 릴리즈를 배포하기 전에 macOS 26과 그 이후의 모든 버전에서 직접&nbsp;테스트합니다</li>
+            </ul>
+          </details>
+          <details>
+            <summary>Peel 자체는 어떻게 제거하나요?</summary>
+            <ul>
+              <li>설정 &gt; 일반에서 ‘Peel 제거’를 선택하십시오</li>
+              <li>Peel은 보조 프로그램과 로그인 항목을 제거하고, Peel 앱과 확실히 Peel의 것인 파일, Application Support에 있는 Peel 폴더를 휴지통으로 이동한 다음, 설정을 지웁니다</li>
+              <li>zsh와 ssh가 읽는 터미널 설정은 그 폴더에 남고, 미세 조정 페이지와 터미널 페이지에서 설정한 내용은 그대로 유지됩니다</li>
+              <li>관리자가 아닌 계정에서는 먼저 설정 &gt; 보조 프로그램에서 관리자 이름과 암호를 입력해 보조 프로그램을 제거한 다음, ‘Peel 제거’를 선택하십시오</li>
+              <li>응용 프로그램 폴더처럼 그 계정으로 Peel을 이동할 수 없는 위치라면, Peel을 종료한 다음 Finder에서 휴지통으로 드래그하십시오. Finder에서도 관리자 인증이 필요합니다</li>
+              <li>Homebrew로 Peel을 설치했다면 설정에 대신 실행할 Homebrew 명령이&nbsp;표시됩니다</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="download" id="download" aria-labelledby="download-title">
+      <div class="wrap center">
+        <span class="hero-icon"><img src="/images/peel-icon-256.webp" width="128" height="128" loading="lazy" decoding="async" alt="Peel 아이콘" aria-hidden="true"></span>
+        <h2 class="headline" id="download-title">Peel 받기.</h2>
+        <p class="lede">Peel은 GNU General Public License에 따른 무료 오픈소스 앱입니다. 디스크 이미지를 열고 Peel을 응용 프로그램 폴더로&nbsp;드래그하십시오.</p>
+        <div class="actions">
+          <a class="pill pill-large" href="https://github.com/TuguiDragos/Peel/releases/latest" data-download>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>
+            <span class="pill-lines">
+              <span>Mac용 다운로드</span>
+              <span class="pill-note" data-downloads>26,450회 다운로드됨</span>
+            </span>
+          </a>
+        </div>
+        <p class="requirements">macOS Tahoe 26 이상 · Apple silicon 및 macOS 26이 지원하는 Intel Mac</p>
+        <div class="brew">
+          <code>brew install --cask peel</code>
+          <button class="copy" type="button" data-copy="brew install --cask peel">복사</button>
+        </div>
+        <div class="notice">
+          <span class="notice-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 19 6.3v5.2c0 4.3-2.9 7.7-7 9-4.1-1.3-7-4.7-7-9V6.3z"/><path d="M12 8.5v4.5"/><circle cx="12" cy="16" r="0.9" fill="currentColor" stroke="none"/></svg></span>
+          <p><strong>Peel은 오직 한 곳에서만 배포됩니다: <a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">github.com/TuguiDragos/Peel</a></strong> 이 페이지의 모든 다운로드는 그곳으로 연결됩니다.</p>
+          <ul>
+            <li>Peel을 설치하는 명령은 이 페이지에 있는 Homebrew 명령 하나뿐이므로, Peel을 받으려면 터미널에 다른 것을 붙여 넣으라고 요구하는 사이트는 제 사이트가 아닙니다.</li>
+            <li>Peel을 제공하는 다른 사이트, 다운로드 페이지, 스토어는 모두 제 것이 아니며, 그곳에서 받는 것은 제가 빌드하고 서명한 앱이 아닐 수 있습니다.</li>
+            <li>Peel은 무료이므로, Peel의 대가로 돈을 요구하는 사람은 제가&nbsp;아닙니다.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p class="in-english">GitHub에 있는 Peel 문서는 영어로 되어 있습니다.</p>
+      <nav aria-label="Peel 더 알아보기">
+        <ul>
+          <li><a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">소스 코드</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/releases" target="_blank" rel="noopener">릴리즈</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/CHANGELOG.md" target="_blank" rel="noopener">변경 내역</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/GUIDE.md" target="_blank" rel="noopener">사용 설명서</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/SAFETY.md" target="_blank" rel="noopener">안전</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/PRIVACY.md" target="_blank" rel="noopener">개인정보 보호</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/SECURITY.md" target="_blank" rel="noopener">보안</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/issues/new/choose" target="_blank" rel="noopener">문제 리포트</a></li>
+          <li><a href="https://github.com/sponsors/TuguiDragos" target="_blank" rel="noopener">후원하기</a></li>
+        </ul>
+      </nav>
+      <p class="maker">제작: <a href="https://tuguidragos.com/about/" target="_blank" rel="noopener">Țugui Dragoș</a></p>
+      <nav aria-label="Țugui Dragoș의 다른 프로필">
+        <ul>
+          <li><a href="https://github.com/TuguiDragos" target="_blank" rel="noopener" aria-label="GitHub의 Țugui Dragoș">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/tuguidragos/" target="_blank" rel="noopener">LinkedIn</a></li>
+          <li><a href="https://www.credly.com/users/tuguidragos/badges" target="_blank" rel="noopener">Credly</a></li>
+          <li><a href="https://x.com/TuguiDragos" target="_blank" rel="noopener">X</a></li>
+          <li><a href="https://bsky.app/profile/tuguidragos.com" target="_blank" rel="noopener">Bluesky</a></li>
+          <li><a href="https://mastodon.social/@tuguidragos" target="_blank" rel="noopener">Mastodon</a></li>
+          <li><a href="https://www.threads.com/@tuguidragos" target="_blank" rel="noopener">Threads</a></li>
+          <li><a href="https://www.instagram.com/tuguidragos/" target="_blank" rel="noopener">Instagram</a></li>
+          <li><a href="https://www.youtube.com/@TuguiDragos" target="_blank" rel="noopener">YouTube</a></li>
+        </ul>
+      </nav>
+      <p>Copyright © 2026 Țugui Dragoș-Constantin. Peel은 <a href="https://github.com/TuguiDragos/Peel/blob/main/LICENSE" target="_blank" rel="noopener">GNU General Public License 버전 3 또는 그 이후 버전</a>에 따른 자유 소프트웨어이며, 법이 허용하는 범위 내에서 어떠한 보증도 제공되지&nbsp;않습니다.</p>
+      <p>이 페이지는 Peel의 최신 릴리즈가 무엇인지, 어떤 빌드인지, 스타가 몇 개인지 GitHub에 묻기 때문에, 방문할 때마다 브라우저가 api.github.com과 raw.githubusercontent.com에 연결합니다. 이 사이트는 분석 기능을 사용하지&nbsp;않습니다.</p>
+      <p>Apple, Mac 및 macOS는 미국과 기타 국가 및 지역에서 등록된 Apple Inc.의 상표입니다. Peel은 Apple이 만들거나 보증한 앱이&nbsp;아닙니다.</p>
+    </div>
+  </footer>
+  <a class="to-top" href="#top" aria-label="맨 위로">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="22.5"/><circle class="ring" cx="24" cy="24" r="22.5"/><path d="M24 31.5v-15m-6.5 6.5 6.5-6.5 6.5 6.5"/></svg>
+  </a>
+  <script type="application/json" id="words">
+  {
+    "copy": "복사",
+    "copied": "복사됨",
+    "copyByHand": "⌘C를 누르십시오",
+    "slide": "슬라이드",
+    "theme": "터미널의 {name} 테마, {count}개 중 {index}번째",
+    "themeShown": "{name}, {count}개 중 {index}번째",
+    "stars": {
+      "other": "GitHub, 스타 {stars}개"
+    },
+    "offer": "Peel은 한국어도 지원합니다.",
+    "read": "한국어로 보기",
+    "others": "기타 언어",
+    "close": "닫기"
+  }
+  </script>
+  <!-- Plain scripts at the end of the body, never deferred ones in the head: WebKit runs a deferred script before
+       the stylesheet has loaded, and these measure the page. languages.js notes the words of the page before
+       main.js moves them. -->
+  <script src="/light.js"></script>
+  <script src="/face.js"></script>
+  <script src="/languages.js"></script>
+  <script src="/main.js"></script>
+</body>
+</html>

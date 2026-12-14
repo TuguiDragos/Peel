@@ -726,11 +726,15 @@ Peel runs on macOS 26 and later, and the 2 versions are treated differently in o
   Peel, is the one exception.
 - Documents are written plainly: each point once, in the place it belongs, a heading that says something, and no
   slogans, no "not X, but Y", and no lists of 3 kept for their rhythm.
-- `docs/` is Peel's website. Only its text changes, and only to stay true to the app; its questions are written
-  twice in `index.html`, the page and its data, and a change updates `dateModified` there and `lastmod` in
-  `sitemap.xml`. A link to another site opens in a new tab, with `rel="noopener"`, but for the 2 Download buttons
-  (`data-download`), which start the download where `main.js` finds the disk image and otherwise open the latest
-  release in the same tab.
+- `docs/` is Peel's website. Only its text changes, and only to stay true to the app. `docs/index.html` is the
+  English page, the only one written by hand: its questions are written twice there, the page and its data, and a
+  change updates `dateModified`. The page of each other language (`docs/<language>/index.html`) and `sitemap.xml` are
+  written by `python3 Scripts/translate_site.py`, from the English page and the translations in `Localization/Site`,
+  where each English piece of the page is the key of its translation. A changed sentence needs its 17 translations
+  again, and `DocumentationTests` fails until the pages are written from them. A link to another site opens in a new
+  tab, with `rel="noopener"`, but for the 2 Download buttons (`data-download`), which start the download where
+  `main.js` finds the disk image and otherwise open the latest release in the same tab. The text file in `docs/`
+  named after the key it holds proves the site to IndexNow, so it stays as it is.
 
 ## Commits and pull requests
 

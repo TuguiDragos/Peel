@@ -68,9 +68,11 @@ Build and test after every change, not only at the end.
   rather than empty the catalogs.
 - Run `python3 Scripts/generate_manual.py` after changing anything `peel` says about itself: a command, an option,
   or a line of its help. It writes the manual page, `Support/peel.1`, from the tool just built.
+- Run `python3 Scripts/translate_site.py` after changing the English page of the site, `docs/index.html`, or a
+  translation in `Localization/Site`. It writes the page of every other language and the sitemap.
 
-Both scripts read the Debug build in `build/DerivedData`, which the build command above makes. A build from the
-Product menu in Xcode goes elsewhere.
+The first 2 scripts read the Debug build in `build/DerivedData`, which the build command above makes. A build from
+the Product menu in Xcode goes elsewhere.
 
 ### Before you propose a change
 
@@ -117,13 +119,16 @@ Everything that decides and acts is in `Packages/PeelCore/`, with the tests.
   (`PeelDebug.icon`, a blueprint of it), and the glyph for the menu bar and the Finder menu (`Logo.xcassets`).
   `export.sh` renders the app icon as a light picture and the dark one the README shows.
 - `Scripts/`: the scripts that build Sparkle, keep the catalogs and the manual page in step with the code, run the
-  package tests as the Checks workflow runs them, set the version, and make and check a release.
+  package tests as the Checks workflow runs them, set the version, write the site in every language, tell the search
+  engines which of its pages changed, and make and check a release.
 - `Terminal/`: the Terminal themes and the pictures TERMINAL.md shows.
 - `readme-assets/`: the screenshots and pictures the documents show.
 - `.github/`: the Checks workflow and the fewest tests it accepts (`test-floor.txt`), the monthly count behind the
-  downloads badge in the README, the Dependabot settings, the issue and discussion forms, the pull request template,
-  CODEOWNERS, which asks for my review of every pull request, and the sponsor link in FUNDING.yml.
-- `docs/`: the Peel website, peel.tuguidragos.com.
+  downloads badge in the README, the workflow that tells IndexNow which pages of the site changed, the Dependabot
+  settings, the issue and discussion forms, the pull request template, CODEOWNERS, which asks for my review of
+  every pull request, and the sponsor link in FUNDING.yml.
+- `docs/`: the Peel website, peel.tuguidragos.com. Its English page is written by hand, and the page of each other
+  language is written from it.
 - `memorial/`: the story of how Peel was made, which the README links to.
 - The documents, at the root. [README.md](README.md) says what Peel is and how to get it, [GUIDE.md](GUIDE.md) what
   each tool does, [PRIVACY.md](PRIVACY.md) what Peel sends, and [SAFETY.md](SAFETY.md) what it protects.

@@ -7,11 +7,12 @@ the project's targets carry.
 
 Besides the targets (MARKETING_VERSION and CURRENT_PROJECT_VERSION), ARCHITECTURE.md's example, the version the bug
 form shows as an example, a test of the helper, the site's header, and the way the site gives to check a download
-name them. When the site's page changes, its dateModified and the sitemap's lastmod take the day. DocumentationTests
-runs the check.
+name them. When the site's page changes, its dateModified takes the day, and translate_site.py writes the pages in
+the other languages and the sitemap from it. DocumentationTests runs the check.
 """
 import datetime
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -32,10 +33,7 @@ PLACES = [
     (SITE, rf"verify-asset v({VERSION}) ~/Downloads/Peel-({VERSION})\.dmg", ["version", "version"], 2),
     (SITE, rf"Peel-({VERSION})\.dmg is present in release(?: |&nbsp;)v({VERSION})", ["version", "version"], 2),
 ]
-DATES = [
-    (SITE, r'("dateModified": ")\d{4}-\d{2}-\d{2}(")'),
-    ("docs/sitemap.xml", r"(<lastmod>)\d{4}-\d{2}-\d{2}(</lastmod>)"),
-]
+DATE = r'("dateModified": ")\d{4}-\d{2}-\d{2}(")'
 
 
 def read(name):
@@ -97,16 +95,14 @@ def main():
         return
 
     if SITE in changed:
-        today = datetime.date.today().isoformat()
-        for name, pattern in DATES:
-            new, found = re.subn(pattern, rf"\g<1>{today}\g<2>", texts.setdefault(name, read(name)))
-            if found != 1:
-                sys.exit(f"{name}: {found} dates of {pattern!r}, where there should be one")
-            texts[name] = new
-            changed.add(name)
+        texts[SITE], found = re.subn(DATE, rf"\g<1>{datetime.date.today().isoformat()}\g<2>", texts[SITE])
+        if found != 1:
+            sys.exit(f"{SITE}: {found} dates of {DATE!r}, where there should be one")
     for name in sorted(changed):
         write(name, texts[name])
         print(f"Set in {name}")
+    if SITE in changed:
+        subprocess.run([sys.executable, str(REPOSITORY / "Scripts/translate_site.py")], check=True)
     if not changed:
         print(f"Every place already names {values['version']} ({values['build']})")
 

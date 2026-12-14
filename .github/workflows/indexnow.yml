@@ -1,0 +1,39 @@
+name: IndexNow
+
+# Tells the search engines that take part in IndexNow which pages of the site changed, after every push that
+# changes the site: by hand, or by the Downloads workflow.
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+# A newer push takes the place of a run that still waits for the site.
+concurrency:
+  group: indexnow
+  cancel-in-progress: true
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      # Pinned to a commit, so a tag moved by someone else changes nothing here. The script compares commits.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # The pages are those that changed since the last run that went well, so a run that failed or gave way to a
+      # newer one loses nothing.
+      - name: Announce the pages that changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/indexnow.yml/runs"
+          last=$(gh api "$runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')
+          python3 Scripts/announce_site.py "${last:-$BEFORE}" "$GITHUB_SHA"

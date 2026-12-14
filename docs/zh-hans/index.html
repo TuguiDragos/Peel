@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Peel：免费开源的Mac卸载与清理工具</title>
+  <meta name="description" content="Peel可卸载Mac App及其留下的文件，并说明每个文件为何属于该App。免费开源，适用于macOS Tahoe 26或更高版本。">
+  <link rel="canonical" href="https://peel.tuguidragos.com/zh-hans/">
+  <link rel="alternate" hreflang="en" href="https://peel.tuguidragos.com/">
+  <link rel="alternate" hreflang="ro" href="https://peel.tuguidragos.com/ro/">
+  <link rel="alternate" hreflang="de" href="https://peel.tuguidragos.com/de/">
+  <link rel="alternate" hreflang="fr" href="https://peel.tuguidragos.com/fr/">
+  <link rel="alternate" hreflang="es" href="https://peel.tuguidragos.com/es/">
+  <link rel="alternate" hreflang="pt" href="https://peel.tuguidragos.com/pt/">
+  <link rel="alternate" hreflang="it" href="https://peel.tuguidragos.com/it/">
+  <link rel="alternate" hreflang="ja" href="https://peel.tuguidragos.com/ja/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://peel.tuguidragos.com/zh-hans/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://peel.tuguidragos.com/zh-hant/">
+  <link rel="alternate" hreflang="nl" href="https://peel.tuguidragos.com/nl/">
+  <link rel="alternate" hreflang="ko" href="https://peel.tuguidragos.com/ko/">
+  <link rel="alternate" hreflang="ru" href="https://peel.tuguidragos.com/ru/">
+  <link rel="alternate" hreflang="pl" href="https://peel.tuguidragos.com/pl/">
+  <link rel="alternate" hreflang="tr" href="https://peel.tuguidragos.com/tr/">
+  <link rel="alternate" hreflang="sv" href="https://peel.tuguidragos.com/sv/">
+  <link rel="alternate" hreflang="cs" href="https://peel.tuguidragos.com/cs/">
+  <link rel="alternate" hreflang="uk" href="https://peel.tuguidragos.com/uk/">
+  <link rel="alternate" hreflang="x-default" href="https://peel.tuguidragos.com/">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="author" content="Țugui Dragoș">
+  <meta name="application-name" content="Peel">
+  <meta name="apple-mobile-web-app-title" content="Peel">
+  <meta name="theme-color" content="#0b0a09">
+  <meta name="color-scheme" content="dark">
+
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+
+  <link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(min-width: 1334px)"
+    href="/images/peel-home-960.avif"
+    imagesrcset="/images/peel-home-960.avif 960w, /images/peel-home-1920.avif 1920w"
+    imagesizes="960px">
+  <link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(max-width: 1333.98px)"
+    href="/images/peel-home-1307.avif"
+    imagesrcset="/images/peel-home-800.avif 800w, /images/peel-home-1307.avif 1307w, /images/peel-home-2614.avif 2614w"
+    imagesizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+  <script>document.documentElement.classList.add("js")</script>
+  <link rel="stylesheet" href="/style.css">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Peel">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="ro_RO">
+  <meta property="og:locale:alternate" content="de_DE">
+  <meta property="og:locale:alternate" content="fr_FR">
+  <meta property="og:locale:alternate" content="es_ES">
+  <meta property="og:locale:alternate" content="pt_BR">
+  <meta property="og:locale:alternate" content="it_IT">
+  <meta property="og:locale:alternate" content="ja_JP">
+  <meta property="og:locale:alternate" content="zh_TW">
+  <meta property="og:locale:alternate" content="nl_NL">
+  <meta property="og:locale:alternate" content="ko_KR">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta property="og:locale:alternate" content="pl_PL">
+  <meta property="og:locale:alternate" content="tr_TR">
+  <meta property="og:locale:alternate" content="sv_SE">
+  <meta property="og:locale:alternate" content="cs_CZ">
+  <meta property="og:locale:alternate" content="uk_UA">
+  <meta property="og:url" content="https://peel.tuguidragos.com/zh-hans/">
+  <meta property="og:title" content="Peel：在Mac上彻底卸载App">
+  <meta property="og:description" content="一款免费开源的macOS卸载与清理工具。">
+  <meta property="og:image" content="https://peel.tuguidragos.com/images/peel-social.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Peel图标，以及“Uninstall Mac apps completely”和“See why each file belongs to its app”字样，下方是Peel正在卸载Spotify的画面">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Peel：在Mac上彻底卸载App">
+  <meta name="twitter:description" content="一款免费开源的macOS卸载与清理工具。">
+  <meta name="twitter:image" content="https://peel.tuguidragos.com/images/peel-social.png">
+  <meta name="twitter:image:alt" content="Peel图标，以及“Uninstall Mac apps completely”和“See why each file belongs to its app”字样，下方是Peel正在卸载Spotify的画面">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://peel.tuguidragos.com/#website",
+        "url": "https://peel.tuguidragos.com/",
+        "name": "Peel",
+        "inLanguage": [
+          "en",
+          "ro",
+          "de",
+          "fr",
+          "es",
+          "pt-BR",
+          "it",
+          "ja",
+          "zh-Hans",
+          "zh-Hant",
+          "nl",
+          "ko",
+          "ru",
+          "pl",
+          "tr",
+          "sv",
+          "cs",
+          "uk"
+        ],
+        "publisher": {
+          "@id": "https://tuguidragos.com/#person"
+        }
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://peel.tuguidragos.com/zh-hans/#webpage",
+        "url": "https://peel.tuguidragos.com/zh-hans/",
+        "name": "Peel：免费开源的Mac卸载与清理工具",
+        "description": "Peel可卸载Mac App及其留下的文件，并说明每个文件为何属于该App。免费开源，适用于macOS Tahoe 26或更高版本。",
+        "inLanguage": "zh-Hans",
+        "isPartOf": {
+          "@id": "https://peel.tuguidragos.com/#website"
+        },
+        "about": {
+          "@id": "https://peel.tuguidragos.com/#app"
+        },
+        "mainEntity": {
+          "@id": "https://peel.tuguidragos.com/#app"
+        },
+        "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
+        "dateModified": "2026-12-14"
+      },
+      {
+        "@type": "Person",
+        "@id": "https://tuguidragos.com/#person",
+        "name": "Țugui Dragoș",
+        "alternateName": [
+          "Tugui Dragos",
+          "Țugui Dragoș-Constantin",
+          "Tugui Dragos-Constantin",
+          "Dragoș Țugui",
+          "Dragos Tugui"
+        ],
+        "url": "https://tuguidragos.com/",
+        "image": "https://tuguidragos.com/content/images/2026/06/Dragos-Tugui.webp",
+        "jobTitle": "Automation & AI Systems Builder",
+        "description": "Self-taught automation builder, learning quantum computing in public.",
+        "hasCredential": [
+          {
+            "@type": "EducationalOccupationalCredential",
+            "name": "IBM AI Engineering Professional Certificate (V3)",
+            "credentialCategory": "Professional Certificate",
+            "recognizedBy": {
+              "@type": "Organization",
+              "name": "IBM"
+            },
+            "url": "https://www.credly.com/badges/9823158b-c0a7-4e64-996c-95e2a05a011d"
+          }
+        ],
+        "sameAs": [
+          "https://www.linkedin.com/in/tuguidragos/",
+          "https://github.com/TuguiDragos",
+          "https://x.com/TuguiDragos",
+          "https://www.facebook.com/TuguiDragos/",
+          "https://www.instagram.com/tuguidragos/",
+          "https://n8n.io/creators/tuguidragos/",
+          "https://www.credly.com/users/tuguidragos",
+          "https://tuguidragos.gumroad.com",
+          "https://bsky.app/profile/tuguidragos.com",
+          "https://mastodon.social/@tuguidragos",
+          "https://www.threads.com/@tuguidragos",
+          "https://www.tiktok.com/@tuguidragos",
+          "https://www.youtube.com/@TuguiDragos"
+        ]
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://peel.tuguidragos.com/#app",
+        "name": "Peel",
+        "url": "https://peel.tuguidragos.com/",
+        "sameAs": [
+          "https://github.com/TuguiDragos/Peel"
+        ],
+        "description": "一款免费开源的macOS卸载与清理工具。Peel可将App及其留下的文件一并移除，告诉你每个文件为何属于它，并将你选择的内容移到废纸篓，“历史记录”可以从那里将其放回原处。",
+        "applicationCategory": "UtilitiesApplication",
+        "applicationSubCategory": "Uninstaller",
+        "operatingSystem": "macOS 26或更高版本",
+        "softwareRequirements": "macOS Tahoe 26或更高版本，适用于所有搭载Apple芯片的Mac，以及Apple为macOS 26列出的Intel Mac",
+        "downloadUrl": "https://github.com/TuguiDragos/Peel/releases/latest",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "license": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "author": {
+          "@id": "https://tuguidragos.com/#person"
+        },
+        "inLanguage": [
+          "en",
+          "ro",
+          "de",
+          "fr",
+          "es",
+          "pt-BR",
+          "it",
+          "ja",
+          "zh-Hans",
+          "zh-Hant",
+          "nl",
+          "ko",
+          "ru",
+          "pl",
+          "tr",
+          "sv",
+          "cs",
+          "uk"
+        ],
+        "image": "https://peel.tuguidragos.com/images/peel-icon-512.png",
+        "screenshot": [
+          "https://peel.tuguidragos.com/images/peel-uninstall-1307.webp",
+          "https://peel.tuguidragos.com/images/peel-home-1307.webp",
+          "https://peel.tuguidragos.com/images/peel-space-1307.webp",
+          "https://peel.tuguidragos.com/images/peel-history-1307.webp"
+        ],
+        "featureList": [
+          "卸载App及其留下的文件，并注明每个文件的匹配原因",
+          "将移除的内容移到废纸篓，“历史记录”可以从那里将其放回原处，少数例外会在你确认之前指明",
+          "查找已移除App留下的文件、开发者缓存、构建产物、重复项、安装器以及iCloud云盘中已下载的文件",
+          "列出后台项目、扩展、插件、软件包回执和Intel软件，启动或停止后台项目，并运行Homebrew的更新、清理和漏洞扫描",
+          "40项macOS设置，其中许多是隐藏的，每项都有说明，分为六组",
+          "设置“终端”：29款基于“终端”描述文件“Clear Dark”的深色主题、提示符，以及zsh、Git和ssh已有设置的开关",
+          "在你选择时更新自身，前提是已确认更新的签名方式与Peel相同",
+          "导出已安装的内容及每个App的来源，格式可为JSON、CSV、纯文本或Brewfile",
+          "用于“终端”的peel命令",
+          "不做使用统计、不含广告，也无需账户"
+        ]
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": "https://peel.tuguidragos.com/#source",
+        "name": "Peel",
+        "codeRepository": "https://github.com/TuguiDragos/Peel",
+        "programmingLanguage": "Swift",
+        "runtimePlatform": "macOS",
+        "license": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "author": {
+          "@id": "https://tuguidragos.com/#person"
+        },
+        "maintainer": {
+          "@id": "https://tuguidragos.com/#person"
+        },
+        "targetProduct": {
+          "@id": "https://peel.tuguidragos.com/#app"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://peel.tuguidragos.com/zh-hans/#questions",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Peel是什么？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel是一款免费开源的macOS App，可以卸载App及其留下的文件，并告诉你每个文件为何属于该App。它还能释放磁盘空间，管理Homebrew和在后台运行的内容，并设置“终端”。此外，它还能更改macOS本身就有的设置，其中许多是隐藏的。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "如何在Mac上彻底卸载App？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "打开Peel，在“应用程序”中选取该App，查看Peel找到的内容，然后点按“移到废纸篓”。随后出现的确认对话框还会重置该App的隐私权限，并将它从程序坞中移除，除非你取消选择其中任一项。App及其残留文件会一起移到废纸篓，“历史记录”可以将它们放回原处。在“系统设置”中打开访达扩展后，你也可以在“访达”中按住Control键点按该App，然后选取“使用Peel卸载”。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel会删除我需要的东西吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel会把文件移到废纸篓，而不是删除它们；只要它们还在废纸篓中，“历史记录”就可以将它们放回原处（它会保留最近的20,000个项目，路径很长时会少一些）。对于无法撤销的操作（例如由Homebrew自己执行的卸载），Peel会在你确认之前指明。它绝不会选择另一个App在使用的文件，并拒绝移动iCloud云盘、你的钥匙串、“邮件”、“信息”和照片资料库。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "为什么Peel显示的大小比“访达”小？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel显示的是将项目移到废纸篓后能释放的空间，而“访达”显示的是它占用的空间。当文件共享空间时，两者就会不同：在APFS磁盘上，“访达”制作的副本会与原件共享数据块，直到其中一个发生更改；而且一个文件可能在别处还有第二个名称，因此即使移除了第一个名称，它仍会留在磁盘上。Peel只计算真正会被移除的部分。虚拟机的磁盘（例如Docker使用的那个）通常也是稀疏文件：“访达”显示的是它最多能增长到的大小，而Peel显示的是它现在在磁盘上实际占用的空间。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel释放的空间何时才真正可用？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "在你清倒废纸篓之后。Peel会把文件移到废纸篓，但绝不会清倒它，因此只要项目还在废纸篓中，“历史记录”就能将其放回原处；在此之前，这些空间仍被占用。当你在“历史记录”或废纸篓中查看过移走的内容，并且确定一样都不需要时，请选取“访达”>“清倒废纸篓”。此后，任何内容都无法再放回原处。如果你希望由macOS替你清倒，请选取“访达”>“设置”，点按“高级”，然后选择“30天后移除废纸篓中的项目”。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "为什么Peel会请求完全磁盘访问权限？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "macOS不允许没有此权限的App看到其他App的数据以及废纸篓。没有此权限，Peel也能工作，但无法看到App留下的所有文件。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel会收集数据吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不会。Peel不做使用统计，也无需账户。它主动联网只是为了检查你的App和它自己的更新，而你可以关闭此功能。Homebrew会在你让它执行某项操作时联网。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel真的免费吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "是的。Peel免费且开源，采用GNU General Public License第3版或更高版本授权，没有付费版，没有广告，也无需账户。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "可以用Homebrew安装Peel吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "可以。Peel是Homebrew的官方cask之一。在“终端”中运行brew install --cask peel。它安装的App与本页提供下载的App相同，来自GitHub上的同一个发布版本，还会将peel命令放到你的路径中。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "如何更新Peel？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "在Peel菜单中选取“检查更新”；如果“关于Peel”提示有新版本，也可以在其中选取“安装更新”。只要“检查App更新”处于打开状态，Peel每天还会检查一次。它会显示新功能，只有在你选择安装、且它已确认更新的签名方式与Peel相同之后，才会安装更新。通过Homebrew安装的副本也以同样的方式更新，brew upgrade --cask peel也可以更新它。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "如何确认我的Peel是官方原版？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "在“终端”中运行spctl -a -vv /Applications/Peel.app。我发布的副本会显示accepted，以及source=Notarized Developer ID和origin=Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2)。如果它显示invalid API object reference，说明该路径下没有App：请改用你的副本所在的路径。如果它显示的是其他人的名字，或者未被接受，那它就不是我发布的：请将它移到废纸篓，然后从github.com/TuguiDragos/Peel重新下载Peel。在打开下载的文件之前，可以用GitHub提供的gh工具将它与对应的发布版本进行核对：用gh auth login登录后，运行gh release verify-asset v1.4.1 ~/Downloads/Peel-1.4.1.dmg -R TuguiDragos/Peel（换成你的版本号和文件所在的位置），会显示Verification succeeded! Peel-1.4.1.dmg is present in release v1.4.1。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Peel能在Intel Mac和旧版macOS上运行吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel可在macOS Tahoe 26或更高版本上运行，适用于任何能运行该系统的Mac：所有搭载Apple芯片的Mac，以及Apple为macOS 26列出的少数几款2019年和2020年的Intel Mac。它无法在更早版本的macOS上运行：每个版本都会改变App存放文件的位置，所以每次发布前，我都会亲自在macOS 26及之后的每个版本上测试。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "如何卸载Peel本身？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "在“设置”>“通用”中，选取“移除Peel”。Peel会移除它的帮助程序和登录项，将它自己、确定属于它的文件，以及它在Application Support中的文件夹移到废纸篓，并清除它的设置。zsh和ssh读取的“终端”设置会保留在该文件夹中，你在“微调”和“终端”页面中的设置也会保持原样。如果所用账户不是管理员，请先在“设置”>“帮助程序”中卸载帮助程序，期间需要输入管理员的名称和密码，然后选取“移除Peel”。如果该账户无法移动Peel（例如Peel位于“应用程序”文件夹中），请退出Peel，然后在“访达”中将它拖到废纸篓，“访达”也会要求管理员授权。如果你是用Homebrew安装的Peel，“设置”会改为显示要运行的Homebrew命令。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="#top">
+        <svg class="face" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="face-shadow" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+              <feGaussianBlur in="SourceAlpha" stdDeviation="1.12"/>
+              <feOffset dx="-0.7" dy="0.7" result="shade"/>
+              <feFlood flood-color="#000" flood-opacity="0.55"/>
+              <feComposite in2="shade" operator="in"/>
+            </filter>
+            <path id="face-eye" d="M5 0C5 8.615 3.916 11 0 11C-3.916 11-5 8.615-5 0C-5-8.615-3.916-11 0-11C3.916-11 5-8.615 5 0Z"/>
+            <path id="face-corner" d="M56.863 1.958C59.913 23.31 76.69 40.087 98.042 43.137Z"/>
+          </defs>
+          <g class="face-head">
+            <path class="face-body" d="M98.522 49.131C99.002 75.929 77.667 98.042 50.869 98.522C24.071 99.002 1.958 77.667 1.478 50.869C0.998 24.071 22.333 1.958 49.131 1.478C49.71 1.467 50.29 1.467 50.869 1.478C53.822 26.471 73.529 46.178 98.522 49.131Z"/>
+            <use href="#face-corner" filter="url(#face-shadow)"/>
+            <use class="face-flap" href="#face-corner"/>
+            <use class="face-eye" href="#face-eye" transform="translate(30.5 59)"/>
+            <use class="face-eye" href="#face-eye" transform="translate(51.5 59)"/>
+          </g>
+        </svg>
+        <span class="brand-text"><span class="brand-name">Peel</span> <span class="brand-version" data-build>1.4.1 (261127)</span></span><span class="visually-hidden">，返回顶部</span>
+      </a>
+      <nav aria-label="页面板块">
+        <ul class="nav-links">
+          <li><a href="#uninstall">卸载</a></li>
+          <li><a href="#space">空间占用</a></li>
+          <li><a href="#safety">安全</a></li>
+          <li><a href="#privacy">隐私</a></li>
+          <li><a href="#languages">语言</a></li>
+          <li><a href="#questions">常见问题</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <a class="pill pill-small pill-ghost" href="https://github.com/sponsors/TuguiDragos" target="_blank" rel="noopener" aria-label="在GitHub上赞助Peel"><svg class="heart" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M7.655 14.916v-.001h-.002l-.006-.003-.018-.01a22.066 22.066 0 0 1-3.744-2.584C2.045 10.731 0 8.35 0 5.5 0 2.836 2.086 1 4.25 1 5.797 1 7.153 1.802 8 3.02 8.847 1.802 10.203 1 11.75 1 13.914 1 16 2.836 16 5.5c0 2.85-2.044 5.231-3.886 6.818a22.094 22.094 0 0 1-3.433 2.414 7.152 7.152 0 0 1-.31.17l-.018.01-.008.004a.75.75 0 0 1-.69 0Z"/></svg><span class="label">赞助</span></a>
+        <a class="pill pill-small" href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg><span class="label">GitHub</span><span class="pill-stars" data-stars><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg><span class="visually-hidden"> 星标 </span><span>790</span></span></a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap">
+        <div class="hero-head">
+          <span class="hero-icon"><img src="/images/peel-icon-256.webp" width="104" height="104" fetchpriority="high" alt="Peel图标：一张一角被揭起的橙色贴纸"></span>
+          <h1>在Mac上<span class="together">彻底卸载App。</span></h1>
+          <p class="tagline"><span class="gradient">看清每个文件为何属于它的App。</span></p>
+          <p class="lede">一款免费开源的macOS卸载与清理工具。</p>
+          <div class="actions">
+            <a class="pill pill-large" href="https://github.com/TuguiDragos/Peel/releases/latest" data-download>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>
+              <span class="pill-lines">
+                <span>下载Mac版</span>
+                <span class="pill-note" data-downloads>已下载26,450次</span>
+              </span>
+            </a>
+          </div>
+          <p class="requirements">macOS Tahoe 26或更高版本 · 搭载Apple芯片的Mac，以及macOS 26支持的Intel Mac</p>
+          <p class="requirements">由Dragos-Constantin Tugui（6R6J264YA2）签名，并经Apple公证</p>
+          <div class="brew">
+            <code>brew install --cask peel</code>
+            <button class="copy" type="button" data-copy="brew install --cask peel">拷贝</button>
+          </div>
+        </div>
+        <a class="shot stage window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-home-permissions-and-disk-space.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-home-960.avif 960w, /images/peel-home-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-home-800.avif 800w, /images/peel-home-1307.avif 1307w, /images/peel-home-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-home-960.webp 960w, /images/peel-home-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-home-1307.webp" srcset="/images/peel-home-800.webp 800w, /images/peel-home-1307.webp 1307w, /images/peel-home-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" fetchpriority="high"
+              alt="Peel的“主页”页面：这台Mac的芯片、内存、macOS版本和可用空间，Peel迄今为止移到废纸篓的内容，以及哪些权限已打开">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="statement" aria-label="Peel能做什么">
+      <div class="wrap">
+        <p><strong>将App拖到废纸篓后，它的零碎文件仍会留下。</strong>缓存、设置、容器、启动代理和支持文件会散落在你的“资源库”各处，有时多达数GB。<strong>Peel会找出App留下的内容，告诉你每个文件为何属于它、Peel有多大把握，并将你选择的内容移到废纸篓。</strong></p>
+      </div>
+    </section>
+
+    <section class="section" id="uninstall" aria-labelledby="uninstall-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">卸载</p>
+          <h2 class="headline" id="uninstall-title">每个文件<br>都注明原因。</h2>
+          <p class="lede">Peel会搜索App存放文件的位置，并为每个文件注明匹配原因，<strong>例如App的捆绑包标识符、它的签名团队，或列出该文件的Homebrew cask。</strong></p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-uninstall-app-with-leftover-files.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-uninstall-960.avif 960w, /images/peel-uninstall-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-uninstall-800.avif 800w, /images/peel-uninstall-1307.avif 1307w, /images/peel-uninstall-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-uninstall-960.webp 960w, /images/peel-uninstall-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-uninstall-1307.webp" srcset="/images/peel-uninstall-800.webp 800w, /images/peel-uninstall-1307.webp 1307w, /images/peel-uninstall-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel正在卸载Spotify：App本身，以及它在Application Support、缓存、日志、网页储存、Cookie和偏好设置中留下的内容，每项都标有种类和大小">
+          </picture>
+        </a>
+        <ul class="points icons" data-choice>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.2 12.3 2.6 2.6 5-5.2"/></svg>
+            <h3>共享的内容不会被选择。</h3>
+            <p>Peel会选择它认定只属于该App的内容，除非有理由不选择它，例如其中可能有别处都没有的东西。另一个App也在使用的文件会列出，但绝不会替你选择。</p>
+          </li>
+          <li data-chosen>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="0.9" fill="currentColor" stroke="none"/></svg>
+            <h3>移除前请检查。</h3>
+            <p>Peel不太确定的文件、另一个App也在使用的文件，以及Peel有理由不选择的文件，都会列在那里。每一项都注明了原因。</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v10M8 9.5l4 4 4-4"/><rect x="4" y="16.5" width="16" height="3.5" rx="1.75"/></svg>
+            <h3>多种入口。</h3>
+            <p>在列表中选取一个App，或将App拖到程序坞中的Peel图标上；在“系统设置”中打开访达扩展后，也可以在“访达”中按住Control键点按App，然后选取“使用Peel卸载”。</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v3.7h3.7"/></svg>
+            <h3>重置App的设置。</h3>
+            <p>在不卸载App的情况下，让它忘掉自己的设置。Peel会先将设置拷贝一份，因此你可以再把它们放回原处。</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 16V8.5M8.8 11.5 12 8.3l3.2 3.2"/></svg>
+            <h3>为你的App查找更新。</h3>
+            <p>Peel会在每个App获取更新的地方查找更新：App自己的更新源、App Store（针对从App Store安装的App），或Homebrew（针对由Homebrew安装或列在其软件目录中的App）。然后，它会显示新功能。</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
+            <h3>监视废纸篓。</h3>
+            <p>打开此项，并允许Peel发送通知。在Peel拥有完全磁盘访问权限时，你自己将某个App拖到废纸篓后，会收到一条通知，带你查看它留下的文件。关闭Peel的窗口后，它仍会在菜单栏或程序坞中继续监视。</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="space" aria-labelledby="space-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">空间占用</p>
+          <h2 class="headline" id="space-title">看看是什么占用了你的磁盘。</h2>
+          <p class="lede">“空间占用”会显示磁盘的使用情况，接着列出占用空间最多的位置，并说明每个位置是什么。<strong>你可以在多个页面上进行选择</strong>，然后一次性将所选内容全部移到废纸篓，在“历史记录”中记为一条记录。</p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-space-areas-of-your-disk.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-space-960.avif 960w, /images/peel-space-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-space-800.avif 800w, /images/peel-space-1307.avif 1307w, /images/peel-space-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-space-960.webp 960w, /images/peel-space-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-space-1307.webp" srcset="/images/peel-space-800.webp 800w, /images/peel-space-1307.webp 1307w, /images/peel-space-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel的“空间占用”页面：磁盘的可用空间和已用空间、占用空间最多的位置及其大小，以及已打开的“隐藏的App缓存”，其中列出每个App在那里保存的缓存">
+          </picture>
+        </a>
+        <ul class="points icons" data-choice>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2h7.4a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M10.4 11.3a1.7 1.7 0 1 1 2.4 1.5c-.5.2-.8.6-.8 1.1v.2"/><circle cx="12" cy="16.4" r="0.9" fill="currentColor" stroke="none"/></svg>
+            <h3>孤立文件</h3>
+            <p>你已移除的App留下的、且这台Mac上没有任何App认领的文件。只有管理员才能移除的项目会单独列出，并附有在“访达”中移除它们的方法。</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 19.5 7.7v8.6L12 20.5l-7.5-4.2V7.7z"/><path d="M4.5 7.7 12 12l7.5-4.3M12 12v8.5"/></svg>
+            <h3>构建产物</h3>
+            <p>构建时在你的项目中留下的文件夹，例如<span class="unbroken"><code>node_modules</code>、</span><span class="unbroken"><code>DerivedData</code></span>或<span class="unbroken"><code>target</code>，</span>每个文件夹都只有在生成它的工具的某个文件能证明这一点时，才会被列出。请在“设置”&gt;“通用”&gt;“边栏”中打开此工具。</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="3.5" width="11" height="13" rx="2"/><path d="M15.5 16.5v2a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2"/></svg>
+            <h3>重复项</h3>
+            <p>内容完全相同的文件和整个文件夹，通过SHA-256进行比较。始终会保留其中一个副本。</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
+            <h3>安装器与备份</h3>
+            <p>“下载”、“桌面”、“文稿”、“公共”和“共享”文件夹中的磁盘映像和软件包。还有macOS安装器、设备固件、未完成的下载，以及等待安装的更新。Peel获得完全磁盘访问权限后，会列出你的iPhone和iPad备份及其大小，但绝不会移动它们。Peel不会替你选择任何内容，而且磁盘映像可能是你自己制作的，所以选择之前请先查看它。</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
+            <h3>iCloud云盘</h3>
+            <p>已安全储存在iCloud中、同时也已下载到这台Mac上的文件。“移除下载”只会移除这台Mac上的副本。</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h4"/><path d="M13.5 3.5 18.5 8.5v2"/><circle cx="15.5" cy="15.5" r="3"/><path d="m17.7 17.7 2.3 2.3"/></svg>
+            <h3>文件搜索</h3>
+            <p>通过“聚焦”按名称、种类或大小找到的大文件或旧文件，还可以按时间缩小范围。</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="developer-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">开发者</p>
+          <h2 class="headline" id="developer-title">缓存，按文件夹逐一列出。</h2>
+          <p class="lede">Peel会列出你的每个开发者工具所保存的内容。<strong>Peel不会替你选择任何内容。</strong>“选择推荐项目”会跳过你以后可能还需要的内容，而工具链或任何存有账户信息的内容绝不会被列出。</p>
+          <ul class="chips">
+            <li>Xcode</li>
+            <li>包管理器</li>
+            <li>构建系统</li>
+            <li>编辑器</li>
+            <li>浏览器</li>
+            <li>云工具</li>
+            <li>虚拟机工具</li>
+            <li>游戏引擎</li>
+            <li>AI模型</li>
+          </ul>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-developer-caches-of-your-tools.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-developer-960.avif 960w, /images/peel-developer-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-developer-800.avif 800w, /images/peel-developer-1307.avif 1307w, /images/peel-developer-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-developer-960.webp 960w, /images/peel-developer-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-developer-1307.webp" srcset="/images/peel-developer-800.webp 800w, /images/peel-developer-1307.webp 1307w, /images/peel-developer-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel的“开发者”页面：Peel找到其缓存的各个工具（最大的排在最前），以及已打开的npm，显示它的四个文件夹，均未选择">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="system-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">系统</p>
+          <h2 class="headline" id="system-title">让Homebrew井然有序。</h2>
+          <p class="lede">只要能找到，Peel就会指明添加每个项目的App。你可以找出仍需要Rosetta的内容，还可以<strong>让Homebrew保持最新和整洁，并检查其中的已知漏洞。</strong>“后台项目”、“扩展”、“插件”和“Intel软件”在边栏中默认处于关闭状态：请在“设置”&gt;“通用”&gt;“边栏”中将它们打开。</p>
+          <ul class="chips">
+            <li>后台项目</li>
+            <li>扩展</li>
+            <li>插件</li>
+            <li>软件包回执</li>
+            <li>Intel软件</li>
+            <li>Homebrew</li>
+          </ul>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-homebrew-updates-and-cleanup.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-homebrew-960.avif 960w, /images/peel-homebrew-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-homebrew-800.avif 800w, /images/peel-homebrew-1307.avif 1307w, /images/peel-homebrew-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-homebrew-960.webp 960w, /images/peel-homebrew-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-homebrew-1307.webp" srcset="/images/peel-homebrew-800.webp 800w, /images/peel-homebrew-1307.webp 1307w, /images/peel-homebrew-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel的Homebrew页面：Homebrew的版本和位置、它的维护按钮，以及有更新等待安装的软件包，旁边是已打开的cloudflared">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="section" id="tweaks" aria-labelledby="tweaks-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">微调</p>
+          <h2 class="headline" id="tweaks-title">细微的更改，<br><span class="gradient">都可以撤销。</span></h2>
+          <p class="lede">Peel提供了40项macOS本身就有的设置，其中许多是隐藏的。<strong>每项微调都会说明它更改了什么</strong>，关闭它就会恢复之前的设置，或恢复为macOS的默认设置。</p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-tweaks-hidden-macos-settings.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-tweaks-960.avif 960w, /images/peel-tweaks-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-tweaks-800.avif 800w, /images/peel-tweaks-1307.avif 1307w, /images/peel-tweaks-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-tweaks-960.webp 960w, /images/peel-tweaks-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel的“微调”页面，位于“截屏”标签：截屏后不显示浮动缩略图、截屏的保存位置、截取的窗口不带阴影等，每项都有各自的控件">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="section paper" id="safety" aria-labelledby="safety-title">
+      <span class="tape seam" aria-hidden="true">安全</span>
+      <div class="wrap">
+        <div class="feature-head center">
+          <h2 class="headline" id="safety-title">清理工具绝不应让你失去想要的东西。</h2>
+          <p class="lede"><strong>未经事先询问，你的任何东西都不会被删除。</strong>我最初是为自己开发Peel的。我读过太多有人丢失重要文件的故事，所以Peel会把它移除的内容移到废纸篓，“历史记录”可以将其放回原处。</p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-history-put-back-from-trash.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-history-960.avif 960w, /images/peel-history-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-history-800.avif 800w, /images/peel-history-1307.avif 1307w, /images/peel-history-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-history-960.webp 960w, /images/peel-history-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-history-1307.webp" srcset="/images/peel-history-800.webp 800w, /images/peel-history-1307.webp 1307w, /images/peel-history-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel中的“历史记录”：Blender的App本身、支持文件夹、缓存和已保存的窗口，于三小时前移到废纸篓，每一项都可以放回原处">
+          </picture>
+        </a>
+        <ul class="points icons" data-choice>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.3h6.2a1.5 1.5 0 0 0 1.5-1.3L17.5 7M10.2 11v5.5M13.8 11v5.5"/></svg>
+            <h3>有五项操作无法撤销。</h3>
+            <p>“历史记录”无法撤销五件事。其中三件来自Homebrew：由它自己执行的卸载、它的清理，以及cask的升级（升级会删除被替换的版本）。另外两件是重置App的隐私权限，以及对无法退出的App使用“强制退出”。Peel会在执行其中每一项之前询问你；如果某个App自己的卸载器会在App被移走后删除更多内容（Mullvad VPN、Citrix Workspace和TeamViewer就是这样），Peel会在移动该App之前发出警告。</p>
+          </li>
+          <li data-chosen>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg>
+            <h3>有些位置是禁区。</h3>
+            <p>Peel拒绝移动iCloud云盘，以及其他任何会同步到你其他设备的内容。你的钥匙串、SSH密钥和签名密钥，以及加密货币钱包的密钥，Peel都会留在原处；“邮件”、“信息”、Safari浏览器、“通讯录”、“日历”、“备忘录”、你的照片和音乐资料库，以及你的iPhone和iPad备份也是如此。“桌面”、“文稿”和“下载”文件夹本身绝不会被移动。无论怎样选择，都无法改变这一点。</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.8"/><path d="M3.5 10h17"/><circle cx="16.3" cy="14.5" r="1.1" fill="currentColor" stroke="none"/></svg>
+            <h3>加密货币钱包会留在原处。</h3>
+            <p>如果浏览器用户配置文件中有Peel能识别的钱包扩展，或者有Brave内置的钱包，这个配置文件就会留在原处，因此卸载浏览器绝不会把钱包一并带走。内含钱包文件的文件夹会列出并注明原因，但绝不会替你选择。</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+            <h3>最后一刻再检查一次。</h3>
+            <p>Peel会在移动每个项目的前一刻，再按规则检查一遍。如果在此期间，有受Peel保护的项目占据了它的位置，那个项目会留在原处。</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>
+            <h3>排除项在每个页面上都有效。</h3>
+            <p>你排除的任何内容都绝不会被移动，包含你所排除内容的文件夹也不会。已排除的App仍会出现在“应用程序”中，但不会为它生成移除计划；以其标识符命名的文件夹（例如它的缓存）也不会再出现在任何页面上。要保留它的其他文件，请将这些文件也一并排除。</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="0.9" fill="currentColor" stroke="none"/></svg>
+            <h3>Peel会说明原因。</h3>
+            <p>Peel不选择某个文件时，该行会说明原因。无法测量或读取的文件夹会显示为“未知”，绝不会显示为空。</p>
+          </li>
+        </ul>
+        <p class="link-line center"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/SAFETY.md" target="_blank" rel="noopener">了解Peel保护的全部内容</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="trust" aria-labelledby="trust-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">信任</p>
+          <h2 class="headline" id="trust-title">亲自检查Peel。</h2>
+          <p class="lede">Peel会移动你的文件，还会请求完全磁盘访问权限，所以<br><strong>你应该能够检查它</strong>。</p>
+        </div>
+        <ul class="points rows" data-choice>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9.5" r="6"/><path d="m9.4 9.6 1.8 1.8 3.4-3.4M8.6 14.4 7.6 20.5l4.4-2.3 4.4 2.3-1-6.1"/></svg>
+            <h3>已签名并经过公证。</h3>
+            <p>我发布的每个副本都以“Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2)”签名，并经过Apple公证。在“终端”中运行<code>spctl -a -vv</code>，并在后面加上App的路径，即可看到这两项。<br><a class="choice-link" href="#real-copy">如何检查你的副本</a></p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V4.6a1.1 1.1 0 0 1 1.1-1.1h7.6l8.3 8.3a1.2 1.2 0 0 1 0 1.7l-6.7 6.7a1.2 1.2 0 0 1-1.7 0z"/><circle cx="8" cy="8" r="1.4"/></svg>
+            <h3>版本一经发布，文件便无法更改。</h3>
+            <p>GitHub上的每个发布版本都是不可变的：发布后，其文件无法被替换，而GitHub提供的<code>gh release verify-asset</code>命令可以将你下载的磁盘映像与该版本进行核对。</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 5 6.4v5.3c0 4.2 2.9 7.6 7 8.8 4.1-1.2 7-4.6 7-8.8V6.4z"/><path d="m9.3 12 1.9 1.9 3.7-3.7"/></svg>
+            <h3>只做一件事的帮助程序。</h3>
+            <p>只有需要管理员权限的内容才会经由Peel的帮助程序处理，你只需在“登录项与扩展”中允许它一次。它只接受由我签名的Peel发出的请求，并且该Peel须由管理员使用，或已获得管理员批准。它只为一份固定列表中的文件夹服务，没有shell，并会自行记录它移动的内容，因此它只会放回它自己移走的东西。</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8.5 7.5-4.5 4.5 4.5 4.5M15.5 7.5l4.5 4.5-4.5 4.5M13.6 5l-3.2 14"/></svg>
+            <h3>代码托管在GitHub上。</h3>
+            <p>Peel是依据GNU GPL第3版或更高版本授权的自由软件，它的全部代码都在GitHub上，包括帮助程序。</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.6 7.2 7.4 5.8 7.4-5.8"/></svg>
+            <h3>私下报告安全问题。</h3>
+            <p>请在代码仓库的“Security and quality”标签页中使用“<a href="https://github.com/TuguiDragos/Peel/security/advisories/new" target="_blank" rel="noopener">Report a vulnerability</a>”，或发送电子邮件至<a href="mailto:contact@tuguidragos.com?subject=Peel%20security">contact@tuguidragos.com</a>，并在主题中注明“Peel security”。目标是在两个工作日内确认收到你的报告；之后会怎样，安全策略中有说明。</p>
+          </li>
+        </ul>
+        <p class="link-line center"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/SECURITY.md" target="_blank" rel="noopener">阅读安全策略</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="privacy" aria-labelledby="privacy-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">隐私</p>
+          <h2 class="headline" id="privacy-title">不做使用统计，<br>也无需账户。</h2>
+          <p class="lede">Peel主动联网只为一件事：为你的App和它自己检查更新，而且你可以关闭此功能。<strong>每次检查只询问一个App</strong>，通过该App自己的更新源或App Store进行。检查时不会发送App的版本、你的macOS版本或你使用的语言。App Store只会得知一个国家或地区：对于iPhone或iPad App，是它所来自的商店的国家或地区，否则就是你的Mac所设置的地区。综合起来，这些检查会让App Store知道你拥有它的哪些App，也会让GitHub知道你的哪些App通过它更新。如果某个更新源提供多种语言的发布说明，Peel会请求你所用语言的版本，因此存放这些说明的服务器可以得知你阅读的语言。</p>
+          <p class="lede">Homebrew只会在你要求时联网；此外，当某次更新失败、其自带的Ruby因此过时后，它也会联网重新获取Ruby。它的漏洞扫描由你自己启动，也是唯一会发送已安装内容列表的功能：它会将每个formula的来源和版本发送到api.osv.dev。</p>
+          <p class="lede">“设置”&gt;“隐私”会显示Peel发送的内容，以及Peel或Homebrew可能联系的每个地址。</p>
+          <p class="link-line"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/PRIVACY.md" target="_blank" rel="noopener">了解Peel发送的内容</a></p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-settings-privacy-and-hosts.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-privacy-960.avif 960w, /images/peel-privacy-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-privacy-800.avif 800w, /images/peel-privacy-1307.avif 1307w, /images/peel-privacy-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-privacy-960.webp 960w, /images/peel-privacy-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-privacy-1307.webp" srcset="/images/peel-privacy-800.webp 800w, /images/peel-privacy-1307.webp 1307w, /images/peel-privacy-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel的“设置”，位于“隐私”标签：Peel发送的内容，以及Peel或Homebrew可能联系的每个地址，并注明各自的原因">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="section" id="terminal" aria-labelledby="terminal-title">
+      <div class="wrap center">
+        <div class="feature-head center" id="command">
+          <p class="eyebrow">终端</p>
+          <h2 class="headline" id="terminal-title">Peel的许多功能，<br>也能在“终端”中使用。</h2>
+          <p class="lede"><code>peel</code>命令内置于App中。Homebrew会把它放到你的路径中；如果你通过其他方式安装了Peel，“设置”&gt;“通用”会给出完成这一步所需的那行代码。它在移动你的文件之前会先询问，而<code>--dry-run</code>只会显示计划。<strong>它移动的任何内容都会经过与App中相同的检查，并记入同一份“历史记录”。</strong></p>
+        </div>
+        <div class="themes">
+          <div class="book" role="region" aria-roledescription="轮播" aria-label="“终端”主题">
+            <div class="book-stage">
+              <div class="book-page" style="--swatch: #151920; --ink: #cbdde4; --path: #0ed8d8; --prompt: #6aa96b; --flag: #f2a47a; --dim: #757e83" data-name="Aerogel" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #171718; --ink: #e2e2e4; --path: #46c7c2; --prompt: #39b871; --flag: #e8b54a; --dim: #7c7c7d" data-name="Anodise" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1b1f26; --ink: #d6dbe4; --path: #4fc2ce; --prompt: #65c28e; --flag: #f09a18; --dim: #7b7f85" data-name="Borrow" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0f131a; --ink: #cadce3; --path: #00a7bb; --prompt: #5bb7a4; --flag: #ce8c54; --dim: #747c81" data-name="Cavitation" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0e2138; --ink: #cadee6; --path: #0de6d6; --prompt: #4fbe6f; --flag: #caa20a; --dim: #72818e" data-name="Cherenkov" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1b1512; --ink: #e2d6d1; --path: #11b4b3; --prompt: #0ccea0; --flag: #f2ba24; --dim: #817a75" data-name="Cinnabar" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #2a1219; --ink: #edd6da; --path: #49bfbd; --prompt: #8fc9a4; --flag: #e8b54a; --dim: #8a787c" data-name="Cochineal" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0d0e11; --ink: #d4d9e1; --path: #16dff4; --prompt: #0ef477; --flag: #f4d00c; --dim: #77797c" data-name="Coherence" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #000000; --ink: #ffffff; --path: #12ebff; --prompt: #10ff7d; --flag: #ffe20e; --dim: #818181" data-name="Coherence High Contrast" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0f1c19; --ink: #d3e1dd; --path: #14bfa0; --prompt: #3cffce; --flag: #d8c07a; --dim: #727f7b" data-name="Dichroic" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #101a16; --ink: #ccd8d2; --path: #4cc5d6; --prompt: #5fd8c0; --flag: #ffa03c; --dim: #747e7a" data-name="Effect" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1f1f28; --ink: #d7dce5; --path: #13c5b5; --prompt: #60d53d; --flag: #f2c17a; --dim: #7c7f85" data-name="Epitaxy" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #12151d; --ink: #dde1e8; --path: #00e5c0; --prompt: #7ce85c; --flag: #ffc93c; --dim: #787b81" data-name="Fraunhofer" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #243343; --ink: #dceaf2; --path: #0ecccb; --prompt: #6becbe; --flag: #f6b464; --dim: #7e8a93" data-name="Glacier" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0c1f2b; --ink: #cce2e7; --path: #0fcdd2; --prompt: #0cc681; --flag: #b69f4b; --dim: #708087" data-name="Hadal" aria-hidden="true"></div>
+              <div class="book-page shown" style="--swatch: #171110; --ink: #e6d8d6; --path: #14b2b1; --prompt: #17b000; --flag: #e8cc6a; --dim: #817977" data-name="Incandescence" role="group" aria-roledescription="幻灯片" aria-label="“终端”的Incandescence主题，第16个，共29个">
+                <div class="terminal">
+                  <div class="terminal-bar" aria-hidden="true"><i></i><i></i><i></i><span>peel</span></div>
+                  <dl class="terminal-lines">
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel leftovers Spotify</code></dt>
+                    <dd># App留下的文件及原因</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel uninstall Spotify <span class="f">--dry-run</span></code></dt>
+                    <dd># 只显示计划</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel orphans</code></dt>
+                    <dd># 已不再安装的App的文件</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel duplicates ~/Downloads</code></dt>
+                    <dd># 完全相同的文件和文件夹</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel history</code></dt>
+                    <dd># Peel移到废纸篓的内容</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel restore <span class="f">&lt;id&gt;</span></code></dt>
+                    <dd># 将其中一项放回原处</dd>
+                  </dl>
+                </div>
+              </div>
+              <div class="book-page" style="--swatch: #0d1418; --ink: #cbdddc; --path: #23a8b3; --prompt: #11d9a9; --flag: #aebd0f; --dim: #737c7d" data-name="Noctiluca" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #242019; --ink: #e8e1d2; --path: #7ea6a0; --prompt: #b3c6a4; --flag: #d98c4a; --dim: #837f78" data-name="Palimpsest" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #33333a; --ink: #e6e4de; --path: #81b1ac; --prompt: #8fb080; --flag: #d8a83c; --dim: #898988" data-name="Passepartout" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #141613; --ink: #dce0d8; --path: #4ecfc0; --prompt: #82e642; --flag: #ffb742; --dim: #797c77" data-name="Persistence" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #22252b; --ink: #dfe1e5; --path: #5fc4b0; --prompt: #a1b398; --flag: #f0b75a; --dim: #808185" data-name="Provenance" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #141827; --ink: #cdd8fa; --path: #4de0d0; --prompt: #71ea9c; --flag: #ffc24a; --dim: #767c8f" data-name="Quantum" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #211d16; --ink: #e8e2d4; --path: #5fbcc4; --prompt: #4cc886; --flag: #ffee3c; --dim: #827e75" data-name="Riso" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #352316; --ink: #fae6c8; --path: #8fbab0; --prompt: #c6c080; --flag: #ffc24a; --dim: #8b8170" data-name="Safelight" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1e1d26; --ink: #d6deec; --path: #5dc0c3; --prompt: #80ba8f; --flag: #ddac7b; --dim: #7b7e87" data-name="Selenium" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #242427; --ink: #dddde1; --path: #9dcad2; --prompt: #9ab09a; --flag: #c8ba96; --dim: #818184" data-name="Silverpoint" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1f1b16; --ink: #e4daca; --path: #7ca8a1; --prompt: #a9c699; --flag: #bda153; --dim: #827c73" data-name="Stratum" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #15121b; --ink: #d8d5e0; --path: #0cb2b2; --prompt: #20d12e; --flag: #f2b486; --dim: #7c7a81" data-name="Valence" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #171410; --ink: #e0d6d2; --path: #00ccb8; --prompt: #41bf76; --flag: #e4bf39; --dim: #7f7a75" data-name="Verdigris" aria-hidden="true"></div>
+            </div>
+            <div class="book-title">
+              <button class="book-turn" type="button" data-turn="-1" aria-label="上一个主题"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+              <p class="theme-name" aria-hidden="true">Incandescence</p>
+              <button class="book-turn" type="button" data-turn="1" aria-label="下一个主题"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            </div>
+            <p class="visually-hidden" role="status"></p>
+          </div>
+        </div>
+        <p class="lede">上方的每个窗口都是Peel为“终端”提供的29款深色主题之一，它们全都基于“终端”自带的描述文件“Clear Dark”。在Peel的“终端”页面中，你可以选取主题和提示符，并打开zsh、Git和ssh本身就有的设置，<strong>每项设置都有各自的开关。</strong>该页面在边栏中默认处于关闭状态：请在“设置”&gt;“通用”&gt;“边栏”中将它打开。</p>
+        <p class="link-line"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/TERMINAL.md" target="_blank" rel="noopener">查看所有主题和设置</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="languages" aria-labelledby="languages-title">
+      <div class="wrap center">
+        <div class="feature-head center">
+          <p class="eyebrow">语言</p>
+          <h2 class="headline" id="languages-title">支持18种语言。</h2>
+          <p class="lede">Peel会使用你的Mac所列语言中它支持的第一种语言，<strong>并按macOS在该语言中的叫法来称呼各个位置和命令。</strong></p>
+        </div>
+        <ul class="languages">
+          <li lang="en"><a href="/#languages" hreflang="en">English</a></li>
+          <li lang="ro"><a href="/ro/#languages" hreflang="ro">Română</a></li>
+          <li lang="de"><a href="/de/#languages" hreflang="de">Deutsch</a></li>
+          <li lang="fr"><a href="/fr/#languages" hreflang="fr">Français</a></li>
+          <li lang="es"><a href="/es/#languages" hreflang="es">Español</a></li>
+          <li lang="pt-BR"><a href="/pt/#languages" hreflang="pt">Português (Brasil)</a></li>
+          <li lang="it"><a href="/it/#languages" hreflang="it">Italiano</a></li>
+          <li lang="ja"><a href="/ja/#languages" hreflang="ja">日本語</a></li>
+          <li lang="zh-Hans"><a href="/zh-hans/#languages" hreflang="zh-Hans" aria-current="page">简体中文</a></li>
+          <li lang="zh-Hant"><a href="/zh-hant/#languages" hreflang="zh-Hant">繁體中文</a></li>
+          <li lang="nl"><a href="/nl/#languages" hreflang="nl">Nederlands</a></li>
+          <li lang="ko"><a href="/ko/#languages" hreflang="ko">한국어</a></li>
+          <li lang="ru"><a href="/ru/#languages" hreflang="ru">Русский</a></li>
+          <li lang="pl"><a href="/pl/#languages" hreflang="pl">Polski</a></li>
+          <li lang="tr"><a href="/tr/#languages" hreflang="tr">Türkçe</a></li>
+          <li lang="sv"><a href="/sv/#languages" hreflang="sv">Svenska</a></li>
+          <li lang="cs"><a href="/cs/#languages" hreflang="cs">Čeština</a></li>
+          <li lang="uk"><a href="/uk/#languages" hreflang="uk">Українська</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="questions" aria-labelledby="questions-title">
+      <div class="wrap">
+        <h2 class="headline center" id="questions-title">常见问题。</h2>
+        <div class="faq">
+          <details>
+            <summary>Peel是什么？</summary>
+            <p>Peel是一款免费开源的macOS App，可以卸载App及其留下的文件，并告诉你每个文件为何属于该App。它还能释放磁盘空间，管理Homebrew和在后台运行的内容，并设置“终端”。此外，它还能更改macOS本身就有的设置，其中许多是隐藏的。</p>
+          </details>
+          <details>
+            <summary>如何在Mac上彻底卸载App？</summary>
+            <p>打开Peel，在“应用程序”中选取该App，查看Peel找到的内容，然后点按“移到废纸篓”。随后出现的确认对话框还会重置该App的隐私权限，并将它从程序坞中移除，除非你取消选择其中任一项。App及其残留文件会一起移到废纸篓，“历史记录”可以将它们放回原处。在“系统设置”中打开访达扩展后，你也可以在“访达”中按住Control键点按该App，然后选取“使用Peel卸载”。</p>
+          </details>
+          <details>
+            <summary>Peel会删除我需要的东西吗？</summary>
+            <p>Peel会把文件移到废纸篓，而不是删除它们；只要它们还在废纸篓中，“历史记录”就可以将它们放回原处（它会保留最近的20,000个项目，路径很长时会少一些）。对于无法撤销的操作（例如由Homebrew自己执行的卸载），Peel会在你确认之前指明。它绝不会选择另一个App在使用的文件，并拒绝移动iCloud云盘、你的钥匙串、“邮件”、“信息”和照片资料库。</p>
+          </details>
+          <details>
+            <summary>为什么Peel显示的大小比“访达”小？</summary>
+            <p>Peel显示的是将项目移到废纸篓后能释放的空间，而“访达”显示的是它占用的空间。当文件共享空间时，两者就会不同：在APFS磁盘上，“访达”制作的副本会与原件共享数据块，直到其中一个发生更改；而且一个文件可能在别处还有第二个名称，因此即使移除了第一个名称，它仍会留在磁盘上。Peel只计算真正会被移除的部分。虚拟机的磁盘（例如Docker使用的那个）通常也是稀疏文件：“访达”显示的是它最多能增长到的大小，而Peel显示的是它现在在磁盘上实际占用的空间。</p>
+          </details>
+          <details>
+            <summary>Peel释放的空间何时才真正可用？</summary>
+            <p>在你清倒废纸篓之后。Peel会把文件移到废纸篓，但绝不会清倒它，因此只要项目还在废纸篓中，“历史记录”就能将其放回原处；在此之前，这些空间仍被占用。当你在“历史记录”或废纸篓中查看过移走的内容，并且确定一样都不需要时，请选取“访达”&gt;“清倒废纸篓”。此后，任何内容都无法再放回原处。如果你希望由macOS替你清倒，请选取“访达”&gt;“设置”，点按“高级”，然后选择“30天后移除废纸篓中的项目”。</p>
+          </details>
+          <details>
+            <summary>为什么Peel会请求完全磁盘访问权限？</summary>
+            <p>macOS不允许没有此权限的App看到其他App的数据以及废纸篓。没有此权限，Peel也能工作，但无法看到App留下的所有文件。</p>
+          </details>
+          <details>
+            <summary>Peel会收集数据吗？</summary>
+            <p>不会。Peel不做使用统计，也无需账户。它主动联网只是为了检查你的App和它自己的更新，而你可以关闭此功能。Homebrew会在你让它执行某项操作时联网。</p>
+          </details>
+          <details>
+            <summary>Peel真的免费吗？</summary>
+            <p>是的。Peel免费且开源，采用GNU General Public License第3版或更高版本授权，没有付费版，没有广告，也无需账户。</p>
+          </details>
+          <details>
+            <summary>可以用Homebrew安装Peel吗？</summary>
+            <ul>
+              <li>可以。Peel是<a href="https://formulae.brew.sh/cask/peel" target="_blank" rel="noopener">Homebrew的官方cask</a>之一</li>
+              <li>在“终端”中运行<code>brew install --cask peel</code></li>
+              <li>它安装的App与本页提供下载的App相同，来自GitHub上的同一个发布版本，还会将<code>peel</code>命令放到你的路径中</li>
+            </ul>
+          </details>
+          <details>
+            <summary>如何更新Peel？</summary>
+            <p>在Peel菜单中选取“检查更新”；如果“关于Peel”提示有新版本，也可以在其中选取“安装更新”。只要“检查App更新”处于打开状态，Peel每天还会检查一次。它会显示新功能，只有在你选择安装、且它已确认更新的签名方式与Peel相同之后，才会安装更新。通过Homebrew安装的副本也以同样的方式更新，<code>brew upgrade --cask peel</code>也可以更新它。</p>
+          </details>
+          <details id="real-copy">
+            <summary>如何确认我的Peel是官方原版？</summary>
+            <ul>
+              <li>在“终端”中运行<code>spctl -a -vv /Applications/Peel.app</code></li>
+              <li>我发布的副本会显示<span class="unbroken"><code>accepted</code>，</span>以及<code>source=Notarized Developer ID</code>和<code>origin=Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2)</code></li>
+              <li>如果它显示<span class="unbroken"><code>invalid API object reference</code>，</span>说明该路径下没有App：请改用你的副本所在的路径</li>
+              <li>如果它显示的是其他人的名字，或者未被接受，那它就不是我发布的：请将它移到废纸篓，然后从<a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">github.com/TuguiDragos/Peel</a>重新下载Peel</li>
+              <li>在打开下载的文件之前，可以用GitHub提供的<code>gh</code>工具将它与对应的发布版本进行核对：用<span class="unbroken"><code>gh auth login</code></span>登录后，运行<code data-version>gh release verify-asset v1.4.1 ~/Downloads/Peel-1.4.1.dmg -R TuguiDragos/Peel</code>（换成你的版本号和文件所在的位置），会显示<code data-version>Verification succeeded! Peel-1.4.1.dmg is present in release&nbsp;v1.4.1</code></li>
+            </ul>
+          </details>
+          <details>
+            <summary>Peel能在Intel Mac和旧版macOS上运行吗？</summary>
+            <ul>
+              <li>Peel可在macOS Tahoe 26或更高版本上运行，适用于任何能运行该系统的Mac：所有搭载Apple芯片的Mac，以及<a href="https://support.apple.com/zh-cn/122867" target="_blank" rel="noopener">Apple为macOS 26列出的</a>少数几款2019年和2020年的Intel Mac</li>
+              <li>它无法在更早版本的macOS上运行：每个版本都会改变App存放文件的位置，所以每次发布前，我都会亲自在macOS 26及之后的每个版本上测试</li>
+            </ul>
+          </details>
+          <details>
+            <summary>如何卸载Peel本身？</summary>
+            <ul>
+              <li>在“设置”&gt;“通用”中，选取“移除Peel”</li>
+              <li>Peel会移除它的帮助程序和登录项，将它自己、确定属于它的文件，以及它在Application Support中的文件夹移到废纸篓，并清除它的设置</li>
+              <li>zsh和ssh读取的“终端”设置会保留在该文件夹中，你在“微调”和“终端”页面中的设置也会保持原样</li>
+              <li>如果所用账户不是管理员，请先在“设置”&gt;“帮助程序”中卸载帮助程序，期间需要输入管理员的名称和密码，然后选取“移除Peel”</li>
+              <li>如果该账户无法移动Peel（例如Peel位于“应用程序”文件夹中），请退出Peel，然后在“访达”中将它拖到废纸篓，“访达”也会要求管理员授权</li>
+              <li>如果你是用Homebrew安装的Peel，“设置”会改为显示要运行的Homebrew命令</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="download" id="download" aria-labelledby="download-title">
+      <div class="wrap center">
+        <span class="hero-icon"><img src="/images/peel-icon-256.webp" width="128" height="128" loading="lazy" decoding="async" alt="Peel图标" aria-hidden="true"></span>
+        <h2 class="headline" id="download-title">获取Peel。</h2>
+        <p class="lede">Peel免费且开源，采用GNU General Public License授权。打开磁盘映像，然后将Peel拖到你的“应用程序”文件夹中。</p>
+        <div class="actions">
+          <a class="pill pill-large" href="https://github.com/TuguiDragos/Peel/releases/latest" data-download>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>
+            <span class="pill-lines">
+              <span>下载Mac版</span>
+              <span class="pill-note" data-downloads>已下载26,450次</span>
+            </span>
+          </a>
+        </div>
+        <p class="requirements">macOS Tahoe 26或更高版本 · 搭载Apple芯片的Mac，以及macOS 26支持的Intel Mac</p>
+        <div class="brew">
+          <code>brew install --cask peel</code>
+          <button class="copy" type="button" data-copy="brew install --cask peel">拷贝</button>
+        </div>
+        <div class="notice">
+          <span class="notice-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 19 6.3v5.2c0 4.3-2.9 7.7-7 9-4.1-1.3-7-4.7-7-9V6.3z"/><path d="M12 8.5v4.5"/><circle cx="12" cy="16" r="0.9" fill="currentColor" stroke="none"/></svg></span>
+          <p><strong>Peel只在一个地方发布：<a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">github.com/TuguiDragos/Peel</a>。</strong>本页上的每个下载链接都指向那里。</p>
+          <ul>
+            <li>本页上的Homebrew命令是安装Peel的唯一命令，所以如果某个网站要你在“终端”中粘贴其他任何内容来获取Peel，那个网站就不是我的。</li>
+            <li>其他任何提供Peel的网站、下载页面或商店都不是我的，它们给你的东西也可能不是我构建并签名的App。</li>
+            <li>Peel是免费的，所以任何要你为它付费的人都不是我。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p class="in-english">Peel在GitHub上的文档为英文。</p>
+      <nav aria-label="关于Peel的更多信息">
+        <ul>
+          <li><a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">源代码</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/releases" target="_blank" rel="noopener">发布版本</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新日志</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/GUIDE.md" target="_blank" rel="noopener">使用指南</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/SAFETY.md" target="_blank" rel="noopener">安全</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/PRIVACY.md" target="_blank" rel="noopener">隐私</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/SECURITY.md" target="_blank" rel="noopener">安全策略</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/issues/new/choose" target="_blank" rel="noopener">报告问题</a></li>
+          <li><a href="https://github.com/sponsors/TuguiDragos" target="_blank" rel="noopener">赞助</a></li>
+        </ul>
+      </nav>
+      <p class="maker">由<a href="https://tuguidragos.com/about/" target="_blank" rel="noopener">Țugui Dragoș</a>制作</p>
+      <nav aria-label="Țugui Dragoș在其他平台">
+        <ul>
+          <li><a href="https://github.com/TuguiDragos" target="_blank" rel="noopener" aria-label="GitHub上的Țugui Dragoș">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/tuguidragos/" target="_blank" rel="noopener">LinkedIn</a></li>
+          <li><a href="https://www.credly.com/users/tuguidragos/badges" target="_blank" rel="noopener">Credly</a></li>
+          <li><a href="https://x.com/TuguiDragos" target="_blank" rel="noopener">X</a></li>
+          <li><a href="https://bsky.app/profile/tuguidragos.com" target="_blank" rel="noopener">Bluesky</a></li>
+          <li><a href="https://mastodon.social/@tuguidragos" target="_blank" rel="noopener">Mastodon</a></li>
+          <li><a href="https://www.threads.com/@tuguidragos" target="_blank" rel="noopener">Threads</a></li>
+          <li><a href="https://www.instagram.com/tuguidragos/" target="_blank" rel="noopener">Instagram</a></li>
+          <li><a href="https://www.youtube.com/@TuguiDragos" target="_blank" rel="noopener">YouTube</a></li>
+        </ul>
+      </nav>
+      <p>Copyright © 2026 Țugui Dragoș-Constantin。Peel是依据<a href="https://github.com/TuguiDragos/Peel/blob/main/LICENSE" target="_blank" rel="noopener">GNU General Public License第3版或更高版本</a>授权的自由软件，在法律允许的范围内，不提供任何担保。</p>
+      <p>本页面会向GitHub查询Peel的最新发布版本、它的构建版本以及星标数，因此你每次访问时，浏览器都会连接api.github.com和raw.githubusercontent.com。本网站不做任何访问统计。</p>
+      <p>Apple、Mac和macOS是Apple Inc.在美国和其他国家和地区注册的商标。Peel并非由Apple制作，也未获得Apple的认可。</p>
+    </div>
+  </footer>
+  <a class="to-top" href="#top" aria-label="返回顶部">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="22.5"/><circle class="ring" cx="24" cy="24" r="22.5"/><path d="M24 31.5v-15m-6.5 6.5 6.5-6.5 6.5 6.5"/></svg>
+  </a>
+  <script type="application/json" id="words">
+  {
+    "copy": "拷贝",
+    "copied": "已拷贝",
+    "copyByHand": "请按⌘C",
+    "slide": "幻灯片",
+    "theme": "“终端”的{name}主题，第{index}个，共{count}个",
+    "themeShown": "{name}，第{index}个，共{count}个",
+    "stars": {
+      "other": "GitHub，{stars}个星标"
+    },
+    "offer": "Peel也支持简体中文。",
+    "read": "阅读简体中文版",
+    "others": "其他语言",
+    "close": "关闭"
+  }
+  </script>
+  <!-- Plain scripts at the end of the body, never deferred ones in the head: WebKit runs a deferred script before
+       the stylesheet has loaded, and these measure the page. languages.js notes the words of the page before
+       main.js moves them. -->
+  <script src="/light.js"></script>
+  <script src="/face.js"></script>
+  <script src="/languages.js"></script>
+  <script src="/main.js"></script>
+</body>
+</html>

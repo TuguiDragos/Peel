@@ -1,3 +1,6 @@
+// What the scripts say stands in the page, in the language of the page.
+const words = () => JSON.parse(document.getElementById("words").textContent);
+
 // Copy answers as it does in Peel: a check takes the place of its icon and its word becomes Copied, for 1.6 seconds.
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const copyStatus = document.createElement("p");
@@ -26,7 +29,7 @@ const copyThroughSelection = (text) => {
   return copied;
 };
 document.querySelectorAll("[data-copy]").forEach((button) => {
-  const title = button.textContent.trim();
+  let title = button.textContent.trim();
   button.innerHTML = '<span class="copy-icons" aria-hidden="true">'
     + '<svg class="copy-icon copy-pages" viewBox="0 0.75 16 16"><rect x="5.5" y="2.5" width="8" height="9.5" rx="1.6"/>'
     + '<path d="M10.5 12v1.4a1.6 1.6 0 0 1-1.6 1.6H4.1a1.6 1.6 0 0 1-1.6-1.6V7.6A1.6 1.6 0 0 1 4.1 6h1.4"/></svg>'
@@ -55,19 +58,37 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
     stem.textContent = title.slice(0, shared);
     spell(asked, title.slice(shared));
     spell(said, text.slice(shared));
-    // New letters take their places at rest first, so they leave and arrive from there.
+    // New letters take their places at rest first, so they leave and arrive from there. The ending shown gets
+    // its room at once, so a word cut at another letter stays where it stood.
+    ends.style.width = "";
+    fit(button.classList.contains("is-answering") ? said : asked);
     ends.getBoundingClientRect();
   };
-  answerWith("Copied");
-  // The word is drawn in pieces, so the button is named whole.
-  button.setAttribute("aria-label", title);
-  // The button keeps its width, so the line around it never moves; the endings take the room of the one shown.
-  button.style.minWidth = `${button.getBoundingClientRect().width}px`;
-  // A press scales the button, so the width of an ending is read from the layout, which stays as it is.
+  // A press scales the button, so widths are read from the layout, which stays as it is. A room that narrows
+  // waits for the last letter that leaves it, so no letter rides toward the edge of the button.
   const fit = (end) => {
-    ends.style.width = getComputedStyle(end).width;
+    const width = parseFloat(getComputedStyle(end).width);
+    ends.classList.toggle("is-narrowing", width < parseFloat(getComputedStyle(ends).width));
+    ends.style.setProperty("--last", Math.max((end === said ? asked : said).childElementCount - 1, 0));
+    ends.style.width = `${width}px`;
   };
-  fit(asked);
+  // The word is drawn in pieces, so the button is named whole, and at rest: another language can come while it
+  // answers. It keeps the width of its longer word, so the line around it never moves; the endings take the room
+  // of the one shown.
+  const name = () => {
+    answer = "";
+    button.classList.remove("is-answering", "is-copied");
+    answerWith(words().copied);
+    button.setAttribute("aria-label", title);
+    button.style.minWidth = ends.style.width = "";
+    button.style.minWidth = `${button.getBoundingClientRect().width}px`;
+    fit(asked);
+  };
+  name();
+  document.addEventListener("peel:language", () => {
+    title = words().copy;
+    name();
+  });
   // The styles move each piece from where it is, so a press in the middle of a change never jumps.
   const show = (answering, copied) => {
     button.classList.toggle("is-answering", answering);
@@ -87,7 +108,7 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
     } else {
       copied = copyThroughSelection(button.dataset.copy);
     }
-    answerWith(copied ? "Copied" : "Press ⌘C");
+    answerWith(copied ? words().copied : words().copyByHand);
     if (copied) {
       copyStatus.textContent = "";
       setTimeout(() => { copyStatus.textContent = answer; }, 50);
@@ -100,7 +121,11 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
     }
     show(true, copied);
     clearTimeout(timer);
-    timer = setTimeout(() => show(false, false), 1600);
+    // As long again after its way back, the word is cut for Copied again, so an answer by hand leaves nothing behind.
+    timer = setTimeout(() => {
+      show(false, false);
+      timer = setTimeout(() => answerWith(words().copied), 1600);
+    }, 1600);
   });
 });
 
@@ -134,6 +159,63 @@ const chipObserver = new ResizeObserver((entries) => {
   }
 });
 chipLists.forEach((list, room) => chipObserver.observe(room));
+// The words of another language have other widths.
+document.addEventListener("peel:language", () => chipLists.forEach(balanceChips));
+
+// A link to a place on the page glides there: off at once, quick to speed and long to settle, so the eye catches
+// where it lands. The place is the one the browser would choose, found again at each frame, since the page may
+// grow on the way. A touch of the page ends the glide, and whoever asked for less motion gets the plain jump.
+if (!reduceMotion.matches) {
+  const SETTLES = 9;
+  const whole = 1 - (1 + SETTLES) * Math.exp(-SETTLES);
+  const root = document.documentElement;
+  let glide = 0;
+  const stopAt = (target) => {
+    const room = parseFloat(getComputedStyle(root).scrollPaddingTop)
+      + parseFloat(getComputedStyle(target).scrollMarginTop);
+    const far = target.getBoundingClientRect().top + scrollY - (room || 0);
+    return Math.max(0, Math.min(root.scrollHeight - innerHeight, far));
+  };
+  for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+    addEventListener(type, () => { glide += 1; }, { passive: true });
+  }
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest?.('a[href^="#"]');
+    if (!link || link.matches(".skip") || event.defaultPrevented || event.button
+      || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    if (!target) return;
+    event.preventDefault();
+    if (link.hash !== location.hash) {
+      history.pushState(history.state, "", link.hash === "#top" ? location.pathname + location.search : link.hash);
+    }
+    const [mine, from, typed] = [glide += 1, scrollY, event.detail === 0];
+    const length = Math.min(1.25, Math.max(0.75, 0.7 + Math.abs(stopAt(target) - from) / 9000));
+    let began = null;
+    const step = (now) => {
+      if (glide !== mine) return;
+      began ??= now;
+      const share = Math.min(1, (now - began) / 1000 / length);
+      const gone = (1 - (1 + SETTLES * share) * Math.exp(-SETTLES * share)) / whole;
+      scrollTo({ top: from + (stopAt(target) - from) * gone, behavior: "instant" });
+      if (share < 1) {
+        requestAnimationFrame(step);
+        return;
+      }
+      glide += 1;
+      // Whoever came here from the keyboard goes on from where they arrived.
+      if (typed) {
+        if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+        target.focus({ preventScroll: true });
+      }
+    };
+    requestAnimationFrame(step);
+    // A window that gets no frames, a hidden one, arrives all the same.
+    setTimeout(() => {
+      if (glide === mine) step(Infinity);
+    }, length * 1000 + 400);
+  });
+}
 
 const toTop = document.querySelector(".to-top");
 const heroActions = document.querySelector(".hero .actions");
@@ -194,10 +276,11 @@ if (book) {
   const now = () => performance.now() / 1000;
   let shown = Math.max(0, pages.findIndex((page) => page.classList.contains("shown")));
   // Every page is the same window in another theme, so the one in the document lends its window to the rest.
-  const lent = pages[shown].firstElementChild;
+  const first = pages[shown];
   for (const page of pages) {
-    if (!page.firstElementChild) page.append(lent.cloneNode(true));
+    if (!page.firstElementChild) page.append(first.firstElementChild.cloneNode(true));
   }
+  const lines = pages.map((page) => [...page.querySelectorAll("dd")]);
   let said = shown;
   let frame = 0;
   let queued = 0;
@@ -253,6 +336,10 @@ if (book) {
     return at;
   };
 
+  const named = (said, index) => {
+    return said.replace("{name}", pages[index].dataset.name).replace("{index}", index + 1)
+      .replace("{count}", pages.length);
+  };
   const show = (index) => {
     const before = pages[shown];
     before.classList.remove("shown");
@@ -264,13 +351,23 @@ if (book) {
     const page = pages[index];
     page.classList.add("shown");
     page.setAttribute("role", "group");
-    page.setAttribute("aria-roledescription", "slide");
-    page.setAttribute("aria-label", `The ${page.dataset.name} theme in Terminal, ${index + 1} of ${pages.length}`);
+    page.setAttribute("aria-roledescription", words().slide);
+    page.setAttribute("aria-label", named(words().theme, index));
     page.removeAttribute("aria-hidden");
     title.textContent = page.dataset.name;
     previous.setAttribute("aria-disabled", String(index === 0));
     next.setAttribute("aria-disabled", String(index === last));
   };
+  // A change of language changes the window in the document and names its page. Each line of the other windows
+  // takes the words of that one and stays the box it was, and the name goes to the page that is shown.
+  document.addEventListener("peel:language", () => {
+    const written = lines[pages.indexOf(first)];
+    for (const copy of lines) {
+      if (copy !== written) copy.forEach((line, index) => { line.innerHTML = written[index].innerHTML; });
+    }
+    for (const name of ["aria-roledescription", "aria-label"]) first.removeAttribute(name);
+    show(shown);
+  });
 
   // A page changes only its transform and the opacity of its shadow and shade, each written only when it changes.
   const written = pages.map(() => new Map());
@@ -316,7 +413,7 @@ if (book) {
   const settle = () => {
     if (shown === said) return;
     said = shown;
-    status.textContent = `${pages[shown].dataset.name}, ${shown + 1} of ${pages.length}`;
+    status.textContent = named(words().themeShown, shown);
   };
 
   const run = () => {
@@ -531,21 +628,23 @@ const round2 = (v) => Math.round(v * 100) / 100;
 
 // The outline of the box and its tab as one shape, h inside the edge: 0 for the fill, half a point for its line.
 // The tab comes out of the left side: p runs from the tab into the box, q along that side. Where an edge of the
-// tab meets the box, a hollow rounds the meeting, against the side or, near an end, against the corner.
+// tab meets the box, a hollow rounds the meeting against the side.
 const tabPath = (at, h) => {
   const R = BOX_RADIUS;
   const r = TAB_RADIUS;
   const c = HOLLOW_RADIUS;
   const { x0: P0, x1: P1, y0: Q0, y1: Q1, b: B, a0, a1 } = at;
-  // The hollow where the edge of the tab at q = edge meets the box near its end at q = end: above the edge when toward
-  // is -1, below it when 1.
-  const hollow = (edge, end, toward) => {
-    const fq = edge + toward * c;
-    const corner = end - toward * R;
-    const onSide = toward * (fq - corner) <= 0;
-    const fp = onSide ? P0 - c : P0 + R - Math.sqrt(Math.max(0, (R + c) ** 2 - (fq - corner) ** 2));
-    const [up, uq] = onSide ? [1, 0] : [(P0 + R - fp) / (R + c), (corner - fq) / (R + c)];
-    return { onSide, corner, from: [fp, edge - toward * h], touch: [fp + (c + h) * up, fq + (c + h) * uq] };
+  // The hollow where the edge of the tab at q = edge meets the side, and the corner of the box past it, at its
+  // end at q = end: above the edge when toward is -1, below it when 1. With no room left for both, the two
+  // shrink together, so they go on meeting on the side until the edge is level with the end.
+  const meeting = (edge, end, toward) => {
+    const share = Math.min(1, Math.max(0, toward * (end - edge)) / (R + c));
+    const [round, dip] = [(R - h) * share, (c + h) * share];
+    const [side, level, far] = [P0 + h, edge - toward * h, end - toward * h];
+    return {
+      round, dip, from: [side - dip, level], reach: [side, level + toward * dip], leave: [side, far - toward * round],
+      end: [side + round, far],
+    };
   };
   const parts = [];
   const point = (p, q) => [p, q].map(round2).join(" ");
@@ -553,28 +652,24 @@ const tabPath = (at, h) => {
   const turn = (radius, [p, q], outward) => {
     parts.push(`A${round2(radius)} ${round2(radius)} 0 0 ${outward ? 1 : 0} ${point(p, q)}`);
   };
-  const low = hollow(a1, Q1, 1);
-  const high = hollow(a0, Q0, -1);
+  const low = meeting(a1, Q1, 1);
+  const high = meeting(a0, Q0, -1);
   to(P1 - R, Q0 + h);
   turn(R - h, [P1 - h, Q0 + R], true);
   to(P1 - h, Q1 - R);
   turn(R - h, [P1 - R, Q1 - h], true);
-  to(P0 + R, Q1 - h);
-  if (low.onSide) {
-    turn(R - h, [P0 + h, low.corner], true);
-    to(...low.touch);
-  } else {
-    turn(R - h, low.touch, true);
-  }
-  turn(c + h, low.from, false);
+  to(...low.end);
+  turn(low.round, low.leave, true);
+  to(...low.reach);
+  turn(low.dip, low.from, false);
   to(B + r, a1 - h);
   turn(r - h, [B + h, a1 - r], true);
   to(B + h, a0 + r);
   turn(r - h, [B + r, a0 + h], true);
   to(...high.from);
-  turn(c + h, high.touch, false);
-  if (high.onSide) to(P0 + h, high.corner);
-  turn(R - h, [P0 + R, Q0 + h], true);
+  turn(high.dip, high.reach, false);
+  to(...high.leave);
+  turn(high.round, high.end, true);
   return `${parts.join("")}Z`;
 };
 
@@ -757,13 +852,18 @@ for (const state of choices) {
 }
 arrange();
 sideBySide.addEventListener("change", arrange);
+// The shape is drawn from where the box stands among the titles, so it is drawn again when the box changes size
+// as well as the whole: words of another language can widen the titles and leave the whole as large as it was.
 const layoutWatch = new ResizeObserver((entries) => {
   for (const { target } of entries) {
-    const state = choices.find(({ choice }) => choice === target);
+    const state = choices.find(({ choice }) => choice.contains(target));
     if (sideBySide.matches) atOnce(state, () => place(state));
   }
 });
-choices.forEach(({ choice }) => layoutWatch.observe(choice));
+choices.forEach(({ choice, points }) => {
+  layoutWatch.observe(choice);
+  layoutWatch.observe(points[0].panel);
+});
 
 const CARD_RADIUS = 16;
 
@@ -928,9 +1028,11 @@ const openQuestion = (question) => {
   if (!question || (question.open && !question.classList.contains("is-closing"))) return;
   question.querySelector("summary").click();
 };
-for (const link of document.querySelectorAll('a[href^="#"]')) {
-  link.addEventListener("click", () => openQuestion(questionAt(link.hash)));
-}
+// Heard on the page itself, since a change of language writes the links of a paragraph anew.
+document.addEventListener("click", (event) => {
+  const link = event.target.closest?.('a[href^="#"]');
+  if (link) openQuestion(questionAt(link.hash));
+});
 addEventListener("hashchange", () => openQuestion(questionAt(location.hash)));
 const linked = questionAt(location.hash);
 if (linked) linked.open = true;
@@ -1218,12 +1320,16 @@ const showRelease = (text) => {
 };
 // The examples that name the version follow the release, as the header does.
 const writtenVersion = shownRelease?.textContent.match(/^\d+\.\d+\.\d+/)?.[0];
+let released = writtenVersion;
 const nameRelease = (version) => {
+  released = version;
   if (!writtenVersion || version === writtenVersion) return;
   for (const example of document.querySelectorAll("[data-version]")) {
     example.textContent = example.textContent.replaceAll(writtenVersion, version);
   }
 };
+// A change of language writes the examples as the page has them.
+document.addEventListener("peel:language", () => nameRelease(released));
 // GitHub names only the version: the build is the one the tagged project of the release carries.
 const buildOf = (tag) => {
   return fetch(`https://raw.githubusercontent.com/TuguiDragos/Peel/${tag}/Peel.xcodeproj/project.pbxproj`, {
@@ -1273,6 +1379,22 @@ const shortCount = (count) => {
   }
   return String(count);
 };
+// The GitHub button says its stars as the language of the page does: the decimal mark of the count, and the words.
+let starred = null;
+const nameStars = () => {
+  const tag = document.documentElement.lang;
+  const mark = new Intl.NumberFormat(tag).formatToParts(1.5).find((part) => part.type === "decimal").value;
+  const forms = words().stars;
+  for (const count of document.querySelectorAll("[data-stars]")) {
+    const shown = count.lastElementChild;
+    shown.textContent = (starred === null ? shown.textContent : shortCount(starred)).replace(/[.,]/, mark);
+    if (starred === null) continue;
+    const said = (forms[new Intl.PluralRules(tag).select(starred)] || forms.other)
+      .replace("{stars}", starred.toLocaleString(tag));
+    count.closest("a").setAttribute("aria-label", said);
+  }
+};
+document.addEventListener("peel:language", nameStars);
 // A workflow of the repository writes the stars in the page with the downloads; this brings the stars up to date.
 fetch("https://api.github.com/repos/TuguiDragos/Peel", {
   headers: { Accept: "application/vnd.github+json" },
@@ -1281,10 +1403,7 @@ fetch("https://api.github.com/repos/TuguiDragos/Peel", {
   .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
   .then(({ stargazers_count: stars }) => {
     if (!Number.isSafeInteger(stars) || stars < 0) return;
-    for (const count of document.querySelectorAll("[data-stars]")) {
-      count.lastElementChild.textContent = shortCount(stars);
-      const said = `GitHub, ${stars.toLocaleString("en-US")} ${stars === 1 ? "star" : "stars"}`;
-      count.closest("a").setAttribute("aria-label", said);
-    }
+    starred = stars;
+    nameStars();
   })
   .catch(() => {});

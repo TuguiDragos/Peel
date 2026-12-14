@@ -165,6 +165,49 @@ struct DocumentationTests {
         let numbers = try String(contentsOf: repository.appending(path: "docs/llms.txt"), encoding: .utf8)
         #expect(numbers.contains("- Downloads: \(message.dropLast(6)) on "))
         #expect(numbers.firstMatch(of: /\n- Stars: [\d,]+ on \d{4}-\d{2}-\d{2}\n/) != nil)
+
+        // A count cut short keeps its digits and takes the decimal mark of the language: 1.2k is 1,2k in Romanian.
+        let stars = { (text: String) in
+            text.firstMatch(of: /data-stars>.*?<span>([^<]*)<\/span>/)?.output.1.replacing(",", with: ".")
+        }
+        let digits = { (text: Substring) in String(text.filter { ("0"..."9").contains($0) }) }
+        let downloads = written.map { digits($0[...]) }
+        let map = try String(contentsOf: repository.appending(path: "docs/sitemap.xml"), encoding: .utf8)
+        let folders = map.matches(of: /<loc>https:\/\/peel\.tuguidragos\.com\/([a-z-]+)\/<\/loc>/).map(\.output.1)
+        #expect(folders.count == 17)
+        for folder in folders {
+            let other = try String(
+                contentsOf: repository.appending(path: "docs/\(folder)/index.html"), encoding: .utf8)
+            let counts = other.matches(of: /data-downloads>([^<]*)</).map { digits($0.output.1) }
+            #expect(counts == downloads, "docs/\(folder) writes other downloads than the English page")
+            #expect(stars(other) == stars(page), "docs/\(folder) writes other stars than the English page")
+        }
+    }
+
+    @Test func everyLanguageOfTheSiteIsWrittenFromTheEnglishPageAndItsTranslations() throws {
+        let repository = StringCatalogTests.repository
+        let check = Process()
+        check.executableURL = URL(filePath: "/usr/bin/python3")
+        let script = repository.appending(path: "Scripts/translate_site.py").path(percentEncoded: false)
+        check.arguments = [script, "--check"]
+        let said = Pipe()
+        check.standardOutput = said
+        check.standardError = said
+        try check.run()
+        let words = String(decoding: said.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        check.waitUntilExit()
+        #expect(check.terminationStatus == 0, "\(words)")
+    }
+
+    @Test func theSiteHoldsItsOneKeyForIndexNowInAFileNamedAfterIt() throws {
+        let site = StringCatalogTests.repository.appending(path: "docs")
+        let keys = try FileManager.default.contentsOfDirectory(at: site, includingPropertiesForKeys: nil)
+            .filter { file in
+                let name = file.deletingPathExtension().lastPathComponent
+                return file.pathExtension == "txt" && name.wholeMatch(of: /[A-Za-z0-9-]{8,128}/) != nil
+                    && (try? String(contentsOf: file, encoding: .utf8)) == name
+            }
+        #expect(keys.count == 1, "IndexNow takes the pages of the site only with the key file the site serves.")
     }
 
     @Test func everyPlaceThatDeletesOutrightIsOneTheDocumentsName() throws {

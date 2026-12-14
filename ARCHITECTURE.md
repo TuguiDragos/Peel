@@ -621,6 +621,14 @@ never translates: it returns plain English, and the app turns known sentences in
 (`FixedSentence`). What only a Debug build shows is in `DebugBuild.xcstrings`, which the Release configuration leaves
 out.
 
+The site is in the same languages. `docs/index.html` is the English page, the only one written by hand, and
+`Localization/Site` holds one file for each other language, where each English piece of the page is the key of its
+translation. `Scripts/translate_site.py` writes the page of each language, `docs/<language>/index.html`, and the
+sitemap from the two. In every page it also writes what tells a search engine which page is in which language: the
+language of the page, its own address, and its structured data, whose questions are the ones a person sees. On the
+site, `docs/languages.js` changes the language in place: it asks for the page of the other language and puts its
+pieces where the ones on screen are.
+
 </details>
 
 <details>
@@ -1101,6 +1109,8 @@ shows one item, and leaves what Peel changed outside them as it is.
   - About, Settings, and the menu bar panel
 - **The check scripts.** `Scripts/sync_localizations.py --check` fails when a string catalog is behind the code, and
   `Scripts/generate_manual.py --check` fails when the `peel` manual page is behind the tool.
+  `Scripts/translate_site.py --check`, which `DocumentationTests` runs, fails when a page of the site is behind the
+  English page or a piece of it has no translation.
 
 ### The Checks workflow
 
@@ -1109,7 +1119,8 @@ request. It runs 4 jobs side by side, so a failure in one hides nothing in anoth
 
 - the PeelCore suites that make disk images
 - the rest of the PeelCore suite
-- the app in Debug with its own tests, the build of the accessibility audit, and both `--check` scripts
+- the app in Debug with its own tests, the build of the accessibility audit, and the `--check` of the catalogs and of
+  the manual page
 - the app in Release, with the 3 slices of every binary and its class data signed
 
 A fifth job, `test`, passes only when those 4 did. `Scripts/test_package.sh` runs the PeelCore tests for the
@@ -1122,8 +1133,10 @@ The Downloads workflow (`.github/workflows/downloads.yml`) runs on the 16th of e
 reads the stars of the repository, and writes both in one commit:
 
 - the downloads in `.github/downloads.json`, which the README badge shows
-- both counts as text in `docs/index.html` and `docs/llms.txt`, with the day in the data of the page and in the
-  sitemap, so the site shows them before it asks GitHub anything
+- both counts as text in `docs/index.html` and `docs/llms.txt`, with the day in the data of the page, so the site
+  shows them before it asks GitHub anything
+- the page of every other language and the sitemap, which `Scripts/translate_site.py` writes again from the English
+  page, with each count in the marks of its language
 
 That commit changes the files of the site, so Checks runs on it.
 
@@ -1132,6 +1145,17 @@ Homebrew installs are already in the zips, which the Homebrew cask downloads fro
 
 `GITHUB_TOKEN` cannot commit to main, which takes only pull requests, so a GitHub App on the bypass list of the
 ruleset does.
+
+### The IndexNow workflow
+
+The IndexNow workflow (`.github/workflows/indexnow.yml`) runs after every push to main that changes `docs/`, the
+commit of the Downloads workflow among them. `Scripts/announce_site.py` takes the pages of the sitemap whose files
+changed since the last run that went well, waits until the site serves each one as the repository holds it, and
+sends their addresses to IndexNow in one request, which the search engines that take part share among themselves. A
+page that left the sitemap is sent once the site answers that it is gone.
+
+The site proves itself to IndexNow with `docs/<key>.txt`, a file named after the key it holds. The site serves it,
+so anyone can read it, and all it allows is naming pages of this site.
 
 </details>
 
@@ -1208,7 +1232,8 @@ it is published:
   written as the year, month, and day it was set, such as 261127 for 1.4.1
 - in the example in the bug form
 - in a helper test
-- on the site, in its header and in the way it gives to check a download (the page and the sitemap then take the day)
+- on the site, in its header and in the way it gives to check a download (the page then takes the day, and
+  `Scripts/translate_site.py` writes the pages in the other languages and the sitemap again)
 
 `DocumentationTests` holds every one of them to the targets, and the release gets its entry in CHANGELOG.md.
 

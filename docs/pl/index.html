@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Peel: darmowy dezinstalator i&nbsp;czyszczenie Maca, open source</title>
+  <meta name="description" content="Peel odinstalowuje aplikacje na Macu razem z&nbsp;ich pozostałościami i&nbsp;pokazuje, dlaczego każdy plik należy do aplikacji. Darmowy i&nbsp;open source, od macOS Tahoe 26.">
+  <link rel="canonical" href="https://peel.tuguidragos.com/pl/">
+  <link rel="alternate" hreflang="en" href="https://peel.tuguidragos.com/">
+  <link rel="alternate" hreflang="ro" href="https://peel.tuguidragos.com/ro/">
+  <link rel="alternate" hreflang="de" href="https://peel.tuguidragos.com/de/">
+  <link rel="alternate" hreflang="fr" href="https://peel.tuguidragos.com/fr/">
+  <link rel="alternate" hreflang="es" href="https://peel.tuguidragos.com/es/">
+  <link rel="alternate" hreflang="pt" href="https://peel.tuguidragos.com/pt/">
+  <link rel="alternate" hreflang="it" href="https://peel.tuguidragos.com/it/">
+  <link rel="alternate" hreflang="ja" href="https://peel.tuguidragos.com/ja/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://peel.tuguidragos.com/zh-hans/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://peel.tuguidragos.com/zh-hant/">
+  <link rel="alternate" hreflang="nl" href="https://peel.tuguidragos.com/nl/">
+  <link rel="alternate" hreflang="ko" href="https://peel.tuguidragos.com/ko/">
+  <link rel="alternate" hreflang="ru" href="https://peel.tuguidragos.com/ru/">
+  <link rel="alternate" hreflang="pl" href="https://peel.tuguidragos.com/pl/">
+  <link rel="alternate" hreflang="tr" href="https://peel.tuguidragos.com/tr/">
+  <link rel="alternate" hreflang="sv" href="https://peel.tuguidragos.com/sv/">
+  <link rel="alternate" hreflang="cs" href="https://peel.tuguidragos.com/cs/">
+  <link rel="alternate" hreflang="uk" href="https://peel.tuguidragos.com/uk/">
+  <link rel="alternate" hreflang="x-default" href="https://peel.tuguidragos.com/">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="author" content="Țugui Dragoș">
+  <meta name="application-name" content="Peel">
+  <meta name="apple-mobile-web-app-title" content="Peel">
+  <meta name="theme-color" content="#0b0a09">
+  <meta name="color-scheme" content="dark">
+
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+
+  <link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(min-width: 1334px)"
+    href="/images/peel-home-960.avif"
+    imagesrcset="/images/peel-home-960.avif 960w, /images/peel-home-1920.avif 1920w"
+    imagesizes="960px">
+  <link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(max-width: 1333.98px)"
+    href="/images/peel-home-1307.avif"
+    imagesrcset="/images/peel-home-800.avif 800w, /images/peel-home-1307.avif 1307w, /images/peel-home-2614.avif 2614w"
+    imagesizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+  <script>document.documentElement.classList.add("js")</script>
+  <link rel="stylesheet" href="/style.css">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Peel">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="ro_RO">
+  <meta property="og:locale:alternate" content="de_DE">
+  <meta property="og:locale:alternate" content="fr_FR">
+  <meta property="og:locale:alternate" content="es_ES">
+  <meta property="og:locale:alternate" content="pt_BR">
+  <meta property="og:locale:alternate" content="it_IT">
+  <meta property="og:locale:alternate" content="ja_JP">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:locale:alternate" content="zh_TW">
+  <meta property="og:locale:alternate" content="nl_NL">
+  <meta property="og:locale:alternate" content="ko_KR">
+  <meta property="og:locale:alternate" content="ru_RU">
+  <meta property="og:locale:alternate" content="tr_TR">
+  <meta property="og:locale:alternate" content="sv_SE">
+  <meta property="og:locale:alternate" content="cs_CZ">
+  <meta property="og:locale:alternate" content="uk_UA">
+  <meta property="og:url" content="https://peel.tuguidragos.com/pl/">
+  <meta property="og:title" content="Peel: całkowicie odinstaluj aplikacje na Macu">
+  <meta property="og:description" content="Darmowy dezinstalator i&nbsp;program czyszczący dla macOS, open source.">
+  <meta property="og:image" content="https://peel.tuguidragos.com/images/peel-social.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Ikona Peel, napisy „Uninstall Mac apps completely” i&nbsp;„See why each file belongs to its app”, a&nbsp;pod nimi Peel podczas odinstalowywania Spotify">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Peel: całkowicie odinstaluj aplikacje na Macu">
+  <meta name="twitter:description" content="Darmowy dezinstalator i&nbsp;program czyszczący dla macOS, open source.">
+  <meta name="twitter:image" content="https://peel.tuguidragos.com/images/peel-social.png">
+  <meta name="twitter:image:alt" content="Ikona Peel, napisy „Uninstall Mac apps completely” i&nbsp;„See why each file belongs to its app”, a&nbsp;pod nimi Peel podczas odinstalowywania Spotify">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://peel.tuguidragos.com/#website",
+        "url": "https://peel.tuguidragos.com/",
+        "name": "Peel",
+        "inLanguage": [
+          "en",
+          "ro",
+          "de",
+          "fr",
+          "es",
+          "pt-BR",
+          "it",
+          "ja",
+          "zh-Hans",
+          "zh-Hant",
+          "nl",
+          "ko",
+          "ru",
+          "pl",
+          "tr",
+          "sv",
+          "cs",
+          "uk"
+        ],
+        "publisher": {
+          "@id": "https://tuguidragos.com/#person"
+        }
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://peel.tuguidragos.com/pl/#webpage",
+        "url": "https://peel.tuguidragos.com/pl/",
+        "name": "Peel: darmowy dezinstalator i czyszczenie Maca, open source",
+        "description": "Peel odinstalowuje aplikacje na Macu razem z ich pozostałościami i pokazuje, dlaczego każdy plik należy do aplikacji. Darmowy i open source, od macOS Tahoe 26.",
+        "inLanguage": "pl",
+        "isPartOf": {
+          "@id": "https://peel.tuguidragos.com/#website"
+        },
+        "about": {
+          "@id": "https://peel.tuguidragos.com/#app"
+        },
+        "mainEntity": {
+          "@id": "https://peel.tuguidragos.com/#app"
+        },
+        "primaryImageOfPage": "https://peel.tuguidragos.com/images/peel-social.png",
+        "dateModified": "2026-12-14"
+      },
+      {
+        "@type": "Person",
+        "@id": "https://tuguidragos.com/#person",
+        "name": "Țugui Dragoș",
+        "alternateName": [
+          "Tugui Dragos",
+          "Țugui Dragoș-Constantin",
+          "Tugui Dragos-Constantin",
+          "Dragoș Țugui",
+          "Dragos Tugui"
+        ],
+        "url": "https://tuguidragos.com/",
+        "image": "https://tuguidragos.com/content/images/2026/06/Dragos-Tugui.webp",
+        "jobTitle": "Automation & AI Systems Builder",
+        "description": "Self-taught automation builder, learning quantum computing in public.",
+        "hasCredential": [
+          {
+            "@type": "EducationalOccupationalCredential",
+            "name": "IBM AI Engineering Professional Certificate (V3)",
+            "credentialCategory": "Professional Certificate",
+            "recognizedBy": {
+              "@type": "Organization",
+              "name": "IBM"
+            },
+            "url": "https://www.credly.com/badges/9823158b-c0a7-4e64-996c-95e2a05a011d"
+          }
+        ],
+        "sameAs": [
+          "https://www.linkedin.com/in/tuguidragos/",
+          "https://github.com/TuguiDragos",
+          "https://x.com/TuguiDragos",
+          "https://www.facebook.com/TuguiDragos/",
+          "https://www.instagram.com/tuguidragos/",
+          "https://n8n.io/creators/tuguidragos/",
+          "https://www.credly.com/users/tuguidragos",
+          "https://tuguidragos.gumroad.com",
+          "https://bsky.app/profile/tuguidragos.com",
+          "https://mastodon.social/@tuguidragos",
+          "https://www.threads.com/@tuguidragos",
+          "https://www.tiktok.com/@tuguidragos",
+          "https://www.youtube.com/@TuguiDragos"
+        ]
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://peel.tuguidragos.com/#app",
+        "name": "Peel",
+        "url": "https://peel.tuguidragos.com/",
+        "sameAs": [
+          "https://github.com/TuguiDragos/Peel"
+        ],
+        "description": "Darmowy dezinstalator i program czyszczący dla macOS, open source. Peel odinstalowuje aplikację razem z plikami, które po sobie zostawiła, mówi Ci, dlaczego każdy plik do niej należy, i przenosi to, co wybierzesz, do Kosza, skąd Historia może to przywrócić.",
+        "applicationCategory": "UtilitiesApplication",
+        "applicationSubCategory": "Uninstaller",
+        "operatingSystem": "macOS 26 lub nowszy",
+        "softwareRequirements": "macOS Tahoe 26 lub nowszy, na każdym Macu z układem scalonym Apple i na Macach z procesorem Intel, które Apple wymienia jako zgodne z macOS 26",
+        "downloadUrl": "https://github.com/TuguiDragos/Peel/releases/latest",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "license": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "author": {
+          "@id": "https://tuguidragos.com/#person"
+        },
+        "inLanguage": [
+          "en",
+          "ro",
+          "de",
+          "fr",
+          "es",
+          "pt-BR",
+          "it",
+          "ja",
+          "zh-Hans",
+          "zh-Hant",
+          "nl",
+          "ko",
+          "ru",
+          "pl",
+          "tr",
+          "sv",
+          "cs",
+          "uk"
+        ],
+        "image": "https://peel.tuguidragos.com/images/peel-icon-512.png",
+        "screenshot": [
+          "https://peel.tuguidragos.com/images/peel-uninstall-1307.webp",
+          "https://peel.tuguidragos.com/images/peel-home-1307.webp",
+          "https://peel.tuguidragos.com/images/peel-space-1307.webp",
+          "https://peel.tuguidragos.com/images/peel-history-1307.webp"
+        ],
+        "featureList": [
+          "Odinstalowuje aplikacje razem z plikami, które po sobie zostawiają, i przy każdym pliku podaje powód dopasowania",
+          "Przenosi to, co usuwa, do Kosza, skąd Historia może to przywrócić, i wymienia nieliczne wyjątki, zanim potwierdzisz",
+          "Znajduje pliki pozostawione przez już odinstalowane aplikacje, pamięci podręczne dla deweloperów, artefakty kompilacji, duplikaty, instalatory i pobrane kopie plików z iCloud Drive",
+          "Wyświetla rzeczy działające w tle, rozszerzenia, wtyczki, potwierdzenia instalacji i oprogramowanie dla procesorów Intel, uruchamia lub zatrzymuje rzeczy działające w tle oraz przeprowadza uaktualnienia, czyszczenie i skanowanie luk w zabezpieczeniach Homebrew",
+          "40 ustawień macOS, w tym wiele ukrytych, każde z objaśnieniem, w sześciu grupach",
+          "Konfiguruje Terminal: 29 ciemnych motywów opartych na profilu Clear Dark Terminala, znak zachęty i przełączniki ustawień, które zsh, Git i ssh już mają",
+          "Uaktualnia się, gdy o tym zdecydujesz, po sprawdzeniu, że uaktualnienie jest podpisane tak samo jak Peel",
+          "Eksportuje spis tego, co jest zainstalowane, i tego, skąd pochodzi każda aplikacja, jako JSON, CSV, tekst zwykły lub Brewfile",
+          "Polecenie peel dla Terminala",
+          "Bez analityki, bez reklam i bez konta"
+        ]
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": "https://peel.tuguidragos.com/#source",
+        "name": "Peel",
+        "codeRepository": "https://github.com/TuguiDragos/Peel",
+        "programmingLanguage": "Swift",
+        "runtimePlatform": "macOS",
+        "license": "https://spdx.org/licenses/GPL-3.0-or-later.html",
+        "author": {
+          "@id": "https://tuguidragos.com/#person"
+        },
+        "maintainer": {
+          "@id": "https://tuguidragos.com/#person"
+        },
+        "targetProduct": {
+          "@id": "https://peel.tuguidragos.com/#app"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://peel.tuguidragos.com/pl/#questions",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Co to jest Peel?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel to darmowa aplikacja open source dla macOS, która odinstalowuje aplikacje razem z plikami, które po sobie zostawiają, i mówi Ci, dlaczego każdy plik należy do aplikacji. Zwalnia też miejsce na dysku, dba o Homebrew i o to, co działa w tle, oraz konfiguruje Terminal. Zmienia ponadto ustawienia, które macOS już ma, w tym wiele ukrytych."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Jak całkowicie odinstalować aplikację na Macu?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Otwórz Peel, wybierz aplikację na stronie Wszystkie aplikacje, przejrzyj, co znalazł Peel, i kliknij „Przenieś do Kosza”. Pytanie, które się wtedy pojawi, obejmuje też wyzerowanie uprawnień prywatności aplikacji i usunięcie jej z Docka, chyba że usuniesz zaznaczenie którejś z tych opcji. Aplikacja i jej pozostałości trafiają razem do Kosza, a Historia może je przywrócić. Możesz też kliknąć aplikację w Finderze z klawiszem Control i wybrać „Odinstaluj za pomocą Peel”, gdy rozszerzenie Findera jest włączone w Ustawieniach systemowych."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Czy Peel może usunąć coś, czego potrzebuję?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel przenosi pliki do Kosza, zamiast je usuwać, a Historia może je przywrócić, dopóki tam są (przechowuje ostatnie 20 000 rzeczy, a mniej, gdy ich ścieżki są bardzo długie). Zanim potwierdzisz, Peel mówi, czego nie da się cofnąć, na przykład dezinstalacji, którą Homebrew przeprowadza sam. Nigdy nie zaznacza pliku, którego używa inna aplikacja, i odmawia przeniesienia iCloud Drive, Twoich pęków kluczy, Poczty, Wiadomości i bibliotek zdjęć."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Dlaczego Peel pokazuje mniejszą wielkość niż Finder?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel pokazuje, ile miejsca zwolniłoby przeniesienie rzeczy do Kosza, a Finder pokazuje, ile miejsca ona zajmuje. Te wartości różnią się, gdy pliki współdzielą miejsce: kopia, którą Finder tworzy na dysku APFS, współdzieli bloki z oryginałem, dopóki któreś z nich się nie zmieni, a plik może mieć drugą nazwę w innym miejscu, więc zostaje na dysku, gdy znika jego pierwsza nazwa. Peel liczy tylko to, co naprawdę by zniknęło. Dysk maszyny wirtualnej, na przykład ten, który przechowuje Docker, często jest też plikiem rzadkim: Finder pokazuje wielkość, do jakiej może się rozrosnąć, a Peel to, ile zajmuje na dysku teraz."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Kiedy miejsce zwolnione przez Peel jest naprawdę wolne?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Gdy opróżnisz Kosz. Peel przenosi pliki do Kosza i nigdy go nie opróżnia, więc Historia może przywrócić wszystko, dopóki tam jest, a do tego czasu miejsce pozostaje zajęte. Gdy przejrzysz w Historii lub w Koszu to, co zostało przeniesione, i nic z tego nie będzie Ci potrzebne, wybierz polecenie Finder > Opróżnij Kosz. Potem nie da się już niczego przywrócić. Jeśli wolisz, żeby macOS opróżniał go za Ciebie, wybierz polecenie Finder > Ustawienia, kliknij Zaawansowane i zaznacz opcję „Usuwaj rzeczy z Kosza po 30 dniach”."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Dlaczego Peel prosi o pełny dostęp do dysku?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "macOS ukrywa dane innych aplikacji, a także Kosz, przed każdą aplikacją bez pełnego dostępu do dysku. Peel działa bez niego, ale nie widzi wszystkiego, co aplikacja zostawia po sobie."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Czy Peel zbiera jakieś dane?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Nie. Peel nie korzysta z analityki i nie wymaga konta. Z własnej inicjatywy łączy się z Internetem tylko po to, by sprawdzić uaktualnienia Twoich aplikacji i swoje własne, a możesz to wyłączyć. Homebrew łączy się z Internetem, gdy poprosisz go, by coś zrobił."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Czy Peel jest naprawdę darmowy?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Tak. Peel jest darmowy i open source, na licencji GNU General Public License w wersji 3 lub nowszej, bez płatnej edycji, bez reklam i bez konta."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Czy mogę zainstalować Peel za pomocą Homebrew?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Tak. Peel jest jednym z oficjalnych casks Homebrew. Uruchom w Terminalu polecenie brew install --cask peel. Instaluje tę samą aplikację co plik do pobrania z tej strony, z tego samego wydania na GitHubie, i dodaje polecenie peel do zmiennej PATH."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Jak uaktualnić Peel?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Wybierz „Sprawdź uaktualnienia” w menu Peel albo „Instaluj uaktualnienie” w oknie O programie Peel, gdy pojawi się tam informacja o nowej wersji. Dopóki opcja „Sprawdzaj uaktualnienia aplikacji” jest włączona, Peel sprawdza też raz dziennie. Pokazuje, co nowego, i instaluje uaktualnienie tylko wtedy, gdy o tym zdecydujesz, po sprawdzeniu, że uaktualnienie jest podpisane tak samo jak Peel. Kopia zainstalowana przez Homebrew uaktualnia się w ten sam sposób, a polecenie brew upgrade --cask peel też ją uaktualnia."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Jak sprawdzić, czy moja kopia Peel jest oryginalna?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Uruchom w Terminalu polecenie spctl -a -vv /Applications/Peel.app. Dla kopii, którą wydałem, odpowiedź brzmi accepted, wraz z source=Notarized Developer ID i origin=Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2). Jeśli odpowiedź brzmi invalid API object reference, pod tą ścieżką nie ma aplikacji: podaj zamiast niej ścieżkę swojej kopii. Jeśli odpowiedź wskazuje kogoś innego albo kopia nie jest zaakceptowana, nie pochodzi ona ode mnie: przenieś ją do Kosza i pobierz Peel ponownie z github.com/TuguiDragos/Peel. Zanim otworzysz pobrany plik, narzędzie gh od GitHuba może porównać go z jego wydaniem: gdy zalogujesz się poleceniem gh auth login, polecenie gh release verify-asset v1.4.1 ~/Downloads/Peel-1.4.1.dmg -R TuguiDragos/Peel (z Twoją wersją i miejscem, w którym jest Twój plik) odpowie Verification succeeded! Peel-1.4.1.dmg is present in release v1.4.1."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Czy Peel działa na Macach z procesorem Intel i na starszych wersjach macOS?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Peel działa w systemie macOS Tahoe 26 lub nowszym, na każdym Macu, na którym można go zainstalować: na wszystkich Macach z układem scalonym Apple i na nielicznych Macach z procesorem Intel z lat 2019 i 2020, które Apple wymienia jako zgodne z macOS 26. Nie działa we wcześniejszych wersjach macOS: każda wersja zmienia miejsca, w których aplikacje przechowują swoje pliki, dlatego przed opublikowaniem każde wydanie sam testuję w macOS 26 i w każdej późniejszej wersji."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Jak odinstalować sam Peel?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "W Ustawieniach > Ogólne wybierz „Odinstaluj Peel”. Peel odinstalowuje swojego pomocnika i usuwa swoją rzecz otwieraną podczas logowania, przenosi do Kosza siebie, pliki, które na pewno do niego należą, oraz swój folder w Application Support, a także czyści swoje ustawienia. Ustawienia Terminala, które odczytują zsh i ssh, zostają w tym folderze, a Twoje ustawienia w Dostosowaniach i na stronie Terminal pozostają bez zmian. Na koncie, które nie jest kontem administratora, najpierw odinstaluj pomocnika w Ustawieniach > Pomocnik, podając nazwę i hasło administratora, a potem wybierz „Odinstaluj Peel”. Tam, gdzie to konto nie może przenieść Peel, na przykład w folderze Aplikacje, zakończ Peel i przeciągnij go do Kosza w Finderze, który także poprosi o dane administratora. Jeśli Peel zainstalowano za pomocą Homebrew, Ustawienia pokazują zamiast tego polecenie Homebrew do uruchomienia."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Przejdź do treści</a>
+
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="#top">
+        <svg class="face" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="face-shadow" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+              <feGaussianBlur in="SourceAlpha" stdDeviation="1.12"/>
+              <feOffset dx="-0.7" dy="0.7" result="shade"/>
+              <feFlood flood-color="#000" flood-opacity="0.55"/>
+              <feComposite in2="shade" operator="in"/>
+            </filter>
+            <path id="face-eye" d="M5 0C5 8.615 3.916 11 0 11C-3.916 11-5 8.615-5 0C-5-8.615-3.916-11 0-11C3.916-11 5-8.615 5 0Z"/>
+            <path id="face-corner" d="M56.863 1.958C59.913 23.31 76.69 40.087 98.042 43.137Z"/>
+          </defs>
+          <g class="face-head">
+            <path class="face-body" d="M98.522 49.131C99.002 75.929 77.667 98.042 50.869 98.522C24.071 99.002 1.958 77.667 1.478 50.869C0.998 24.071 22.333 1.958 49.131 1.478C49.71 1.467 50.29 1.467 50.869 1.478C53.822 26.471 73.529 46.178 98.522 49.131Z"/>
+            <use href="#face-corner" filter="url(#face-shadow)"/>
+            <use class="face-flap" href="#face-corner"/>
+            <use class="face-eye" href="#face-eye" transform="translate(30.5 59)"/>
+            <use class="face-eye" href="#face-eye" transform="translate(51.5 59)"/>
+          </g>
+        </svg>
+        <span class="brand-text"><span class="brand-name">Peel</span> <span class="brand-version" data-build>1.4.1 (261127)</span></span><span class="visually-hidden">, powrót na górę</span>
+      </a>
+      <nav aria-label="Sekcje">
+        <ul class="nav-links">
+          <li><a href="#uninstall">Odinstalowanie</a></li>
+          <li><a href="#space">Miejsce</a></li>
+          <li><a href="#safety">Bezpieczeństwo</a></li>
+          <li><a href="#privacy">Prywatność</a></li>
+          <li><a href="#languages">Języki</a></li>
+          <li><a href="#questions">Pytania</a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <a class="pill pill-small pill-ghost" href="https://github.com/sponsors/TuguiDragos" target="_blank" rel="noopener" aria-label="Sponsoruj Peel na GitHubie"><svg class="heart" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M7.655 14.916v-.001h-.002l-.006-.003-.018-.01a22.066 22.066 0 0 1-3.744-2.584C2.045 10.731 0 8.35 0 5.5 0 2.836 2.086 1 4.25 1 5.797 1 7.153 1.802 8 3.02 8.847 1.802 10.203 1 11.75 1 13.914 1 16 2.836 16 5.5c0 2.85-2.044 5.231-3.886 6.818a22.094 22.094 0 0 1-3.433 2.414 7.152 7.152 0 0 1-.31.17l-.018.01-.008.004a.75.75 0 0 1-.69 0Z"/></svg><span class="label">Sponsoruj</span></a>
+        <a class="pill pill-small" href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg><span class="label">GitHub</span><span class="pill-stars" data-stars><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg><span class="visually-hidden"> liczba gwiazdek:&nbsp; </span><span>790</span></span></a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap">
+        <div class="hero-head">
+          <span class="hero-icon"><img src="/images/peel-icon-256.webp" width="104" height="104" fetchpriority="high" alt="Ikona Peel: pomarańczowa naklejka z&nbsp;odklejonym rogiem"></span>
+          <h1>Całkowicie odinstaluj aplikacje <span class="together">na Macu.</span></h1>
+          <p class="tagline"><span class="gradient">Zobacz, dlaczego każdy plik należy&nbsp;do&nbsp;aplikacji.</span></p>
+          <p class="lede">Darmowy dezinstalator i&nbsp;program czyszczący dla macOS, open&nbsp;source.</p>
+          <div class="actions">
+            <a class="pill pill-large" href="https://github.com/TuguiDragos/Peel/releases/latest" data-download>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>
+              <span class="pill-lines">
+                <span>Pobierz na Maca</span>
+                <span class="pill-note" data-downloads>Pobrano 26&nbsp;450&nbsp;razy</span>
+              </span>
+            </a>
+          </div>
+          <p class="requirements">macOS Tahoe 26 lub nowszy · układ scalony Apple i&nbsp;Maki z&nbsp;procesorem Intel obsługiwane przez macOS 26</p>
+          <p class="requirements">Podpisane przez Dragos-Constantin Tugui (6R6J264YA2) i&nbsp;poświadczone przez Apple</p>
+          <div class="brew">
+            <code>brew install --cask peel</code>
+            <button class="copy" type="button" data-copy="brew install --cask peel">Kopiuj</button>
+          </div>
+        </div>
+        <a class="shot stage window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-home-permissions-and-disk-space.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-home-960.avif 960w, /images/peel-home-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-home-800.avif 800w, /images/peel-home-1307.avif 1307w, /images/peel-home-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-home-960.webp 960w, /images/peel-home-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-home-1307.webp" srcset="/images/peel-home-800.webp 800w, /images/peel-home-1307.webp 1307w, /images/peel-home-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" fetchpriority="high"
+              alt="Ekran główny aplikacji Peel: mikroukład, pamięć, wersja macOS i&nbsp;wolne miejsce tego Maca, to, co Peel dotąd przeniósł do Kosza, i&nbsp;to, które uprawnienia są włączone">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="statement" aria-label="Co robi Peel">
+      <div class="wrap">
+        <p><strong>Po przeciągnięciu aplikacji do Kosza jej części zostają na Macu.</strong> Pamięci podręczne, ustawienia, kontenery, agenty rozruchowe i&nbsp;pliki pomocnicze nadal leżą rozrzucone po Twoim folderze Biblioteki, czasem całe gigabajty. <strong>Peel znajduje to, co zostawiła aplikacja, mówi Ci, dlaczego każdy plik do niej należy i&nbsp;na ile jest tego pewien, a&nbsp;to, co wybierzesz, przenosi do Kosza.</strong></p>
+      </div>
+    </section>
+
+    <section class="section" id="uninstall" aria-labelledby="uninstall-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">Odinstalowanie</p>
+          <h2 class="headline" id="uninstall-title">Każdy plik<br>ma swój powód.</h2>
+          <p class="lede">Peel przeszukuje miejsca, w&nbsp;których aplikacje przechowują pliki, i&nbsp;przy każdym pliku podaje powód dopasowania, <strong>na przykład identyfikator pakietu aplikacji, zespół, który ją podpisał, albo cask Homebrew, który go&nbsp;wymienia.</strong></p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-uninstall-app-with-leftover-files.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-uninstall-960.avif 960w, /images/peel-uninstall-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-uninstall-800.avif 800w, /images/peel-uninstall-1307.avif 1307w, /images/peel-uninstall-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-uninstall-960.webp 960w, /images/peel-uninstall-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-uninstall-1307.webp" srcset="/images/peel-uninstall-800.webp 800w, /images/peel-uninstall-1307.webp 1307w, /images/peel-uninstall-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Peel podczas odinstalowywania Spotify: aplikacja i&nbsp;to, co zostawiła w&nbsp;Application Support, pamięciach podręcznych, dziennikach, danych witryn, plikach cookie i&nbsp;preferencjach, a&nbsp;przy każdej rzeczy jej rodzaj i&nbsp;wielkość">
+          </picture>
+        </a>
+        <ul class="points icons" data-choice>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.2 12.3 2.6 2.6 5-5.2"/></svg>
+            <h3>Współdzielone pliki nie są zaznaczane.</h3>
+            <p>Peel zaznacza to, co według niego należy tylko do tej aplikacji, chyba że ma powód, by to wstrzymać, na przykład gdy w&nbsp;środku jest coś, co może nie istnieć nigdzie indziej. Plik, którego używa też inna aplikacja, jest wyświetlany, ale nigdy nie jest zaznaczany za&nbsp;Ciebie.</p>
+          </li>
+          <li data-chosen>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="0.9" fill="currentColor" stroke="none"/></svg>
+            <h3>Przejrzyj przed przeniesieniem do Kosza.</h3>
+            <p>Czekają tam pliki, których Peel jest mniej pewien, pliki używane też przez inną aplikację i&nbsp;pliki wstrzymane przez Peel. Przy każdym z&nbsp;nich notatka wyjaśnia, dlaczego.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v10M8 9.5l4 4 4-4"/><rect x="4" y="16.5" width="16" height="3.5" rx="1.75"/></svg>
+            <h3>Kilka sposobów, by zacząć.</h3>
+            <p>Wybierz aplikację z&nbsp;listy, przeciągnij ją na ikonę Peel w&nbsp;Docku albo kliknij ją w&nbsp;Finderze z&nbsp;klawiszem Control i&nbsp;wybierz „Odinstaluj za pomocą Peel”, gdy rozszerzenie Findera jest włączone w&nbsp;Ustawieniach&nbsp;systemowych.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v3.7h3.7"/></svg>
+            <h3>Wyzeruj ustawienia aplikacji.</h3>
+            <p>Spraw, by aplikacja zapomniała o&nbsp;swoich ustawieniach, nie odinstalowując jej. Peel najpierw robi ich kopię, więc możesz je&nbsp;przywrócić.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 16V8.5M8.8 11.5 12 8.3l3.2 3.2"/></svg>
+            <h3>Uaktualnienia Twoich aplikacji.</h3>
+            <p>Peel szuka uaktualnień tam, skąd dostaje je każda aplikacja: w&nbsp;jej własnym kanale uaktualnień, w&nbsp;App Store w&nbsp;przypadku aplikacji z&nbsp;App Store albo w&nbsp;Homebrew w&nbsp;przypadku aplikacji, które Homebrew zainstalował lub ma w&nbsp;swoim katalogu. Potem pokazuje, co nowego.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
+            <h3>Obserwuj Kosz.</h3>
+            <p>Włącz tę opcję i&nbsp;zezwól na powiadomienia. Gdy Peel ma pełny dostęp do dysku, aplikacja, którą samodzielnie przeciągniesz do Kosza, wywoła powiadomienie prowadzące do tego, co po sobie zostawiła. Peel obserwuje dalej po zamknięciu swojego okna, na pasku menu lub w&nbsp;Docku.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="space" aria-labelledby="space-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">Miejsce</p>
+          <h2 class="headline" id="space-title">Zobacz, co zapełnia Twój dysk.</h2>
+          <p class="lede">Strona Miejsce pokazuje, jak zapełniony jest Twój dysk, a&nbsp;potem obszary, które zajmują najwięcej miejsca, i&nbsp;wyjaśnia, czym jest każdy z&nbsp;nich. <strong>Możesz zaznaczać rzeczy na kilku stronach</strong> i&nbsp;przenieść je wszystkie do Kosza naraz, jako jeden wpis w&nbsp;Historii.</p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-space-areas-of-your-disk.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-space-960.avif 960w, /images/peel-space-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-space-800.avif 800w, /images/peel-space-1307.avif 1307w, /images/peel-space-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-space-960.webp 960w, /images/peel-space-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-space-1307.webp" srcset="/images/peel-space-800.webp 800w, /images/peel-space-1307.webp 1307w, /images/peel-space-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Strona Miejsce w&nbsp;aplikacji Peel: ile miejsca na dysku jest wolne, a&nbsp;ile zajęte, obszary, które zajmują najwięcej miejsca, z&nbsp;ich wielkościami, oraz otwarty obszar Ukryte pamięci podręczne aplikacji z&nbsp;pamięcią podręczną, którą przechowuje tam każda aplikacja">
+          </picture>
+        </a>
+        <ul class="points icons" data-choice>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2h7.4a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M10.4 11.3a1.7 1.7 0 1 1 2.4 1.5c-.5.2-.8.6-.8 1.1v.2"/><circle cx="12" cy="16.4" r="0.9" fill="currentColor" stroke="none"/></svg>
+            <h3>Osierocone pliki</h3>
+            <p>Pliki, które zostały po już odinstalowanych aplikacjach i&nbsp;do których nie przyznaje się żadna aplikacja na tym Macu. To, co tylko administrator może przenieść do Kosza, jest wyświetlane osobno, wraz z&nbsp;instrukcją, jak to zrobić w&nbsp;Finderze.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 19.5 7.7v8.6L12 20.5l-7.5-4.2V7.7z"/><path d="M4.5 7.7 12 12l7.5-4.3M12 12v8.5"/></svg>
+            <h3>Artefakty kompilacji</h3>
+            <p>Foldery, które kompilacje zostawiają w&nbsp;Twoich projektach, takie jak <span class="unbroken"><code>node_modules</code>,</span> <span class="unbroken"><code>DerivedData</code></span> czy <span class="unbroken"><code>target</code>,</span> a&nbsp;każdy z&nbsp;nich pojawia się na liście tylko wtedy, gdy potwierdza go plik narzędzia, które go utworzyło. Włącz Artefakty kompilacji w&nbsp;Ustawieniach&nbsp;&gt; Ogólne&nbsp;&gt; Pasek&nbsp;boczny.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="3.5" width="11" height="13" rx="2"/><path d="M15.5 16.5v2a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2"/></svg>
+            <h3>Duplikaty</h3>
+            <p>Pliki i&nbsp;całe foldery o&nbsp;identycznej zawartości, porównywane za pomocą SHA-256. Jedna kopia zawsze&nbsp;zostaje.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
+            <h3>Instalatory i&nbsp;backupy</h3>
+            <p>Obrazy dysków i&nbsp;pakiety w&nbsp;folderach Pobrane rzeczy, Biurko, Dokumenty, Publiczne i&nbsp;Wspólne. Także instalatory macOS, oprogramowanie sprzętowe urządzeń, niedokończone pobierania i&nbsp;uaktualnienia czekające na instalację. Twoje backupy iPhone’a i&nbsp;iPada są wyświetlane wraz z&nbsp;ich wielkością, gdy Peel ma pełny dostęp do dysku, i&nbsp;nigdy nie są przenoszone. Nic nie jest zaznaczane za Ciebie, a&nbsp;obraz dysku może być utworzony przez Ciebie, więc przyjrzyj mu się, zanim go&nbsp;zaznaczysz.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .5-7.77A5.4 5.4 0 0 0 7 9.6a4.5 4.5 0 0 0 .2 8.9z"/></svg>
+            <h3>iCloud Drive</h3>
+            <p>Pliki bezpieczne już w&nbsp;iCloud, które są też pobrane na tego Maca. „Usuń pobrane rzeczy” usuwa tylko kopię na tym&nbsp;Macu.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h4"/><path d="M13.5 3.5 18.5 8.5v2"/><circle cx="15.5" cy="15.5" r="3"/><path d="m17.7 17.7 2.3 2.3"/></svg>
+            <h3>Wyszukiwanie plików</h3>
+            <p>Duże lub stare pliki, znajdowane za pomocą Spotlight według nazwy, rodzaju lub wielkości i&nbsp;zawężane według&nbsp;wieku.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="developer-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">Deweloper</p>
+          <h2 class="headline" id="developer-title">Pamięci podręczne, folder po folderze.</h2>
+          <p class="lede">Peel wyświetla to, co przechowuje każde z&nbsp;Twoich narzędzi dla deweloperów. <strong>Nic nie jest zaznaczane za Ciebie.</strong> Polecenie Zaznacz zalecane pomija to, co może Ci się jeszcze przydać, a&nbsp;toolchainy i&nbsp;wszystko, co zawiera dane konta, nigdy nie trafiają na&nbsp;listę.</p>
+          <ul class="chips">
+            <li>Xcode</li>
+            <li>Menedżery pakietów</li>
+            <li>Systemy kompilacji</li>
+            <li>Edytory</li>
+            <li>Przeglądarki</li>
+            <li>Narzędzia chmurowe</li>
+            <li>Narzędzia do wirtualizacji</li>
+            <li>Silniki gier</li>
+            <li>Modele AI</li>
+          </ul>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-developer-caches-of-your-tools.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-developer-960.avif 960w, /images/peel-developer-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-developer-800.avif 800w, /images/peel-developer-1307.avif 1307w, /images/peel-developer-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-developer-960.webp 960w, /images/peel-developer-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-developer-1307.webp" srcset="/images/peel-developer-800.webp 800w, /images/peel-developer-1307.webp 1307w, /images/peel-developer-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Strona Deweloper w&nbsp;aplikacji Peel: narzędzia, których pamięci podręczne znalazł Peel, od największych, i&nbsp;otwarty npm z&nbsp;czterema folderami, z&nbsp;których żaden nie jest zaznaczony">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="system-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">System</p>
+          <h2 class="headline" id="system-title">Utrzymuj Homebrew w&nbsp;porządku.</h2>
+          <p class="lede">Peel podaje, która aplikacja dodała każdą rzecz, o&nbsp;ile potrafi to ustalić. Znajdź to, co nadal wymaga Rosetty, i&nbsp;<strong>dbaj, by Homebrew był aktualny, wyczyszczony i&nbsp;sprawdzony pod kątem znanych luk w&nbsp;zabezpieczeniach.</strong> Rzeczy działające w&nbsp;tle, Rozszerzenia, Wtyczki i&nbsp;Programy dla Intela są domyślnie wyłączone na pasku bocznym: włącz je w&nbsp;Ustawieniach&nbsp;&gt; Ogólne&nbsp;&gt; Pasek&nbsp;boczny.</p>
+          <ul class="chips">
+            <li>Rzeczy działające w&nbsp;tle</li>
+            <li>Rozszerzenia</li>
+            <li>Wtyczki</li>
+            <li>Potwierdzenia instalacji</li>
+            <li>Programy dla Intela</li>
+            <li>Homebrew</li>
+          </ul>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-homebrew-updates-and-cleanup.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-homebrew-960.avif 960w, /images/peel-homebrew-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-homebrew-800.avif 800w, /images/peel-homebrew-1307.avif 1307w, /images/peel-homebrew-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-homebrew-960.webp 960w, /images/peel-homebrew-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-homebrew-1307.webp" srcset="/images/peel-homebrew-800.webp 800w, /images/peel-homebrew-1307.webp 1307w, /images/peel-homebrew-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Strona Homebrew w&nbsp;aplikacji Peel: wersja i&nbsp;położenie Homebrew, przyciski konserwacji oraz pakiety z&nbsp;czekającymi uaktualnieniami, a&nbsp;obok nich otwarty cloudflared">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="section" id="tweaks" aria-labelledby="tweaks-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">Dostosowania</p>
+          <h2 class="headline" id="tweaks-title">Drobne zmiany,<br><span class="gradient">które możesz&nbsp;cofnąć.</span></h2>
+          <p class="lede">Peel oferuje 40&nbsp;ustawień, które macOS już ma, w&nbsp;tym wiele ukrytych. <strong>Każde dostosowanie opisuje, co zmienia</strong>, a&nbsp;jego wyłączenie przywraca to, co było wcześniej, albo ustawienie domyślne&nbsp;macOS.</p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-tweaks-hidden-macos-settings.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-tweaks-960.avif 960w, /images/peel-tweaks-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-tweaks-800.avif 800w, /images/peel-tweaks-1307.avif 1307w, /images/peel-tweaks-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-tweaks-960.webp 960w, /images/peel-tweaks-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-tweaks-1307.webp" srcset="/images/peel-tweaks-800.webp 800w, /images/peel-tweaks-1307.webp 1307w, /images/peel-tweaks-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Strona Dostosowania w&nbsp;aplikacji Peel, karta Zrzuty ekranu: bez miniaturki swobodnej, miejsce, w&nbsp;którym zachowywane są zrzuty ekranu, bez cienia wokół przechwyconego okna i&nbsp;inne ustawienia, każde z&nbsp;własnym elementem sterującym">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="section paper" id="safety" aria-labelledby="safety-title">
+      <span class="tape seam" aria-hidden="true">Bezpieczeństwo</span>
+      <div class="wrap">
+        <div class="feature-head center">
+          <h2 class="headline" id="safety-title">Czyszczenie nigdy nie powinno kosztować Cię tego, na czym Ci zależy.</h2>
+          <p class="lede"><strong>Nic Twojego nie jest usuwane bez wcześniejszego pytania.</strong> Stworzyłem Peel najpierw dla siebie. Przeczytałem zbyt wiele relacji ludzi, którzy stracili ważne pliki, dlatego Peel przenosi do Kosza to, co usuwa, a&nbsp;Historia może to przywrócić.</p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-history-put-back-from-trash.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-history-960.avif 960w, /images/peel-history-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-history-800.avif 800w, /images/peel-history-1307.avif 1307w, /images/peel-history-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-history-960.webp 960w, /images/peel-history-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-history-1307.webp" srcset="/images/peel-history-800.webp 800w, /images/peel-history-1307.webp 1307w, /images/peel-history-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Historia w&nbsp;aplikacji Peel: Blender wraz z&nbsp;aplikacją, folderem w&nbsp;Application Support, pamięciami podręcznymi i&nbsp;zachowanymi oknami, przeniesiony do Kosza trzy godziny temu, a&nbsp;każda rzecz jest gotowa do przywrócenia">
+          </picture>
+        </a>
+        <ul class="points icons" data-choice>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.3h6.2a1.5 1.5 0 0 0 1.5-1.3L17.5 7M10.2 11v5.5M13.8 11v5.5"/></svg>
+            <h3>Pięciu czynności nie da się cofnąć.</h3>
+            <p>Historia nie może cofnąć pięciu rzeczy. Trzy z&nbsp;nich to czynności samego Homebrew: dezinstalacja, czyszczenie i&nbsp;uaktualnienie cask, które usuwa zastępowaną wersję. Dwie pozostałe to wyzerowanie uprawnień prywatności aplikacji oraz „Wymuś koniec” dla aplikacji, która nie chce się zakończyć. Peel pyta przed każdą z&nbsp;nich i&nbsp;ostrzega, zanim przeniesie do Kosza aplikację, której własny dezinstalator usuwa potem więcej, jak w&nbsp;przypadku Mullvad VPN, Citrix Workspace i&nbsp;TeamViewer.</p>
+          </li>
+          <li data-chosen>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg>
+            <h3>Niektóre miejsca są nietykalne.</h3>
+            <p>Peel odmawia przeniesienia iCloud Drive i&nbsp;wszystkiego innego, co jest synchronizowane z&nbsp;Twoimi pozostałymi urządzeniami. Zostawia na miejscu Twoje pęki kluczy, klucze SSH, klucze podpisu i&nbsp;klucze portfeli kryptowalut, a&nbsp;także Pocztę, Wiadomości, Safari, Kontakty, Kalendarz, Notatki, Twoje biblioteki zdjęć i&nbsp;muzyki oraz backupy iPhone’a i&nbsp;iPada. Same foldery Biurko, Dokumenty i&nbsp;Pobrane rzeczy nigdy nie są przenoszone. Nie zmieni tego żadne&nbsp;zaznaczenie.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.8"/><path d="M3.5 10h17"/><circle cx="16.3" cy="14.5" r="1.1" fill="currentColor" stroke="none"/></svg>
+            <h3>Portfele kryptowalut zostają na miejscu.</h3>
+            <p>Profil przeglądarki z&nbsp;rozszerzeniem portfela, które zna Peel, albo z&nbsp;portfelem wbudowanym w&nbsp;Brave zostaje na miejscu, więc odinstalowanie przeglądarki nigdy nie zabiera ze sobą portfela. Folder z&nbsp;plikiem portfela w&nbsp;środku jest wyświetlany wraz z&nbsp;powodem i&nbsp;nigdy nie jest zaznaczany za&nbsp;Ciebie.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+            <h3>Sprawdzane ponownie w&nbsp;ostatniej chwili.</h3>
+            <p>Peel jeszcze raz sprawdza każdą rzecz według swoich reguł tuż przed jej przeniesieniem. Jeśli w&nbsp;międzyczasie jej miejsce zajęło coś, co Peel chroni, zostaje to tam, gdzie jest.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>
+            <h3>Wykluczenia działają na każdej stronie.</h3>
+            <p>Peel nigdy nie przeniesie niczego, co wykluczysz, ani folderu, w&nbsp;którym jest coś wykluczonego. Wykluczona aplikacja nadal widnieje na stronie Wszystkie aplikacje, ale Peel nie przygotowuje dla niej planu dezinstalacji, a&nbsp;foldery nazwane jej identyfikatorem, na przykład jej pamięci podręczne, nie są już wyświetlane na żadnej stronie. Aby zachować jej pozostałe pliki, wyklucz je&nbsp;również.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="0.9" fill="currentColor" stroke="none"/></svg>
+            <h3>Peel pokazuje swoje powody.</h3>
+            <p>Gdy Peel wstrzymuje plik, wiersz podaje powód. Folder, którego Peel nie mógł zmierzyć ani odczytać, jest pokazywany jako nieznany, a&nbsp;nigdy jako&nbsp;pusty.</p>
+          </li>
+        </ul>
+        <p class="link-line center"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/SAFETY.md" target="_blank" rel="noopener">Przeczytaj o&nbsp;wszystkim, co Peel chroni</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="trust" aria-labelledby="trust-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">Zaufanie</p>
+          <h2 class="headline" id="trust-title">Sprawdź Peel samodzielnie.</h2>
+          <p class="lede">Peel przenosi Twoje pliki i&nbsp;prosi o&nbsp;pełny dostęp do dysku, więc<br><strong>każdy powinien móc go&nbsp;sprawdzić</strong>.</p>
+        </div>
+        <ul class="points rows" data-choice>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9.5" r="6"/><path d="m9.4 9.6 1.8 1.8 3.4-3.4M8.6 14.4 7.6 20.5l4.4-2.3 4.4 2.3-1-6.1"/></svg>
+            <h3>Podpisany i&nbsp;poświadczony.</h3>
+            <p>Każda kopia, którą wydaję, ma podpis Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2) i&nbsp;jest poświadczona przez Apple. W&nbsp;Terminalu polecenie <code>spctl -a -vv</code> z&nbsp;dopisaną ścieżką aplikacji pokazuje jedno i&nbsp;drugie.<br><a class="choice-link" href="#real-copy">Jak sprawdzić swoją kopię</a></p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V4.6a1.1 1.1 0 0 1 1.1-1.1h7.6l8.3 8.3a1.2 1.2 0 0 1 0 1.7l-6.7 6.7a1.2 1.2 0 0 1-1.7 0z"/><circle cx="8" cy="8" r="1.4"/></svg>
+            <h3>Plików wydania nie można zmienić po jego publikacji.</h3>
+            <p>Każde wydanie na GitHubie jest niezmienne: po publikacji nie da się podmienić jego plików, a&nbsp;polecenie GitHuba <code>gh release verify-asset</code> porównuje z&nbsp;nim pobrany przez Ciebie obraz&nbsp;dysku.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 5 6.4v5.3c0 4.2 2.9 7.6 7 8.8 4.1-1.2 7-4.6 7-8.8V6.4z"/><path d="m9.3 12 1.9 1.9 3.7-3.7"/></svg>
+            <h3>Pomocnik z&nbsp;jednym zadaniem.</h3>
+            <p>Tylko to, co wymaga uprawnień administratora, przechodzi przez pomocnika Peel, którego raz zatwierdzasz w&nbsp;panelu Rzeczy i&nbsp;rozszerzenia otwierane podczas logowania. Przyjmuje on żądania wyłącznie od podpisanego przeze mnie Peel, gdy używa go administrator albo gdy administrator to zatwierdzi. Obsługuje stałą listę folderów, nie ma powłoki i&nbsp;prowadzi własny rejestr tego, co przenosi, więc przywraca tylko to, co sam&nbsp;zabrał.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8.5 7.5-4.5 4.5 4.5 4.5M15.5 7.5l4.5 4.5-4.5 4.5M13.6 5l-3.2 14"/></svg>
+            <h3>Kod jest na GitHubie.</h3>
+            <p>Peel jest wolnym oprogramowaniem na licencji GNU GPL w&nbsp;wersji 3 lub nowszej, a&nbsp;cały jego kod jest na GitHubie, łącznie z&nbsp;pomocnikiem.</p>
+          </li>
+          <li>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.6 7.2 7.4 5.8 7.4-5.8"/></svg>
+            <h3>Zgłoś poufnie problem z&nbsp;bezpieczeństwem.</h3>
+            <p>Użyj przycisku <a href="https://github.com/TuguiDragos/Peel/security/advisories/new" target="_blank" rel="noopener">Report a vulnerability</a> na karcie Security and quality w&nbsp;repozytorium albo napisz na adres <a href="mailto:contact@tuguidragos.com?subject=Peel%20security">contact@tuguidragos.com</a> ze słowami „Peel security” w&nbsp;temacie. Celem jest potwierdzenie otrzymania Twojego zgłoszenia w&nbsp;ciągu dwóch dni roboczych, a&nbsp;polityka bezpieczeństwa opisuje, co dzieje się&nbsp;dalej.</p>
+          </li>
+        </ul>
+        <p class="link-line center"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/SECURITY.md" target="_blank" rel="noopener">Przeczytaj politykę bezpieczeństwa</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="privacy" aria-labelledby="privacy-title">
+      <div class="wrap">
+        <div class="feature-head center">
+          <p class="eyebrow">Prywatność</p>
+          <h2 class="headline" id="privacy-title">Bez analityki<br>i&nbsp;bez konta.</h2>
+          <p class="lede">Z&nbsp;własnej inicjatywy Peel łączy się z&nbsp;Internetem tylko po to, by sprawdzić uaktualnienia Twoich aplikacji i&nbsp;swoje własne, a&nbsp;możesz to wyłączyć. <strong>Każde sprawdzenie pyta o&nbsp;jedną aplikację</strong>, przez jej własny kanał uaktualnień lub App Store. Peel nie wysyła wersji aplikacji, wersji Twojego macOS ani Twoich języków. Sklepowi App Store podaje tylko kraj: kraj sklepu, z&nbsp;którego pochodzi aplikacja na iPhone’a lub iPada, a&nbsp;w&nbsp;innym przypadku region Twojego Maca. Łącznie te sprawdzenia pokazują sklepowi App Store, które z&nbsp;jego aplikacji masz, a&nbsp;serwisowi GitHub, które z&nbsp;Twoich aplikacji uaktualniają się za jego pośrednictwem. Gdy kanał oferuje informacje o&nbsp;wersji w&nbsp;kilku językach, Peel prosi o&nbsp;te w&nbsp;Twoim języku, więc serwer, który je przechowuje, może ustalić, w&nbsp;jakim języku czytasz.</p>
+          <p class="lede">Homebrew łączy się z&nbsp;Internetem tylko wtedy, gdy o&nbsp;to poprosisz, a&nbsp;także aby ponownie pobrać własną kopię Ruby, gdy nieudane odświeżenie zostawiło go bez niej. Jego skanowanie luk w&nbsp;zabezpieczeniach, które uruchamiasz samodzielnie, to jedyna funkcja, która wysyła listę tego, co jest zainstalowane: źródło i&nbsp;wersję każdej formula, do&nbsp;api.osv.dev.</p>
+          <p class="lede">Ustawienia &gt; Prywatność pokazują, co wysyła Peel, oraz każdy adres, z&nbsp;którym może się połączyć Peel lub&nbsp;Homebrew.</p>
+          <p class="link-line"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/PRIVACY.md" target="_blank" rel="noopener">Przeczytaj, co wysyła Peel</a></p>
+        </div>
+        <a class="shot shot-frame window" href="https://raw.githubusercontent.com/TuguiDragos/Peel/main/readme-assets/peel-settings-privacy-and-hosts.png" target="_blank" rel="noopener">
+          <picture>
+            <source type="image/avif" media="(min-width: 1334px)" srcset="/images/peel-privacy-960.avif 960w, /images/peel-privacy-1920.avif 1920w" sizes="960px">
+            <source type="image/avif" srcset="/images/peel-privacy-800.avif 800w, /images/peel-privacy-1307.avif 1307w, /images/peel-privacy-2614.avif 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)">
+            <source type="image/webp" media="(min-width: 1334px)" srcset="/images/peel-privacy-960.webp 960w, /images/peel-privacy-1920.webp 1920w" sizes="960px">
+            <img src="/images/peel-privacy-1307.webp" srcset="/images/peel-privacy-800.webp 800w, /images/peel-privacy-1307.webp 1307w, /images/peel-privacy-2614.webp 2614w"
+              sizes="(min-width: 641px) 72vw, calc(100vw - 32px)"
+              width="1307" height="890" loading="lazy" decoding="async"
+              alt="Ustawienia w&nbsp;aplikacji Peel, karta Prywatność: co wysyła Peel oraz każdy adres, z&nbsp;którym może się połączyć Peel lub Homebrew, wraz z&nbsp;powodem">
+          </picture>
+        </a>
+      </div>
+    </section>
+
+    <section class="section" id="terminal" aria-labelledby="terminal-title">
+      <div class="wrap center">
+        <div class="feature-head center" id="command">
+          <p class="eyebrow">Terminal</p>
+          <h2 class="headline" id="terminal-title">Duża część Peel<br>działa w&nbsp;Terminalu.</h2>
+          <p class="lede">Polecenie <code>peel</code> jest wbudowane w&nbsp;aplikację. Homebrew dodaje je do zmiennej PATH, a&nbsp;jeśli Peel został zainstalowany w&nbsp;inny sposób, Ustawienia &gt; Ogólne pokazują wiersz, który to robi. Polecenie pyta, zanim przeniesie Twoje pliki, a&nbsp;z&nbsp;opcją <code>--dry-run</code> tylko pokazuje plan. <strong>Wszystko, co przenosi, przechodzi przez te same kontrole co w&nbsp;aplikacji i&nbsp;trafia do tej samej&nbsp;Historii.</strong></p>
+        </div>
+        <div class="themes">
+          <div class="book" role="region" aria-roledescription="karuzela" aria-label="Motywy Terminala">
+            <div class="book-stage">
+              <div class="book-page" style="--swatch: #151920; --ink: #cbdde4; --path: #0ed8d8; --prompt: #6aa96b; --flag: #f2a47a; --dim: #757e83" data-name="Aerogel" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #171718; --ink: #e2e2e4; --path: #46c7c2; --prompt: #39b871; --flag: #e8b54a; --dim: #7c7c7d" data-name="Anodise" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1b1f26; --ink: #d6dbe4; --path: #4fc2ce; --prompt: #65c28e; --flag: #f09a18; --dim: #7b7f85" data-name="Borrow" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0f131a; --ink: #cadce3; --path: #00a7bb; --prompt: #5bb7a4; --flag: #ce8c54; --dim: #747c81" data-name="Cavitation" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0e2138; --ink: #cadee6; --path: #0de6d6; --prompt: #4fbe6f; --flag: #caa20a; --dim: #72818e" data-name="Cherenkov" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1b1512; --ink: #e2d6d1; --path: #11b4b3; --prompt: #0ccea0; --flag: #f2ba24; --dim: #817a75" data-name="Cinnabar" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #2a1219; --ink: #edd6da; --path: #49bfbd; --prompt: #8fc9a4; --flag: #e8b54a; --dim: #8a787c" data-name="Cochineal" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0d0e11; --ink: #d4d9e1; --path: #16dff4; --prompt: #0ef477; --flag: #f4d00c; --dim: #77797c" data-name="Coherence" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #000000; --ink: #ffffff; --path: #12ebff; --prompt: #10ff7d; --flag: #ffe20e; --dim: #818181" data-name="Coherence High Contrast" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0f1c19; --ink: #d3e1dd; --path: #14bfa0; --prompt: #3cffce; --flag: #d8c07a; --dim: #727f7b" data-name="Dichroic" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #101a16; --ink: #ccd8d2; --path: #4cc5d6; --prompt: #5fd8c0; --flag: #ffa03c; --dim: #747e7a" data-name="Effect" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1f1f28; --ink: #d7dce5; --path: #13c5b5; --prompt: #60d53d; --flag: #f2c17a; --dim: #7c7f85" data-name="Epitaxy" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #12151d; --ink: #dde1e8; --path: #00e5c0; --prompt: #7ce85c; --flag: #ffc93c; --dim: #787b81" data-name="Fraunhofer" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #243343; --ink: #dceaf2; --path: #0ecccb; --prompt: #6becbe; --flag: #f6b464; --dim: #7e8a93" data-name="Glacier" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #0c1f2b; --ink: #cce2e7; --path: #0fcdd2; --prompt: #0cc681; --flag: #b69f4b; --dim: #708087" data-name="Hadal" aria-hidden="true"></div>
+              <div class="book-page shown" style="--swatch: #171110; --ink: #e6d8d6; --path: #14b2b1; --prompt: #17b000; --flag: #e8cc6a; --dim: #817977" data-name="Incandescence" role="group" aria-roledescription="slajd" aria-label="Motyw Incandescence w&nbsp;Terminalu, 16 z&nbsp;29">
+                <div class="terminal">
+                  <div class="terminal-bar" aria-hidden="true"><i></i><i></i><i></i><span>peel</span></div>
+                  <dl class="terminal-lines">
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel leftovers Spotify</code></dt>
+                    <dd># pliki, które zostawia aplikacja, i&nbsp;dlaczego</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel uninstall Spotify <span class="f">--dry-run</span></code></dt>
+                    <dd># pokaż tylko plan</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel orphans</code></dt>
+                    <dd># pliki już odinstalowanych aplikacji</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel duplicates ~/Downloads</code></dt>
+                    <dd># identyczne pliki i&nbsp;foldery</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel history</code></dt>
+                    <dd># co Peel przeniósł do Kosza</dd>
+                    <dt><span class="p" aria-hidden="true"><span class="d">~</span> ❯</span> <code>peel restore <span class="f">&lt;id&gt;</span></code></dt>
+                    <dd># przywróć jedno z&nbsp;nich</dd>
+                  </dl>
+                </div>
+              </div>
+              <div class="book-page" style="--swatch: #0d1418; --ink: #cbdddc; --path: #23a8b3; --prompt: #11d9a9; --flag: #aebd0f; --dim: #737c7d" data-name="Noctiluca" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #242019; --ink: #e8e1d2; --path: #7ea6a0; --prompt: #b3c6a4; --flag: #d98c4a; --dim: #837f78" data-name="Palimpsest" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #33333a; --ink: #e6e4de; --path: #81b1ac; --prompt: #8fb080; --flag: #d8a83c; --dim: #898988" data-name="Passepartout" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #141613; --ink: #dce0d8; --path: #4ecfc0; --prompt: #82e642; --flag: #ffb742; --dim: #797c77" data-name="Persistence" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #22252b; --ink: #dfe1e5; --path: #5fc4b0; --prompt: #a1b398; --flag: #f0b75a; --dim: #808185" data-name="Provenance" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #141827; --ink: #cdd8fa; --path: #4de0d0; --prompt: #71ea9c; --flag: #ffc24a; --dim: #767c8f" data-name="Quantum" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #211d16; --ink: #e8e2d4; --path: #5fbcc4; --prompt: #4cc886; --flag: #ffee3c; --dim: #827e75" data-name="Riso" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #352316; --ink: #fae6c8; --path: #8fbab0; --prompt: #c6c080; --flag: #ffc24a; --dim: #8b8170" data-name="Safelight" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1e1d26; --ink: #d6deec; --path: #5dc0c3; --prompt: #80ba8f; --flag: #ddac7b; --dim: #7b7e87" data-name="Selenium" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #242427; --ink: #dddde1; --path: #9dcad2; --prompt: #9ab09a; --flag: #c8ba96; --dim: #818184" data-name="Silverpoint" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #1f1b16; --ink: #e4daca; --path: #7ca8a1; --prompt: #a9c699; --flag: #bda153; --dim: #827c73" data-name="Stratum" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #15121b; --ink: #d8d5e0; --path: #0cb2b2; --prompt: #20d12e; --flag: #f2b486; --dim: #7c7a81" data-name="Valence" aria-hidden="true"></div>
+              <div class="book-page" style="--swatch: #171410; --ink: #e0d6d2; --path: #00ccb8; --prompt: #41bf76; --flag: #e4bf39; --dim: #7f7a75" data-name="Verdigris" aria-hidden="true"></div>
+            </div>
+            <div class="book-title">
+              <button class="book-turn" type="button" data-turn="-1" aria-label="Poprzedni motyw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+              <p class="theme-name" aria-hidden="true">Incandescence</p>
+              <button class="book-turn" type="button" data-turn="1" aria-label="Następny motyw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            </div>
+            <p class="visually-hidden" role="status"></p>
+          </div>
+        </div>
+        <p class="lede">Każde okno powyżej to jeden z&nbsp;29&nbsp;ciemnych motywów, które Peel ma dla Terminala, wszystkie oparte na Clear Dark, profilu dołączonym do Terminala. Na stronie Terminal w&nbsp;aplikacji Peel wybierasz motyw i&nbsp;znak zachęty oraz włączasz ustawienia, które zsh, Git i&nbsp;ssh już mają, <strong>każde z&nbsp;własnym przełącznikiem.</strong> Strona Terminal jest domyślnie wyłączona na pasku bocznym: włącz ją w&nbsp;Ustawieniach&nbsp;&gt; Ogólne&nbsp;&gt; Pasek&nbsp;boczny.</p>
+        <p class="link-line"><a class="pill pill-ghost more" href="https://github.com/TuguiDragos/Peel/blob/main/TERMINAL.md" target="_blank" rel="noopener">Zobacz wszystkie motywy i&nbsp;ustawienia</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="languages" aria-labelledby="languages-title">
+      <div class="wrap center">
+        <div class="feature-head center">
+          <p class="eyebrow">Języki</p>
+          <h2 class="headline" id="languages-title">Mówi w&nbsp;18&nbsp;językach.</h2>
+          <p class="lede">Spośród języków wymienionych na Twoim Macu Peel używa pierwszego, w&nbsp;którym potrafi mówić, <strong>i&nbsp;nazywa miejsca oraz polecenia tak, jak robi to macOS w&nbsp;tym&nbsp;języku.</strong></p>
+        </div>
+        <ul class="languages">
+          <li lang="en"><a href="/#languages" hreflang="en">English</a></li>
+          <li lang="ro"><a href="/ro/#languages" hreflang="ro">Română</a></li>
+          <li lang="de"><a href="/de/#languages" hreflang="de">Deutsch</a></li>
+          <li lang="fr"><a href="/fr/#languages" hreflang="fr">Français</a></li>
+          <li lang="es"><a href="/es/#languages" hreflang="es">Español</a></li>
+          <li lang="pt-BR"><a href="/pt/#languages" hreflang="pt">Português (Brasil)</a></li>
+          <li lang="it"><a href="/it/#languages" hreflang="it">Italiano</a></li>
+          <li lang="ja"><a href="/ja/#languages" hreflang="ja">日本語</a></li>
+          <li lang="zh-Hans"><a href="/zh-hans/#languages" hreflang="zh-Hans">简体中文</a></li>
+          <li lang="zh-Hant"><a href="/zh-hant/#languages" hreflang="zh-Hant">繁體中文</a></li>
+          <li lang="nl"><a href="/nl/#languages" hreflang="nl">Nederlands</a></li>
+          <li lang="ko"><a href="/ko/#languages" hreflang="ko">한국어</a></li>
+          <li lang="ru"><a href="/ru/#languages" hreflang="ru">Русский</a></li>
+          <li lang="pl"><a href="/pl/#languages" hreflang="pl" aria-current="page">Polski</a></li>
+          <li lang="tr"><a href="/tr/#languages" hreflang="tr">Türkçe</a></li>
+          <li lang="sv"><a href="/sv/#languages" hreflang="sv">Svenska</a></li>
+          <li lang="cs"><a href="/cs/#languages" hreflang="cs">Čeština</a></li>
+          <li lang="uk"><a href="/uk/#languages" hreflang="uk">Українська</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="questions" aria-labelledby="questions-title">
+      <div class="wrap">
+        <h2 class="headline center" id="questions-title">Pytania.</h2>
+        <div class="faq">
+          <details>
+            <summary>Co to jest Peel?</summary>
+            <p>Peel to darmowa aplikacja open source dla macOS, która odinstalowuje aplikacje razem z&nbsp;plikami, które po sobie zostawiają, i&nbsp;mówi Ci, dlaczego każdy plik należy do aplikacji. Zwalnia też miejsce na dysku, dba o&nbsp;Homebrew i&nbsp;o&nbsp;to, co działa w&nbsp;tle, oraz konfiguruje Terminal. Zmienia ponadto ustawienia, które macOS już ma, w&nbsp;tym wiele ukrytych.</p>
+          </details>
+          <details>
+            <summary>Jak całkowicie odinstalować aplikację na Macu?</summary>
+            <p>Otwórz Peel, wybierz aplikację na stronie Wszystkie aplikacje, przejrzyj, co znalazł Peel, i&nbsp;kliknij „Przenieś do Kosza”. Pytanie, które się wtedy pojawi, obejmuje też wyzerowanie uprawnień prywatności aplikacji i&nbsp;usunięcie jej z&nbsp;Docka, chyba że usuniesz zaznaczenie którejś z&nbsp;tych opcji. Aplikacja i&nbsp;jej pozostałości trafiają razem do Kosza, a&nbsp;Historia może je przywrócić. Możesz też kliknąć aplikację w&nbsp;Finderze z&nbsp;klawiszem Control i&nbsp;wybrać „Odinstaluj za pomocą Peel”, gdy rozszerzenie Findera jest włączone w&nbsp;Ustawieniach&nbsp;systemowych.</p>
+          </details>
+          <details>
+            <summary>Czy Peel może usunąć coś, czego potrzebuję?</summary>
+            <p>Peel przenosi pliki do Kosza, zamiast je usuwać, a&nbsp;Historia może je przywrócić, dopóki tam są (przechowuje ostatnie 20&nbsp;000&nbsp;rzeczy, a&nbsp;mniej, gdy ich ścieżki są bardzo długie). Zanim potwierdzisz, Peel mówi, czego nie da się cofnąć, na przykład dezinstalacji, którą Homebrew przeprowadza sam. Nigdy nie zaznacza pliku, którego używa inna aplikacja, i&nbsp;odmawia przeniesienia iCloud Drive, Twoich pęków kluczy, Poczty, Wiadomości i&nbsp;bibliotek&nbsp;zdjęć.</p>
+          </details>
+          <details>
+            <summary>Dlaczego Peel pokazuje mniejszą wielkość niż Finder?</summary>
+            <p>Peel pokazuje, ile miejsca zwolniłoby przeniesienie rzeczy do Kosza, a&nbsp;Finder pokazuje, ile miejsca ona zajmuje. Te wartości różnią się, gdy pliki współdzielą miejsce: kopia, którą Finder tworzy na dysku APFS, współdzieli bloki z&nbsp;oryginałem, dopóki któreś z&nbsp;nich się nie zmieni, a&nbsp;plik może mieć drugą nazwę w&nbsp;innym miejscu, więc zostaje na dysku, gdy znika jego pierwsza nazwa. Peel liczy tylko to, co naprawdę by zniknęło. Dysk maszyny wirtualnej, na przykład ten, który przechowuje Docker, często jest też plikiem rzadkim: Finder pokazuje wielkość, do jakiej może się rozrosnąć, a&nbsp;Peel to, ile zajmuje na dysku&nbsp;teraz.</p>
+          </details>
+          <details>
+            <summary>Kiedy miejsce zwolnione przez Peel jest naprawdę wolne?</summary>
+            <p>Gdy opróżnisz Kosz. Peel przenosi pliki do Kosza i&nbsp;nigdy go nie opróżnia, więc Historia może przywrócić wszystko, dopóki tam jest, a&nbsp;do tego czasu miejsce pozostaje zajęte. Gdy przejrzysz w&nbsp;Historii lub w&nbsp;Koszu to, co zostało przeniesione, i&nbsp;nic z&nbsp;tego nie będzie Ci potrzebne, wybierz polecenie Finder &gt; Opróżnij Kosz. Potem nie da się już niczego przywrócić. Jeśli wolisz, żeby macOS opróżniał go za Ciebie, wybierz polecenie Finder &gt; Ustawienia, kliknij Zaawansowane i&nbsp;zaznacz opcję „Usuwaj rzeczy z&nbsp;Kosza po 30&nbsp;dniach”.</p>
+          </details>
+          <details>
+            <summary>Dlaczego Peel prosi o&nbsp;pełny dostęp do dysku?</summary>
+            <p>macOS ukrywa dane innych aplikacji, a&nbsp;także Kosz, przed każdą aplikacją bez pełnego dostępu do dysku. Peel działa bez niego, ale nie widzi wszystkiego, co aplikacja zostawia po sobie.</p>
+          </details>
+          <details>
+            <summary>Czy Peel zbiera jakieś dane?</summary>
+            <p>Nie. Peel nie korzysta z&nbsp;analityki i&nbsp;nie wymaga konta. Z&nbsp;własnej inicjatywy łączy się z&nbsp;Internetem tylko po to, by sprawdzić uaktualnienia Twoich aplikacji i&nbsp;swoje własne, a&nbsp;możesz to wyłączyć. Homebrew łączy się z&nbsp;Internetem, gdy poprosisz go, by coś&nbsp;zrobił.</p>
+          </details>
+          <details>
+            <summary>Czy Peel jest naprawdę darmowy?</summary>
+            <p>Tak. Peel jest darmowy i&nbsp;open source, na licencji GNU General Public License w&nbsp;wersji 3 lub nowszej, bez płatnej edycji, bez reklam i&nbsp;bez&nbsp;konta.</p>
+          </details>
+          <details>
+            <summary>Czy mogę zainstalować Peel za pomocą Homebrew?</summary>
+            <ul>
+              <li>Tak. Peel jest jednym z&nbsp;<a href="https://formulae.brew.sh/cask/peel" target="_blank" rel="noopener">oficjalnych casks Homebrew</a></li>
+              <li>Uruchom w&nbsp;Terminalu polecenie <code>brew install --cask peel</code></li>
+              <li>Instaluje tę samą aplikację co plik do pobrania z&nbsp;tej strony, z&nbsp;tego samego wydania na GitHubie, i&nbsp;dodaje polecenie <code>peel</code> do zmiennej PATH</li>
+            </ul>
+          </details>
+          <details>
+            <summary>Jak uaktualnić Peel?</summary>
+            <p>Wybierz „Sprawdź uaktualnienia” w&nbsp;menu Peel albo „Instaluj uaktualnienie” w&nbsp;oknie O&nbsp;programie Peel, gdy pojawi się tam informacja o&nbsp;nowej wersji. Dopóki opcja „Sprawdzaj uaktualnienia aplikacji” jest włączona, Peel sprawdza też raz dziennie. Pokazuje, co nowego, i&nbsp;instaluje uaktualnienie tylko wtedy, gdy o&nbsp;tym zdecydujesz, po sprawdzeniu, że uaktualnienie jest podpisane tak samo jak Peel. Kopia zainstalowana przez Homebrew uaktualnia się w&nbsp;ten sam sposób, a&nbsp;polecenie <code>brew upgrade --cask peel</code> też ją&nbsp;uaktualnia.</p>
+          </details>
+          <details id="real-copy">
+            <summary>Jak sprawdzić, czy moja kopia Peel jest oryginalna?</summary>
+            <ul>
+              <li>Uruchom w&nbsp;Terminalu polecenie <code>spctl -a -vv /Applications/Peel.app</code></li>
+              <li>Dla kopii, którą wydałem, odpowiedź brzmi <span class="unbroken"><code>accepted</code>,</span> wraz z&nbsp;<code>source=Notarized Developer ID</code> i&nbsp;<code>origin=Developer ID Application: Dragos-Constantin Tugui (6R6J264YA2)</code></li>
+              <li>Jeśli odpowiedź brzmi <span class="unbroken"><code>invalid API object reference</code>,</span> pod tą ścieżką nie ma aplikacji: podaj zamiast niej ścieżkę swojej kopii</li>
+              <li>Jeśli odpowiedź wskazuje kogoś innego albo kopia nie jest zaakceptowana, nie pochodzi ona ode mnie: przenieś ją do Kosza i&nbsp;pobierz Peel ponownie z&nbsp;<a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">github.com/TuguiDragos/Peel</a></li>
+              <li>Zanim otworzysz pobrany plik, narzędzie <code>gh</code> od GitHuba może porównać go z&nbsp;jego wydaniem: gdy zalogujesz się poleceniem <span class="unbroken"><code>gh auth login</code>,</span> polecenie <code data-version>gh release verify-asset v1.4.1 ~/Downloads/Peel-1.4.1.dmg -R TuguiDragos/Peel</code> (z&nbsp;Twoją wersją i&nbsp;miejscem, w&nbsp;którym jest Twój plik) odpowie <code data-version>Verification succeeded! Peel-1.4.1.dmg is present in release&nbsp;v1.4.1</code></li>
+            </ul>
+          </details>
+          <details>
+            <summary>Czy Peel działa na Macach z&nbsp;procesorem Intel i&nbsp;na starszych wersjach macOS?</summary>
+            <ul>
+              <li>Peel działa w&nbsp;systemie macOS Tahoe 26 lub nowszym, na każdym Macu, na którym można go zainstalować: na wszystkich Macach z&nbsp;układem scalonym Apple i&nbsp;na nielicznych Macach z&nbsp;procesorem Intel z&nbsp;lat 2019 i&nbsp;2020, które <a href="https://support.apple.com/pl-pl/122867" target="_blank" rel="noopener">Apple wymienia jako zgodne z&nbsp;macOS 26</a></li>
+              <li>Nie działa we wcześniejszych wersjach macOS: każda wersja zmienia miejsca, w&nbsp;których aplikacje przechowują swoje pliki, dlatego przed opublikowaniem każde wydanie sam testuję w&nbsp;macOS 26 i&nbsp;w&nbsp;każdej późniejszej&nbsp;wersji</li>
+            </ul>
+          </details>
+          <details>
+            <summary>Jak odinstalować sam Peel?</summary>
+            <ul>
+              <li>W&nbsp;Ustawieniach &gt; Ogólne wybierz „Odinstaluj Peel”</li>
+              <li>Peel odinstalowuje swojego pomocnika i&nbsp;usuwa swoją rzecz otwieraną podczas logowania, przenosi do Kosza siebie, pliki, które na pewno do niego należą, oraz swój folder w&nbsp;Application Support, a&nbsp;także czyści swoje ustawienia</li>
+              <li>Ustawienia Terminala, które odczytują zsh i&nbsp;ssh, zostają w&nbsp;tym folderze, a&nbsp;Twoje ustawienia w&nbsp;Dostosowaniach i&nbsp;na stronie Terminal pozostają bez zmian</li>
+              <li>Na koncie, które nie jest kontem administratora, najpierw odinstaluj pomocnika w&nbsp;Ustawieniach &gt; Pomocnik, podając nazwę i&nbsp;hasło administratora, a&nbsp;potem wybierz „Odinstaluj Peel”</li>
+              <li>Tam, gdzie to konto nie może przenieść Peel, na przykład w&nbsp;folderze Aplikacje, zakończ Peel i&nbsp;przeciągnij go do Kosza w&nbsp;Finderze, który także poprosi o&nbsp;dane administratora</li>
+              <li>Jeśli Peel zainstalowano za pomocą Homebrew, Ustawienia pokazują zamiast tego polecenie Homebrew do&nbsp;uruchomienia</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="download" id="download" aria-labelledby="download-title">
+      <div class="wrap center">
+        <span class="hero-icon"><img src="/images/peel-icon-256.webp" width="128" height="128" loading="lazy" decoding="async" alt="Ikona Peel" aria-hidden="true"></span>
+        <h2 class="headline" id="download-title">Pobierz Peel.</h2>
+        <p class="lede">Peel jest darmowy i&nbsp;open source, na licencji GNU General Public License. Otwórz obraz dysku i&nbsp;przeciągnij Peel do folderu&nbsp;Aplikacje.</p>
+        <div class="actions">
+          <a class="pill pill-large" href="https://github.com/TuguiDragos/Peel/releases/latest" data-download>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>
+            <span class="pill-lines">
+              <span>Pobierz na Maca</span>
+              <span class="pill-note" data-downloads>Pobrano 26&nbsp;450&nbsp;razy</span>
+            </span>
+          </a>
+        </div>
+        <p class="requirements">macOS Tahoe 26 lub nowszy · układ scalony Apple i&nbsp;Maki z&nbsp;procesorem Intel obsługiwane przez macOS 26</p>
+        <div class="brew">
+          <code>brew install --cask peel</code>
+          <button class="copy" type="button" data-copy="brew install --cask peel">Kopiuj</button>
+        </div>
+        <div class="notice">
+          <span class="notice-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 19 6.3v5.2c0 4.3-2.9 7.7-7 9-4.1-1.3-7-4.7-7-9V6.3z"/><path d="M12 8.5v4.5"/><circle cx="12" cy="16" r="0.9" fill="currentColor" stroke="none"/></svg></span>
+          <p><strong>Peel jest publikowany tylko w&nbsp;jednym miejscu: <a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">github.com/TuguiDragos/Peel</a></strong> Wszystkie linki do pobrania na tej stronie prowadzą właśnie tam.</p>
+          <ul>
+            <li>Polecenie Homebrew na tej stronie to jedyne polecenie, które instaluje Peel, więc witryna, która prosi Cię o&nbsp;wklejenie do Terminala czegokolwiek innego, aby pobrać Peel, nie należy do mnie.</li>
+            <li>Żadna inna witryna, strona pobierania ani sklep oferujący Peel nie należy do mnie, a&nbsp;to, co tam dostaniesz, może nie być aplikacją, którą kompiluję i&nbsp;podpisuję.</li>
+            <li>Peel jest darmowy, więc ktokolwiek prosi Cię o&nbsp;zapłatę za niego, to nie&nbsp;ja.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p class="in-english">Dokumenty Peel na GitHubie są w&nbsp;języku angielskim.</p>
+      <nav aria-label="Więcej o&nbsp;Peel">
+        <ul>
+          <li><a href="https://github.com/TuguiDragos/Peel" target="_blank" rel="noopener">Kod źródłowy</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/releases" target="_blank" rel="noopener">Wydania</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Lista zmian</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/GUIDE.md" target="_blank" rel="noopener">Przewodnik</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/SAFETY.md" target="_blank" rel="noopener">Bezpieczeństwo</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/PRIVACY.md" target="_blank" rel="noopener">Prywatność</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/blob/main/SECURITY.md" target="_blank" rel="noopener">Polityka bezpieczeństwa</a></li>
+          <li><a href="https://github.com/TuguiDragos/Peel/issues/new/choose" target="_blank" rel="noopener">Zgłoś problem</a></li>
+          <li><a href="https://github.com/sponsors/TuguiDragos" target="_blank" rel="noopener">Sponsoruj</a></li>
+        </ul>
+      </nav>
+      <p class="maker">Autor: <a href="https://tuguidragos.com/about/" target="_blank" rel="noopener">Țugui Dragoș</a></p>
+      <nav aria-label="Țugui Dragoș w&nbsp;innych serwisach">
+        <ul>
+          <li><a href="https://github.com/TuguiDragos" target="_blank" rel="noopener" aria-label="Țugui Dragoș na GitHubie">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/tuguidragos/" target="_blank" rel="noopener">LinkedIn</a></li>
+          <li><a href="https://www.credly.com/users/tuguidragos/badges" target="_blank" rel="noopener">Credly</a></li>
+          <li><a href="https://x.com/TuguiDragos" target="_blank" rel="noopener">X</a></li>
+          <li><a href="https://bsky.app/profile/tuguidragos.com" target="_blank" rel="noopener">Bluesky</a></li>
+          <li><a href="https://mastodon.social/@tuguidragos" target="_blank" rel="noopener">Mastodon</a></li>
+          <li><a href="https://www.threads.com/@tuguidragos" target="_blank" rel="noopener">Threads</a></li>
+          <li><a href="https://www.instagram.com/tuguidragos/" target="_blank" rel="noopener">Instagram</a></li>
+          <li><a href="https://www.youtube.com/@TuguiDragos" target="_blank" rel="noopener">YouTube</a></li>
+        </ul>
+      </nav>
+      <p>Copyright © 2026 Țugui Dragoș-Constantin. Peel jest wolnym oprogramowaniem na licencji <a href="https://github.com/TuguiDragos/Peel/blob/main/LICENSE" target="_blank" rel="noopener">GNU General Public License w&nbsp;wersji 3 lub nowszej</a> i&nbsp;jest udostępniany bez żadnej gwarancji, w&nbsp;zakresie dozwolonym przez&nbsp;prawo.</p>
+      <p>Ta strona pyta serwis GitHub, które wydanie Peel jest najnowsze, jaki ma numer kompilacji i&nbsp;ile gwiazdek ma Peel, więc przy każdej wizycie Twoja przeglądarka łączy się z&nbsp;api.github.com i&nbsp;raw.githubusercontent.com. Witryna nie korzysta z&nbsp;analityki.</p>
+      <p>Apple, Mac i&nbsp;macOS są znakami towarowymi Apple Inc., zastrzeżonymi w&nbsp;USA i&nbsp;w&nbsp;innych krajach oraz regionach. Peel nie jest tworzony ani rekomendowany przez&nbsp;Apple.</p>
+    </div>
+  </footer>
+  <a class="to-top" href="#top" aria-label="Powrót na górę">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="track" cx="24" cy="24" r="22.5"/><circle class="ring" cx="24" cy="24" r="22.5"/><path d="M24 31.5v-15m-6.5 6.5 6.5-6.5 6.5 6.5"/></svg>
+  </a>
+  <script type="application/json" id="words">
+  {
+    "copy": "Kopiuj",
+    "copied": "Skopiowano",
+    "copyByHand": "Naciśnij ⌘C",
+    "slide": "slajd",
+    "theme": "Motyw {name} w Terminalu, {index} z {count}",
+    "themeShown": "{name}, {index} z {count}",
+    "stars": {
+      "one": "GitHub, {stars} gwiazdka",
+      "few": "GitHub, {stars} gwiazdki",
+      "many": "GitHub, {stars} gwiazdek",
+      "other": "GitHub, {stars} gwiazdki"
+    },
+    "offer": "Peel mówi też po polsku.",
+    "read": "Czytaj po polsku",
+    "others": "Inne języki",
+    "close": "Zamknij"
+  }
+  </script>
+  <!-- Plain scripts at the end of the body, never deferred ones in the head: WebKit runs a deferred script before
+       the stylesheet has loaded, and these measure the page. languages.js notes the words of the page before
+       main.js moves them. -->
+  <script src="/light.js"></script>
+  <script src="/face.js"></script>
+  <script src="/languages.js"></script>
+  <script src="/main.js"></script>
+</body>
+</html>

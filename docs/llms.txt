@@ -25,6 +25,29 @@ Write to him at contact@tuguidragos.com. To report a security problem in Peel, u
 
 - [Latest release](https://github.com/TuguiDragos/Peel/releases/latest): the signed and notarized disk image
 
+## Languages
+
+The Peel app and this site are both in English and the same 17 other languages. Each language of the site has a page of its own, which says the same as the English one. This file and the documents of Peel on GitHub, such as the README and the guide, are in English only.
+
+- [English](https://peel.tuguidragos.com/)
+- [Română](https://peel.tuguidragos.com/ro/): Romanian
+- [Deutsch](https://peel.tuguidragos.com/de/): German
+- [Français](https://peel.tuguidragos.com/fr/): French
+- [Español](https://peel.tuguidragos.com/es/): Spanish
+- [Português (Brasil)](https://peel.tuguidragos.com/pt/): Portuguese, in Brazilian text
+- [Italiano](https://peel.tuguidragos.com/it/): Italian
+- [日本語](https://peel.tuguidragos.com/ja/): Japanese
+- [简体中文](https://peel.tuguidragos.com/zh-hans/): Simplified Chinese
+- [繁體中文](https://peel.tuguidragos.com/zh-hant/): Traditional Chinese
+- [Nederlands](https://peel.tuguidragos.com/nl/): Dutch
+- [한국어](https://peel.tuguidragos.com/ko/): Korean
+- [Русский](https://peel.tuguidragos.com/ru/): Russian
+- [Polski](https://peel.tuguidragos.com/pl/): Polish
+- [Türkçe](https://peel.tuguidragos.com/tr/): Turkish
+- [Svenska](https://peel.tuguidragos.com/sv/): Swedish
+- [Čeština](https://peel.tuguidragos.com/cs/): Czech
+- [Українська](https://peel.tuguidragos.com/uk/): Ukrainian
+
 ## Numbers
 
 Real figures, counted by GitHub itself. A workflow of the repository writes them here and on the site once a month:
