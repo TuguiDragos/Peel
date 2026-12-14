@@ -1344,7 +1344,9 @@ public struct TrashService: Sendable {
                 if let answer {
                     note((.failed(answer), nil, nil))
                 } else {
-                    note(await putBackFinished(item, movedAside: nil, canUseHelper: canUseHelper))
+                    note(await putBackFinished(
+                        item, movedAside: nil, canUseHelper: canUseHelper, helperStopped: helperStopped
+                    ))
                 }
             }
             run.removeAll()
@@ -1384,7 +1386,7 @@ public struct TrashService: Sendable {
         return await putBack(item, canUseHelper: canUseHelper, helperStopped: &helperStopped).failure
     }
 
-    private typealias PutBackAnswer = (
+    typealias PutBackAnswer = (
         failure: RestoreFailure?, movedAside: TrashedItem?, jobNotStarted: (label: String, answer: String)?
     )
 
@@ -1409,12 +1411,14 @@ public struct TrashService: Sendable {
             let replacementBack = await putBack(movedAside, canUseHelper: canUseHelper, helperStopped: &helperStopped)
             return (failure, replacementBack.failure == nil ? nil : movedAside, nil)
         }
-        return await putBackFinished(item, movedAside: movedAside, canUseHelper: canUseHelper)
+        return await putBackFinished(
+            item, movedAside: movedAside, canUseHelper: canUseHelper, helperStopped: helperStopped
+        )
     }
 
     /// What follows `item` back in its place: its line in the journal goes, and the job it stopped starts again.
-    private func putBackFinished(
-        _ item: TrashedItem, movedAside: TrashedItem?, canUseHelper: Bool
+    func putBackFinished(
+        _ item: TrashedItem, movedAside: TrashedItem?, canUseHelper: Bool, helperStopped: String?
     ) async -> PutBackAnswer {
         journal?.forget([item])
         // The job this put back stopped is the item's own, or the one the version moved aside ran. The label comes
@@ -1423,6 +1427,8 @@ public struct TrashService: Sendable {
         if let label = item.stoppedJob ?? movedAside?.stoppedJob,
            let job = LaunchdCleanup.jobs(for: [item.originalURL], environment: environment).first,
            job.label == label, !job.isKeptOffBySystemSettings {
+            // A daemon starts through the helper, which this Put Back no longer asks.
+            if job.isDaemon, let helperStopped { return (nil, movedAside, (label, helperStopped)) }
             if let answer = await startJob(job, canUseHelper) { return (nil, movedAside, (label, answer)) }
         }
         return (nil, movedAside, nil)

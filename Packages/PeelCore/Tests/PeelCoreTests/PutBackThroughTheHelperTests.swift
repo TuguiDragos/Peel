@@ -96,6 +96,43 @@ struct PutBackThroughTheHelperTests {
         #expect(places.sent.withLock { $0 } == [[first]])
         #expect(result.failures == [RestoreFailure?](repeating: .failed(PrivilegedHelper.unavailable), count: 3))
     }
+
+    @Test func onlyAnAgentStartsAgainOnceTheHelperStoppedAnsweringThePutBack() async throws {
+        let directory = try TemporaryDirectory()
+        let daemon = try directory.file("root/Library/LaunchDaemons/org.example.daemon.plist", contents: job("daemon"))
+        let agent = try directory.file("root/Library/LaunchAgents/org.example.agent.plist", contents: job("agent"))
+        let started = Mutex<[String]>([])
+        let service = TrashService(
+            environment: SearchEnvironment(
+                homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+                rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+            ),
+            startJob: { job, _ in started.withLock { $0.append(job.label) }; return nil },
+            moveToTrash: { $0 }
+        )
+        let stopped = HelperRefusal.ranOutOfTime.rawValue
+
+        let answers = await LoginItemsStatus.$standIn.withValue({ _ in .allowed }) {
+            var answers: [TrashService.PutBackAnswer] = []
+            for (plist, label) in [(daemon, "org.example.daemon"), (agent, "org.example.agent")] {
+                let back = TrashedItem(originalURL: plist, trashedURL: plist, date: .now, stoppedJob: label)
+                answers.append(
+                    await service.putBackFinished(back, movedAside: nil, canUseHelper: true, helperStopped: stopped)
+                )
+            }
+            return answers
+        }
+
+        #expect(started.withLock { $0 } == ["org.example.agent"])
+        #expect(answers.map(\.jobNotStarted?.label) == ["org.example.daemon", nil])
+        #expect(answers.map(\.jobNotStarted?.answer) == [stopped, nil])
+    }
+
+    private func job(_ name: String) throws -> Data {
+        try PropertyListSerialization.data(
+            fromPropertyList: ["Label": "org.example.\(name)", "Program": "/usr/bin/true"], format: .xml, options: 0
+        )
+    }
 }
 
 /// A home with a folder only the helper can put back into and one the person can, and a helper that never puts
