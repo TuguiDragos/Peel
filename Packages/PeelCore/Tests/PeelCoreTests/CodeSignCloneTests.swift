@@ -78,7 +78,8 @@ struct CodeSignCloneTests {
 
         let running = await Uninstallation.prepare(app, installedApps: [app], environment: environment(in: directory))
         program.terminate()
-        program.waitUntilExit()
+        // Not `waitUntilExit`: on another thread than the one that started the program it can wait forever.
+        try #require(await ProcessEnds.ends(program.processIdentifier, within: 60))
         let quit = await Uninstallation.prepare(app, installedApps: [app], environment: environment(in: directory))
 
         #expect(running.scan.leftovers.first { $0.kind == .codeSignClones }?.match.heldBack == .keptWhileTheAppRuns)
