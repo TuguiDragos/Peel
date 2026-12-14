@@ -519,11 +519,18 @@ public enum PrivilegedHelper {
         }
     }
 
-    /// What one request to put items back came to: for each item, nil once it is back or why it stayed, and whether the
-    /// helper answered the request it was sent.
+    /// What one request to put items back came to: for each item, nil once it is back or why it stayed, and what became
+    /// of the request.
     struct PutBack: Sendable {
+        /// Not sent when the helper did not answer whether it runs.
+        enum Request: Sendable, Equatable { case answered, unanswered, notSent }
+
         let left: [String?]
-        let wasAnswered: Bool
+        let request: Request
+    }
+
+    private enum PutBackCame: Sendable {
+        case left([String: String]), lost, notSent
     }
 
     /// Puts `items` back in one request, in order. More than `HelperRequest.maximumItems` are refused here, since the
@@ -539,14 +546,13 @@ public enum PrivilegedHelper {
         answerWait wait: TimeInterval
     ) async -> PutBack {
         guard items.count <= HelperRequest.maximumItems else {
-            return PutBack(left: items.map { _ in HelperRefusal.tooManyItems.rawValue }, wasAnswered: true)
+            return PutBack(left: items.map { _ in HelperRefusal.tooManyItems.rawValue }, request: .answered)
         }
         let trashPaths = items.map { $0.trashedURL.path(percentEncoded: false) }
         let destinations = items.map { $0.originalURL.path(percentEncoded: false) }
-        let all = { (sentence: String) in Dictionary(trashPaths.map { ($0, sentence) }) { one, _ in one } }
-        let left: [String: String]? = await withHelper(
-            connecting: connect, answerWait: wait, fallback: nil, notThere: all(Self.unavailable),
-            refused: all(HelperRefusal.notAuthorized.rawValue)
+        let refused = Dictionary(trashPaths.map { ($0, HelperRefusal.notAuthorized.rawValue) }) { one, _ in one }
+        let came: PutBackCame = await withHelper(
+            connecting: connect, answerWait: wait, fallback: .lost, notThere: .notSent, refused: .left(refused)
         ) { helper, approval, finish in
             helper.restoreItems(
                 version: HelperIdentity.protocolVersion,
@@ -554,10 +560,14 @@ public enum PrivilegedHelper {
                 fromTrashPaths: trashPaths,
                 toPaths: destinations
             ) { left in
-                finish(left)
+                finish(.left(left))
             }
         }
-        return putBack(items, left: left)
+        return switch came {
+        case .left(let left): putBack(items, left: left)
+        case .lost: putBack(items, left: nil)
+        case .notSent: PutBack(left: items.map { _ in Self.unavailable }, request: .notSent)
+        }
     }
 
     /// With no answer, an item counts as back only when it stands in its place again, known by its identity: the helper
@@ -565,9 +575,9 @@ public enum PrivilegedHelper {
     static func putBack(_ items: [TrashedItem], left: [String: String]?) -> PutBack {
         guard let left else {
             let left = items.map { $0.standing == .backInItsPlace ? nil : Self.saidNothing }
-            return PutBack(left: left, wasAnswered: false)
+            return PutBack(left: left, request: .unanswered)
         }
-        return PutBack(left: items.map { left[$0.trashedURL.path(percentEncoded: false)] }, wasAnswered: true)
+        return PutBack(left: items.map { left[$0.trashedURL.path(percentEncoded: false)] }, request: .answered)
     }
 
     /// The helper's interface as Peel calls it. NSXPC checks the classes of a reply where it is decoded, which is

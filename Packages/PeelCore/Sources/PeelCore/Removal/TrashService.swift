@@ -530,7 +530,7 @@ public struct TrashService: Sendable {
         forgetDomains: @escaping ForgetDomains = { _, _ in },
         moveThroughHelper: @escaping MoveThroughHelper = Self.asIfThereWereNoHelper,
         putBackThroughHelper: PutBackThroughHelper = (
-            isEnabled: { false }, restore: { PrivilegedHelper.PutBack(left: $0.map { _ in nil }, wasAnswered: true) }
+            isEnabled: { false }, restore: { PrivilegedHelper.PutBack(left: $0.map { _ in nil }, request: .answered) }
         ),
         putBackDockTiles: @escaping PutBackDockTiles = { _ in },
         runningInside: @escaping RunningInside = { _ in [] },
@@ -1328,8 +1328,9 @@ public struct TrashService: Sendable {
         let helperCanAct = canUseHelper ? await putBackThroughHelper.isEnabled() : false
         // Items the helper puts back one after another go in one request, which reads and writes its ledger once.
         var run: [TrashedItem] = []
-        // After a request the helper left unanswered no other is sent, since each would be waited for as long.
-        var helperWentSilent = false
+        // Once the helper left a request unanswered or did not answer whether it runs, no other request goes, alone or
+        // in a run, since each would be waited for as long: this says why what is left stays.
+        var helperStopped: String?
         func note(_ answer: PutBackAnswer) {
             restored.failures.append(answer.failure)
             restored.movedAside.append(answer.movedAside)
@@ -1338,7 +1339,7 @@ public struct TrashService: Sendable {
         func sendRun() async {
             guard !run.isEmpty else { return }
             let reply = await putBackThroughHelper.restore(run)
-            helperWentSilent = helperWentSilent || !reply.wasAnswered
+            helperStopped = helperStopped ?? Self.whyNothingMoreGoes(after: reply.request)
             for (item, answer) in zip(run, reply.left) {
                 if let answer {
                     note((.failed(answer), nil, nil))
@@ -1351,8 +1352,8 @@ public struct TrashService: Sendable {
         for item in items {
             if helperCanAct, !item.replacementStandsInItsPlace, Self.needsTheHelper(toPutBack: item),
                refusal(ofPuttingBack: item, canUseHelper: canUseHelper) == nil {
-                if helperWentSilent {
-                    note((.failed(HelperRefusal.ranOutOfTime.rawValue), nil, nil))
+                if let helperStopped {
+                    note((.failed(helperStopped), nil, nil))
                     continue
                 }
                 run.append(item)
@@ -1360,7 +1361,7 @@ public struct TrashService: Sendable {
                 continue
             }
             await sendRun()
-            note(await putBack(item, canUseHelper: canUseHelper))
+            note(await putBack(item, canUseHelper: canUseHelper, helperStopped: &helperStopped))
         }
         await sendRun()
         let back = zip(items, restored.failures).filter { $0.1 == nil }.map(\.0.originalURL)
@@ -1379,7 +1380,8 @@ public struct TrashService: Sendable {
     /// administrator rights.
     @concurrent
     func restore(_ item: TrashedItem, canUseHelper: Bool = false) async -> RestoreFailure? {
-        await putBack(item, canUseHelper: canUseHelper).failure
+        var helperStopped: String?
+        return await putBack(item, canUseHelper: canUseHelper, helperStopped: &helperStopped).failure
     }
 
     private typealias PutBackAnswer = (
@@ -1388,7 +1390,9 @@ public struct TrashService: Sendable {
 
     /// Puts `item` back, first moving to the Trash the version in its place, which comes back as the item moved
     /// aside. Should `item` not go back after all, that version goes back to its place.
-    private func putBack(_ item: TrashedItem, canUseHelper: Bool) async -> PutBackAnswer {
+    private func putBack(
+        _ item: TrashedItem, canUseHelper: Bool, helperStopped: inout String?
+    ) async -> PutBackAnswer {
         var movedAside: TrashedItem?
         if item.replacementStandsInItsPlace {
             if let refusal = refusal(ofPuttingBack: item, canUseHelper: canUseHelper) { return (refusal, nil, nil) }
@@ -1399,10 +1403,10 @@ public struct TrashService: Sendable {
             replacement.replacedBy = item.identity
             movedAside = replacement
         }
-        let failure = await moveBack(item, canUseHelper: canUseHelper)
+        let failure = await moveBack(item, canUseHelper: canUseHelper, helperStopped: &helperStopped)
         guard failure == nil else {
             guard let movedAside else { return (failure, nil, nil) }
-            let replacementBack = await putBack(movedAside, canUseHelper: canUseHelper)
+            let replacementBack = await putBack(movedAside, canUseHelper: canUseHelper, helperStopped: &helperStopped)
             return (failure, replacementBack.failure == nil ? nil : movedAside, nil)
         }
         return await putBackFinished(item, movedAside: movedAside, canUseHelper: canUseHelper)
@@ -1515,7 +1519,9 @@ public struct TrashService: Sendable {
         !FileManager.default.isWritableFile(atPath: folder(puttingBack: item))
     }
 
-    private func moveBack(_ item: TrashedItem, canUseHelper: Bool) async -> RestoreFailure? {
+    private func moveBack(
+        _ item: TrashedItem, canUseHelper: Bool, helperStopped: inout String?
+    ) async -> RestoreFailure? {
         if let refusal = refusal(ofPuttingBack: item, canUseHelper: canUseHelper) { return refusal }
 
         if !Self.needsTheHelper(toPutBack: item) {
@@ -1536,9 +1542,22 @@ public struct TrashService: Sendable {
                 }
             }
         }
+        if let helperStopped { return .failed(helperStopped) }
         guard canUseHelper, await putBackThroughHelper.isEnabled() else { return .needsHelper }
-        guard let failure = await putBackThroughHelper.restore([item]).left.first ?? nil else { return nil }
+        let reply = await putBackThroughHelper.restore([item])
+        helperStopped = Self.whyNothingMoreGoes(after: reply.request)
+        guard let failure = reply.left.first ?? nil else { return nil }
         return .failed(failure)
+    }
+
+    /// Why an item still to go back through the helper stays once a request went unanswered, or found the helper not
+    /// answering whether it runs, or nil while the helper answers.
+    private static func whyNothingMoreGoes(after request: PrivilegedHelper.PutBack.Request) -> String? {
+        switch request {
+        case .answered: nil
+        case .unanswered: HelperRefusal.ranOutOfTime.rawValue
+        case .notSent: PrivilegedHelper.unavailable
+        }
     }
 
     /// Moves `item` back from the Trash through a descriptor for its folder, making the folders gone on the way

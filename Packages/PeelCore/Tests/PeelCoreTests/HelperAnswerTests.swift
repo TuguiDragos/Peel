@@ -292,10 +292,24 @@ struct HelperAnswerTests {
         let unanswered = PrivilegedHelper.putBack([wentBack, stayed], left: nil)
         let answered = PrivilegedHelper.putBack([wentBack, stayed], left: [:])
 
-        #expect(!unanswered.wasAnswered)
+        #expect(unanswered.request == .unanswered)
         #expect(unanswered.left == [nil, PrivilegedHelper.saidNothing])
-        #expect(answered.wasAnswered)
+        #expect(answered.request == .answered)
         #expect(answered.left == [nil, nil])
+    }
+
+    @Test func aPutBackTheHelperWasNeverAskedForSaysItIsNotAnswering() async {
+        let helper = StandInHelper(answering: nil)
+        defer { helper.stop() }
+        let item = TrashedItem(
+            originalURL: URL(filePath: "/Library/Application Support/org.example.item"),
+            trashedURL: URL(filePath: "/Users/Shared/.Trash/org.example.item"), date: .now
+        )
+
+        let reply = await PrivilegedHelper.restore([item], connecting: helper.connecting, answerWait: 0.2)
+
+        #expect(reply.request == .notSent)
+        #expect(reply.left == [PrivilegedHelper.unavailable])
     }
 
     @Test func aRequestIsSentToTheHelperOfThisVersion() async {

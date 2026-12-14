@@ -21,7 +21,7 @@ struct PutBackThroughTheHelperTests {
             putBackThroughHelper: (isEnabled: { true }, restore: { items in
                 sent.withLock { $0.append(items.map(\.originalURL)) }
                 let left = items.map { _ in PrivilegedHelper.saidNothing }
-                return PrivilegedHelper.PutBack(left: left, wasAnswered: false)
+                return PrivilegedHelper.PutBack(left: left, request: .unanswered)
             })
         ) { url in
             let destination = trash.appending(path: url.lastPathComponent)
@@ -41,5 +41,135 @@ struct PutBackThroughTheHelperTests {
             .failed(PrivilegedHelper.saidNothing), nil, .failed(HelperRefusal.ranOutOfTime.rawValue),
         ])
         #expect(middle.isThere)
+    }
+
+    @Test func anItemThatGoesBackAloneSendsNothingAfterTheHelperLeftARequestUnanswered() async throws {
+        let places = try PutBackPlaces()
+        defer { places.allowAgain() }
+        let first = try places.file(locked: "first")
+        let alone = try places.folder(open: "alone")
+        let service = places.service(answering: .unanswered)
+        var moved = try await places.trash([first, alone], with: service)
+        let replacement = try places.folder(open: "alone", holding: "new")
+        moved[1] = moved[1].replaced(by: replacement)
+        try places.refuseMovingBack(moved[1])
+
+        let result = await service.restore(moved, canUseHelper: true)
+
+        #expect(places.sent.withLock { $0 } == [[first]])
+        #expect(result.failures == [
+            .failed(PrivilegedHelper.saidNothing), .failed(HelperRefusal.ranOutOfTime.rawValue),
+        ])
+        #expect(result.movedAside == [nil, nil])
+        #expect(try String(contentsOf: replacement.appending(path: "inside"), encoding: .utf8) == "new")
+    }
+
+    @Test func noRequestGoesAfterOneAnItemGoingBackAloneLeftUnanswered() async throws {
+        let places = try PutBackPlaces()
+        defer { places.allowAgain() }
+        let alone = try places.folder(open: "alone")
+        let last = try places.file(locked: "last")
+        let service = places.service(answering: .unanswered)
+        let moved = try await places.trash([alone, last], with: service)
+        try places.refuseMovingBack(moved[0])
+
+        let result = await service.restore(moved, canUseHelper: true)
+
+        #expect(places.sent.withLock { $0 } == [[alone]])
+        #expect(result.failures == [
+            .failed(PrivilegedHelper.saidNothing), .failed(HelperRefusal.ranOutOfTime.rawValue),
+        ])
+    }
+
+    @Test func noRequestGoesAfterTheHelperDidNotAnswerWhetherItRuns() async throws {
+        let places = try PutBackPlaces()
+        defer { places.allowAgain() }
+        let first = try places.file(locked: "first")
+        let alone = try places.folder(open: "alone")
+        let last = try places.file(locked: "last")
+        let service = places.service(answering: .notSent)
+        let moved = try await places.trash([first, alone, last], with: service)
+        try places.refuseMovingBack(moved[1])
+
+        let result = await service.restore(moved, canUseHelper: true)
+
+        #expect(places.sent.withLock { $0 } == [[first]])
+        #expect(result.failures == [RestoreFailure?](repeating: .failed(PrivilegedHelper.unavailable), count: 3))
+    }
+}
+
+/// A home with a folder only the helper can put back into and one the person can, and a helper that never puts
+/// anything back.
+private final class PutBackPlaces: Sendable {
+    let directory: TemporaryDirectory
+    let sent = Mutex<[[URL]]>([])
+    private let trashFolder: URL
+    private let locked: URL
+    private let refused = Mutex<[URL]>([])
+
+    init() throws {
+        directory = try TemporaryDirectory()
+        trashFolder = try directory.directory("home/.Trash")
+        locked = try directory.directory("home/Library/org.example.locked")
+        try directory.directory("home/Library/org.example.open")
+    }
+
+    func file(locked name: String) throws -> URL {
+        try directory.file("home/Library/org.example.locked/\(name)", contents: Data(name.utf8))
+    }
+
+    func folder(open name: String, holding text: String? = nil) throws -> URL {
+        try directory.file("home/Library/org.example.open/\(name)/inside", contents: Data((text ?? name).utf8))
+            .deletingLastPathComponent()
+    }
+
+    func service(answering request: PrivilegedHelper.PutBack.Request) -> TrashService {
+        let trashFolder = trashFolder
+        return TrashService(
+            environment: SearchEnvironment(
+                homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+                rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+            ),
+            putBackThroughHelper: (isEnabled: { true }, restore: { [self] items in
+                sent.withLock { $0.append(items.map(\.originalURL)) }
+                let left = request == .notSent ? PrivilegedHelper.unavailable : PrivilegedHelper.saidNothing
+                return PrivilegedHelper.PutBack(left: items.map { _ in left }, request: request)
+            })
+        ) { url in
+            let destination = trashFolder.appending(path: UUID().uuidString)
+            try FileManager.default.moveItem(at: url, to: destination)
+            return destination
+        }
+    }
+
+    /// Moves `urls` to the Trash, then takes the folder only the helper can put back into away from the person.
+    func trash(_ urls: [URL], with service: TrashService) async throws -> [TrashedItem] {
+        let trashed = await service.trash(urls).trashed
+        let moved = urls.compactMap { place in trashed.first { $0.originalURL == place } }
+        try #require(moved.count == urls.count)
+        try #require(chmod(locked.path(percentEncoded: false), 0o555) == 0)
+        return moved
+    }
+
+    /// Makes the folder `item` is in the Trash one the person may not write to, which `rename` refuses to move into
+    /// another folder, so its way back is through the helper although its place is the person's.
+    func refuseMovingBack(_ item: TrashedItem) throws {
+        try #require(chmod(item.trashedURL.path(percentEncoded: false), 0o555) == 0)
+        refused.withLock { $0.append(item.trashedURL) }
+    }
+
+    /// Gives the person their folders back, so the temporary folder can go.
+    func allowAgain() {
+        chmod(locked.path(percentEncoded: false), 0o755)
+        for url in refused.withLock({ $0 }) { chmod(url.path(percentEncoded: false), 0o755) }
+    }
+}
+
+extension TrashedItem {
+    fileprivate func replaced(by replacement: URL) -> TrashedItem {
+        TrashedItem(
+            originalURL: originalURL, trashedURL: trashedURL, date: date, identity: identity,
+            replacedBy: .init(ofItemAt: replacement)
+        )
     }
 }
