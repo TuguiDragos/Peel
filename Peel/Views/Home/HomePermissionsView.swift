@@ -431,7 +431,8 @@ extension HomeModel {
         case .notifications:
             guard state != .on else { return nil }
             return notificationStatus == .notDetermined ? "Turn On" : "Open System Settings"
-        case .finderExtension: return state == .on || isFinderExtensionFromAnotherCopy ? nil : "Open System Settings"
+        case .finderExtension:
+            return state == .on || state == .checking || isFinderExtensionFromAnotherCopy ? nil : "Open System Settings"
         // macOS lists Peel under Open at Login only once it has registered, so the row turns it on, as Settings does.
         case .openAtLogin:
             guard state != .on, loginItem.isKnown else { return nil }

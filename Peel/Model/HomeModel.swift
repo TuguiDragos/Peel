@@ -133,6 +133,8 @@ final class HomeModel {
     private let frontmost: FrontmostApp
     private let defaults: UserDefaults
     private let readsFinderExtension: FinderExtensionReads
+    private let finderExtension: SlowQuestion<Bool>
+    private var waitsForTheFinderExtension = false
     private let readsFullDiskAccess: @Sendable () async -> AccessState
     private let readsModelName: @Sendable () async -> String?
     private let readsNotifications: @Sendable () async -> UNAuthorizationStatus
@@ -140,8 +142,9 @@ final class HomeModel {
     let release: PermissionStep.Release
     private var hasAskedForTheModelName = false
     typealias FinderExtensionReads = (
-        isEnabled: @Sendable () async -> Bool, runsFromAnotherCopy: @Sendable () async -> Bool
+        isEnabled: @Sendable () -> Bool, runsFromAnotherCopy: @Sendable () async -> Bool
     )
+    static let finderExtensionWait: TimeInterval = 2
 
     /// The login item Settings switches too, so Home shows each change as it lands.
     let loginItem: LoginItem
@@ -152,7 +155,7 @@ final class HomeModel {
         defaults: UserDefaults = .standard,
         frontmost: FrontmostApp = .shared,
         readsFinderExtension: FinderExtensionReads = (
-            isEnabled: { await isFinderExtensionEnabled() },
+            isEnabled: { isFinderExtensionEnabled() },
             runsFromAnotherCopy: { await finderExtensionRunsFromAnotherCopy() }
         ),
         readsFullDiskAccess: @escaping @Sendable () async -> AccessState = { await FullDiskAccess.state() },
@@ -168,6 +171,7 @@ final class HomeModel {
         self.defaults = defaults
         self.frontmost = frontmost
         self.readsFinderExtension = readsFinderExtension
+        finderExtension = SlowQuestion(readsFinderExtension.isEnabled)
         self.readsFullDiskAccess = readsFullDiskAccess
         self.readsModelName = readsModelName
         self.readsNotifications = readsNotifications
@@ -378,9 +382,10 @@ final class HomeModel {
         }
         async let access = readsFullDiskAccess()
         async let helperChecked: Void = helper.checkConnection()
+        async let finderExtensionAnswer = finderExtension.answer(within: Self.finderExtensionWait)
 
         notificationStatus = await readsNotifications()
-        let isFinderExtensionEnabled = await readsFinderExtension.isEnabled()
+        let isFinderExtensionEnabled = await finderExtensionAnswer
 
         let fullDisk = await access
         let reachesARunningApp = if #available(macOS 27, *) { true } else { false }
@@ -395,7 +400,7 @@ final class HomeModel {
             .fullDiskAccess: state(for: fullDisk),
             .appManagement: state(for: appManagementSeenThisLaunch ?? appManagement),
             .notifications: notificationStatus == .authorized ? .on : .off,
-            .finderExtension: isFinderExtensionEnabled ? .on : .off,
+            .finderExtension: isFinderExtensionEnabled.map { $0 ? .on : .off } ?? .checking,
             .commandLine: Self.commandLineState(
                 isOnThePath: CommandLineTool.isOnThePath(
                     embedded: Bundle.main.bundleURL.appending(path: "Contents/Helpers/peel")
@@ -407,15 +412,26 @@ final class HomeModel {
             commandCopiedAt = nil
         }
         hasChecked = true
+        if isFinderExtensionEnabled == nil { readAgainWhenTheFinderExtensionAnswers() }
 
         // Only a word of an optional row hangs on this, and `pluginkit` can take seconds, so no row waits for it.
-        isFinderExtensionFromAnotherCopy = isFinderExtensionEnabled
-            ? false : await readsFinderExtension.runsFromAnotherCopy()
+        isFinderExtensionFromAnotherCopy = isFinderExtensionEnabled == false
+            ? await readsFinderExtension.runsFromAnotherCopy() : false
         await helperChecked
         noteHelperWait()
 
         // Free space is read every time, since it is how the user sees that a cleanup worked.
         if !isFirstRead { await readFreeSpace() }
+    }
+
+    private func readAgainWhenTheFinderExtensionAnswers() {
+        guard !waitsForTheFinderExtension else { return }
+        waitsForTheFinderExtension = true
+        Task {
+            await finderExtension.whenAnswered()
+            waitsForTheFinderExtension = false
+            await refresh()
+        }
     }
 
     /// Reads again what is free on the disk, as Home appears after another page may have freed some: a Homebrew
@@ -513,9 +529,8 @@ final class HomeModel {
         FIFinderSyncController.showExtensionManagementInterface()
     }
 
-    /// Off the main thread: it waits for another process to answer.
-    @concurrent
-    private nonisolated static func isFinderExtensionEnabled() async -> Bool {
+    /// It may never return, so it is asked only through `finderExtension`.
+    private nonisolated static func isFinderExtensionEnabled() -> Bool {
         FIFinderSyncController.isExtensionEnabled
     }
 

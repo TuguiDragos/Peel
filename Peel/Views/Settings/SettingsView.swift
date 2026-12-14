@@ -412,7 +412,7 @@ struct GeneralSettingsView: View {
                 } label: {
                     // Uses `HomeModel`'s state, so Home and Settings can't show different answers.
                     let isOn = home.state(of: .finderExtension) == .on
-                    let isOff = home.hasChecked && !isOn && !home.isFinderExtensionFromAnotherCopy
+                    let isOff = home.state(of: .finderExtension) == .off && !home.isFinderExtensionFromAnotherCopy
                     let steps = isOff ? HomeModel.finderExtensionSteps : nil
                     TitleWithState(note: InfoNote(
                         name: String(localized: "Finder extension"),
@@ -423,7 +423,7 @@ struct GeneralSettingsView: View {
                     )) {
                         Text("Finder extension")
                     } state: {
-                        if home.hasChecked {
+                        if home.hasChecked, home.state(of: .finderExtension) != .checking {
                             StatePill(
                                 title: isOn ? "On" : home.isFinderExtensionFromAnotherCopy ? "On in another copy of Peel" : "Off",
                                 symbol: isOn ? "checkmark.circle" : "minus.circle",

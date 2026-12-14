@@ -1,0 +1,57 @@
+import Dispatch
+import Foundation
+import PeelCore
+import Synchronization
+import Testing
+
+struct SlowQuestionTests {
+    @Test func asksOnAThreadOfItsOwnAndNeverOnSwiftsPool() async {
+        let question = SlowQuestion {
+            (queue: String(cString: __dispatch_queue_get_label(nil)), isMain: Thread.isMainThread)
+        }
+
+        let asked = await question.answer(within: 60)
+
+        #expect(asked?.queue.hasSuffix(".cooperative") == false)
+        #expect(asked?.isMain == false)
+    }
+
+    @Test func asksOnceWhileTheAnswerIsOnTheWayAndHandsALateOneToTheNextAsking() async {
+        let asked = Mutex(0)
+        let answers = DispatchSemaphore(value: 0)
+        let question = SlowQuestion {
+            let asking = asked.withLock { asked in
+                asked += 1
+                return asked
+            }
+            answers.wait()
+            return asking
+        }
+
+        #expect(await question.answer(within: 0.1) == nil)
+        #expect(await question.answer(within: 0.1) == nil)
+        #expect(asked.withLock { $0 } == 1)
+
+        answers.signal()
+        await question.whenAnswered()
+        #expect(await question.answer(within: 60) == 1)
+        #expect(asked.withLock { $0 } == 1)
+
+        answers.signal()
+        #expect(await question.answer(within: 60) == 2)
+        await question.whenAnswered()
+    }
+
+    @Test func aTaskCanceledBeforeItAsksAsksNothing() async {
+        let asked = Mutex(0)
+        let question = SlowQuestion { asked.withLock { $0 += 1 } }
+
+        let asking = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await question.answer(within: 60)
+        }
+
+        #expect(await asking.value == nil)
+        #expect(asked.withLock { $0 } == 0)
+    }
+}

@@ -601,6 +601,10 @@ Everything builds with Swift 6.4 in the Swift 6 language mode (Xcode 27). The ap
 default (`SWIFT_DEFAULT_ACTOR_ISOLATION`). Heavy work lives in PeelCore and is marked `@concurrent`, so it runs off
 the main actor.
 
+Home asks whether the Finder extension is on through `SlowQuestion`. macOS answers from another process and may never
+do so, so the question runs on a thread of its own rather than on the threads Swift runs its tasks on, one at a time
+and within a budget, and the row says Checking… until the answer comes.
+
 </details>
 
 <details>
