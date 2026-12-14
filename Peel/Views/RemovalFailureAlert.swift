@@ -213,9 +213,9 @@ struct RemovalFailureAlert: ViewModifier {
             && outcome.putBackFailures.isEmpty && outcome.jobsNotStarted.isEmpty
     }
 
-    /// The jobs a Put Back brought back that didn't start again, under each answer launchd gave.
+    /// The jobs a Put Back brought back that did not start again, under each answer they got.
     private static func jobLines(_ outcome: RemovalOutcome, naming: ([String]) -> String) -> [String] {
-        grouped(outcome.jobsNotStarted, limit: nil, reason: \.answer).groups.map { group in
+        grouped(outcome.jobsNotStarted, limit: nil) { FixedSentence.translated($0.answer) }.groups.map { group in
             let labels = group.items.map(\.label)
             return labels.count == 1
                 ? String(localized: "\(labels[0]) is back, but launchd did not start it again: \(group.reason)")

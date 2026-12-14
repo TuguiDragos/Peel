@@ -210,6 +210,19 @@ struct RemovalFailureAlertTests {
         #expect(RemovalFailureAlert.message(for: outcome).contains("The configuration file is missing."))
     }
 
+    @Test func aSentenceOfPeelsWhyAJobDidNotStartIsShownInTheReadersLanguage() {
+        let earlier = "Two files declare this job."
+        let outcome = RemovalOutcome()
+        outcome.reportPutBack([], of: 2, jobsNotStarted: [
+            ("org.example.first", earlier), ("org.example.second", FixedSentence.declaredTwice.english),
+        ])
+
+        let message = RemovalFailureAlert.message(for: outcome)
+
+        #expect(!message.contains(earlier), "\(message)")
+        #expect(message.components(separatedBy: FixedSentence.translated(earlier)).count == 2, "\(message)")
+    }
+
     @Test func namesTheFirstFoldersAnAlertRefusesAndCountsTheOthers() {
         let most = RemovalFailureAlert.mostListed
         let paths = (1...30).map { "/Users/someone/Folder \($0)" }
