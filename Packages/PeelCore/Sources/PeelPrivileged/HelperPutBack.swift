@@ -13,21 +13,26 @@ public enum HelperPutBack {
         }
     }
 
-    /// For each request in order, nil once the item is back at its destination, otherwise why it isn't. The ledger is
-    /// read once and written once for the whole batch.
+    /// For each request in order, nil once the item is back at its destination, otherwise why it isn't. No item is
+    /// begun after `deadline`. The ledger is read once and written once for the whole batch.
     public static func run(
         _ requests: [Request],
         for user: uid_t,
         policy: PrivilegedPathPolicy,
+        until deadline: ContinuousClock.Instant = .now + .seconds(HelperRequest.timeToMove),
         ledger: () -> HelperLedger? = { HelperLedger() }
     ) -> [String?] {
-        run(requests, for: user, policy: policy, ledger: ledger, exclusively: TrashMover.renameExclusively)
+        run(
+            requests, for: user, policy: policy, stoppingWhen: { ContinuousClock.now >= deadline }, ledger: ledger,
+            exclusively: TrashMover.renameExclusively
+        )
     }
 
     static func run(
         _ requests: [Request],
         for user: uid_t,
         policy: PrivilegedPathPolicy,
+        stoppingWhen isOutOfTime: () -> Bool = { false },
         ledger: () -> HelperLedger?,
         exclusively: TrashMover.ExclusiveRename
     ) -> [String?] {
@@ -43,6 +48,7 @@ public enum HelperPutBack {
         // Each destination is opened right before its item moves: an item put back earlier in the batch can be the
         // folder the next one goes into.
         let answers = requests.map { request -> String? in
+            guard !isOutOfTime() else { return HelperRefusal.ranOutOfTime.rawValue }
             guard let trashed = policy.openInTrash(request.trashPath, trash: trash) else {
                 return HelperRefusal.notInTrash.rawValue
             }

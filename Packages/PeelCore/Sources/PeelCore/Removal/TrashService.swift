@@ -444,6 +444,9 @@ public struct TrashService: Sendable {
     typealias StartJob = @Sendable (LaunchdCleanup.Job, _ canUseHelper: Bool) async -> String?
     typealias ForgetDomains = @Sendable ([URL], _ owner: String?) async -> Void
     typealias MoveThroughHelper = @Sendable ([URL]) async -> TrashResult
+    typealias PutBackThroughHelper = (
+        isEnabled: @Sendable () async -> Bool, restore: @Sendable ([TrashedItem]) async -> PrivilegedHelper.PutBack
+    )
     typealias PutBackDockTiles = @Sendable (_ items: [URL]) async -> Void
     typealias RunningInside = @Sendable (_ app: URL) async -> [LaunchdCleanup.Running]
     typealias RunningJobs = @Sendable () async -> Set<pid_t>
@@ -465,6 +468,7 @@ public struct TrashService: Sendable {
     private let startJob: StartJob
     private let forgetDomains: ForgetDomains
     private let moveThroughHelper: MoveThroughHelper
+    private let putBackThroughHelper: PutBackThroughHelper
     private let putBackDockTiles: PutBackDockTiles
     private let runningInside: RunningInside
     private let stopRunning: StopRunning
@@ -497,6 +501,9 @@ public struct TrashService: Sendable {
             startJob: LaunchdCleanup.start,
             forgetDomains: { await PreferenceCleanup.forgetDomains(for: $0, ownedBy: $1) },
             moveThroughHelper: Self.moveThroughTheHelper,
+            putBackThroughHelper: (
+                isEnabled: { PrivilegedHelper.status == .enabled }, restore: { await PrivilegedHelper.restore($0) }
+            ),
             putBackDockTiles: { await DockTiles().putBack($0) },
             runningInside: { await LaunchdCleanup.running(inside: $0, environment: environment) },
             stopRunning: { await LaunchdCleanup.stop($0, canUseHelper: $1) },
@@ -522,6 +529,9 @@ public struct TrashService: Sendable {
         startJob: @escaping StartJob = { _, _ in nil },
         forgetDomains: @escaping ForgetDomains = { _, _ in },
         moveThroughHelper: @escaping MoveThroughHelper = Self.asIfThereWereNoHelper,
+        putBackThroughHelper: PutBackThroughHelper = (
+            isEnabled: { false }, restore: { PrivilegedHelper.PutBack(left: $0.map { _ in nil }, wasAnswered: true) }
+        ),
         putBackDockTiles: @escaping PutBackDockTiles = { _ in },
         runningInside: @escaping RunningInside = { _ in [] },
         stopRunning: @escaping StopRunning = { _, _ in [] },
@@ -544,6 +554,7 @@ public struct TrashService: Sendable {
             startJob: startJob,
             forgetDomains: forgetDomains,
             moveThroughHelper: moveThroughHelper,
+            putBackThroughHelper: putBackThroughHelper,
             putBackDockTiles: putBackDockTiles,
             runningInside: runningInside,
             stopRunning: stopRunning,
@@ -567,6 +578,7 @@ public struct TrashService: Sendable {
         startJob: @escaping StartJob,
         forgetDomains: @escaping ForgetDomains,
         moveThroughHelper: @escaping MoveThroughHelper,
+        putBackThroughHelper: PutBackThroughHelper,
         putBackDockTiles: @escaping PutBackDockTiles,
         runningInside: @escaping RunningInside,
         stopRunning: @escaping StopRunning,
@@ -591,6 +603,7 @@ public struct TrashService: Sendable {
         self.startJob = startJob
         self.forgetDomains = forgetDomains
         self.moveThroughHelper = moveThroughHelper
+        self.putBackThroughHelper = putBackThroughHelper
         self.putBackDockTiles = putBackDockTiles
         self.runningInside = runningInside
         self.stopRunning = stopRunning
@@ -617,6 +630,7 @@ public struct TrashService: Sendable {
             startJob: startJob,
             forgetDomains: forgetDomains,
             moveThroughHelper: moveThroughHelper,
+            putBackThroughHelper: putBackThroughHelper,
             putBackDockTiles: putBackDockTiles,
             runningInside: runningInside,
             stopRunning: stopRunning,
@@ -1311,9 +1325,11 @@ public struct TrashService: Sendable {
 
     private func putBack(_ items: [TrashedItem], canUseHelper: Bool) async -> Restored {
         var restored = Restored()
-        let helperCanAct = canUseHelper && PrivilegedHelper.status == .enabled
+        let helperCanAct = canUseHelper ? await putBackThroughHelper.isEnabled() : false
         // Items the helper puts back one after another go in one request, which reads and writes its ledger once.
         var run: [TrashedItem] = []
+        // After a request the helper left unanswered no other is sent, since each would be waited for as long.
+        var helperWentSilent = false
         func note(_ answer: PutBackAnswer) {
             restored.failures.append(answer.failure)
             restored.movedAside.append(answer.movedAside)
@@ -1321,8 +1337,9 @@ public struct TrashService: Sendable {
         }
         func sendRun() async {
             guard !run.isEmpty else { return }
-            let answers = await PrivilegedHelper.restore(run)
-            for (item, answer) in zip(run, answers) {
+            let reply = await putBackThroughHelper.restore(run)
+            helperWentSilent = helperWentSilent || !reply.wasAnswered
+            for (item, answer) in zip(run, reply.left) {
                 if let answer {
                     note((.failed(answer), nil, nil))
                 } else {
@@ -1334,6 +1351,10 @@ public struct TrashService: Sendable {
         for item in items {
             if helperCanAct, !item.replacementStandsInItsPlace, Self.needsTheHelper(toPutBack: item),
                refusal(ofPuttingBack: item, canUseHelper: canUseHelper) == nil {
+                if helperWentSilent {
+                    note((.failed(HelperRefusal.ranOutOfTime.rawValue), nil, nil))
+                    continue
+                }
                 run.append(item)
                 if run.count == HelperRequest.maximumItems { await sendRun() }
                 continue
@@ -1515,8 +1536,8 @@ public struct TrashService: Sendable {
                 }
             }
         }
-        guard canUseHelper, PrivilegedHelper.status == .enabled else { return .needsHelper }
-        guard let failure = await PrivilegedHelper.restore([item]).first ?? nil else { return nil }
+        guard canUseHelper, await putBackThroughHelper.isEnabled() else { return .needsHelper }
+        guard let failure = await putBackThroughHelper.restore([item]).left.first ?? nil else { return nil }
         return .failed(failure)
     }
 

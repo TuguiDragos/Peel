@@ -269,10 +269,33 @@ struct HelperAnswerTests {
             )
         }
 
-        let answers = await PrivilegedHelper.restore(items, connecting: helper.connecting, answerWait: Self.anyWait)
+        let reply = await PrivilegedHelper.restore(items, connecting: helper.connecting, answerWait: Self.anyWait)
+        let answers = reply.left
 
         #expect(answers == items.map { _ in HelperRefusal.tooManyItems.rawValue })
         #expect(helper.questions.withLock { $0 } == 0)
+    }
+
+    @Test func anUnansweredPutBackCountsAsBackOnlyWhatStandsInItsPlaceAgain() throws {
+        let directory = try TemporaryDirectory()
+        let back = try directory.file("org.example.back", contents: Data("back".utf8))
+        let inTheTrash = try directory.file("org.example.waiting", contents: Data("waiting".utf8))
+        let wentBack = TrashedItem(
+            originalURL: back, trashedURL: directory.url.appending(path: "org.example.back 2"), date: .now,
+            identity: .init(ofItemAt: back)
+        )
+        let stayed = TrashedItem(
+            originalURL: directory.url.appending(path: "org.example.waiting place"), trashedURL: inTheTrash, date: .now,
+            identity: .init(ofItemAt: inTheTrash)
+        )
+
+        let unanswered = PrivilegedHelper.putBack([wentBack, stayed], left: nil)
+        let answered = PrivilegedHelper.putBack([wentBack, stayed], left: [:])
+
+        #expect(!unanswered.wasAnswered)
+        #expect(unanswered.left == [nil, PrivilegedHelper.saidNothing])
+        #expect(answered.wasAnswered)
+        #expect(answered.left == [nil, nil])
     }
 
     @Test func aRequestIsSentToTheHelperOfThisVersion() async {

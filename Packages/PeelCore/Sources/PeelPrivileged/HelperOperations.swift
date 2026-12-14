@@ -17,6 +17,7 @@ public enum HelperOperations {
         paths: [String],
         caller: Caller,
         policy: (HelperRequest.Caller) -> PrivilegedPathPolicy,
+        until deadline: ContinuousClock.Instant = .now + .seconds(HelperRequest.timeToMove),
         ledger: () -> HelperLedger? = { HelperLedger() }
     ) -> (moved: [String: String], failed: [String: String]) {
         let request = "Move to the Trash"
@@ -34,7 +35,6 @@ public enum HelperOperations {
         guard let trash = policy.openTrash(ownedBy: admitted.user, making: true) else {
             return refusal(.noTrash, for: admitted.user)
         }
-        let deadline = ContinuousClock.now + .seconds(HelperRequest.timeToMove)
 
         // The app asks to move only what the person chose, so a folder too full for a quick look is read whole, as
         // the app reads it, until the request's time runs out.
@@ -95,6 +95,7 @@ public enum HelperOperations {
         to destinations: [String],
         caller: Caller,
         policy: (HelperRequest.Caller) -> PrivilegedPathPolicy,
+        until deadline: ContinuousClock.Instant = .now + .seconds(HelperRequest.timeToMove),
         ledger: () -> HelperLedger? = { HelperLedger() }
     ) -> [String: String] {
         let request = "Put Back"
@@ -113,7 +114,7 @@ public enum HelperOperations {
         }
         let answers = HelperPutBack.run(
             zip(trashPaths, destinations).map { HelperPutBack.Request($0, to: $1) },
-            for: admitted.user, policy: policy(admitted), ledger: ledger
+            for: admitted.user, policy: policy(admitted), until: deadline, ledger: ledger
         )
         var left: [String: String] = [:]
         for (path, answer) in zip(trashPaths, answers) {

@@ -269,6 +269,62 @@ struct HelperOperationsTests {
         #expect(writes.count == 1)
     }
 
+    @Test func aPutBackWhoseTimeRanOutPutsNothingBackAndSaysSoForEachItem() throws {
+        let directory = try TemporaryDirectory()
+        try directory.directory("home/.Trash")
+        try directory.directory("root/Library/Caches")
+        let policy = served(directory)
+        let ledger = try ledger(directory)
+        let caches = try (0..<3).map { try cache("org.example.cache\($0)", in: directory) }
+        let moved = HelperOperations.moveToTrash(
+            account: getuid(), version: HelperIdentity.protocolVersion, approval: Data(), paths: caches,
+            caller: account(directory), policy: { _ in policy }, ledger: { ledger }
+        ).moved
+        let trashed = caches.compactMap { moved[$0] }
+
+        let left = HelperOperations.putBack(
+            account: getuid(), version: HelperIdentity.protocolVersion, approval: Data(), from: trashed, to: caches,
+            caller: account(directory), policy: { _ in policy }, until: .now - .seconds(1), ledger: { ledger }
+        )
+
+        #expect(trashed.count == 3)
+        #expect(left == Dictionary(uniqueKeysWithValues: trashed.map { ($0, HelperRefusal.ranOutOfTime.rawValue) }))
+        #expect(trashed.allSatisfy { FileManager.default.fileExists(atPath: $0) })
+        let again = HelperOperations.putBack(
+            account: getuid(), version: HelperIdentity.protocolVersion, approval: Data(), from: trashed, to: caches,
+            caller: account(directory), policy: { _ in policy }, ledger: { ledger }
+        )
+        #expect(again.isEmpty)
+        #expect(caches.allSatisfy { FileManager.default.fileExists(atPath: $0) })
+    }
+
+    @Test func aPutBackBeginsNoItemPastItsTime() throws {
+        let directory = try TemporaryDirectory()
+        try directory.directory("home/.Trash")
+        try directory.directory("root/Library/Caches")
+        let policy = served(directory)
+        let ledger = try ledger(directory)
+        let caches = try (0..<3).map { try cache("org.example.cache\($0)", in: directory) }
+        let moved = HelperOperations.moveToTrash(
+            account: getuid(), version: HelperIdentity.protocolVersion, approval: Data(), paths: caches,
+            caller: account(directory), policy: { _ in policy }, ledger: { ledger }
+        ).moved
+        var begun = 0
+
+        let answers = HelperPutBack.run(
+            caches.compactMap { path in moved[path].map { HelperPutBack.Request($0, to: path) } },
+            for: getuid(), policy: policy, stoppingWhen: {
+                begun += 1
+                return begun > 1
+            }, ledger: { ledger }, exclusively: TrashMover.renameExclusively
+        )
+
+        #expect(answers == [nil, HelperRefusal.ranOutOfTime.rawValue, HelperRefusal.ranOutOfTime.rawValue])
+        #expect(FileManager.default.fileExists(atPath: caches[0]))
+        #expect(!FileManager.default.fileExists(atPath: caches[1]))
+        #expect(!FileManager.default.fileExists(atPath: caches[2]))
+    }
+
     @Test func putsNothingBackForARequestOfAnotherVersion() throws {
         let directory = try TemporaryDirectory()
         let policy = served(directory)

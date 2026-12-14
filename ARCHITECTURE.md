@@ -499,8 +499,10 @@ asks the person to approve it once. It talks to the app over XPC.
 - Its calls are declared by `PeelHelperProtocol`, in `Packages/PeelCore/Sources/PeelPrivileged/HelperInterface.swift`.
   The app reaches them through `PrivilegedHelper`, which first asks whether the helper answers, within 15 seconds, and
   waits at most 120 seconds for a request.
-- The helper begins nothing of a request after 90 seconds, and answers with what it got to
-  (`HelperRequest.timeToMove`). So its answer comes before Peel stops waiting.
+- The helper begins nothing of a request after 90 seconds from its arrival, a move and a Put Back alike, and answers
+  with what it got to (`HelperRequest.timeToMove`). So its answer comes before Peel stops waiting. An answer lost all
+  the same is read from the disk: an item counts as put back only when it stands in its place again, known by its
+  identity, and the same Put Back sends no other request.
 - Every request passes `HelperRequest.admit` before any work: the protocol version, at most 100 items, no path longer
   than macOS allows, and then the account behind it.
 
