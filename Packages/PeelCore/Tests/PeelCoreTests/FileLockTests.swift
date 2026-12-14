@@ -83,7 +83,12 @@ struct FileLockTests {
     @Test func runsTheChangeWhenTheLockIsRefused() throws {
         let directory = try TemporaryDirectory()
         let file = directory.url.appending(path: "exclusions.json")
-        #expect(mkfifo(file.path(percentEncoded: false) + ".lock", 0o600) == 0)
+        let lock = file.path(percentEncoded: false) + ".lock"
+        try #require(mkfifo(lock, 0o600) == 0)
+        let descriptor = open(lock, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0o600)
+        try #require(descriptor >= 0)
+        defer { close(descriptor) }
+        try #require(flock(descriptor, LOCK_EX | LOCK_NB) != 0)
 
         #expect(FileLock.whileHeld(beside: file) { 42 } == 42)
     }
