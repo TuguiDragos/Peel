@@ -1048,7 +1048,7 @@ Homebrew install takes them from there.
 | `~/Library/Application Support/Peel/homebrew.json` | The `brew` the person chose for a Homebrew in a folder of its own. The app and `peel` run it, and no other while it is chosen, even when it can no longer be run or the file cannot be read. Its upgrades and uninstalls go to Terminal, since any program of the account can write this file. |
 | `~/Library/Application Support/Peel/Terminal/zshrc`, `Terminal/ssh_config` | The shell and ssh settings chosen on the Terminal page, which zsh and ssh read through the lines the person adds. |
 | `~/Library/Application Support/Peel/release-notes.json` | What is new in each update that waits, as the update sources of the app say it, so its page shows it with no connection. |
-| `~/Library/Application Support/Peel/*.lock` | The lock beside each file the app and `peel` both change, so a read and the write after it are one step (`FileLock`). |
+| `~/Library/Application Support/Peel/*.lock` | The lock beside each file the app and `peel` both change, so a read and the write after it are one step (`FileLock`). When the lock cannot be had, as on a network disk mounted without locks, the change runs without it: each write still replaces the whole file, but a change the app and `peel` make at the same moment can be lost. |
 | `~/Library/Application Support/Peel/*-damaged-*` | A file of Peel that could not be read, set aside under another name so the next save does not overwrite it (`DamagedFile`). |
 | `~/Library/Logs/Peel/<name>` | What the app measured while `PEEL_MEASURE=<name>` was set. |
 | `~/Library/Caches/com.tuguidragos.Peel/org.sparkle-project.Sparkle/` | The download Sparkle makes of an update the person chose to install, and what it prepares to install it. |

@@ -79,4 +79,12 @@ struct FileLockTests {
 
         #expect(FileLock.whileHeld(beside: directory.url.appending(path: "Locked/exclusions.json")) { 42 } == 42)
     }
+
+    @Test func runsTheChangeWhenTheLockIsRefused() throws {
+        let directory = try TemporaryDirectory()
+        let file = directory.url.appending(path: "exclusions.json")
+        #expect(mkfifo(file.path(percentEncoded: false) + ".lock", 0o600) == 0)
+
+        #expect(FileLock.whileHeld(beside: file) { 42 } == 42)
+    }
 }
