@@ -503,8 +503,9 @@ asks the person to approve it once. It talks to the app over XPC.
 - The helper begins nothing of a request after 90 seconds from its arrival, a move and a Put Back alike, and answers
   with what it got to (`HelperRequest.timeToMove`). So its answer comes before Peel stops waiting. An answer lost all
   the same is read from the disk: an item counts as put back only when it stands in its place again, known by its
-  identity. After a request left unanswered, or once the helper does not answer whether it runs, the same Put Back
-  sends it nothing more, whether an item goes back in a batch or alone.
+  identity. After a request or the start of a daemon left unanswered, or once the helper does not answer whether it
+  runs, the same Put Back sends it nothing more, whether an item goes back in a batch or alone, and a daemon put back
+  stays stopped, said to be so because the helper is not answering.
 - Every request passes `HelperRequest.admit` before any work: the protocol version, at most 100 items, no path longer
   than macOS allows, and then the account behind it.
 

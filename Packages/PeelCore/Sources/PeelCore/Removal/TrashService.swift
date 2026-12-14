@@ -1343,7 +1343,7 @@ public struct TrashService: Sendable {
                     note((.failed(answer), nil, nil))
                 } else {
                     note(await putBackFinished(
-                        item, movedAside: nil, canUseHelper: canUseHelper, helperStopped: helper.stopped
+                        item, movedAside: nil, canUseHelper: canUseHelper, helper: &helper
                     ))
                 }
             }
@@ -1389,8 +1389,8 @@ public struct TrashService: Sendable {
     )
 
     /// What one Put Back learned of the helper, for all its items: whether it runs, asked once, and, once it left a
-    /// request unanswered or did not answer whether it runs, why nothing more goes to it.
-    private struct HelperOfThePutBack {
+    /// request or the start of a daemon unanswered or did not answer whether it runs, why nothing more goes to it.
+    struct HelperOfThePutBack {
         var isEnabled: Bool?
         var stopped: String?
     }
@@ -1417,13 +1417,13 @@ public struct TrashService: Sendable {
             return (failure, replacementBack.failure == nil ? nil : movedAside, nil)
         }
         return await putBackFinished(
-            item, movedAside: movedAside, canUseHelper: canUseHelper, helperStopped: helper.stopped
+            item, movedAside: movedAside, canUseHelper: canUseHelper, helper: &helper
         )
     }
 
     /// What follows `item` back in its place: its line in the journal goes, and the job it stopped starts again.
     func putBackFinished(
-        _ item: TrashedItem, movedAside: TrashedItem?, canUseHelper: Bool, helperStopped: String?
+        _ item: TrashedItem, movedAside: TrashedItem?, canUseHelper: Bool, helper: inout HelperOfThePutBack
     ) async -> PutBackAnswer {
         journal?.forget([item])
         // The job this put back stopped is the item's own, or the one the version moved aside ran. The label comes
@@ -1433,8 +1433,11 @@ public struct TrashService: Sendable {
            let job = LaunchdCleanup.jobs(for: [item.originalURL], environment: environment).first,
            job.label == label, await !job.isKeptOffBySystemSettings() {
             // A daemon starts through the helper, which this Put Back no longer asks.
-            if job.isDaemon, let helperStopped { return (nil, movedAside, (label, helperStopped)) }
-            if let answer = await startJob(job, canUseHelper) { return (nil, movedAside, (label, answer)) }
+            if job.isDaemon, helper.stopped != nil { return (nil, movedAside, (label, PrivilegedHelper.unavailable)) }
+            if let answer = await startJob(job, canUseHelper) {
+                if job.isDaemon, answer == PrivilegedHelper.unavailable { helper.stopped = answer }
+                return (nil, movedAside, (label, answer))
+            }
         }
         return (nil, movedAside, nil)
     }

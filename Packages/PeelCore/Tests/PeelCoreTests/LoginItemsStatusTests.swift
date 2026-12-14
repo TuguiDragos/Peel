@@ -124,9 +124,10 @@ struct LoginItemsStatusTests {
             moveToTrash: { $0 }
         )
         let back = TrashedItem(originalURL: agent, trashedURL: agent, date: .now, stoppedJob: "org.example.agent")
+        var helper = TrashService.HelperOfThePutBack()
 
         let answer = await LoginItemsStatus.$standIn.withValue({ _ in .unknown }) {
-            await service.putBackFinished(back, movedAside: nil, canUseHelper: true, helperStopped: nil)
+            await service.putBackFinished(back, movedAside: nil, canUseHelper: true, helper: &helper)
         }
 
         #expect(started.withLock { $0 }.isEmpty)

@@ -145,22 +145,46 @@ struct PutBackThroughTheHelperTests {
             startJob: { job, _ in started.withLock { $0.append(job.label) }; return nil },
             moveToTrash: { $0 }
         )
-        let stopped = HelperRefusal.ranOutOfTime.rawValue
 
-        let answers = await LoginItemsStatus.$standIn.withValue({ _ in .allowed }) {
-            var answers: [TrashService.PutBackAnswer] = []
-            for (plist, label) in [(daemon, "org.example.daemon"), (agent, "org.example.agent")] {
-                let back = TrashedItem(originalURL: plist, trashedURL: plist, date: .now, stoppedJob: label)
-                answers.append(
-                    await service.putBackFinished(back, movedAside: nil, canUseHelper: true, helperStopped: stopped)
-                )
+        for stopped in [HelperRefusal.ranOutOfTime.rawValue, PrivilegedHelper.unavailable] {
+            var helper = TrashService.HelperOfThePutBack(isEnabled: true, stopped: stopped)
+            let answers = await LoginItemsStatus.$standIn.withValue({ _ in .allowed }) {
+                var answers: [TrashService.PutBackAnswer] = []
+                for (plist, label) in [(daemon, "org.example.daemon"), (agent, "org.example.agent")] {
+                    let back = TrashedItem(originalURL: plist, trashedURL: plist, date: .now, stoppedJob: label)
+                    answers.append(
+                        await service.putBackFinished(back, movedAside: nil, canUseHelper: true, helper: &helper)
+                    )
+                }
+                return answers
             }
-            return answers
+
+            #expect(answers.map(\.jobNotStarted?.label) == ["org.example.daemon", nil])
+            #expect(answers.map(\.jobNotStarted?.answer) == [PrivilegedHelper.unavailable, nil])
+        }
+        #expect(started.withLock { $0 } == ["org.example.agent", "org.example.agent"])
+    }
+
+    @Test func aDaemonTheHelperDoesNotStartStopsWhatIsLeftOfThePutBack() async throws {
+        let directory = try TemporaryDirectory()
+        let daemon = try directory.file("root/Library/LaunchDaemons/org.example.daemon.plist", contents: job("daemon"))
+        let service = TrashService(
+            environment: SearchEnvironment(
+                homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+                rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+            ),
+            startJob: { _, _ in PrivilegedHelper.unavailable },
+            moveToTrash: { $0 }
+        )
+        var helper = TrashService.HelperOfThePutBack(isEnabled: true)
+        let back = TrashedItem(originalURL: daemon, trashedURL: daemon, date: .now, stoppedJob: "org.example.daemon")
+
+        let answer = await LoginItemsStatus.$standIn.withValue({ _ in .allowed }) {
+            await service.putBackFinished(back, movedAside: nil, canUseHelper: true, helper: &helper)
         }
 
-        #expect(started.withLock { $0 } == ["org.example.agent"])
-        #expect(answers.map(\.jobNotStarted?.label) == ["org.example.daemon", nil])
-        #expect(answers.map(\.jobNotStarted?.answer) == [stopped, nil])
+        #expect(answer.jobNotStarted?.answer == PrivilegedHelper.unavailable)
+        #expect(helper.stopped == PrivilegedHelper.unavailable)
     }
 
     private func job(_ name: String) throws -> Data {
