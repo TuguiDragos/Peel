@@ -609,9 +609,9 @@ Home asks whether the Finder extension is on, and Peel asks `smd` about its logi
 `SlowQuestion`. macOS answers from another process and may never do so, so each question runs on a thread of its own
 rather than on the threads Swift runs its tasks on, one at a time and within a budget. Until the answer comes, the row
 says Checking… and the helper counts as not ready. A late answer counts for two seconds only, since what it says may
-change, and a change of the helper or of the login item makes the next question a new one. The one read that waits
-for `smd` with no budget is the status of the helper at launch, so the items it can move are known from the first
-frame.
+change, and a change of the helper or of the login item makes the next question a new one. The status of the helper
+at launch is asked the same way, so the window never waits for `smd`; until it answers, the helper pane in Settings
+offers no step.
 
 </details>
 

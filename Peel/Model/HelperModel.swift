@@ -23,7 +23,7 @@ final class HelperModel {
     /// Whether the helper can move items: macOS said at the last check that it is registered, and it has not failed to
     /// answer. For an account that isn't an administrator each action asks an administrator first.
     var canAct: Bool {
-        !statusWentUnanswered && standing == .ready
+        isStatusKnown && standing == .ready
     }
 
     var isRegistered: Bool {
@@ -41,7 +41,7 @@ final class HelperModel {
     /// This lets it say why.
     private(set) var isRegisteredByAnotherCopy = false
     private(set) var hasChecked = false
-    private(set) var statusWentUnanswered = false
+    private(set) var isStatusKnown: Bool
     private var waitsForMacOS = false
     /// When the check shown began.
     private(set) var readBegan: Date?
@@ -74,7 +74,8 @@ final class HelperModel {
     init(
         performing: @escaping (Action) async throws -> Void = HelperModel.perform,
         announcing: @escaping (AttributedString) -> Void = { AccessibilityNotification.Announcement($0).post() },
-        status: PrivilegedHelper.Status = PrivilegedHelper.status,
+        status: PrivilegedHelper.Status? = nil,
+        launchStatus: @escaping () async -> PrivilegedHelper.Status? = PrivilegedHelper.currentStatus,
         reading: @escaping () async -> Reading = HelperModel.read,
         whenMacOSAnswers: @escaping () async -> Void = PrivilegedHelper.whenStatusAnswered,
         approving: @escaping () async -> PrivilegedHelper.ChangeApproval = PrivilegedHelper.approvalToChange,
@@ -83,12 +84,27 @@ final class HelperModel {
     ) {
         self.performing = performing
         self.announcing = announcing
-        self.status = status
+        // Not shown or acted on until the status is known.
+        self.status = status ?? .notRegistered
+        isStatusKnown = status != nil
         self.reading = reading
         self.whenMacOSAnswers = whenMacOSAnswers
         self.approving = approving
         self.openingLoginItems = openingLoginItems
         self.asksMacOSFirst = asksMacOSFirst
+        if status == nil { readStatus(launchStatus) }
+    }
+
+    /// Asks at launch, off the main thread, as a check, so a newer check keeps its own answer.
+    private func readStatus(_ launchStatus: @escaping () async -> PrivilegedHelper.Status?) {
+        let check = checks.start()
+        Task {
+            let status = await launchStatus()
+            guard checks.mayShow(check) else { return }
+            guard let status else { return checkAgainWhenMacOSAnswers() }
+            self.status = status
+            isStatusKnown = true
+        }
     }
 
     /// Asks macOS and the helper, the helper only once it is registered.
@@ -129,12 +145,12 @@ final class HelperModel {
         guard checks.mayShow(check) else { return }
         isAdministrator = read.isAdministrator
         guard let status = read.status else {
-            statusWentUnanswered = true
+            isStatusKnown = false
             hasChecked = false
             checkAgainWhenMacOSAnswers()
             return
         }
-        statusWentUnanswered = false
+        isStatusKnown = true
         self.status = status
         isResponding = read.isResponding
         isRegisteredByAnotherCopy = read.isRegisteredByAnotherCopy

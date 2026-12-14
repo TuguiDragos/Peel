@@ -575,7 +575,7 @@ struct GeneralSettingsView: View {
                     }
                 }
                 // Homebrew removes the links its cask made, and no other.
-                if selfUninstall.leavesCommandLineTool(way: way, helper: helper.status),
+                if helper.isStatusKnown, selfUninstall.leavesCommandLineTool(way: way, helper: helper.status),
                    ownCask?.commandLinks.contains(CommandLineTool.path) != true {
                     CopyableLines(
                         caption: isStandardAccount
@@ -828,9 +828,16 @@ struct HelperSettingsView: View {
         }
     }
 
-    /// What can be done about the state, the step it asks for last.
+    /// What can be done about the state, the step it asks for last, and nothing while the state is not known.
     @ViewBuilder
     private var actions: some View {
+        if helper.isStatusKnown {
+            stepsForTheState
+        }
+    }
+
+    @ViewBuilder
+    private var stepsForTheState: some View {
         if helper.isRegistered {
             uninstallButton
         }
