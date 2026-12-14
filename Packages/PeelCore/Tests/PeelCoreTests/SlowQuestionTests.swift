@@ -42,6 +42,20 @@ struct SlowQuestionTests {
         await question.whenAnswered()
     }
 
+    @Test func anAskingAfterOneLeftWithoutTheAnswerIsNotKeptWaitingAgain() async {
+        let never = DispatchSemaphore(value: 0)
+        defer { never.signal() }
+        let question = SlowQuestion {
+            _ = never.wait(timeout: .now() + 3_600)
+            return 1
+        }
+        #expect(await question.answer(within: 0.1) == nil)
+
+        let asked = ContinuousClock.now
+        #expect(await question.answer(within: 120) == nil)
+        #expect(asked.duration(to: .now) < .seconds(60))
+    }
+
     @Test func aLateAnswerOlderThanItsAgeIsAskedAgain() async {
         let asked = Mutex(0)
         let answers = DispatchSemaphore(value: 0)

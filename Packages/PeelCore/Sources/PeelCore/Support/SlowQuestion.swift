@@ -1,11 +1,12 @@
 public import Foundation
 import Synchronization
 
-/// A question to macOS that may never be answered, asked on a thread of its own and one at a time: an asking while one
-/// is on the way waits for it, and an answer that comes once nobody waits goes to an asking within `keptFor` of it.
+/// A question to macOS that may never be answered, asked on a thread of its own and one at a time. An asking waits for
+/// the one on the way, not at all once that one left an asking unanswered, and a late answer is kept for `keptFor`.
 public final class SlowQuestion<Value: Sendable>: Sendable {
     private struct State {
         var isOnTheWay = false
+        var leftOneUnanswered = false
         var kept: (value: Value, at: ContinuousClock.Instant)?
         var askings: [Int: CheckedContinuation<Value?, Never>] = [:]
         var lastAsking = 0
@@ -13,7 +14,7 @@ public final class SlowQuestion<Value: Sendable>: Sendable {
     }
 
     private enum Begun {
-        case answered(Value)
+        case answered(Value?)
         case waiting(Int, asks: Bool)
     }
 
@@ -36,6 +37,7 @@ public final class SlowQuestion<Value: Sendable>: Sendable {
                     state.kept = nil
                     if kept.at.duration(to: .now) <= keptFor { return .answered(kept.value) }
                 }
+                if state.isOnTheWay, state.leftOneUnanswered { return .answered(nil) }
                 state.lastAsking += 1
                 state.askings[state.lastAsking] = continuation
                 defer { state.isOnTheWay = true }
@@ -69,6 +71,7 @@ public final class SlowQuestion<Value: Sendable>: Sendable {
             let value = question()
             let (askings, watchers) = state.withLock { state in
                 state.isOnTheWay = false
+                state.leftOneUnanswered = false
                 if state.askings.isEmpty { state.kept = (value, .now) }
                 defer {
                     state.askings = [:]
@@ -89,6 +92,10 @@ public final class SlowQuestion<Value: Sendable>: Sendable {
     }
 
     private func giveUp(_ asking: Int) {
-        state.withLock { $0.askings.removeValue(forKey: asking) }?.resume(returning: nil)
+        state.withLock { state in
+            let waiting = state.askings.removeValue(forKey: asking)
+            if waiting != nil, state.isOnTheWay { state.leftOneUnanswered = true }
+            return waiting
+        }?.resume(returning: nil)
     }
 }
