@@ -43,6 +43,41 @@ struct PutBackThroughTheHelperTests {
         #expect(middle.isThere)
     }
 
+    @Test func whetherTheHelperRunsIsAskedOnceForAWholePutBack() async throws {
+        let directory = try TemporaryDirectory()
+        let trash = try directory.directory("home/.Trash")
+        let locked = try directory.directory("home/Library/org.example.locked")
+        let files = try ["one", "two", "three"].map {
+            try directory.file("home/Library/org.example.locked/\($0)", contents: Data($0.utf8))
+        }
+        let asked = Mutex(0)
+        let service = TrashService(
+            environment: SearchEnvironment(
+                homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+                rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+            ),
+            putBackThroughHelper: (isEnabled: {
+                asked.withLock { $0 += 1 }
+                return false
+            }, restore: { items in PrivilegedHelper.PutBack(left: items.map { _ in nil }, request: .answered) })
+        ) { url in
+            let destination = trash.appending(path: url.lastPathComponent)
+            try FileManager.default.moveItem(at: url, to: destination)
+            return destination
+        }
+        let trashed = await service.trash(files).trashed
+        let path = locked.path(percentEncoded: false)
+        try #require(chmod(path, 0o555) == 0)
+        defer { chmod(path, 0o755) }
+        try #require(!FileManager.default.createFile(atPath: path + "/probe", contents: nil))
+        let before = asked.withLock { $0 }
+
+        let result = await service.restore(trashed, canUseHelper: true)
+
+        #expect(asked.withLock { $0 } - before == 1)
+        #expect(result.failures == [.needsHelper, .needsHelper, .needsHelper])
+    }
+
     @Test func anItemThatGoesBackAloneSendsNothingAfterTheHelperLeftARequestUnanswered() async throws {
         let places = try PutBackPlaces()
         defer { places.allowAgain() }
