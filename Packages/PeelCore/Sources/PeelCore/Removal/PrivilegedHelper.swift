@@ -58,9 +58,9 @@ public enum PrivilegedHelper {
         .daemon(plistName: HelperIdentity.launchdPlistName)
     }
 
-    /// What macOS says of the helper, waited for with no budget on the thread that asks, read so only at launch and
-    /// inside a change. Any other read is `currentStatus()`.
-    public static var status: Status {
+    /// What macOS says of the helper, waited for with no budget on the thread that asks: read so only by
+    /// `statusQuestion` and inside a change. Any other read is `currentStatus()`.
+    private static var status: Status {
         status(of: service.status)
     }
 
