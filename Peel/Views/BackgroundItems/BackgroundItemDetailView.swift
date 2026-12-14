@@ -246,7 +246,7 @@ struct BackgroundItemDetailView: View {
                 }
             }
 
-            if item.isKeptOffBySystemSettings {
+            if item.isTurnedOffInSystemSettings {
                 Section {
                     Notice(
                         title: Text("Its switch is in System Settings"),

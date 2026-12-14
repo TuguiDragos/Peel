@@ -605,12 +605,13 @@ Everything builds with Swift 6.4 in the Swift 6 language mode (Xcode 27). The ap
 default (`SWIFT_DEFAULT_ACTOR_ISOLATION`). Heavy work lives in PeelCore and is marked `@concurrent`, so it runs off
 the main actor.
 
-Home asks whether the Finder extension is on, and Peel asks `smd` about its login item and its helper, through
-`SlowQuestion`. macOS answers from another process and may never do so, so each question runs on a thread of its own
-rather than on the threads Swift runs its tasks on, one at a time and within a budget. Until the answer comes, the row
-says Checking… and the helper counts as not ready. A late answer counts for two seconds only, since what it says may
-change, and a change of the helper or of the login item makes the next question a new one. The status of the helper
-at launch is asked the same way, so the window never waits for `smd`; until it answers, the helper pane in Settings
+Home asks whether the Finder extension is on, and Peel asks `smd` about its login item, its helper and the job files
+of Background Items, through `SlowQuestion`; the job files of this Mac are asked about together, in one question.
+macOS answers from another process and may never do so, so each question runs on a thread of its own rather than on
+the threads Swift runs its tasks on, one at a time and within a budget. Until the answer comes, the row says
+Checking… and the helper counts as not ready. A late answer counts for two seconds only, since what it says may
+change, and a change of the helper or of the login item makes the next question a new one. The status of the helper at
+launch is asked the same way, so the window never waits for `smd`; until it answers, the helper pane in Settings
 offers no step.
 
 </details>
@@ -934,8 +935,9 @@ domain, and which jobs it keeps disabled (`launchctl print-disabled`).
   never go under a label macOS uses for its own jobs (`SystemDaemons`, `SystemAgents`), and a job ServiceManagement
   manages is turned off only in System Settings.
 - **A job file System Settings keeps from running** (`LoginItemsStatus`, from
-  `SMAppService.statusForLegacyPlist(at:)`, read with each scan and asked again before a start) is only ever stopped.
-  A removal does not start it again, and Put Back does not either (`LaunchdCleanup.Job.isKeptOffBySystemSettings`).
+  `SMAppService.statusForLegacyPlist(at:)`, read with each scan and asked again before a start) is only ever stopped,
+  and so is one `smd` gives no answer for, which the page shows as Unknown. A removal does not start it again, and Put
+  Back does not either (`LaunchdCleanup.Job.isKeptOffBySystemSettings`).
 - **Move to Trash** takes the job file, and the job is stopped once the file has moved.
 - **The job of an app its maker removes with an uninstaller of its own** (`MakersUninstaller`) says so, and Disable
   and Move to Trash ask first.

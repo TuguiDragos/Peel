@@ -392,6 +392,25 @@ struct TrashServiceTests {
         #expect(await launchd.started.isEmpty)
     }
 
+    @Test func leavesStoppedAJobMacOSGivesNoAnswerForWhenTheAppStays() async throws {
+        let directory = try TemporaryDirectory()
+        let (app, agent, plist, job) = try appRunningItsAgent(in: directory)
+        defer { agent.terminate() }
+        let launchd = Launchd(endsTheProcess: false)
+        let service = try service(in: directory, launchd: launchd, agent: agent, running: [job])
+
+        let result = await LoginItemsStatus.$standIn.withValue({ _ in .unknown }) {
+            await service.trash(
+                apps: [app], thenFiles: { stayed in stayed.isEmpty ? [plist] : [] }, usingHelperFor: [],
+                lettingTheirProgramsRun: []
+            )
+        }
+
+        #expect(result.failures.map(\.url) == [app])
+        #expect(await launchd.stopped == [job.label])
+        #expect(await launchd.started.isEmpty)
+    }
+
     @Test func resetsThePrivacyOfAnAppOnlyItsOwnBackgroundProgramKeepsInPlace() async throws {
         let directory = try TemporaryDirectory()
         let (app, agent, _, job) = try appRunningItsAgent(in: directory)

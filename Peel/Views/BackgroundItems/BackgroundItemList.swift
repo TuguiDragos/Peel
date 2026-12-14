@@ -240,6 +240,8 @@ struct BackgroundItemList: View {
         case .disabled: Text("macOS will not load this while it is disabled. Enable it first, then load it.")
         case .quarantinedPlist: Text("macOS won’t load this: its configuration file carries the mark macOS puts on downloads. Reinstalling the app that put it there may write it again without the mark.")
         case .turnedOffInSystemSettings: Text(.keptOffBySystemSettings)
+        case .notKnownInSystemSettings:
+            Text("Peel could not learn from macOS whether System Settings allows this job to run, so Peel did not start it. Try again in a moment.")
         }
     }
 

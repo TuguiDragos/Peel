@@ -1,5 +1,6 @@
 import Foundation
 @testable import PeelCore
+import Synchronization
 import Testing
 
 struct LoginItemsStatusTests {
@@ -59,20 +60,165 @@ struct LoginItemsStatusTests {
                 try await BackgroundItemActions.restart(read)
             }
         }
-        LoginItemsStatus.$standIn.withValue({ _ in .allowed }) {
-            #expect(BackgroundItemActions.refusal(toStart: read) == nil)
+        await LoginItemsStatus.$standIn.withValue({ _ in .allowed }) {
+            #expect(await BackgroundItemActions.refusal(toStart: read) == nil)
         }
+    }
+
+    @Test func aStartMacOSGivesNoAnswerForIsRefusedSayingSo() async throws {
+        let directory = try TemporaryDirectory()
+        let read = BackgroundItem(
+            label: "org.example.silent", kind: .agent, source: .userLibrary,
+            plistURL: directory.url.appending(path: "LaunchAgents/org.example.silent.plist"), program: nil,
+            runsAtLoad: true, keepsAlive: false, ownerBundleIdentifier: nil, ownerName: nil, ownerURL: nil,
+            isOrphan: false, state: .notLoaded, isDisabled: false
+        )
+
+        await LoginItemsStatus.$standIn.withValue({ _ in .unknown }) {
+            await #expect(throws: BackgroundItemActions.Failure.notKnownInSystemSettings) {
+                try await BackgroundItemActions.start(read)
+            }
+            await #expect(throws: BackgroundItemActions.Failure.notKnownInSystemSettings) {
+                try await BackgroundItemActions.restart(read)
+            }
+        }
+    }
+
+    @Test func onlyAJobTurnedOffThereSaysItsSwitchIsInSystemSettings() {
+        #expect(daemon(.notLoaded, .turnedOff).isTurnedOffInSystemSettings)
+        for status in [nil, .allowed, .notListedYet, .notFound, .unknown] as [LoginItemsStatus?] {
+            #expect(!daemon(.notLoaded, status).isTurnedOffInSystemSettings)
+        }
+    }
+
+    @Test func aJobMacOSGivesNoAnswerForIsListedAsNotKnownAndNotAsTurnedOff() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/LaunchAgents/org.example.silent.plist", contents: job("org.example.silent"))
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+
+        let items = await LoginItemsStatus.$standIn.withValue({ _ in .unknown }) {
+            await BackgroundItems.scan(environment: environment).items
+        }
+
+        let silent = try #require(items.first { $0.label == "org.example.silent" })
+        #expect(silent.loginItemsStatus == .unknown)
+        #expect(silent.isKeptOffBySystemSettings)
+        #expect(!silent.isTurnedOffInSystemSettings)
+    }
+
+    @Test func aJobMacOSGivesNoAnswerForIsNotStartedAgainOnPutBack() async throws {
+        let directory = try TemporaryDirectory()
+        let agent = try directory.file(
+            "root/Library/LaunchAgents/org.example.agent.plist", contents: job("org.example.agent")
+        )
+        let started = Mutex<[String]>([])
+        let service = TrashService(
+            environment: SearchEnvironment(
+                homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+                rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+            ),
+            startJob: { job, _ in started.withLock { $0.append(job.label) }; return nil },
+            moveToTrash: { $0 }
+        )
+        let back = TrashedItem(originalURL: agent, trashedURL: agent, date: .now, stoppedJob: "org.example.agent")
+
+        let answer = await LoginItemsStatus.$standIn.withValue({ _ in .unknown }) {
+            await service.putBackFinished(back, movedAside: nil, canUseHelper: true, helperStopped: nil)
+        }
+
+        #expect(started.withLock { $0 }.isEmpty)
+        #expect(answer.jobNotStarted == nil)
+    }
+
+    @Test func aFileTheCommonAnswerLacksIsAskedAboutAlone() async throws {
+        let directory = try TemporaryDirectory()
+        let folder = try directory.directory("LaunchAgents")
+        let known = folder.appending(path: "org.example.known.plist")
+        let added = folder.appending(path: "org.example.added.plist")
+        let together = SlowQuestion {
+            LoginItemsStatus.Answers(began: .now, statuses: [PathPattern.comparablePath(of: known): .turnedOff])
+        }
+        let asked = Mutex<[String]>([])
+
+        let statuses = await LoginItemsStatus.of(
+            [known, added], together: together, inFolders: [PathPattern.comparablePath(of: folder)], within: 600
+        ) { plist in
+            asked.withLock { $0.append(plist.lastPathComponent) }
+            return .allowed
+        }
+
+        #expect(statuses[known] == .turnedOff)
+        #expect(statuses[added] == .allowed)
+        #expect(asked.withLock { $0 } == ["org.example.added.plist"])
+    }
+
+    @Test func nothingIsAskedAboutAloneWhileTheCommonQuestionGoesUnanswered() async throws {
+        let directory = try TemporaryDirectory()
+        let folder = try directory.directory("LaunchAgents")
+        let inside = folder.appending(path: "org.example.inside.plist")
+        let outside = directory.url.appending(path: "org.example.outside.plist")
+        let never = DispatchSemaphore(value: 0)
+        defer { never.signal() }
+        let together = SlowQuestion {
+            _ = never.wait(timeout: .now() + 3_600)
+            return LoginItemsStatus.Answers(began: .now, statuses: [:])
+        }
+        let asked = Mutex(0)
+
+        let statuses = await LoginItemsStatus.of(
+            [inside, outside], together: together, inFolders: [PathPattern.comparablePath(of: folder)]
+        ) { _ in
+            asked.withLock { $0 += 1 }
+            return .allowed
+        }
+
+        #expect(statuses == [inside: .unknown, outside: .unknown])
+        #expect(asked.withLock { $0 } == 0)
+    }
+
+    @Test func aCommonAnswerBegunTooLongBeforeTheAskingIsAskedForAgain() async throws {
+        let directory = try TemporaryDirectory()
+        let folder = try directory.directory("LaunchAgents")
+        let plist = folder.appending(path: "org.example.agent.plist")
+        let asked = Mutex(0)
+        let together = SlowQuestion {
+            let time = asked.withLock {
+                $0 += 1
+                return $0
+            }
+            return LoginItemsStatus.Answers(
+                began: time == 1 ? ContinuousClock.now.advanced(by: .seconds(-60)) : .now,
+                statuses: [PathPattern.comparablePath(of: plist): time == 1 ? .turnedOff : .allowed]
+            )
+        }
+
+        let statuses = await LoginItemsStatus.of(
+            [plist], together: together, inFolders: [PathPattern.comparablePath(of: folder)], within: 600
+        ) { _ in .notFound }
+
+        #expect(statuses[plist] == .allowed)
+        #expect(asked.withLock { $0 } == 2)
+    }
+
+    @Test func aFileMacOSGivesNoAnswerForAloneIsNotKnown() async throws {
+        let directory = try TemporaryDirectory()
+        let plist = directory.url.appending(path: "org.example.silent.plist")
+        let never = DispatchSemaphore(value: 0)
+        defer { never.signal() }
+
+        let statuses = await LoginItemsStatus.of([plist], together: nil, inFolders: []) { _ in
+            _ = never.wait(timeout: .now() + 3_600)
+            return .allowed
+        }
+
+        #expect(statuses == [plist: .unknown])
     }
 
     @Test func theScanReadsWhatSystemSettingsSaysOfEachJobFile() async throws {
         let directory = try TemporaryDirectory()
-        func job(_ label: String) -> Data {
-            Data("""
-            <?xml version="1.0" encoding="UTF-8"?>
-            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-            <plist version="1.0"><dict><key>Label</key><string>\(label)</string></dict></plist>
-            """.utf8)
-        }
         try directory.file("home/Library/LaunchAgents/org.example.off.plist", contents: job("org.example.off"))
         try directory.file("root/Library/LaunchDaemons/org.example.on.plist", contents: job("org.example.on"))
         let environment = SearchEnvironment(
@@ -101,8 +247,16 @@ struct LoginItemsStatusTests {
         }
         let agents = URL.homeDirectory.appending(path: "Library/LaunchAgents/org.example.agent.plist")
 
-        #expect(LoginItemsStatus.of(job(.userLibrary, at: agents.path(percentEncoded: false))) != nil)
-        #expect(LoginItemsStatus.of(job(.otherFile, at: "/Users/Shared/org.example.agent.plist")) == nil)
-        #expect(LoginItemsStatus.of(job(.app, at: nil)) == nil)
+        #expect(LoginItemsStatus.plist(of: job(.userLibrary, at: agents.path(percentEncoded: false))) != nil)
+        #expect(LoginItemsStatus.plist(of: job(.otherFile, at: "/Users/Shared/org.example.agent.plist")) == nil)
+        #expect(LoginItemsStatus.plist(of: job(.app, at: nil)) == nil)
+    }
+
+    private func job(_ label: String) -> Data {
+        Data("""
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0"><dict><key>Label</key><string>\(label)</string></dict></plist>
+        """.utf8)
     }
 }

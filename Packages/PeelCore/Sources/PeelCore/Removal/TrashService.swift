@@ -1091,7 +1091,8 @@ public struct TrashService: Sendable {
     /// Starts again each of `jobs` launchd reads from a file that did not move: stopped so their app could move, they
     /// must not stay stopped while their file stays in place.
     private func startAgain(_ jobs: [LaunchdCleanup.Running], unlessMoved moved: Set<URL>) async {
-        for job in jobs.compactMap(\.job) where !moved.contains(job.plist) && !job.isKeptOffBySystemSettings {
+        for job in jobs.compactMap(\.job) where !moved.contains(job.plist) {
+            guard await !job.isKeptOffBySystemSettings() else { continue }
             _ = await startJob(job, true)
         }
     }
@@ -1426,7 +1427,7 @@ public struct TrashService: Sendable {
         // place declares it.
         if let label = item.stoppedJob ?? movedAside?.stoppedJob,
            let job = LaunchdCleanup.jobs(for: [item.originalURL], environment: environment).first,
-           job.label == label, !job.isKeptOffBySystemSettings {
+           job.label == label, await !job.isKeptOffBySystemSettings() {
             // A daemon starts through the helper, which this Put Back no longer asks.
             if job.isDaemon, let helperStopped { return (nil, movedAside, (label, helperStopped)) }
             if let answer = await startJob(job, canUseHelper) { return (nil, movedAside, (label, answer)) }

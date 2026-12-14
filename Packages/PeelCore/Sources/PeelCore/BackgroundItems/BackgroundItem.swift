@@ -119,6 +119,9 @@ public struct BackgroundItem: Sendable, Hashable, Identifiable {
 
     public var isKeptOffBySystemSettings: Bool { loginItemsStatus.map { !$0.letsItRun } == true }
 
+    /// What macOS said, while `isKeptOffBySystemSettings` also holds a job it gave no answer for.
+    public var isTurnedOffInSystemSettings: Bool { loginItemsStatus == .turnedOff }
+
     /// Whether Start runs the job now, whatever its schedule (`launchctl kickstart`), rather than loading it from its
     /// file, after which macOS runs it as the file says.
     public var startsAtOnce: Bool { state != .notLoaded || plistURL == nil }

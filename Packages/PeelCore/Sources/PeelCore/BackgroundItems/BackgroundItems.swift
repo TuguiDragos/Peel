@@ -144,10 +144,11 @@ public enum BackgroundItems {
         let unlisted = unlistedJobFolders(in: environment, exclusions: exclusions)
         items = placing(undeclared.items, into: items, unlisted: unlisted.map { ($0.folder, $0.source) })
         items += disabledJobs(in: loaded, listed: items, ownership: ownership)
+        let statuses = await LoginItemsStatus.of(plists: items.compactMap(LoginItemsStatus.plist(of:)))
         items = items.map { item in
             var item = item
             if item.state == .unknown, item.stateNotKnown == nil { item.stateNotKnown = loaded.whyNotKnown(item.kind) }
-            item.loginItemsStatus = LoginItemsStatus.of(item)
+            item.loginItemsStatus = LoginItemsStatus.plist(of: item).map { statuses[$0] ?? .unknown }
             return item
         }
         if items.contains(where: { $0.managedBy?.dependsOnDeviceManagement == true }) {
@@ -174,7 +175,7 @@ public enum BackgroundItems {
             .sorted { $0.label.localizedStandardCompare($1.label) == .orderedAscending }
     }
 
-    private static func jobFolders(
+    static func jobFolders(
         in environment: SearchEnvironment
     ) -> [(folder: URL, kind: BackgroundItem.Kind, source: BackgroundItem.Source)] {
         let userLibrary = environment.homeDirectory.appending(path: "Library", directoryHint: .isDirectory)

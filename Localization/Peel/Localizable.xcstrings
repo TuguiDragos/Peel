@@ -182332,6 +182332,7 @@
         }
       }
     },
+    "Peel could not learn from macOS whether System Settings allows this job to run, so Peel did not start it. Try again in a moment." : {},
     "Peel could not look inside the folders of this package to check them against your exclusions" : {
       "localizations" : {
         "cs" : {

@@ -23,7 +23,9 @@ enum LaunchdCleanup {
 
         /// Peel starts such a job again neither after a move nor on Put Back, as the Background Items page never
         /// starts it: that would go over the person's choice in System Settings.
-        var isKeptOffBySystemSettings: Bool { !LoginItemsStatus.of(plist: plist).letsItRun }
+        func isKeptOffBySystemSettings() async -> Bool {
+            await !(LoginItemsStatus.of(plists: [plist])[plist] ?? .unknown).letsItRun
+        }
     }
 
     /// A job launchd runs now whose program sits inside an app: one of the app's own background programs. `plist` is

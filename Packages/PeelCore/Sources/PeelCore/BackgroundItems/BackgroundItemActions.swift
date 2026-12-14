@@ -15,6 +15,7 @@ public enum BackgroundItemActions {
         /// launchd does not load a job that is disabled (`bootstrap` answers error 5), so it is enabled first.
         case disabled
         case turnedOffInSystemSettings
+        case notKnownInSystemSettings
         /// Peel doesn't act on the job as it is now, such as one excluded since the list was read: the page offers
         /// nothing for a job like that, so this is what changed after.
         case notControlled
@@ -110,14 +111,18 @@ public enum BackgroundItemActions {
     }
 
     /// Asks macOS again: the page read the job's status earlier.
-    static func refusal(toStart item: BackgroundItem) -> Failure? {
+    static func refusal(toStart item: BackgroundItem) async -> Failure? {
         if let refusal = refusal(for: item) { return refusal }
-        return LoginItemsStatus.of(item)?.letsItRun == false ? .turnedOffInSystemSettings : nil
+        return switch await LoginItemsStatus.of(item) {
+        case .turnedOff: .turnedOffInSystemSettings
+        case .unknown: .notKnownInSystemSettings
+        default: nil
+        }
     }
 
     @concurrent
     public static func start(_ item: BackgroundItem) async throws(Failure) {
-        if let refusal = refusal(toStart: item) { throw refusal }
+        if let refusal = await refusal(toStart: item) { throw refusal }
         switch plan(toStart: asItIsNow(item, isGone: await isGone(item))) {
         case .blockedByQuarantine:
             throw .quarantinedPlist
@@ -147,7 +152,7 @@ public enum BackgroundItemActions {
     static func restart(
         _ item: BackgroundItem, launchctl: ([String]) async -> (status: Int32, output: String)
     ) async throws(Failure) {
-        if let refusal = refusal(toStart: item) { throw refusal }
+        if let refusal = await refusal(toStart: item) { throw refusal }
         if item.requiresPrivileges {
             try await runPrivileged(.restart, for: item)
         } else {
