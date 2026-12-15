@@ -26,7 +26,7 @@ final class LifetimeStats {
     private(set) var totals: RemovalTotals
 
     init(
-        defaults: UserDefaults = .standard,
+        defaults: UserDefaults = PeelPreferences.store,
         bundle: URL = Bundle.main.bundleURL,
         history: URL = RemovalHistory.defaultURL
     ) {

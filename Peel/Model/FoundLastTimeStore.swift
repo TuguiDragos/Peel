@@ -9,7 +9,7 @@ final class FoundLastTimeStore {
     private let defaults: UserDefaults
     private(set) var found: FoundLastTime
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = PeelPreferences.store) {
         self.defaults = defaults
         found = FoundLastTime(data: defaults.data(forKey: Self.key))
     }

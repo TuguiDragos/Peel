@@ -61,7 +61,7 @@ final class DuplicateLibrary {
     /// Numbers each scan, so a stopped scan that finishes late can't replace a newer scan's results.
     private var generation = 0
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = PeelPreferences.store) {
         self.defaults = defaults
         let saved = { (key: String) in defaults.stringArray(forKey: key)?.map(Self.folder(atPath:)) }
         let folders = saved(Self.foldersKey) ?? DuplicateFinder().defaultFolders

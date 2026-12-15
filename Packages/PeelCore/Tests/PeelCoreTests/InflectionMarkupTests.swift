@@ -73,6 +73,26 @@ struct InflectionMarkupTests {
         #expect(found.isEmpty, "Use groupedForm(): \(found)")
     }
 
+    /// The host the tests run in carries Peel's identifier, so its standard domain is the one of the Peel on the Mac.
+    @Test func peelReachesItsOwnPreferencesOnlyThroughItsStore() throws {
+        let root = LineLengthTests.repository.path(percentEncoded: false)
+        var found: [String] = []
+        for file in try LineLengthTests.swiftFiles() where file.lastPathComponent != "PeelPreferences.swift" {
+            let path = String(file.path(percentEncoded: false).dropFirst(root.count))
+            guard path.hasPrefix("Peel/") else { continue }
+            let lines = try String(contentsOf: file, encoding: .utf8)
+                .split(separator: "\n", omittingEmptySubsequences: false)
+            for (index, line) in lines.enumerated() where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+                let standard = ["UserDefaults" + ".standard", "UserDefaults = " + ".standard", "UserDefaults" + "()"]
+                    .contains { line.contains($0) }
+                if standard || line.contains("@AppStorage(") && !line.contains("store:") {
+                    found.append("\(path):\(index + 1)")
+                }
+            }
+        }
+        #expect(found.isEmpty, "Use PeelPreferences.store: \(found)")
+    }
+
     @Test func aMarkThatStandsForTheThemeIsNeverAFixedBlue() throws {
         let blue = try Regex(#"\.blue\b"#)
         let root = LineLengthTests.repository.path(percentEncoded: false)

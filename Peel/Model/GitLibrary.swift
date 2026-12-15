@@ -30,7 +30,11 @@ final class GitLibrary {
 
     private let finding: () async -> GitConfig?
 
-    init(home: URL = .homeDirectory, defaults: UserDefaults = .standard, finding: (() async -> GitConfig?)? = nil) {
+    init(
+        home: URL = .homeDirectory,
+        defaults: UserDefaults = PeelPreferences.store,
+        finding: (() async -> GitConfig?)? = nil
+    ) {
         self.home = home
         self.defaults = defaults
         self.finding = finding ?? { await GitConfig.find(home: home) }

@@ -31,7 +31,8 @@ struct HistorySelectFocusTests {
         let history = RemovalHistoryStore(
             log: RemovalLog(url: folder.appending(path: "removals.json")),
             refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
-            knowsTheExclusions: { true }
+            knowsTheExclusions: { true },
+            defaults: madeUp.defaults
         )
         var removal = RemovalInProgress()
         let items = ["One", "Two"].map {

@@ -6,7 +6,7 @@ import SwiftUI
 /// since the panel's own row counts its updates, and a tool turned off in Settings is left out, as in the sidebar.
 struct MenuBarFound: View {
     @Environment(FoundLastTimeStore.self) private var store
-    @AppStorage(SettingsKey.sidebarTools) private var sidebarTools = ""
+    @AppStorage(SettingsKey.sidebarTools, store: PeelPreferences.store) private var sidebarTools = ""
     @Environment(HomebrewLibrary.self) private var homebrew
     @State private var pointingAt: Tool?
     let open: (Tool) -> Void

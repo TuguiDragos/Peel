@@ -59,7 +59,7 @@ final class ProjectLibrary {
     static let scanAgainAfter: Duration = .seconds(60 * 60)
 
     init(
-        defaults: UserDefaults = .standard,
+        defaults: UserDefaults = PeelPreferences.store,
         markingForBackups mark: @escaping @Sendable (Bool, [URL]) async -> [URL: TimeMachineExclusion.Refusal] =
             TimeMachineExclusion.marking
     ) {

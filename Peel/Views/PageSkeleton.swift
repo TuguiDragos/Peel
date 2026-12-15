@@ -395,7 +395,7 @@ enum SkeletonShapes {
         counts.map { Array(repeating: 0, count: min($0, most)) }
     }
 
-    static func remember(_ parts: [[Int]], of page: String, in defaults: UserDefaults = .standard) {
+    static func remember(_ parts: [[Int]], of page: String, in defaults: UserDefaults = PeelPreferences.store) {
         let parts = parts.map { Array($0.prefix(most)) }
         var all = defaults.dictionary(forKey: SettingsKey.skeletonShapes) ?? [:]
         guard all[page] as? [[Int]] != parts else { return }
@@ -414,7 +414,9 @@ enum SkeletonShapes {
 
     /// Keeps `parts` as the shape of `page`, an app's page of `kind`, and as the shape of `kind`, which an app's page
     /// takes before it has one of its own. Past `appsKept` apps, the shape of the one shown longest ago is forgotten.
-    static func remember(_ parts: [[Int]], of page: String, kind: String, in defaults: UserDefaults = .standard) {
+    static func remember(
+        _ parts: [[Int]], of page: String, kind: String, in defaults: UserDefaults = PeelPreferences.store
+    ) {
         remember(parts, of: kind, in: defaults)
         remember(parts, of: page, in: defaults)
         var orders = defaults.dictionary(forKey: SettingsKey.skeletonPagesOfApps) as? [String: [String]] ?? [:]
@@ -434,7 +436,7 @@ enum SkeletonShapes {
 
     /// True when `tool`'s page listed something in one of `parts` the last time it went away, or hasn't shown on this
     /// Mac yet: its search field then shows while its first scan runs, and doesn't come only to go again.
-    static func listed(_ parts: Range<Int>, of tool: Tool, in defaults: UserDefaults = .standard) -> Bool {
+    static func listed(_ parts: Range<Int>, of tool: Tool, in defaults: UserDefaults = PeelPreferences.store) -> Bool {
         guard let kept = defaults.dictionary(forKey: SettingsKey.skeletonShapes)?[tool.rawValue] as? [[Int]] else {
             return true
         }
@@ -442,7 +444,7 @@ enum SkeletonShapes {
     }
 
     /// True when `page` went away the last time with nothing in any of its parts, so its skeleton would draw nothing.
-    static func listedNothing(_ page: String, in defaults: UserDefaults = .standard) -> Bool {
+    static func listedNothing(_ page: String, in defaults: UserDefaults = PeelPreferences.store) -> Bool {
         guard let parts = defaults.dictionary(forKey: SettingsKey.skeletonShapes)?[page] as? [[Int]] else {
             return false
         }
@@ -457,14 +459,14 @@ enum SkeletonShapes {
 
     /// The same, for a page that isn't a tool, such as an app's page, named by `page`.
     static func part(
-        _ index: Int, of page: String, fresh: [Int], in defaults: UserDefaults = .standard
+        _ index: Int, of page: String, fresh: [Int], in defaults: UserDefaults = PeelPreferences.store
     ) -> [SkeletonRow] {
         part(index, of: [page], fresh: fresh, in: defaults)
     }
 
     /// The same, from the first of `pages` that has a shape: an app's own page, then the last app's.
     static func part(
-        _ index: Int, of pages: [String], fresh: [Int], in defaults: UserDefaults = .standard
+        _ index: Int, of pages: [String], fresh: [Int], in defaults: UserDefaults = PeelPreferences.store
     ) -> [SkeletonRow] {
         let all = defaults.dictionary(forKey: SettingsKey.skeletonShapes)
         guard let parts = pages.lazy.compactMap({ all?[$0] as? [[Int]] }).first else {

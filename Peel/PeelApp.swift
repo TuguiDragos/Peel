@@ -49,11 +49,12 @@ struct PeelApp: App {
     private static let freeSpaceCheckInterval: TimeInterval = 5 * 60
 
     @Environment(\.openWindow) private var openWindow
-    @AppStorage(SettingsKey.checksForAppUpdates) private var checksForAppUpdates = true
-    @AppStorage(SettingsKey.watchesTrash) private var watchesTrash = false
-    @AppStorage(SettingsKey.showsInMenuBar) private var showsInMenuBar = false
-    @AppStorage(SettingsKey.hidesFromDock) private var hidesFromDock = false
-    @AppStorage(SettingsKey.warnsWhenDiskIsNearlyFull) private var warnsWhenDiskIsNearlyFull = false
+    @AppStorage(SettingsKey.checksForAppUpdates, store: PeelPreferences.store) private var checksForAppUpdates = true
+    @AppStorage(SettingsKey.watchesTrash, store: PeelPreferences.store) private var watchesTrash = false
+    @AppStorage(SettingsKey.showsInMenuBar, store: PeelPreferences.store) private var showsInMenuBar = false
+    @AppStorage(SettingsKey.hidesFromDock, store: PeelPreferences.store) private var hidesFromDock = false
+    @AppStorage(SettingsKey.warnsWhenDiskIsNearlyFull, store: PeelPreferences.store)
+    private var warnsWhenDiskIsNearlyFull = false
     @State private var trashMonitor = TrashMonitor()
     @State private var notifications: PeelNotifications
     @State private var stats = LifetimeStats()
@@ -96,7 +97,7 @@ struct PeelApp: App {
     /// clicks on notifications to reach it. A view's task can run later than that. The storage tools are made here
     /// too, so the carrier of their selection reads the same libraries their pages show.
     init() {
-        UserDefaults.standard.register(defaults: ["NSFullScreenMenuItemEverywhere": false])
+        PeelPreferences.keepFullScreenOutOfTheViewMenu()
         HistorySeal.useTheKeychain()
         PrivilegedHelper.consentPrompt = String(localized: "This account isn’t an administrator, so Peel’s helper does this only with an administrator’s approval.")
         PrivilegedHelper.changePrompt = String(localized: "This account is not an administrator, so Peel installs, repairs, or removes its helper only with the approval of an administrator.")
@@ -332,7 +333,7 @@ struct PeelApp: App {
         let storage = await LowDiskSpace.storage()
         // Read before `told`, so two checks running at once can't both tell.
         let canTell = await PeelNotifications.mayShow()
-        let defaults = UserDefaults.standard
+        let defaults = PeelPreferences.store
         let told = defaults.bool(forKey: SettingsKey.toldDiskIsNearlyFull)
         let answer = LowDiskSpace.check(storage, told: told, canTell: canTell)
         // Written only when it changes: every write to the defaults makes each `AppStorage` in the app read again.
@@ -529,7 +530,7 @@ struct PeelApp: App {
         }
         .onChange(of: warnsWhenDiskIsNearlyFull) { _, warns in
             // Turned on again, the warning is new: a disk that is already nearly full is told about at once.
-            UserDefaults.standard.removeObject(forKey: SettingsKey.toldDiskIsNearlyFull)
+            PeelPreferences.store.removeObject(forKey: SettingsKey.toldDiskIsNearlyFull)
             guard warns else { return }
             Task {
                 await askForNotifications()

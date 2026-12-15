@@ -226,7 +226,7 @@ final class AppLibrary {
     private let systemExtensions: AppExtensions.SystemExtensionsAnswer
 
     init(
-        defaults: UserDefaults = .standard,
+        defaults: UserDefaults = PeelPreferences.store,
         updateChecker: UpdateChecker = UpdateChecker(),
         releaseNotesStore: ReleaseNotesStore = ReleaseNotesStore(),
         appFolders: AppFolders = AppFolders(),

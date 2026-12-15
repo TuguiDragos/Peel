@@ -1106,8 +1106,10 @@ shows one item, and leaves what Peel changed outside them as it is.
   anything that belongs to the person.
 - **The app.** `PeelTests` holds the tests of the app models, run inside Peel. The scheme launches Peel with
   `PEEL_HOSTS_TESTS` set. Peel then starts none of its work, opens no window, and shows no menu bar item, so the tests
-  drive the models alone and leave the Peel on the Mac as it was. Only a Debug build answers that variable, and a
-  release carries nothing of the host. This runs them:
+  drive the models alone and leave the Peel on the Mac as it was. The host carries the identifier of Peel, so its
+  standard preferences are the ones of the Peel on the Mac: Peel reaches its own preferences only through
+  `PeelPreferences.store`, which the host makes for the run in a folder it takes away when it ends. Only a Debug build
+  answers that variable, and a release carries nothing of the host. This runs them:
   ```bash
   xcodebuild test -project Peel.xcodeproj -scheme PeelTests \
     -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath build/DerivedData

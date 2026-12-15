@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PrivacySettingsView: View {
-    @AppStorage(SettingsKey.checksForAppUpdates) private var checksForAppUpdates = true
+    @AppStorage(SettingsKey.checksForAppUpdates, store: PeelPreferences.store) private var checksForAppUpdates = true
 
     private struct Host: Identifiable {
         let address: String

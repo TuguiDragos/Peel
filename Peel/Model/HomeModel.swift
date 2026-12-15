@@ -152,7 +152,7 @@ final class HomeModel {
     init(
         helper: HelperModel,
         loginItem: LoginItem = .ofTheMainApp(),
-        defaults: UserDefaults = .standard,
+        defaults: UserDefaults = PeelPreferences.store,
         frontmost: FrontmostApp = .shared,
         readsFinderExtension: FinderExtensionReads = (
             isEnabled: { isFinderExtensionEnabled() },

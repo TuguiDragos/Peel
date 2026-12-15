@@ -14,7 +14,7 @@ enum SettingsPane: String {
 
     /// Opens Settings at this tab, where the action that sent the person there is.
     func open(with openSettings: OpenSettingsAction) {
-        UserDefaults.standard.set(rawValue, forKey: SettingsKey.pane)
+        PeelPreferences.store.set(rawValue, forKey: SettingsKey.pane)
         openSettings()
     }
 }
@@ -22,7 +22,7 @@ enum SettingsPane: String {
 /// The Settings tabs, shared by the Settings window (Command-Comma) and the Settings page in Peel's sidebar.
 /// The last open tab is remembered, as the Human Interface Guidelines ask of a settings window.
 struct SettingsTabs: View {
-    @AppStorage(SettingsKey.pane) private var pane = SettingsPane.general.rawValue
+    @AppStorage(SettingsKey.pane, store: PeelPreferences.store) private var pane = SettingsPane.general.rawValue
     /// Whether the tabs have the Settings window's size, the same for every tab, so the window holds still as they
     /// change. On the Settings page the tabs fill the column.
     var isInTheWindow = false
@@ -72,7 +72,7 @@ struct SettingsView: View {
 /// window, since a tab view in a settings window shows them as separate toolbar buttons whatever its style.
 @available(macOS 27, *)
 private struct SettingsWindowTabs: View {
-    @AppStorage(SettingsKey.pane) private var pane = SettingsPane.general.rawValue
+    @AppStorage(SettingsKey.pane, store: PeelPreferences.store) private var pane = SettingsPane.general.rawValue
 
     var body: some View {
         page
@@ -160,7 +160,7 @@ extension SettingsKey {
     /// Carries the tools a person left out before each tool had a default into their choices, once. An empty list
     /// carries no choice, so every tool starts at its default.
     static func keepSidebarChoicesAsBefore() {
-        let defaults = UserDefaults.standard
+        let defaults = PeelPreferences.store
         guard let hidden = defaults.string(forKey: hiddenToolsBefore) else { return }
         if defaults.string(forKey: sidebarTools) == nil {
             defaults.set(SidebarChoices(hiddenBefore: hidden).stored, forKey: sidebarTools)
@@ -170,7 +170,7 @@ extension SettingsKey {
 
     /// With no value yet, Peel shows in the menu bar exactly when it watches the Trash.
     static func showInMenuBarAsBefore() {
-        let defaults = UserDefaults.standard
+        let defaults = PeelPreferences.store
         guard defaults.object(forKey: showsInMenuBar) == nil else { return }
         defaults.set(defaults.bool(forKey: watchesTrash), forKey: showsInMenuBar)
     }
@@ -241,13 +241,15 @@ struct GeneralSettingsView: View {
     private var isStandardAccount: Bool { !helper.isAdministrator }
     private static let blockAhead = SelfRemoval.blockAhead(of: Bundle.main.bundleURL)
 
-    @AppStorage(SettingsKey.checksForAppUpdates) private var checksForAppUpdates = true
-    @AppStorage(SettingsKey.updateSource) private var updateSource = UpdateSource.automatic.rawValue
-    @AppStorage(SettingsKey.watchesTrash) private var watchesTrash = false
-    @AppStorage(SettingsKey.showsInMenuBar) private var showsInMenuBar = false
-    @AppStorage(SettingsKey.hidesFromDock) private var hidesFromDock = false
-    @AppStorage(SettingsKey.warnsWhenDiskIsNearlyFull) private var warnsWhenDiskIsNearlyFull = false
-    @AppStorage(SettingsKey.sidebarTools) private var sidebarTools = ""
+    @AppStorage(SettingsKey.checksForAppUpdates, store: PeelPreferences.store) private var checksForAppUpdates = true
+    @AppStorage(SettingsKey.updateSource, store: PeelPreferences.store)
+    private var updateSource = UpdateSource.automatic.rawValue
+    @AppStorage(SettingsKey.watchesTrash, store: PeelPreferences.store) private var watchesTrash = false
+    @AppStorage(SettingsKey.showsInMenuBar, store: PeelPreferences.store) private var showsInMenuBar = false
+    @AppStorage(SettingsKey.hidesFromDock, store: PeelPreferences.store) private var hidesFromDock = false
+    @AppStorage(SettingsKey.warnsWhenDiskIsNearlyFull, store: PeelPreferences.store)
+    private var warnsWhenDiskIsNearlyFull = false
+    @AppStorage(SettingsKey.sidebarTools, store: PeelPreferences.store) private var sidebarTools = ""
     @Environment(TrashMonitor.self) private var trashMonitor
     @Environment(AppLibrary.self) private var library
     @Environment(HomebrewLibrary.self) private var homebrew

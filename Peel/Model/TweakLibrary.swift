@@ -36,7 +36,7 @@ final class TweakLibrary {
 
     init(
         store: any TweakStoring = TweakStore(),
-        defaults: UserDefaults = .standard,
+        defaults: UserDefaults = PeelPreferences.store,
         home: URL = .homeDirectory,
         restart: @escaping @Sendable (Tweak.Restart) async -> Void = TweakRestart.run,
         announcing: @escaping (AttributedString) -> Void = { AccessibilityNotification.Announcement($0).post() }

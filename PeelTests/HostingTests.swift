@@ -20,4 +20,12 @@ struct HostingTests {
     @Test func theHostNeverQuitsByItself() {
         #expect(NSApp.delegate?.applicationShouldTerminateAfterLastWindowClosed?(NSApp) == false)
     }
+
+    @Test func theHostKeepsPeelsPreferencesApartFromThoseOfThePeelOnTheMac() throws {
+        try #require(PeelPreferences.store !== UserDefaults.standard)
+        let key = "org.example.peel.hostingTests"
+        PeelPreferences.store.set(true, forKey: key)
+        defer { PeelPreferences.store.removeObject(forKey: key) }
+        #expect(UserDefaults.standard.object(forKey: key) == nil)
+    }
 }

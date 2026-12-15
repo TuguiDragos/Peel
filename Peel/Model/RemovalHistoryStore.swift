@@ -236,7 +236,7 @@ final class RemovalHistoryStore {
             await TrashService(exclusions: ExclusionsStore.shared.exclusions).restore(items, canUseHelper: canUseHelper)
         },
         announcing: @escaping (AttributedString) -> Void = { AccessibilityNotification.Announcement($0).post() },
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = PeelPreferences.store
     ) {
         self.log = log
         self.defaults = defaults

@@ -24,7 +24,7 @@ final class DockPresence {
     }
 
     static var keepsRunningWithoutAWindow: Bool {
-        let defaults = UserDefaults.standard
+        let defaults = PeelPreferences.store
         return keepsRunningWithoutAWindow(
             showsInMenuBar: defaults.bool(forKey: SettingsKey.showsInMenuBar),
             watchesTrash: defaults.bool(forKey: SettingsKey.watchesTrash)
@@ -61,7 +61,7 @@ final class DockPresence {
     /// Puts Peel in the Dock or takes it out, as the rule says for the windows open now but `closing`.
     func update(closing: NSWindow? = nil) {
         guard !observers.isEmpty else { return }
-        let defaults = UserDefaults.standard
+        let defaults = PeelPreferences.store
         let inTheDock = Self.belongsInTheDock(
             hidesFromDock: defaults.bool(forKey: SettingsKey.hidesFromDock),
             showsInMenuBar: defaults.bool(forKey: SettingsKey.showsInMenuBar),

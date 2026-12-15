@@ -27,6 +27,20 @@ struct TestHost: App {
     }
 }
 
+extension TestHost {
+    /// Where the host keeps Peel's preferences for the run, taken away when the host ends.
+    nonisolated static let folder = FileManager.default.temporaryDirectory
+        .appending(path: "PeelTestHost-\(UUID().uuidString)", directoryHint: .isDirectory)
+
+    static let preferences: UserDefaults = {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        atexit { _ = try? FileManager.default.removeItem(at: TestHost.folder) }
+        let file = folder.appending(path: "org.example.peel-test-host.plist").path(percentEncoded: false)
+        guard let preferences = UserDefaults(suiteName: file) else { preconditionFailure("No store at \(file)") }
+        return preferences
+    }()
+}
+
 final class TestHostDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.prohibited)

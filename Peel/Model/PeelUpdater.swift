@@ -17,7 +17,7 @@ final class PeelUpdater: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDele
     @ObservationIgnored private var canCheck: NSKeyValueObservation?
     @ObservationIgnored private let defaults: UserDefaults
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = PeelPreferences.store) {
         self.defaults = defaults
     }
 

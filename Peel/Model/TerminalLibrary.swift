@@ -39,7 +39,7 @@ final class TerminalLibrary {
 
     init(
         settings: any TerminalSettingsStoring = TerminalSettings(),
-        defaults: UserDefaults = .standard,
+        defaults: UserDefaults = PeelPreferences.store,
         home: URL = .homeDirectory
     ) {
         self.settings = settings
