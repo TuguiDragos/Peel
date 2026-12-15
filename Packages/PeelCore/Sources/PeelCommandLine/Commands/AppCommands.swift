@@ -818,6 +818,9 @@ struct UninstallCommand: AsyncParsableCommand {
             return CommandFailure("Peel removes itself from its own settings, which unregisters the helper first. Open Peel and click Remove Peel in Settings.")
         case .byYourOrganization(let agent):
             let page = agent.page.map { " See \($0.absoluteString)" } ?? ""
+            if agent.dependsOnDeviceManagement {
+                return CommandFailure("\(agent.name) is removed by whoever installed it: on a Mac an organization manages, its IT administrator, otherwise the instructions from its maker.\(page)")
+            }
             return CommandFailure("Your organization manages this Mac with \(agent.name), and your IT administrator removes \(Output.plain(target.name)).\(page)")
         case .byItsMaker(let uninstaller) where uninstaller.removes != nil:
             let product = Output.plain(uninstaller.removes ?? "")

@@ -273,6 +273,24 @@ struct CommandLineTests {
         #expect(UninstallCommand.shellNote(for: references) == "Your shell startup files still name what moved, at /Users/me/.zshrc:12, /Users/me/.zprofile:3. If a new shell shows an error, remove or change those lines: Peel reads them and never changes them.")
     }
 
+    @Test func anAgentAPersonCanAlsoInstallIsSaidToGoWithWhoeverInstalledIt() throws {
+        let elastic = try #require(ManagedAgent.of(team: "2BT3HPN62Z", identifier: "co.elastic.endpoint"))
+        let falcon = try #require(ManagedAgent.of(team: "X9E956P446", identifier: "com.crowdstrike.falcon.App"))
+        let app = InstalledApp(
+            url: URL(filePath: "/Applications/Example.app"), bundleIdentifier: "com.example.app", name: "Example"
+        )
+
+        let byAPerson = UninstallCommand.said(.byYourOrganization(elastic), of: app, isAdministrator: true)
+        let byAnOrganization = UninstallCommand.said(.byYourOrganization(falcon), of: app, isAdministrator: true)
+
+        #expect(byAPerson?.description.hasPrefix(
+            "Elastic Agent is removed by whoever installed it: on a Mac an organization manages, its IT administrator, otherwise the instructions from its maker."
+        ) == true)
+        #expect(byAnOrganization?.description.hasPrefix(
+            "Your organization manages this Mac with \(falcon.name), and your IT administrator removes Example."
+        ) == true)
+    }
+
     @Test func aJobStoppedForTheMoveThatDidNotStartAgainIsToldWhyAndHowToStartIt() throws {
         let answered = JobNotStarted(label: "org.example.server", reason: .answered("Input/output error"))
         let notAsked = JobNotStarted(label: "org.example.agent", reason: .mayRunNotKnown)

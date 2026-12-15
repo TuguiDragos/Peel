@@ -1070,7 +1070,10 @@ extension RemovedElsewhere {
         case .byRemovePeel: "Left alone: Peel removes itself only from Settings."
         case .byItsMaker(let uninstaller):
             uninstaller.removes == nil ? "Left alone: use its own uninstaller." : "Left alone: this app is an uninstaller."
-        case .byYourOrganization(let agent): "Left alone: your organization manages this Mac with \(agent.name)."
+        case .byYourOrganization(let agent):
+            agent.dependsOnDeviceManagement
+                ? "Left alone: \(agent.name) is removed by whoever installed it."
+                : "Left alone: your organization manages this Mac with \(agent.name)."
         case .byFinder(let carried): Self.leftToFinder(carried)
         case .onceItsSystemExtensionsAreOff(let carried):
             carried.inAnAppInside.count == 1

@@ -196,6 +196,21 @@ struct ExtensionTextTests {
             == removed.explanation.key)
     }
 
+    @Test func theNoteOfAnAgentAPersonCanAlsoInstallSaysWhoeverInstalledItRemovesIt() throws {
+        let elastic = try #require(ManagedAgent.of(team: "2BT3HPN62Z", identifier: "co.elastic.endpoint"))
+        let falcon = try #require(ManagedAgent.of(team: "X9E956P446", identifier: "com.crowdstrike.falcon.App"))
+
+        #expect(String(localized: ManagedAgentNotice.title(of: elastic)) == "Elastic Agent is removed by whoever installed it")
+        #expect(String(localized: ManagedAgentNotice.detail(of: elastic))
+            == "On a Mac an organization manages, its IT administrator removes it. Otherwise, follow the instructions from Elastic Agent.")
+        #expect(String(localized: RemovedElsewhere.byYourOrganization(elastic).explanation)
+            == "Left alone: Elastic Agent is removed by whoever installed it.")
+        #expect(String(localized: ManagedAgentNotice.title(of: falcon)) == "Your organization manages this Mac with \(falcon.name)")
+        #expect(String(localized: ManagedAgentNotice.detail(of: falcon)) == "Your IT administrator removes it.")
+        #expect(String(localized: RemovedElsewhere.byYourOrganization(falcon).explanation)
+            == "Left alone: your organization manages this Mac with \(falcon.name).")
+    }
+
     @Test func widgetsAndTheCategorySayItInAFewWords() {
         #expect(ExtensionDetailView.widgetsNote.key == "Widgets are added and removed with Edit Widgets, in Notification Center or when you Control-click the wallpaper. Removing one for good means removing its app.")
         #expect(ExtensionDetailView.categoryHelp("Network Extensions").key == "macOS keeps it under %@, as By Category in System Settings > General > Login Items & Extensions shows.")

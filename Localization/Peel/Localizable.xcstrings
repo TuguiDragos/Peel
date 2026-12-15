@@ -7995,6 +7995,7 @@
         }
       }
     },
+    "%@ is removed by whoever installed it" : {},
     "%@ is removed with the uninstaller from its maker, which knows everything that goes with it. Changing its job here can keep it from working." : {
       "localizations" : {
         "cs" : {
@@ -119275,6 +119276,7 @@
         }
       }
     },
+    "Left alone: %@ is removed by whoever installed it." : {},
     "Left alone: %@ keeps this file in its own folder and looks for it there by name." : {
       "localizations" : {
         "cs" : {
@@ -165894,6 +165896,7 @@
         }
       }
     },
+    "On a Mac an organization manages, its IT administrator removes it. Otherwise, follow the instructions from %@." : {},
     "On a disk that isn’t connected" : {
       "localizations" : {
         "cs" : {
