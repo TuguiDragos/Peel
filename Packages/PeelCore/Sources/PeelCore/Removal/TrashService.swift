@@ -1092,7 +1092,7 @@ public struct TrashService: Sendable {
     /// must not stay stopped while their file stays in place.
     private func startAgain(_ jobs: [LaunchdCleanup.Running], unlessMoved moved: Set<URL>) async {
         for job in jobs.compactMap(\.job) where !moved.contains(job.plist) {
-            guard await !job.isKeptOffBySystemSettings() else { continue }
+            guard await job.whatSystemSettingsSays().letsItRun else { continue }
             _ = await startJob(job, true)
         }
     }
@@ -1316,8 +1316,8 @@ public struct TrashService: Sendable {
         /// For each item, the version that stood in its place and moved to the Trash to make room, or nil. Each is
         /// written down like any removal, so it can be put back too.
         public internal(set) var movedAside: [TrashedItem?] = []
-        /// The jobs that went back with their files and didn't start again, each with what launchd or the helper said.
-        public internal(set) var jobsNotStarted: [(label: String, answer: String)] = []
+        /// The jobs that went back with their files and didn't start again.
+        public internal(set) var jobsNotStarted: [JobNotStarted] = []
     }
 
     /// Puts `items` back in the order given, each as `restore(_:canUseHelper:)` does. The Dock tiles an uninstall took
@@ -1389,9 +1389,7 @@ public struct TrashService: Sendable {
         return await putBack(item, canUseHelper: canUseHelper, helper: &helper).failure
     }
 
-    typealias PutBackAnswer = (
-        failure: RestoreFailure?, movedAside: TrashedItem?, jobNotStarted: (label: String, answer: String)?
-    )
+    typealias PutBackAnswer = (failure: RestoreFailure?, movedAside: TrashedItem?, jobNotStarted: JobNotStarted?)
 
     /// What one Put Back learned of the helper, for all its items: whether it runs, asked once, and, once it left a
     /// request or the start of a daemon unanswered or did not answer whether it runs, why nothing more goes to it.
@@ -1436,15 +1434,23 @@ public struct TrashService: Sendable {
         // place declares it.
         if let label = item.stoppedJob ?? movedAside?.stoppedJob,
            let job = LaunchdCleanup.jobs(for: [item.originalURL], environment: environment).first,
-           job.label == label, await !job.isKeptOffBySystemSettings() {
+           job.label == label {
+            func notStarted(_ reason: JobNotStarted.Reason) -> PutBackAnswer {
+                (nil, movedAside, JobNotStarted(label: label, reason: reason))
+            }
+            switch await job.whatSystemSettingsSays() {
+            case .turnedOff: return (nil, movedAside, nil)
+            case .unknown: return notStarted(.mayRunNotKnown)
+            case .allowed, .notListedYet, .notFound: break
+            }
             // A daemon starts through the helper, which this Put Back no longer asks.
-            if job.isDaemon, helper.stopped != nil { return (nil, movedAside, (label, PrivilegedHelper.unavailable)) }
+            if job.isDaemon, helper.stopped != nil { return notStarted(.answered(PrivilegedHelper.unavailable)) }
             switch await startJob(job, canUseHelper) {
             case .done: break
-            case .failed(let words): return (nil, movedAside, (label, words))
+            case .failed(let words): return notStarted(.answered(words))
             case .unanswered:
                 if job.isDaemon { helper.stopped = PrivilegedHelper.unavailable }
-                return (nil, movedAside, (label, PrivilegedHelper.unavailable))
+                return notStarted(.answered(PrivilegedHelper.unavailable))
             }
         }
         return (nil, movedAside, nil)

@@ -947,7 +947,8 @@ domain, and which jobs it keeps disabled (`launchctl print-disabled`).
 - **A job file System Settings keeps from running** (`LoginItemsStatus`, from
   `SMAppService.statusForLegacyPlist(at:)`, read with each scan and asked again before a start) is only ever stopped,
   and so is one `smd` gives no answer for, which the page shows as Unknown. A removal does not start it again, and Put
-  Back does not either (`LaunchdCleanup.Job.isKeptOffBySystemSettings`).
+  Back does not either (`LaunchdCleanup.Job.whatSystemSettingsSays`); for one `smd` gives no answer for, Put Back says
+  why it stays stopped and that Load on this page starts it (`JobNotStarted.Reason.mayRunNotKnown`).
 - **Move to Trash** takes the job file, and the job is stopped once the file has moved.
 - **The job of an app its maker removes with an uninstaller of its own** (`MakersUninstaller`) says so, and Disable
   and Move to Trash ask first.

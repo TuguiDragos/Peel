@@ -570,10 +570,19 @@ struct RestoreCommand: AsyncParsableCommand {
         for (record, failure) in failures {
             Output.note("Couldn't put \(Output.plain(Output.path(record.originalURL))) back: \(failure.summary)")
         }
-        for (label, answer) in notStarted {
-            Output.note("\(Output.plain(label)) is back, but launchd did not start it again: \(Output.plain(answer))")
+        for job in notStarted {
+            Output.note(Self.line(for: job))
         }
         let stayed = gone > 0 || !failures.isEmpty || !refused.isEmpty || !waiting.isEmpty || !notKnown.isEmpty
         try Cleanup.end(failed: stayed, recorded: forgotten)
+    }
+
+    static func line(for job: JobNotStarted) -> String {
+        switch job.reason {
+        case .answered(let answer):
+            "\(Output.plain(job.label)) is back, but launchd did not start it again: \(Output.plain(answer))"
+        case .mayRunNotKnown:
+            "\(Output.plain(job.label)) is back, but Peel did not start it again, because macOS did not say whether System Settings allows it to run. To start it, open Peel, choose View > Background Items, select it, and click Load."
+        }
     }
 }

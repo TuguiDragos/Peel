@@ -203,18 +203,40 @@ struct RemovalFailureAlertTests {
 
     @Test func aPutBackWhoseJobDidNotStartAgainSaysWhatLaunchdAnswered() {
         let outcome = RemovalOutcome()
-        outcome.reportPutBack([], of: 1, jobsNotStarted: [("org.example.server", "The configuration file is missing.")])
+        outcome.reportPutBack([], of: 1, jobsNotStarted: [
+            JobNotStarted(label: "org.example.server", reason: .answered("The configuration file is missing.")),
+        ])
 
         #expect(!outcome.isEmpty)
-        #expect(RemovalFailureAlert.message(for: outcome).contains("org.example.server"))
-        #expect(RemovalFailureAlert.message(for: outcome).contains("The configuration file is missing."))
+        #expect(RemovalFailureAlert.message(for: outcome).contains(
+            "org.example.server is back, but launchd did not start it again: The configuration file is missing."
+        ))
+    }
+
+    @Test func aPutBackWhoseJobPeelDidNotStartSaysWhyAndWhereToStartIt() {
+        let one = RemovalOutcome()
+        one.reportPutBack([], of: 1, jobsNotStarted: [JobNotStarted(label: "org.example.agent", reason: .mayRunNotKnown)])
+        let two = RemovalOutcome()
+        two.reportPutBack([], of: 2, jobsNotStarted: [
+            JobNotStarted(label: "org.example.first", reason: .mayRunNotKnown),
+            JobNotStarted(label: "org.example.second", reason: .mayRunNotKnown),
+        ])
+
+        #expect(RemovalFailureAlert.message(for: one).contains(
+            "org.example.agent is back, but Peel did not start it again, because macOS did not say whether System Settings allows it to run. To start it, choose View > Background Items, select it, and click Load."
+        ))
+        #expect(RemovalFailureAlert.message(for: two).contains(
+            "\(RemovalFailureAlert.listed(["org.example.first", "org.example.second"])) are back, but Peel did not start them again, because macOS did not say whether System Settings allows them to run. To start one, choose View > Background Items, select it, and click Load."
+        ))
+        #expect(!RemovalFailureAlert.message(for: one).contains("launchd"))
     }
 
     @Test func aSentenceOfPeelsWhyAJobDidNotStartIsShownInTheReadersLanguage() {
         let earlier = "Two files declare this job."
         let outcome = RemovalOutcome()
         outcome.reportPutBack([], of: 2, jobsNotStarted: [
-            ("org.example.first", earlier), ("org.example.second", FixedSentence.declaredTwice.english),
+            JobNotStarted(label: "org.example.first", reason: .answered(earlier)),
+            JobNotStarted(label: "org.example.second", reason: .answered(FixedSentence.declaredTwice.english)),
         ])
 
         let message = RemovalFailureAlert.message(for: outcome)

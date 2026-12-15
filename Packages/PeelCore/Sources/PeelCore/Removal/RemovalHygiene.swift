@@ -10,6 +10,24 @@ enum LaunchdAnswer: Sendable, Equatable {
     case unanswered
 }
 
+/// A job that went back with its file and did not start again, and why.
+public struct JobNotStarted: Sendable, Equatable {
+    public enum Reason: Sendable, Equatable {
+        /// What launchd answered, or the helper that asks it for a daemon.
+        case answered(String)
+        /// macOS did not say whether System Settings allows the job to run, so Peel did not ask launchd.
+        case mayRunNotKnown
+    }
+
+    public let label: String
+    public let reason: Reason
+
+    public init(label: String, reason: Reason) {
+        self.label = label
+        self.reason = reason
+    }
+}
+
 enum LaunchdCleanup {
     struct Job: Sendable, Hashable {
         let label: String
@@ -30,10 +48,10 @@ enum LaunchdCleanup {
 
         var domain: String { LaunchdCleanup.domain(isDaemon: isDaemon, background: loadsInTheBackgroundSession) }
 
-        /// Peel starts such a job again neither after a move nor on Put Back, as the Background Items page never
-        /// starts it: that would go over the person's choice in System Settings.
-        func isKeptOffBySystemSettings() async -> Bool {
-            await !(LoginItemsStatus.of(plists: [plist])[plist] ?? .unknown).letsItRun
+        /// What System Settings says of this job. Peel starts one it keeps off again neither after a move nor on Put
+        /// Back, as the Background Items page never starts it: that would go over the person's choice.
+        func whatSystemSettingsSays() async -> LoginItemsStatus {
+            await LoginItemsStatus.of(plists: [plist])[plist] ?? .unknown
         }
     }
 

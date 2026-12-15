@@ -955,4 +955,14 @@ struct HistoryCommandTests {
         }
         #expect(await logs.removals.load().records?.count == 1)
     }
+
+    @Test func aJobPutBackThatDidNotStartAgainIsToldWhyAndHowToStartIt() {
+        let answered = JobNotStarted(label: "org.example.server", reason: .answered("Input/output error"))
+        let notAsked = JobNotStarted(label: "org.example.agent", reason: .mayRunNotKnown)
+
+        #expect(RestoreCommand.line(for: answered)
+            == "org.example.server is back, but launchd did not start it again: Input/output error")
+        #expect(RestoreCommand.line(for: notAsked)
+            == "org.example.agent is back, but Peel did not start it again, because macOS did not say whether System Settings allows it to run. To start it, open Peel, choose View > Background Items, select it, and click Load.")
+    }
 }

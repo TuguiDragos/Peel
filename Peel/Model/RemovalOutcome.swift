@@ -63,8 +63,8 @@ final class RemovalOutcome {
     private(set) var putBackFailures: [PutBackFailure] = []
     /// How many items that Undo asked to put back.
     private(set) var putBackAsked = 0
-    /// The jobs a Put Back brought back with their files that didn't start again, each with what launchd answered.
-    private(set) var jobsNotStarted: [(label: String, answer: String)] = []
+    /// The jobs a Put Back brought back with their files that didn't start again.
+    private(set) var jobsNotStarted: [JobNotStarted] = []
     private(set) var movedCount = 0
 
     var isEmpty: Bool {
@@ -78,9 +78,7 @@ final class RemovalOutcome {
         historyCouldNotRecord = true
     }
 
-    func reportPutBack(
-        _ failures: [PutBackFailure], of asked: Int, jobsNotStarted: [(label: String, answer: String)] = []
-    ) {
+    func reportPutBack(_ failures: [PutBackFailure], of asked: Int, jobsNotStarted: [JobNotStarted] = []) {
         putBackFailures = failures
         putBackAsked = asked
         self.jobsNotStarted = jobsNotStarted

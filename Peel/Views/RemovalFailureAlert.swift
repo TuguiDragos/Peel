@@ -215,12 +215,24 @@ struct RemovalFailureAlert: ViewModifier {
 
     /// The jobs a Put Back brought back that did not start again, under each answer they got.
     private static func jobLines(_ outcome: RemovalOutcome, naming: ([String]) -> String) -> [String] {
-        grouped(outcome.jobsNotStarted, limit: nil) { FixedSentence.translated($0.answer) }.groups.map { group in
+        var answered: [(label: String, answer: String)] = []
+        var notAsked: [String] = []
+        for job in outcome.jobsNotStarted {
+            switch job.reason {
+            case .answered(let answer): answered.append((job.label, answer))
+            case .mayRunNotKnown: notAsked.append(job.label)
+            }
+        }
+        let lines = grouped(answered, limit: nil) { FixedSentence.translated($0.answer) }.groups.map { group in
             let labels = group.items.map(\.label)
             return labels.count == 1
                 ? String(localized: "\(labels[0]) is back, but launchd did not start it again: \(group.reason)")
                 : String(localized: "\(naming(labels)) are back, but launchd did not start them again: \(group.reason)")
         }
+        guard !notAsked.isEmpty else { return lines }
+        return lines + [notAsked.count == 1
+            ? String(localized: "\(notAsked[0]) is back, but Peel did not start it again, because macOS did not say whether System Settings allows it to run. To start it, choose View > Background Items, select it, and click Load.")
+            : String(localized: "\(naming(notAsked)) are back, but Peel did not start them again, because macOS did not say whether System Settings allows them to run. To start one, choose View > Background Items, select it, and click Load.")]
     }
 
     private static func runToFinish(_ outcome: RemovalOutcome) -> String {

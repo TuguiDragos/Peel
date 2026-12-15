@@ -109,7 +109,7 @@ struct LoginItemsStatusTests {
         #expect(!silent.isTurnedOffInSystemSettings)
     }
 
-    @Test func aJobMacOSGivesNoAnswerForIsNotStartedAgainOnPutBack() async throws {
+    @Test func aJobMacOSGivesNoAnswerForIsNotStartedAgainOnPutBackAndPeelSaysWhy() async throws {
         let directory = try TemporaryDirectory()
         let agent = try directory.file(
             "root/Library/LaunchAgents/org.example.agent.plist", contents: job("org.example.agent")
@@ -126,12 +126,16 @@ struct LoginItemsStatusTests {
         let back = TrashedItem(originalURL: agent, trashedURL: agent, date: .now, stoppedJob: "org.example.agent")
         var helper = TrashService.HelperOfThePutBack()
 
-        let answer = await LoginItemsStatus.$standIn.withValue({ _ in .unknown }) {
+        let unknown = await LoginItemsStatus.$standIn.withValue({ _ in .unknown }) {
+            await service.putBackFinished(back, movedAside: nil, canUseHelper: true, helper: &helper)
+        }
+        let turnedOff = await LoginItemsStatus.$standIn.withValue({ _ in .turnedOff }) {
             await service.putBackFinished(back, movedAside: nil, canUseHelper: true, helper: &helper)
         }
 
         #expect(started.withLock { $0 }.isEmpty)
-        #expect(answer.jobNotStarted == nil)
+        #expect(unknown.jobNotStarted == JobNotStarted(label: "org.example.agent", reason: .mayRunNotKnown))
+        #expect(turnedOff.jobNotStarted == nil, "a job the person turned off stays off without a word")
     }
 
     @Test func aFileTheCommonAnswerLacksIsAskedAboutAlone() async throws {

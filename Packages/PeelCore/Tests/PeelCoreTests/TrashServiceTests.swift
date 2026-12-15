@@ -740,8 +740,9 @@ struct TrashServiceTests {
         }
 
         #expect(restored.failures == [nil])
-        #expect(restored.jobsNotStarted.map(\.label) == ["org.example.running"])
-        #expect(restored.jobsNotStarted.map(\.answer) == ["The configuration file is missing."])
+        #expect(restored.jobsNotStarted == [
+            JobNotStarted(label: "org.example.running", reason: .answered("The configuration file is missing.")),
+        ])
     }
 
     @Test func aJobIsStartedAgainOnlyAsTheFilePutBackDeclaresIt() async throws {

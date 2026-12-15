@@ -159,8 +159,9 @@ struct PutBackThroughTheHelperTests {
                 return answers
             }
 
-            #expect(answers.map(\.jobNotStarted?.label) == ["org.example.daemon", nil])
-            #expect(answers.map(\.jobNotStarted?.answer) == [PrivilegedHelper.unavailable, nil])
+            #expect(answers.map(\.jobNotStarted) == [
+                JobNotStarted(label: "org.example.daemon", reason: .answered(PrivilegedHelper.unavailable)), nil,
+            ])
         }
         #expect(started.withLock { $0 } == ["org.example.agent", "org.example.agent"])
     }
@@ -183,7 +184,7 @@ struct PutBackThroughTheHelperTests {
             await service.putBackFinished(back, movedAside: nil, canUseHelper: true, helper: &helper)
         }
 
-        #expect(answer.jobNotStarted?.answer == PrivilegedHelper.unavailable)
+        #expect(answer.jobNotStarted?.reason == .answered(PrivilegedHelper.unavailable))
         #expect(helper.stopped == PrivilegedHelper.unavailable)
     }
 
