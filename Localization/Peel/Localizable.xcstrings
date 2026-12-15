@@ -39576,6 +39576,10 @@
         }
       }
     },
+    "Claude Code Conversations" : {
+      "comment" : "Claude Code is a product name, never translated."
+    },
+    "Claude Code deletes the transcripts of its sessions after 30 days itself, or after cleanupPeriodDays in its settings. It keeps those of sessions from Claude Desktop until desktopSessionCleanupPeriodDays is set. The folder also holds the memory notes of each project." : {},
     "Clean Up" : {
       "localizations" : {
         "cs" : {

@@ -63,6 +63,12 @@ nonisolated extension SpaceItem {
             title: "Rust Toolchains",
             detail: "The versions of Rust that rustup installed, each a whole compiler and standard library."
         ),
+        "claude-code-conversations": Words(
+            title: LocalizedStringResource(
+                "Claude Code Conversations", comment: "Claude Code is a product name, never translated."
+            ),
+            detail: "Claude Code deletes the transcripts of its sessions after 30 days itself, or after cleanupPeriodDays in its settings. It keeps those of sessions from Claude Desktop until desktopSessionCleanupPeriodDays is set. The folder also holds the memory notes of each project."
+        ),
         "android-ndk": Words(
             title: LocalizedStringResource("Android NDK", comment: "A product's name, never translated."),
             detail: "The versions of the Native Development Kit that Android Studio installed, side by side.",

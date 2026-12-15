@@ -279,6 +279,15 @@ public enum SpaceInventory {
             handling: .readOnly,
             commands: ["rustup toolchain list", "rustup toolchain uninstall <name>"]
         ),
+        // Claude Code keeps the transcript of each session in `~/.claude/projects` and deletes old ones itself, after
+        // `cleanupPeriodDays` (code.claude.com/docs/en/settings-reference); no command here deletes a conversation.
+        Definition(
+            id: "claude-code-conversations",
+            category: .development,
+            paths: [".claude/projects"],
+            handling: .readOnly,
+            commands: []
+        ),
         // Android's "Install and configure the NDK": every version in the SDK's `ndk` folder; `sdkmanager` removes one.
         Definition(
             id: "android-ndk",

@@ -1119,7 +1119,8 @@ History. The bar at the foot of the page says how many pages hold something sele
 - **Mail Downloads.** A copy Mail keeps of an attachment you opened is never selected for you, since you may have
   changed it.
 - **What an app or a tool manages itself is measured and left to it,** such as the simulators of Xcode, the disk of
-  Docker, the toolchains of Rust, and the NDK versions of Android. The same goes for the virtual machines and Windows
+  Docker, the toolchains of Rust, the NDK versions of Android, and the conversations of Claude Code, which Claude Code
+  deletes itself after the days its settings name. The same goes for the virtual machines and Windows
   bottles of VirtualBuddy, CrossOver, Whisky, Wine, Tart, Lume, Anka, Rancher Desktop, the container tool from Apple,
   and Genymotion. When a command frees the space, Space gives it for you to copy into Terminal. Peel never runs it,
   since it deletes for good. Once Xcode is gone, the Simulators area says to install it again before using its

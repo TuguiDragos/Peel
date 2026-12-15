@@ -918,6 +918,19 @@ struct SpaceInventoryTests {
         #expect(ndk.commands == [#"~/Library/Android/sdk/cmdline-tools/latest/bin/sdkmanager --uninstall "ndk;<version>""#])
     }
 
+    @Test func showsTheConversationsOfClaudeCodeOnlyToRead() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file(".claude/projects/-Users-me-project/0f1e2d3c.jsonl", bytes: 400_000)
+
+        let report = await SpaceInventory.scan(
+            home: directory.url, root: directory.url, minimumSize: 100_000, measure: LeftoverScanner.walk
+        )
+
+        let conversations = try #require(report.items.first { $0.id == "claude-code-conversations" })
+        #expect(conversations.isReadOnly)
+        #expect(conversations.commands.isEmpty, "Peel gives no command that deletes conversations")
+    }
+
     @Test func colimaIsToldToDeleteItsDataDiskToo() throws {
         let colima = try #require(SpaceInventory.definitions.first { $0.id == "colima" })
         #expect(colima.commands.map(\.line) == ["colima delete --data"])
