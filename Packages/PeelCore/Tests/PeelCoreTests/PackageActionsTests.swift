@@ -78,7 +78,7 @@ struct PackageActionsTests {
                 homeDirectory: directory.url.appending(path: "home"),
                 rootDirectory: directory.url
             ),
-            moveThroughHelper: { urls in
+            moveThroughHelper: answered { urls in
                 asked.withLock { $0 += urls.map(\.lastPathComponent) }
                 return TrashResult(trashed: urls.map { TrashedItem(originalURL: $0, trashedURL: $0, date: .now) })
             },
@@ -103,7 +103,7 @@ struct PackageActionsTests {
         let moved = Mutex<[String]>([])
         let service = TrashService(
             environment: SearchEnvironment(homeDirectory: home, rootDirectory: directory.url),
-            moveThroughHelper: { urls in
+            moveThroughHelper: answered { urls in
                 asked.withLock { $0 += urls.map(\.lastPathComponent) }
                 return TrashResult()
             },
@@ -170,7 +170,7 @@ struct PackageActionsTests {
                 homeDirectory: directory.url.appending(path: "home"),
                 rootDirectory: directory.url
             ),
-            moveThroughHelper: { urls in
+            moveThroughHelper: answered { urls in
                 requests.withLock { $0.append(urls.map(\.lastPathComponent).sorted()) }
                 return TrashResult(trashed: urls.map { TrashedItem(originalURL: $0, trashedURL: $0, date: .now) })
             },
@@ -225,7 +225,7 @@ struct PackageActionsTests {
     private static func service(in root: URL, moved: @escaping @Sendable ([URL]) -> Void) -> TrashService {
         TrashService(
             environment: SearchEnvironment(homeDirectory: root.appending(path: "home"), rootDirectory: root),
-            moveThroughHelper: { urls in
+            moveThroughHelper: answered { urls in
                 moved(urls)
                 return TrashResult(trashed: urls.map { TrashedItem(originalURL: $0, trashedURL: $0, date: .now) })
             },

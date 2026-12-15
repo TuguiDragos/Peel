@@ -138,7 +138,7 @@ struct UninstallsItselfTests {
         let trash = try installed.directory.directory("home/.Trash")
         let service = TrashService(
             environment: installed.environment,
-            moveThroughHelper: { urls in
+            moveThroughHelper: answered { urls in
                 var result = TrashResult()
                 for url in urls {
                     let destination = trash.appending(path: url.lastPathComponent)

@@ -118,7 +118,7 @@ struct OrphanRemovalTests {
         let scanner = OrphanScanner(environment: environment) { _ in false }
         let listed = await scanner.scan(installedApps: []).groups.flatMap(\.items)
         let helperWasAsked = Mutex<[URL]>([])
-        let trash = TrashService(environment: environment, moveThroughHelper: { urls in
+        let trash = TrashService(environment: environment, moveThroughHelper: answered { urls in
             helperWasAsked.withLock { $0 += urls }
             return TrashResult()
         }) { url in url }

@@ -721,7 +721,7 @@ struct PackageReceiptsTests {
         let moved = Mutex<[URL]>([])
         let service = TrashService(
             environment: environment, exclusions: excluding,
-            moveThroughHelper: { urls in
+            moveThroughHelper: answered { urls in
                 moved.withLock { $0 += urls }
                 return TrashResult(trashed: urls.map { TrashedItem(originalURL: $0, trashedURL: $0, date: .now) })
             },

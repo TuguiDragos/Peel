@@ -227,7 +227,7 @@ private final class PutBackPlaces: Sendable {
             .deletingLastPathComponent()
     }
 
-    func service(answering request: PrivilegedHelper.PutBack.Request) -> TrashService {
+    func service(answering request: PrivilegedHelper.Request) -> TrashService {
         let trashFolder = trashFolder
         return TrashService(
             environment: SearchEnvironment(

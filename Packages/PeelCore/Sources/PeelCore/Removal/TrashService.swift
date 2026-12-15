@@ -443,7 +443,7 @@ public struct TrashService: Sendable {
     typealias StopJobs = @Sendable ([LaunchdCleanup.Job], _ canUseHelper: Bool) async -> [LaunchdCleanup.Job]
     typealias StartJob = @Sendable (LaunchdCleanup.Job, _ canUseHelper: Bool) async -> LaunchdAnswer
     typealias ForgetDomains = @Sendable ([URL], _ owner: String?) async -> Void
-    typealias MoveThroughHelper = @Sendable ([URL]) async -> TrashResult
+    typealias MoveThroughHelper = @Sendable ([URL]) async -> PrivilegedHelper.Moved
     typealias PutBackThroughHelper = (
         isEnabled: @Sendable () async -> Bool, restore: @Sendable ([TrashedItem]) async -> PrivilegedHelper.PutBack
     )
@@ -1149,6 +1149,8 @@ public struct TrashService: Sendable {
         // A job's file goes first, and the job stops with it, so a program only that job runs moves in this pass too.
         let jobFiles = Set(jobs.map(\.plist))
         var stopped: [LaunchdCleanup.Job] = []
+        // Items a request left because the helper did not say it runs, until a later request shows it is back.
+        var leftUnsent: Set<URL> = []
         // Nothing goes to the helper once a line written before a move can't be, here or in the moves above.
         var unrecorded = result.failures.lazy.map(\.reason).first { reason in
             if case .historyCannotBeWritten = reason { true } else { false }
@@ -1188,18 +1190,24 @@ public struct TrashService: Sendable {
                     continue
                 }
                 let moved = await moveThroughHelper(request)
-                journal?.note(moved.trashed, batch: removal)
-                MoveCount.current?.add(moved.trashed.count)
-                helperResult.trashed += moved.trashed
+                journal?.note(moved.result.trashed, batch: removal)
+                MoveCount.current?.add(moved.result.trashed.count)
+                helperResult.trashed += moved.result.trashed
                 // A helper that answers now was back after an earlier request it didn't answer, so what that request
                 // left stays for another try, not for a repair.
-                if !moved.trashed.isEmpty || moved.failures.contains(where: { !Self.wentUnanswered($0) }) {
-                    helperResult.failures = helperResult.failures.map(Self.stoppedMidway)
+                if moved.request != .notSent || !moved.result.trashed.isEmpty {
+                    helperResult.failures = helperResult.failures.map {
+                        leftUnsent.contains($0.url) ? Self.stoppedMidway($0) : $0
+                    }
+                    leftUnsent = []
                 }
-                helperResult.failures += moved.failures.map(explained)
+                if moved.request == .notSent {
+                    leftUnsent.formUnion(moved.result.failures.filter { $0.reason != .needsHelper }.map(\.url))
+                }
+                helperResult.failures += moved.result.failures.map(explained)
                 // A helper that never answered may move an item yet, and its line is how History would learn of it.
-                let unanswered = moved.failures.filter { $0.reason == .failed(PrivilegedHelper.mayStillMove) }
-                let leftOrMayLeave = Set(moved.trashed.map(\.originalURL) + unanswered.map(\.url))
+                let unanswered = moved.request == .unanswered ? moved.result.failures.map(\.url) : []
+                let leftOrMayLeave = Set(moved.result.trashed.map(\.originalURL) + unanswered)
                 stayed += request.filter { !leftOrMayLeave.contains($0) }
             }
         }
@@ -1247,7 +1255,7 @@ public struct TrashService: Sendable {
 
     /// Moves `urls` through the helper. When macOS does not say the helper is enabled, nothing moves and every item
     /// fails with `.needsHelper`.
-    private static func moveThroughTheHelper(_ urls: [URL]) async -> TrashResult {
+    private static func moveThroughTheHelper(_ urls: [URL]) async -> PrivilegedHelper.Moved {
         guard await PrivilegedHelper.isEnabled() else { return await asIfThereWereNoHelper(urls) }
         return await PrivilegedHelper.moveToTrash(urls)
     }
@@ -1291,17 +1299,14 @@ public struct TrashService: Sendable {
         }
     }
 
-    private static func asIfThereWereNoHelper(_ urls: [URL]) async -> TrashResult {
-        TrashResult(failures: urls.map { TrashFailure(url: $0, reason: .needsHelper) })
-    }
-
-    private static func wentUnanswered(_ failure: TrashFailure) -> Bool {
-        failure.reason == .failed(PrivilegedHelper.unavailable)
+    private static func asIfThereWereNoHelper(_ urls: [URL]) async -> PrivilegedHelper.Moved {
+        PrivilegedHelper.Moved(
+            result: TrashResult(failures: urls.map { TrashFailure(url: $0, reason: .needsHelper) }), request: .notSent
+        )
     }
 
     private static func stoppedMidway(_ failure: TrashFailure) -> TrashFailure {
-        guard wentUnanswered(failure) else { return failure }
-        return TrashFailure(url: failure.url, reason: .failed(PrivilegedHelper.stoppedMidway), error: failure.error)
+        TrashFailure(url: failure.url, reason: .failed(PrivilegedHelper.stoppedMidway), error: failure.error)
     }
 
     /// What putting items back did.
@@ -1571,7 +1576,7 @@ public struct TrashService: Sendable {
 
     /// Why an item still to go back through the helper stays once a request went unanswered, or found the helper not
     /// answering whether it runs, or nil while the helper answers.
-    private static func whyNothingMoreGoes(after request: PrivilegedHelper.PutBack.Request) -> String? {
+    private static func whyNothingMoreGoes(after request: PrivilegedHelper.Request) -> String? {
         switch request {
         case .answered: nil
         case .unanswered: HelperRefusal.ranOutOfTime.rawValue

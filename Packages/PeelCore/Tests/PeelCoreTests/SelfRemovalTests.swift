@@ -619,7 +619,7 @@ struct SelfRemovalTests {
             homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
             rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
         )
-        return TrashService(environment: environment, moveThroughHelper: { urls in
+        return TrashService(environment: environment, moveThroughHelper: answered { urls in
             await requests.send(urls)
             return TrashResult(trashed: urls.map {
                 TrashedItem(originalURL: $0, trashedURL: trash.appending(path: $0.lastPathComponent), date: .now)

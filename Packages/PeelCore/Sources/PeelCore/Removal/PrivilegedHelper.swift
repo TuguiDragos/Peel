@@ -405,14 +405,18 @@ public enum PrivilegedHelper {
     /// Moves `urls` to the Trash in one request, so at most `HelperRequest.maximumItems` of them: the helper refuses
     /// more.
     @concurrent
-    public static func moveToTrash(_ urls: [URL]) async -> TrashResult {
+    static func moveToTrash(_ urls: [URL]) async -> Moved {
         await moveToTrash(urls, connecting: helperConnection, answerWait: answerWait)
+    }
+
+    private enum MoveCame: Sendable {
+        case reply(HelperTrashReply), lost, notSent
     }
 
     @concurrent
     static func moveToTrash(
         _ urls: [URL], connecting connect: @escaping @Sendable () -> NSXPCConnection?, answerWait wait: TimeInterval
-    ) async -> TrashResult {
+    ) async -> Moved {
         let trash = URL.homeDirectory.appending(path: ".Trash", directoryHint: .isDirectory)
         // Read before the move, so that if the answer is lost, moved items can be found in the Trash by identity.
         let links = Dictionary(urls.map { ($0, FileIdentity.Link.of($0)) }, uniquingKeysWith: { first, _ in first })
@@ -420,17 +424,26 @@ public enum PrivilegedHelper {
         let refusing = { (sentence: String) in
             HelperTrashReply(moved: [:], failed: Dictionary(paths.map { ($0, sentence) }) { first, _ in first })
         }
-        let reply: HelperTrashReply? = await withHelper(
-            connecting: connect, answerWait: wait, fallback: nil, notThere: refusing(Self.unavailable),
-            refused: refusing(HelperRefusal.notAuthorized.rawValue)
+        let came: MoveCame = await withHelper(
+            connecting: connect, answerWait: wait, fallback: .lost, notThere: .notSent,
+            refused: .reply(refusing(HelperRefusal.notAuthorized.rawValue))
         ) { helper, approval, finish in
             helper.moveItemsToTrash(
                 version: HelperIdentity.protocolVersion, approval: approval, atPaths: paths
             ) { moved, failed in
-                finish(HelperTrashReply(moved: moved, failed: failed))
+                finish(.reply(HelperTrashReply(moved: moved, failed: failed)))
             }
         }
-        return Self.result(for: urls, reply: reply, links: links, trash: trash)
+        return switch came {
+        case .reply(let reply):
+            Moved(result: Self.result(for: urls, reply: reply, links: links, trash: trash), request: .answered)
+        case .lost: Moved(result: Self.result(for: urls, reply: nil, links: links, trash: trash), request: .unanswered)
+        case .notSent:
+            Moved(
+                result: Self.result(for: urls, reply: refusing(Self.unavailable), links: links, trash: trash),
+                request: .notSent
+            )
+        }
     }
 
     /// Builds the result of one request from the helper's reply. The helper moves items one by one and answers
@@ -544,14 +557,21 @@ public enum PrivilegedHelper {
         }
     }
 
+    /// What became of one request to the helper. Not sent when the helper did not answer whether it runs, or macOS did
+    /// not say it runs.
+    enum Request: Sendable, Equatable { case answered, unanswered, notSent }
+
     /// What one request to put items back came to: for each item, nil once it is back or why it stayed, and what became
     /// of the request.
     struct PutBack: Sendable {
-        /// Not sent when the helper did not answer whether it runs.
-        enum Request: Sendable, Equatable { case answered, unanswered, notSent }
-
         let left: [String?]
         let request: Request
+    }
+
+    /// What one request to move items to the Trash came to, and what became of the request.
+    struct Moved: Sendable {
+        var result: TrashResult
+        var request: Request
     }
 
     private enum PutBackCame: Sendable {

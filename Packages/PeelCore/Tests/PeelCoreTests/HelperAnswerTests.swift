@@ -253,9 +253,10 @@ struct HelperAnswerTests {
         let directory = try TemporaryDirectory()
         let file = try directory.file("item")
 
-        let result = await PrivilegedHelper.moveToTrash([file], connecting: helper.connecting, answerWait: 0.2)
+        let moved = await PrivilegedHelper.moveToTrash([file], connecting: helper.connecting, answerWait: 0.2)
 
-        #expect(result.failures.map(\.reason) == [.failed(PrivilegedHelper.unavailable)])
+        #expect(moved.request == .notSent)
+        #expect(moved.result.failures.map(\.reason) == [.failed(PrivilegedHelper.unavailable)])
         #expect(file.isThere)
     }
 

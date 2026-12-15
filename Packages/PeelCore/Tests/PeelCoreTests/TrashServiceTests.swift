@@ -197,7 +197,7 @@ struct TrashServiceTests {
         return TrashService(
             environment: environment,
             stopJobs: { jobs, _ in await stopped.record(jobs) },
-            moveThroughHelper: { urls in
+            moveThroughHelper: answered { urls in
                 var result = TrashResult()
                 for url in urls {
                     do {
@@ -441,7 +441,7 @@ struct TrashServiceTests {
                 homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
                 rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
             ),
-            moveThroughHelper: { urls in
+            moveThroughHelper: answered { urls in
                 batches.withLock { $0.append(urls.map(\.lastPathComponent)) }
                 return TrashResult(trashed: urls.map { TrashedItem(originalURL: $0, trashedURL: $0, date: .now) })
             },
@@ -470,11 +470,11 @@ struct TrashServiceTests {
                     return count
                 }
                 guard request > 1 else {
-                    return TrashResult(failures: urls.map {
-                        TrashFailure(url: $0, reason: .failed(PrivilegedHelper.unavailable))
-                    })
+                    let failures = urls.map { TrashFailure(url: $0, reason: .failed("The helper is away.")) }
+                    return PrivilegedHelper.Moved(result: TrashResult(failures: failures), request: .notSent)
                 }
-                return TrashResult(trashed: urls.map { TrashedItem(originalURL: $0, trashedURL: $0, date: .now) })
+                let trashed = urls.map { TrashedItem(originalURL: $0, trashedURL: $0, date: .now) }
+                return PrivilegedHelper.Moved(result: TrashResult(trashed: trashed), request: .answered)
             },
             moveToTrash: { _ in throw CocoaError(.fileWriteNoPermission) }
         )
@@ -487,12 +487,42 @@ struct TrashServiceTests {
         let unanswered = TrashService(
             environment: environment,
             moveThroughHelper: { urls in
-                TrashResult(failures: urls.map { TrashFailure(url: $0, reason: .failed(PrivilegedHelper.unavailable)) })
+                let failures = urls.map { TrashFailure(url: $0, reason: .failed(PrivilegedHelper.unavailable)) }
+                return PrivilegedHelper.Moved(result: TrashResult(failures: failures), request: .notSent)
             },
             moveToTrash: { _ in throw CocoaError(.fileWriteNoPermission) }
         )
         let left = await unanswered.trash([alone], usingHelperFor: [alone])
         #expect(left.failures.map(\.reason) == [.failed(PrivilegedHelper.unavailable)])
+    }
+
+    @Test func aHelperMacOSStopsSayingRunsIsNoSignThatItAnswersAgain() async throws {
+        let directory = try TemporaryDirectory()
+        let items = try (0...HelperRequest.maximumItems).map {
+            try directory.file("home/Library/Caches/org.example.item\($0)/cache.db").deletingLastPathComponent()
+        }
+        let requests = Mutex(0)
+        let service = TrashService(
+            environment: SearchEnvironment(
+                homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+                rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+            ),
+            moveThroughHelper: { urls in
+                let request = requests.withLock { count in
+                    count += 1
+                    return count
+                }
+                let reason: TrashFailure.Reason = request > 1 ? .needsHelper : .failed(PrivilegedHelper.unavailable)
+                let failures = urls.map { TrashFailure(url: $0, reason: reason) }
+                return PrivilegedHelper.Moved(result: TrashResult(failures: failures), request: .notSent)
+            },
+            moveToTrash: { _ in throw CocoaError(.fileWriteNoPermission) }
+        )
+
+        let result = await service.trash(items, usingHelperFor: Set(items))
+        let reasons = result.failures.map(\.reason)
+        #expect(reasons.filter { $0 == .failed(PrivilegedHelper.unavailable) }.count == HelperRequest.maximumItems)
+        #expect(reasons.filter { $0 == .needsHelper }.count == 1)
     }
 
     @Test func keepsTheCodeOfAnErrorMacOSReported() async throws {
@@ -562,7 +592,7 @@ struct TrashServiceTests {
                 _ = await ProcessEnds.ends(agent.processIdentifier, within: 60)
                 return jobs
             },
-            moveThroughHelper: { urls in
+            moveThroughHelper: answered { urls in
                 var result = TrashResult()
                 for url in urls {
                     if let trashed = try? move(url) {
@@ -793,7 +823,7 @@ struct TrashServiceTests {
                 rootDirectory: directory.url.appending(path: "root")
             ),
             forgetDomains: { await forgotten.record($0, owner: $1) },
-            moveThroughHelper: { urls in
+            moveThroughHelper: answered { urls in
                 TrashResult(
                     trashed: urls.compactMap { url in
                         (try? move(url)).map { TrashedItem(originalURL: url, trashedURL: $0, date: .now) }
@@ -1578,7 +1608,7 @@ struct TrashServiceTests {
                 homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
                 rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
             ),
-            moveThroughHelper: { urls in
+            moveThroughHelper: answered { urls in
                 if !urls.contains(last) {
                     let cat = Process()
                     cat.executableURL = URL(filePath: "/bin/cat")
@@ -2214,7 +2244,7 @@ struct TrashServiceTests {
         let throughHelper = Mutex<[URL]>([])
         let service = TrashService(
             environment: environment,
-            moveThroughHelper: { urls in
+            moveThroughHelper: answered { urls in
                 throughHelper.withLock { $0 += urls }
                 var result = TrashResult()
                 for url in urls {
@@ -2263,7 +2293,7 @@ struct TrashServiceTests {
                 homeDirectory: directory.url.appending(path: "home"),
                 rootDirectory: directory.url.appending(path: "root")
             ),
-            moveThroughHelper: { urls in
+            moveThroughHelper: answered { urls in
                 try? FileManager.default.createDirectory(
                     at: folder.appending(path: "Photos Library.photoslibrary"), withIntermediateDirectories: true
                 )
@@ -2295,7 +2325,7 @@ struct TrashServiceTests {
                 homeDirectory: directory.url.appending(path: "home"),
                 rootDirectory: directory.url.appending(path: "root")
             ),
-            moveThroughHelper: { urls in
+            moveThroughHelper: answered { urls in
                 TrashResult(failures: urls.map { TrashFailure(url: $0, reason: .failed(macOSSaid)) })
             },
             moveToTrash: { _ in throw CocoaError(.fileWriteNoPermission) }

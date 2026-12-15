@@ -154,27 +154,34 @@ struct RemovalJournalTests {
         let staging = try directory.directory("staging")
         let answers = [
             "org.example.refused": HelperRefusal.notAuthorized.rawValue,
-            "org.example.unanswered": PrivilegedHelper.mayStillMove,
             "org.example.kept": HelperRefusal.keptByTheHelper.rawValue,
         ]
-        let service = TrashService(
-            environment: SearchEnvironment(
-                homeDirectory: directory.url.appending(path: "home"),
-                rootDirectory: directory.url.appending(path: "root")
-            ),
-            moveThroughHelper: { urls in
-                try? FileManager.default.moveItem(at: items[2], to: staging.appending(path: "kept"))
-                return TrashResult(failures: urls.map {
-                    TrashFailure(url: $0, reason: .failed(answers[$0.lastPathComponent] ?? ""))
-                })
-            },
-            journal: journal,
-            moveToTrash: { _ in throw CocoaError(.fileWriteNoPermission) }
-        )
+        let service = { (moveThroughHelper: @escaping TrashService.MoveThroughHelper) in
+            TrashService(
+                environment: SearchEnvironment(
+                    homeDirectory: directory.url.appending(path: "home"),
+                    rootDirectory: directory.url.appending(path: "root")
+                ),
+                moveThroughHelper: moveThroughHelper,
+                journal: journal,
+                moveToTrash: { _ in throw CocoaError(.fileWriteNoPermission) }
+            )
+        }
+        let answering = service(answered { urls in
+            try? FileManager.default.moveItem(at: items[2], to: staging.appending(path: "kept"))
+            return TrashResult(failures: urls.map {
+                TrashFailure(url: $0, reason: .failed(answers[$0.lastPathComponent] ?? ""))
+            })
+        })
+        let silent = service { urls in
+            let failures = urls.map { TrashFailure(url: $0, reason: .failed("The helper went quiet.")) }
+            return PrivilegedHelper.Moved(result: TrashResult(failures: failures), request: .unanswered)
+        }
 
-        let result = await service.trash(items, usingHelperFor: Set(items))
+        let refusedAndKept = await answering.trash([items[0], items[2]], usingHelperFor: [items[0], items[2]])
+        let lost = await silent.trash([items[1]], usingHelperFor: [items[1]])
 
-        #expect(result.failures.count == 3)
+        #expect(refusedAndKept.failures.count + lost.failures.count == 3)
         #expect(Set(journal.entries().map(\.item.originalURL)) == [items[1], items[2]])
     }
 
@@ -844,7 +851,7 @@ struct RemovalJournalTests {
                 homeDirectory: directory.url.appending(path: "home"),
                 rootDirectory: directory.url.appending(path: "root")
             ),
-            moveThroughHelper: { urls in
+            moveThroughHelper: answered { urls in
                 asked.withLock { $0 += 1 }
                 return TrashResult(trashed: urls.map {
                     TrashedItem(originalURL: $0, trashedURL: directory.url.appending(path: "home/.Trash/\($0.lastPathComponent)"), date: .now)
@@ -876,7 +883,7 @@ struct RemovalJournalTests {
                 homeDirectory: directory.url.appending(path: "home"),
                 rootDirectory: directory.url.appending(path: "root")
             ),
-            moveThroughHelper: { urls in
+            moveThroughHelper: answered { urls in
                 let before = journal.entries().filter { $0.isBeforeTheMove == true }.count
                 written.withLock { $0.append((before, journal.entries().count - before)) }
                 return TrashResult(trashed: urls.map {
