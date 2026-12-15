@@ -32,7 +32,7 @@ struct SlowChangeTests {
         #expect(!lane.isBusy)
     }
 
-    @Test func aChangeGivenUpOnKeepsTheLaneBusyUntilMacOSAnswersIt() async throws {
+    @Test(.timeLimit(.minutes(15))) func aChangeGivenUpOnKeepsTheLaneBusyUntilMacOSAnswersIt() async throws {
         let lane = SlowChange.Lane()
         let held = Mutex<[@Sendable ((any Error)?) -> Void]>([])
         for _ in 1...2 {
@@ -43,30 +43,30 @@ struct SlowChangeTests {
         let callbacks = held.withLock { $0 }
         try #require(callbacks.count == 2)
         #expect(lane.isBusy)
-        let freed = Mutex(false)
-        Task {
-            await lane.whenFree()
-            freed.withLock { $0 = true }
-        }
+        let freed = Task { await lane.whenFree() }
 
         callbacks[0](nil)
         #expect(lane.isBusy)
         callbacks[1](nil)
 
-        let deadline = ContinuousClock.now + .seconds(60)
-        while !freed.withLock({ $0 }), .now < deadline { try await Task.sleep(for: .milliseconds(1)) }
-        #expect(freed.withLock { $0 })
-        #expect(!lane.isBusy)
+        try #require(!lane.isBusy)
+        await freed.value
     }
 
-    @Test func anAnswerComingAsTheWaitEndsLeavesTheLaneFree() async throws {
+    @Test(.timeLimit(.minutes(15))) func anAnswerComingAsTheWaitEndsLeavesTheLaneFree() async {
         let lane = SlowChange.Lane()
+        let answered = DispatchGroup()
         for _ in 1...200 {
-            try? await lane.run(within: 0, completing: { done in DispatchQueue.global().async { done(nil) } })
+            answered.enter()
+            try? await lane.run(within: 0, completing: { done in
+                DispatchQueue.global().async {
+                    done(nil)
+                    answered.leave()
+                }
+            })
         }
 
-        let deadline = ContinuousClock.now + .seconds(60)
-        while lane.isBusy, .now < deadline { try await Task.sleep(for: .milliseconds(1)) }
+        await withCheckedContinuation { finished in answered.notify(queue: .global()) { finished.resume() } }
         #expect(!lane.isBusy)
     }
 }

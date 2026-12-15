@@ -4,7 +4,7 @@ import Synchronization
 import Testing
 
 struct HelperStandingTests {
-    @Test func noStatusIsAskedWhileAChangeOfTheHelperIsOnItsWay() async throws {
+    @Test(.timeLimit(.minutes(15))) func noStatusIsAskedWhileAChangeOfTheHelperIsOnItsWay() async throws {
         let lane = SlowChange.Lane()
         try #require(await PrivilegedHelper.status(after: lane) != nil, "smd answers on this Mac")
         let held = Mutex<(@Sendable ((any Error)?) -> Void)?>(nil)
@@ -13,15 +13,10 @@ struct HelperStandingTests {
         }
 
         #expect(await PrivilegedHelper.status(after: lane) == nil)
-        let answered = Mutex(false)
-        Task {
-            await PrivilegedHelper.whenStatusAnswered(after: lane)
-            answered.withLock { $0 = true }
-        }
+        let answered = Task { await PrivilegedHelper.whenStatusAnswered(after: lane) }
         held.withLock { $0 }?(nil)
-        let deadline = ContinuousClock.now + .seconds(60)
-        while !answered.withLock({ $0 }), .now < deadline { try await Task.sleep(for: .milliseconds(1)) }
-        #expect(answered.withLock { $0 })
+        try #require(!lane.isBusy)
+        await answered.value
         #expect(await PrivilegedHelper.status(after: lane) != nil)
     }
 
