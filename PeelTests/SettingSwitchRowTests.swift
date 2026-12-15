@@ -53,4 +53,37 @@ struct SettingSwitchRowTests {
 
         #expect(titleLines(forced) == titleLines(plain))
     }
+
+    @Test func aSettingMacOSHasNotAnsweredSaysSoAndShowsNoGuessOfItsValue() throws {
+        let row = { (isOn: Bool, isChecking: Bool) in
+            Form {
+                SettingSwitchRow(
+                    title: "Hxe setting", isOn: .constant(isOn), detail: "What it does.", isChecking: isChecking
+                )
+                SettingSwitchRow(title: "Hxe next", isOn: .constant(false), detail: "What it does.")
+            }
+            .formStyle(.grouped)
+            .frame(height: 150)
+        }
+        let plain = try Rendered(inAWindowOf: row(false, false), width: 480)
+        let on = try Rendered(inAWindowOf: row(true, true), width: 480)
+        let off = try Rendered(inAWindowOf: row(false, true), width: 480)
+        let between = Int(200 * plain.scale)..<Int(455 * plain.scale)
+        let words = { (pixels: Rendered) in
+            between.contains { x in (0..<pixels.lines).contains { pixels.gray(x, $0) < 160 } }
+        }
+        let titleLines = { (pixels: Rendered) in
+            let columns = Int(25 * pixels.scale)..<Int(100 * pixels.scale)
+            return (0..<pixels.lines).filter { y in columns.contains { pixels.gray($0, y) < 160 } }
+        }
+        try #require(on.columns == off.columns && on.lines == off.lines)
+        let alike = (0..<on.columns).allSatisfy { (x: Int) -> Bool in
+            (0..<on.lines).allSatisfy { (y: Int) -> Bool in on.gray(x, y) == off.gray(x, y) }
+        }
+
+        #expect(!words(plain))
+        #expect(words(on))
+        #expect(alike, "a row waiting for macOS draws the same whatever value it holds")
+        #expect(titleLines(on) == titleLines(plain))
+    }
 }

@@ -8,25 +8,31 @@ struct SettingSwitchRow: View {
     let detail: LocalizedStringResource
     var isDisabled = false
     var isForced = false
+    /// macOS has not said yet what the setting holds: the row says so, and its switch keeps its place unseen rather
+    /// than show a guess.
+    var isChecking = false
 
     var body: some View {
         LabeledContent {
             Toggle(isOn: isOn) { EmptyView() }
                 .labelsHidden()
                 .accessibilityLabel(Text(title))
-                .disabled(isDisabled || isForced)
+                .disabled(isDisabled || isForced || isChecking)
+                .opacity(isChecking ? 0 : 1)
+                .accessibilityHidden(isChecking)
         } label: {
-            SettingTitle(title: title, detail: detail, isForced: isForced)
+            SettingTitle(title: title, detail: detail, isForced: isForced, isChecking: isChecking)
         }
     }
 }
 
-/// A setting's title with its circled i and, while a configuration profile sets it, why its control is off, at the
-/// title's end. On the title's baseline: beside the control, it set the row's baseline and made the row taller.
+/// A setting's title with its circled i and, at the title's end, why its control is off: a configuration profile sets
+/// it, or macOS has not said yet what it holds. On the title's baseline: beside the control, it made the row taller.
 struct SettingTitle: View {
     let title: LocalizedStringResource
     let detail: LocalizedStringResource
     let isForced: Bool
+    var isChecking = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -34,6 +40,11 @@ struct SettingTitle: View {
             if isForced {
                 Spacer(minLength: 8)
                 LockedByAProfile()
+            } else if isChecking {
+                Spacer(minLength: 8)
+                StatusLabel(title: Text("Checking…"), systemImage: "hourglass", tint: .secondary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
     }
