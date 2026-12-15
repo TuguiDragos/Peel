@@ -216,7 +216,7 @@ final class HomeModel {
             helperBelongsToAnotherCopy: helper.isRegisteredByAnotherCopy,
             helperWait: helperWait,
             isAdministrator: helper.isAdministrator,
-            macOSAsksFirst: helper.macOSAsksFirst,
+            macOSAsksFirst: helper.macOSAsksFirst ?? false,
             appManagementRefused: state(of: .appManagement) == .missing,
             refusedApp: appManagementRefusal?.app
         )
@@ -242,7 +242,7 @@ final class HomeModel {
     func whatPeelRead(appFoldersAdded: Int?) -> String {
         let words = { (state: State) in state == .on ? "On" : state == .missing ? "Off" : "Not known" }
         let helperWords = switch (helper.hasChecked, helper.standing) {
-        case (false, _): "Not checked"
+        case (false, _), (_, nil): "Not checked"
         case (_, .ready): "Ready"
         case (_, .waitingForApproval): "Waiting to be allowed"
         case (_, .notAnswering): "Not answering"
@@ -558,8 +558,8 @@ final class HomeModel {
     }
 
     private var helperState: State {
-        guard helper.hasChecked else { return .checking }
-        return switch helper.standing {
+        guard helper.hasChecked, let standing = helper.standing else { return .checking }
+        return switch standing {
         case .ready: .on
         case .waitingForApproval: .pending
         case .notInstalled, .notAnswering: .missing

@@ -133,7 +133,7 @@ extension HelperModel {
     /// The helper's state in the words Settings shows beside it.
     var stateWords: LocalizedStringResource {
         if let changing { return changing.progress }
-        guard hasChecked else { return "Checking…" }
+        guard hasChecked, let standing else { return "Checking…" }
         return switch standing {
         case .notAnswering: "Not answering"
         case .ready: "Installed"

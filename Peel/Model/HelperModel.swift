@@ -7,7 +7,8 @@ import PeelCore
 final class HelperModel {
     enum Action { case install, repair, uninstall }
 
-    private(set) var status: PrivilegedHelper.Status
+    /// What macOS said of the helper at the last check, nil until it answers and after a check it left unanswered.
+    private(set) var status: PrivilegedHelper.Status?
     private(set) var changing: Action?
     private(set) var isResponding: Bool?
 
@@ -23,15 +24,19 @@ final class HelperModel {
     /// Whether the helper can move items: macOS said at the last check that it is registered, and it has not failed to
     /// answer. For an account that isn't an administrator each action asks an administrator first.
     var canAct: Bool {
-        isStatusKnown && standing == .ready
+        standing == .ready
     }
 
-    var isRegistered: Bool {
-        status.isRegistered
+    var isStatusKnown: Bool {
+        status != nil
     }
 
-    var standing: PrivilegedHelper.Standing {
-        PrivilegedHelper.Standing(status: status, isResponding: isResponding)
+    var isRegistered: Bool? {
+        status?.isRegistered
+    }
+
+    var standing: PrivilegedHelper.Standing? {
+        status.map { PrivilegedHelper.Standing(status: $0, isResponding: isResponding) }
     }
 
     private(set) var isAdministrator = PrivilegedHelper.isAdministrator
@@ -41,7 +46,6 @@ final class HelperModel {
     /// This lets it say why.
     private(set) var isRegisteredByAnotherCopy = false
     private(set) var hasChecked = false
-    private(set) var isStatusKnown: Bool
     private var waitsForMacOS = false
     /// When the check shown began.
     private(set) var readBegan: Date?
@@ -58,8 +62,8 @@ final class HelperModel {
     @ObservationIgnored private let asksMacOSFirst: (_ isAdministrator: Bool, _ status: PrivilegedHelper.Status) -> Bool
 
     /// Whether installing the helper leaves the approval to macOS (`PrivilegedHelper.macOSAsksFirst`).
-    var macOSAsksFirst: Bool {
-        asksMacOSFirst(isAdministrator, status)
+    var macOSAsksFirst: Bool? {
+        status.map { asksMacOSFirst(isAdministrator, $0) }
     }
 
     /// What a check of the helper reads: its status (nil when macOS does not answer), whether this account is an
@@ -84,9 +88,7 @@ final class HelperModel {
     ) {
         self.performing = performing
         self.announcing = announcing
-        // Not shown or acted on until the status is known.
-        self.status = status ?? .notRegistered
-        isStatusKnown = status != nil
+        self.status = status
         self.reading = reading
         self.whenMacOSAnswers = whenMacOSAnswers
         self.approving = approving
@@ -103,7 +105,6 @@ final class HelperModel {
             guard checks.mayShow(check) else { return }
             guard let status else { return checkAgainWhenMacOSAnswers() }
             self.status = status
-            isStatusKnown = true
         }
     }
 
@@ -145,12 +146,11 @@ final class HelperModel {
         guard checks.mayShow(check) else { return }
         isAdministrator = read.isAdministrator
         guard let status = read.status else {
-            isStatusKnown = false
+            self.status = nil
             hasChecked = false
             checkAgainWhenMacOSAnswers()
             return
         }
-        isStatusKnown = true
         self.status = status
         isResponding = read.isResponding
         isRegisteredByAnotherCopy = read.isRegisteredByAnotherCopy
@@ -175,7 +175,7 @@ final class HelperModel {
     func install() async -> Failure? {
         guard !isChanging, !isRegisteredByAnotherCopy else { return nil }
         let (approval, error, _) = await change(.install)
-        if approval == .approved, isStatusKnown, status == .requiresApproval {
+        if approval == .approved, status == .requiresApproval {
             openingLoginItems()
         }
         // A helper macOS let run without asking, which nobody approved and Peel could not unregister again.
@@ -191,7 +191,7 @@ final class HelperModel {
     func repair() async -> Failure? {
         guard !isChanging else { return nil }
         let (approval, error, _) = await change(.repair)
-        if approval == .approved, isStatusKnown, status == .requiresApproval {
+        if approval == .approved, status == .requiresApproval {
             openingLoginItems()
         }
         let stateSaysWhatHappened = standing == .waitingForApproval || standing == .ready

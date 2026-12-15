@@ -341382,6 +341382,7 @@
         }
       }
     },
+    "macOS has not said yet whether the Peel helper is installed." : {},
     "macOS installed %@, which came with %@, and removes it only when the app goes to the Trash in Finder, sometimes at the next restart. Orphaned Files then lists what the app left." : {
       "localizations" : {
         "cs" : {

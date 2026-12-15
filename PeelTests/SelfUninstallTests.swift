@@ -32,7 +32,7 @@ struct SelfUninstallTests {
         let helper = HelperModel.notAsking()
         let steps = SelfUninstall.steps(helper: helper, work: StandingWork(), status: { .enabled })
 
-        #expect(!helper.isRegistered)
+        #expect(helper.isRegistered == false)
         #expect(await steps.helperIsRegistered() == true)
         #expect(await steps.helperIsEnabled())
         let silent = SelfUninstall.steps(helper: helper, work: StandingWork(), status: { nil })

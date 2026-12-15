@@ -15,6 +15,13 @@ struct RemovePeelQuestionTests {
         #expect(SelfUninstall.whatGoesFirst(helperIsRegistered: false, opensAtLogin: false) == nil)
     }
 
+    @Test func whileMacOSHasNotSaidHowTheHelperStandsTheQuestionNamesItAndNoStepIsGuessed() throws {
+        let notKnown = try #require(SelfUninstall.whatGoesFirst(helperIsRegistered: nil, opensAtLogin: false))
+        #expect(notKnown == SelfUninstall.whatGoesFirst(helperIsRegistered: true, opensAtLogin: false))
+        #expect(SelfUninstall.explanation(of: .leftToFinder, isAdministrator: false, helperIsRegistered: nil)
+            == SelfUninstall.helperNotKnownYet)
+    }
+
     @Test func theQuestionSaysWhatTheExclusionsKeepOfItsFolder() {
         let folder = URL(filePath: "/Users/someone/Library/Application Support/Peel")
         #expect(GeneralSettingsView.removePeelFiles(keeping: Exclusions(), folder: folder)

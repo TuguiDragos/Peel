@@ -421,7 +421,7 @@ extension HomeModel {
             case .pending: return "Open System Settings"
             case .missing, .off:
                 if helper.standing == .notAnswering { return "Repair" }
-                return helper.standing.offersInstall(registeredByAnotherCopy: helper.isRegisteredByAnotherCopy)
+                return helper.standing?.offersInstall(registeredByAnotherCopy: helper.isRegisteredByAnotherCopy) == true
                     ? "Install" : nil
             }
         // Nothing to do until macOS refuses a move: macOS has no API for this switch.

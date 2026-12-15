@@ -618,7 +618,10 @@ thread of its own and waits ten seconds at most (`SlowChange`). One that gets no
 is no failure: the row says Checking… until macOS answers. It stays on its way until macOS answers it, and meanwhile
 what macOS says of that service may still be the state from before, so no read of it is asked until the change has
 ended (`SlowChange.Lane`, one for the helper and one for the login item). Remove Peel goes no further until macOS says
-the helper is gone, and when macOS does not say whether Peel still opens at login, its last alert says that.
+the helper is gone, and when macOS does not say whether Peel still opens at login, its last alert says that. Until
+macOS has said how the helper stands, at launch or after a check it left unanswered, Peel holds no status for it
+(`HelperModel.status` is nil), so nothing reads an old one: Remove Peel waits and says so, and its question names the
+helper.
 
 </details>
 

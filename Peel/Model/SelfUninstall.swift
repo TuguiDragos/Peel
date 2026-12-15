@@ -86,18 +86,23 @@ final class SelfUninstall {
 
     /// Whether Peel can't remove itself from this account: its helper is registered, and only an administrator may
     /// change it.
-    static func waitsForAnAdministrator(isAdministrator: Bool, status: PrivilegedHelper.Status) -> Bool {
-        !isAdministrator && status.isRegistered
+    static func waitsForAnAdministrator(isAdministrator: Bool, status: PrivilegedHelper.Status?) -> Bool {
+        !isAdministrator && status?.isRegistered == true
     }
 
     static var helperGoesFirst: String {
         String(localized: "On this account, choose Uninstall Helper in Settings > Helper first, where an administrator enters a name and password, then choose Remove Peel.")
     }
 
-    /// What Remove Peel's question says goes before the files: the helper while it is registered, since every
-    /// account on this Mac shares it, and the login item while it is on.
-    static func whatGoesFirst(helperIsRegistered: Bool, opensAtLogin: Bool) -> String? {
-        switch (helperIsRegistered, opensAtLogin) {
+    /// Why Remove Peel waits while macOS has not said how the helper stands.
+    static var helperNotKnownYet: String {
+        String(localized: "macOS has not said yet whether the Peel helper is installed.")
+    }
+
+    /// What Remove Peel's question says goes before the files: the helper while it is registered, or while macOS has
+    /// not said, since every account on this Mac shares it, and the login item while it is on.
+    static func whatGoesFirst(helperIsRegistered: Bool?, opensAtLogin: Bool) -> String? {
+        switch (helperIsRegistered != false, opensAtLogin) {
         case (true, true):
             String(localized: "Peel removes its helper, which serves every account on this Mac, so it goes for all of them, and stops opening at login.")
         case (true, false):
@@ -264,8 +269,9 @@ final class SelfUninstall {
         return [String(localized: "Your shell startup files still name what moved, at \(places.formatted(.list(type: .and))). If a new Terminal window shows an error, remove or change those lines: Peel reads these files and never changes them.", bundle: words)]
     }
 
-    /// Why Peel stays and what to do. An account that is not an administrator is told only the steps it can take.
-    static func explanation(of block: SelfRemoval.Block, isAdministrator: Bool, helperIsRegistered: Bool) -> String {
+    /// Why Peel stays and what to do. An account that is not an administrator is told only the steps it can take, once
+    /// macOS has said whether the helper is registered.
+    static func explanation(of block: SelfRemoval.Block, isAdministrator: Bool, helperIsRegistered: Bool?) -> String {
         switch (block, isAdministrator) {
         case (.excluded, _):
             String(localized: "Peel won’t move itself: it is excluded in Settings > Exclusions. Take it off the list there, then choose Remove Peel again.")
@@ -278,9 +284,14 @@ final class SelfUninstall {
         case (.leftToFinder, true):
             String(localized: "Peel will not move itself from here: this account is not allowed to move it. Dragging Peel to the Trash in Finder leaves its helper, its login item, and its files behind.")
         case (.needsAnAdministrator, false), (.needsItsOwner, false), (.leftToFinder, false):
-            helperIsRegistered
-                ? String(localized: "Peel will not move itself from here: this account is not allowed to move it. Choose Uninstall Helper in Settings > Helper first, where an administrator enters a name and password, then quit Peel and drag it to the Trash in Finder, which asks for an administrator too. The files Peel keeps in this account stay behind, and so does its login item while “Open Peel at login” is on.")
-                : String(localized: "Peel will not move itself from here: this account is not allowed to move it. Quit Peel and drag it to the Trash in Finder, which asks for an administrator name and password. The files Peel keeps in this account stay behind, and so does its login item while “Open Peel at login” is on.")
+            switch helperIsRegistered {
+            case true?:
+                String(localized: "Peel will not move itself from here: this account is not allowed to move it. Choose Uninstall Helper in Settings > Helper first, where an administrator enters a name and password, then quit Peel and drag it to the Trash in Finder, which asks for an administrator too. The files Peel keeps in this account stay behind, and so does its login item while “Open Peel at login” is on.")
+            case false?:
+                String(localized: "Peel will not move itself from here: this account is not allowed to move it. Quit Peel and drag it to the Trash in Finder, which asks for an administrator name and password. The files Peel keeps in this account stay behind, and so does its login item while “Open Peel at login” is on.")
+            case nil:
+                helperNotKnownYet
+            }
         }
     }
 

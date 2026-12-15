@@ -534,7 +534,7 @@ struct GeneralSettingsView: View {
                         .disabled(
                             selfUninstall.isRunning || !library.hasLoaded || way.waitsForHomebrew
                                 || !history.mayMove || Self.blockAhead != nil || waitsForAnAdministrator
-                                || helper.isChanging
+                                || helper.isChanging || !helper.isStatusKnown
                         )
                     }
                     if !selfUninstall.isRunning {
@@ -557,6 +557,10 @@ struct GeneralSettingsView: View {
                             ))
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
+                        } else if !helper.isStatusKnown {
+                            Text(verbatim: SelfUninstall.helperNotKnownYet)
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
                         } else if waitsForAnAdministrator {
                             Text(verbatim: SelfUninstall.helperGoesFirst)
                                 .font(.callout)
@@ -577,7 +581,7 @@ struct GeneralSettingsView: View {
                     }
                 }
                 // Homebrew removes the links its cask made, and no other.
-                if helper.isStatusKnown, selfUninstall.leavesCommandLineTool(way: way, helper: helper.status),
+                if let status = helper.status, selfUninstall.leavesCommandLineTool(way: way, helper: status),
                    ownCask?.commandLinks.contains(CommandLineTool.path) != true {
                     CopyableLines(
                         caption: isStandardAccount
@@ -841,33 +845,35 @@ struct HelperSettingsView: View {
 
     @ViewBuilder
     private var stepsForTheState: some View {
-        if helper.isRegistered {
+        if helper.isRegistered == true {
             uninstallButton
         }
-        switch helper.standing {
-        case .notInstalled:
-            if helper.standing.offersInstall(registeredByAnotherCopy: helper.isRegisteredByAnotherCopy) {
-                Button("Install Helper") {
-                    Task { failure = await helper.install() }
+        if let standing = helper.standing {
+            switch standing {
+            case .notInstalled:
+                if standing.offersInstall(registeredByAnotherCopy: helper.isRegisteredByAnotherCopy) {
+                    Button("Install Helper") {
+                        Task { failure = await helper.install() }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(helper.isChanging)
+                }
+            case .waitingForApproval:
+                // Opens System Settings instead of registering again, which returns an error in this state
+                // (`SMAppService.h`).
+                Button("Open Login Items & Extensions") {
+                    PrivilegedHelper.openLoginItemsSettings()
+                }
+                .buttonStyle(.borderedProminent)
+            case .ready:
+                EmptyView()
+            case .notAnswering:
+                Button("Repair Helper") {
+                    Task { failure = await helper.repair() }
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(helper.isChanging)
             }
-        case .waitingForApproval:
-            // Opens System Settings instead of registering again, which returns an error in this state
-            // (`SMAppService.h`).
-            Button("Open Login Items & Extensions") {
-                PrivilegedHelper.openLoginItemsSettings()
-            }
-            .buttonStyle(.borderedProminent)
-        case .ready:
-            EmptyView()
-        case .notAnswering:
-            Button("Repair Helper") {
-                Task { failure = await helper.repair() }
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(helper.isChanging)
         }
     }
 
@@ -897,6 +903,7 @@ struct HelperSettingsView: View {
             ("hourglass", .secondary)
         } else {
             switch helper.standing {
+            case nil: ("hourglass", .secondary)
             case .notAnswering: ("exclamationmark.triangle", .orange)
             case .ready: ("checkmark.circle", .green)
             case .waitingForApproval: ("clock", .orange)

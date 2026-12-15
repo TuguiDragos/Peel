@@ -141,7 +141,7 @@ struct HelperRepairAnswerTests {
         let helper = installing(registration, afterRegistering: .requiresApproval, seen: seen)
         await helper.checkConnection()
 
-        #expect(helper.macOSAsksFirst)
+        #expect(helper.macOSAsksFirst == true)
         #expect(await helper.install() == nil)
         #expect(registration.approvals == 0)
         #expect(registration.performed == [.install])
