@@ -190,7 +190,8 @@ person holds open, the program that any process runs from the item, or a script 
 Node.js was given to run.
 
 - **The background programs of the app.** When only they hold the app, the move stops their launch jobs, moves the
-  app, and starts each job again unless its file went to the Trash too.
+  app, and starts each job again unless its file went to the Trash too. A job that does not start again is in
+  `TrashResult.jobsNotStarted`, which the alert and `peel uninstall` tell.
 - **Inside an app,** which is code and loses nothing when it moves, a file open only for reading holds nothing.
 - **An app that uninstalls itself once it has moved** (`UninstallsItself`). The program running from such an app holds
   nothing either. Those programs are the Mullvad VPN and IDrive daemons, known by the place of the app. They are also

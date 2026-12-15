@@ -150,8 +150,9 @@ struct RemovalFailureAlert: ViewModifier {
         if !outcome.putBackFailures.isEmpty, outcome.failures.isEmpty {
             return Text(verbatim: RestoreFailure.title(stayed: outcome.putBackFailures.count, of: outcome.putBackAsked))
         }
-        if !outcome.jobsNotStarted.isEmpty, outcome.failures.isEmpty {
-            return Text(verbatim: String(inflecting: "^[\(outcome.jobsNotStarted.count) job](inflect: true) did not start again."))
+        let jobs = outcome.jobsNotStarted.count + outcome.jobsLeftStopped.count
+        if jobs > 0, outcome.failures.isEmpty {
+            return Text(verbatim: String(inflecting: "^[\(jobs) job](inflect: true) did not start again."))
         }
         if !outcome.appsStartingFromTheTrash.isEmpty, outcome.failures.isEmpty, outcome.appsToQuit.isEmpty,
            outcome.privacy.isEmpty {
@@ -210,29 +211,51 @@ struct RemovalFailureAlert: ViewModifier {
             && outcome.privacy.isEmpty && outcome.driversAwaitingARestart.isEmpty
             && outcome.appsStartingFromTheTrash.isEmpty && outcome.leftForAnAdministrator == 0
             && outcome.shellReferences.isEmpty && outcome.dockIcons == nil && !outcome.historyCouldNotRecord
-            && outcome.putBackFailures.isEmpty && outcome.jobsNotStarted.isEmpty
+            && outcome.putBackFailures.isEmpty && outcome.jobsNotStarted.isEmpty && outcome.jobsLeftStopped.isEmpty
     }
 
-    /// The jobs a Put Back brought back that did not start again, under each answer they got.
+    /// The jobs a Put Back brought back, or a removal stopped so their app could move, that did not start again.
     private static func jobLines(_ outcome: RemovalOutcome, naming: ([String]) -> String) -> [String] {
-        var answered: [(label: String, answer: String)] = []
-        var notAsked: [String] = []
-        for job in outcome.jobsNotStarted {
-            switch job.reason {
-            case .answered(let answer): answered.append((job.label, answer))
-            case .mayRunNotKnown: notAsked.append(job.label)
-            }
-        }
-        let lines = grouped(answered, limit: nil) { FixedSentence.translated($0.answer) }.groups.map { group in
+        let back = split(outcome.jobsNotStarted)
+        let stopped = split(outcome.jobsLeftStopped)
+        var lines = grouped(back.answered, limit: nil) { FixedSentence.translated($0.answer) }.groups.map { group in
             let labels = group.items.map(\.label)
             return labels.count == 1
                 ? String(localized: "\(labels[0]) is back, but launchd did not start it again: \(group.reason)")
                 : String(localized: "\(naming(labels)) are back, but launchd did not start them again: \(group.reason)")
         }
-        guard !notAsked.isEmpty else { return lines }
-        return lines + [notAsked.count == 1
-            ? String(localized: "\(notAsked[0]) is back, but Peel did not start it again, because macOS did not say whether System Settings allows it to run. To start it, choose View > Background Items, select it, and click Load.")
-            : String(localized: "\(naming(notAsked)) are back, but Peel did not start them again, because macOS did not say whether System Settings allows them to run. To start one, choose View > Background Items, select it, and click Load.")]
+        if !back.notAsked.isEmpty {
+            lines.append(back.notAsked.count == 1
+                ? String(localized: "\(back.notAsked[0]) is back, but Peel did not start it again, because macOS did not say whether System Settings allows it to run. To start it, choose View > Background Items, select it, and click Load.")
+                : String(localized: "\(naming(back.notAsked)) are back, but Peel did not start them again, because macOS did not say whether System Settings allows them to run. To start one, choose View > Background Items, select it, and click Load."))
+        }
+        lines += grouped(stopped.answered, limit: nil) { FixedSentence.translated($0.answer) }.groups.map { group in
+            let labels = group.items.map(\.label)
+            return labels.count == 1
+                ? String(localized: "\(labels[0]) was stopped so its app could move, but launchd did not start it again: \(group.reason)")
+                : String(localized: "\(naming(labels)) were stopped so their apps could move, but launchd did not start them again: \(group.reason)")
+        }
+        if !stopped.notAsked.isEmpty {
+            lines.append(stopped.notAsked.count == 1
+                ? String(localized: "\(stopped.notAsked[0]) was stopped so its app could move, but Peel did not start it again, because macOS did not say whether System Settings allows it to run. To start it, choose View > Background Items, select it, and click Load.")
+                : String(localized: "\(naming(stopped.notAsked)) were stopped so their apps could move, but Peel did not start them again, because macOS did not say whether System Settings allows them to run. To start one, choose View > Background Items, select it, and click Load."))
+        }
+        return lines
+    }
+
+    /// The labels of `jobs` with what launchd answered, apart from those Peel did not ask it to start.
+    private static func split(
+        _ jobs: [JobNotStarted]
+    ) -> (answered: [(label: String, answer: String)], notAsked: [String]) {
+        var answered: [(label: String, answer: String)] = []
+        var notAsked: [String] = []
+        for job in jobs {
+            switch job.reason {
+            case .answered(let answer): answered.append((job.label, answer))
+            case .mayRunNotKnown: notAsked.append(job.label)
+            }
+        }
+        return (answered, notAsked)
     }
 
     private static func runToFinish(_ outcome: RemovalOutcome) -> String {

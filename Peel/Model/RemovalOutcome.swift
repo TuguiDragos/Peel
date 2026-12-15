@@ -65,13 +65,15 @@ final class RemovalOutcome {
     private(set) var putBackAsked = 0
     /// The jobs a Put Back brought back with their files that didn't start again.
     private(set) var jobsNotStarted: [JobNotStarted] = []
+    /// The jobs a removal stopped so their app could move that didn't start again.
+    private(set) var jobsLeftStopped: [JobNotStarted] = []
     private(set) var movedCount = 0
 
     var isEmpty: Bool {
         failures.isEmpty && privacy.isEmpty && appsToQuit.isEmpty && driversAwaitingARestart.isEmpty
             && appsStartingFromTheTrash.isEmpty && leftForAnAdministrator == 0 && shellReferences.isEmpty
             && dockIcons == nil && commandsLeft.isEmpty && !historyCouldNotRecord && putBackFailures.isEmpty
-            && jobsNotStarted.isEmpty
+            && jobsNotStarted.isEmpty && jobsLeftStopped.isEmpty
     }
 
     func noteHistoryCouldNotRecord() {
@@ -105,9 +107,10 @@ final class RemovalOutcome {
         guard
             !result.failures.isEmpty || !privacy.isEmpty || !appsToQuit.isEmpty || !drivers.isEmpty
                 || !startingFromTheTrash.isEmpty || leftForAnAdministrator > 0 || !shellReferences.isEmpty
-                || dockIcons != nil || !commandsLeft.isEmpty
+                || dockIcons != nil || !commandsLeft.isEmpty || !result.jobsNotStarted.isEmpty
         else { return }
         failures = result.failures
+        jobsLeftStopped = result.jobsNotStarted
         movedCount = result.trashed.count
         self.privacy = privacy
         self.appsToQuit = appsToQuit
@@ -138,5 +141,6 @@ final class RemovalOutcome {
         putBackFailures = []
         putBackAsked = 0
         jobsNotStarted = []
+        jobsLeftStopped = []
     }
 }

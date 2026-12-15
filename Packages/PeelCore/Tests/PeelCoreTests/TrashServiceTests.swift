@@ -252,7 +252,8 @@ struct TrashServiceTests {
         in directory: borrowing TemporaryDirectory,
         launchd: Launchd,
         agent: Process,
-        running: [LaunchdCleanup.Running]
+        running: [LaunchdCleanup.Running],
+        startsWith answer: LaunchdAnswer = .done
     ) throws -> TrashService {
         let trash = try directory.directory("home/.Trash")
         return TrashService(
@@ -260,7 +261,7 @@ struct TrashServiceTests {
                 homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
                 rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
             ),
-            startJob: { job, _ in await launchd.start(job); return .done },
+            startJob: { job, _ in await launchd.start(job); return answer },
             runningInside: { _ in running },
             stopRunning: { jobs, _ in await launchd.stop(jobs, ending: agent) }
         ) { url in
@@ -390,6 +391,25 @@ struct TrashServiceTests {
         #expect(result.failures.map(\.url) == [app])
         #expect(await launchd.stopped == [job.label])
         #expect(await launchd.started.isEmpty)
+        #expect(result.jobsNotStarted.isEmpty, "a job the person turned off stays off without a word")
+    }
+
+    @Test func saysWhatLaunchdAnsweredWhenAJobItStoppedForAnAppThatStaysDoesNotStart() async throws {
+        let directory = try TemporaryDirectory()
+        let (app, agent, plist, job) = try appRunningItsAgent(in: directory)
+        defer { agent.terminate() }
+        let launchd = Launchd(endsTheProcess: false)
+        let service = try service(
+            in: directory, launchd: launchd, agent: agent, running: [job], startsWith: .failed("Input/output error")
+        )
+
+        let result = await service.trash(
+            apps: [app], thenFiles: { stayed in stayed.isEmpty ? [plist] : [] }, usingHelperFor: [],
+            lettingTheirProgramsRun: []
+        )
+
+        #expect(result.failures.map(\.url) == [app])
+        #expect(result.jobsNotStarted == [JobNotStarted(label: job.label, reason: .answered("Input/output error"))])
     }
 
     @Test func leavesStoppedAJobMacOSGivesNoAnswerForWhenTheAppStays() async throws {
@@ -409,6 +429,7 @@ struct TrashServiceTests {
         #expect(result.failures.map(\.url) == [app])
         #expect(await launchd.stopped == [job.label])
         #expect(await launchd.started.isEmpty)
+        #expect(result.jobsNotStarted == [JobNotStarted(label: job.label, reason: .mayRunNotKnown)])
     }
 
     @Test func resetsThePrivacyOfAnAppOnlyItsOwnBackgroundProgramKeepsInPlace() async throws {

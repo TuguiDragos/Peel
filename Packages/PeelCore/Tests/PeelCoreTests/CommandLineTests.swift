@@ -273,6 +273,30 @@ struct CommandLineTests {
         #expect(UninstallCommand.shellNote(for: references) == "Your shell startup files still name what moved, at /Users/me/.zshrc:12, /Users/me/.zprofile:3. If a new shell shows an error, remove or change those lines: Peel reads them and never changes them.")
     }
 
+    @Test func aJobStoppedForTheMoveThatDidNotStartAgainIsToldWhyAndHowToStartIt() throws {
+        let answered = JobNotStarted(label: "org.example.server", reason: .answered("Input/output error"))
+        let notAsked = JobNotStarted(label: "org.example.agent", reason: .mayRunNotKnown)
+        var result = TrashResult()
+        result.jobsNotStarted = [answered, notAsked]
+        let app = URL(filePath: "/Applications/Editor.app", directoryHint: .isDirectory)
+        let json = try Output.jsonText(UninstallCommand.report(
+            app: InstalledApp(url: app, bundleIdentifier: "com.example.editor", name: "Editor"),
+            plan: UninstallPlan(app: app, items: [], needsAdministrator: 0, needsReview: 0), result: result,
+            privacy: nil, scan: LeftoverScan(leftovers: [], unreadableLocations: [])
+        ))
+        let report = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        let jobs = try #require(report["jobsNotStarted"] as? [[String: Any]])
+
+        #expect(UninstallCommand.jobNote(for: answered)
+            == "org.example.server was stopped so its app could move, but launchd did not start it again: Input/output error")
+        #expect(UninstallCommand.jobNote(for: notAsked)
+            == "org.example.agent was stopped so its app could move, but Peel did not start it again, because macOS did not say whether System Settings allows it to run. To start it, open Peel, choose View > Background Items, select it, and click Load.")
+        #expect(jobs.map { $0["label"] as? String } == ["org.example.server", "org.example.agent"])
+        #expect(jobs.map { $0["reason"] as? String } == ["answered", "mayRunNotKnown"])
+        #expect(jobs.first?["answer"] as? String == "Input/output error")
+        #expect(jobs.last?["answer"] is NSNull)
+    }
+
     /// A dry run moves nothing, so what would stop the move now, an app still running or a permission missing, is
     /// said beside the plan instead of standing in for it.
     @Test func aDryRunShowsThePlanAndSaysWhatWouldStopTheMove() throws {
@@ -940,6 +964,7 @@ struct CommandLineTests {
         #expect(report["cutShortLocations"] as? [String] == [])
         #expect((report["shellReferences"] as? [Any])?.isEmpty == true)
         #expect(report["dockIconStayed"] is NSNull)
+        #expect((report["jobsNotStarted"] as? [Any])?.isEmpty == true)
 
         let named = try Output.jsonText(UninstallCommand.report(
             app: editor, plan: plan, result: result, privacy: nil, scan: nothing,

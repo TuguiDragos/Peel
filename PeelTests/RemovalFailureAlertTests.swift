@@ -231,6 +231,33 @@ struct RemovalFailureAlertTests {
         #expect(!RemovalFailureAlert.message(for: one).contains("launchd"))
     }
 
+    @Test func aRemovalSaysWhichJobsItStoppedDidNotStartAgainAndHowToStartThem() {
+        var result = TrashResult()
+        result.jobsNotStarted = [
+            JobNotStarted(label: "org.example.agent", reason: .mayRunNotKnown),
+            JobNotStarted(label: "org.example.server", reason: .answered("Input/output error")),
+        ]
+        let one = RemovalOutcome()
+        one.report(result)
+        result.jobsNotStarted = ["org.example.first", "org.example.second"].map {
+            JobNotStarted(label: $0, reason: .mayRunNotKnown)
+        }
+        let two = RemovalOutcome()
+        two.report(result)
+
+        let message = RemovalFailureAlert.message(for: one)
+        #expect(message.contains(
+            "org.example.server was stopped so its app could move, but launchd did not start it again: Input/output error"
+        ))
+        #expect(message.contains(
+            "org.example.agent was stopped so its app could move, but Peel did not start it again, because macOS did not say whether System Settings allows it to run. To start it, choose View > Background Items, select it, and click Load."
+        ))
+        #expect(!message.contains("is back"))
+        #expect(RemovalFailureAlert.message(for: two).contains(
+            "\(RemovalFailureAlert.listed(["org.example.first", "org.example.second"])) were stopped so their apps could move, but Peel did not start them again, because macOS did not say whether System Settings allows them to run. To start one, choose View > Background Items, select it, and click Load."
+        ))
+    }
+
     @Test func aSentenceOfPeelsWhyAJobDidNotStartIsShownInTheReadersLanguage() {
         let earlier = "Two files declare this job."
         let outcome = RemovalOutcome()

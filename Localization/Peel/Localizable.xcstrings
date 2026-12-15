@@ -10251,6 +10251,8 @@
         }
       }
     },
+    "%@ was stopped so its app could move, but Peel did not start it again, because macOS did not say whether System Settings allows it to run. To start it, choose View > Background Items, select it, and click Load." : {},
+    "%@ was stopped so its app could move, but launchd did not start it again: %@" : {},
     "%@ wasn’t upgraded" : {
       "localizations" : {
         "cs" : {
@@ -10357,6 +10359,8 @@
         }
       }
     },
+    "%@ were stopped so their apps could move, but Peel did not start them again, because macOS did not say whether System Settings allows them to run. To start one, choose View > Background Items, select it, and click Load." : {},
+    "%@ were stopped so their apps could move, but launchd did not start them again: %@" : {},
     "%@ would open ^[%lld kind](inflect: true) of ^[file](agreeWithArgument: 2)" : {
       "localizations" : {
         "cs" : {

@@ -412,10 +412,38 @@ struct UninstallCommand: AsyncParsableCommand {
         let shellReferences: [ShellReference]
         /// Why the app's icon stayed in the Dock, or `null` when it went, wasn't there, or was kept.
         let dockIconStayed: String?
+        let jobsNotStarted: [JobRecord]
 
         struct ShellReference: Encodable {
             let file: String
             let line: Int
+        }
+
+        /// A job stopped so the app could move that did not start again: `answered` with what launchd answered, or
+        /// `mayRunNotKnown` with `answer` `null` when macOS did not say whether System Settings allows it to run.
+        struct JobRecord: Encodable {
+            let label: String
+            let reason: String
+            let answer: String?
+
+            private enum CodingKeys: String, CodingKey {
+                case label, reason, answer
+            }
+
+            init(_ job: JobNotStarted) {
+                label = job.label
+                switch job.reason {
+                case .answered(let words): (reason, answer) = ("answered", words)
+                case .mayRunNotKnown: (reason, answer) = ("mayRunNotKnown", nil)
+                }
+            }
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encode(label, forKey: .label)
+                try container.encode(reason, forKey: .reason)
+                try container.encode(answer, forKey: .answer)
+            }
         }
 
         private enum CodingKeys: String, CodingKey {
@@ -436,6 +464,7 @@ struct UninstallCommand: AsyncParsableCommand {
             case appStays
             case shellReferences
             case dockIconStayed
+            case jobsNotStarted
         }
 
         /// Encodes an unknown `privacyReset` and `appMoved` as `null`, for the reason `AppRecord` gives.
@@ -458,6 +487,7 @@ struct UninstallCommand: AsyncParsableCommand {
             try container.encode(appStays, forKey: .appStays)
             try container.encode(shellReferences, forKey: .shellReferences)
             try container.encode(dockIconStayed, forKey: .dockIconStayed)
+            try container.encode(jobsNotStarted, forKey: .jobsNotStarted)
         }
     }
 
@@ -496,7 +526,8 @@ struct UninstallCommand: AsyncParsableCommand {
             notLookedInside: scan.crowdedFolders.map(Output.CrowdedRecord.init),
             appStays: appStays,
             shellReferences: shellReferences.map { Report.ShellReference(file: Output.path($0.file), line: $0.line) },
-            dockIconStayed: dockIconStayed?.rawValue
+            dockIconStayed: dockIconStayed?.rawValue,
+            jobsNotStarted: (result?.jobsNotStarted ?? []).map(Report.JobRecord.init)
         )
     }
 
@@ -576,6 +607,15 @@ struct UninstallCommand: AsyncParsableCommand {
     static func shellNote(for references: [ShellReferences.Reference]) -> String {
         let places = references.map { "\(Output.plain(Output.path($0.file))):\($0.line)" }.joined(separator: ", ")
         return "Your shell startup files still name what moved, at \(places). If a new shell shows an error, remove or change those lines: Peel reads them and never changes them."
+    }
+
+    static func jobNote(for job: JobNotStarted) -> String {
+        switch job.reason {
+        case .answered(let answer):
+            "\(Output.plain(job.label)) was stopped so its app could move, but launchd did not start it again: \(Output.plain(answer))"
+        case .mayRunNotKnown:
+            "\(Output.plain(job.label)) was stopped so its app could move, but Peel did not start it again, because macOS did not say whether System Settings allows it to run. To start it, open Peel, choose View > Background Items, select it, and click Load."
+        }
     }
 
     /// What macOS still starts from the Trash once the app moved: its background items, at each login.
@@ -1013,6 +1053,9 @@ struct UninstallCommand: AsyncParsableCommand {
         }
         if !references.isEmpty {
             Output.note(Self.shellNote(for: references))
+        }
+        for job in result.jobsNotStarted {
+            Output.note(Self.jobNote(for: job))
         }
         if !recorded {
             Output.note("Peel couldn't write this to its History, so drag these back out of the Trash in Finder if you need to.")

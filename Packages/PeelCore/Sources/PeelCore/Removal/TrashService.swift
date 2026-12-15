@@ -402,6 +402,8 @@ public struct TrashResult: Sendable {
     public internal(set) var emptied: Set<URL> = []
     /// The apps that moved whose background items macOS still starts at login, now from the Trash, until it is emptied.
     public internal(set) var startsFromTheTrash: [URL] = []
+    /// The jobs stopped so their app could move that did not start again, though their file stayed.
+    public internal(set) var jobsNotStarted: [JobNotStarted] = []
 
     public init(trashed: [TrashedItem] = [], failures: [TrashFailure] = []) {
         self.trashed = trashed
@@ -1011,7 +1013,7 @@ public struct TrashService: Sendable {
         }
         let rest = files(Set(apps.filter { !moved.contains($0) }))
         guard !rest.isEmpty else {
-            await startAgain(stopped, unlessMoved: [])
+            result.jobsNotStarted += await startAgain(stopped, unlessMoved: [])
             return result
         }
         let more = await trash(
@@ -1021,7 +1023,7 @@ public struct TrashService: Sendable {
         result.failures += more.failures
         let filesMoved = Set(more.trashed.map(\.originalURL))
         result.note(stopped.compactMap(\.job).filter { filesMoved.contains($0.plist) })
-        await startAgain(stopped, unlessMoved: filesMoved)
+        result.jobsNotStarted += await startAgain(stopped, unlessMoved: filesMoved)
         // Nobody asked for these folders, so one that stays is no failure, and they are not counted with the rest. A
         // folder goes through the helper when what left it did.
         let privileged = Set(privilegedURLs.map(PathPattern.comparablePath(of:)))
@@ -1069,7 +1071,7 @@ public struct TrashService: Sendable {
                 stoppedForMovedApps += stopped
             } else {
                 result.failures[index] = again.failures.first { $0.url == app } ?? result.failures[index]
-                await startAgain(stopped, unlessMoved: [])
+                result.jobsNotStarted += await startAgain(stopped, unlessMoved: [])
             }
         }
         return stoppedForMovedApps
@@ -1089,12 +1091,25 @@ public struct TrashService: Sendable {
     }
 
     /// Starts again each of `jobs` launchd reads from a file that did not move: stopped so their app could move, they
-    /// must not stay stopped while their file stays in place.
-    private func startAgain(_ jobs: [LaunchdCleanup.Running], unlessMoved moved: Set<URL>) async {
+    /// must not stay stopped while their file stays in place. Answers those that did not start.
+    private func startAgain(_ jobs: [LaunchdCleanup.Running], unlessMoved moved: Set<URL>) async -> [JobNotStarted] {
+        var notStarted: [JobNotStarted] = []
         for job in jobs.compactMap(\.job) where !moved.contains(job.plist) {
-            guard await job.whatSystemSettingsSays().letsItRun else { continue }
-            _ = await startJob(job, true)
+            switch await job.whatSystemSettingsSays() {
+            case .turnedOff: continue
+            case .unknown:
+                notStarted.append(JobNotStarted(label: job.label, reason: .mayRunNotKnown))
+                continue
+            case .allowed, .notListedYet, .notFound: break
+            }
+            switch await startJob(job, true) {
+            case .done: break
+            case .failed(let words): notStarted.append(JobNotStarted(label: job.label, reason: .answered(words)))
+            case .unanswered:
+                notStarted.append(JobNotStarted(label: job.label, reason: .answered(PrivilegedHelper.unavailable)))
+            }
         }
+        return notStarted
     }
 
     private func trash(
