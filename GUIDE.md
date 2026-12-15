@@ -597,9 +597,10 @@ Exclusions, Helper, and Privacy, which says what Peel sends and every place it m
 
 <br>
 
-- **Tools that start turned off:** Background Items, Extensions, Plug-ins, Build Artifacts, Intel Software, and
-  Terminal. Homebrew starts on only when Homebrew is installed, and iCloud Drive only when it is set up on this
-  Mac. What you turn on or off stays so.
+- **Tools that start turned off:** Build Artifacts, Intel Software, and Terminal. Homebrew starts on only when
+  Homebrew is installed, and iCloud Drive only when it is set up on this Mac. The System group, with Background
+  Items, Extensions, and Plug-ins, starts closed. What you turn on or off stays so, and so does a group you open or
+  close.
 - **Hide from the Dock while no window is open.** Turn it on as well, and the Peel icon leaves the Dock when you
   close its last window. It comes back when you open Peel again from the menu bar, Finder, or Spotlight.
 - **A full menu bar.** If the menu bar is full, macOS may hide the Peel item there, and you open Peel from

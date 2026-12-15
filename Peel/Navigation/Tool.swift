@@ -36,6 +36,10 @@ nonisolated enum Tool: String, CaseIterable, Identifiable {
         case apps
         case storage
         case system
+
+        /// Whether the sidebar shows the group open until the person opens or closes it: System, whose tools few
+        /// people need, starts closed.
+        var isExpandedByDefault: Bool { self != .system }
     }
 
     var id: Self { self }
@@ -112,7 +116,7 @@ extension Tool {
     /// rarely needs starts off, Homebrew shows while Homebrew is installed, and iCloud Drive while it is set up.
     func isShownByDefault(homebrewIsInstalled: Bool, hasICloudDrive: Bool) -> Bool {
         switch self {
-        case .backgroundItems, .extensions, .plugins, .projects, .intel, .terminal: false
+        case .projects, .intel, .terminal: false
         case .homebrew: homebrewIsInstalled
         case .cloud: hasICloudDrive
         default: true

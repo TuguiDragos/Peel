@@ -17,9 +17,12 @@ struct ToolSidebar: View {
     @Environment(RemovalHistoryStore.self) private var history
     @Environment(PeelUpdater.self) private var updater
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage("sidebar.apps.expanded", store: PeelPreferences.store) private var isAppsExpanded = true
-    @AppStorage("sidebar.storage.expanded", store: PeelPreferences.store) private var isStorageExpanded = true
-    @AppStorage("sidebar.system.expanded", store: PeelPreferences.store) private var isSystemExpanded = true
+    @AppStorage("sidebar.apps.expanded", store: PeelPreferences.store)
+    private var isAppsExpanded = Tool.Group.apps.isExpandedByDefault
+    @AppStorage("sidebar.storage.expanded", store: PeelPreferences.store)
+    private var isStorageExpanded = Tool.Group.storage.isExpandedByDefault
+    @AppStorage("sidebar.system.expanded", store: PeelPreferences.store)
+    private var isSystemExpanded = Tool.Group.system.isExpandedByDefault
     /// Tools the user turned off in Settings. They leave the sidebar only: the View menu, Shortcuts, and links
     /// still open them, as Finder's Go menu opens a place its sidebar hides.
     @AppStorage(SettingsKey.sidebarTools, store: PeelPreferences.store) private var sidebarTools = ""
