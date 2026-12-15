@@ -253,8 +253,10 @@ public enum BackgroundItemActions {
 
     private static func runPrivileged(_ command: DaemonCommand, for item: BackgroundItem) async throws(Failure) {
         guard await PrivilegedHelper.isEnabled() else { throw .requiresPrivileges }
-        if let failure = await PrivilegedHelper.runDaemonCommand(command, label: item.label) {
-            throw .launchctl(failure.trimmingCharacters(in: .whitespacesAndNewlines))
+        switch await PrivilegedHelper.runDaemonCommand(command, label: item.label) {
+        case .done: return
+        case .failed(let words): throw .launchctl(words.trimmingCharacters(in: .whitespacesAndNewlines))
+        case .unanswered: throw .launchctl(PrivilegedHelper.unavailable)
         }
     }
 

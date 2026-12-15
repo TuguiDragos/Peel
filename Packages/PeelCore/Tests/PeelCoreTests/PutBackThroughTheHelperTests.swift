@@ -142,7 +142,7 @@ struct PutBackThroughTheHelperTests {
                 homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
                 rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
             ),
-            startJob: { job, _ in started.withLock { $0.append(job.label) }; return nil },
+            startJob: { job, _ in started.withLock { $0.append(job.label) }; return .done },
             moveToTrash: { $0 }
         )
 
@@ -173,7 +173,7 @@ struct PutBackThroughTheHelperTests {
                 homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
                 rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
             ),
-            startJob: { _, _ in PrivilegedHelper.unavailable },
+            startJob: { _, _ in .unanswered },
             moveToTrash: { $0 }
         )
         var helper = TrashService.HelperOfThePutBack(isEnabled: true)
@@ -185,6 +185,14 @@ struct PutBackThroughTheHelperTests {
 
         #expect(answer.jobNotStarted?.answer == PrivilegedHelper.unavailable)
         #expect(helper.stopped == PrivilegedHelper.unavailable)
+    }
+
+    @Test func aDaemonIsNotStartedWhileMacOSDoesNotSayTheHelperRuns() async throws {
+        let directory = try TemporaryDirectory()
+        let plist = try directory.file("root/Library/LaunchDaemons/org.example.daemon.plist", contents: job("daemon"))
+        let daemon = LaunchdCleanup.Job(label: "org.example.daemon", isDaemon: true, plist: plist)
+
+        #expect(await LaunchdCleanup.start(daemon, canUseHelper: true, isEnabled: { false }) == .unanswered)
     }
 
     private func job(_ name: String) throws -> Data {

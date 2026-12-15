@@ -1,6 +1,15 @@
 import Foundation
 internal import PeelPrivileged
 
+/// What launchd, directly or through the helper, made of a command for a job.
+enum LaunchdAnswer: Sendable, Equatable {
+    case done
+    /// It did not happen, in the words of launchd or the helper.
+    case failed(String)
+    /// The helper was not there to ask or did not answer, so whether it happened is not known.
+    case unanswered
+}
+
 enum LaunchdCleanup {
     struct Job: Sendable, Hashable {
         let label: String
@@ -149,20 +158,23 @@ enum LaunchdCleanup {
     private static func bootout(_ label: String, in domain: String, isDaemon: Bool, canUseHelper: Bool) async -> Bool {
         if isDaemon {
             guard canUseHelper, await PrivilegedHelper.isEnabled() else { return false }
-            return await PrivilegedHelper.runDaemonCommand(.bootout, label: label) == nil
+            return await PrivilegedHelper.runDaemonCommand(.bootout, label: label) == .done
         }
         return await Launchctl.run(["bootout", "\(domain)/\(label)"]).status == 0
     }
 
-    /// Starts `job` again, and returns what launchd or the helper answered when it didn't start, or nil.
+    /// Starts `job` again, and returns what launchd or the helper answered. A daemon is not asked while macOS does not
+    /// say the helper runs (`isEnabled`), and then whether it starts is not known.
     @concurrent
-    static func start(_ job: Job, canUseHelper: Bool) async -> String? {
+    static func start(
+        _ job: Job, canUseHelper: Bool, isEnabled: @Sendable () async -> Bool = PrivilegedHelper.isEnabled
+    ) async -> LaunchdAnswer {
         if job.isDaemon {
-            guard canUseHelper, await PrivilegedHelper.isEnabled() else { return nil }
+            guard canUseHelper, await isEnabled() else { return .unanswered }
             return await PrivilegedHelper.runDaemonCommand(.bootstrap, label: job.label)
         }
         let started = await Launchctl.run(["bootstrap", job.domain, job.plist.path(percentEncoded: false)])
-        return started.status == 0 ? nil : started.output.trimmingCharacters(in: .whitespacesAndNewlines)
+        return started.status == 0 ? .done : .failed(started.output.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     /// The jobs these plists declare. launchd knows a job by the `Label` inside its file, and the file name does

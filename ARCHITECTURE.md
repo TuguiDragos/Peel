@@ -370,8 +370,9 @@ Folders that are gone on the way come back like this:
   gone.
 
 An app that comes back gets its Dock icon back where it was. A launch job the move stopped starts again as the file
-back in place declares it, a daemon only while the helper answers that Put Back. The apps put back are made known to
-Launch Services again only once every item is back.
+back in place declares it, a daemon only while macOS says the helper runs and the helper answers that Put Back, and
+Peel says which job stays stopped. The apps put back are made known to Launch Services again only once every item is
+back.
 
 </details>
 

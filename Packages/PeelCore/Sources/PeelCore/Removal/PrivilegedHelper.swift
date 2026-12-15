@@ -473,10 +473,9 @@ public enum PrivilegedHelper {
         return result
     }
 
-    /// Returns nil on success, or a failure description.
     @concurrent
-    static func runDaemonCommand(_ command: DaemonCommand, label: String) async -> String? {
-        await withHelper(fallback: Self.unavailable, refused: HelperRefusal.notAuthorized.rawValue) {
+    static func runDaemonCommand(_ command: DaemonCommand, label: String) async -> LaunchdAnswer {
+        await withHelper(fallback: .unanswered, refused: .failed(HelperRefusal.notAuthorized.rawValue)) {
             helper, approval, finish in
             helper.runDaemonCommand(
                 version: HelperIdentity.protocolVersion,
@@ -484,7 +483,7 @@ public enum PrivilegedHelper {
                 command: command.rawValue,
                 label: label
             ) { failure in
-                finish(failure)
+                finish(failure.map { .failed($0) } ?? .done)
             }
         }
     }

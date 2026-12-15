@@ -441,7 +441,7 @@ public struct TrashResult: Sendable {
 public struct TrashService: Sendable {
     /// Answers the jobs it stopped.
     typealias StopJobs = @Sendable ([LaunchdCleanup.Job], _ canUseHelper: Bool) async -> [LaunchdCleanup.Job]
-    typealias StartJob = @Sendable (LaunchdCleanup.Job, _ canUseHelper: Bool) async -> String?
+    typealias StartJob = @Sendable (LaunchdCleanup.Job, _ canUseHelper: Bool) async -> LaunchdAnswer
     typealias ForgetDomains = @Sendable ([URL], _ owner: String?) async -> Void
     typealias MoveThroughHelper = @Sendable ([URL]) async -> TrashResult
     typealias PutBackThroughHelper = (
@@ -498,7 +498,7 @@ public struct TrashService: Sendable {
             exclusions: exclusions,
             makingTheGuard: { RemovalGuard(environment: environment, exclusions: exclusions) },
             stopJobs: LaunchdCleanup.stop,
-            startJob: LaunchdCleanup.start,
+            startJob: { await LaunchdCleanup.start($0, canUseHelper: $1) },
             forgetDomains: { await PreferenceCleanup.forgetDomains(for: $0, ownedBy: $1) },
             moveThroughHelper: Self.moveThroughTheHelper,
             putBackThroughHelper: (
@@ -526,7 +526,7 @@ public struct TrashService: Sendable {
         environment: SearchEnvironment,
         exclusions: Exclusions = .none,
         stopJobs: @escaping StopJobs = { _, _ in [] },
-        startJob: @escaping StartJob = { _, _ in nil },
+        startJob: @escaping StartJob = { _, _ in .done },
         forgetDomains: @escaping ForgetDomains = { _, _ in },
         moveThroughHelper: @escaping MoveThroughHelper = Self.asIfThereWereNoHelper,
         putBackThroughHelper: PutBackThroughHelper = (
@@ -1434,9 +1434,12 @@ public struct TrashService: Sendable {
            job.label == label, await !job.isKeptOffBySystemSettings() {
             // A daemon starts through the helper, which this Put Back no longer asks.
             if job.isDaemon, helper.stopped != nil { return (nil, movedAside, (label, PrivilegedHelper.unavailable)) }
-            if let answer = await startJob(job, canUseHelper) {
-                if job.isDaemon, answer == PrivilegedHelper.unavailable { helper.stopped = answer }
-                return (nil, movedAside, (label, answer))
+            switch await startJob(job, canUseHelper) {
+            case .done: break
+            case .failed(let words): return (nil, movedAside, (label, words))
+            case .unanswered:
+                if job.isDaemon { helper.stopped = PrivilegedHelper.unavailable }
+                return (nil, movedAside, (label, PrivilegedHelper.unavailable))
             }
         }
         return (nil, movedAside, nil)

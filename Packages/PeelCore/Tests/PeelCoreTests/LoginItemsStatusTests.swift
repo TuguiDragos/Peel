@@ -120,7 +120,7 @@ struct LoginItemsStatusTests {
                 homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
                 rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
             ),
-            startJob: { job, _ in started.withLock { $0.append(job.label) }; return nil },
+            startJob: { job, _ in started.withLock { $0.append(job.label) }; return .done },
             moveToTrash: { $0 }
         )
         let back = TrashedItem(originalURL: agent, trashedURL: agent, date: .now, stoppedJob: "org.example.agent")

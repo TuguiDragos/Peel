@@ -260,7 +260,7 @@ struct TrashServiceTests {
                 homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
                 rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
             ),
-            startJob: { job, _ in await launchd.start(job); return nil },
+            startJob: { job, _ in await launchd.start(job); return .done },
             runningInside: { _ in running },
             stopRunning: { jobs, _ in await launchd.stop(jobs, ending: agent) }
         ) { url in
@@ -636,7 +636,7 @@ struct TrashServiceTests {
                 rootDirectory: directory.url.appending(path: "root")
             ),
             stopJobs: { jobs, _ in jobs.filter { $0.label == "org.example.running" } },
-            startJob: { job, _ in started.withLock { $0.append(job.label) }; return nil },
+            startJob: { job, _ in started.withLock { $0.append(job.label) }; return .done },
             moveToTrash: { url in
                 let destination = trash.appending(path: url.lastPathComponent)
                 try FileManager.default.moveItem(at: url, to: destination)
@@ -667,7 +667,7 @@ struct TrashServiceTests {
                 rootDirectory: directory.url.appending(path: "root")
             ),
             stopJobs: { jobs, _ in jobs },
-            startJob: { job, _ in started.withLock { $0.append(job.label) }; return nil },
+            startJob: { job, _ in started.withLock { $0.append(job.label) }; return .done },
             moveToTrash: { url in
                 let destination = trash.appending(path: url.lastPathComponent)
                 try FileManager.default.moveItem(at: url, to: destination)
@@ -696,7 +696,7 @@ struct TrashServiceTests {
                 rootDirectory: directory.url.appending(path: "root")
             ),
             stopJobs: { jobs, _ in jobs },
-            startJob: { _, _ in "The configuration file is missing." },
+            startJob: { _, _ in .failed("The configuration file is missing.") },
             moveToTrash: { url in
                 let destination = trash.appending(path: url.lastPathComponent)
                 try FileManager.default.moveItem(at: url, to: destination)
@@ -726,7 +726,7 @@ struct TrashServiceTests {
                 homeDirectory: directory.url.appending(path: "home"),
                 rootDirectory: directory.url.appending(path: "root")
             ),
-            startJob: { job, _ in started.withLock { $0.append(job.label) }; return nil },
+            startJob: { job, _ in started.withLock { $0.append(job.label) }; return .done },
             moveToTrash: { $0 }
         )
 

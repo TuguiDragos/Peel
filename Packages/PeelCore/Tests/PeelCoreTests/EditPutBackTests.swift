@@ -40,7 +40,7 @@ private struct EditedAgent: ~Copyable {
             ),
             exclusions: exclusions,
             stopJobs: stopJobs,
-            startJob: { job, _ in started.add(job.label); return nil }
+            startJob: { job, _ in started.add(job.label); return .done }
         ) { url in
             var destination = trash.appending(path: url.lastPathComponent)
             if FileManager.default.fileExists(atPath: destination.path(percentEncoded: false)) {
