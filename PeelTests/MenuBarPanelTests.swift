@@ -66,7 +66,6 @@ struct MenuBarPanelTests {
             ))
             .environment(store)
             .environment(updater)
-            .defaultAppStorage(made.defaults)
         return try measure(AnyView(panel))
     }
 

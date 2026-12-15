@@ -77,12 +77,15 @@ struct InflectionMarkupTests {
     @Test func peelReachesItsOwnPreferencesOnlyThroughItsStore() throws {
         let root = LineLengthTests.repository.path(percentEncoded: false)
         var found: [String] = []
+        var givenToViews: [String] = []
         for file in try LineLengthTests.swiftFiles() where file.lastPathComponent != "PeelPreferences.swift" {
             let path = String(file.path(percentEncoded: false).dropFirst(root.count))
-            guard path.hasPrefix("Peel/") else { continue }
+            guard path.hasPrefix("Peel/") || path.hasPrefix("PeelTests/") else { continue }
             let lines = try String(contentsOf: file, encoding: .utf8)
                 .split(separator: "\n", omittingEmptySubsequences: false)
             for (index, line) in lines.enumerated() where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+                if line.contains(".defaultAppStorage" + "(") { givenToViews.append("\(path):\(index + 1)") }
+                guard path.hasPrefix("Peel/") else { continue }
                 let standard = ["UserDefaults" + ".standard", "UserDefaults = " + ".standard", "UserDefaults" + "()"]
                     .contains { line.contains($0) }
                 if standard || line.contains("@AppStorage(") && !line.contains("store:") {
@@ -91,6 +94,7 @@ struct InflectionMarkupTests {
             }
         }
         #expect(found.isEmpty, "Use PeelPreferences.store: \(found)")
+        #expect(givenToViews.isEmpty, "Each AppStorage of Peel names its store, so a default one does nothing: \(givenToViews)")
     }
 
     @Test func aMarkThatStandsForTheThemeIsNeverAFixedBlue() throws {
