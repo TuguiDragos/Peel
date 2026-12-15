@@ -174,8 +174,8 @@ final class HelperModel {
     /// throws an error. Neither is reported as a failure, since the status says what happened.
     func install() async -> Failure? {
         guard !isChanging, !isRegisteredByAnotherCopy else { return nil }
-        let (approval, error) = await change(.install)
-        if approval == .approved, status == .requiresApproval {
+        let (approval, error, _) = await change(.install)
+        if approval == .approved, isStatusKnown, status == .requiresApproval {
             openingLoginItems()
         }
         // A helper macOS let run without asking, which nobody approved and Peel could not unregister again.
@@ -190,8 +190,8 @@ final class HelperModel {
     /// neither waits for it nor answers afterward.
     func repair() async -> Failure? {
         guard !isChanging else { return nil }
-        let (approval, error) = await change(.repair)
-        if approval == .approved, status == .requiresApproval {
+        let (approval, error, _) = await change(.repair)
+        if approval == .approved, isStatusKnown, status == .requiresApproval {
             openingLoginItems()
         }
         let stateSaysWhatHappened = standing == .waitingForApproval || standing == .ready
@@ -200,13 +200,27 @@ final class HelperModel {
     }
 
     func uninstall() async -> Failure? {
-        guard !isChanging else { return nil }
-        let (approval, error) = await change(.uninstall)
-        return told(.uninstall, approval, error.map { Failure(action: .uninstall, reason: $0.localizedDescription) })
+        await uninstalling().failure
     }
 
-    /// Changes the helper once it is approved, and answers the approval and the error.
-    private func change(_ action: Action) async -> (approval: PrivilegedHelper.ChangeApproval, error: (any Error)?) {
+    /// The uninstall Remove Peel asks for. One macOS did not answer is `.notAnswered`, since what macOS says of the
+    /// helper right after is not yet what the uninstall left.
+    func uninstallForRemovePeel() async -> SelfRemoval.HelperUninstall {
+        let (failure, macOSAnswered) = await uninstalling()
+        return macOSAnswered ? .answered(failure: failure?.reason) : .notAnswered
+    }
+
+    private func uninstalling() async -> (failure: Failure?, macOSAnswered: Bool) {
+        guard !isChanging else { return (nil, true) }
+        let (approval, error, macOSAnswered) = await change(.uninstall)
+        let failure = error.map { Failure(action: .uninstall, reason: $0.localizedDescription) }
+        return (told(.uninstall, approval, failure), macOSAnswered)
+    }
+
+    /// Changes the helper once it is approved, and answers the approval, the error and whether macOS answered.
+    private func change(
+        _ action: Action
+    ) async -> (approval: PrivilegedHelper.ChangeApproval, error: (any Error)?, macOSAnswered: Bool) {
         changing = action
         defer { changing = nil }
         checks.changeStarts()
@@ -229,9 +243,12 @@ final class HelperModel {
                 answer.error = thrown
             }
         }
+        // A change macOS did not answer is no failure: the check below shows what it left once macOS answers.
+        let macOSAnswered = !(answer.error is SlowChange.NotAnswered)
+        if !macOSAnswered { answer.error = nil }
         checks.changeEnds()
         await checkConnection()
-        return answer
+        return (answer.approval, answer.error, macOSAnswered)
     }
 
     /// Tells VoiceOver the new state after a change. A failure or a refusal has an alert, a cancel nothing.

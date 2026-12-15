@@ -33,8 +33,10 @@ struct SelfUninstallTests {
         let steps = SelfUninstall.steps(helper: helper, work: StandingWork(), status: { .enabled })
 
         #expect(!helper.isRegistered)
-        #expect(await steps.helperIsRegistered())
+        #expect(await steps.helperIsRegistered() == true)
         #expect(await steps.helperIsEnabled())
+        let silent = SelfUninstall.steps(helper: helper, work: StandingWork(), status: { nil })
+        #expect(await silent.helperIsRegistered() == nil)
     }
 
     @Test func waitsForWhatPeelIsMovingFirst() async {

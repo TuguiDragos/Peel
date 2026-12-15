@@ -5,18 +5,18 @@ import ServiceManagement
 public enum SelfRemoval {
     /// What Remove Peel asks of the helper, the work Peel keeps running and the login item. Tests stand in for each.
     public struct Steps {
-        let helperIsRegistered: () async -> Bool
+        /// Whether the helper is registered, nil when macOS does not say.
+        let helperIsRegistered: () async -> Bool?
         let helperIsEnabled: () async -> Bool
         let helperMayBeChanged: () async -> Bool
         let helperAnswers: () async -> Bool
         let moveLedger: () async -> PrivilegedHelper.LedgerMove
         let ledger: URL
-        /// Unregisters the helper, answering why it couldn't be, or nil.
-        let uninstallHelper: () async -> String?
+        let uninstallHelper: () async -> HelperUninstall
         let pauseWork: () async -> Void
         let resumeWork: () async -> Void
-        /// Unregisters Peel as a login item, answering whether Peel still opens at login.
-        let unregisterLoginItem: () async -> Bool
+        /// Unregisters Peel as a login item, answering whether Peel still opens at login, nil when macOS does not say.
+        let unregisterLoginItem: () async -> Bool?
         /// Deletes the key History's seal is made with while Peel is in its place, keeping it to put back: nil when
         /// Peel holds no key, else whether the key is out of the keychain.
         let setHistoryKeyAside: () async -> Bool?
@@ -26,9 +26,9 @@ public enum SelfRemoval {
         let forgetHistoryKey: () async -> Bool
 
         public init(
-            helperIsRegistered: @escaping () async -> Bool,
+            helperIsRegistered: @escaping () async -> Bool?,
             helperIsEnabled: @escaping () async -> Bool,
-            uninstallHelper: @escaping () async -> String?,
+            uninstallHelper: @escaping () async -> HelperUninstall,
             work: StandingWork
         ) {
             self.init(
@@ -42,10 +42,17 @@ public enum SelfRemoval {
                 pauseWork: { await work.pause() },
                 resumeWork: { await work.resume() },
                 unregisterLoginItem: {
-                    // Unregistering a login item that was never registered fails too, so what counts is whether it is
-                    // still there.
-                    try? await SMAppService.mainApp.unregister()
-                    return [.enabled, .requiresApproval].contains(SMAppService.mainApp.status)
+                    let lane = LoginItem.changesOfTheMainApp
+                    return await SelfRemoval.unregisterLoginItem {
+                        try await lane.run(within: PrivilegedHelper.changeWait) {
+                            SMAppService.mainApp.unregister(completionHandler: $0)
+                        }
+                    } status: {
+                        guard !lane.isBusy else { return nil }
+                        return await SlowRead.answer(within: PrivilegedHelper.statusWait, while: { false }) { _ in
+                            SMAppService.mainApp.status
+                        }
+                    }
                 },
                 setHistoryKeyAside: { await HistorySeal.setTheKeyAside() },
                 putHistoryKeyBack: { await HistorySeal.putTheKeyBack() },
@@ -54,16 +61,16 @@ public enum SelfRemoval {
         }
 
         init(
-            helperIsRegistered: @escaping () async -> Bool,
+            helperIsRegistered: @escaping () async -> Bool?,
             helperIsEnabled: @escaping () async -> Bool,
             helperMayBeChanged: @escaping () async -> Bool,
             helperAnswers: @escaping () async -> Bool,
             moveLedger: @escaping () async -> PrivilegedHelper.LedgerMove,
             ledger: URL,
-            uninstallHelper: @escaping () async -> String?,
+            uninstallHelper: @escaping () async -> HelperUninstall,
             pauseWork: @escaping () async -> Void,
             resumeWork: @escaping () async -> Void,
-            unregisterLoginItem: @escaping () async -> Bool,
+            unregisterLoginItem: @escaping () async -> Bool?,
             setHistoryKeyAside: @escaping () async -> Bool? = { nil },
             putHistoryKeyBack: @escaping () async -> Bool = { true },
             forgetHistoryKey: @escaping () async -> Bool = { true }
@@ -84,11 +91,32 @@ public enum SelfRemoval {
         }
     }
 
+    /// How the uninstall of the helper ended.
+    public enum HelperUninstall: Equatable, Sendable {
+        /// macOS answered, with why the helper could not be unregistered when it said.
+        case answered(failure: String?)
+        /// macOS did not answer, so what it says of the helper right away is not yet what the uninstall left.
+        case notAnswered
+    }
+
+    /// Unregisters Peel's login item, answering whether Peel still opens at login, nil when macOS does not say.
+    /// Unregistering an item that was never registered fails too, so what counts is the status after it.
+    static func unregisterLoginItem(
+        _ unregister: () async throws -> Void, status: () async -> SMAppService.Status?
+    ) async -> Bool? {
+        do {
+            try await unregister()
+        } catch is SlowChange.NotAnswered {
+            return nil
+        } catch {}
+        return await status().map { [.enabled, .requiresApproval].contains($0) }
+    }
+
     public enum Outcome: Equatable {
         case stayed(Stay)
-        /// Peel's app is in the Trash. `stayed` is what didn't go with it, the helper's ledger included, and
-        /// `keyStays` whether the key of History's seal is still in the keychain.
-        case moved(app: TrashedItem, stayed: [TrashFailure], opensAtLogin: Bool, keyStays: Bool)
+        /// Peel's app is in the Trash. `stayed` is what didn't go with it, the helper's ledger included, `opensAtLogin`
+        /// nil when macOS did not say, and `keyStays` whether the key of History's seal is still in the keychain.
+        case moved(app: TrashedItem, stayed: [TrashFailure], opensAtLogin: Bool?, keyStays: Bool)
     }
 
     /// Why Remove Peel would move nothing of Peel's from where it runs.
@@ -189,6 +217,8 @@ public enum SelfRemoval {
         case helperIsNotThisAccounts
         /// The helper is still registered. `reason` says why its uninstall failed, when it did say.
         case helperStayed(reason: String?, ledger: PrivilegedHelper.LedgerMove)
+        /// macOS did not say whether the helper is registered, before its uninstall or once it ended.
+        case helperNotKnown(ledger: PrivilegedHelper.LedgerMove)
         /// Peel's own move was refused. `helperIsGone` when the helper was already uninstalled before it.
         case appStayed(failures: [TrashFailure], ledger: PrivilegedHelper.LedgerMove, helperIsGone: Bool = false)
     }
@@ -205,17 +235,20 @@ public enum SelfRemoval {
         using service: TrashService,
         recording record: (TrashResult) async -> Void
     ) async -> Outcome {
-        if await steps.helperIsRegistered(), await !steps.helperMayBeChanged() {
+        // Nothing that can't be undone starts before macOS says whether the helper is registered, or while Peel's own
+        // move would be refused.
+        guard let helperWasRegistered = await steps.helperIsRegistered() else {
+            return .stayed(.helperNotKnown(ledger: .none))
+        }
+        if helperWasRegistered, await !steps.helperMayBeChanged() {
             return .stayed(.helperIsNotThisAccounts)
         }
-        // Nothing that can't be undone starts while Peel's own move would be refused.
         if let refusal = await service.refusalsNow(ofApps: [app], lettingTheirProgramsRun: [app])[app] {
             return .stayed(.appStayed(failures: [TrashFailure(url: app, reason: refusal)], ledger: .none))
         }
         await steps.pauseWork()
         var ledger = PrivilegedHelper.LedgerMove.none
         var movedLinks = TrashResult()
-        let helperWasRegistered = await steps.helperIsRegistered()
         if helperWasRegistered {
             (movedLinks, ledger) = await beforeTheHelperGoes(
                 links: links,
@@ -225,12 +258,17 @@ public enum SelfRemoval {
                 moveLedger: steps.moveLedger,
                 ledger: steps.ledger
             )
-            let failure = await steps.uninstallHelper()
+            let uninstall = await steps.uninstallHelper()
             // A helper still registered would point into the Trash, so Peel moves only once the helper is gone.
-            guard await !steps.helperIsRegistered() else {
+            var isRegistered: Bool?
+            if uninstall != .notAnswered { isRegistered = await steps.helperIsRegistered() }
+            guard isRegistered == false else {
                 await steps.resumeWork()
                 if !movedLinks.trashed.isEmpty {
                     await record(TrashResult(trashed: movedLinks.trashed))
+                }
+                guard case .answered(let failure) = uninstall, isRegistered == true || failure != nil else {
+                    return .stayed(.helperNotKnown(ledger: ledger))
                 }
                 return .stayed(.helperStayed(reason: failure, ledger: ledger))
             }

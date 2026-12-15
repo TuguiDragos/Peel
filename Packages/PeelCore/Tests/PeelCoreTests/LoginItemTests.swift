@@ -147,6 +147,40 @@ struct LoginItemTests {
         #expect(item.status == .enabled)
     }
 
+    @Test(.timeLimit(.minutes(15))) func aChangeMacOSDoesNotAnswerLeavesTheItemNotKnownUntilItAnswers() async throws {
+        let lane = SlowChange.Lane()
+        let changed = Mutex(false)
+        let held = Mutex<(@Sendable ((any Error)?) -> Void)?>(nil)
+        let item = LoginItem(
+            read: { changed.withLock { $0 } ? .enabled : .notRegistered },
+            change: { _ in
+                do {
+                    try await lane.run(within: 0.05, completing: { done in held.withLock { $0 = done } })
+                } catch {
+                    return nil
+                }
+                return LoginItem.Answer(status: .enabled)
+            },
+            lane: lane
+        )
+        await item.refresh()
+        try #require(item.isKnown && !item.isOn)
+
+        item.set(on: true)
+        #expect(item.isOn)
+        let deadline = ContinuousClock.now + .seconds(900)
+        while item.isOn, .now < deadline { try await Task.sleep(for: .milliseconds(1)) }
+        #expect(!item.isKnown && item.failure == nil)
+        await item.refresh()
+        #expect(!item.isKnown, "A read while the change is on its way takes the state from before it")
+
+        changed.withLock { $0 = true }
+        try #require(held.withLock { $0 } != nil)
+        held.withLock { $0 }?(nil)
+        while !item.isKnown, .now < deadline { try await Task.sleep(for: .milliseconds(1)) }
+        #expect(item.isOn)
+    }
+
     @Test func saysWhyAChangeFailedOnlyWhileTheItemIsNotAsAsked() async throws {
         let refused = LoginItem(read: { .notRegistered }) { _ in
             LoginItem.Answer(status: .notRegistered, error: "not allowed")

@@ -2,6 +2,7 @@ import Foundation
 import Security
 @testable import PeelCore
 import PeelPrivileged
+import ServiceManagement
 import Synchronization
 import Testing
 
@@ -18,21 +19,35 @@ private actor HelperRequests {
 private actor StepLog {
     private(set) var steps: [String] = []
     private(set) var recorded: [TrashResult] = []
-    private(set) var helperIsRegistered: Bool
+    private(set) var helperIsRegistered: Bool?
+    private(set) var askedIsRegistered = 0
     private let helperStays: Bool
+    private let macOSSaysAfterwards: Bool
+    private let uninstallIsAnswered: Bool
 
-    init(helperIsRegistered: Bool, helperStays: Bool = false) {
+    init(
+        helperIsRegistered: Bool?, helperStays: Bool = false, macOSSaysAfterwards: Bool = true,
+        uninstallIsAnswered: Bool = true
+    ) {
         self.helperIsRegistered = helperIsRegistered
         self.helperStays = helperStays
+        self.macOSSaysAfterwards = macOSSaysAfterwards
+        self.uninstallIsAnswered = uninstallIsAnswered
     }
 
     func note(_ step: String) { steps.append(step) }
     func record(_ result: TrashResult) { recorded.append(result) }
 
-    func uninstallHelper() -> String? {
+    func askIsRegistered() -> Bool? {
+        askedIsRegistered += 1
+        return helperIsRegistered
+    }
+
+    func uninstallHelper() -> SelfRemoval.HelperUninstall {
         steps.append("uninstall helper")
-        helperIsRegistered = helperStays
-        return helperStays ? "Not allowed." : nil
+        guard uninstallIsAnswered else { return .notAnswered }
+        helperIsRegistered = macOSSaysAfterwards ? helperStays : nil
+        return .answered(failure: helperStays ? "Not allowed." : nil)
     }
 }
 
@@ -80,8 +95,8 @@ struct SelfRemovalTests {
         forgetHistoryKey: @escaping () async -> Bool = { true }
     ) -> SelfRemoval.Steps {
         SelfRemoval.Steps(
-            helperIsRegistered: { await log.helperIsRegistered },
-            helperIsEnabled: { await log.helperIsRegistered },
+            helperIsRegistered: { await log.askIsRegistered() },
+            helperIsEnabled: { await log.helperIsRegistered == true },
             helperMayBeChanged: { helperMayBeChanged },
             helperAnswers: { true },
             moveLedger: { await log.note("move ledger"); return ledgerMove },
@@ -122,7 +137,7 @@ struct SelfRemovalTests {
         }
         #expect(paths([moved.originalURL]) == paths([app]))
         #expect(stayed.isEmpty)
-        #expect(!opensAtLogin)
+        #expect(opensAtLogin == false)
         let recorded = await log.recorded.flatMap(\.trashed).map(\.originalURL)
         #expect(paths(recorded) == paths([link, app, cache]))
         #expect(!folder.isThere)
@@ -421,6 +436,72 @@ struct SelfRemovalTests {
         #expect(outcome == .stayed(.helperIsNotThisAccounts))
         #expect(await log.steps.isEmpty)
         #expect(app.isThere)
+    }
+
+    @Test func aHelperMacOSSaysNothingOfOnceItsUninstallEndsKeepsPeelWhereItWasAndSaysSo() async throws {
+        let directory = try TemporaryDirectory()
+        let log = StepLog(helperIsRegistered: true, macOSSaysAfterwards: false)
+        let app = try directory.directory("home/Applications/Peel.app")
+        let folder = try directory.directory("home/Library/Application Support/Peel")
+
+        let outcome = await SelfRemoval.remove(
+            [app], links: [], app: app, folder: folder, steps: steps(log, in: directory),
+            using: try service(in: directory)
+        ) { _ in }
+
+        #expect(outcome == .stayed(.helperNotKnown(ledger: .moved)))
+        #expect(await log.steps == ["pause", "move ledger", "uninstall helper", "resume"])
+        #expect(app.isThere)
+    }
+
+    @Test func anUninstallMacOSDidNotAnswerTakesNoStatusReadRightAfterAsWhatItLeft() async throws {
+        let directory = try TemporaryDirectory()
+        let log = StepLog(helperIsRegistered: true, uninstallIsAnswered: false)
+        let app = try directory.directory("home/Applications/Peel.app")
+        let folder = try directory.directory("home/Library/Application Support/Peel")
+
+        let outcome = await SelfRemoval.remove(
+            [app], links: [], app: app, folder: folder, steps: steps(log, in: directory),
+            using: try service(in: directory)
+        ) { _ in }
+
+        #expect(outcome == .stayed(.helperNotKnown(ledger: .moved)))
+        #expect(await log.askedIsRegistered == 1)
+        #expect(app.isThere)
+    }
+
+    @Test func aLoginItemMacOSDidNotUnregisterInTimeIsNotKnown() async {
+        let unanswered = await SelfRemoval.unregisterLoginItem({ throw SlowChange.NotAnswered() }, status: { .enabled })
+        let refused = await SelfRemoval.unregisterLoginItem({ throw CocoaError(.featureUnsupported) }, status: {
+            .notRegistered
+        })
+        let gone = await SelfRemoval.unregisterLoginItem({}, status: { .notRegistered })
+        let stays = await SelfRemoval.unregisterLoginItem({}, status: { .enabled })
+        let silent = await SelfRemoval.unregisterLoginItem({}, status: { nil })
+
+        #expect(unanswered == nil)
+        #expect(refused == false && gone == false)
+        #expect(stays == true)
+        #expect(silent == nil)
+    }
+
+    @Test func aHelperMacOSSaysNothingOfFromTheStartKeepsPeelWhereItWasBeforeAnyStep() async throws {
+        let directory = try TemporaryDirectory()
+        let requests = HelperRequests()
+        let log = StepLog(helperIsRegistered: nil)
+        let app = try directory.directory("home/Applications/Peel.app")
+        let folder = try directory.directory("home/Library/Application Support/Peel")
+        let link = try directory.file("home/bin/peel")
+
+        let outcome = await SelfRemoval.remove(
+            [app], links: [link], app: app, folder: folder, steps: steps(log, in: directory),
+            using: try service(in: directory, sendingTo: requests)
+        ) { _ in }
+
+        #expect(outcome == .stayed(.helperNotKnown(ledger: .none)))
+        #expect(await log.steps.isEmpty)
+        #expect(await requests.sent.isEmpty)
+        #expect(link.isThere && app.isThere)
     }
 
     @Test func aHelperStillRegisteredKeepsPeelWhereItWas() async throws {

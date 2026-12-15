@@ -53,6 +53,15 @@ struct HelperRepairTests {
         #expect(registering.pauses == 0)
     }
 
+    @Test func aRefusalWhoseStatusMacOSDoesNotGiveIsReportedAtOnce() async {
+        let registering = Registering(failures: [refused])
+        await #expect(throws: refused) {
+            try await PrivilegedHelper.register(registering.attempt, status: { nil }, pause: registering.pause)
+        }
+        #expect(registering.attempts == 1)
+        #expect(registering.pauses == 0)
+    }
+
     @Test func aRefusalOnceTheHelperWaitsForApprovalIsReportedAtOnce() async {
         let registering = Registering(failures: [refused])
         await #expect(throws: refused) {

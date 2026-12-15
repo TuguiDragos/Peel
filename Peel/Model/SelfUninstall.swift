@@ -161,9 +161,9 @@ final class SelfUninstall {
         status: @escaping () async -> PrivilegedHelper.Status? = PrivilegedHelper.currentStatus
     ) -> SelfRemoval.Steps {
         SelfRemoval.Steps(
-            helperIsRegistered: { await status()?.isRegistered ?? true },
+            helperIsRegistered: { await status()?.isRegistered },
             helperIsEnabled: { await status() == .enabled },
-            uninstallHelper: { await helper.uninstall()?.reason },
+            uninstallHelper: { await helper.uninstallForRemovePeel() },
             work: work
         )
     }
@@ -225,8 +225,8 @@ final class SelfUninstall {
         _ = await DockTiles().takeOut([bundleURL], remembering: false)
         var lines = Self.lines(of: Self.underTheirExclusions(stayed, exclusions: exclusions), in: words)
         lines += await Self.shellLines(namingPeelAt: bundleURL, in: words)
-        if opensAtLogin {
-            lines.append(String(localized: "Peel is still set to open at login: remove it in System Settings > General > Login Items & Extensions.", bundle: words))
+        if let loginItem = Self.loginItemLine(opensAtLogin: opensAtLogin, in: words) {
+            lines.append(loginItem)
         }
         if keyStays {
             lines.append(String(localized: "The key named Peel History is still in your keychain: delete it in Keychain Access.", bundle: words))
@@ -284,13 +284,28 @@ final class SelfUninstall {
         }
     }
 
-    private static func failure(for stay: SelfRemoval.Stay) -> String {
+    /// What Remove Peel says of its login item once Peel is in the Trash, nil when the item is gone.
+    static func loginItemLine(opensAtLogin: Bool?, in words: Bundle?) -> String? {
+        switch opensAtLogin {
+        case true?:
+            String(localized: "Peel is still set to open at login: remove it in System Settings > General > Login Items & Extensions.", bundle: words)
+        case nil:
+            String(localized: "macOS did not say whether Peel still opens at login. If System Settings > General > Login Items & Extensions lists it, remove it there.", bundle: words)
+        case false?:
+            nil
+        }
+    }
+
+    static func failure(for stay: SelfRemoval.Stay) -> String {
         let helperStayed = String(localized: "The Peel helper could not be removed, so Peel stayed where it was.")
         switch stay {
         case .helperIsNotThisAccounts:
             return helperGoesFirst
         case .helperStayed(let reason, let ledger):
             let reason = reason ?? helperStayed
+            return ledger == .moved ? "\(reason)\n\n\(ledgerInTheTrash)" : reason
+        case .helperNotKnown(let ledger):
+            let reason = String(localized: "macOS did not say whether the Peel helper is installed, so Peel stayed where it was. Try again in a moment.")
             return ledger == .moved ? "\(reason)\n\n\(ledgerInTheTrash)" : reason
         case .appStayed(let failures, let ledger, let helperIsGone):
             let lines = RemovalFailureAlert.underTheirReasons(

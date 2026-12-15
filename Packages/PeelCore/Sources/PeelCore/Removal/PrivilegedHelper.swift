@@ -59,16 +59,20 @@ public enum PrivilegedHelper {
     }
 
     /// What macOS says of the helper, waited for with no budget on the thread that asks: read so only by
-    /// `statusQuestion` and inside a change. Any other read is `currentStatus()`.
+    /// `statusQuestion` and on a thread of its own inside a change. Any other read is `currentStatus()`.
     private static var status: Status {
         status(of: service.status)
     }
 
     public static let statusWait: TimeInterval = 2
+    /// How long a change of the helper or of the login item waits for `smd`, beyond which it is not known.
+    public static let changeWait: TimeInterval = 10
 
     /// The one question about the helper on its way at a time, made anew by each change, which makes earlier answers
     /// old.
     private static let statusQuestion = Mutex(SlowQuestion { PrivilegedHelper.status })
+    /// The changes of the helper: while one macOS left unanswered is on its way, its status may still be the old one.
+    static let changes = SlowChange.Lane()
 
     static func status(of status: SMAppService.Status) -> Status {
         switch status {
@@ -80,9 +84,15 @@ public enum PrivilegedHelper {
         }
     }
 
-    /// What macOS says of the helper, or nil when `smd` does not answer within `statusWait`.
+    /// What macOS says of the helper, or nil when `smd` does not answer within `statusWait` or a change of the helper
+    /// is still on its way.
     public static func currentStatus() async -> Status? {
-        await statusQuestion.withLock { $0 }.answer(within: statusWait)
+        await status(after: changes)
+    }
+
+    static func status(after lane: SlowChange.Lane) async -> Status? {
+        guard !lane.isBusy else { return nil }
+        return await statusQuestion.withLock { $0 }.answer(within: statusWait)
     }
 
     /// Whether macOS says the helper is enabled. An answer that does not come counts as not enabled.
@@ -90,7 +100,13 @@ public enum PrivilegedHelper {
         await currentStatus() == .enabled
     }
 
+    /// Returns once no change of the helper is on its way and the status asked has come.
     public static func whenStatusAnswered() async {
+        await whenStatusAnswered(after: changes)
+    }
+
+    static func whenStatusAnswered(after lane: SlowChange.Lane) async {
+        await lane.whenFree()
         await statusQuestion.withLock { $0 }.whenAnswered()
     }
 
@@ -101,7 +117,14 @@ public enum PrivilegedHelper {
     @concurrent
     public static func register() async throws {
         defer { forgetStatus() }
-        try await register(service.register, status: { status }, pause: { try await Task.sleep(for: .seconds(4)) })
+        try await register(
+            { try await changes.run(within: changeWait) { try service.register() } },
+            status: {
+                guard !changes.isBusy else { return nil }
+                return await SlowRead.answer(within: statusWait, while: { false }) { _ in status }
+            },
+            pause: { try await Task.sleep(for: .seconds(4)) }
+        )
     }
 
     static let registrationAttempts = 4
@@ -110,16 +133,16 @@ public enum PrivilegedHelper {
     /// saved the change, a few seconds after the last one, and a refusal counts as a change. So a refusal is tried
     /// again after a longer pause, while the helper reads as not registered; one turned off in Login Items waits.
     static func register(
-        _ attempt: () throws -> Void,
-        status: () -> Status,
+        _ attempt: () async throws -> Void,
+        status: () async -> Status?,
         pause: () async throws -> Void
     ) async throws {
         for remaining in (0..<registrationAttempts).reversed() {
             do {
-                return try attempt()
+                return try await attempt()
             } catch let error as NSError
-                where remaining > 0 && error.domain == SMAppServiceErrorDomain && error.code == Int(EPERM)
-                && status() == .notRegistered {
+                where remaining > 0 && error.domain == SMAppServiceErrorDomain && error.code == Int(EPERM) {
+                guard await status() == .notRegistered else { throw error }
                 try await pause()
             }
         }
@@ -127,7 +150,7 @@ public enum PrivilegedHelper {
 
     public static func unregister() async throws {
         defer { forgetStatus() }
-        try await service.unregister()
+        try await changes.run(within: changeWait) { service.unregister(completionHandler: $0) }
     }
 
     /// Unregisters the helper and registers it again. `SMAppService` refuses to register a service that is
@@ -135,7 +158,9 @@ public enum PrivilegedHelper {
     public static func repair() async throws {
         var unregistering: (any Error)?
         do {
-            try await service.unregister()
+            try await unregister()
+        } catch let unanswered as SlowChange.NotAnswered {
+            throw unanswered
         } catch {
             unregistering = error
         }

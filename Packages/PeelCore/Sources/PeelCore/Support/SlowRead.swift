@@ -38,6 +38,7 @@ enum SlowRead {
         within budget: TimeInterval?,
         quality: QualityOfService? = nil,
         while isAsked: @escaping @Sendable () -> Bool = AppDataQuestion.isOnScreen,
+        givingUp: @escaping @Sendable () -> Void = {},
         discarding: @escaping @Sendable (T) -> Void = { _ in },
         _ read: @escaping @Sendable (_ isGivenUp: @escaping @Sendable () -> Bool) -> T
     ) async -> T? {
@@ -50,7 +51,7 @@ enum SlowRead {
         thread.stackSize = 512 * 1_024
         if let quality { thread.qualityOfService = quality }
         thread.start()
-        return await answer.wait(budget, while: isAsked)
+        return await answer.wait(budget, while: isAsked, givingUp: givingUp)
     }
 
     /// Its one waiter is woken once: by the answer, by the end of the budget, or by its own cancellation.
@@ -83,10 +84,12 @@ enum SlowRead {
             return taken
         }
 
-        /// With no `budget`, only the answer or the task's cancellation wakes the waiter.
+        /// With no `budget`, only the answer or the task's cancellation wakes the waiter. `givingUp` runs in the step
+        /// that gives the answer up, so it always comes before a late answer is turned away.
         func wait(
             _ budget: TimeInterval?,
-            while isAsked: @escaping @Sendable () -> Bool = AppDataQuestion.isOnScreen
+            while isAsked: @escaping @Sendable () -> Bool = AppDataQuestion.isOnScreen,
+            givingUp: @escaping @Sendable () -> Void = {}
         ) async -> T? {
             await withTaskCancellationHandler {
                 await withCheckedContinuation { continuation in
@@ -100,18 +103,21 @@ enum SlowRead {
                     ReadBudget.end(
                         after: budget, while: isAsked,
                         isWaiting: { self.state.withLock { $0.value == nil && !$0.isWoken } }
-                    ) { self.wake() }
+                    ) { self.wake(givingUp) }
                 }
             } onCancel: {
-                wake()
+                wake(givingUp)
             }
             return state.withLock { $0.isGivenUp ? nil : $0.value }
         }
 
-        private func wake() {
+        private func wake(_ givingUp: @Sendable () -> Void) {
             let waiter = state.withLock { state in
                 state.isWoken = true
-                if state.value == nil { state.isGivenUp = true }
+                if state.value == nil, !state.isGivenUp {
+                    state.isGivenUp = true
+                    givingUp()
+                }
                 defer { state.waiter = nil }
                 return state.waiter
             }

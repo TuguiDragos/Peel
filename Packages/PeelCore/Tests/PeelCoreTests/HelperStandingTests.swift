@@ -1,8 +1,30 @@
 @testable import PeelCore
 import ServiceManagement
+import Synchronization
 import Testing
 
 struct HelperStandingTests {
+    @Test func noStatusIsAskedWhileAChangeOfTheHelperIsOnItsWay() async throws {
+        let lane = SlowChange.Lane()
+        try #require(await PrivilegedHelper.status(after: lane) != nil, "smd answers on this Mac")
+        let held = Mutex<(@Sendable ((any Error)?) -> Void)?>(nil)
+        await #expect(throws: SlowChange.NotAnswered()) {
+            try await lane.run(within: 0.05, completing: { done in held.withLock { $0 = done } })
+        }
+
+        #expect(await PrivilegedHelper.status(after: lane) == nil)
+        let answered = Mutex(false)
+        Task {
+            await PrivilegedHelper.whenStatusAnswered(after: lane)
+            answered.withLock { $0 = true }
+        }
+        held.withLock { $0 }?(nil)
+        let deadline = ContinuousClock.now + .seconds(60)
+        while !answered.withLock({ $0 }), .now < deadline { try await Task.sleep(for: .milliseconds(1)) }
+        #expect(answered.withLock { $0 })
+        #expect(await PrivilegedHelper.status(after: lane) != nil)
+    }
+
     @MainActor @Test func readsTheStatusAwayFromTheMainActor() async {
         final class Turn {
             var taken = false

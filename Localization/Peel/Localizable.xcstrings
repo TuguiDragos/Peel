@@ -339896,6 +339896,8 @@
         }
       }
     },
+    "macOS did not say whether Peel still opens at login. If System Settings > General > Login Items & Extensions lists it, remove it there." : {},
+    "macOS did not say whether the Peel helper is installed, so Peel stayed where it was. Try again in a moment." : {},
     "macOS did not stop it, so it runs as it was until the Mac restarts, and from the new file after that." : {
       "localizations" : {
         "cs" : {

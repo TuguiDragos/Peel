@@ -613,7 +613,12 @@ the threads Swift runs its tasks on, one at a time and within a budget. Until th
 Checking… and the helper counts as not ready. A late answer counts for two seconds only, since what it says may
 change, and a change of the helper or of the login item makes the next question a new one. The status of the helper at
 launch is asked the same way, so the window never waits for `smd`; until it answers, the helper pane in Settings
-offers no step.
+offers no step. A change Peel asks of `smd`, registering or unregistering the helper or the login item, also runs on a
+thread of its own and waits ten seconds at most (`SlowChange`). One that gets no answer may have happened or not, so it
+is no failure: the row says Checking… until macOS answers. It stays on its way until macOS answers it, and meanwhile
+what macOS says of that service may still be the state from before, so no read of it is asked until the change has
+ended (`SlowChange.Lane`, one for the helper and one for the login item). Remove Peel goes no further until macOS says
+the helper is gone, and when macOS does not say whether Peel still opens at login, its last alert says that.
 
 </details>
 
