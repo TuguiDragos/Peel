@@ -393,6 +393,10 @@ public struct HomebrewInstallation: Sendable, Hashable {
     /// `brew bundle` is part of Homebrew since 4.4.25; before, it lived in a tap that asking for it would download.
     public var writesABrewfile: Bool { isAtLeast(4, 4, 25) || holdsBundle }
 
+    /// Homebrew keeps its definitions as one file for formulae and one for casks only before 6.0.0, and a version
+    /// that is only a floor may be any of them.
+    var keepsTheDefinitionsAsAPair: Bool { !isOnlyAFloor && !numbers.isEmpty && !isAtLeast(6, 0, 0) }
+
     public init(version: String, prefix: URL, cellar: URL? = nil, repository: URL? = nil) {
         self.version = version
         self.prefix = prefix
@@ -922,7 +926,10 @@ public enum Homebrew {
         }
         let readsItsTaps = hasCoreTaps && readsTheTaps(settingsIn: files)
         let tag = definitionsTag(repository: repository)
-        return hasLocalDefinitions(inCache: cache, tag: tag, readsTheTaps: readsItsTaps)
+        let readsThePair = await ask(["--version"]).flatMap(version(answering:)).map {
+            HomebrewInstallation(version: $0, prefix: prefix, repository: repository).keepsTheDefinitionsAsAPair
+        } ?? false
+        return hasLocalDefinitions(inCache: cache, tag: tag, readsTheTaps: readsItsTaps, readsThePair: readsThePair)
     }
 
     /// The folder of the person's own `brew.env` as `bin/brew` names it for Peel, which passes no `XDG_CONFIG_HOME`:
@@ -1056,9 +1063,10 @@ public enum Homebrew {
     /// platform Homebrew reads it for (`tag`), like `api/internal/packages.arm64_tahoe.jws.json`: a file left for
     /// an older macOS is no copy, since Homebrew downloads the one it wants. Earlier versions keep one file for
     /// formulae and one for casks (`cmd/update.sh` in 5.1.9), and both must be there: a query of either kind
-    /// downloads its file when it is missing. A Homebrew that reads its taps needs neither. Without the platform's
-    /// name, any copy counts.
-    static func hasLocalDefinitions(inCache cache: URL, tag: String?, readsTheTaps: Bool) -> Bool {
+    /// downloads its file when it is missing. That pair counts only for a Homebrew known to be older (`readsThePair`):
+    /// a later one leaves it behind until its next update and downloads the file of its platform. A Homebrew that
+    /// reads its taps needs neither. Without the platform's name, any copy counts.
+    static func hasLocalDefinitions(inCache cache: URL, tag: String?, readsTheTaps: Bool, readsThePair: Bool) -> Bool {
         guard !readsTheTaps else { return true }
         let api = cache.appending(path: "api", directoryHint: .isDirectory)
         let internalFolder = api.appending(path: "internal", directoryHint: .isDirectory)
@@ -1070,7 +1078,7 @@ public enum Homebrew {
         }) {
             return true
         }
-        return ["formula.jws.json", "cask.jws.json"].allSatisfy {
+        return readsThePair && ["formula.jws.json", "cask.jws.json"].allSatisfy {
             FileManager.default.fileExists(atPath: api.appending(path: $0).path(percentEncoded: false))
         }
     }
@@ -1362,12 +1370,8 @@ public enum Homebrew {
         cellarAnswer: String?,
         repositoryAnswer: String? = nil
     ) -> HomebrewInstallation? {
-        // The first line is `Homebrew <version>`; anything under it names a tap.
-        guard let first = versionAnswer.split(whereSeparator: \.isNewline).first else { return nil }
-        let line = first.trimmingCharacters(in: .whitespaces)
-        let label = "Homebrew "
-        let version = line.hasPrefix(label) ? String(line.dropFirst(label.count)) : line
-        guard !version.isEmpty, let prefix = prefixAnswer.flatMap(folder(answering:)),
+        guard let version = Homebrew.version(answering: versionAnswer),
+              let prefix = prefixAnswer.flatMap(folder(answering:)),
               let cellar = cellarAnswer.flatMap(folder(answering:))
         else { return nil }
         return HomebrewInstallation(
@@ -1376,6 +1380,15 @@ public enum Homebrew {
             cellar: cellar,
             repository: repositoryAnswer.flatMap(folder(answering:))
         )
+    }
+
+    /// The version in the first line of `brew --version`, `Homebrew <version>`; anything under it names a tap.
+    static func version(answering answer: String) -> String? {
+        guard let first = answer.split(whereSeparator: \.isNewline).first else { return nil }
+        let line = first.trimmingCharacters(in: .whitespaces)
+        let label = "Homebrew "
+        let version = line.hasPrefix(label) ? String(line.dropFirst(label.count)) : line
+        return version.isEmpty ? nil : version
     }
 
     /// Homebrew's own Brewfile for this Mac, from `brew bundle dump`: the taps with the addresses they came from,

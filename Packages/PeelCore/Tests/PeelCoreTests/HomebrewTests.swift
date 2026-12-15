@@ -1419,19 +1419,41 @@ struct HomebrewTests {
     /// From 6.0.0 Homebrew keeps its copy of the definitions in one file, named for the platform it reads it for.
     /// Earlier versions keep one file for formulae and one for casks. Either layout counts as a local copy.
     @Test func findsHomebrewsCopyOfItsDefinitionsInEitherLayout() throws {
+        let has = { (cache: URL, readsThePair: Bool) in
+            Homebrew.hasLocalDefinitions(
+                inCache: cache, tag: "arm64_tahoe", readsTheTaps: false, readsThePair: readsThePair
+            )
+        }
         let newer = try TemporaryDirectory()
         try newer.file("api/internal/packages.arm64_tahoe.jws.json")
-        #expect(Homebrew.hasLocalDefinitions(inCache: newer.url, tag: "arm64_tahoe", readsTheTaps: false))
+        #expect(has(newer.url, false))
 
         let older = try TemporaryDirectory()
         try older.file("api/formula.jws.json")
-        #expect(!Homebrew.hasLocalDefinitions(inCache: older.url, tag: "arm64_tahoe", readsTheTaps: false))
+        #expect(!has(older.url, true))
         try older.file("api/cask.jws.json")
-        #expect(Homebrew.hasLocalDefinitions(inCache: older.url, tag: "arm64_tahoe", readsTheTaps: false))
+        #expect(has(older.url, true))
 
         let empty = try TemporaryDirectory()
         try empty.directory("api/internal")
-        #expect(!Homebrew.hasLocalDefinitions(inCache: empty.url, tag: "arm64_tahoe", readsTheTaps: false))
+        #expect(!has(empty.url, true))
+    }
+
+    @Test func theOldPairIsNoCopyForAHomebrewThatNoLongerReadsIt() throws {
+        let cache = try TemporaryDirectory()
+        try cache.file("api/formula.jws.json")
+        try cache.file("api/cask.jws.json")
+        let reads = { (version: String) in
+            HomebrewInstallation(version: version, prefix: URL(filePath: "/opt/homebrew")).keepsTheDefinitionsAsAPair
+        }
+
+        #expect(!reads("7.0.21"))
+        #expect(!reads("6.0.0"))
+        #expect(!reads(">=4.3.0 (shallow or no git repository)"))
+        #expect(reads("5.1.9"))
+        #expect(!Homebrew.hasLocalDefinitions(
+            inCache: cache.url, tag: "arm64_tahoe", readsTheTaps: false, readsThePair: false
+        ))
     }
 
     /// After a move to a newer macOS, only the file for the old platform is left. Homebrew reads the new one and
@@ -1440,7 +1462,9 @@ struct HomebrewTests {
         let cache = try TemporaryDirectory()
         try cache.file("api/internal/packages.arm64_tahoe.jws.json")
 
-        #expect(!Homebrew.hasLocalDefinitions(inCache: cache.url, tag: "arm64_27", readsTheTaps: false))
+        #expect(!Homebrew.hasLocalDefinitions(
+            inCache: cache.url, tag: "arm64_27", readsTheTaps: false, readsThePair: false
+        ))
     }
 
     @Test func namesTheCopyForThisMacAsHomebrewDoes() {
@@ -1477,10 +1501,10 @@ struct HomebrewTests {
     @Test func withoutThePlatformsNameAnyCopyCounts() throws {
         let cache = try TemporaryDirectory()
         try cache.directory("api/internal")
-        #expect(!Homebrew.hasLocalDefinitions(inCache: cache.url, tag: nil, readsTheTaps: false))
+        #expect(!Homebrew.hasLocalDefinitions(inCache: cache.url, tag: nil, readsTheTaps: false, readsThePair: false))
 
         try cache.file("api/internal/packages.arm64_tahoe.jws.json")
-        #expect(Homebrew.hasLocalDefinitions(inCache: cache.url, tag: nil, readsTheTaps: false))
+        #expect(Homebrew.hasLocalDefinitions(inCache: cache.url, tag: nil, readsTheTaps: false, readsThePair: false))
     }
 
     @Test func namesThePersonsSettingsFolderAsBinBrewDoes() throws {
@@ -1506,7 +1530,9 @@ struct HomebrewTests {
     @Test func readingTheTapsNeedsNoAPICopy() throws {
         let cache = try TemporaryDirectory()
 
-        #expect(Homebrew.hasLocalDefinitions(inCache: cache.url, tag: "arm64_tahoe", readsTheTaps: true))
+        #expect(Homebrew.hasLocalDefinitions(
+            inCache: cache.url, tag: "arm64_tahoe", readsTheTaps: true, readsThePair: false
+        ))
     }
 
     @Test(.homebrewOnThisMac) func askingAboutTheDefinitionsDownloadsNothing() async throws {
@@ -1515,6 +1541,20 @@ struct HomebrewTests {
         #expect(await !Homebrew.hasLocalDefinitions(home: home.url))
         let api = home.url.appending(path: "Library/Caches/Homebrew/api")
         #expect(!FileManager.default.fileExists(atPath: api.path(percentEncoded: false)), "Homebrew went online")
+    }
+
+    @Test(.homebrewOnThisMac) func theOldPairCountsOnlyForTheHomebrewOnThisMacWhenItReadsIt() async throws {
+        let home = try TemporaryDirectory()
+        let ask = { (argument: String) in await Homebrew.answerWithoutTheAPI([argument], home: home.url) }
+        let version = try #require(await ask("--version").flatMap(Homebrew.version(answering:)))
+        let prefix = try #require(await ask("--prefix").flatMap(Homebrew.folder(answering:)))
+        let readsThePair = HomebrewInstallation(version: version, prefix: prefix).keepsTheDefinitionsAsAPair
+        let withoutThePair = await Homebrew.hasLocalDefinitions(home: home.url)
+
+        try home.file("Library/Caches/Homebrew/api/formula.jws.json")
+        try home.file("Library/Caches/Homebrew/api/cask.jws.json")
+
+        #expect(await Homebrew.hasLocalDefinitions(home: home.url) == (withoutThePair || readsThePair))
     }
 
     @Test(.homebrewOnThisMac) func askingAboutTheDefinitionsRunsNoDeveloperCommand() async throws {
