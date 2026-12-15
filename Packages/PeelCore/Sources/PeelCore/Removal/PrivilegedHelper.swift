@@ -84,8 +84,9 @@ public enum PrivilegedHelper {
         }
     }
 
-    /// What macOS says of the helper, or nil when `smd` does not answer within `statusWait` or a change of the helper
-    /// is still on its way.
+    /// What macOS says of the helper, asked away from the caller's actor, or nil when `smd` does not answer within
+    /// `statusWait` or a change of the helper is still on its way.
+    @concurrent
     public static func currentStatus() async -> Status? {
         await status(after: changes)
     }
