@@ -918,6 +918,27 @@ struct SpaceInventoryTests {
         #expect(ndk.commands == [#"~/Library/Android/sdk/cmdline-tools/latest/bin/sdkmanager --uninstall "ndk;<version>""#])
     }
 
+    @Test func showsTheVersionsOfNodeAndPythonForTheirToolsToRemove() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file(".nvm/versions/node/v22.11.0/bin/node", bytes: 400_000)
+        try directory.file(".pyenv/versions/3.13.1/bin/python3.13", bytes: 400_000)
+        try directory.file(".local/share/uv/python/cpython-3.13.1-macos-aarch64-none/bin/python3.13", bytes: 400_000)
+
+        let report = await SpaceInventory.scan(
+            home: directory.url, root: directory.url, minimumSize: 100_000, measure: LeftoverScanner.walk
+        )
+
+        let node = try #require(report.items.first { $0.id == "nvm-node-versions" })
+        #expect(node.isReadOnly)
+        #expect(node.commands == ["nvm ls", "nvm uninstall <version>"])
+        let pyenv = try #require(report.items.first { $0.id == "pyenv-python-versions" })
+        #expect(pyenv.isReadOnly)
+        #expect(pyenv.commands == ["pyenv versions", "pyenv uninstall <version>"])
+        let uv = try #require(report.items.first { $0.id == "uv-python-versions" })
+        #expect(uv.isReadOnly)
+        #expect(uv.commands == ["uv python list --only-installed", "uv python uninstall <version>"])
+    }
+
     @Test func showsTheConversationsOfClaudeCodeOnlyToRead() async throws {
         let directory = try TemporaryDirectory()
         try directory.file(".claude/projects/-Users-me-project/0f1e2d3c.jsonl", bytes: 400_000)

@@ -148734,6 +148734,7 @@
         }
       }
     },
+    "Node.js Versions" : {},
     "None can be listed or put back until it can." : {
       "localizations" : {
         "cs" : {
@@ -273930,6 +273931,9 @@
         }
       }
     },
+    "The versions of Node.js that nvm installed, side by side." : {},
+    "The versions of Python that pyenv installed, side by side." : {},
+    "The versions of Python that uv installed, side by side." : {},
     "The versions of Rust that rustup installed, each a whole compiler and standard library." : {
       "localizations" : {
         "cs" : {
@@ -350054,6 +350058,7 @@
         }
       }
     },
+    "pyenv Python Versions" : {},
     "ssh asks for a key’s passphrase once, saves it in your keychain, and adds the key to the agent." : {
       "localizations" : {
         "cs" : {
@@ -351114,6 +351119,7 @@
         }
       }
     },
+    "uv Python Versions" : {},
     "zsh doesn’t read Peel’s settings yet" : {
       "localizations" : {
         "cs" : {

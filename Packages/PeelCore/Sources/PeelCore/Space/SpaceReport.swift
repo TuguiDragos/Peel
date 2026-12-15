@@ -279,6 +279,30 @@ public enum SpaceInventory {
             handling: .readOnly,
             commands: ["rustup toolchain list", "rustup toolchain uninstall <name>"]
         ),
+        // nvm keeps each Node.js in `${NVM_DIR}/versions/node`, `~/.nvm` by default (`nvm.sh` at v0.42.0, line 1353).
+        Definition(
+            id: "nvm-node-versions",
+            category: .development,
+            paths: [".nvm/versions/node"],
+            handling: .readOnly,
+            commands: ["nvm ls", "nvm uninstall <version>"]
+        ),
+        // pyenv keeps each Python in `$(pyenv root)/versions`, `~/.pyenv` by default (its README at v2.9.0, line 479).
+        Definition(
+            id: "pyenv-python-versions",
+            category: .development,
+            paths: [".pyenv/versions"],
+            handling: .readOnly,
+            commands: ["pyenv versions", "pyenv uninstall <version>"]
+        ),
+        // uv keeps the Pythons it installs in `python` of its data folder (`docs/reference/storage.md` at 0.13.15).
+        Definition(
+            id: "uv-python-versions",
+            category: .development,
+            paths: [".local/share/uv/python"],
+            handling: .readOnly,
+            commands: ["uv python list --only-installed", "uv python uninstall <version>"]
+        ),
         // Claude Code keeps the transcript of each session in `~/.claude/projects` and deletes old ones itself, after
         // `cleanupPeriodDays` (code.claude.com/docs/en/settings-reference); no command here deletes a conversation.
         Definition(

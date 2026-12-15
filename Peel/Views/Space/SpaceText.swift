@@ -63,6 +63,18 @@ nonisolated extension SpaceItem {
             title: "Rust Toolchains",
             detail: "The versions of Rust that rustup installed, each a whole compiler and standard library."
         ),
+        "nvm-node-versions": Words(
+            title: "Node.js Versions",
+            detail: "The versions of Node.js that nvm installed, side by side."
+        ),
+        "pyenv-python-versions": Words(
+            title: "pyenv Python Versions",
+            detail: "The versions of Python that pyenv installed, side by side."
+        ),
+        "uv-python-versions": Words(
+            title: "uv Python Versions",
+            detail: "The versions of Python that uv installed, side by side."
+        ),
         "claude-code-conversations": Words(
             title: LocalizedStringResource(
                 "Claude Code Conversations", comment: "Claude Code is a product name, never translated."
