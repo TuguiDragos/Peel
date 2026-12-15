@@ -788,6 +788,8 @@ it keeps in the system and the settings that manage it. The apps are named below
 - **An uninstaller that is an app,** such as Chrome Remote Desktop Host Uninstaller from Google, Wacom Tablet Utility,
   or Avast Security Uninstaller, is treated the same way. Moved on its own, it would leave the product installed, so
   its page offers to open it.
+- **An uninstaller beside an app or named for it in an Applications folder,** such as Uninstall TurboVNC beside
+  TurboVNC Viewer, is offered only when the team of the app signed it and its whole seal holds.
 - **Before Peel opens an uninstaller,** it reads the whole seal of the uninstaller, every file and every architecture,
   and opens none that changed after its maker signed it.
 - **Once such an app is gone** and no other app of that product is installed, what it left names the same uninstaller:

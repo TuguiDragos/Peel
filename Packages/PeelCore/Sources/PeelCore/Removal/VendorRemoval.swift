@@ -8,23 +8,40 @@ public enum VendorRemoval {
     /// folders where makers keep their uninstallers. Outside the bundle, a name says nothing of who made it, and other
     /// programs can write those folders, so one counts only when `isTheMakers` says so.
     public static func uninstaller(for app: InstalledApp) async -> URL? {
-        uninstaller(for: app, applicationsFolders: await AppCatalog.directories(), isTheMakers: isSignedByTheSameTeam)
+        await uninstaller(for: app, applicationsFolders: await AppCatalog.directories(), isTheMakers: isVouchedFor)
     }
 
     static func uninstaller(
         for app: InstalledApp,
         applicationsFolders: [URL],
-        isTheMakers: (URL, InstalledApp) -> Bool
-    ) -> URL? {
+        isTheMakers: (URL, InstalledApp) async -> Bool
+    ) async -> URL? {
         // The page of an app left to its maker, its organization, or Remove Peel says that one way, in its note.
         guard app.removedElsewhere == nil else { return nil }
-        return shippedOrBeside(app, applicationsFolders: applicationsFolders, isTheMakers: isTheMakers)
-            ?? namedForIt(app, in: applicationsFolders, isTheMakers: isTheMakers)
+        let shipped = await shippedOrBeside(app, applicationsFolders: applicationsFolders, isTheMakers: isTheMakers)
+        if let shipped { return shipped }
+        return await namedForIt(app, in: applicationsFolders, isTheMakers: isTheMakers)
     }
 
     /// Whether the uninstaller at `url` is signed by `app`'s team, as its checked signature says.
     static func isSignedByTheSameTeam(_ url: URL, as app: InstalledApp) -> Bool {
         app.teamIdentifier.map { isSigned(url, by: $0) } ?? false
+    }
+
+    /// Whether `app`'s team signed the uninstaller at `url` and its whole seal holds, every file and every
+    /// architecture, read on a thread of its own: one whose answer does not come within the budget is not offered.
+    static func isVouchedFor(_ url: URL, as app: InstalledApp) async -> Bool {
+        await isVouchedFor(url, as: app, within: FileSize.budget) { url, team in
+            isSigned(url, by: team) && CodeSignature.sealHolds(at: url)
+        }
+    }
+
+    static func isVouchedFor(
+        _ url: URL, as app: InstalledApp, within budget: TimeInterval,
+        checking: @escaping @Sendable (URL, String) -> Bool
+    ) async -> Bool {
+        guard let team = app.teamIdentifier else { return false }
+        return await SlowRead.answer(within: budget) { _ in checking(url, team) } ?? false
     }
 
     static func isSigned(_ url: URL, by team: String) -> Bool {
@@ -61,8 +78,8 @@ public enum VendorRemoval {
     }
 
     private static func shippedOrBeside(
-        _ app: InstalledApp, applicationsFolders: [URL], isTheMakers: (URL, InstalledApp) -> Bool
-    ) -> URL? {
+        _ app: InstalledApp, applicationsFolders: [URL], isTheMakers: (URL, InstalledApp) async -> Bool
+    ) async -> URL? {
         let fileManager = FileManager.default
         let insideBundle = ["Contents/Resources", "Contents/MacOS", "Contents/Helpers"].map {
             app.url.appending(path: $0, directoryHint: .isDirectory)
@@ -78,14 +95,14 @@ public enum VendorRemoval {
 
         for (folder, isInsideTheBundle) in folders {
             let names = (try? fileManager.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) ?? []
-            let isTheAppsUninstaller = { (name: String) in
-                guard !isInsideTheBundle else { return isUninstallerName(name, app: app) }
-                let isNamedForIt = isUninstallerNamedExactly(name, for: app)
-                    || isUninstaller(name, ofTheProductIn: folder, for: app)
-                return isNamedForIt && isTheMakers(folder.appending(path: name), app)
-            }
-            if let match = names.sorted().first(where: isTheAppsUninstaller) {
-                return folder.appending(path: match)
+            for name in names.sorted() {
+                if isInsideTheBundle {
+                    if isUninstallerName(name, app: app) { return folder.appending(path: name) }
+                } else if isUninstallerNamedExactly(name, for: app)
+                    || isUninstaller(name, ofTheProductIn: folder, for: app),
+                    await isTheMakers(folder.appending(path: name), app) {
+                    return folder.appending(path: name)
+                }
             }
         }
         return nil
@@ -96,8 +113,8 @@ public enum VendorRemoval {
     /// These folders hold every maker's uninstallers, so the name must be the app's name plus only the word
     /// Uninstall or Uninstaller: Uninstall Photoshop contains "Photos" but is not an uninstaller for Photos.
     private static func namedForIt(
-        _ app: InstalledApp, in applicationsFolders: [URL], isTheMakers: (URL, InstalledApp) -> Bool
-    ) -> URL? {
+        _ app: InstalledApp, in applicationsFolders: [URL], isTheMakers: (URL, InstalledApp) async -> Bool
+    ) async -> URL? {
         let fileManager = FileManager.default
         let utilities = applicationsFolders.map { $0.appending(path: "Utilities", directoryHint: .isDirectory) }
         let makers = utilities.flatMap { folder in
@@ -111,12 +128,9 @@ public enum VendorRemoval {
             // A maker's folder named for the app holds its uninstaller under no name at all, as Krisp's does.
             let isTheAppsOwn = makers.contains(folder)
                 && app.names.contains { $0.lowercased() == folder.lastPathComponent.lowercased() }
-            let isTheAppsUninstaller = { (name: String) in
-                (isUninstallerNamedExactly(name, for: app) || isTheAppsOwn && uninstalledName(name) == "")
-                    && isTheMakers(folder.appending(path: name), app)
-            }
-            if let match = names.sorted().first(where: isTheAppsUninstaller) {
-                return folder.appending(path: match)
+            for name in names.sorted()
+            where isUninstallerNamedExactly(name, for: app) || isTheAppsOwn && uninstalledName(name) == "" {
+                if await isTheMakers(folder.appending(path: name), app) { return folder.appending(path: name) }
             }
         }
         return nil

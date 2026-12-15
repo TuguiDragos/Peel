@@ -1,5 +1,6 @@
 import Foundation
 @testable import PeelCore
+import PeelPrivileged
 import Testing
 
 struct VendorRemovalTests {
@@ -20,7 +21,7 @@ struct VendorRemovalTests {
         await AppCatalog.directories(in: SearchEnvironment(homeDirectory: home, rootDirectory: home))
     }
 
-    @Test func anUninstallerNamedForTheAppButSignedByNobodyIsNotTheMakers() throws {
+    @Test func anUninstallerNamedForTheAppButSignedByNobodyIsNotTheMakers() async throws {
         let directory = try TemporaryDirectory()
         let folder = try directory.directory("Applications")
         try directory.file("Applications/Owner.app/Contents/Info.plist")
@@ -30,7 +31,7 @@ struct VendorRemovalTests {
             teamIdentifier: "ABCDE12345"
         )
 
-        #expect(VendorRemoval.uninstaller(
+        #expect(await VendorRemoval.uninstaller(
             for: owner, applicationsFolders: [folder], isTheMakers: VendorRemoval.isSignedByTheSameTeam
         ) == nil)
     }
@@ -38,7 +39,7 @@ struct VendorRemovalTests {
     private static let fileMerge = "/Applications/Xcode.app/Contents/Applications/FileMerge.app"
 
     @Test(.enabled(if: FileManager.default.fileExists(atPath: fileMerge)))
-    func anUninstallerSignedByTheAppsTeamIsTheMakers() throws {
+    func anUninstallerSignedByTheAppsTeamIsTheMakers() async throws {
         let directory = try TemporaryDirectory()
         let folder = try directory.directory("Applications")
         try directory.file("Applications/Owner.app/Contents/Info.plist")
@@ -52,13 +53,63 @@ struct VendorRemovalTests {
             )
         }
 
-        func found(for team: String) -> URL? {
-            VendorRemoval.uninstaller(
+        func found(for team: String) async -> URL? {
+            await VendorRemoval.uninstaller(
                 for: owner(team: team), applicationsFolders: [folder], isTheMakers: VendorRemoval.isSignedByTheSameTeam
             )
         }
-        #expect(found(for: "59GAB85EFG") != nil)
-        #expect(found(for: "ABCDE12345") == nil)
+        #expect(await found(for: "59GAB85EFG") != nil)
+        #expect(await found(for: "ABCDE12345") == nil)
+    }
+
+    @Test(.enabled(if: FileManager.default.fileExists(atPath: fileMerge)))
+    func anUninstallerOfTheAppsTeamThatChangedAfterItWasSignedIsNotOffered() async throws {
+        let directory = try TemporaryDirectory()
+        let folder = try directory.directory("Applications")
+        try directory.file("Applications/Owner.app/Contents/Info.plist")
+        let uninstaller = folder.appending(path: "Uninstall Owner.app")
+        try FileManager.default.copyItem(at: URL(filePath: Self.fileMerge), to: uninstaller)
+        let owner = InstalledApp(
+            url: folder.appending(path: "Owner.app"), bundleIdentifier: "com.example.owner", name: "Owner",
+            teamIdentifier: "59GAB85EFG"
+        )
+        func found() async -> URL? {
+            await VendorRemoval.uninstaller(
+                for: owner, applicationsFolders: [folder], isTheMakers: VendorRemoval.isVouchedFor
+            )
+        }
+        #expect(await found() != nil)
+
+        let resources = uninstaller.appending(path: "Contents/Resources", directoryHint: .isDirectory)
+        let resource = try #require(try FileManager.default.contentsOfDirectory(atPath: resources.path).sorted().first {
+            !$0.hasSuffix(".lproj") && !$0.hasSuffix(".car")
+        })
+        let handle = try FileHandle(forWritingTo: resources.appending(path: resource))
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data([0]))
+        try handle.close()
+
+        try #require(CodeSignature.teamIdentifier(at: uninstaller) == "59GAB85EFG")
+        try #require(!CodeSignature.sealHolds(at: uninstaller))
+        #expect(await found() == nil)
+    }
+
+    @Test func anUninstallerWhoseSealIsNotReadInTimeIsNotOffered() async {
+        let released = DispatchSemaphore(value: 0)
+        defer { released.signal() }
+        let owner = InstalledApp(
+            url: URL(filePath: "/Applications/Owner.app"), bundleIdentifier: "com.example.owner", name: "Owner",
+            teamIdentifier: "ABCDE12345"
+        )
+
+        let vouched = await VendorRemoval.isVouchedFor(
+            URL(filePath: "/Applications/Uninstall Owner.app"), as: owner, within: 0.2
+        ) { _, _ in
+            released.wait()
+            return true
+        }
+
+        #expect(!vouched)
     }
 
     @Test func findsAnUninstallerShippedWithTheApp() async throws {
@@ -67,12 +118,12 @@ struct VendorRemovalTests {
         let example = app(in: directory, path: "Suite/Example.app", name: "Example")
 
         let uninstaller = try #require(
-            VendorRemoval.namedUninstaller(for: example, applicationsFolders: await folders(in: directory.url))
+            await VendorRemoval.namedUninstaller(for: example, applicationsFolders: await folders(in: directory.url))
         )
         #expect(uninstaller.lastPathComponent == "Uninstall Example.app")
     }
 
-    @Test func anAppLeftToItsMakerIsOfferedNoOtherUninstaller() throws {
+    @Test func anAppLeftToItsMakerIsOfferedNoOtherUninstaller() async throws {
         let directory = try TemporaryDirectory()
         let bundle = try directory.directory("Applications/ESET Endpoint Security.app")
         try directory.directory("Applications/ESET Endpoint Security.app/Contents/Helpers/Uninstaller.app")
@@ -85,9 +136,9 @@ struct VendorRemovalTests {
         let other = app(team: "ABCDE12345", identifier: "com.example.app")
 
         #expect(eset.removedElsewhere != nil)
-        #expect(VendorRemoval.namedUninstaller(for: eset, applicationsFolders: []) == nil)
+        #expect(await VendorRemoval.namedUninstaller(for: eset, applicationsFolders: []) == nil)
         #expect(other.removedElsewhere == nil)
-        let offered = VendorRemoval.namedUninstaller(for: other, applicationsFolders: [])
+        let offered = await VendorRemoval.namedUninstaller(for: other, applicationsFolders: [])
         #expect(offered?.lastPathComponent == "Uninstaller.app")
     }
 
@@ -98,7 +149,7 @@ struct VendorRemovalTests {
         let example = app(in: directory, path: "Suite/Example.app", name: "Example")
 
         let applications = await folders(in: directory.url)
-        let uninstaller = VendorRemoval.namedUninstaller(for: example, applicationsFolders: applications)
+        let uninstaller = await VendorRemoval.namedUninstaller(for: example, applicationsFolders: applications)
         #expect(uninstaller?.lastPathComponent == "Example Uninstaller.app")
     }
 
@@ -109,7 +160,7 @@ struct VendorRemovalTests {
         let example = app(in: directory, path: "Suite/Example.app", name: "Example")
 
         let applications = await folders(in: directory.url)
-        #expect(VendorRemoval.namedUninstaller(for: example, applicationsFolders: applications) == nil)
+        #expect(await VendorRemoval.namedUninstaller(for: example, applicationsFolders: applications) == nil)
         #expect(!VendorRemoval.isUninstallerName("Helper.app", app: example))
         #expect(VendorRemoval.isUninstallerName("Uninstall.app", app: example))
     }
@@ -130,9 +181,9 @@ struct VendorRemovalTests {
         let inSuite = app(in: directory, path: "Suite/Example.app", name: "Example")
 
         #expect(VendorRemoval.isApplicationsFolder(URL(filePath: "/Applications/Example.app").deletingLastPathComponent()))
-        #expect(VendorRemoval.namedUninstaller(for: inApplications, applicationsFolders: applications) == nil)
+        #expect(await VendorRemoval.namedUninstaller(for: inApplications, applicationsFolders: applications) == nil)
         #expect(
-            VendorRemoval.namedUninstaller(for: inSuite, applicationsFolders: applications) == nil,
+            await VendorRemoval.namedUninstaller(for: inSuite, applicationsFolders: applications) == nil,
             "a vendor's folder holds its other products too"
         )
     }
@@ -147,9 +198,9 @@ struct VendorRemovalTests {
         let acme = app(in: directory, path: "Acme/Acme.app", name: "Acme")
         let acmePro = app(in: directory, path: "Acme/Acme Pro.app", name: "Acme Pro")
 
-        #expect(VendorRemoval.namedUninstaller(for: acme, applicationsFolders: applications) == nil)
+        #expect(await VendorRemoval.namedUninstaller(for: acme, applicationsFolders: applications) == nil)
         #expect(
-            VendorRemoval.namedUninstaller(for: acmePro, applicationsFolders: applications)?.lastPathComponent
+            await VendorRemoval.namedUninstaller(for: acmePro, applicationsFolders: applications)?.lastPathComponent
                 == "Uninstall Acme Pro.app"
         )
     }
@@ -169,12 +220,14 @@ struct VendorRemovalTests {
         let notes = app(in: directory, path: "Applications/Tools/Notes.app", name: "Notes")
         let applications = await folders(in: directory.url)
 
-        #expect(VendorRemoval.namedUninstaller(for: viewer, applicationsFolders: applications)?.lastPathComponent == "Uninstall TurboVNC.app")
-        #expect(VendorRemoval.namedUninstaller(for: listener, applicationsFolders: applications)?.lastPathComponent == "Uninstall TurboVNC.app")
-        #expect(VendorRemoval.namedUninstaller(for: notes, applicationsFolders: applications) == nil)
+        #expect(await VendorRemoval.namedUninstaller(for: viewer, applicationsFolders: applications)?
+            .lastPathComponent == "Uninstall TurboVNC.app")
+        #expect(await VendorRemoval.namedUninstaller(for: listener, applicationsFolders: applications)?
+            .lastPathComponent == "Uninstall TurboVNC.app")
+        #expect(await VendorRemoval.namedUninstaller(for: notes, applicationsFolders: applications) == nil)
     }
 
-    @Test func findsAnUninstallerWithoutAName() throws {
+    @Test func findsAnUninstallerWithoutAName() async throws {
         let directory = try TemporaryDirectory()
         let applications = directory.url.appending(path: "Applications", directoryHint: .isDirectory)
         try directory.directory("Applications/krisp.app")
@@ -184,15 +237,16 @@ struct VendorRemovalTests {
         let krisp = app(in: directory, path: "Applications/krisp.app", name: "krisp")
         let notes = app(in: directory, path: "Applications/Notes.app", name: "Notes")
 
-        #expect(VendorRemoval.namedUninstaller(for: krisp, applicationsFolders: [applications])?.lastPathComponent == "Uninstaller.app")
-        #expect(VendorRemoval.namedUninstaller(for: notes, applicationsFolders: [applications]) == nil)
+        #expect(await VendorRemoval.namedUninstaller(for: krisp, applicationsFolders: [applications])?
+            .lastPathComponent == "Uninstaller.app")
+        #expect(await VendorRemoval.namedUninstaller(for: notes, applicationsFolders: [applications]) == nil)
     }
 
     /// In Homebrew's casks, an uninstaller app sits inside the bundle, beside it, at the top of `/Applications`
     /// (Chrome Remote Desktop Host Uninstaller), or in a maker's folder in Utilities (Adobe Installers). The
     /// last two hold every maker's uninstallers, so there the name must be the app's own name with only
     /// "Uninstall" or "Uninstaller" added.
-    @Test func findsAnUninstallerThatNamesTheAppWhereEveryMakerKeepsTheirs() throws {
+    @Test func findsAnUninstallerThatNamesTheAppWhereEveryMakerKeepsTheirs() async throws {
         let directory = try TemporaryDirectory()
         let applications = directory.url.appending(path: "Applications", directoryHint: .isDirectory)
         try directory.directory("Applications/Chrome Remote Desktop Host.app")
@@ -206,17 +260,18 @@ struct VendorRemovalTests {
         let photoshop = app(in: directory, path: "Applications/Adobe Photoshop 2025/Adobe Photoshop 2025.app", name: "Adobe Photoshop 2025")
         let photos = app(in: directory, path: "Applications/Photos.app", name: "Photos")
 
-        #expect(VendorRemoval.namedUninstaller(for: chrome, applicationsFolders: [applications])?.lastPathComponent == "Chrome Remote Desktop Host Uninstaller.app")
+        #expect(await VendorRemoval.namedUninstaller(for: chrome, applicationsFolders: [applications])?
+            .lastPathComponent == "Chrome Remote Desktop Host Uninstaller.app")
         #expect(
-            VendorRemoval.namedUninstaller(for: photoshop, applicationsFolders: [applications])?.lastPathComponent
+            await VendorRemoval.namedUninstaller(for: photoshop, applicationsFolders: [applications])?.lastPathComponent
                 == "Uninstall Adobe Photoshop 2025.app"
         )
-        #expect(VendorRemoval.namedUninstaller(for: photos, applicationsFolders: [applications]) == nil, "Photoshop's uninstaller names more than Photos")
+        #expect(await VendorRemoval.namedUninstaller(for: photos, applicationsFolders: [applications]) == nil, "Photoshop's uninstaller names more than Photos")
     }
 
     /// A folder the person chose for apps holds every maker's apps, as an Applications folder does, whatever it is
     /// called.
-    @Test func aFolderChosenForAppsIsReadLikeAnApplicationsFolder() throws {
+    @Test func aFolderChosenForAppsIsReadLikeAnApplicationsFolder() async throws {
         let directory = try TemporaryDirectory()
         let chosen = ["Studio Apps", "Tools"].map { directory.url.appending(path: $0, directoryHint: .isDirectory) }
         try directory.directory("Studio Apps/Studio.app")
@@ -227,8 +282,8 @@ struct VendorRemovalTests {
         let inStudioApps = app(in: directory, path: "Studio Apps/Studio.app", name: "Studio")
         let inTools = app(in: directory, path: "Tools/Studio.app", name: "Studio")
 
-        #expect(VendorRemoval.namedUninstaller(for: inStudioApps, applicationsFolders: [chosen[0]]) == nil)
-        let named = VendorRemoval.namedUninstaller(for: inTools, applicationsFolders: chosen)
+        #expect(await VendorRemoval.namedUninstaller(for: inStudioApps, applicationsFolders: [chosen[0]]) == nil)
+        let named = await VendorRemoval.namedUninstaller(for: inTools, applicationsFolders: chosen)
         #expect(named?.lastPathComponent == "Studio Uninstaller.app")
     }
 
@@ -325,7 +380,7 @@ struct VendorRemovalTests {
 
 private extension VendorRemoval {
     /// The uninstaller the name rules find, whoever signed it: a signature with a given team can't be made on demand.
-    static func namedUninstaller(for app: InstalledApp, applicationsFolders: [URL]) -> URL? {
-        uninstaller(for: app, applicationsFolders: applicationsFolders, isTheMakers: { _, _ in true })
+    static func namedUninstaller(for app: InstalledApp, applicationsFolders: [URL]) async -> URL? {
+        await uninstaller(for: app, applicationsFolders: applicationsFolders, isTheMakers: { _, _ in true })
     }
 }
