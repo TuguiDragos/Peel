@@ -2581,24 +2581,32 @@ footer {
   letter-spacing: -0.01em;
 }
 
+/* The links are words on centered lines 24px apart. A line is 3px taller above and below its words, so the margins
+   are 3px smaller. */
 footer ul {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 0;
-  margin: 14px 0 16px;
+  margin: 11px 0 13px;
   padding: 0;
+  line-height: 24px;
   list-style: none;
 }
 
+footer li {
+  display: inline;
+}
+
+footer li a {
+  white-space: nowrap;
+}
+
+/* The separator is a space 21px wide with a line down its middle. A line that ends there drops the space, as it
+   drops any space, so no separator is left at the end of a line. */
 footer li:not(:last-child)::after {
-  content: "";
-  display: inline-block;
-  width: 1px;
-  height: 12px;
-  margin: 0 10px;
-  vertical-align: -1px;
-  background: rgba(255, 255, 255, 0.18);
+  content: " ";
+  padding: 11px 0 1px;
+  font-size: 0;
+  line-height: 0;
+  word-spacing: 21px;
+  background: linear-gradient(rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.18)) center / 1px 100% no-repeat;
 }
 
 footer a {
@@ -2623,7 +2631,7 @@ footer .maker {
 }
 
 footer .maker + nav ul {
-  margin-top: 8px;
+  margin-top: 5px;
 }
 
 .to-top {
@@ -2834,9 +2842,19 @@ footer .maker + nav ul {
   }
 }
 
+/* On a phone the links stand apart with no separators, each row a row of boxes. */
 @media (max-width: 640px) {
   footer ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 10px 22px;
+    margin: 14px 0 16px;
+    line-height: inherit;
+  }
+
+  footer .maker + nav ul {
+    margin-top: 8px;
   }
 
   footer li:not(:last-child)::after {
