@@ -1094,6 +1094,37 @@ struct CatalogChecker {
     mutating func checkMenuWords() {
         check(Self.menuWords, against: "MainMenu", rule: "menu")
         check(Self.swiftUIWords, against: "Localizable", rule: "swiftui")
+        checkPathsThroughTheViewMenu()
+    }
+
+    /// A text that sends the person to one of Peel's pages through the View menu names that menu as SwiftUI does,
+    /// since SwiftUI builds it. A path through the menus of another app stays as that app writes it.
+    private mutating func checkPathsThroughTheViewMenu() {
+        let file = "Localization/Peel/Localizable.xcstrings"
+        let table = "/System/Library/Frameworks/SwiftUI.framework/Versions/Current/Resources/MainMenu.loctable"
+        guard let data = try? Data(contentsOf: URL(filePath: table)),
+              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              let catalog = load(file)?["strings"] as? [String: [String: Any]] else { return }
+        let marks = Set(Self.quotationMarks.values.flatMap { [$0.open, $0.close] }).union(Self.doubleQuotationMarks)
+        for (key, entry) in catalog.sorted(by: { $0.key < $1.key }) {
+            guard let page = key.firstMatch(of: /View > ([^>,.()]+)/)?.output.1,
+                  catalog[page.trimmingCharacters(in: .whitespaces)] != nil,
+                  let localizations = entry["localizations"] as? [String: Any] else { continue }
+            for (language, node) in localizations where language != "en" {
+                let names = plist[Self.appleLanguages[language] ?? language] as? [String: Any]
+                guard let menu = names?["View"] as? String else {
+                    fail(file, key, language, "menu", "SwiftUI names no View menu")
+                    continue
+                }
+                for leaf in leaves(node as? [String: Any] ?? [:]) {
+                    let leads = leaf.text.components(separatedBy: menu).dropFirst().contains { rest in
+                        rest.drop { $0.isWhitespace || marks.contains($0) }.first.map { ">＞".contains($0) } == true
+                    }
+                    guard !leads else { continue }
+                    fail(file, key, language, "menu", "SwiftUI names the View menu \(menu.debugDescription)")
+                }
+            }
+        }
     }
 
     /// Compares each of `words` in Peel's catalog with one of SwiftUI's own tables. A key the catalog lacks

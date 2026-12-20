@@ -718,7 +718,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ au revenit, dar Peel nu le‑a pornit din nou, deoarece macOS nu a spus dacă rularea lor este permisă în Configurări sistem. Pentru a porni una dintre aceste sarcini, alegeți Afișare > Articole de fundal, selectați‑o și faceți clic pe Încărcați."
+            "value" : "%@ au revenit, dar Peel nu le‑a pornit din nou, deoarece macOS nu a spus dacă rularea lor este permisă în Configurări sistem. Pentru a porni una dintre aceste sarcini, alegeți Vizualizare > Articole de fundal, selectați‑o și faceți clic pe Încărcați."
           }
         },
         "ru" : {
@@ -730,7 +730,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ är tillbaka, men Peel startade dem inte igen, eftersom macOS inte sa om Systeminställningar tillåter att de körs. Om du vill starta något av dem väljer du Visa > Bakgrundsobjekt, markerar det och klickar på ”Läs in”."
+            "value" : "%@ är tillbaka, men Peel startade dem inte igen, eftersom macOS inte sa om Systeminställningar tillåter att de körs. Om du vill starta något av dem väljer du Innehåll > Bakgrundsobjekt, markerar det och klickar på ”Läs in”."
           }
         },
         "tr" : {
@@ -7522,7 +7522,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ a revenit, dar Peel nu a pornit din nou sarcina, deoarece macOS nu a spus dacă rularea ei este permisă în Configurări sistem. Pentru a o porni, alegeți Afișare > Articole de fundal, selectați‑o și faceți clic pe Încărcați."
+            "value" : "%@ a revenit, dar Peel nu a pornit din nou sarcina, deoarece macOS nu a spus dacă rularea ei este permisă în Configurări sistem. Pentru a o porni, alegeți Vizualizare > Articole de fundal, selectați‑o și faceți clic pe Încărcați."
           }
         },
         "ru" : {
@@ -7534,7 +7534,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ är tillbaka, men Peel startade det inte igen, eftersom macOS inte sa om Systeminställningar tillåter att det körs. Om du vill starta det väljer du Visa > Bakgrundsobjekt, markerar det och klickar på ”Läs in”."
+            "value" : "%@ är tillbaka, men Peel startade det inte igen, eftersom macOS inte sa om Systeminställningar tillåter att det körs. Om du vill starta det väljer du Innehåll > Bakgrundsobjekt, markerar det och klickar på ”Läs in”."
           }
         },
         "tr" : {
@@ -10632,7 +10632,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sarcina %@ a fost oprită pentru ca aplicația sa să poată fi mutată, dar Peel nu a pornit‑o din nou, deoarece macOS nu a spus dacă rularea ei este permisă în Configurări sistem. Pentru a o porni, alegeți Afișare > Articole de fundal, selectați‑o și faceți clic pe Încărcați."
+            "value" : "Sarcina %@ a fost oprită pentru ca aplicația sa să poată fi mutată, dar Peel nu a pornit‑o din nou, deoarece macOS nu a spus dacă rularea ei este permisă în Configurări sistem. Pentru a o porni, alegeți Vizualizare > Articole de fundal, selectați‑o și faceți clic pe Încărcați."
           }
         },
         "ru" : {
@@ -10644,7 +10644,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ stoppades så att dess app kunde flyttas, men Peel startade det inte igen, eftersom macOS inte sa om Systeminställningar tillåter att det körs. Om du vill starta det väljer du Visa > Bakgrundsobjekt, markerar det och klickar på ”Läs in”."
+            "value" : "%@ stoppades så att dess app kunde flyttas, men Peel startade det inte igen, eftersom macOS inte sa om Systeminställningar tillåter att det körs. Om du vill starta det väljer du Innehåll > Bakgrundsobjekt, markerar det och klickar på ”Läs in”."
           }
         },
         "tr" : {
@@ -10950,7 +10950,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ au fost oprite pentru ca aplicațiile lor să poată fi mutate, dar Peel nu le‑a pornit din nou, deoarece macOS nu a spus dacă rularea lor este permisă în Configurări sistem. Pentru a porni una dintre aceste sarcini, alegeți Afișare > Articole de fundal, selectați‑o și faceți clic pe Încărcați."
+            "value" : "%@ au fost oprite pentru ca aplicațiile lor să poată fi mutate, dar Peel nu le‑a pornit din nou, deoarece macOS nu a spus dacă rularea lor este permisă în Configurări sistem. Pentru a porni una dintre aceste sarcini, alegeți Vizualizare > Articole de fundal, selectați‑o și faceți clic pe Încărcați."
           }
         },
         "ru" : {
@@ -10962,7 +10962,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ stoppades så att deras appar kunde flyttas, men Peel startade dem inte igen, eftersom macOS inte sa om Systeminställningar tillåter att de körs. Om du vill starta något av dem väljer du Visa > Bakgrundsobjekt, markerar det och klickar på ”Läs in”."
+            "value" : "%@ stoppades så att deras appar kunde flyttas, men Peel startade dem inte igen, eftersom macOS inte sa om Systeminställningar tillåter att de körs. Om du vill starta något av dem väljer du Innehåll > Bakgrundsobjekt, markerar det och klickar på ”Läs in”."
           }
         },
         "tr" : {
@@ -105418,7 +105418,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este utilizat de %@. Închideți %@ sau, dacă nu are ferestre, opriți‑l în pagina Articole de fundal (Afișare > Articole de fundal), apoi încercați din nou."
+            "value" : "Este utilizat de %@. Închideți %@ sau, dacă nu are ferestre, opriți‑l în pagina Articole de fundal (Vizualizare > Articole de fundal), apoi încercați din nou."
           }
         },
         "ru" : {
@@ -105430,7 +105430,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det används av %@. Avsluta %@, eller stoppa det på sidan Bakgrundsobjekt (Visa > Bakgrundsobjekt) om det saknar fönster, och försök sedan igen."
+            "value" : "Det används av %@. Avsluta %@, eller stoppa det på sidan Bakgrundsobjekt (Innehåll > Bakgrundsobjekt) om det saknar fönster, och försök sedan igen."
           }
         },
         "tr" : {
@@ -105530,7 +105530,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este utilizat de %@. Închideți %@ sau, dacă nu au ferestre, opriți‑le în pagina Articole de fundal (Afișare > Articole de fundal), apoi încercați din nou."
+            "value" : "Este utilizat de %@. Închideți %@ sau, dacă nu au ferestre, opriți‑le în pagina Articole de fundal (Vizualizare > Articole de fundal), apoi încercați din nou."
           }
         },
         "ru" : {
@@ -105542,7 +105542,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det används av %@. Avsluta %@, eller stoppa dem på sidan Bakgrundsobjekt (Visa > Bakgrundsobjekt) om de saknar fönster, och försök sedan igen."
+            "value" : "Det används av %@. Avsluta %@, eller stoppa dem på sidan Bakgrundsobjekt (Innehåll > Bakgrundsobjekt) om de saknar fönster, och försök sedan igen."
           }
         },
         "tr" : {
@@ -281840,7 +281840,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sunt utilizate de %@. Închideți %@ sau, dacă nu are ferestre, opriți‑l în pagina Articole de fundal (Afișare > Articole de fundal), apoi încercați din nou."
+            "value" : "Sunt utilizate de %@. Închideți %@ sau, dacă nu are ferestre, opriți‑l în pagina Articole de fundal (Vizualizare > Articole de fundal), apoi încercați din nou."
           }
         },
         "ru" : {
@@ -281852,7 +281852,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De används av %@. Avsluta %@, eller stoppa det på sidan Bakgrundsobjekt (Visa > Bakgrundsobjekt) om det saknar fönster, och försök sedan igen."
+            "value" : "De används av %@. Avsluta %@, eller stoppa det på sidan Bakgrundsobjekt (Innehåll > Bakgrundsobjekt) om det saknar fönster, och försök sedan igen."
           }
         },
         "tr" : {
@@ -281952,7 +281952,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sunt utilizate de %@. Închideți %@ sau, dacă nu au ferestre, opriți‑le în pagina Articole de fundal (Afișare > Articole de fundal), apoi încercați din nou."
+            "value" : "Sunt utilizate de %@. Închideți %@ sau, dacă nu au ferestre, opriți‑le în pagina Articole de fundal (Vizualizare > Articole de fundal), apoi încercați din nou."
           }
         },
         "ru" : {
@@ -281964,7 +281964,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De används av %@. Avsluta %@, eller stoppa dem på sidan Bakgrundsobjekt (Visa > Bakgrundsobjekt) om de saknar fönster, och försök sedan igen."
+            "value" : "De används av %@. Avsluta %@, eller stoppa dem på sidan Bakgrundsobjekt (Innehåll > Bakgrundsobjekt) om de saknar fönster, och försök sedan igen."
           }
         },
         "tr" : {

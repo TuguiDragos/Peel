@@ -721,6 +721,8 @@ Every change is below, in detail.
 
 #### Every page
 
+- In Romanian and Swedish, a text that sends you to View > Background Items names the View menu as macOS does,
+  Vizualizare and Innehåll.
 - The buttons of a notice stand in the middle of the notice, beside its title and the line under it, where they stood
   on the line of the title, on Home as on every other page. The line under the title takes as few lines as fit, breaks
   at the end of a sentence or at a comma or a colon before it breaks between words, and never splits the name of
