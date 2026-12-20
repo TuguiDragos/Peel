@@ -653,7 +653,112 @@
         }
       }
     },
-    "%@ are back, but Peel did not start them again, because macOS did not say whether System Settings allows them to run. To start one, choose View > Background Items, select it, and click Load." : {},
+    "%@ are back, but Peel did not start them again, because macOS did not say whether System Settings allows them to run. To start one, choose View > Background Items, select it, and click Load." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Úlohy %@ jsou zpět na místě, ale Peel je znovu nespustil, protože systém macOS nesdělil, zda Nastavení systému povoluje jejich spouštění. Chcete-li některou z nich spustit, zvolte Zobrazení > Položky na pozadí, vyberte ji a klikněte na Načíst."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wurden zurückgelegt, aber Peel hat die Jobs nicht erneut gestartet, da macOS nicht mitgeteilt hat, ob ihre Ausführung in den Systemeinstellungen erlaubt ist. Um einen davon zu starten, wähle „Darstellung“ > „Hintergrundobjekte“, wähle ihn dort aus und klicke auf „Laden“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se han restaurado, pero Peel no los ha vuelto a iniciar, porque macOS no ha dicho si Ajustes del Sistema permite que se ejecuten. Para iniciar uno de ellos, elige Visualización > Ítems en segundo plano, selecciónalo y haz clic en Cargar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sont remis en place, mais Peel ne les a pas redémarrés, car macOS n’a pas indiqué si Réglages Système les autorise à s’exécuter. Pour en démarrer un, choisissez Présentation > Éléments en arrière-plan, sélectionnez-le, puis cliquez sur Charger."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sono di nuovo al loro posto, ma Peel non li ha riavviati, perché macOS non ha detto se Impostazioni di Sistema ne consente l’esecuzione. Per avviarne uno, scegli Vista > Elementi in background, selezionalo e fai clic su Carica."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@は戻されましたが、システム設定で実行が許可されているかどうかをmacOSが報告しなかったため、Peelはこれらを再度開始しませんでした。いずれかを開始するには、“表示”＞“バックグラウンド項目”と選択し、その項目を選んで“読み込む”をクリックしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@을(를) 되돌려 놓았지만, 시스템 설정에서 이 항목들의 실행이 허용되어 있는지 macOS가 알려 주지 않았으므로 Peel이 이 항목들을 다시 시작하지 않았습니다. 그중 하나를 시작하려면 보기 > 백그라운드 항목을 선택하고 목록에서 그 항목을 선택한 다음 ‘로드’를 클릭하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ zijn teruggezet, maar Peel heeft de taken niet opnieuw gestart, omdat macOS niet heeft gemeld of Systeeminstellingen toestaat dat ze worden uitgevoerd. Wil je een van die taken starten, kies dan Weergave > Achtergrondonderdelen, selecteer de taak en klik op 'Laad'."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zadania %@ przywrócono, ale Peel nie uruchomił ich ponownie, ponieważ macOS nie podał, czy Ustawienia systemowe pozwalają na działanie tych zadań. Aby uruchomić któreś z nich, wybierz polecenie Widok > Rzeczy działające w tle, zaznacz je i kliknij w przycisk Wczytaj."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ voltaram, mas o Peel não iniciou as tarefas novamente, porque o macOS não disse se os Ajustes do Sistema permitem que elas sejam executadas. Para iniciar uma delas, escolha Visualizar > Itens em Segundo Plano, selecione-a e clique em Carregar."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ au revenit, dar Peel nu le‑a pornit din nou, deoarece macOS nu a spus dacă rularea lor este permisă în Configurări sistem. Pentru a porni una dintre aceste sarcini, alegeți Afișare > Articole de fundal, selectați‑o și faceți clic pe Încărcați."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задания %@ восстановлены, но Peel не стал запускать их снова, так как macOS не сообщила, разрешена ли их работа в Системных настройках. Чтобы запустить одно из них, выберите «Вид» > «Фоновые объекты», выберите его в списке и нажмите «Загрузить»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ är tillbaka, men Peel startade dem inte igen, eftersom macOS inte sa om Systeminställningar tillåter att de körs. Om du vill starta något av dem väljer du Visa > Bakgrundsobjekt, markerar det och klickar på ”Läs in”."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ yerine kondu, ancak Peel onları yeniden başlatmadı, çünkü macOS, Sistem Ayarları’nda çalışmalarına izin verilip verilmediğini söylemedi. Birini başlatmak için Görüntü > Arka Plan Öğeleri komutunu seçin, listeden onu seçip Yükle’yi tıklayın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ повернуто на місце, але Peel не запустила їх знову, бо macOS не повідомила, чи дозволяють Системні параметри їм працювати. Щоб запустити будь-який із них, виберіть Перегляд > Фонові елементи, виберіть його й натисніть «Завантажити»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@已放回原处，但Peel没有再次启动它们，因为macOS没有说明“系统设置”是否允许它们运行。若要启动其中一个，请选取“显示”>“后台项目”，选择它，然后点按“载入”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@已還原，但Peel沒有再次啟動它們，因為macOS沒有說明「系統設定」是否允許它們執行。若要啟動其中一個，請選擇「顯示方式」>「背景項目」，選取它，然後按一下「載入」。"
+          }
+        }
+      }
+    },
     "%@ are back, but launchd did not start them again: %@" : {
       "localizations" : {
         "cs" : {
@@ -7352,7 +7457,112 @@
         }
       }
     },
-    "%@ is back, but Peel did not start it again, because macOS did not say whether System Settings allows it to run. To start it, choose View > Background Items, select it, and click Load." : {},
+    "%@ is back, but Peel did not start it again, because macOS did not say whether System Settings allows it to run. To start it, choose View > Background Items, select it, and click Load." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Úloha %@ je zpět na místě, ale Peel ji znovu nespustil, protože systém macOS nesdělil, zda Nastavení systému povoluje její spouštění. Chcete-li ji spustit, zvolte Zobrazení > Položky na pozadí, vyberte ji a klikněte na Načíst."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wurde zurückgelegt, aber Peel hat den Job nicht erneut gestartet, da macOS nicht mitgeteilt hat, ob seine Ausführung in den Systemeinstellungen erlaubt ist. Um ihn zu starten, wähle „Darstellung“ > „Hintergrundobjekte“, wähle ihn dort aus und klicke auf „Laden“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se ha restaurado, pero Peel no lo ha vuelto a iniciar, porque macOS no ha dicho si Ajustes del Sistema permite que se ejecute. Para iniciarlo, elige Visualización > Ítems en segundo plano, selecciónalo y haz clic en Cargar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est remis en place, mais Peel ne l’a pas redémarré, car macOS n’a pas indiqué si Réglages Système l’autorise à s’exécuter. Pour le démarrer, choisissez Présentation > Éléments en arrière-plan, sélectionnez-le, puis cliquez sur Charger."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è di nuovo al suo posto, ma Peel non l’ha riavviato, perché macOS non ha detto se Impostazioni di Sistema ne consente l’esecuzione. Per avviarlo, scegli Vista > Elementi in background, selezionalo e fai clic su Carica."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”は戻されましたが、システム設定で実行が許可されているかどうかをmacOSが報告しなかったため、Peelはこれを再度開始しませんでした。開始するには、“表示”＞“バックグラウンド項目”と選択し、これを選んで“読み込む”をクリックしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’을(를) 되돌려 놓았지만, 시스템 설정에서 이 항목의 실행이 허용되어 있는지 macOS가 알려 주지 않았으므로 Peel이 이 항목을 다시 시작하지 않았습니다. 시작하려면 보기 > 백그라운드 항목을 선택하고 목록에서 이 항목을 선택한 다음 ‘로드’를 클릭하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is teruggezet, maar Peel heeft de taak niet opnieuw gestart, omdat macOS niet heeft gemeld of Systeeminstellingen toestaat dat de taak wordt uitgevoerd. Wil je de taak starten, kies dan Weergave > Achtergrondonderdelen, selecteer de taak en klik op 'Laad'."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zadanie %@ przywrócono, ale Peel nie uruchomił go ponownie, ponieważ macOS nie podał, czy Ustawienia systemowe pozwalają na działanie tego zadania. Aby je uruchomić, wybierz polecenie Widok > Rzeczy działające w tle, zaznacz je i kliknij w przycisk Wczytaj."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ voltou, mas o Peel não iniciou a tarefa novamente, porque o macOS não disse se os Ajustes do Sistema permitem que ela seja executada. Para iniciá-la, escolha Visualizar > Itens em Segundo Plano, selecione-a e clique em Carregar."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a revenit, dar Peel nu a pornit din nou sarcina, deoarece macOS nu a spus dacă rularea ei este permisă în Configurări sistem. Pentru a o porni, alegeți Afișare > Articole de fundal, selectați‑o și faceți clic pe Încărcați."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задание «%@» восстановлено, но Peel не стал запускать его снова, так как macOS не сообщила, разрешена ли его работа в Системных настройках. Чтобы запустить его, выберите «Вид» > «Фоновые объекты», выберите задание в списке и нажмите «Загрузить»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ är tillbaka, men Peel startade det inte igen, eftersom macOS inte sa om Systeminställningar tillåter att det körs. Om du vill starta det väljer du Visa > Bakgrundsobjekt, markerar det och klickar på ”Läs in”."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ yerine kondu, ancak Peel onu yeniden başlatmadı, çünkü macOS, Sistem Ayarları’nda çalışmasına izin verilip verilmediğini söylemedi. Başlatmak için Görüntü > Arka Plan Öğeleri komutunu seçin, listeden onu seçip Yükle’yi tıklayın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ повернуто на місце, але Peel не запустила його знову, бо macOS не повідомила, чи дозволяють Системні параметри йому працювати. Щоб запустити його, виберіть Перегляд > Фонові елементи, виберіть його й натисніть «Завантажити»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”已放回原处，但Peel没有再次启动它，因为macOS没有说明“系统设置”是否允许它运行。若要启动它，请选取“显示”>“后台项目”，选择它，然后点按“载入”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」已還原，但Peel沒有再次啟動它，因為macOS沒有說明「系統設定」是否允許它執行。若要啟動它，請選擇「顯示方式」>「背景項目」，選取它，然後按一下「載入」。"
+          }
+        }
+      }
+    },
     "%@ is back, but launchd did not start it again: %@" : {
       "localizations" : {
         "cs" : {
@@ -7995,7 +8205,112 @@
         }
       }
     },
-    "%@ is removed by whoever installed it" : {},
+    "%@ is removed by whoever installed it" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Software %@ odstraní ten, kdo ho nainstaloval"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wer %@ installiert hat, übernimmt auch das Entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quien instaló %@ es quien lo elimina"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est la personne qui a installé %@ qui le supprime"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La rimozione di %@ spetta a chi ha eseguito l’installazione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”は、インストールした人が取り除きます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’은(는) 설치한 사람이 제거함"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wordt verwijderd door degene die het heeft geïnstalleerd"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oprogramowanie %@ usuwa ten, kto je zainstalował"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ é removido por quem o instalou"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ este eliminat de cine l‑a instalat"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ удаляет тот, кто его установил"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tas bort av den som installerade den"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, onu yükleyen tarafından kaldırılır"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вилученням %@ займається той, хто його інсталював"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”需由安装它的人移除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」由安裝它的人負責移除"
+          }
+        }
+      }
+    },
     "%@ is removed with the uninstaller from its maker, which knows everything that goes with it. Changing its job here can keep it from working." : {
       "localizations" : {
         "cs" : {
@@ -10252,8 +10567,218 @@
         }
       }
     },
-    "%@ was stopped so its app could move, but Peel did not start it again, because macOS did not say whether System Settings allows it to run. To start it, choose View > Background Items, select it, and click Load." : {},
-    "%@ was stopped so its app could move, but launchd did not start it again: %@" : {},
+    "%@ was stopped so its app could move, but Peel did not start it again, because macOS did not say whether System Settings allows it to run. To start it, choose View > Background Items, select it, and click Load." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Úloha %@ byla zastavena, aby se její aplikace mohla přesunout, ale Peel ji znovu nespustil, protože systém macOS nesdělil, zda Nastavení systému povoluje její spouštění. Chcete-li ji spustit, zvolte Zobrazení > Položky na pozadí, vyberte ji a klikněte na Načíst."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wurde gestoppt, damit die zugehörige App verschoben werden konnte, aber Peel hat den Job nicht erneut gestartet, da macOS nicht mitgeteilt hat, ob seine Ausführung in den Systemeinstellungen erlaubt ist. Um ihn zu starten, wähle „Darstellung“ > „Hintergrundobjekte“, wähle ihn dort aus und klicke auf „Laden“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se ha detenido para poder trasladar su app, pero Peel no lo ha vuelto a iniciar, porque macOS no ha dicho si Ajustes del Sistema permite que se ejecute. Para iniciarlo, elige Visualización > Ítems en segundo plano, selecciónalo y haz clic en Cargar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a été arrêté pour que son app puisse être déplacée, mais Peel ne l’a pas redémarré, car macOS n’a pas indiqué si Réglages Système l’autorise à s’exécuter. Pour le démarrer, choisissez Présentation > Éléments en arrière-plan, sélectionnez-le, puis cliquez sur Charger."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è stato interrotto per poter spostare la sua app, ma Peel non l’ha riavviato, perché macOS non ha detto se Impostazioni di Sistema ne consente l’esecuzione. Per avviarlo, scegli Vista > Elementi in background, selezionalo e fai clic su Carica."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”は、そのアプリを移動するために停止されましたが、システム設定で実行が許可されているかどうかをmacOSが報告しなかったため、Peelはこれを再度開始しませんでした。開始するには、“表示”＞“バックグラウンド項目”と選択し、これを選んで“読み込む”をクリックしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’은(는) 앱을 이동할 수 있도록 중단되었지만, 시스템 설정에서 이 항목의 실행이 허용되어 있는지 macOS가 알려 주지 않았으므로 Peel이 이 항목을 다시 시작하지 않았습니다. 시작하려면 보기 > 백그라운드 항목을 선택하고 목록에서 이 항목을 선택한 다음 ‘로드’를 클릭하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is gestopt zodat de bijbehorende app kon worden verplaatst, maar Peel heeft de taak niet opnieuw gestart, omdat macOS niet heeft gemeld of Systeeminstellingen toestaat dat de taak wordt uitgevoerd. Wil je de taak starten, kies dan Weergave > Achtergrondonderdelen, selecteer de taak en klik op 'Laad'."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zadanie %@ zatrzymano, aby można było przenieść jego aplikację do Kosza, ale Peel nie uruchomił go ponownie, ponieważ macOS nie podał, czy Ustawienia systemowe pozwalają na działanie tego zadania. Aby je uruchomić, wybierz polecenie Widok > Rzeczy działające w tle, zaznacz je i kliknij w przycisk Wczytaj."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tarefa %@ foi interrompida para que o app dela pudesse ser movido, mas o Peel não a iniciou novamente, porque o macOS não disse se os Ajustes do Sistema permitem que ela seja executada. Para iniciá-la, escolha Visualizar > Itens em Segundo Plano, selecione-a e clique em Carregar."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sarcina %@ a fost oprită pentru ca aplicația sa să poată fi mutată, dar Peel nu a pornit‑o din nou, deoarece macOS nu a spus dacă rularea ei este permisă în Configurări sistem. Pentru a o porni, alegeți Afișare > Articole de fundal, selectați‑o și faceți clic pe Încărcați."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задание «%@» остановлено, чтобы его приложение можно было переместить, но Peel не стал запускать его снова, так как macOS не сообщила, разрешена ли его работа в Системных настройках. Чтобы запустить его, выберите «Вид» > «Фоновые объекты», выберите задание в списке и нажмите «Загрузить»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ stoppades så att dess app kunde flyttas, men Peel startade det inte igen, eftersom macOS inte sa om Systeminställningar tillåter att det körs. Om du vill starta det väljer du Visa > Bakgrundsobjekt, markerar det och klickar på ”Läs in”."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, uygulamasının taşınabilmesi için durduruldu, ancak Peel onu yeniden başlatmadı, çünkü macOS, Sistem Ayarları’nda çalışmasına izin verilip verilmediğini söylemedi. Başlatmak için Görüntü > Arka Plan Öğeleri komutunu seçin, listeden onu seçip Yükle’yi tıklayın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ зупинено, щоб його програму можна було перемістити, але Peel не запустила його знову, бо macOS не повідомила, чи дозволяють Системні параметри йому працювати. Щоб запустити його, виберіть Перегляд > Фонові елементи, виберіть його й натисніть «Завантажити»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”已被停止，以便移动其App，但Peel没有再次启动它，因为macOS没有说明“系统设置”是否允许它运行。若要启动它，请选取“显示”>“后台项目”，选择它，然后点按“载入”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」已先停止，以便移動它的App，但Peel沒有再次啟動它，因為macOS沒有說明「系統設定」是否允許它執行。若要啟動它，請選擇「顯示方式」>「背景項目」，選取它，然後按一下「載入」。"
+          }
+        }
+      }
+    },
+    "%@ was stopped so its app could move, but launchd did not start it again: %@" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Úloha %@ byla zastavena, aby se její aplikace mohla přesunout, ale launchd ji znovu nespustil: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wurde gestoppt, damit die zugehörige App verschoben werden konnte, aber launchd hat den Job nicht erneut gestartet: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se ha detenido para poder trasladar su app, pero launchd no lo ha vuelto a iniciar: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a été arrêté pour que son app puisse être déplacée, mais launchd ne l’a pas redémarré : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è stato interrotto per poter spostare la sua app, ma launchd non l’ha riavviato: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”は、そのアプリを移動するために停止されましたが、launchdはこれを再度開始しませんでした: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’은(는) 앱을 이동할 수 있도록 중단되었지만 launchd가 이 항목을 다시 시작하지 않았습니다: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is gestopt zodat de bijbehorende app kon worden verplaatst, maar launchd heeft de taak niet opnieuw gestart: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zadanie %@ zatrzymano, aby można było przenieść jego aplikację do Kosza, ale launchd nie uruchomił go ponownie: %@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tarefa %@ foi interrompida para que o app dela pudesse ser movido, mas o launchd não a iniciou novamente: %@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sarcina %@ a fost oprită pentru ca aplicația sa să poată fi mutată, dar launchd nu a pornit‑o din nou: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задание «%@» остановлено, чтобы его приложение можно было переместить, но launchd не запустил его снова: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ stoppades så att dess app kunde flyttas, men launchd startade det inte igen: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, uygulamasının taşınabilmesi için durduruldu, ancak launchd onu yeniden başlatmadı: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ зупинено, щоб його програму можна було перемістити, але launchd не запустив його знову: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”已被停止，以便移动其App，但launchd没有再次启动它：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」已先停止，以便移動它的App，但launchd沒有再次啟動它：%@"
+          }
+        }
+      }
+    },
     "%@ wasn’t upgraded" : {
       "localizations" : {
         "cs" : {
@@ -10360,8 +10885,218 @@
         }
       }
     },
-    "%@ were stopped so their apps could move, but Peel did not start them again, because macOS did not say whether System Settings allows them to run. To start one, choose View > Background Items, select it, and click Load." : {},
-    "%@ were stopped so their apps could move, but launchd did not start them again: %@" : {},
+    "%@ were stopped so their apps could move, but Peel did not start them again, because macOS did not say whether System Settings allows them to run. To start one, choose View > Background Items, select it, and click Load." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Úlohy %@ byly zastaveny, aby se jejich aplikace mohly přesunout, ale Peel je znovu nespustil, protože systém macOS nesdělil, zda Nastavení systému povoluje jejich spouštění. Chcete-li některou z nich spustit, zvolte Zobrazení > Položky na pozadí, vyberte ji a klikněte na Načíst."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wurden gestoppt, damit die zugehörigen Apps verschoben werden konnten, aber Peel hat die Jobs nicht erneut gestartet, da macOS nicht mitgeteilt hat, ob ihre Ausführung in den Systemeinstellungen erlaubt ist. Um einen davon zu starten, wähle „Darstellung“ > „Hintergrundobjekte“, wähle ihn dort aus und klicke auf „Laden“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se han detenido para poder trasladar sus apps, pero Peel no los ha vuelto a iniciar, porque macOS no ha dicho si Ajustes del Sistema permite que se ejecuten. Para iniciar uno de ellos, elige Visualización > Ítems en segundo plano, selecciónalo y haz clic en Cargar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ont été arrêtés pour que leurs apps puissent être déplacées, mais Peel ne les a pas redémarrés, car macOS n’a pas indiqué si Réglages Système les autorise à s’exécuter. Pour en démarrer un, choisissez Présentation > Éléments en arrière-plan, sélectionnez-le, puis cliquez sur Charger."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sono stati interrotti per poter spostare le loro app, ma Peel non li ha riavviati, perché macOS non ha detto se Impostazioni di Sistema ne consente l’esecuzione. Per avviarne uno, scegli Vista > Elementi in background, selezionalo e fai clic su Carica."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@は、それぞれのアプリを移動するために停止されましたが、システム設定で実行が許可されているかどうかをmacOSが報告しなかったため、Peelはこれらを再度開始しませんでした。いずれかを開始するには、“表示”＞“バックグラウンド項目”と選択し、その項目を選んで“読み込む”をクリックしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@은(는) 앱을 이동할 수 있도록 중단되었지만, 시스템 설정에서 이 항목들의 실행이 허용되어 있는지 macOS가 알려 주지 않았으므로 Peel이 이 항목들을 다시 시작하지 않았습니다. 그중 하나를 시작하려면 보기 > 백그라운드 항목을 선택하고 목록에서 그 항목을 선택한 다음 ‘로드’를 클릭하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ zijn gestopt zodat de bijbehorende apps konden worden verplaatst, maar Peel heeft de taken niet opnieuw gestart, omdat macOS niet heeft gemeld of Systeeminstellingen toestaat dat ze worden uitgevoerd. Wil je een van die taken starten, kies dan Weergave > Achtergrondonderdelen, selecteer de taak en klik op 'Laad'."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zadania %@ zatrzymano, aby można było przenieść ich aplikacje do Kosza, ale Peel nie uruchomił ich ponownie, ponieważ macOS nie podał, czy Ustawienia systemowe pozwalają na działanie tych zadań. Aby uruchomić któreś z nich, wybierz polecenie Widok > Rzeczy działające w tle, zaznacz je i kliknij w przycisk Wczytaj."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As tarefas %@ foram interrompidas para que os apps delas pudessem ser movidos, mas o Peel não as iniciou novamente, porque o macOS não disse se os Ajustes do Sistema permitem que elas sejam executadas. Para iniciar uma delas, escolha Visualizar > Itens em Segundo Plano, selecione-a e clique em Carregar."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ au fost oprite pentru ca aplicațiile lor să poată fi mutate, dar Peel nu le‑a pornit din nou, deoarece macOS nu a spus dacă rularea lor este permisă în Configurări sistem. Pentru a porni una dintre aceste sarcini, alegeți Afișare > Articole de fundal, selectați‑o și faceți clic pe Încărcați."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задания %@ остановлены, чтобы их приложения можно было переместить, но Peel не стал запускать их снова, так как macOS не сообщила, разрешена ли их работа в Системных настройках. Чтобы запустить одно из них, выберите «Вид» > «Фоновые объекты», выберите его в списке и нажмите «Загрузить»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ stoppades så att deras appar kunde flyttas, men Peel startade dem inte igen, eftersom macOS inte sa om Systeminställningar tillåter att de körs. Om du vill starta något av dem väljer du Visa > Bakgrundsobjekt, markerar det och klickar på ”Läs in”."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, uygulamalarının taşınabilmesi için durduruldu, ancak Peel onları yeniden başlatmadı, çünkü macOS, Sistem Ayarları’nda çalışmalarına izin verilip verilmediğini söylemedi. Birini başlatmak için Görüntü > Arka Plan Öğeleri komutunu seçin, listeden onu seçip Yükle’yi tıklayın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ зупинено, щоб їхні програми можна було перемістити, але Peel не запустила їх знову, бо macOS не повідомила, чи дозволяють Системні параметри їм працювати. Щоб запустити будь-який із них, виберіть Перегляд > Фонові елементи, виберіть його й натисніть «Завантажити»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@已被停止，以便移动其App，但Peel没有再次启动它们，因为macOS没有说明“系统设置”是否允许它们运行。若要启动其中一个，请选取“显示”>“后台项目”，选择它，然后点按“载入”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@已先停止，以便移動它們的App，但Peel沒有再次啟動它們，因為macOS沒有說明「系統設定」是否允許它們執行。若要啟動其中一個，請選擇「顯示方式」>「背景項目」，選取它，然後按一下「載入」。"
+          }
+        }
+      }
+    },
+    "%@ were stopped so their apps could move, but launchd did not start them again: %@" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Úlohy %@ byly zastaveny, aby se jejich aplikace mohly přesunout, ale launchd je znovu nespustil: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wurden gestoppt, damit die zugehörigen Apps verschoben werden konnten, aber launchd hat die Jobs nicht erneut gestartet: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se han detenido para poder trasladar sus apps, pero launchd no los ha vuelto a iniciar: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ont été arrêtés pour que leurs apps puissent être déplacées, mais launchd ne les a pas redémarrés : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sono stati interrotti per poter spostare le loro app, ma launchd non li ha riavviati: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@は、それぞれのアプリを移動するために停止されましたが、launchdはこれらを再度開始しませんでした: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@은(는) 앱을 이동할 수 있도록 중단되었지만 launchd가 이 항목들을 다시 시작하지 않았습니다: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ zijn gestopt zodat de bijbehorende apps konden worden verplaatst, maar launchd heeft de taken niet opnieuw gestart: %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zadania %@ zatrzymano, aby można było przenieść ich aplikacje do Kosza, ale launchd nie uruchomił ich ponownie: %@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As tarefas %@ foram interrompidas para que os apps delas pudessem ser movidos, mas o launchd não as iniciou novamente: %@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ au fost oprite pentru ca aplicațiile lor să poată fi mutate, dar launchd nu le‑a pornit din nou: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задания %@ остановлены, чтобы их приложения можно было переместить, но launchd не запустил их снова: %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ stoppades så att deras appar kunde flyttas, men launchd startade dem inte igen: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, uygulamalarının taşınabilmesi için durduruldu, ancak launchd onları yeniden başlatmadı: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ зупинено, щоб їхні програми можна було перемістити, але launchd не запустив їх знову: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@已被停止，以便移动其App，但launchd没有再次启动它们：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@已先停止，以便移動它們的App，但launchd沒有再次啟動它們：%@"
+          }
+        }
+      }
+    },
     "%@ would open ^[%lld kind](inflect: true) of ^[file](agreeWithArgument: 2)" : {
       "localizations" : {
         "cs" : {
@@ -39577,9 +40312,218 @@
       }
     },
     "Claude Code Conversations" : {
-      "comment" : "Claude Code is a product name, never translated."
+      "comment" : "Claude Code is a product name, never translated.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konverzace Claude Code"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code-Konversationen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversaciones de Claude Code"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversations Claude Code"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversazioni di Claude Code"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Codeの会話"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code 대화"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesprekken van Claude Code"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozmowy Claude Code"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversas do Claude Code"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversații Claude Code"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Диалоги Claude Code"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konversationer i Claude Code"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code Sohbetleri"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розмови Claude Code"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code对话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code對話"
+          }
+        }
+      }
     },
-    "Claude Code itself deletes transcripts older than that many days, 30 when it is not set. Those of sessions from Claude Desktop stay until desktopSessionCleanupPeriodDays is set too." : {},
+    "Claude Code itself deletes transcripts older than that many days, 30 when it is not set. Those of sessions from Claude Desktop stay until desktopSessionCleanupPeriodDays is set too." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code sám maže přepisy starší než nastavený počet dní a bez tohoto nastavení starší než 30 dní. Přepisy relací z aplikace Claude Desktop zůstávají, dokud nenastavíte také desktopSessionCleanupPeriodDays."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code selbst löscht Transkripte nach der festgelegten Anzahl von Tagen, ohne diese Einstellung nach 30 Tagen. Transkripte von Sitzungen aus Claude Desktop bleiben erhalten, bis auch desktopSessionCleanupPeriodDays festgelegt ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El propio Claude Code borra las transcripciones de más de ese número de días, o de más de 30 si no está establecido. Las de las sesiones de Claude Desktop se conservan hasta que también se establezca desktopSessionCleanupPeriodDays."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est Claude Code lui-même qui supprime définitivement les transcriptions datant de plus de ce nombre de jours, ou de plus de 30 jours si ce réglage n’est pas défini. Celles des sessions lancées depuis Claude Desktop sont conservées jusqu’à ce que desktopSessionCleanupPeriodDays soit également défini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code elimina da solo le trascrizioni più vecchie di quel numero di giorni, 30 se non è impostato. Quelle delle sessioni di Claude Desktop restano finché non imposti anche desktopSessionCleanupPeriodDays."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code自身が、設定した日数より古いトランスクリプトを削除します。設定していない場合は30日です。Claude Desktopのセッションのトランスクリプトは、desktopSessionCleanupPeriodDaysも設定するまで残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정한 일수보다 오래된 대화 기록은 Claude Code가 직접 삭제하며, 설정하지 않으면 30일이 적용됩니다. Claude Desktop에서 시작한 세션의 대화 기록은 desktopSessionCleanupPeriodDays도 설정하기 전까지 남아 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code verwijdert zelf transcripten die ouder zijn dan dat aantal dagen, standaard 30. Transcripten van sessies vanuit Claude Desktop blijven staan totdat ook desktopSessionCleanupPeriodDays is ingesteld."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code sam usuwa zapisy starsze niż tyle dni, ile podano w tym ustawieniu, a gdy go nie ma, starsze niż 30 dni. Zapisy sesji z Claude Desktop pozostają, dopóki nie ustawisz także desktopSessionCleanupPeriodDays."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O próprio Claude Code apaga as transcrições com mais dias do que esse valor, ou com mais de 30 dias quando ele não está definido. As transcrições das sessões do Claude Desktop permanecem até que desktopSessionCleanupPeriodDays também seja definido."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code însuși șterge transcrierile mai vechi decât numărul de zile setat acolo, iar dacă acesta nu este setat, pe cele mai vechi de 30 de zile. Transcrierile sesiunilor din Claude Desktop rămân până când setați și desktopSessionCleanupPeriodDays."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code сам удаляет записи сеансов старше указанного числа дней, а если параметр не задан, то старше 30 дней. Записи сеансов, запущенных в Claude Desktop, остаются, пока не задан еще и параметр desktopSessionCleanupPeriodDays."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code raderar själv transkript som är äldre än det antal dagar som anges, eller 30 om inställningen saknas. Transkripten av sessioner från Claude Desktop finns kvar tills även desktopSessionCleanupPeriodDays anges."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code, bu değerdeki gün sayısından eski dökümleri kendisi siler; değer ayarlanmamışsa bu süre 30 gündür. Claude Desktop’tan başlatılan oturumların dökümleri ise desktopSessionCleanupPeriodDays değeri de ayarlanana kadar kalır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code сам видаляє стенограми, старші за вказану кількість днів, а якщо значення не задано, то старші за 30 днів. Стенограми сеансів із Claude Desktop лишаються, доки не задано ще й desktopSessionCleanupPeriodDays."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code会自行删除存在时间超过所设天数的会话记录，未设置时为30天。来自Claude Desktop的会话记录则会一直保留，直到你也设置了desktopSessionCleanupPeriodDays。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code本身會刪除超過該天數的對話記錄，未設定時為30天。從Claude Desktop啟動的工作階段，其對話記錄則會一直保留，直到你也設定desktopSessionCleanupPeriodDays為止。"
+          }
+        }
+      }
+    },
     "Clean Up" : {
       "localizations" : {
         "cs" : {
@@ -54792,7 +55736,112 @@
         }
       }
     },
-    "Each check asks about one app: its own update feed, the catalog of Microsoft AutoUpdate, or the App Store for an app installed from it. The App Store is also told a country, since its answer depends on it. Together, the checks show the App Store and Microsoft which of their apps you have, and GitHub which of your apps update through it." : {},
+    "Each check asks about one app: its own update feed, the catalog of Microsoft AutoUpdate, or the App Store for an app installed from it. The App Store is also told a country, since its answer depends on it. Together, the checks show the App Store and Microsoft which of their apps you have, and GitHub which of your apps update through it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Každá kontrola se týká jedné aplikace a ptá se jejího vlastního kanálu aktualizací, katalogu Microsoft AutoUpdate, nebo App Storu, pokud byla aplikace nainstalována z něj. App Storu přitom sděluje také zemi, protože na ní závisí jeho odpověď. Dohromady tak kontroly ukazují App Storu a společnosti Microsoft, které z jejich aplikací máte, a GitHubu, které z vašich aplikací se přes něj aktualizují."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede Prüfung betrifft nur eine App: Gefragt wird der eigene Update-Feed der App, der Katalog von Microsoft AutoUpdate oder, bei einer aus dem App Store installierten App, der App Store. Dem App Store wird außerdem ein Land mitgeteilt, da seine Antwort davon abhängt. Zusammengenommen zeigen die Prüfungen dem App Store und Microsoft, welche ihrer Apps du hast, und GitHub, welche deiner Apps sich darüber aktualisieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada comprobación pregunta por una sola app, ya sea a su propio canal de actualizaciones, al catálogo de Microsoft AutoUpdate o a App Store, si la app se instaló desde allí. También se le indica un país a App Store, ya que su respuesta depende de él. En conjunto, las comprobaciones muestran a App Store y a Microsoft cuáles de sus apps tienes, y a GitHub, cuáles de tus apps se actualizan a través de él."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque recherche porte sur une seule app et interroge le flux de mises à jour propre à cette app, le catalogue de Microsoft AutoUpdate ou l’App Store pour une app installée depuis celui-ci. Un pays est aussi indiqué à l’App Store, car sa réponse en dépend. Prises ensemble, ces recherches montrent à l’App Store et à Microsoft lesquelles de leurs apps vous avez, et à GitHub lesquelles de vos apps se mettent à jour par son intermédiaire."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni verifica chiede informazioni su una sola app: al suo feed degli aggiornamenti, al catalogo di Microsoft AutoUpdate o ad App Store, per un’app installata da lì. Ad App Store viene comunicato anche un paese, da cui dipende la sua risposta. Nel loro insieme, le verifiche mostrano ad App Store e a Microsoft quali delle loro app hai, e a GitHub quali delle tue app si aggiornano tramite GitHub."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各確認では1つのアプリについて、そのアプリ自身のアップデートフィード、Microsoft AutoUpdateのカタログ、またはApp Store（App Storeからインストールしたアプリの場合）に問い合わせます。App Storeには、回答が国によって異なるため、国も伝えます。これらの確認を合わせると、App StoreとMicrosoftには、それぞれが扱うアプリのうちどれをお使いかが、GitHubには、お使いのアプリのうちどれがGitHubを通じてアップデートされるかがわかります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱마다 따로 확인하며, 그 앱의 자체 업데이트 피드나 Microsoft AutoUpdate 카탈로그에, 또는 App Store에서 설치한 앱이면 App Store에 묻습니다. App Store의 응답은 국가에 따라 달라지므로 App Store에는 국가도 알립니다. 이러한 확인을 모두 합하면 App Store와 Microsoft는 사용자가 각자의 앱 중 어떤 앱을 가지고 있는지, GitHub는 사용자의 어떤 앱이 GitHub를 통해 업데이트되는지 알 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elke controle vraagt naar één app: bij de eigen updatefeed van die app, bij de catalogus van Microsoft AutoUpdate of bij de App Store voor een app die daaruit is geïnstalleerd. De App Store krijgt ook een land door, omdat zijn antwoord daarvan afhangt. Samen laten de controles de App Store en Microsoft zien welke van hun apps je hebt, en GitHub welke van je apps via GitHub worden bijgewerkt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Każde sprawdzenie dotyczy jednej aplikacji: Peel pyta jej własny kanał uaktualnień, katalog Microsoft AutoUpdate albo App Store, jeśli ją z niego zainstalowano. App Store otrzymuje też informację o kraju, ponieważ od kraju zależy jego odpowiedź. Łącznie te sprawdzenia pokazują sklepowi App Store i firmie Microsoft, które z ich aplikacji masz, a serwisowi GitHub, które z Twoich aplikacji są przez niego uaktualniane."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada verificação pergunta sobre um único app: ao feed de atualização do próprio app, ao catálogo do Microsoft AutoUpdate ou à App Store, no caso de um app instalado por ela. A consulta à App Store também informa um país, já que a resposta depende disso. Em conjunto, as verificações mostram à App Store e à Microsoft quais apps delas você tem, e ao GitHub quais dos seus apps se atualizam por meio dele."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fiecare căutare se referă la o singură aplicație și întreabă fluxul de actualizări propriu al acesteia, catalogul Microsoft AutoUpdate sau, pentru o aplicație instalată din App Store, magazinul App Store. Către App Store se trimite și o țară, deoarece răspunsul său depinde de ea. Din căutările luate împreună, App Store și Microsoft pot vedea care dintre aplicațiile lor le aveți, iar GitHub, care dintre aplicațiile dvs. se actualizează prin el."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При каждой проверке Peel спрашивает только об одном приложении, обращаясь к его собственной ленте обновлений, к каталогу Microsoft AutoUpdate или к App Store, если приложение установлено оттуда. Кроме того, Peel сообщает App Store страну, поскольку от нее зависит ответ. В совокупности эти проверки показывают App Store и Microsoft, какие из их приложений у Вас есть, а GitHub, какие из Ваших приложений обновляются через него."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varje kontroll gäller en enda app och frågar appens eget uppdateringsflöde, Microsoft AutoUpdates katalog eller App Store för en app som har installerats därifrån. Peel uppger också ett land för App Store, eftersom svaret beror på det. Sammantaget visar kontrollerna App Store och Microsoft vilka av deras appar du har, och GitHub vilka av dina appar som uppdateras via GitHub."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her denetim tek bir uygulamayı sorar: uygulamanın kendi güncelleme akışına, Microsoft AutoUpdate kataloğuna ya da App Store’dan yüklenen bir uygulama için App Store’a. App Store’a ayrıca bir ülke bildirilir, çünkü yanıtı ülkeye bağlıdır. Denetimler hep birlikte ele alındığında App Store’a ve Microsoft’a onların uygulamalarından hangilerine sahip olduğunuzu, GitHub’a da uygulamalarınızdan hangilerinin GitHub üzerinden güncellendiğini gösterir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кожна перевірка стосується однієї програми й запитує її власну стрічку оновлень, каталог Microsoft AutoUpdate або, якщо програму інстальовано з App Store, сам App Store. У запиті до App Store також вказано країну, бо від неї залежить відповідь. Разом узяті, перевірки показують App Store і Microsoft, які з їхніх програм у вас є, а GitHub бачить, які з ваших програм оновлюються через нього."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次检查只涉及一个App：向它自己的更新源或Microsoft AutoUpdate的软件目录询问，从App Store安装的App则向App Store询问。Peel还会告诉App Store一个国家或地区，因为它的回答取决于此。综合起来，这些检查会让App Store和Microsoft知道你拥有它们各自的哪些App，也会让GitHub知道你的哪些App通过它更新。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次檢查只針對一個App，查詢它自己的更新Feed、Microsoft AutoUpdate的目錄，或App Store（若該App是從App Store安裝）。查詢App Store時，也會告知它一個國家，因為其回應取決於國家。整體而言，這些檢查會讓App Store和Microsoft得知你擁有它們的哪些App，並讓GitHub得知你的哪些App是透過它更新。"
+          }
+        }
+      }
+    },
     "Each command is saved with the time it started and how long it ran, which `history -iD` shows." : {
       "localizations" : {
         "cs" : {
@@ -87775,7 +88824,112 @@
         }
       }
     },
-    "Homebrew vulnerability scan" : {},
+    "Homebrew vulnerability scan" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontrola zranitelností v Homebrew"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherheitslücken-Scan von Homebrew"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Análisis de vulnerabilidades de Homebrew"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche de vulnérabilités de Homebrew"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerca di vulnerabilità di Homebrew"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrewの脆弱性スキャン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew 취약점 스캔"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kwetsbaarheidsscan van Homebrew"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skanowanie luk w zabezpieczeniach przez Homebrew"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Análise de vulnerabilidades do Homebrew"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanarea de vulnerabilități Homebrew"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск уязвимостей Homebrew"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrews sårbarhetsskanning"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew güvenlik açığı taraması"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сканування вразливостей Homebrew"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew漏洞扫描"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew漏洞掃描"
+          }
+        }
+      }
+    },
     "Homebrew’s `brew` is in %@, and Peel doesn’t run it." : {
       "comment" : "On the Homebrew page when the brew program where Homebrew installs itself belongs to another account of the Mac, or anyone can change it. %@ is its path, such as /opt/homebrew/bin/brew. A line under it says why. Keep `brew` as it is.",
       "localizations" : {
@@ -119282,7 +120436,112 @@
         }
       }
     },
-    "Left alone: %@ is removed by whoever installed it." : {},
+    "Left alone: %@ is removed by whoever installed it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nedotčeno: software %@ odstraní ten, kdo ho nainstaloval."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unangetastet: Wer %@ installiert hat, übernimmt auch das Entfernen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se toca: quien instaló %@ es quien lo elimina."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laissé en place : c’est la personne qui a installé %@ qui le supprime."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resta dov’è: la rimozione di %@ spetta a chi ha eseguito l’installazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対象外: “%@”は、インストールした人が取り除きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그대로 둠: ‘%@’은(는) 설치한 사람이 제거합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blijft staan: %@ wordt verwijderd door degene die het heeft geïnstalleerd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nietknięte: oprogramowanie %@ usuwa ten, kto je zainstalował."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preservado: %@ é removido por quem o instalou."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lăsat neatins: %@ este eliminat de cine l‑a instalat."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остается на месте: %@ удаляет тот, кто его установил."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rörs inte: %@ tas bort av den som installerade den."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yerinde kalır: %@, onu yükleyen tarafından kaldırılır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лишається на місці: вилученням %@ займається той, хто його інсталював."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "留在原处：“%@”需由安装它的人移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原地保留：「%@」由安裝它的人負責移除。"
+          }
+        }
+      }
+    },
     "Left alone: %@ keeps this file in its own folder and looks for it there by name." : {
       "localizations" : {
         "cs" : {
@@ -130892,7 +132151,112 @@
         }
       }
     },
-    "Microsoft has it. Update with Microsoft AutoUpdate." : {},
+    "Microsoft has it. Update with Microsoft AutoUpdate." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualizaci nabízí Microsoft. Aktualizujte v aplikaci Microsoft AutoUpdate."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Update kommt von Microsoft. Aktualisiere mit Microsoft AutoUpdate."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft tiene la actualización. Actualiza con Microsoft AutoUpdate."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft la propose. Mettez à jour avec Microsoft AutoUpdate."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’aggiornamento è disponibile da Microsoft. Aggiorna con Microsoft AutoUpdate."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アップデートはMicrosoftが提供しています。Microsoft AutoUpdateでアップデートしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft가 업데이트를 제공합니다. Microsoft AutoUpdate로 업데이트하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft biedt deze update aan. Werk bij met Microsoft AutoUpdate."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uaktualnienie udostępnia Microsoft. Uaktualnij aplikację za pomocą Microsoft AutoUpdate."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Microsoft tem a atualização. Atualize com o Microsoft AutoUpdate."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft o oferă. Actualizați cu Microsoft AutoUpdate."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновление есть у Microsoft. Обновите приложение с помощью Microsoft AutoUpdate."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft har den. Uppdatera med Microsoft AutoUpdate."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güncellemeyi Microsoft sunuyor. Microsoft AutoUpdate ile güncelleyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оновлення є в Microsoft. Оновіть програму за допомогою Microsoft AutoUpdate."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft提供了此更新。请使用Microsoft AutoUpdate更新。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft有此更新。請使用Microsoft AutoUpdate更新。"
+          }
+        }
+      }
+    },
     "Minimized windows go into the app’s icon" : {
       "localizations" : {
         "cs" : {
@@ -165903,7 +167267,112 @@
         }
       }
     },
-    "On a Mac an organization manages, its IT administrator removes it. Otherwise, follow the instructions from %@." : {},
+    "On a Mac an organization manages, its IT administrator removes it. Otherwise, follow the instructions from %@." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na Macu spravovaném organizací ho odstraní její správce IT. Jinak postupujte podle pokynů výrobce %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf einem Mac, den eine Organisation verwaltet, übernimmt deren IT-Administrator das Entfernen. Andernfalls folge den Anweisungen von %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En un Mac gestionado por una organización, lo elimina su administrador de TI. De lo contrario, sigue las instrucciones de %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur un Mac géré par une organisation, c’est son administrateur informatique qui le supprime. Sinon, suivez les instructions de %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su un Mac gestito da un’organizzazione, la rimozione spetta al suo amministratore IT. Altrimenti, segui le istruzioni di %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組織/団体が管理しているMacでは、これを取り除くのはシステム管理者です。それ以外の場合は、%@の手順に従ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "조직에서 관리하는 Mac에서는 해당 조직의 IT 관리자가 제거합니다. 그렇지 않으면 ‘%@’의 제거 안내를 따르십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op een Mac die door een organisatie wordt beheerd, verwijdert de IT-beheerder dit. Volg anders de instructies van %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na Macu, którym zarządza organizacja, usuwa to jej administrator IT. W przeciwnym razie postępuj zgodnie z instrukcjami producenta %@."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em um Mac gerenciado por uma organização, a remoção fica a cargo do administrador de TI dela. Caso contrário, siga as instruções de %@."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe un Mac gestionat de o organizație, administratorul IT al acesteia se ocupă de eliminare. Altfel, urmați instrucțiunile de la %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На Mac, которым управляет организация, его удаляет ее IT-администратор. В остальных случаях следуйте инструкциям %@."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "På en Mac som hanteras av en organisation tar organisationens IT-administratör bort programvaran. Annars följer du anvisningarna från %@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir kuruluşun yönettiği bir Mac’te onu o kuruluşun BT yöneticisi kaldırır. Aksi hâlde %@ yönergelerini izleyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На Mac, яким керує організація, його вилученням займається її ІТ-адміністратор. Інакше дотримуйтеся інструкцій %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在由组织管理的Mac上，需由该组织的IT管理员将其移除。否则，请按照“%@”的说明操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果這部Mac由組織管理，就由該組織的IT管理者負責移除它。否則，請依照%@的說明操作。"
+          }
+        }
+      }
+    },
     "On a disk that isn’t connected" : {
       "localizations" : {
         "cs" : {
@@ -168890,8 +170359,218 @@
         }
       }
     },
-    "Only when you choose it. The address it opens carries your Peel and macOS versions, the kind of Mac, and what Peel read on it, in fixed words with no path or name. You see all of it before you send it." : {},
-    "Only when you start it. It sends the source and version of each installed formula to api.osv.dev." : {},
+    "Only when you choose it. The address it opens carries your Peel and macOS versions, the kind of Mac, and what Peel read on it, in fixed words with no path or name. You see all of it before you send it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jen když tento příkaz zvolíte. Adresa, kterou otevře, obsahuje verzi Peelu a systému macOS, typ Macu a to, co na něm Peel zjistil, vše pevně danými slovy a bez jakékoli cesty či názvu. Všechno uvidíte dřív, než to odešlete."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur wenn du den Befehl wählst. Die Adresse, die er öffnet, enthält deine Peel- und macOS-Version, den Typ deines Mac und was Peel darauf ausgelesen hat, in festen Formulierungen ohne Pfade oder Namen. Du siehst alles, bevor du es absendest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo cuando lo eliges. La dirección que abre incluye las versiones de Peel y de macOS, el tipo de Mac y lo que Peel ha comprobado en él, con palabras fijas y sin ninguna ruta ni nombre. Lo ves todo antes de enviarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uniquement lorsque vous choisissez cette commande. L’adresse qu’elle ouvre indique vos versions de Peel et de macOS, le type de Mac et ce que Peel y a relevé, en termes prédéfinis, sans aucun chemin ni nom. Vous voyez tout cela avant l’envoi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo quando lo scegli tu. L’indirizzo che apre indica le versioni di Peel e di macOS, il tipo di Mac e ciò che Peel ha rilevato sul Mac, il tutto con parole predefinite e senza alcun percorso o nome. Vedi tutto prima di inviare la segnalazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分で選択したときだけです。開くページのアドレスには、PeelとmacOSのバージョン、Macの種類、PeelがこのMacで読み取った内容が含まれます。いずれも決まった語句で記載され、パスや名前は含まれません。フォームを送信する前に、そのすべてを確認できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용자가 선택할 때만 실행됩니다. 이 명령이 여는 주소에는 Peel 및 macOS 버전, Mac의 종류, Peel이 이 Mac에서 읽은 정보가 경로나 이름 없이 정해진 단어로만 들어갑니다. 보내기 전에 모든 내용을 확인할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen als je ervoor kiest. Het adres dat dan wordt geopend, bevat je Peel- en macOS-versie, het soort Mac en wat Peel erop heeft gelezen, in vaste bewoordingen zonder pad of naam. Je ziet het allemaal voordat je het verstuurt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tylko wtedy, gdy wybierzesz to polecenie. Adres, który ono otwiera, zawiera wersje Peel i macOS, rodzaj Maca oraz to, co Peel na nim odczytał, w stałych sformułowaniach, bez żadnych ścieżek ani nazw. Zobaczysz to wszystko, zanim wyślesz zgłoszenie."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só quando você escolhe esse comando. O endereço que ele abre contém as versões do Peel e do macOS, o tipo do seu Mac e o que o Peel leu nele, em palavras predefinidas e sem nenhum caminho ou nome. Você vê tudo isso antes de enviar."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doar când alegeți această comandă. Adresa pe care o deschide conține versiunile dvs. de Peel și macOS, tipul de Mac și ce a citit Peel pe acesta, în cuvinte prestabilite, fără nicio cale sau nume. Vedeți totul înainte de trimitere."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только когда Вы выбираете эту команду. В адрес открываемой страницы добавляются версии Peel и macOS, тип Вашего Mac и то, что Peel о нем узнал, в виде заранее заданных слов, без путей и имен. Все это Вы видите перед отправкой."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bara när du väljer det. Adressen som öppnas innehåller Peels version, din macOS-version, vilken typ av Mac du har och vad Peel har läst av på den, med fasta formuleringar och utan sökvägar eller namn. Du ser allt innan du skickar det."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca siz seçtiğinizde. Açtığı adrese Peel ve macOS sürümleriniz, Mac’inizin türü ve Peel’in Mac’inizde okudukları, hiçbir yol ya da ad içermeyen sabit ifadelerle eklenir. Göndermeden önce hepsini görürsünüz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лише коли ви вибираєте цю команду. Адреса, яку вона відкриває, передає ваші версії Peel і macOS, тип вашого Mac і те, що Peel на ньому прочитала, наперед визначеними словами, без жодного шляху чи імені. Усе це ви бачите, перш ніж надіслати."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅在你选取它时进行。它打开的网址中会填入你的Peel和macOS版本、Mac的芯片类型，以及Peel在这台Mac上读取到的状态，全部使用固定措辞，不含任何路径或名称。发送之前，你会看到所有这些内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有在你選擇它時才會進行。它打開的網址包含你的Peel和macOS版本、Mac的類型，以及Peel在這部Mac上讀取到的資訊，全都使用固定的字詞，且不含任何路徑或名稱。你在傳送之前會看到全部內容。"
+          }
+        }
+      }
+    },
+    "Only when you start it. It sends the source and version of each installed formula to api.osv.dev." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jen když ji spustíte. Odešle zdroj a verzi každé nainstalované formula na api.osv.dev."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur wenn du ihn startest. Er sendet Quelle und Version jeder installierten Formula an api.osv.dev."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo cuando lo inicias. Envía el origen y la versión de cada formula instalada a api.osv.dev."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uniquement lorsque vous la lancez. Elle envoie la source et la version de chaque formula installée à api.osv.dev."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo quando la avvii tu. Invia la sorgente e la versione di ogni formula installata ad api.osv.dev."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分で開始したときだけです。インストール済みの各formulaのソースとバージョンをapi.osv.devに送信します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용자가 시작할 때만 실행됩니다. 설치된 각 formula의 소스와 버전을 api.osv.dev로 보냅니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen als je de scan start. Die verstuurt de bron en versie van elke geïnstalleerde formula naar api.osv.dev."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tylko wtedy, gdy je uruchomisz. Wysyła do api.osv.dev źródło i wersję każdej zainstalowanej formula."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só quando você a inicia. Ela envia a origem e a versão de cada formula instalada para api.osv.dev."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doar când o porniți. Trimite sursa și versiunea fiecărei formule instalate către api.osv.dev."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только когда Вы его запускаете. На api.osv.dev отправляются источник и версия каждой установленной formula."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bara när du startar den. Den skickar källan och versionen för varje installerad formula till api.osv.dev."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca siz başlattığınızda. Yüklü her formula için kaynağı ve sürümü api.osv.dev adresine gönderir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лише коли ви його запускаєте. Воно надсилає джерело й версію кожної інстальованої formula на api.osv.dev."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅在你启动它时进行。它会将每个已安装formula的来源和版本发送到api.osv.dev。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有在你啟動它時才會進行。它會將每個已安裝formula的來源和版本傳送到api.osv.dev。"
+          }
+        }
+      }
+    },
     "Only while the Dock hides automatically." : {
       "localizations" : {
         "cs" : {
@@ -182350,7 +184029,112 @@
         }
       }
     },
-    "Peel could not learn from macOS whether System Settings allows this job to run, so Peel did not start it. Try again in a moment." : {},
+    "Peel could not learn from macOS whether System Settings allows this job to run, so Peel did not start it. Try again in a moment." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel se od systému macOS nedozvěděl, zda Nastavení systému povoluje spouštění této úlohy, a proto ji nespustil. Zkuste to za chvíli znovu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel konnte von macOS nicht erfahren, ob die Ausführung dieses Jobs in den Systemeinstellungen erlaubt ist, daher hat Peel ihn nicht gestartet. Versuche es in Kürze erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no le ha dicho a Peel si Ajustes del Sistema permite que esta tarea se ejecute, así que Peel no la ha iniciado. Vuelve a intentarlo dentro de un momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel n’a pas pu vérifier auprès de macOS si Réglages Système autorise cette tâche à s’exécuter : il ne l’a donc pas démarrée. Réessayez dans un moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel non è riuscito a sapere da macOS se Impostazioni di Sistema consente l’esecuzione di questo elemento, quindi non l’ha avviato. Riprova tra qualche istante."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定でこのジョブの実行が許可されているかどうかをmacOSから確認できなかったため、Peelはジョブを開始しませんでした。しばらくしてからやり直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템 설정에서 이 작업의 실행이 허용되어 있는지 Peel이 macOS로부터 확인할 수 없었으므로 이 작업을 시작하지 않았습니다. 잠시 후 다시 시도하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel kon van macOS niet te weten komen of Systeeminstellingen toestaat dat deze taak wordt uitgevoerd, dus heeft Peel de taak niet gestart. Probeer het zo direct opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel nie mógł się dowiedzieć od macOS, czy Ustawienia systemowe pozwalają na działanie tego zadania, więc go nie uruchomił. Spróbuj ponownie za chwilę."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Peel não conseguiu saber pelo macOS se os Ajustes do Sistema permitem que esta tarefa seja executada, por isso não a iniciou. Tente novamente em alguns instantes."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel nu a putut afla de la macOS dacă rularea acestei sarcini este permisă în Configurări sistem, așa că nu a pornit‑o. Încercați din nou peste o clipă."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel не удалось узнать у macOS, разрешена ли работа этого задания в Системных настройках, поэтому Peel не стал его запускать. Повторите попытку чуть позже."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel kunde inte få veta av macOS om Systeminställningar tillåter att det här jobbet körs, så Peel startade det inte. Försök igen om en stund."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel, Sistem Ayarları’nda bu işin çalışmasına izin verilip verilmediğini macOS’ten öğrenemedi, bu yüzden onu başlatmadı. Biraz sonra yeniden deneyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel не вдалося дізнатися від macOS, чи дозволяють Системні параметри цьому завданню працювати, тож Peel його не запустила. Спробуйте ще раз трохи пізніше."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel未能从macOS得知“系统设置”是否允许此任务运行，因此没有启动它。请稍后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel無法從macOS得知「系統設定」是否允許此工作執行，因此沒有啟動它。請稍後再試一次。"
+          }
+        }
+      }
+    },
     "Peel could not look inside the folders of this package to check them against your exclusions" : {
       "localizations" : {
         "cs" : {
@@ -203218,7 +205002,112 @@
         }
       }
     },
-    "Peel sends none and keeps no account." : {},
+    "Peel sends none and keeps no account." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel žádné neodesílá a nezakládá žádný účet."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel sendet keine und kommt ohne Account aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel no envía ninguno ni usa cuentas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel n’en envoie aucune et n’utilise aucun compte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel non ne invia e non usa alcun account."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peelは一切送信せず、アカウントも保持しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel은 사용 데이터를 보내지 않으며 계정도 두지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel verstuurt er geen en werkt zonder account."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel ich nie wysyła i nie prowadzi żadnych kont."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Peel não envia nenhum e não mantém nenhuma conta."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel nu trimite astfel de date și nu păstrează niciun cont."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel их не отправляет и не заводит учетных записей."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel skickar inga användningsdata och använder inget konto."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel hiçbirini göndermez ve hiçbir kullanıcı hesabı tutmaz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel їх не надсилає й не має облікових записів."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel不会发送任何使用数据，也不保留任何账户信息。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel不會傳送任何這類資料，也不會保留任何帳號。"
+          }
+        }
+      }
+    },
     "Peel stays in the menu bar after you close its window, with what each tool found and the updates waiting. Without it, Peel quits when you close its window, unless it watches the Trash." : {
       "localizations" : {
         "cs" : {
@@ -222887,7 +224776,112 @@
         }
       }
     },
-    "Report an Issue" : {},
+    "Report an Issue" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nahlásit problém"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problem melden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informar de un problema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signaler un problème"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segnala un problema"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "問題を報告"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "문제 리포트"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meld een probleem"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zgłoś problem"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comunicar Problema"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raportați o problemă"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сообщить о проблеме"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rapportera ett problem"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sorun Bildir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звітувати про недолік"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "报告问题"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回報問題"
+          }
+        }
+      }
+    },
     "Report an Issue…" : {
       "localizations" : {
         "cs" : {
@@ -237202,7 +239196,112 @@
         }
       }
     },
-    "Set cleanupPeriodDays in ~/.claude/settings.json" : {},
+    "Set cleanupPeriodDays in ~/.claude/settings.json" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavte cleanupPeriodDays v souboru ~/.claude/settings.json"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lege cleanupPeriodDays in ~/.claude/settings.json fest"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Establece cleanupPeriodDays en ~/.claude/settings.json"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Définissez cleanupPeriodDays dans ~/.claude/settings.json"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imposta cleanupPeriodDays in ~/.claude/settings.json"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "~/.claude/settings.jsonでcleanupPeriodDaysを設定してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "~/.claude/settings.json에서 cleanupPeriodDays 설정"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stel cleanupPeriodDays in via ~/.claude/settings.json"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustaw cleanupPeriodDays w pliku ~/.claude/settings.json"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Defina cleanupPeriodDays em ~/.claude/settings.json"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setați cleanupPeriodDays în ~/.claude/settings.json"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задайте параметр cleanupPeriodDays в ~/.claude/settings.json"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ange cleanupPeriodDays i ~/.claude/settings.json"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "~/.claude/settings.json dosyasında cleanupPeriodDays değerini ayarlayın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задайте cleanupPeriodDays у ~/.claude/settings.json"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在~/.claude/settings.json中设置cleanupPeriodDays"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在~/.claude/settings.json中設定cleanupPeriodDays"
+          }
+        }
+      }
+    },
     "Set for every account" : {
       "localizations" : {
         "cs" : {
@@ -265225,8 +267324,218 @@
         }
       }
     },
-    "The catalog of Microsoft AutoUpdate for Microsoft Excel, Word, PowerPoint, Outlook, and OneNote, each asked about only while it is installed." : {},
-    "The catalog of Microsoft AutoUpdate lists an update for this build of %@ only for some Office licenses, and Peel does not read which license this Mac has." : {},
+    "The catalog of Microsoft AutoUpdate for Microsoft Excel, Word, PowerPoint, Outlook, and OneNote, each asked about only while it is installed." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Katalog Microsoft AutoUpdate pro aplikace Microsoft Excel, Word, PowerPoint, Outlook a OneNote. Peel se na každou z nich ptá, jen dokud je nainstalovaná."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Katalog von Microsoft AutoUpdate für Microsoft Excel, Word, PowerPoint, Outlook und OneNote, jeweils nur abgefragt, solange die App installiert ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El catálogo de Microsoft AutoUpdate para Microsoft Excel, Word, PowerPoint, Outlook y OneNote, al que solo se pregunta por cada una mientras está instalada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le catalogue de Microsoft AutoUpdate pour Microsoft Excel, Word, PowerPoint, Outlook et OneNote, consulté pour chaque app uniquement tant qu’elle est installée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il catalogo di Microsoft AutoUpdate per Microsoft Excel, Word, PowerPoint, Outlook e OneNote, consultato per ciascuna app solo mentre è installata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft Excel、Word、PowerPoint、Outlook、OneNote用のMicrosoft AutoUpdateのカタログです。各アプリについて、インストールされている間だけ問い合わせます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft Excel, Word, PowerPoint, Outlook 및 OneNote용 Microsoft AutoUpdate 카탈로그입니다. 각 앱에 대해서는 그 앱이 설치되어 있는 동안에만 묻습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De catalogus van Microsoft AutoUpdate voor Microsoft Excel, Word, PowerPoint, Outlook en OneNote, per app alleen opgevraagd zolang die is geïnstalleerd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Katalog Microsoft AutoUpdate dla aplikacji Microsoft Excel, Word, PowerPoint, Outlook i OneNote, z których o każdą Peel pyta tylko wtedy, gdy jest zainstalowana."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O catálogo do Microsoft AutoUpdate para o Microsoft Excel, o Word, o PowerPoint, o Outlook e o OneNote, cada um consultado só enquanto estiver instalado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catalogul Microsoft AutoUpdate pentru Microsoft Excel, Word, PowerPoint, Outlook și OneNote, pe care Peel îl întreabă despre fiecare aplicație doar cât timp aceasta este instalată."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каталог Microsoft AutoUpdate для Microsoft Excel, Word, PowerPoint, Outlook и OneNote, о каждом из которых Peel спрашивает, только пока приложение установлено."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft AutoUpdates katalog för Microsoft Excel, Word, PowerPoint, Outlook och OneNote, där Peel frågar om var och en bara så länge den är installerad."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft Excel, Word, PowerPoint, Outlook ve OneNote için Microsoft AutoUpdate kataloğu; her biri yalnızca yüklüyken sorulur."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каталог Microsoft AutoUpdate для Microsoft Excel, Word, PowerPoint, Outlook і OneNote, про кожну з яких Peel запитує лише тоді, коли цю програму інстальовано."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft AutoUpdate针对Microsoft Excel、Word、PowerPoint、Outlook和OneNote的软件目录，每个App仅在已安装时才会查询。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft AutoUpdate針對Microsoft Excel、Word、PowerPoint、Outlook和OneNote的目錄，每個App都只有在已安裝時才會詢問。"
+          }
+        }
+      }
+    },
+    "The catalog of Microsoft AutoUpdate lists an update for this build of %@ only for some Office licenses, and Peel does not read which license this Mac has." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Katalog Microsoft AutoUpdate uvádí aktualizaci tohoto sestavení aplikace %@ jen pro některé licence Office a Peel nezjišťuje, jakou licenci tento Mac má."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Katalog von Microsoft AutoUpdate nennt für diesen Build von „%@“ nur bei bestimmten Office-Lizenzen ein Update, und Peel liest nicht aus, welche Lizenz dieser Mac hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El catálogo de Microsoft AutoUpdate solo incluye una actualización de esta compilación de %@ para algunas licencias de Office, y Peel no comprueba qué licencia tiene este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le catalogue de Microsoft AutoUpdate ne répertorie une mise à jour de cette version de %@ que pour certaines licences Office, et Peel ne lit pas les informations de licence de ce Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il catalogo di Microsoft AutoUpdate riporta un aggiornamento per questa build di %@ solo per alcune licenze di Office, e Peel non legge quale licenza ha questo Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft AutoUpdateのカタログでは、このビルドの“%@”に対するアップデートが一部のOfficeライセンス向けにしか記載されておらず、Peelは、このMacがどのライセンスを使用しているかを読み取りません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft AutoUpdate 카탈로그에는 ‘%@’의 이 빌드에 대한 업데이트가 일부 Office 라이센스용으로만 나와 있으며, Peel은 이 Mac에 어떤 라이센스가 있는지 읽지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De catalogus van Microsoft AutoUpdate vermeldt een update voor deze build van %@ alleen bij sommige Office-licenties, en Peel leest niet uit welke licentie deze Mac heeft."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Katalog Microsoft AutoUpdate zawiera uaktualnienie dla tej kompilacji aplikacji %@ tylko w przypadku niektórych licencji pakietu Office, a Peel nie odczytuje, jaką licencję ma ten Mac."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para esta compilação do %@, o catálogo do Microsoft AutoUpdate lista uma atualização apenas para algumas licenças do Office, e o Peel não lê qual licença este Mac tem."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catalogul Microsoft AutoUpdate listează o actualizare pentru acest build al aplicației %@ doar pentru anumite licențe Office, iar Peel nu citește ce licență are acest Mac."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В каталоге Microsoft AutoUpdate обновление этой сборки приложения «%@» указано только для некоторых лицензий Office, а Peel не проверяет, какая лицензия используется на этом Mac."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft AutoUpdates katalog listar en uppdatering för den här versionen av %@ bara för vissa Office-licenser, och Peel läser inte av vilken licens den här datorn har."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft AutoUpdate kataloğu, %@ uygulamasının bu derlemesi için yalnızca bazı Office lisanslarına yönelik bir güncelleme listeliyor ve Peel bu Mac’in hangi lisansa sahip olduğunu okumaz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У каталозі Microsoft AutoUpdate оновлення цієї збірки програми «%@» є лише для деяких ліцензій Office, а Peel не читає, яка ліцензія на цьому Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在Microsoft AutoUpdate的软件目录中，适用于此“%@”版本的更新仅针对部分Office许可证列出，而Peel不会读取这台Mac使用的是哪种许可证。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microsoft AutoUpdate的目錄只針對部分Office授權列出「%@」這個建置版本的更新，而Peel不會讀取這部Mac使用的是哪種授權。"
+          }
+        }
+      }
+    },
     "The clock shows seconds instead of changing once a minute." : {
       "localizations" : {
         "cs" : {
@@ -273404,7 +275713,112 @@
         }
       }
     },
-    "The transcripts of the sessions of Claude Code, and the memory notes of each project." : {},
+    "The transcripts of the sessions of Claude Code, and the memory notes of each project." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přepisy relací Claude Code a poznámky v paměti každého projektu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Transkripte der Sitzungen von Claude Code und die Memory-Notizen zu jedem Projekt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las transcripciones de las sesiones de Claude Code y las notas de memoria de cada proyecto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcriptions des sessions de Claude Code, et notes de mémoire de chaque projet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le trascrizioni delle sessioni di Claude Code e le note di memoria di ogni progetto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Codeのセッションのトランスクリプトと、プロジェクトごとのメモリファイルです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code 세션의 대화 기록과 각 프로젝트의 메모리 노트입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De transcripten van de sessies in Claude Code, en de geheugennotities van elk project."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisy sesji Claude Code oraz notatki pamięci każdego projektu."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As transcrições das sessões do Claude Code e as notas de memória de cada projeto."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcrierile sesiunilor Claude Code și notițele de memorie ale fiecărui proiect."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записи сеансов Claude Code и заметки в памяти каждого проекта."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkript av sessioner i Claude Code, och minnesanteckningar för varje projekt."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code oturumlarının dökümleri ve her projenin bellek notları."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стенограми сеансів Claude Code і нотатки памʼяті кожного проєкту."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code的会话记录，以及每个项目的记忆笔记。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code各工作階段的對話記錄，以及每個計畫案的記憶筆記。"
+          }
+        }
+      }
+    },
     "The uninstaller %@ names is not on this Mac, so follow the instructions from %@." : {
       "localizations" : {
         "cs" : {
@@ -273835,9 +276249,324 @@
         }
       }
     },
-    "The versions of Node.js that nvm installed, side by side." : {},
-    "The versions of Python that pyenv installed, side by side." : {},
-    "The versions of Python that uv installed, side by side." : {},
+    "The versions of Node.js that nvm installed, side by side." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verze Node.js, které nvm nainstaloval vedle sebe."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Versionen von Node.js, die nvm nebeneinander installiert hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las versiones de Node.js que instaló nvm, una junto a otra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versions de Node.js installées côte à côte par nvm."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le versioni di Node.js installate da nvm, una accanto all’altra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nvmが並べてインストールしたNode.jsの各バージョンです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nvm이 나란히 설치한 Node.js 버전입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De versies van Node.js die nvm naast elkaar heeft geïnstalleerd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wersje Node.js zainstalowane obok siebie przez nvm."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As versões do Node.js que o nvm instalou lado a lado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiunile de Node.js instalate de nvm, una lângă alta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версии Node.js, установленные nvm рядом друг с другом."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Node.js-versioner som nvm har installerat sida vid sida."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nvm aracının yan yana yüklediği Node.js sürümleri."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версії Node.js, які nvm інсталював поруч одна з одною."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nvm并排安装的各个Node.js版本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nvm並存安裝的各個Node.js版本。"
+          }
+        }
+      }
+    },
+    "The versions of Python that pyenv installed, side by side." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verze Pythonu, které pyenv nainstaloval vedle sebe."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Versionen von Python, die pyenv nebeneinander installiert hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las versiones de Python que instaló pyenv, una junto a otra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versions de Python installées côte à côte par pyenv."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le versioni di Python installate da pyenv, una accanto all’altra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pyenvが並べてインストールしたPythonの各バージョンです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pyenv가 나란히 설치한 Python 버전입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De versies van Python die pyenv naast elkaar heeft geïnstalleerd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wersje Pythona zainstalowane obok siebie przez pyenv."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As versões do Python que o pyenv instalou lado a lado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiunile de Python instalate de pyenv, una lângă alta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версии Python, установленные pyenv рядом друг с другом."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Python-versioner som pyenv har installerat sida vid sida."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pyenv aracının yan yana yüklediği Python sürümleri."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версії Python, які pyenv інсталював поруч одна з одною."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pyenv并排安装的各个Python版本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pyenv並存安裝的各個Python版本。"
+          }
+        }
+      }
+    },
+    "The versions of Python that uv installed, side by side." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verze Pythonu, které uv nainstaloval vedle sebe."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Versionen von Python, die uv nebeneinander installiert hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las versiones de Python que instaló uv, una junto a otra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versions de Python installées côte à côte par uv."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le versioni di Python installate da uv, una accanto all’altra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uvが並べてインストールしたPythonの各バージョンです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uv가 나란히 설치한 Python 버전입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De versies van Python die uv naast elkaar heeft geïnstalleerd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wersje Pythona zainstalowane obok siebie przez uv."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As versões do Python que o uv instalou lado a lado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiunile de Python instalate de uv, una lângă alta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версии Python, установленные uv рядом друг с другом."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Python-versioner som uv har installerat sida vid sida."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uv aracının yan yana yüklediği Python sürümleri."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версії Python, які uv інсталював поруч одна з одною."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uv并排安装的各个Python版本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uv並存安裝的各個Python版本。"
+          }
+        }
+      }
+    },
     "The versions of Rust that rustup installed, each a whole compiler and standard library." : {
       "localizations" : {
         "cs" : {
@@ -300646,7 +303375,112 @@
         }
       }
     },
-    "Update checks" : {},
+    "Update checks" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontroly aktualizací"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update-Prüfungen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobaciones de actualizaciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherches de mises à jour"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifiche degli aggiornamenti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アップデートの確認"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업데이트 확인"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updatecontroles"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprawdzanie uaktualnień"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificações de atualizações"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Căutarea actualizărilor"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверка обновлений"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uppdateringskontroller"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güncelleme denetimleri"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перевірки оновлень"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新检查"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢查更新項目"
+          }
+        }
+      }
+    },
     "Update to %@" : {
       "localizations" : {
         "cs" : {
@@ -302471,7 +305305,112 @@
         }
       }
     },
-    "Usage data" : {},
+    "Usage data" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Údaje o používání"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutzungsdaten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos de uso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données d’utilisation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dati di utilizzo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用状況データ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용 데이터"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruiksgegevens"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dane o użytkowaniu"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dados de uso"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date de utilizare"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Данные об использовании"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Användningsdata"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanım verileri"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дані про використання"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用数据"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用狀況資料"
+          }
+        }
+      }
+    },
     "Use Factory Reset on Rancher Desktop’s Troubleshooting page" : {
       "localizations" : {
         "cs" : {
@@ -339819,8 +342758,218 @@
         }
       }
     },
-    "macOS did not say whether Peel still opens at login. If System Settings > General > Login Items & Extensions lists it, remove it there." : {},
-    "macOS did not say whether the Peel helper is installed, so Peel stayed where it was. Try again in a moment." : {},
+    "macOS did not say whether Peel still opens at login. If System Settings > General > Login Items & Extensions lists it, remove it there." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systém macOS nesdělil, zda se Peel stále otevírá při přihlášení. Pokud je uvedený v Nastavení systému > Obecné > Aktivace položek a rozšíření při přihlášení, odstraňte ho tam."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS hat nicht mitgeteilt, ob Peel noch bei der Anmeldung geöffnet wird. Wenn Peel unter „Systemeinstellungen“ > „Allgemein“ > „Anmeldeobjekte & Erweiterungen“ aufgeführt ist, entferne es dort."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no ha dicho si Peel sigue abriéndose al iniciar sesión. Si aparece en Ajustes del Sistema > General > Ítems de inicio y extensiones, elimínalo ahí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS n’a pas indiqué si Peel s’ouvre toujours avec la session. S’il figure dans Réglages Système > Général > Ouverture et extensions, retirez-le de la liste."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS non ha detto se Peel si apre ancora al login. Se compare in Impostazioni di Sistema > Generali > Elementi login ed estensioni, rimuovilo da lì."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peelがまだログイン時に開くように設定されているかどうかを、macOSは報告しませんでした。“システム設定”＞“一般”＞“ログイン項目と機能拡張”にPeelが表示されている場合は、そこで取り除いてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel이 로그인 시 계속 열리는지 macOS가 알려 주지 않았습니다. 시스템 설정 > 일반 > 로그인 항목 및 확장 프로그램에 Peel이 표시되어 있으면 그곳에서 제거하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS heeft niet gemeld of Peel nog steeds wordt geopend als je inlogt. Wordt Peel vermeld in Systeeminstellingen > Algemeen > Inlogonderdelen en extensies, verwijder het daar dan."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS nie podał, czy Peel nadal otwiera się podczas logowania. Jeśli Peel jest na liście w Ustawieniach systemowych > Ogólne > Rzeczy i rozszerzenia otwierane podczas logowania, usuń go tam."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS não disse se o Peel ainda abre no início da sessão. Se ele aparecer em Ajustes do Sistema > Geral > Itens de Início de Sessão e Extensões, remova-o ali."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS nu a spus dacă Peel se mai deschide la login. Dacă apare în Configurări sistem > General > Lansare la login și extensii, eliminați‑l de acolo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS не сообщила, продолжает ли Peel открываться при входе. Если Peel указан в разделе «Системные настройки» > «Основные» > «Объекты входа и расширения», удалите его оттуда."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS sa inte om Peel fortfarande öppnas vid inloggning. Om Peel visas i Systeminställningar > Allmänt > Startobjekt och tillägg tar du bort den därifrån."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS, Peel’in oturum açıldığında hâlâ açılıp açılmadığını söylemedi. Sistem Ayarları > Genel > Oturum Açma Öğeleri ve Genişletmeler bölümünde listeleniyorsa onu oradan kaldırın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS не повідомила, чи Peel досі відкривається під час входу в систему. Якщо Peel показано в розділі Системні параметри > Загальні > Автозапуск і розширення, вилучіть її там."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS没有说明Peel是否仍会在登录时打开。如果“系统设置”>“通用”>“登录项与扩展”中列出了Peel，请在那里将其移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS沒有說明Peel是否仍在登入時打開。如果「系統設定」>「一般」>「登入項目與延伸功能」中列出了Peel，請在那裡將它移除。"
+          }
+        }
+      }
+    },
+    "macOS did not say whether the Peel helper is installed, so Peel stayed where it was. Try again in a moment." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systém macOS nesdělil, zda je pomocník Peelu nainstalovaný, a tak Peel zůstal na svém místě. Zkuste to za chvíli znovu."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS hat nicht mitgeteilt, ob das Hilfsprogramm von Peel installiert ist, daher ist Peel geblieben, wo es war. Versuche es in Kürze erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no ha dicho si el asistente de Peel está instalado, así que Peel se ha quedado donde estaba. Vuelve a intentarlo dentro de un momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS n’a pas indiqué si l’utilitaire de Peel est installé : Peel est donc resté à sa place. Réessayez dans un moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS non ha detto se l’assistente di Peel è installato, quindi Peel è rimasto dov’era. Riprova tra qualche istante."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PeelのヘルパーがインストールされているかどうかをmacOSが報告しなかったため、Peelは移動しませんでした。しばらくしてからやり直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel 보조 프로그램이 설치되어 있는지 macOS가 알려 주지 않았으므로 Peel은 원래 위치에 그대로 있습니다. 잠시 후 다시 시도하십시오."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS heeft niet gemeld of het hulpprogramma van Peel is geïnstalleerd, dus Peel is gebleven waar het was. Probeer het zo direct opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS nie podał, czy pomocnik Peel jest zainstalowany, więc Peel pozostał na miejscu. Spróbuj ponownie za chwilę."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS não disse se o auxiliar do Peel está instalado, então o Peel ficou onde estava. Tente novamente em alguns instantes."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS nu a spus dacă instrumentul de ajutor Peel este instalat, așa că Peel a rămas unde era. Încercați din nou peste o clipă."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS не сообщила, установлен ли помощник Peel, поэтому Peel остался на месте. Повторите попытку чуть позже."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS sa inte om Peels hjälpprogram är installerat, så Peel stannade där den var. Försök igen om en stund."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS, Peel’in yardımcısının yüklü olup olmadığını söylemedi, bu yüzden Peel olduğu yerde kaldı. Biraz sonra yeniden deneyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS не повідомила, чи інстальовано помічника Peel, тож Peel лишилася на місці. Спробуйте ще раз трохи пізніше."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS没有说明Peel的帮助程序是否已安装，因此Peel仍留在原处。请稍后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS沒有說明Peel的輔助程式是否已安裝，因此Peel保留在原處。請稍後再試一次。"
+          }
+        }
+      }
+    },
     "macOS did not stop it, so it runs as it was until the Mac restarts, and from the new file after that." : {
       "localizations" : {
         "cs" : {
@@ -341305,7 +344454,112 @@
         }
       }
     },
-    "macOS has not said yet whether the Peel helper is installed." : {},
+    "macOS has not said yet whether the Peel helper is installed." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systém macOS zatím nesdělil, zda je pomocník Peelu nainstalovaný."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS hat noch nicht mitgeteilt, ob das Hilfsprogramm von Peel installiert ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS aún no ha dicho si el asistente de Peel está instalado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS n’a pas encore indiqué si l’utilitaire de Peel est installé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS non ha ancora detto se l’assistente di Peel è installato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peelのヘルパーがインストールされているかどうかを、macOSはまだ報告していません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peel 보조 프로그램이 설치되어 있는지 macOS가 아직 알려 주지 않았습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS heeft nog niet gemeld of het hulpprogramma van Peel is geïnstalleerd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS jeszcze nie podał, czy pomocnik Peel jest zainstalowany."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS ainda não disse se o auxiliar do Peel está instalado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS nu a spus încă dacă instrumentul de ajutor Peel este instalat."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS еще не сообщила, установлен ли помощник Peel."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS har ännu inte sagt om Peels hjälpprogram är installerat."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS, Peel’in yardımcısının yüklü olup olmadığını henüz söylemedi."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ще не повідомила, чи інстальовано помічника Peel."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS尚未说明Peel的帮助程序是否已安装。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS尚未說明Peel的輔助程式是否已安裝。"
+          }
+        }
+      }
+    },
     "macOS installed %@, which came with %@, and removes it only when the app goes to the Trash in Finder, sometimes at the next restart. Orphaned Files then lists what the app left." : {
       "localizations" : {
         "cs" : {
@@ -349752,7 +353006,112 @@
         }
       }
     },
-    "nvm Node.js Versions" : {},
+    "nvm Node.js Versions" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verze Node.js v nvm"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Node.js-Versionen von nvm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiones de Node.js de nvm"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versions Node.js de nvm"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versioni Node.js di nvm"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nvmのNode.jsバージョン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nvm Node.js 버전"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Node.js-versies van nvm"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wersje Node.js z nvm"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versões do Node.js do nvm"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiuni Node.js din nvm"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версии Node.js в nvm"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Node.js-versioner i nvm"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nvm Node.js Sürümleri"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версії Node.js у nvm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nvm Node.js版本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nvm的Node.js版本"
+          }
+        }
+      }
+    },
     "of %@" : {
       "localizations" : {
         "cs" : {
@@ -349965,7 +353324,112 @@
         }
       }
     },
-    "pyenv Python Versions" : {},
+    "pyenv Python Versions" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verze Pythonu v pyenv"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Python-Versionen von pyenv"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiones de Python de pyenv"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versions Python de pyenv"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versioni Python di pyenv"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pyenvのPythonバージョン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pyenv Python 버전"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Python-versies van pyenv"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wersje Pythona z pyenv"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versões do Python do pyenv"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiuni Python din pyenv"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версии Python в pyenv"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Python-versioner i pyenv"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pyenv Python Sürümleri"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версії Python у pyenv"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pyenv Python版本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pyenv的Python版本"
+          }
+        }
+      }
+    },
     "ssh asks for a key’s passphrase once, saves it in your keychain, and adds the key to the agent." : {
       "localizations" : {
         "cs" : {
@@ -351026,7 +354490,112 @@
         }
       }
     },
-    "uv Python Versions" : {},
+    "uv Python Versions" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verze Pythonu v uv"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Python-Versionen von uv"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiones de Python de uv"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versions Python d’uv"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versioni Python di uv"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uvのPythonバージョン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uv Python 버전"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Python-versies van uv"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wersje Pythona z uv"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versões do Python do uv"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiuni Python din uv"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версии Python в uv"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Python-versioner i uv"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uv Python Sürümleri"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версії Python в uv"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uv Python版本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "uv的Python版本"
+          }
+        }
+      }
+    },
     "zsh doesn’t read Peel’s settings yet" : {
       "localizations" : {
         "cs" : {
