@@ -126,7 +126,7 @@ Everything that decides and acts is in `Packages/PeelCore/`, with the tests.
 - `.github/`: the Checks workflow and the fewest tests it accepts (`test-floor.txt`), the monthly count behind the
   downloads badge in the README, the workflow that tells IndexNow which pages of the site changed, the Dependabot
   settings, the issue and discussion forms, the pull request template, CODEOWNERS, which asks for my review of
-  every pull request, and the sponsor link in FUNDING.yml.
+  every pull request, and the sponsor links in FUNDING.yml.
 - `docs/`: the Peel website, peel.tuguidragos.com. Its English page is written by hand, and the page of each other
   language is written from it.
 - `memorial/`: the story of how Peel was made, which the README links to.

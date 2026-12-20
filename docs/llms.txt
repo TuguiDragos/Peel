@@ -89,3 +89,4 @@ The stars of today are the `stargazers_count` field of [what GitHub answers abou
 - [Security policy](https://raw.githubusercontent.com/TuguiDragos/Peel/main/SECURITY.md): how to report a security problem
 - [Source code](https://github.com/TuguiDragos/Peel)
 - [Sponsor](https://github.com/sponsors/TuguiDragos): GitHub Sponsors
+- [Buy Me a Coffee](https://buymeacoffee.com/tuguidragos): support Peel with a card, no account needed

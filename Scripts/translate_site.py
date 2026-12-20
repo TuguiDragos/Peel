@@ -70,7 +70,7 @@ VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "met
 OPAQUE = {"script", "style", "svg", "code"}
 # Names that read the same in every language.
 SAME = {"Peel", "peel", "GitHub", "Xcode", "Homebrew", "LinkedIn", "Credly", "X", "Bluesky", "Mastodon", "Threads",
-        "Instagram", "YouTube", "Incandescence"}
+        "Instagram", "YouTube", "Incandescence", "Buy Me a Coffee"}
 SPOKEN = ("alt", "aria-label", "aria-roledescription")
 CARDS = {("name", "description"), ("property", "og:title"), ("property", "og:description"),
          ("property", "og:image:alt"), ("name", "twitter:title"), ("name", "twitter:description"),
