@@ -27,6 +27,19 @@ struct AppPageTextTests {
         #expect(UpdateStatusBadge.reason(.dependsOnTheLicense, name: "Microsoft Excel", brew: "brew").key == "The catalog of Microsoft AutoUpdate lists an update for this build of %@ only for some Office licenses, and Peel does not read which license this Mac has.")
     }
 
+    @Test func anUpdateFromMicrosoftIsLeftToMicrosoftAutoUpdate() {
+        let office = InstalledApp(
+            url: URL(filePath: "/Applications/Microsoft OneNote.app"), bundleIdentifier: "com.microsoft.onenote.mac",
+            name: "Microsoft OneNote", updateFeed: .microsoftAutoUpdate(URL(filePath: "/catalog.xml"))
+        )
+        let other = InstalledApp(
+            url: URL(filePath: "/Applications/Example.app"), bundleIdentifier: "org.example.app", name: "Example",
+            updateFeed: .sparkle(URL(filePath: "/appcast.xml"))
+        )
+        #expect(AppPageHeader.updateFromTheMaker(office).key == "Microsoft has it. Update with Microsoft AutoUpdate.")
+        #expect(AppPageHeader.updateFromTheMaker(other).key == "The maker has it. Update from inside the app.")
+    }
+
     @Test func theResetSheetIsShort() {
         #expect(ResetSheet.changeOfMindNote.key == "The old settings were saved before they were cleared. Put them back from here, or later from Settings > General > Saved Settings, where the copy stays until you move it to the Trash. History will not put the old files back once the app has written new ones in their place.")
         #expect(ResetSheet.privacyNote("Example").key == "Peel clears what %@ was allowed to access, such as the camera or the microphone, so it asks you again. History cannot bring that back.")

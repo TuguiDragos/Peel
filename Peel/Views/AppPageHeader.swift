@@ -195,7 +195,17 @@ struct AppPageHeader: View {
         case .homebrew where homebrew.leavesChangesToTerminal:
             HomebrewLibrary.homebrewElsewhere
         case .homebrew: "Homebrew has it. Peel can run the upgrade for you."
-        case .developer, .automatic: "The maker has it. Update from inside the app."
+        case .developer, .automatic: Self.updateFromTheMaker(plan.app)
+        }
+    }
+
+    /// Where an update the maker of `app` has is installed from. Office updates through Microsoft AutoUpdate, which a
+    /// copy Homebrew installed comes without, so its Help menu may have no Check for Updates.
+    static func updateFromTheMaker(_ app: InstalledApp) -> LocalizedStringResource {
+        if case .microsoftAutoUpdate = app.updateFeed {
+            "Microsoft has it. Update with Microsoft AutoUpdate."
+        } else {
+            "The maker has it. Update from inside the app."
         }
     }
 
