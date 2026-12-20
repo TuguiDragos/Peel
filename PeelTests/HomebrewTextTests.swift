@@ -29,7 +29,7 @@ struct HomebrewTextTests {
         #expect(HomebrewProgressView.stopNote.key == "A package being installed may be left half installed and need installing again. An app may stay in a Homebrew folder until you reinstall its cask.")
     }
 
-    @Test func aFolderHomebrewCannotChangeIsInTheTitleAndTheStepEndsInTheCommand() {
+    @Test func aFolderHomebrewCannotChangeIsInTheTitleAndTheStepEndsInTheCommand() throws {
         let root = HomebrewLibrary.CantChange.of(.init(folder: folder, owner: .root), isAdministrator: true)
         let asked = HomebrewLibrary.CantChange.of(.init(folder: folder, owner: .root), isAdministrator: false)
         let mine = HomebrewLibrary.CantChange.of(.init(folder: folder, owner: .thisAccount), isAdministrator: true)
@@ -44,6 +44,13 @@ struct HomebrewTextTests {
         #expect(mine.step?.key == "Let this account write to it by running this in Terminal: %@")
         #expect(root.command?.hasPrefix("sudo chown -R ") == true)
         #expect(mine.command?.hasPrefix("chmod u+w ") == true)
+        for change in [root, asked, mine] {
+            let command = try #require(change.command)
+            #expect(command.contains(" "))
+            #expect(change.step.map { String(localized: $0) }?.hasSuffix(command) == true)
+            #expect(change.stepInANotice?.key == change.step?.key)
+            #expect(change.stepInANotice.map { String(localized: $0) }?.hasSuffix(command.keptWhole) == true)
+        }
     }
 
     @Test func anotherAccountsHomebrewSaysWhoseItIs() {

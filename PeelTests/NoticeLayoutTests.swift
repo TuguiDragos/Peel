@@ -47,7 +47,7 @@ private let paragraph = "Peel couldn’t look inside /Library/Bluetooth, /Librar
 struct NoticeLayoutTests {
     private func notice(_ detail: String, width: CGFloat) async -> Frames {
         let frames = Frames()
-        let view = Notice(title: Text(verbatim: "Some folders couldn’t be read"), detail: nil, step: Text(verbatim: detail)) {
+        let view = Notice(title: Text(verbatim: "Some folders couldn’t be read"), detail: nil, step: "\(detail)") {
             button("Open System Settings", into: frames)
             button("Reopen Peel", into: frames)
         }
@@ -68,21 +68,20 @@ struct NoticeLayoutTests {
         #expect(abs((settings.minX + reopen.maxX) / 2 - frames.panel.midX) < 1)
     }
 
-    @Test func aLongStepStandsUnderTheTitleAndItsButtons() async throws {
+    @Test func aLongStepSendsItsButtonsUnderIt() async throws {
         let frames = await notice([paragraph, paragraph, paragraph].joined(separator: "\n\n"), width: 900)
         let settings = try #require(frames.buttons["Open System Settings"])
         let reopen = try #require(frames.buttons["Reopen Peel"])
 
         #expect(settings.minY == reopen.minY)
-        #expect(abs(reopen.maxX - (frames.panel.maxX - 12)) < 1)
-        #expect(reopen.maxY < frames.panel.minY + 48)
+        #expect(reopen.maxY > frames.panel.maxY - 48)
     }
 
-    @Test func aShortNoticeKeepsItsButtonsOnTheLineOfItsTitle() async throws {
+    @Test func aShortNoticeHasItsButtonsInItsMiddle() async throws {
         let frames = await notice("Give Peel Full Disk Access.", width: 900)
         let reopen = try #require(frames.buttons["Reopen Peel"])
 
-        #expect(reopen.midY < frames.panel.midY)
+        #expect(abs(reopen.midY - frames.panel.midY) < 1)
         #expect(abs(reopen.maxX - (frames.panel.maxX - 12)) < 1)
     }
 
@@ -108,18 +107,18 @@ struct NoticeLayoutTests {
         #expect(note.label == Text("More Info"))
     }
 
-    @Test func aStepTakesTheWholeWidthUnderALongButton() async throws {
+    @Test func aStepThatWrapsBesideALongButtonLeavesItInTheMiddle() async throws {
         let frames = Frames()
         let view = Notice(
             title: Text(verbatim: "Peel couldn’t read your exclusions"), detail: nil,
-            step: Text(verbatim: "Peel removes nothing and puts nothing back until you start the list over in Settings.")
+            step: "Peel removes nothing and puts nothing back until you start the list over in Settings."
         ) {
             button("Open Peel Settings", into: frames)
         }
         .measured(into: frames)
         let open = try #require(await laidOut(view, width: 560, frames: frames, buttons: 1).buttons["Open Peel Settings"])
 
-        #expect(open.midY < frames.panel.midY)
+        #expect(abs(open.midY - frames.panel.midY) < 1)
         #expect(abs(open.maxX - (frames.panel.maxX - 12)) < 1)
     }
 

@@ -961,7 +961,7 @@ private struct CantChangeNotice: View {
     var body: some View {
         // The step ends in the command to copy, so it stays on the page.
         Notice(
-            title: Text(reason.noteTitle), detail: Text(reason.detail), kind: .note, step: reason.step.map { Text($0) }
+            title: Text(reason.noteTitle), detail: Text(reason.detail), kind: .note, step: reason.stepInANotice
         ) {
             if let command = reason.command {
                 CopyButton(text: command)

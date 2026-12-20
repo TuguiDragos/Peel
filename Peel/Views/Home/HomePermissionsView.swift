@@ -105,7 +105,7 @@ struct HomePermissionsContent: View {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     name(permission, state: state)
                         // VoiceOver hears the state with the name it belongs to, so the line under it is left out.
-                        .accessibilityValue(Text(status))
+                        .accessibilityValue(MacOSName.spoken(String(localized: status)))
                     InfoNote(
                         name: String(localized: permission.title),
                         detail: home.detail(of: permission),
@@ -248,7 +248,7 @@ struct HomePermissionsContent: View {
                 detail: nil,
                 kind: step.asksToAct ? .problem : .note,
                 isAlbum: true,
-                step: step.line(on: home.release).map { Text($0) },
+                step: step.line(on: home.release),
                 commandLines: step.command.map { [$0] } ?? []
             ) {
                 if let button = step.button {

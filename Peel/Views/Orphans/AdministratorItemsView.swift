@@ -4,7 +4,7 @@ import SwiftUI
 
 /// What only an administrator can move, from where Peel's helper can't move it, and how to remove it by hand.
 struct AdministratorItemsView: View {
-    static let howToRemove: LocalizedStringResource = "Only an administrator can move these, and the Peel helper cannot. To remove one, show it in Finder, drag it to the Trash, and enter an administrator name and password."
+    static let howToRemove: LocalizedStringResource = "Only an administrator can move these, and the Peel\u{00A0}helper cannot. To remove one, show it in Finder, drag it to the Trash, and enter an administrator name and password."
 
     @Environment(OrphanLibrary.self) private var orphans
     let items: [AdministratorItem]

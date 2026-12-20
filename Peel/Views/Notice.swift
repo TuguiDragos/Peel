@@ -26,7 +26,7 @@ struct Notice<Actions: View>: View {
     /// True on Home, which draws the notice in the album's look.
     var isAlbum = false
     /// What has to be read to act, kept under the title: the sentence before a command to copy, or steps in Finder.
-    var step: Text?
+    var step: LocalizedStringResource?
     /// The lines the step asks the person to copy into Terminal, drawn under it with Copy.
     var commandLines: [String] = []
     /// A page the circled i leads to, with the words it goes by, already localized.
@@ -39,7 +39,7 @@ struct Notice<Actions: View>: View {
 
     var body: some View {
         NoticeLayout(
-            markGap: isAlbum ? 10 : 6, detailClearsTheButtons: isAlbum,
+            markGap: isAlbum ? 10 : 6,
             wordsMiddle: WordsMiddle(of: titleFont, in: fontContext, onPixelsOf: displayScale)
         ) {
             mark
@@ -88,14 +88,13 @@ struct Notice<Actions: View>: View {
     }
 
     @ViewBuilder
-    private func stepWithItsCommand(_ step: Text) -> some View {
+    private func stepWithItsCommand(_ step: LocalizedStringResource) -> some View {
         if commandLines.isEmpty {
-            step
+            StepText(words: AttributedString(localized: step))
                 .font(stepFont)
                 .foregroundStyle(.secondary)
-                .barInSkeleton(stepFont)
         } else {
-            CopyableLines(caption: step, lines: commandLines, isAlbum: isAlbum)
+            CopyableLines(caption: Text(step), lines: commandLines, isAlbum: isAlbum)
         }
     }
 
@@ -150,6 +149,70 @@ struct Notice<Actions: View>: View {
                 .drawnInSkeleton(cornerRadius: .infinity)
                 .accessibilityRepresentation { Image(systemName: kindSymbol) }
         }
+    }
+}
+
+/// A notice's step line, broken where `StepLines` breaks it for the room it is given, and read aloud as macOS writes
+/// the names it keeps whole.
+struct StepText: View {
+    let words: AttributedString
+    @Environment(\.font) private var font
+    @Environment(\.fontResolutionContext) private var fontContext
+
+    var body: some View {
+        let text = String(words.characters)
+        let pieces = StepLines.pieces(of: text, language: Bundle.main.preferredLocalizations.first)
+        let drawn = (font ?? .body).resolve(in: fontContext).ctFont
+        let widths = pieces.map { Self.width(of: String(text[$0.range]), in: drawn) }
+        let layouts = StepLines.layouts(of: pieces, widths: widths, space: Self.width(of: " ", in: drawn))
+        let spoken = MacOSName.spoken(text)
+        // Each is tried at its whole height, so lines that fit only once cut short are never the ones shown.
+        ViewThatFits(in: .horizontal) {
+            ForEach(layouts.indices, id: \.self) { index in
+                Text(broken(layouts[index].lines, of: pieces, in: text)).accessibilityLabel(spoken).barInSkeleton()
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            NoRoomForTheRules { Text(words).accessibilityLabel(spoken).barInSkeleton() }
+        }
+    }
+
+    /// The words, with a line break at the end of each of `lines` but the last, in place of the space there. Where the
+    /// text breaks its own line, its own breaks stay.
+    private func broken(_ lines: [Range<Int>], of pieces: [StepLines.Piece], in text: String) -> AttributedString {
+        var broken = AttributedString()
+        var end = text.startIndex
+        for line in lines {
+            let from = pieces[line.lowerBound].range.lowerBound
+            if !broken.characters.isEmpty {
+                let between = text[end..<from]
+                broken.append(AttributedString(between.contains(where: \.isNewline) ? String(between) : "\n"))
+            }
+            end = pieces[line.upperBound - 1].range.upperBound
+            let offset = text.distance(from: text.startIndex, to: from)
+            let start = words.index(words.startIndex, offsetByCharacters: offset)
+            broken.append(words[start..<words.index(start, offsetByCharacters: text.distance(from: from, to: end))])
+        }
+        return broken
+    }
+
+    private static func width(of text: String, in font: CTFont) -> CGFloat {
+        let line = NSAttributedString(string: text, attributes: [.font: font]) as CFAttributedString
+        return CTLineGetTypographicBounds(CTLineCreateWithAttributedString(line), nil, nil, nil)
+    }
+}
+
+/// A step line in a room narrower than any lines of the rules, broken where the system breaks it. It says it is wider
+/// than the room, so the notice puts its buttons under it.
+private struct NoRoomForTheRules: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let text = subviews.first else { return .zero }
+        let size = text.sizeThatFits(proposal)
+        guard let room = proposal.width, room.isFinite else { return size }
+        return CGSize(width: room + 1, height: size.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 

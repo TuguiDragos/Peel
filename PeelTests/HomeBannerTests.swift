@@ -35,6 +35,7 @@ struct HomeBannerTests {
         ]
         for name in names {
             #expect(!MacOSName.kept(name).contains(" "))
+            #expect(MacOSName.spoken(MacOSName.kept(name)) == String(localized: name))
         }
         func line(_ step: PermissionStep, _ release: PermissionStep.Release) throws -> String {
             String(localized: try #require(step.line(on: release)))

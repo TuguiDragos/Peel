@@ -720,6 +720,11 @@ Every change is below, in detail.
 
 #### Every page
 
+- The buttons of a notice stand in the middle of the notice, beside its title and the line under it, where they stood
+  on the line of the title, on Home as on every other page. The line under the title takes as few lines as fit, breaks
+  at the end of a sentence or at a comma or a colon before it breaks between words, and never splits the name of
+  something macOS shows or of the Peel helper, a path, or a command. No line ends with a short word such as a
+  preposition, and the last line never keeps a word or two.
 - The circled i sits on the middle of the capitals of the words beside it, where macOS puts a symbol in text, on the
   middle of their lowercase letters beside a page's title, and on the middle of the figures of the size it follows at
   the end of a row.

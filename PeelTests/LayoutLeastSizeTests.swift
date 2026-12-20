@@ -13,10 +13,28 @@ struct LayoutLeastSizeTests {
     @Test func aNoticeAskedForItsLeastSizeIsNoTallerThanItsIdealOne() {
         let heights = leastAndIdealHeight(of: Notice(
             title: Text(verbatim: "History no longer lists 1 older removal"), detail: nil, kind: .note,
-            step: Text(verbatim: "What was moved is still in the Trash unless you emptied it.")
+            step: "What was moved is still in the Trash unless you emptied it."
         ) { EmptyView() })
 
         #expect(heights.least <= heights.ideal)
+    }
+
+    @Test func aStepNoLinesOfTheRulesFitSaysItIsWiderThanItsRoom() {
+        let step = StepText(words: AttributedString("Run " + String(repeating: "abcdefghij", count: 8) + " now.")).font(.caption)
+        let host = NSHostingController(rootView: step)
+
+        #expect(host.sizeThatFits(in: CGSize(width: 200, height: 1000)).width > 200)
+        #expect(host.sizeThatFits(in: CGSize(width: 1000, height: 1000)).width < 1000)
+    }
+
+    @Test func aStepIsNeverShownInAFormThatFitsOnlyOnceCutShort() {
+        let step = StepText(words: AttributedString(
+            "First, second, and then a much longer last part of the sentence that runs well past the room."
+        )).font(.caption)
+        let host = NSHostingController(rootView: step)
+
+        #expect(host.sizeThatFits(in: CGSize(width: 200, height: 1000)).width > 150)
+        #expect(host.sizeThatFits(in: CGSize(width: 200, height: 27)).width > 150)
     }
 
     @Test func aFlowAskedForItsLeastSizeIsNoTallerThanItsIdealOne() {

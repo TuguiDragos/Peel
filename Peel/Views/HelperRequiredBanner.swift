@@ -22,7 +22,7 @@ struct HelperRequiredBanner: View {
     var body: some View {
         if let step = home.helperStep {
             Notice(
-                title: Text(step.title), detail: need.words, step: step.line(on: home.release).map { Text($0) },
+                title: Text(step.title), detail: need.words, step: step.line(on: home.release),
                 commandLines: step.command.map { [$0] } ?? []
             ) {
                 if let button = step.button {

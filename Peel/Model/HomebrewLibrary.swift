@@ -223,9 +223,28 @@ final class HomebrewLibrary {
         let noteTitle: LocalizedStringResource
         /// Why, naming the folder, so it reads on its own where the note's title isn't shown.
         let detail: LocalizedStringResource
-        /// What to run in Terminal to put it right, ending in `command`.
-        var step: LocalizedStringResource?
         var command: String?
+        private var asks: Asks?
+
+        private enum Asks {
+            case anAdministrator, toGiveItBack, toWrite
+        }
+
+        /// What to run in Terminal to put it right, ending in `command`.
+        var step: LocalizedStringResource? { command.flatMap(step(ending:)) }
+
+        /// The same step for a notice, whose lines keep the command whole (`StepLines`).
+        var stepInANotice: LocalizedStringResource? { command.flatMap { step(ending: $0.keptWhole) } }
+
+        private func step(ending command: String) -> LocalizedStringResource? {
+            switch asks {
+            case .anAdministrator:
+                "An administrator runs this in Terminal, or you run it after `su` and the short name of an administrator: \(command)"
+            case .toGiveItBack: "Give it back to this account by running this in Terminal: \(command)"
+            case .toWrite: "Let this account write to it by running this in Terminal: \(command)"
+            case nil: nil
+            }
+        }
 
         /// Root can't help, since Homebrew refuses to run as root (`brew.sh`), and a folder of this account's own only
         /// lacks a permission, so only another account's is theirs to change.
@@ -244,21 +263,17 @@ final class HomebrewLibrary {
                     detail: "Only that account can update or change it."
                 )
             case .root:
-                let step: LocalizedStringResource
-                if AdministratorCommand.needsAnAdministrator(command, isAdministrator: isAdministrator) {
-                    step = "An administrator runs this in Terminal, or you run it after `su` and the short name of an administrator: \(command)"
-                } else {
-                    step = "Give it back to this account by running this in Terminal: \(command)"
-                }
+                let asks: Asks = AdministratorCommand.needsAnAdministrator(command, isAdministrator: isAdministrator)
+                    ? .anAdministrator : .toGiveItBack
                 return CantChange(
                     title: "This Account Can’t Change Homebrew", noteTitle: "Homebrew cannot change \(folder)",
-                    detail: "\(folder) belongs to root, and Homebrew does not run as root.", step: step, command: command
+                    detail: "\(folder) belongs to root, and Homebrew does not run as root.", command: command, asks: asks
                 )
             case .thisAccount:
                 return CantChange(
                     title: "This Account Can’t Change Homebrew", noteTitle: "Homebrew cannot change \(folder)",
-                    detail: "\(folder) belongs to this account but cannot be written to.",
-                    step: "Let this account write to it by running this in Terminal: \(command)", command: command
+                    detail: "\(folder) belongs to this account but cannot be written to.", command: command,
+                    asks: .toWrite
                 )
             }
         }

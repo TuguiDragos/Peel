@@ -108,7 +108,7 @@ struct PackageDetailView: View {
                     detail: nil,
                     kind: .note,
                     systemImage: "lock.shield",
-                    step: Text(AdministratorItemsView.howToRemove)
+                    step: AdministratorItemsView.howToRemove
                 ) {
                     Button("Show in Finder") {
                         NSWorkspace.shared.activateFileViewerSelecting(forAnAdministrator.map(\.url))

@@ -168040,36 +168040,36 @@
         }
       }
     },
-    "Only an administrator can move these, and the Peel helper cannot. To remove one, show it in Finder, drag it to the Trash, and enter an administrator name and password." : {
+    "Only an administrator can move these, and the Peel helper cannot. To remove one, show it in Finder, drag it to the Trash, and enter an administrator name and password." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tyto položky může přesunout jen správce a pomocník Peelu je přesunout nemůže. Chcete-li některou z nich odstranit, zobrazte ji ve Finderu, přetáhněte ji do koše a zadejte jméno a heslo správce."
+            "value" : "Tyto položky může přesunout jen správce a pomocník Peelu je přesunout nemůže. Chcete-li některou z nich odstranit, zobrazte ji ve Finderu, přetáhněte ji do koše a zadejte jméno a heslo správce."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nur ein Administrator kann diese verschieben, das Hilfsprogramm von Peel nicht. Um eines davon zu entfernen, zeige es im Finder an, ziehe es in den Papierkorb und gib den Adminnamen und das Adminpasswort ein."
+            "value" : "Nur ein Administrator kann diese verschieben, das Hilfsprogramm von Peel nicht. Um eines davon zu entfernen, zeige es im Finder an, ziehe es in den Papierkorb und gib den Adminnamen und das Adminpasswort ein."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo un administrador puede trasladar estos ítems, y el asistente de Peel no puede. Para eliminar uno, muéstralo en el Finder, arrástralo a la papelera e introduce un nombre de administrador y la contraseña."
+            "value" : "Solo un administrador puede trasladar estos ítems, y el asistente de Peel no puede. Para eliminar uno, muéstralo en el Finder, arrástralo a la papelera e introduce un nombre de administrador y la contraseña."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seul un administrateur peut déplacer ces éléments, et l’utilitaire de Peel ne le peut pas. Pour en supprimer un, affichez-le dans le Finder, faites-le glisser dans la corbeille, puis saisissez un nom et un mot de passe d’administrateur."
+            "value" : "Seul un administrateur peut déplacer ces éléments, et l’utilitaire de Peel ne le peut pas. Pour en supprimer un, affichez-le dans le Finder, faites-le glisser dans la corbeille, puis saisissez un nom et un mot de passe d’administrateur."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo un amministratore può spostare questi elementi, e l’assistente di Peel non può farlo. Per rimuoverne uno, mostralo nel Finder, trascinalo nel Cestino e inserisci un nome e una password di amministratore."
+            "value" : "Solo un amministratore può spostare questi elementi, e l’assistente di Peel non può farlo. Per rimuoverne uno, mostralo nel Finder, trascinalo nel Cestino e inserisci un nome e una password di amministratore."
           }
         },
         "ja" : {
@@ -168081,55 +168081,55 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "관리자만 이 항목들을 이동할 수 있으며, Peel 보조 프로그램은 이동할 수 없습니다. 항목을 제거하려면 Finder에서 해당 항목을 보고 휴지통으로 드래그한 다음, 관리자 이름 및 암호를 입력하십시오."
+            "value" : "관리자만 이 항목들을 이동할 수 있으며, Peel 보조 프로그램은 이동할 수 없습니다. 항목을 제거하려면 Finder에서 해당 항목을 보고 휴지통으로 드래그한 다음, 관리자 이름 및 암호를 입력하십시오."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alleen een beheerder kan deze verplaatsen, en het hulpprogramma van Peel kan dat niet. Om een onderdeel te verwijderen, toon je het in Finder, sleep je het naar de prullenmand en voer je de naam en het wachtwoord van een beheerder in."
+            "value" : "Alleen een beheerder kan deze verplaatsen, en het hulpprogramma van Peel kan dat niet. Om een onderdeel te verwijderen, toon je het in Finder, sleep je het naar de prullenmand en voer je de naam en het wachtwoord van een beheerder in."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przenieść te rzeczy może tylko administrator, a pomocnik Peel nie może. Aby pozbyć się jednej z nich, pokaż ją w Finderze, przeciągnij do Kosza i wprowadź nazwę i hasło administratora."
+            "value" : "Przenieść te rzeczy może tylko administrator, a pomocnik Peel nie może. Aby pozbyć się jednej z nich, pokaż ją w Finderze, przeciągnij do Kosza i wprowadź nazwę i hasło administratora."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Só um administrador pode mover estes itens, e o auxiliar do Peel não pode. Para remover um deles, mostre-o no Finder, arraste-o para o Lixo e digite o nome e a senha de um administrador."
+            "value" : "Só um administrador pode mover estes itens, e o auxiliar do Peel não pode. Para remover um deles, mostre-o no Finder, arraste-o para o Lixo e digite o nome e a senha de um administrador."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Doar un administrator poate muta aceste articole, iar instrumentul de ajutor Peel nu poate. Pentru a elimina unul, afișați‑l în Finder, trageți‑l în Coș și introduceți un nume de administrator și o parolă."
+            "value" : "Doar un administrator poate muta aceste articole, iar instrumentul de ajutor Peel nu poate. Pentru a elimina unul, afișați‑l în Finder, trageți‑l în Coș și introduceți un nume de administrator și o parolă."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Переместить эти объекты может только администратор, а помощник Peel не может. Чтобы удалить объект, покажите его в Finder, перетащите в Корзину и введите имя и пароль администратора."
+            "value" : "Переместить эти объекты может только администратор, а помощник Peel не может. Чтобы удалить объект, покажите его в Finder, перетащите в Корзину и введите имя и пароль администратора."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bara en administratör kan flytta de här, och det kan inte Peels hjälpprogram. Om du vill ta bort ett av dem visar du det i Finder, drar det till papperskorgen och anger ett administratörsnamn och lösenord."
+            "value" : "Bara en administratör kan flytta de här, och det kan inte Peels hjälpprogram. Om du vill ta bort ett av dem visar du det i Finder, drar det till papperskorgen och anger ett administratörsnamn och lösenord."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bunları yalnızca bir yönetici taşıyabilir, Peel’in yardımcısı taşıyamaz. Bunlardan birini kaldırmak için onu Finder’da gösterin, Çöp Sepeti’ne sürükleyin ve bir yönetici adı ve parolası girin."
+            "value" : "Bunları yalnızca bir yönetici taşıyabilir, Peel’in yardımcısı taşıyamaz. Bunlardan birini kaldırmak için onu Finder’da gösterin, Çöp Sepeti’ne sürükleyin ve bir yönetici adı ve parolası girin."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Перемістити їх може лише адміністратор, а помічник Peel не може. Щоб вилучити один із них, покажіть його у Finder, перетягніть у Смітник і введіть імʼя й пароль адміністратора."
+            "value" : "Перемістити їх може лише адміністратор, а помічник Peel не може. Щоб вилучити один із них, покажіть його у Finder, перетягніть у Смітник і введіть імʼя й пароль адміністратора."
           }
         },
         "zh-Hans" : {

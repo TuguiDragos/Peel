@@ -310,9 +310,24 @@ enum MacOSName {
         comment: "A category of extensions in Login Items & Extensions in System Settings, in the words macOS shows in this language."
     )
 
-    /// `name` with spaces that do not break, so a line never splits the name of something macOS shows.
+    /// `name` with spaces and hyphens that do not break and a word joiner between its letters, which no hyphenation
+    /// splits, so a line never splits the name of something macOS shows.
     static func kept(_ name: LocalizedStringResource) -> String {
-        String(localized: name).replacingOccurrences(of: " ", with: "\u{00A0}")
+        String(localized: name).replacingOccurrences(of: " ", with: "\u{00A0}").replacingOccurrences(of: "-", with: "\u{2011}")
+            .map(String.init).joined(separator: "\u{2060}")
+    }
+
+    /// `text` with the names in it written as macOS writes them, without what `kept(_:)` adds, for what is read aloud.
+    static func spoken(_ text: String) -> String {
+        text.replacingOccurrences(of: "\u{2060}", with: "").replacingOccurrences(of: "\u{00A0}", with: " ")
+            .replacingOccurrences(of: "\u{2011}", with: "-")
+    }
+}
+
+extension String {
+    /// This path or command with spaces that do not break, so a line never splits it.
+    var keptWhole: String {
+        replacingOccurrences(of: " ", with: "\u{00A0}")
     }
 }
 

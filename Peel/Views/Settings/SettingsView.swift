@@ -884,7 +884,7 @@ struct HelperSettingsView: View {
             if let command = step.command {
                 CopyableLines(caption: Text(line), lines: [command])
             } else {
-                Text(line)
+                Text(line).accessibilityLabel(MacOSName.spoken(String(localized: line)))
             }
         } else if helper.standing == .ready, !helper.isAdministrator {
             Text("Peel asks for an administrator’s name and password each time this account needs the helper.")
