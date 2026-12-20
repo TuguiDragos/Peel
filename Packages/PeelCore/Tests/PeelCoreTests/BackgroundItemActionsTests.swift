@@ -444,6 +444,10 @@ struct BackgroundItemActionsTests {
             Issue.record("a program off the sealed volume under the label of macOS not listed"); return
         }
         #expect(elsewhere.source == .app && elsewhere.usesALabelOfMacOS)
+        guard case .item(let shell) = found("com.openssh.sshd.\(UUID().uuidString)", "/bin/sh") else {
+            Issue.record("another program of macOS under the label of macOS not listed"); return
+        }
+        #expect(shell.source == .app && shell.usesALabelOfMacOS)
         guard case .item(let apps) = found("org.example.tide.helper", sealed) else {
             Issue.record("an app job that runs a program of macOS not listed"); return
         }

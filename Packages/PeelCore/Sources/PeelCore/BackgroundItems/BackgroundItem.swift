@@ -153,16 +153,11 @@ public struct BackgroundItem: Sendable, Hashable, Identifiable {
     public var declaresAnAppleLabel: Bool { label.hasPrefix("com.apple.") }
 
     /// True when the label is Apple's, or one macOS gives a job of its own. macOS keeps its jobs under
-    /// `/System/Library` and `/Library/Apple/System/Library`, or submits them with a program on its sealed volume, and
+    /// `/System/Library` and `/Library/Apple/System/Library`, or submits them with the program their file names, and
     /// the scan lists neither, so a listed job with such a label did not come with macOS. Peel shows it and never acts
     /// on it.
     public var usesALabelOfMacOS: Bool {
-        declaresAnAppleLabel || Self.isDeclaredByMacOS(label)
-    }
-
-    /// True when a job file of the sealed system declares `label`, or the label is an instance of one.
-    static func isDeclaredByMacOS(_ label: String) -> Bool {
-        SystemDaemons.belongs(label, to: SystemDaemons.shipped)
+        declaresAnAppleLabel || SystemDaemons.belongs(label, to: SystemDaemons.shipped)
             || SystemDaemons.belongs(label, to: SystemAgents.shipped)
     }
 

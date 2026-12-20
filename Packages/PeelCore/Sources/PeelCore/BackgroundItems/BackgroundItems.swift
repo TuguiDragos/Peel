@@ -568,12 +568,30 @@ public enum BackgroundItems {
         } ?? .unreadable(candidate.kind)
     }
 
-    /// Whether a job given to launchd without a file is macOS's own: its program is in `/System`, or a job file of the
-    /// sealed system declares its label and its program is on a sealed volume, as macOS gives its Remote Login service.
+    /// Whether a job given to launchd without a file is macOS's own: its program is in `/System`, or it runs the
+    /// program a job file of macOS names for its label, on a sealed volume, as macOS gives its Remote Login service.
     static func isMacOSsOwn(label: String, program: String) -> Bool {
-        PathComponents.isPath(program, inside: "/System")
-            || BackgroundItem.isDeclaredByMacOS(label) && VolumeInterfaces(of: program)?.isSealed == true
+        if PathComponents.isPath(program, inside: "/System") { return true }
+        let base = label.lastIndex(of: ".").map { String(label[..<$0]) }
+        let named = programsOfMacOS[label]
+            ?? base.flatMap { SystemDaemons.belongs(label, to: [$0]) ? programsOfMacOS[$0] : nil }
+        return named == program && VolumeInterfaces(of: program)?.isSealed == true
     }
+
+    /// The program each job file of macOS names, by its label, read once.
+    static let programsOfMacOS: [String: String] = {
+        var programs: [String: String] = [:]
+        for folder in SystemDaemons.folders + SystemAgents.folders {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []
+            for name in names where name.hasSuffix(".plist") {
+                guard let job = JobDefinition(contentsOf: URL(filePath: folder).appending(path: name)),
+                      let program = job.program, programs[job.label] == nil
+                else { continue }
+                programs[job.label] = program
+            }
+        }
+        return programs
+    }()
 
     /// The item for a loaded job no file in the three folders declares, from what `launchctl print` said of it: one
     /// an app registered or submitted, named by its owner when Peel can tell it, or one something loaded from a file

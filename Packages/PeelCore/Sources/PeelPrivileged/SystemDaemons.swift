@@ -6,6 +6,8 @@ public enum SystemDaemons {
     static let directory = "/System/Library/LaunchDaemons"
     /// Where system updates install more of Apple's daemons, such as `com.apple.usbmuxd`.
     static let deliveredByUpdates = "/Library/Apple/System/Library/LaunchDaemons"
+    /// The folders macOS keeps the files of its daemons in.
+    public static let folders = [directory, deliveredByUpdates]
 
     /// The labels of the daemons macOS ships. Empty when the sealed folder cannot be read, whatever the second
     /// folder holds, and `allowsDaemon` then refuses every label.
@@ -79,6 +81,8 @@ public enum SystemAgents {
     static let directory = "/System/Library/LaunchAgents"
     /// Where system updates install more of Apple's agents.
     static let deliveredByUpdates = "/Library/Apple/System/Library/LaunchAgents"
+    /// The folders macOS keeps the files of its agents in.
+    public static let folders = [directory, deliveredByUpdates]
 
     /// The labels of the agents macOS ships. Empty when the sealed folder cannot be read.
     public static let shipped: Set<String> = {
