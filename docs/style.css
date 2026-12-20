@@ -299,7 +299,8 @@ code {
 .copy::before {
   content: "";
   position: absolute;
-  inset: 0;
+  /* The shape goes from its old box to its new one when the words of the button change, as languages.js sets. */
+  inset: var(--shape-top, 0px) var(--shape-right, 0px) var(--shape-bottom, 0px) var(--shape-left, 0px);
   z-index: -1;
   border-radius: inherit;
   background: var(--shape);
@@ -486,6 +487,8 @@ code {
   border-top: 0.11em solid currentColor;
   border-right: 0.11em solid currentColor;
   transform: translate(-0.15em, -0.07em) rotate(45deg);
+  /* The arrow keeps its place at the end of a shape that glides. */
+  translate: calc(-1 * var(--shape-right, 0px)) calc(-1 * var(--shape-bottom, 0px));
 }
 
 /* A button that leads to a document stands midway between what is above it and what follows it. */

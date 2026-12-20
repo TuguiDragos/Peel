@@ -75,6 +75,7 @@
   // The bars glide to their new lines in GLIDES seconds, and leave in LEAVES seconds behind a soft edge that is
   // EDGE of their layer tall. The style sheet holds the last two numbers too.
   const [GLIDES, LEAVES, EDGE] = [0.3, 0.42, 0.3];
+  const SIDES = ["top", "right", "bottom", "left"];
   // An ink brighter than this stands on a dark ground, and a darker one on paper: the dimmest ink the page puts
   // on a dark ground and the brightest it puts on paper lie either side of it.
   const BRIGHT = 105;
@@ -165,6 +166,22 @@
   const veil = (turned) => {
     const layers = new Map();
     let [held, inked, painted, down, tall, gliding] = [linesNow(turned), [], [], 0, 1, null];
+    // A button changes size with its words: its shape glides to the new size with the bars, and what it holds
+    // beside its words goes along. Where each stands in the window is noted before the words change.
+    const drawn = (box) => box.width > 0 && box.height > 0;
+    const shaped = [...document.querySelectorAll(".pill, .copy")].map((button) => ({
+      button,
+      stood: button.getBoundingClientRect(),
+      inside: button.matches(".pill") ? [...button.children].map((part) => [part, part.getBoundingClientRect()]) : [],
+    }));
+    let moving = [];
+    const rest = () => {
+      for (const { button, parts } of moving) {
+        for (const side of SIDES) button.style.removeProperty(`--shape-${side}`);
+        for (const [part] of parts) part.style.translate = "";
+      }
+      moving = [];
+    };
     const layer = (name) => {
       if (!layers.has(name)) {
         layers.set(name, Object.assign(document.createElement("div"), { className: `lang-skel ${name}` }));
@@ -222,6 +239,18 @@
       settle() {
         const fresh = fade("lang-new");
         const next = linesNow(turned);
+        moving = shaped.flatMap(({ button, stood, inside }) => {
+          const stands = button.getBoundingClientRect();
+          if (!drawn(stood) || !drawn(stands)) return [];
+          const edges = [stood.top - stands.top, stands.right - stood.right,
+            stands.bottom - stood.bottom, stood.left - stands.left];
+          if (edges.every((edge) => Math.abs(edge) < 0.5) || Math.abs(edges[0]) > innerHeight) return [];
+          const parts = inside.flatMap(([part, was]) => {
+            const here = part.getBoundingClientRect();
+            return drawn(was) && drawn(here) ? [[part, was.left - here.left, was.top - here.top]] : [];
+          });
+          return [{ button, edges, parts }];
+        });
         void document.body.offsetWidth;
         for (const element of fresh) element.classList.remove("lang-new");
         place(next);
@@ -232,6 +261,11 @@
         const glide = (now) => {
           if (gliding !== glide) return;
           const share = smooth(Math.min(1, Math.max(0, (now - began) / (GLIDES * 1000))));
+          const left = (length) => `${(length * (1 - share)).toFixed(2)}px`;
+          for (const { button, edges, parts } of moving) {
+            SIDES.forEach((side, at) => button.style.setProperty(`--shape-${side}`, left(edges[at])));
+            for (const [part, x, y] of parts) part.style.translate = `${left(x)} ${left(y)}`;
+          }
           paint(keys.map((key) => {
             const [a, b] = [from.get(key) || { ...to.get(key), w: 0 }, to.get(key) || { ...from.get(key), w: 0 }];
             return {
@@ -240,6 +274,7 @@
             };
           }));
           if (share < 1) requestAnimationFrame(glide);
+          else rest();
         };
         gliding = glide;
         glide(began);
@@ -248,6 +283,7 @@
       // The bars leave from the top down, and the words of each box come as the edge of the bars passes it.
       show() {
         gliding = null;
+        rest();
         paint(held);
         const waits = inked.map((host) => {
           const box = host.getBoundingClientRect();
@@ -263,6 +299,7 @@
       },
       lift() {
         gliding = null;
+        rest();
         for (const sheet of layers.values()) sheet.remove();
         for (const host of inked) {
           host.classList.remove("lang-ink", "lang-out");
