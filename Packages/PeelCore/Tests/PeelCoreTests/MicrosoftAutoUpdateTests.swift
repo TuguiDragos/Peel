@@ -44,6 +44,10 @@ struct MicrosoftAutoUpdateTests {
         #expect(MicrosoftAutoUpdate.answer(in: Data("not a catalog".utf8), build: "16.1", system: "26.7.3") == .unreadable)
     }
 
+    @Test func aCatalogThatListsNothingSaysNothing() {
+        #expect(MicrosoftAutoUpdate.answer(in: Self.catalog(), build: "16.115.26112915", system: "26.7.3") == .unreadable)
+    }
+
     @Test func leavesOutAnUpdateThisMacOSCannotRun() {
         let catalog = Self.catalog(Self.entry("16.116.26120101", minimum: "27.0"), Self.entry("16.115.26112915"))
         #expect(MicrosoftAutoUpdate.answer(in: catalog, build: "16.115.26112915", system: "26.7.3") == .current)

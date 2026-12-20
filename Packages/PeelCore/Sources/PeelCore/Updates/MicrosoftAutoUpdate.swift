@@ -36,7 +36,8 @@ enum MicrosoftAutoUpdate {
         guard let entries = (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [[String: Any]]
         else { return .unreadable }
         let updates = entries.compactMap(Update.init(entry:))
-        guard updates.count == entries.count else { return .unreadable }
+        // A catalog that lists nothing says nothing of the app, while every real one lists its releases.
+        guard !updates.isEmpty, updates.count == entries.count else { return .unreadable }
         let offered = updates.filter { $0.runs(on: system) }
         var latestForEach = Set(offered.flatMap { $0.groups ?? [] }).compactMap { group in
             latest(of: offered.filter { $0.groups?.contains(group) ?? true })
