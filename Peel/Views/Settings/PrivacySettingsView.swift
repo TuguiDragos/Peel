@@ -20,25 +20,37 @@ struct PrivacySettingsView: View {
         Host(address: "api.osv.dev", purpose: "The list of known vulnerabilities Homebrew checks formulae against."),
     ]
 
-    static let whatPeelSends: LocalizedStringResource = "Peel sends no usage data and keeps no account. Update checks ask the update feed of each app, the catalog of Microsoft AutoUpdate for Microsoft Excel, Word, PowerPoint, Outlook, and OneNote, or the App Store for an app installed from it, about that app alone, and tell the App Store a country, since its answer depends on it: the country of the store an iPhone or iPad app came from, or else the region set on your Mac. Taken together, the checks show the App Store which of its apps you have, GitHub which of your apps update through it, and Microsoft which of those five apps you have. The Homebrew vulnerability scan, which you start yourself, is the one thing that sends a list of what is installed all at once: the source and version of each installed formula, to api.osv.dev. Report an Issue puts in the address it opens the Peel version, your macOS version, whether your Mac has Apple silicon or Intel, whether Full Disk Access and App Management are on, the state of the helper, whether your account is an administrator, whether your home folder is on the startup disk, and how many app folders you added, all in fixed words and with no path or name."
+    struct Sent: Identifiable {
+        let what: LocalizedStringResource
+        let detail: LocalizedStringResource
+        var id: String { what.key }
+    }
+
+    static let whatPeelSends = [
+        Sent(what: "Usage data", detail: "Peel sends none and keeps no account."),
+        Sent(what: "Update checks", detail: "Each check asks about one app: its own update feed, the catalog of Microsoft AutoUpdate, or the App Store for an app installed from it. The App Store is also told a country, since its answer depends on it. Together, the checks show the App Store and Microsoft which of their apps you have, and GitHub which of your apps update through it."),
+        Sent(what: "Homebrew vulnerability scan", detail: "Only when you start it. It sends the source and version of each installed formula to api.osv.dev."),
+        Sent(what: "Report an Issue", detail: "Only when you choose it. The address it opens carries your Peel and macOS versions, the kind of Mac, and what Peel read on it, in fixed words with no path or name. You see all of it before you send it."),
+    ]
 
     static let homebrewGoesOnlineWhenAsked: LocalizedStringResource = "With this off, Peel contacts nothing on its own. Homebrew goes online only when you ask it to: Update, Upgrade (on the Homebrew page or on the page of an app), Repair Taps, and the vulnerability scan, and to get its own copy of Ruby again when a failed update left it behind. Your own Homebrew settings, in a brew.env file, can change that, and the Homebrew page then says what they change."
 
     var body: some View {
         Form {
             Section("What Peel Sends") {
-                Text(Self.whatPeelSends)
-                    .font(.callout)
+                ForEach(Self.whatPeelSends) { sent in
+                    row(Text(sent.what), sent.detail)
+                }
             }
 
             Section {
                 // Each purpose goes under its host's name, not beside it, so every row keeps the same layout
                 // however long the purpose is, in any language.
                 ForEach(hosts) { host in
-                    hostRow(Text(verbatim: host.address), host.purpose)
+                    row(Text(verbatim: host.address), host.purpose)
                 }
                 // Not an address, so unlike the host names above, this name is translated.
-                hostRow(Text("Each app’s own update feed"), "The address written inside the app, and wherever it redirects. For an update that waits, also the page of release notes the feed names, once per version, and again hours later when its server didn’t answer. When the feed names a page for each language, Peel asks for the one in yours, so that server can tell which language you read.")
+                row(Text("Each app’s own update feed"), "The address written inside the app, and wherever it redirects. For an update that waits, also the page of release notes the feed names, once per version, and again hours later when its server didn’t answer. When the feed names a page for each language, Peel asks for the one in yours, so that server can tell which language you read.")
                 SettingSwitchRow(
                     title: "Check for app updates", isOn: $checksForAppUpdates,
                     detail: Self.homebrewGoesOnlineWhenAsked,
@@ -51,7 +63,7 @@ struct PrivacySettingsView: View {
         .groupedForm()
     }
 
-    private func hostRow(_ name: Text, _ purpose: LocalizedStringResource) -> some View {
+    private func row(_ name: Text, _ purpose: LocalizedStringResource) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             name
             Text(purpose)

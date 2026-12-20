@@ -37,11 +37,12 @@ struct ReportFormTests {
     @Test func privacyNamesEveryLineTheReportFillsIn() throws {
         let privacy = try String(contentsOf: repository.appending(path: "PRIVACY.md"), encoding: .utf8)
         let paragraph = try #require(privacy.components(separatedBy: "\n\n").first { $0.hasPrefix("Report an Issue") })
-        let sentence = try #require(String(localized: PrivacySettingsView.whatPeelSends)
-            .components(separatedBy: ". ").first { $0.hasPrefix("Report an Issue") })
         for words in ["Full Disk Access", "App Management", "helper", "administrator", "startup disk", "app folders"] {
             #expect(paragraph.contains(words), "PRIVACY.md does not name \(words)")
-            #expect(sentence.contains(words), "Settings > Privacy does not name \(words)")
+        }
+        let row = try #require(PrivacySettingsView.whatPeelSends.first { $0.what.key == "Report an Issue" })
+        for words in ["The address it opens", "what Peel read", "no path or name", "before you send it"] {
+            #expect(row.detail.key.contains(words), "Settings > Privacy does not say \(words)")
         }
     }
 

@@ -25,7 +25,7 @@ enum Links {
     /// Nothing is sent from here: the browser opens a form the user can edit or close. Peel fills in only its
     /// version, the macOS version, the processor type, and `read`, the states Home read in fixed words
     /// (`HomeModel.whatPeelRead`), each in the form's own field. It never adds a path, a name, or what is installed on
-    /// the Mac, because Settings > Privacy promises that only Homebrew's vulnerability scan sends that.
+    /// the Mac, because PRIVACY.md promises that only Homebrew's vulnerability scan sends that.
     static func report(read: String) -> URL {
         var components = URLComponents(url: repository.appending(path: "issues/new"), resolvingAgainstBaseURL: false)
         components?.queryItems = [

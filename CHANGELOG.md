@@ -231,6 +231,7 @@ Every change is below, in detail.
   the same button, and call a helper that waits Waiting to be allowed.
 - Remove Peel ends by naming the lines of your shell startup files that still name Peel, such as the line that runs
   its command, as any other removal does. Peel changes none of those files.
+- Privacy says what Peel sends in four short rows, each under its own name, as it lists the hosts Peel can contact.
 
 #### Applications
 
