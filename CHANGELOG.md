@@ -695,6 +695,8 @@ Every change is below, in detail.
 
 #### Background Items
 
+- On the macOS 27.4 beta, Remote Login is no longer listed as a job an app added without a file, marked as not
+  installed by macOS. Peel knows a job macOS gives launchd itself by its label and its program on the sealed volume.
 - Show in Finder is no longer offered for a job whose file and program are both gone. It did nothing.
 - A daemon whose app is in the Trash says that macOS starts it from there each time the Mac starts up, where it said at
   each login, and its page reads whether it starts at boot and restarts itself from the app in the Trash, where it said

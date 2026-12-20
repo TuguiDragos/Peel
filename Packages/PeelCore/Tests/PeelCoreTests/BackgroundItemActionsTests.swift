@@ -407,6 +407,49 @@ struct BackgroundItemActionsTests {
         #expect(!job(.userLibrary, nil, true, gone).isLeftByAGoneApp)
     }
 
+    /// macOS 27.4 gives launchd its Remote Login service through `smd`, as an app gives its helper.
+    @Test func aJobOfMacOSGivenWithoutAFileIsNotListedAsAnApps() throws {
+        let answer = { (label: String, program: String) in
+            Launchctl.answer(status: 0, output: """
+                system/\(label) = {
+                \tactive count = 0
+                \tcopy count = 1
+                \tpath = (submitted by smd[95])
+                \ttype = Submitted
+                \tstate = not running
+
+                \tprogram = \(program)
+                \targuments = {
+                \t\tsshd-keygen-wrapper
+                \t}
+                }
+                """)
+        }
+        func found(_ label: String, _ program: String) -> BackgroundItems.Undeclared {
+            BackgroundItems.undeclaredItem(
+                (label, .daemon, "system/\(label)"), answer: answer(label, program),
+                ownership: BackgroundItemOwnership(installedApps: []), loaded: .init(system: [label: nil]),
+                exclusions: .none
+            )
+        }
+        let sealed = "/usr/libexec/sshd-keygen-wrapper"
+        let directory = try TemporaryDirectory()
+        let onTheData = try directory.file("sshd-keygen-wrapper").path(percentEncoded: false)
+
+        guard case .nothing = found("com.openssh.sshd", sealed) else { Issue.record("listed"); return }
+        guard case .nothing = found("com.openssh.sshd.\(UUID().uuidString)", sealed) else {
+            Issue.record("a copy for a connection listed"); return
+        }
+        guard case .item(let elsewhere) = found("com.openssh.sshd", onTheData) else {
+            Issue.record("a program off the sealed volume under the label of macOS not listed"); return
+        }
+        #expect(elsewhere.source == .app && elsewhere.usesALabelOfMacOS)
+        guard case .item(let apps) = found("org.example.tide.helper", sealed) else {
+            Issue.record("an app job that runs a program of macOS not listed"); return
+        }
+        #expect(apps.source == .app)
+    }
+
     @Test func anAppsJobWhoseProgramLaunchctlLeavesOutIsNeverCalledOrphaned() throws {
         let directory = try TemporaryDirectory()
         let helper = "Tide.app/Contents/Library/LoginItems/TideHelper.app/Contents/MacOS/TideHelper"

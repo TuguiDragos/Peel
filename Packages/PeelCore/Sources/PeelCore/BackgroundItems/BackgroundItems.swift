@@ -568,10 +568,17 @@ public enum BackgroundItems {
         } ?? .unreadable(candidate.kind)
     }
 
+    /// Whether a job given to launchd without a file is macOS's own: its program is in `/System`, or a job file of the
+    /// sealed system declares its label and its program is on a sealed volume, as macOS gives its Remote Login service.
+    static func isMacOSsOwn(label: String, program: String) -> Bool {
+        PathComponents.isPath(program, inside: "/System")
+            || BackgroundItem.isDeclaredByMacOS(label) && VolumeInterfaces(of: program)?.isSealed == true
+    }
+
     /// The item for a loaded job no file in the three folders declares, from what `launchctl print` said of it: one
     /// an app registered or submitted, named by its owner when Peel can tell it, or one something loaded from a file
-    /// anywhere else, which launchd forgets at the next logout or restart. A job macOS loaded from its own folders is
-    /// not an item, and neither is a file the user excluded.
+    /// anywhere else, which launchd forgets at the next logout or restart. A job macOS loaded from its own folders or
+    /// gave launchd itself (`isMacOSsOwn`) is not an item, and neither is a file the user excluded.
     static func undeclaredItem(
         _ candidate: (label: String, kind: BackgroundItem.Kind, target: String),
         answer: Launchctl.Answer,
@@ -586,7 +593,7 @@ public enum BackgroundItems {
         case .unreadable: return .unreadable(candidate.kind)
         }
         let isSubmittedByApp = details.path.map(Launchctl.isSubmitted) == true
-            && details.program.map { !PathComponents.isPath($0, inside: "/System") } == true
+            && details.program.map { !isMacOSsOwn(label: candidate.label, program: $0) } == true
         let isAnApps = details.managedBy == serviceManagement || isSubmittedByApp
         let path = details.path.flatMap { $0.hasPrefix("/") ? URL(filePath: $0) : nil }
         let isMacOSs = path.map { file in

@@ -937,7 +937,9 @@ domain, and which jobs it keeps disabled (`launchctl print-disabled`).
 
 - **Jobs with no file.** A loaded job no file there declares is one an app registered or submitted. It is asked about
   on its own and listed only while it is loaded. A disabled job that is not loaded is listed from what launchd keeps
-  disabled.
+  disabled. A job macOS submits itself is left out: its program is in `/System`, or a job file of the sealed system
+  declares its label and its program is on a sealed volume (`BackgroundItems.isMacOSsOwn`), as macOS gives its Remote
+  Login service through `smd`.
 - **Whose job it is** comes from `BackgroundItemOwnership`. It is the app the job runs from inside. Otherwise it is
   the app its label names. Otherwise it is the one installed app of the team that signed its program, marked as tied
   to the job only by its maker (`isOnlyItsMaker`). Orphaned Files reads that rule too. A job whose program the team of

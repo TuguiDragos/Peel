@@ -14,6 +14,13 @@ struct VolumeInterfacesTests {
         #expect(interfaces.says(VOL_CAP_INT_EXTENDED_ATTR) == true)
     }
 
+    @Test func onlyTheSystemVolumeMacOSStartsFromSaysItIsSealed() throws {
+        let directory = try TemporaryDirectory()
+
+        #expect(VolumeInterfaces(of: "/usr/libexec")?.isSealed == true)
+        #expect(VolumeInterfaces(of: directory.url.path(percentEncoded: false))?.isSealed == false)
+    }
+
     @Test func aPathThatIsNotThereAnswersNothing() {
         #expect(VolumeInterfaces(of: "/org.example/not-there-\(UUID().uuidString)") == nil)
     }
