@@ -254,6 +254,9 @@ public struct UpdateChecker: Sendable {
         if app.isFromSetapp { return .cameFromSetapp }
         if app.versionItRuns == nil { return .namesNoVersion }
         if app.isFromAppStore { return .notInTheAppStore }
+        if case .microsoftAutoUpdate = app.updateFeed {
+            return app.buildVersion == nil ? .namesNoVersion : .dependsOnTheLicense
+        }
         return .namesNoFeed
     }
 
@@ -360,8 +363,7 @@ public struct UpdateChecker: Sendable {
         return switch MicrosoftAutoUpdate.answer(in: data, build: build, system: systemVersion) {
         case .newer(let version): UpdateAnswer(status: .updateAvailable(version: version, source: .developer))
         case .current: UpdateAnswer(status: .upToDate)
-        case .dependsOnTheLicense:
-            UpdateAnswer(status: .failed, failure: reply.failure(.dependsOnTheLicense, fromTheAppStore: false))
+        case .dependsOnTheLicense: UpdateAnswer(status: .unsupported)
         case .unreadable: Self.unreadable(reply)
         }
     }
@@ -763,6 +765,9 @@ public enum CannotCheck: Sendable, Hashable {
     /// The App Store gave no version to compare, as for an app it no longer sells or doesn't sell in the region asked.
     case notInTheAppStore
     case namesNoFeed
+    /// The catalog of Microsoft AutoUpdate offers its build an update only for some Office licenses, which Peel does
+    /// not read.
+    case dependsOnTheLicense
 }
 
 /// Why Homebrew, which installed an app nobody else can answer for, can't say whether the app is up to date.

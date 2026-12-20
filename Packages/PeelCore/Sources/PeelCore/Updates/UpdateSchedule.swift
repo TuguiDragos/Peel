@@ -60,8 +60,8 @@ public struct UpdateSchedule: Sendable, Equatable, Codable {
         case .failed:
             min(max(failingWait(before: previous) * 2, afterFailure), longestAfterFailure)
         case .unsupported:
-            // Nowhere to ask. What would change the answer is the app being replaced, and a bundle that
-            // changes is checked at once whatever the wait says.
+            // Nowhere to ask, or a source whose answer cannot settle it for this Mac. That seldom changes before
+            // the app is replaced, and a bundle that changes is checked at once whatever the wait says.
             longest
         }
     }

@@ -24,6 +24,7 @@ struct AppPageTextTests {
     @Test func theUpdateBadgeSaysWhyInFewerWords() {
         #expect(UpdateStatusBadge.reason(.namesNoFeed, name: "Example", brew: "brew").key == "%@ does not say where it updates from in a way Peel can read. Look for an update inside the app. Peel does not ask Apple about every app, since that would send Apple a list of what you have.")
         #expect(UpdateStatusBadge.reason(.notInTheAppStore, name: "Example", brew: "brew").key == "The App Store gives Peel no version of %@ to compare, as for an app it no longer sells or does not sell in your region. The App Store app knows when there is an update.")
+        #expect(UpdateStatusBadge.reason(.dependsOnTheLicense, name: "Microsoft Excel", brew: "brew").key == "The catalog of Microsoft AutoUpdate lists an update for this build of %@ only for some Office licenses, and Peel does not read which license this Mac has.")
     }
 
     @Test func theResetSheetIsShort() {

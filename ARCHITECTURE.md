@@ -745,7 +745,7 @@ For each app, `UpdateChecker` asks one of these:
 - **The catalog of Microsoft AutoUpdate,** for Excel, Word, PowerPoint, Outlook, and OneNote signed by Microsoft
   (`MicrosoftAutoUpdate`). The catalog names builds, so Peel compares the `CFBundleVersion` of the app. Some updates
   are only for some Office licenses, which Peel does not read: an update is said only when every license that can run
-  the installed build gets one, and the check says it depends on the license when only some do.
+  the installed build gets one. When only some do, Peel says it cannot check the app, and why.
 - **The App Store,** about an app from the App Store. Peel reads the listing of the installed bundle
   (`AppStoreListing`). For a Mac app, that is the Mac listing, which Apple gives for the desktop, even for an app sold
   once for iPhone and Mac. For an iPhone or iPad app installed on the Mac, it is the listing for those devices. Peel

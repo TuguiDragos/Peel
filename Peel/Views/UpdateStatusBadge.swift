@@ -110,6 +110,8 @@ struct UpdateStatusBadge: View {
             "The App Store gives Peel no version of \(name) to compare, as for an app it no longer sells or does not sell in your region. The App Store app knows when there is an update."
         case .namesNoFeed:
             "\(name) does not say where it updates from in a way Peel can read. Look for an update inside the app. Peel does not ask Apple about every app, since that would send Apple a list of what you have."
+        case .dependsOnTheLicense:
+            "The catalog of Microsoft AutoUpdate lists an update for this build of \(name) only for some Office licenses, and Peel does not read which license this Mac has."
         }
     }
 

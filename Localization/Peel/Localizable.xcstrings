@@ -107963,7 +107963,6 @@
         }
       }
     },
-    "It lists an update for this build only for some Office licenses, and Peel does not read which one this Mac has." : {},
     "It may be asking whether to stop a command that is still running." : {
       "localizations" : {
         "cs" : {
@@ -265221,6 +265220,7 @@
       }
     },
     "The catalog of Microsoft AutoUpdate for Microsoft Excel, Word, PowerPoint, Outlook, and OneNote, each asked about only while it is installed." : {},
+    "The catalog of Microsoft AutoUpdate lists an update for this build of %@ only for some Office licenses, and Peel does not read which license this Mac has." : {},
     "The clock shows seconds instead of changing once a minute." : {
       "localizations" : {
         "cs" : {

@@ -950,8 +950,20 @@ private final class DroppedProtocol: URLProtocol, @unchecked Sendable {
         #expect(await checker.status(for: excel("16.115.26112915")) == .upToDate)
         reply("res.public.onecdn.static.microsoft", offers)
         let answer = await checker.answer(for: excel("16.114.26102720"))
-        #expect(answer.status == .failed)
-        #expect(answer.failure == UpdateFailure(asked: .server("res.public.onecdn.static.microsoft"), cause: .dependsOnTheLicense))
+        #expect(answer.status == .unsupported)
+        #expect(answer.failure == nil)
+        #expect(checker.whyItCannotCheck(excel("16.114.26102720"), preference: .automatic, casks: []) == .dependsOnTheLicense)
+    }
+
+    @Test func anOfficeAppThatNamesNoBuildHasNothingToCompare() async throws {
+        let catalog = try #require(MicrosoftAutoUpdate.manifest(identifier: "com.microsoft.Word", team: "UBF8T346G9"))
+        let word = InstalledApp(
+            url: URL(filePath: "/Applications/Microsoft Word.app"), bundleIdentifier: "com.microsoft.Word",
+            name: "Microsoft Word", version: "16.115", updateFeed: .microsoftAutoUpdate(catalog)
+        )
+
+        #expect(await checker.status(for: word) == .unsupported)
+        #expect(checker.whyItCannotCheck(word, preference: .automatic, casks: []) == .namesNoVersion)
     }
 
     @Test func anElectronReleaseTheAppWontOfferThisMacIsNoUpdate() async {
