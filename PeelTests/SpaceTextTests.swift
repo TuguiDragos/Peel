@@ -21,6 +21,12 @@ struct SpaceTextTests {
         #expect(about("caches") == "What apps cached in your Library, each folder moved whole. The folders of developer tools are left to the Developer page.")
     }
 
+    @Test func eachAreaOfVersionsNamesTheToolThatInstalledThem() {
+        #expect(SpaceItem.words(for: "nvm-node-versions")?.title.key == "nvm Node.js Versions")
+        #expect(SpaceItem.words(for: "pyenv-python-versions")?.title.key == "pyenv Python Versions")
+        #expect(SpaceItem.words(for: "uv-python-versions")?.title.key == "uv Python Versions")
+    }
+
     @Test func theNotesUnderTheListAreShortWithWhyInTheirCircledI() {
         #expect(SpaceDetailView.quitToInclude(["Safari"]).key == "Quit %@ to include its folders")
         #expect(SpaceDetailView.quitToInclude(["Safari", "Xcode"]).key == "Quit %@ to include their folders")

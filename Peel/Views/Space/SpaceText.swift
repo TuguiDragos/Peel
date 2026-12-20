@@ -64,7 +64,7 @@ nonisolated extension SpaceItem {
             detail: "The versions of Rust that rustup installed, each a whole compiler and standard library."
         ),
         "nvm-node-versions": Words(
-            title: "Node.js Versions",
+            title: "nvm Node.js Versions",
             detail: "The versions of Node.js that nvm installed, side by side."
         ),
         "pyenv-python-versions": Words(

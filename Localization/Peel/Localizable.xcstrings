@@ -148735,7 +148735,6 @@
         }
       }
     },
-    "Node.js Versions" : {},
     "None can be listed or put back until it can." : {
       "localizations" : {
         "cs" : {
@@ -349746,6 +349745,7 @@
         }
       }
     },
+    "nvm Node.js Versions" : {},
     "of %@" : {
       "localizations" : {
         "cs" : {
