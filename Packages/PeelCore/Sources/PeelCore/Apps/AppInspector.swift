@@ -278,6 +278,9 @@ public enum AppInspector {
                 vsCodeFeed: vsCodeProduct.flatMap {
                     VSCodeUpdateService.feedURL(product: $0)
                 },
+                microsoftCatalog: MicrosoftAutoUpdate.manifest(
+                    identifier: bundleIdentifier, team: signing.teamIdentifier
+                ),
                 appStoreListing: appStoreListing,
                 isSystemProtected: isSystemProtected,
                 isFromSetapp: InstalledApp.isFromSetapp(at: url, identifier: bundleIdentifier)

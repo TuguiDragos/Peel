@@ -107963,6 +107963,7 @@
         }
       }
     },
+    "It lists an update for this build only for some Office licenses, and Peel does not read which one this Mac has." : {},
     "It may be asking whether to stop a command that is still running." : {
       "localizations" : {
         "cs" : {
@@ -203214,112 +203215,7 @@
         }
       }
     },
-    "Peel sends no usage data and keeps no account. Update checks ask the update feed of each app, or the App Store for an app installed from it, about that app alone, and tell the App Store a country, since its answer depends on it: the country of the store an iPhone or iPad app came from, or else the region set on your Mac. Taken together, the checks show the App Store which of its apps you have, and GitHub which of your apps update through it. The Homebrew vulnerability scan, which you start yourself, is the one thing that sends a list of what is installed all at once: the source and version of each installed formula, to api.osv.dev. Report an Issue puts in the address it opens the Peel version, your macOS version, whether your Mac has Apple silicon or Intel, whether Full Disk Access and App Management are on, the state of the helper, whether your account is an administrator, whether your home folder is on the startup disk, and how many app folders you added, all in fixed words and with no path or name." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peel neodesílá žádné údaje o používání a nezakládá žádný účet. Kontroly aktualizací se na každou aplikaci ptají zvlášť, a to jejího kanálu aktualizací, nebo App Storu, pokud byla nainstalována z něj. App Storu přitom sdělují zemi, protože na ní závisí jeho odpověď: zemi obchodu, ze kterého pochází aplikace pro iPhone nebo iPad, jinak oblast nastavenou ve vašem Macu. Dohromady tak kontroly ukazují App Storu, které z jeho aplikací máte, a GitHubu, které z vašich aplikací se přes něj aktualizují. Kontrola zranitelností v Homebrew, kterou spouštíte sami, je jediné, co odesílá seznam nainstalovaného softwaru celý najednou: zdroj a verzi každé nainstalované formula, a to na api.osv.dev. Příkaz Nahlásit problém vloží do adresy, kterou otevře, verzi Peelu, verzi vašeho systému macOS, zda má váš Mac čip Apple, nebo procesor Intel, zda jsou zapnuté plný přístup k disku a Správa aplikací, stav pomocníka, zda je váš účet účtem správce, zda je vaše domovská složka na startovacím disku a kolik složek aplikací jste přidali, to vše pevně danými slovy a bez jakékoli cesty či názvu."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peel sendet keine Nutzungsdaten und kommt ohne Account aus. Update-Prüfungen fragen den Update-Feed jeder App oder, bei einer aus dem App Store installierten App, den App Store jeweils nur nach dieser einen App und teilen dem App Store ein Land mit, da seine Antwort davon abhängt: das Land des Stores, aus dem eine iPhone- oder iPad-App stammt, oder sonst die auf deinem Mac eingestellte Region. Zusammengenommen zeigen die Prüfungen dem App Store, welche seiner Apps du hast, und GitHub, welche deiner Apps sich darüber aktualisieren. Der Sicherheitslücken-Scan von Homebrew, den du selbst startest, ist das Einzige, was auf einmal eine Liste dessen sendet, was installiert ist: Quelle und Version jeder installierten Formula, an api.osv.dev. „Problem melden“ fügt der Adresse, die es öffnet, Folgendes hinzu: die Version von Peel, deine macOS-Version, ob dein Mac einen Apple Chip oder einen Intel-Prozessor hat, ob Festplattenvollzugriff und App-Verwaltung aktiviert sind, den Status des Hilfsprogramms, ob dein Benutzeraccount Administratorrechte hat, ob dein Benutzerordner auf dem Startvolume liegt und wie viele App-Ordner du hinzugefügt hast, alles in festen Formulierungen und ohne Pfade oder Namen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peel no envía datos de uso ni usa cuentas. Las comprobaciones de actualizaciones preguntan al propio canal de cada app, o a App Store en el caso de una app instalada desde allí, solo por esa app, e indican a App Store un país, ya que su respuesta depende de él: el país de la tienda de la que viene una app para iPhone o iPad o, en su defecto, la región configurada en tu Mac. En conjunto, las comprobaciones muestran a App Store cuáles de sus apps tienes, y a GitHub, cuáles de tus apps se actualizan a través de él. El análisis de vulnerabilidades de Homebrew, que inicias tú, es lo único que envía de una sola vez una lista de lo que hay instalado: el origen y la versión de cada formula instalada, a api.osv.dev. La opción Informar de un problema incluye estos datos en la dirección que abre: la versión de Peel, tu versión de macOS, si tu Mac tiene chip de Apple o procesador Intel, si están activados el acceso total al disco y Gestión de las apps, el estado del asistente, si tu cuenta es de administrador, si tu carpeta de inicio está en el disco de arranque y cuántas carpetas de apps has añadido, todo ello con palabras fijas y sin ninguna ruta ni nombre."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peel n’envoie aucune donnée d’utilisation et n’utilise aucun compte. Les recherches de mises à jour interrogent le flux de mises à jour de chaque app, ou l’App Store pour une app installée depuis celui-ci, au sujet de cette seule app, et indiquent un pays à l’App Store, car sa réponse en dépend : le pays de la boutique d’où provient une app pour iPhone ou iPad, ou à défaut la région définie sur votre Mac. Prises ensemble, ces recherches montrent à l’App Store lesquelles de ses apps vous avez, et à GitHub lesquelles de vos apps se mettent à jour par son intermédiaire. La recherche de vulnérabilités de Homebrew, que vous lancez vous-même, est la seule opération qui envoie en une fois une liste de ce qui est installé : la source et la version de chaque formula installée, à api.osv.dev. La commande « Signaler un problème » indique, dans l’adresse qu’elle ouvre, la version de Peel, votre version de macOS, si votre Mac est équipé d’une puce Apple ou d’un processeur Intel, si l’accès complet au disque et l’autorisation Gestion des apps sont activés, l’état de l’utilitaire, si votre compte est administrateur, si votre dossier de départ se trouve sur le disque de démarrage et combien de dossiers d’apps vous avez ajoutés, le tout en termes prédéfinis, sans aucun chemin ni nom."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peel non invia dati di utilizzo e non usa alcun account. Le verifiche degli aggiornamenti interrogano il feed di ciascuna app, o App Store per un’app installata da lì, solo su quell’app, e comunicano ad App Store un paese, da cui dipende la risposta: il paese dello Store da cui proviene un’app per iPhone o iPad, altrimenti la zona del Mac. Nel loro insieme, le verifiche mostrano ad App Store quali delle sue app hai, e a GitHub quali delle tue app si aggiornano tramite GitHub. La ricerca di vulnerabilità di Homebrew, che sei tu ad avviare, è l’unica cosa che invia in una sola volta un elenco di ciò che è installato: la sorgente e la versione di ogni formula installata, ad api.osv.dev. “Segnala un problema” apre un indirizzo che indica la versione di Peel, la versione di macOS, se il Mac ha un chip Apple o un processore Intel, se sono attivi l’accesso completo al disco e “Gestione app”, lo stato dell’assistente, se il tuo è un account di amministratore, se la tua cartella Inizio si trova sul disco di avvio e quante cartelle delle app hai aggiunto, il tutto con parole predefinite e senza alcun percorso o nome."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peelは使用状況データを送信せず、アカウントも保持しません。アップデートの確認では、各アプリのアップデートフィード（App Storeからインストールしたアプリの場合はApp Store）に、そのアプリについてだけ問い合わせます。App Storeには、回答が国によって異なるため、国も伝えます。伝えるのは、iPhoneまたはiPad用のアプリの場合はそのアプリを入手したストアの国、それ以外の場合はこのMacに設定されている地域です。これらの確認を合わせると、App Storeには、App Storeのアプリのうちどれをお使いかが、GitHubには、お使いのアプリのうちどれがGitHubを通じてアップデートされるかがわかります。インストールされているもののリストを一度にまとめて送信するのは、自分で開始するHomebrewの脆弱性スキャンだけです。このスキャンでは、インストール済みの各formulaのソースとバージョンをapi.osv.devに送信します。“問題を報告”で開くページのアドレスには、Peelのバージョン、macOSのバージョン、MacがAppleシリコン搭載かIntel搭載か、フルディスクアクセスとアプリ管理がオンかどうか、ヘルパーの状態、お使いのアカウントが管理者かどうか、ホームフォルダが起動ディスク上にあるかどうか、追加したアプリのフォルダの数が含まれます。いずれも決まった語句で記載され、パスや名前は含まれません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peel은 사용 데이터를 보내지 않으며 계정도 두지 않습니다. 업데이트를 확인할 때는 각 앱의 업데이트 피드에, 또는 App Store에서 설치한 앱이면 App Store에 해당 앱에 대해서만 묻습니다. 또한 App Store의 응답은 국가에 따라 달라지므로 App Store에 국가를 하나 알립니다. iPhone 또는 iPad 앱이면 그 앱을 받은 스토어의 국가를, 그 외에는 Mac에 설정된 지역을 알립니다. 이러한 확인을 모두 합하면 App Store는 사용자가 어떤 App Store 앱을 가지고 있는지, GitHub는 사용자의 어떤 앱이 GitHub를 통해 업데이트되는지 알 수 있습니다. 사용자가 직접 시작하는 Homebrew 취약점 스캔은 설치된 항목의 목록을 한꺼번에 보내는 유일한 기능으로, 설치된 각 formula의 소스와 버전을 api.osv.dev로 보냅니다. ‘문제 리포트’가 여는 주소에는 Peel 버전, macOS 버전, Mac이 Apple silicon인지 Intel인지, 전체 디스크 접근 권한과 앱 관리가 켜져 있는지, 보조 프로그램의 상태, 사용자 계정이 관리자 계정인지, 홈 폴더가 시동 디스크에 있는지, 추가한 앱 폴더의 수가 들어가며, 모두 정해진 단어로만 적히고 경로나 이름은 들어가지 않습니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peel stuurt geen gebruiksgegevens en werkt zonder account. Updatecontroles vragen de updatefeed van elke app, of de App Store voor een app die daaruit is geïnstalleerd, alleen naar die ene app, en geven de App Store een land door, omdat zijn antwoord daarvan afhangt: het land van de App Store waaruit een iPhone- of iPad-app komt, of anders de regio die op je Mac is ingesteld. Bij elkaar genomen laten de controles de App Store zien welke van zijn apps je hebt, en GitHub welke van je apps via GitHub worden bijgewerkt. De kwetsbaarheidsscan van Homebrew, die je zelf start, is het enige wat in één keer een lijst stuurt van wat er is geïnstalleerd: de bron en versie van elke geïnstalleerde formula, naar api.osv.dev. 'Meld een probleem' neemt het volgende op in het adres dat het opent: de versie van Peel, je macOS-versie, of je Mac Apple silicon of Intel heeft, of volledige schijftoegang en 'Appbeheer' aanstaan, de status van het hulpprogramma, of je account beheerdersrechten heeft, of je thuismap op de opstartschijf staat en hoeveel mappen met apps je hebt toegevoegd, allemaal in vaste bewoordingen en zonder pad of naam."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peel nie wysyła danych o użytkowaniu i nie prowadzi żadnych kont. Sprawdzając uaktualnienia, Peel pyta kanał uaktualnień każdej aplikacji (lub App Store w przypadku aplikacji zainstalowanej z App Store) tylko o tę jedną aplikację i podaje sklepowi App Store kraj, ponieważ od kraju zależy jego odpowiedź: kraj sklepu, z którego pochodzi aplikacja na iPhone’a lub iPada, a w innym przypadku region ustawiony na Twoim Macu. Łącznie te sprawdzenia pokazują sklepowi App Store, które z jego aplikacji masz, a serwisowi GitHub, które z Twoich aplikacji są przez niego uaktualniane. Skanowanie luk w zabezpieczeniach przez Homebrew, które uruchamiasz samodzielnie, to jedyna funkcja, która wysyła do api.osv.dev naraz listę tego, co jest zainstalowane: źródło i wersję każdej zainstalowanej formula. Polecenie Zgłoś problem umieszcza w otwieranym adresie wersję Peel i Twoją wersję macOS oraz informacje o tym, czy Twój Mac ma układ scalony Apple, czy procesor Intel, czy Peel ma pełny dostęp do dysku i pozwolenie w sekcji Zarządzanie aplikacjami, w jakim stanie jest pomocnik, czy Twoje konto jest kontem administratora, czy Twój folder domowy jest na dysku startowym i ile folderów z aplikacjami dodano, a wszystko to w stałych sformułowaniach, bez żadnych ścieżek ani nazw."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Peel não envia dados de uso e não mantém nenhuma conta. As verificações de atualizações consultam o feed de atualização de cada app, ou a App Store no caso de um app instalado por ela, somente sobre esse app, e informam um país à App Store, já que a resposta dela depende disso: o país da loja de onde veio um app de iPhone ou iPad ou, nos demais casos, a região definida no seu Mac. Em conjunto, as verificações mostram à App Store quais apps dela você tem, e ao GitHub quais dos seus apps se atualizam por meio dele. A análise de vulnerabilidades do Homebrew, que você mesmo inicia, é a única coisa que envia de uma só vez uma lista do que está instalado: a origem e a versão de cada formula instalada, para api.osv.dev. O comando Comunicar Problema inclui, no endereço que ele abre, a versão do Peel, a versão do seu macOS, se o seu Mac tem Apple silicon ou Intel, se o Acesso Total ao Disco e o Gerenciamento de Apps estão ativados, o estado do auxiliar, se a sua conta é de administrador, se a sua pasta pessoal está no disco de inicialização e quantas pastas de apps você adicionou, tudo em palavras predefinidas e sem nenhum caminho ou nome."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peel nu trimite date de utilizare și nu păstrează niciun cont. Căutarea actualizărilor întreabă fluxul de actualizări al fiecărei aplicații sau, pentru o aplicație instalată din App Store, magazinul App Store, de fiecare dată doar despre aplicația respectivă, și trimite către App Store o țară, deoarece răspunsul său depinde de ea: țara magazinului din care provine o aplicație pentru iPhone sau iPad ori, în rest, regiunea setată pe Mac‑ul dvs. Din căutările luate împreună, App Store poate vedea care dintre aplicațiile sale le aveți, iar GitHub, care dintre aplicațiile dvs. se actualizează prin el. Scanarea de vulnerabilități a Homebrew, pe care o porniți chiar dvs., este singurul lucru care trimite deodată o listă cu ce este instalat: sursa și versiunea fiecărei formule instalate, către api.osv.dev. „Raportați o problemă” include următoarele în adresa pe care o deschide: versiunea Peel, versiunea dvs. de macOS, dacă Mac‑ul dvs. are cip Apple sau Intel, dacă Acces complet la disc și Gestionare aplicații sunt activate, starea instrumentului de ajutor, dacă contul dvs. este un cont de administrator, dacă dosarul dvs. de reședință se află pe discul de inițializare și câte dosare de aplicații ați adăugat, toate în cuvinte prestabilite, fără nicio cale sau nume."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peel не отправляет данные об использовании и не заводит учетных записей. При проверке обновлений Peel обращается к ленте обновлений каждого приложения или, если приложение установлено из App Store, к App Store и спрашивает только об этом приложении. App Store он также сообщает страну, поскольку от нее зависит ответ: страну магазина, из которого получено приложение для iPhone или iPad, а в остальных случаях регион, заданный на Вашем Mac. В совокупности эти проверки показывают App Store, какие из его приложений у Вас есть, а GitHub, какие из Ваших приложений обновляются через него. Единственное, что отправляет весь список установленного сразу, это поиск уязвимостей Homebrew, который Вы запускаете сами: на api.osv.dev отправляются источник и версия каждой установленной formula. Команда «Сообщить о проблеме» добавляет в адрес открываемой страницы версию Peel, версию macOS, тип процессора Вашего Mac (чип Apple или Intel), а также сведения о том, включены ли полный доступ к диску и «Управление приложениями», в каком состоянии помощник, есть ли у Вашей учетной записи права администратора, находится ли Ваша папка пользователя на загрузочном диске и сколько папок приложений Вы добавили. Все это передается заранее заданными словами, без путей и имен."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peel skickar inga användningsdata och använder inget konto. Vid uppdateringskontroller frågar Peel varje apps uppdateringsflöde, eller App Store för en app som har installerats därifrån, bara om just den appen, och uppger ett land för App Store, eftersom svaret beror på det: landet för den butik som en iPhone- eller iPad-app kom från, annars den region som är inställd på datorn. Sammantaget visar kontrollerna App Store vilka av dess appar du har, och GitHub vilka av dina appar som uppdateras via GitHub. Homebrews sårbarhetsskanning, som du startar själv, är det enda som skickar en samlad lista över det som är installerat: källan och versionen för varje installerad formula, till api.osv.dev. ”Rapportera ett problem” tar med följande i adressen som öppnas: Peels version, din macOS-version, om datorn har Apple Silicon eller Intel, om Peel har full skivtillgång och är tillåten under Apphantering, hjälpprogrammets status, om ditt konto är ett administratörskonto, om din hemmapp ligger på startskivan och hur många appmappar du har lagt till, allt med fasta formuleringar och utan sökvägar eller namn."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peel hiçbir kullanım verisi göndermez ve hiçbir kullanıcı hesabı tutmaz. Güncelleme denetimleri her uygulamanın güncelleme akışına, App Store’dan yüklenen bir uygulama içinse App Store’a yalnızca o uygulamayı sorar ve App Store’un yanıtı ülkeye bağlı olduğu için App Store’a bir ülke bildirir: bir iPhone veya iPad uygulamasının geldiği mağazanın ülkesi, aksi hâlde Mac’inizde ayarlı bölge. Bu denetimler hep birlikte ele alındığında App Store’a onun uygulamalarından hangilerine sahip olduğunuzu, GitHub’a da uygulamalarınızdan hangilerinin GitHub üzerinden güncellendiğini gösterir. Yüklü olanların listesini tek seferde gönderen tek şey, kendiniz başlattığınız Homebrew güvenlik açığı taramasıdır: bu tarama, yüklü her formula için kaynağı ve sürümü api.osv.dev adresine gönderir. Sorun Bildir komutu, açtığı adrese Peel sürümünü, macOS sürümünüzü, Mac’inizde Apple Silicon mı yoksa Intel mi olduğunu, Tam Disk Erişimi’nin ve Uygulama Yönetimi’nin açık olup olmadığını, yardımcının durumunu, hesabınızın yönetici olup olmadığını, ana klasörünüzün başlangıç diskinde olup olmadığını ve kaç uygulama klasörü eklediğinizi ekler; bunların hepsini sabit ifadelerle ve hiçbir yol ya da ad kullanmadan yazar."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peel не надсилає даних про використання й не має облікових записів. Під час перевірки оновлень Peel запитує стрічку оновлень кожної програми або, якщо програму інстальовано з App Store, сам App Store лише про цю програму, а в запиті до App Store вказує країну, бо від неї залежить відповідь: країну App Store, з якого взято програму для iPhone чи iPad, або ж регіон, вибраний на вашому Mac. Разом узяті, ці перевірки показують App Store, які з його програм у вас є, а GitHub бачить, які з ваших програм оновлюються через нього. Лише сканування вразливостей Homebrew, яке ви запускаєте самі, надсилає весь список інстальованого одразу: джерело й версію кожної інстальованої formula на api.osv.dev. «Звітувати про недолік» додає до адреси, яку відкриває, версію Peel, вашу версію macOS, а також відомості про те, який процесор у вашому Mac (Apple Silicon чи Intel), чи ввімкнено повний доступ до диска й керування програмами, який стан помічника, чи має ваш обліковий запис права адміністратора, чи розташована ваша Домівка на стартовому диску й скільки папок програм ви додали. Усе це передається наперед визначеними словами, без жодного шляху чи імені."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peel不会发送任何使用数据，也不保留任何账户信息。检查更新时，Peel会向每个App的更新源询问（从App Store安装的App则向App Store询问），且只询问该App本身；同时会告诉App Store一个国家或地区，因为它的回答取决于此：对于iPhone或iPad App，是它所来自的商店的国家或地区，否则是你在Mac上设置的地区。综合起来，这些检查会让App Store知道你拥有它的哪些App，也会让GitHub知道你的哪些App通过它更新。由你自己启动的Homebrew漏洞扫描是唯一会一次性发送已安装内容列表的功能：它会将每个已安装formula的来源和版本发送到api.osv.dev。“报告问题”会在它打开的网址中填入Peel的版本、你的macOS版本、你的Mac搭载的是Apple芯片还是Intel处理器、是否已打开完全磁盘访问权限和“App管理”、帮助程序的状态、你的账户是否为管理员、你的个人文件夹是否位于启动磁盘上，以及你添加了多少个App文件夹，这些内容全部使用固定措辞，不含任何路径或名称。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peel不會傳送任何使用資料，也不會保留任何帳號。檢查更新時，只會向每個App自己的Feed（若App是從App Store安裝，則向App Store）查詢該App本身，並會告知App Store一個國家，因為其回應取決於國家：若是iPhone或iPad App，則是其來源商店所屬的國家，否則就是你的Mac所設定的地區。整體而言，這些檢查會讓App Store得知你有哪些它的App，並讓GitHub得知你的哪些App是透過它更新。Homebrew的漏洞掃描由你自己啟動，是唯一會一次傳送整份已安裝項目列表的功能：它會將每個已安裝formula的來源和版本傳送到api.osv.dev。「回報問題」會在它打開的網址中放入以下資訊：Peel的版本、你的macOS版本、你的Mac配備的是Apple晶片還是Intel、「完全取用磁碟」和「App管理」是否已開啟、輔助程式的狀態、你的帳號是否為管理者、你的個人專屬檔案夾是否位於啟動磁碟上，以及你加入了多少個App檔案夾，全都使用固定的字詞，且不含任何路徑或名稱。"
-          }
-        }
-      }
-    },
+    "Peel sends no usage data and keeps no account. Update checks ask the update feed of each app, the catalog of Microsoft AutoUpdate for Microsoft Excel, Word, PowerPoint, Outlook, and OneNote, or the App Store for an app installed from it, about that app alone, and tell the App Store a country, since its answer depends on it: the country of the store an iPhone or iPad app came from, or else the region set on your Mac. Taken together, the checks show the App Store which of its apps you have, GitHub which of your apps update through it, and Microsoft which of those five apps you have. The Homebrew vulnerability scan, which you start yourself, is the one thing that sends a list of what is installed all at once: the source and version of each installed formula, to api.osv.dev. Report an Issue puts in the address it opens the Peel version, your macOS version, whether your Mac has Apple silicon or Intel, whether Full Disk Access and App Management are on, the state of the helper, whether your account is an administrator, whether your home folder is on the startup disk, and how many app folders you added, all in fixed words and with no path or name." : {},
     "Peel stays in the menu bar after you close its window, with what each tool found and the updates waiting. Without it, Peel quits when you close its window, unless it watches the Trash." : {
       "localizations" : {
         "cs" : {
@@ -265324,6 +265220,7 @@
         }
       }
     },
+    "The catalog of Microsoft AutoUpdate for Microsoft Excel, Word, PowerPoint, Outlook, and OneNote, each asked about only while it is installed." : {},
     "The clock shows seconds instead of changing once a minute." : {
       "localizations" : {
         "cs" : {

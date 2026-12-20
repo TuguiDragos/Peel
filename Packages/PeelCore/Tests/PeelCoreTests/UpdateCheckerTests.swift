@@ -927,6 +927,33 @@ private final class DroppedProtocol: URLProtocol, @unchecked Sendable {
         }
     }
 
+    @Test func asksTheCatalogOfMicrosoftAutoUpdateAboutTheBuildOfAnOfficeApp() async throws {
+        let catalog = try #require(MicrosoftAutoUpdate.manifest(identifier: "com.microsoft.Excel", team: "UBF8T346G9"))
+        let excel = { (build: String) in
+            InstalledApp(
+                url: URL(filePath: "/Applications/Microsoft Excel.app"), bundleIdentifier: "com.microsoft.Excel",
+                name: "Microsoft Excel", version: "16.115", buildVersion: build, updateFeed: .microsoftAutoUpdate(catalog)
+            )
+        }
+        let offers = """
+            <plist version="1.0"><array><dict><key>Title</key><string>Microsoft Excel Update 16.115.3 (26112915)</string>
+            <key>Update Version</key><string>16.115.26112915</string><key>app specific update filter</key><dict>
+            <key>OfficeActivationLicense</key><array><string>Subscription</string></array></dict></dict>
+            <dict><key>Update Version</key><string>16.114.26102720</string><key>app specific update filter</key><dict>
+            <key>OfficeActivationLicense</key><array><string>2021-Consumer</string></array></dict></dict></array></plist>
+            """
+
+        reply("res.public.onecdn.static.microsoft", offers)
+        #expect(await checker.status(for: excel("16.115.26110837")) == .updateAvailable(version: "16.115.3", source: .developer))
+        #expect(CannedProtocol.addresses.withLock { $0.last } == catalog.absoluteString)
+        reply("res.public.onecdn.static.microsoft", offers)
+        #expect(await checker.status(for: excel("16.115.26112915")) == .upToDate)
+        reply("res.public.onecdn.static.microsoft", offers)
+        let answer = await checker.answer(for: excel("16.114.26102720"))
+        #expect(answer.status == .failed)
+        #expect(answer.failure == UpdateFailure(asked: .server("res.public.onecdn.static.microsoft"), cause: .dependsOnTheLicense))
+    }
+
     @Test func anElectronReleaseTheAppWontOfferThisMacIsNoUpdate() async {
         let chat = InstalledApp(
             url: URL(filePath: "/Applications/Chat.app"), bundleIdentifier: "com.example.chat", name: "Chat",

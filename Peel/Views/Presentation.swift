@@ -888,6 +888,8 @@ extension UpdateFailure {
             String(localized: "It answered \(version), older than the update to \(found) it offered before, so its catalog isn’t up to date yet.")
         case .unlistedAfterAnUpdate:
             String(localized: "It answered that it doesn’t list \(app), right after it offered an update, so Peel waits for a second answer.")
+        case .dependsOnTheLicense:
+            String(localized: "It lists an update for this build only for some Office licenses, and Peel does not read which one this Mac has.")
         }
         return asked + " " + came
     }

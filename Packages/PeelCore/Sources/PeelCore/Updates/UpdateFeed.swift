@@ -5,6 +5,7 @@ public enum UpdateFeed: Sendable, Hashable {
     case sparkle(URL)
     case electron(URL)
     case vsCode(URL)
+    case microsoftAutoUpdate(URL)
     case appStore(AppStoreListing)
 }
 
@@ -82,6 +83,7 @@ extension UpdateFeed {
         info: [String: Any],
         electronConfiguration: String?,
         vsCodeFeed: URL?,
+        microsoftCatalog: URL?,
         appStoreListing: AppStoreListing?,
         isSystemProtected: Bool,
         isFromSetapp: Bool
@@ -100,6 +102,9 @@ extension UpdateFeed {
         }
         if let vsCodeFeed {
             return .vsCode(vsCodeFeed)
+        }
+        if let microsoftCatalog {
+            return .microsoftAutoUpdate(microsoftCatalog)
         }
         // An app that names no update source gets no feed. Asking Apple about it would send its identifier
         // to itunes.apple.com, and doing that for every app would send Apple the list of installed apps, which

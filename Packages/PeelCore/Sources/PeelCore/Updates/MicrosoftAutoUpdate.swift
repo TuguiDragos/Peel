@@ -1,0 +1,102 @@
+import Foundation
+
+/// The catalog Microsoft AutoUpdate reads for its Current channel (`mau-configure-organization-specific-updates` on
+/// learn.microsoft.com). Each entry brings one version, some only to the Macs a filter names, such as a license.
+enum MicrosoftAutoUpdate {
+    static let channel =
+        "https://res.public.onecdn.static.microsoft/mro1cdnstorage/C1297A47-86C4-4C1F-97FA-950631F94777/MacAutoupdate/"
+    static let team = "UBF8T346G9"
+    /// The apps whose catalog names their latest release, by the names `update-office-for-mac-using-msupdate` gives
+    /// them. Other apps of Microsoft update themselves, and their catalog can lag behind them.
+    static let applications = [
+        "com.microsoft.Excel": "XCEL2019",
+        "com.microsoft.Word": "MSWD2019",
+        "com.microsoft.Powerpoint": "PPT32019",
+        "com.microsoft.Outlook": "OPIM2019",
+        "com.microsoft.onenote.mac": "ONMC2019",
+    ]
+
+    enum Answer: Equatable {
+        case newer(String)
+        case current
+        /// Some Macs that can run this build get an update and others do not, by a filter Peel does not read.
+        case dependsOnTheLicense
+        case unreadable
+    }
+
+    /// The catalog of an app Microsoft signed, nil for any other.
+    static func manifest(identifier: String?, team: String?) -> URL? {
+        guard team == Self.team, let name = identifier.flatMap({ applications[$0] }) else { return nil }
+        return URL(string: channel + "0409\(name).xml")
+    }
+
+    /// What the catalog offers a Mac running `build` on macOS `system`, whatever the Mac matches in its filters. Macs
+    /// whose latest version is older than `build` never got it from the catalog, so they are left out.
+    static func answer(in data: Data, build: String, system: String) -> Answer {
+        guard let entries = (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [[String: Any]]
+        else { return .unreadable }
+        let updates = entries.compactMap(Update.init(entry:))
+        guard updates.count == entries.count else { return .unreadable }
+        let offered = updates.filter { $0.runs(on: system) }
+        var latestForEach = Set(offered.flatMap { $0.groups ?? [] }).compactMap { group in
+            latest(of: offered.filter { $0.groups?.contains(group) ?? true })
+        }
+        if let forEveryOtherMac = latest(of: offered.filter { $0.groups == nil }) {
+            latestForEach.append(forEveryOtherMac)
+        }
+        let holding = latestForEach.filter { !VersionComparison.isNewer(build, than: $0.version) }
+        guard let lowest = holding.min(by: { VersionComparison.isNewer($1.version, than: $0.version) }) else {
+            return .current
+        }
+        if VersionComparison.isNewer(lowest.version, than: build) {
+            return .newer(lowest.shownVersion)
+        }
+        return holding.contains { VersionComparison.isNewer($0.version, than: build) } ? .dependsOnTheLicense : .current
+    }
+
+    private static func latest(of updates: [Update]) -> Update? {
+        updates.max { VersionComparison.isNewer($1.version, than: $0.version) }
+    }
+
+    private struct Update {
+        let version: String
+        let title: String?
+        let minimumSystem: String?
+        let maximumSystem: String?
+        /// The kind and value of each filter, such as `OfficeActivationLicense` and `Subscription`, nil for every Mac.
+        let groups: Set<String>?
+
+        init?(entry: [String: Any]) {
+            guard let version = entry["Update Version"] as? String, VersionComparison.isAVersion(version) else {
+                return nil
+            }
+            self.version = version
+            title = entry["Title"] as? String
+            minimumSystem = entry["Minimum OS"] as? String
+            // The catalog writes "0x0" for no upper bound.
+            maximumSystem = (entry["Max OS"] as? String).flatMap { $0 == "0x0" ? nil : $0 }
+            guard let filter = entry["app specific update filter"] else {
+                groups = nil
+                return
+            }
+            guard let kinds = filter as? [String: [String]], !kinds.isEmpty else { return nil }
+            groups = Set(kinds.flatMap { kind, values in values.map { "\(kind)=\($0)" } })
+        }
+
+        func runs(on system: String) -> Bool {
+            !(minimumSystem.map { VersionComparison.isNewer($0, than: system) } ?? false)
+                && !(maximumSystem.map { VersionComparison.isNewer(system, than: $0) } ?? false)
+        }
+
+        /// The version as Microsoft names it for people, read from a title such as "Microsoft Excel Update 16.115.3
+        /// (26112915)" only while the title names the same build, and otherwise the build itself.
+        var shownVersion: String {
+            let parts = version.split(separator: ".")
+            guard parts.count >= 3, let match = title?.firstMatch(of: /(\d+(?:\.\d+)+) \((\d+)\)$/),
+                  match.output.2 == parts[parts.count - 1],
+                  match.output.1.split(separator: ".").starts(with: parts.prefix(2))
+            else { return version }
+            return String(match.output.1)
+        }
+    }
+}

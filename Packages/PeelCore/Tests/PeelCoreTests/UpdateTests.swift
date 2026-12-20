@@ -608,14 +608,14 @@ struct UpdateFeedDetectionTests {
 
         #expect(
             UpdateFeed.detect(
-                info: info, electronConfiguration: nil, vsCodeFeed: nil, appStoreListing: nil,
+                info: info, electronConfiguration: nil, vsCodeFeed: nil, microsoftCatalog: nil, appStoreListing: nil,
                 isSystemProtected: true, isFromSetapp: false
             )
                 == nil
         )
         #expect(
             UpdateFeed.detect(
-                info: info, electronConfiguration: nil, vsCodeFeed: nil, appStoreListing: nil,
+                info: info, electronConfiguration: nil, vsCodeFeed: nil, microsoftCatalog: nil, appStoreListing: nil,
                 isSystemProtected: false, isFromSetapp: false
             )
                 == .sparkle(try #require(URL(string: "https://example.com/appcast.xml")))
@@ -649,7 +649,7 @@ struct UpdateFeedDetectionTests {
         let peel = ["CFBundleIdentifier": "com.tuguidragos.Peel", "SUFeedURL": feed]
         #expect(
             UpdateFeed.detect(
-                info: peel, electronConfiguration: nil, vsCodeFeed: nil, appStoreListing: nil,
+                info: peel, electronConfiguration: nil, vsCodeFeed: nil, microsoftCatalog: nil, appStoreListing: nil,
                 isSystemProtected: false, isFromSetapp: false
             )
                 == .sparkle(URL(string: feed)!)
@@ -659,11 +659,24 @@ struct UpdateFeedDetectionTests {
                 info: ["CFBundleIdentifier": "com.tuguidragos.Peel"],
                 electronConfiguration: nil,
                 vsCodeFeed: nil,
+                microsoftCatalog: nil,
                 appStoreListing: nil,
                 isSystemProtected: false,
                 isFromSetapp: false
             ) == nil
         )
+    }
+
+    @Test func asksTheCatalogOfMicrosoftAutoUpdateOnlyForACopyFromOutsideTheAppStore() throws {
+        let catalog = try #require(MicrosoftAutoUpdate.manifest(identifier: "com.microsoft.Excel", team: "UBF8T346G9"))
+        let ask = { (listing: AppStoreListing?) in
+            UpdateFeed.detect(
+                info: [:], electronConfiguration: nil, vsCodeFeed: nil, microsoftCatalog: catalog,
+                appStoreListing: listing, isSystemProtected: false, isFromSetapp: false
+            )
+        }
+        #expect(ask(nil) == .microsoftAutoUpdate(catalog))
+        #expect(ask(.mac) == .appStore(.mac))
     }
 }
 

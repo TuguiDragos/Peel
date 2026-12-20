@@ -10,15 +10,15 @@ contact.
 
 ## What an update check sends
 
-- Each check asks about one app alone. It asks the update feed of that app, or the App Store for an app that came
-  from the App Store.
+- Each check asks about one app alone. It asks the update feed of that app, the catalog of Microsoft AutoUpdate for
+  Microsoft Excel, Word, PowerPoint, Outlook, and OneNote, or the App Store for an app that came from the App Store.
 - It says only that Peel is asking. It does not send the version of the app or of Peel, or anything about your macOS
   or your languages.
 - The App Store is told a country, since its answer depends on it. For an iPhone or iPad app, that is the country
   of the store it came from, which the App Store records beside the app. Otherwise it is the region of your Mac.
 - Every check uses HTTPS. A feed that sends the check elsewhere is followed only to another HTTPS address.
-- Taken together, the checks show the App Store which of its apps you have, and GitHub which of your apps update
-  through it.
+- Taken together, the checks show the App Store which of its apps you have, GitHub which of your apps update
+  through it, and Microsoft which of those five apps you have.
 
 ## Release notes
 
@@ -115,6 +115,7 @@ account, and what came of it. Nothing in the log leaves your Mac.
 | `itunes.apple.com` | The latest version of an app from the App Store. No other app is ever asked about. |
 | `github.com` | The update feed of Peel itself, release feeds of apps that update through GitHub, and wherever GitHub sends the download. Homebrew also updates itself and its taps from here when you ask it to, Repair Taps included. A tap you added from another address is updated from that address. |
 | `update.code.visualstudio.com` | The latest stable version of Visual Studio Code, asked about only while it is installed. |
+| `res.public.onecdn.static.microsoft` | The catalog of Microsoft AutoUpdate for Microsoft Excel, Word, PowerPoint, Outlook, and OneNote, each asked about only while it is installed. |
 | `api.github.com` | When you ask Homebrew to update or upgrade, it first asks here whether Homebrew itself, and each tap kept on GitHub, has changed. |
 | `formulae.brew.sh` | The list of packages Homebrew keeps, when you ask Homebrew to update or upgrade. |
 | `ghcr.io` | Where Homebrew downloads the packages it upgrades, and wherever it redirects. A package with no ready-made build for your Mac downloads its source from the address its formula names, and a cask comes from the address of its maker. |

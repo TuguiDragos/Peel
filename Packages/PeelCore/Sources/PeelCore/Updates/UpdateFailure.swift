@@ -20,6 +20,9 @@ public struct UpdateFailure: Sendable, Hashable, Codable {
         /// The App Store answered `version`, older than `found`, the update it offered this build before.
         case olderThanFound(version: String, found: String)
         case unlistedAfterAnUpdate
+        /// The catalog offers this build an update only for some Office licenses, and Peel does not read which one
+        /// this Mac has.
+        case dependsOnTheLicense
     }
 
     /// What an HTTP status other than 200 says, by the classes RFC 9110 gives them.

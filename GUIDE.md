@@ -139,7 +139,8 @@ app on your Mac, with what each left outside the app. Peel never changes which a
 Peel checks your apps for new versions. It shows what is new in the version that waits, even with no connection.
 The setting Prefer updates from, in Settings > General, sets the order in which it asks:
 
-- the update feed each app names
+- the update feed each app names, and for Microsoft Excel, Word, PowerPoint, Outlook, and OneNote the catalog of
+  Microsoft AutoUpdate
 - the App Store, for apps from it, iPhone and iPad apps on the Mac included
 - Homebrew, for apps it installed
 

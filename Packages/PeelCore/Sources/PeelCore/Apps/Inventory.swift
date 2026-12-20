@@ -7,8 +7,8 @@ public struct InventoryEntry: Sendable, Hashable, Codable {
     public let bundleIdentifier: String?
     public let version: String?
     public let build: String?
-    /// Where the app came from: "Homebrew", "App Store", "Setapp", "Sparkle", "Electron", "VS Code", "Downloaded", or
-    /// "Unknown".
+    /// Where the app came from: "Homebrew", "App Store", "Setapp", "Sparkle", "Electron", "VS Code", "Microsoft
+    /// AutoUpdate", "Downloaded", or "Unknown".
     public let source: String
     /// What identifies the app in that source: a cask token, a feed address, or the address it was downloaded from.
     public let sourceDetail: String?
@@ -110,6 +110,7 @@ public struct Inventory: Sendable {
         case .sparkle(let url): ("Sparkle", url.absoluteString)
         case .electron(let url): ("Electron", url.absoluteString)
         case .vsCode(let url): ("VS Code", url.absoluteString)
+        case .microsoftAutoUpdate(let url): ("Microsoft AutoUpdate", url.absoluteString)
         case .appStore, nil: origins?.address(of: app.url).map { ("Downloaded", $0.absoluteString) } ?? ("Unknown", nil)
         }
     }

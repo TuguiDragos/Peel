@@ -773,6 +773,8 @@ extension UpdateFailure {
             "The App Store answered \(Output.plain(version)), older than the update to \(Output.plain(found)) it offered before, so its catalog isn't up to date yet."
         case .unlistedAfterAnUpdate:
             "The App Store answered that it doesn't list the app, right after it offered an update, so Peel waits for a second answer."
+        case .dependsOnTheLicense:
+            "\(subject) lists an update for this build only for some Office licenses, and Peel does not read which one this Mac has."
         }
     }
 }

@@ -5,7 +5,7 @@ public struct UpdateChecker: Sendable {
     /// Raised whenever the checker answers some apps differently: an app an earlier revision couldn't check is asked
     /// again rather than waited out, and so is one this revision asks nobody about, or whose App Store update an
     /// earlier revision found (`UpdateMemory.recalled`).
-    public static let revision = 6
+    public static let revision = 7
 
     /// The largest reply read. An update feed is a small XML, YAML, or JSON file, and its address comes from
     /// the app's own bundle, so the server is not trusted to keep its reply small.
@@ -295,6 +295,7 @@ public struct UpdateChecker: Sendable {
         case .sparkle(let url): await sparkleAnswer(for: app, installed: installed, at: url)
         case .electron(let url): await electronAnswer(for: app, installed: installed, at: url)
         case .vsCode(let url): await vsCodeAnswer(installed: installed, at: url)
+        case .microsoftAutoUpdate(let url): await microsoftAnswer(for: app, at: url)
         case .appStore: await appStoreAnswer(for: app, earlier: earlier, notListedBefore: notListedBefore)
         }
     }
@@ -349,6 +350,20 @@ public struct UpdateChecker: Sendable {
         guard let latest = VSCodeUpdateService.version(in: data) else { return Self.unreadable(reply) }
         guard VersionComparison.isNewer(latest, than: installed) else { return UpdateAnswer(status: .upToDate) }
         return UpdateAnswer(status: .updateAvailable(version: latest, source: .developer, releaseNotes: nil))
+    }
+
+    /// The catalog names builds, which an Office app keeps in `CFBundleVersion`.
+    private func microsoftAnswer(for app: InstalledApp, at url: URL) async -> UpdateAnswer {
+        guard let build = app.buildVersion else { return UpdateAnswer(status: .unsupported) }
+        let reply = await fetchReply(url)
+        guard let data = reply.data else { return Self.answer(after: reply) }
+        return switch MicrosoftAutoUpdate.answer(in: data, build: build, system: systemVersion) {
+        case .newer(let version): UpdateAnswer(status: .updateAvailable(version: version, source: .developer))
+        case .current: UpdateAnswer(status: .upToDate)
+        case .dependsOnTheLicense:
+            UpdateAnswer(status: .failed, failure: reply.failure(.dependsOnTheLicense, fromTheAppStore: false))
+        case .unreadable: Self.unreadable(reply)
+        }
     }
 
     /// Asks the App Store about `app`, but only when the app has an App Store receipt, whoever calls this.
@@ -453,7 +468,7 @@ public struct UpdateChecker: Sendable {
                   let notes = ElectronUpdater.releaseNotes(fromFeed: feed)
             else { return .notGiven }
             return .found(notes)
-        case .vsCode, .appStore, nil:
+        case .vsCode, .microsoftAutoUpdate, .appStore, nil:
             return .notGiven
         }
     }

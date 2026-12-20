@@ -1946,6 +1946,7 @@ struct CommandLineTests {
             ("Odd", UpdateFailure(asked: .appStore, cause: .unreadable(type: nil))),
             ("Behind", UpdateFailure(asked: .appStore, cause: .olderThanFound(version: "1.1", found: "1.2"))),
             ("Unlisted", UpdateFailure(asked: .appStore, cause: .unlistedAfterAnUpdate)),
+            ("Licensed", UpdateFailure(asked: .server("res.public.onecdn.static.microsoft"), cause: .dependsOnTheLicense)),
             ("Unknown", nil),
         ]
         let apps = failures.map { app($0.0) }
@@ -1975,6 +1976,7 @@ struct CommandLineTests {
             "Couldn't check Odd. What the App Store sent isn't an answer Peel can read.",
             "Couldn't check Behind. The App Store answered 1.1, older than the update to 1.2 it offered before, so its catalog isn't up to date yet.",
             "Couldn't check Unlisted. The App Store answered that it doesn't list the app, right after it offered an update, so Peel waits for a second answer.",
+            "Couldn't check Licensed. res.public.onecdn.static.microsoft lists an update for this build only for some Office licenses, and Peel does not read which one this Mac has.",
             "Couldn't check Unknown.",
         ])
 
