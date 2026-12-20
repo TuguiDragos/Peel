@@ -39579,7 +39579,7 @@
     "Claude Code Conversations" : {
       "comment" : "Claude Code is a product name, never translated."
     },
-    "Claude Code deletes the transcripts of its sessions after 30 days itself, or after cleanupPeriodDays in its settings. It keeps those of sessions from Claude Desktop until desktopSessionCleanupPeriodDays is set. The folder also holds the memory notes of each project." : {},
+    "Claude Code itself deletes transcripts older than that many days, 30 when it is not set. Those of sessions from Claude Desktop stay until desktopSessionCleanupPeriodDays is set too." : {},
     "Clean Up" : {
       "localizations" : {
         "cs" : {
@@ -237198,6 +237198,7 @@
         }
       }
     },
+    "Set cleanupPeriodDays in ~/.claude/settings.json" : {},
     "Set for every account" : {
       "localizations" : {
         "cs" : {
@@ -273399,6 +273400,7 @@
         }
       }
     },
+    "The transcripts of the sessions of Claude Code, and the memory notes of each project." : {},
     "The uninstaller %@ names is not on this Mac, so follow the instructions from %@." : {
       "localizations" : {
         "cs" : {

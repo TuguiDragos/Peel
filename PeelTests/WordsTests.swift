@@ -28,6 +28,15 @@ struct WordsTests {
         }
     }
 
+    @Test func everyAreaSpaceOnlyListsSaysHowToFreeIt() {
+        for definition in SpaceInventory.definitions where definition.handling == .readOnly {
+            #expect(
+                !definition.commands.isEmpty || SpaceItem.words(for: definition.id)?.hint != nil,
+                "\(definition.id) says nothing under How to Free It"
+            )
+        }
+    }
+
     @Test func anExtensionPointIsNamedInWordsOrByItsIdentifier() {
         func made(_ point: String?) -> AppExtension {
             AppExtension(

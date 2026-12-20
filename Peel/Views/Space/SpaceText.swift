@@ -79,7 +79,9 @@ nonisolated extension SpaceItem {
             title: LocalizedStringResource(
                 "Claude Code Conversations", comment: "Claude Code is a product name, never translated."
             ),
-            detail: "Claude Code deletes the transcripts of its sessions after 30 days itself, or after cleanupPeriodDays in its settings. It keeps those of sessions from Claude Desktop until desktopSessionCleanupPeriodDays is set. The folder also holds the memory notes of each project."
+            detail: "The transcripts of the sessions of Claude Code, and the memory notes of each project.",
+            hint: "Set cleanupPeriodDays in ~/.claude/settings.json",
+            hintNote: "Claude Code itself deletes transcripts older than that many days, 30 when it is not set. Those of sessions from Claude Desktop stay until desktopSessionCleanupPeriodDays is set too."
         ),
         "android-ndk": Words(
             title: LocalizedStringResource("Android NDK", comment: "A product's name, never translated."),
