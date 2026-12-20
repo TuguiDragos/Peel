@@ -907,7 +907,8 @@ struct HomebrewTests {
         {
           "formulae": [],
           "casks": [
-            {"token": "editor", "installed": "1.142.0", "version": "1.143.1", "outdated": false, "auto_updates": true},
+            {"token": "editor", "installed": "1.142.0", "version": "1.143.1", "outdated": false, "auto_updates": true,
+             "artifacts": [{"app": ["Editor.app"], "target": "/Applications/Editor.app"}]},
             {"token": "viewer", "installed": "2.0", "version": "2.0", "outdated": false, "auto_updates": null}
           ]
         }
@@ -927,6 +928,31 @@ struct HomebrewTests {
         #expect(settings == [.leavesAppsThatUpdateThemselves])
         #expect(packages.map { $0.noting(settings).whyHomebrewCannotCompare } == [.leftToTheApp, nil])
         #expect(packages.map { $0.noting([]).whyHomebrewCannotCompare } == [nil, nil])
+    }
+
+    /// Homebrew compares a cask whose app updates itself only by its one app (`Cask#auto_updates_app?`), so it never
+    /// counts one that installs a package outdated, whatever its settings.
+    @Test func aCaskThatUpdatesItselfIsComparedOnlyWhenItInstallsOneApp() throws {
+        let json = """
+        {
+          "formulae": [],
+          "casks": [
+            {"token": "notes", "installed": "16.114", "version": "16.118", "outdated": false, "auto_updates": true,
+             "artifacts": [{"uninstall": [{"pkgutil": "org.example.notes"}]}, {"pkg": ["Notes.pkg"]}]},
+            {"token": "viewer", "installed": "3.0", "version": "3.0", "outdated": false, "auto_updates": true,
+             "artifacts": [{"app": ["Viewer.app"], "target": "/Applications/Viewer.app"}]},
+            {"token": "suite", "installed": "2.0", "version": "2.1", "outdated": false, "auto_updates": true,
+             "artifacts": [{"app": ["Writer.app"], "target": "/Applications/Writer.app"},
+                           {"app": ["Sheets.app"], "target": "/Applications/Sheets.app"}]}
+          ]
+        }
+        """
+        let packages = try #require(Homebrew.parseInstalled(Data(json.utf8)))
+        let reasons = Dictionary(
+            uniqueKeysWithValues: packages.map { ($0.name, $0.noting([]).whyHomebrewCannotCompare) }
+        )
+
+        #expect(reasons == ["notes": .leftToTheApp, "viewer": nil, "suite": .leftToTheApp])
     }
 
     /// Homebrew pins a cask as it pins a formula (`brew pin --cask`, since 6.0.0), and says so in the cask's JSON, as

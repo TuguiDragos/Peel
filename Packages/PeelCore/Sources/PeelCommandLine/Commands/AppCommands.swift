@@ -1309,7 +1309,7 @@ struct UpdatesCommand: AsyncParsableCommand {
         }
         let left = casks(.leftToTheApp).count
         if left > 0 {
-            notes.append("Homebrew's settings leave \(Output.count(left, "app", "apps")) to update \(left == 1 ? "itself" : "themselves") (HOMEBREW_NO_UPGRADE_AUTO_UPDATES_CASKS), so Homebrew doesn't compare \(left == 1 ? "its version" : "their versions"), and whether \(left == 1 ? "it is" : "they are") up to date isn't known.")
+            notes.append("Homebrew leaves \(Output.count(left, "app", "apps")) that \(left == 1 ? "updates itself" : "update themselves") to \(left == 1 ? "its" : "their") own updates, so it doesn't compare \(left == 1 ? "its version" : "their versions"), and whether \(left == 1 ? "it is" : "they are") up to date isn't known.")
         }
         let disabled = casks(.disabled).count
         if disabled > 0 {

@@ -31,6 +31,8 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     public let appNames: [String]
     /// Where Homebrew put them, for a cask that is installed: "/Applications/Example.app".
     public let appTargets: [String]
+    /// How many `app` stanzas the cask has. One installs an app, while a cask that installs a package has none.
+    public let appStanzas: Int
     /// Where Homebrew linked the commands an installed cask puts on the path: "/opt/homebrew/bin/example".
     /// `brew uninstall` removes these links.
     public let commandLinks: [String]
@@ -62,8 +64,8 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// The login items a cask's `uninstall` stanza removes, which Homebrew asks System Events to do: from Peel, which
     /// may not send Apple Events, that step fails and the login item stays.
     public let uninstallLoginItems: [String]
-    /// True for a cask whose app updates itself (`auto_updates`). Homebrew counts such a cask outdated only while its
-    /// settings let it upgrade one, and then by the version in the app's own bundle.
+    /// True for a cask whose app updates itself (`auto_updates`). Homebrew counts such a cask outdated only when it
+    /// installs one app and its settings let it upgrade one, and then by the version in the app's own bundle.
     public let appUpdatesItself: Bool
     /// The short version in the bundle of a cask's app, as Homebrew reads it (`bundle_short_version`).
     public let bundleVersion: String?
@@ -110,7 +112,8 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     public var whyHomebrewCannotCompare: HomebrewCannotTell.Reason? {
         if !isStillUpgraded { return .disabled }
         if latestVersion == "latest" { return .installsTheNewest }
-        return isLeftToItsApp ? .leftToTheApp : nil
+        // Homebrew compares a cask whose app updates itself only by its one app (`Cask#auto_updates_app?`).
+        return isLeftToItsApp || appUpdatesItself && appStanzas != 1 ? .leftToTheApp : nil
     }
 
     /// Returns a copy that notes what Homebrew's own settings, when it said them, make of this cask.
@@ -270,6 +273,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         dependencies: [String] = [],
         appNames: [String] = [],
         appTargets: [String] = [],
+        appStanzas: Int = 0,
         commandLinks: [String] = [],
         otherTargets: [String] = [],
         uninstallPatterns: [String] = [],
@@ -298,6 +302,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         self.dependencies = dependencies
         self.appNames = appNames
         self.appTargets = appTargets
+        self.appStanzas = appStanzas
         self.commandLinks = commandLinks
         self.otherTargets = otherTargets
         self.uninstallPatterns = uninstallPatterns
@@ -547,6 +552,7 @@ public struct HomebrewVulnerabilityReport: Sendable, Hashable {
 
 /// One stanza of a cask. Homebrew writes them as free-form JSON, so only the pieces Peel understands are read.
 struct CaskArtifact: Decodable, Sendable {
+    let isAnApp: Bool
     let appNames: [String]
     let appTargets: [String]
     let commandLinks: [String]
@@ -574,6 +580,7 @@ struct CaskArtifact: Decodable, Sendable {
         let raw = (try? container.decode([String: CaskValue].self)) ?? [:]
         // A cask writes its app plainly, inside a folder, or as `{"target": "Krita.app"}` when it renames it.
         let app = raw["app"]
+        isAnApp = app != nil
         appNames = ((app?.strings ?? []) + (app?.dictionaries ?? []).flatMap { $0["target"]?.strings ?? [] })
             .map { ($0 as NSString).lastPathComponent }
             .filter { !$0.isEmpty }
@@ -1627,6 +1634,7 @@ public enum Homebrew {
                 dependencies: [],
                 appNames: cask.artifacts?.flatMap(\.appNames) ?? [],
                 appTargets: cask.artifacts?.flatMap(\.appTargets) ?? [],
+                appStanzas: cask.artifacts?.count(where: \.isAnApp) ?? 0,
                 commandLinks: cask.artifacts?.flatMap(\.commandLinks) ?? [],
                 otherTargets: cask.artifacts?.flatMap(\.otherTargets) ?? [],
                 uninstallPatterns: cask.artifacts?.flatMap(\.uninstallPatterns) ?? [],

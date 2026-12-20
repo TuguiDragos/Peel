@@ -463,6 +463,9 @@ Every change is below, in detail.
 - An update check, a check by Homebrew, or a look for release notes dated later than now, as when the clock was set
   ahead, no longer keeps Peel from asking again or makes an old answer read as up to date, and an app that loses
   its signature then is still reported.
+- An app that updates itself and that Homebrew installed with a package, as it installs Microsoft Office and Zoom, is
+  no longer reported up to date whatever its version. Homebrew never compares such a cask, so Peel asks the source of
+  the app itself, and says that it cannot check when there is none. `peel updates` says the same.
 - Moving two copies of an app together no longer resets the privacy permissions they share when one of the
   copies stays, such as a locked one. Copies that go together are reset once.
 - On a Mac too busy to read the apps that come with macOS in time, Peel went on with only some of them until it

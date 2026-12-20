@@ -551,7 +551,7 @@ private final class DroppedProtocol: URLProtocol, @unchecked Sendable {
         ).noting(lastUpdateCheck: homebrewChecked)
         let updatesItself = HomebrewPackage(
             name: "example", kind: .cask, installedVersion: "1.0", latestVersion: "1.0", appNames: ["Example.app"],
-            appUpdatesItself: true
+            appStanzas: 1, appUpdatesItself: true
         ).noting(lastUpdateCheck: homebrewChecked)
         let leftToTheApp = updatesItself.noting([.leavesAppsThatUpdateThemselves])
         let compared = updatesItself.noting([])
@@ -567,6 +567,23 @@ private final class DroppedProtocol: URLProtocol, @unchecked Sendable {
         #expect(installsTheNewest?.reason == .installsTheNewest)
         #expect(leftToItsApp?.reason == .leftToTheApp)
         #expect(recent.homebrewCannotTell(about: feedlessApp, preference: .automatic, casks: [compared]) == nil)
+    }
+
+    @Test func homebrewSaysNothingOfAnAppItInstalledFromAPackageThatUpdatesItself() throws {
+        let json = """
+        {"formulae": [], "casks": [{"token": "example", "installed": "1.0", "version": "1.1", "outdated": false,
+          "auto_updates": true, "artifacts": [{"pkg": ["Example.pkg"]}]}]}
+        """
+        let place = PathPattern.comparablePath(of: feedlessApp.url)
+        let casks = try #require(Homebrew.parseInstalled(Data(json.utf8))).map {
+            $0.noting(lastUpdateCheck: homebrewChecked).noting(packagedApps: [place])
+        }
+        let recent = checking(at: homebrewChecked + 60 * 60)
+
+        #expect(recent.statusWithoutAsking(for: feedlessApp, preference: .automatic, casks: casks) == .unsupported)
+        #expect(recent.statusWithoutAsking(for: fedApp, preference: .homebrew, casks: casks) == nil, "its feed answers")
+        let silence = recent.homebrewCannotTell(about: feedlessApp, preference: .automatic, casks: casks)
+        #expect(silence?.reason == .leftToTheApp)
     }
 
     @Test func comparesTheVersionAnAppRunsAfterItUpdatedItself() {

@@ -777,8 +777,8 @@ public struct HomebrewCannotTell: Sendable, Hashable {
         case notCheckedRecently
         /// The cask installs whatever is newest each time (`version :latest`), so there is no version to compare.
         case installsTheNewest
-        /// The app updates itself, and Homebrew's settings leave such casks to their apps
-        /// (`HOMEBREW_NO_UPGRADE_AUTO_UPDATES_CASKS`).
+        /// The app updates itself and Homebrew leaves the cask to it: Homebrew compares such a cask only when it
+        /// installs one app, and none under `HOMEBREW_NO_UPGRADE_AUTO_UPDATES_CASKS`.
         case leftToTheApp
         /// Homebrew has disabled the cask, so it no longer upgrades it.
         case disabled

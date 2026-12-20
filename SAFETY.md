@@ -907,9 +907,9 @@ The rest is here.
 - **What Homebrew says counts for a day** after it last checked for new versions, the time Homebrew itself waits
   before it checks again. Past that, the page of an app only Homebrew can answer for says that Peel cannot check, and
   how to make Homebrew check again.
-- **Where Homebrew cannot say at all:** a cask that installs whatever is newest each time, and an app Homebrew
-  installed when its settings leave apps that update themselves to their own updates. Peel cannot check those either,
-  unless the app names a feed.
+- **Where Homebrew cannot say at all:** a cask that installs whatever is newest each time, and an app that updates
+  itself when Homebrew installed it with a package or beside other apps, or while its settings leave such apps to
+  their own updates. Peel cannot check those either, unless the app names a feed.
 
 </details>
 

@@ -2012,7 +2012,7 @@ struct CommandLineTests {
         let others = reasons.map { HomebrewCannotTell(cask: cask, reason: $0) }
         #expect(UpdatesCommand.notes(about: others, brew: "brew", timeZone: utc) == [
             "Homebrew's cask of 1 app installs whatever is newest each time, so Homebrew has no version to compare, and whether it is up to date isn't known.",
-            "Homebrew's settings leave 2 apps to update themselves (HOMEBREW_NO_UPGRADE_AUTO_UPDATES_CASKS), so Homebrew doesn't compare their versions, and whether they are up to date isn't known.",
+            "Homebrew leaves 2 apps that update themselves to their own updates, so it doesn't compare their versions, and whether they are up to date isn't known.",
             "Homebrew has disabled the cask of 1 app, so whether it is up to date isn't known.",
         ])
         let disabled = HomebrewCannotTell(cask: cask, reason: .disabled)
