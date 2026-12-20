@@ -542,6 +542,15 @@ if (book) {
 const sideBySide = matchMedia("(min-width: 1000px)");
 const heights = new WeakMap();
 const svgNS = "http://www.w3.org/2000/svg";
+const svgSet = (element, attributes) => {
+  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+};
+const svgPart = (name, attributes, parent) => {
+  const element = document.createElementNS(svgNS, name);
+  svgSet(element, attributes);
+  parent?.append(element);
+  return element;
+};
 
 // Grows or shrinks an element between two heights, from wherever an earlier change left it.
 const resize = (element, from, to, then) => {
@@ -562,19 +571,38 @@ const resize = (element, from, to, then) => {
   };
 };
 
+// The title at an end of the box fills like a mist as the tab comes to it. Its shape and the line around it show
+// through a mask that is clear above a slanted line and whole below it, and the line of the edge the tab had there
+// goes out through the same mask turned over.
+const MIST_STOPS = 8;
+const mistParts = (svg, id) => {
+  const defs = svgPart("defs", {}, svg);
+  const maskOf = (name, fading) => {
+    const shade = svgPart("linearGradient", { id: `${id}-${name}-shade`, gradientUnits: "userSpaceOnUse" }, defs);
+    for (let stop = 0; stop <= MIST_STOPS; stop++) {
+      const share = stop / MIST_STOPS;
+      const whole = share * share * (3 - 2 * share);
+      svgPart("stop", { offset: share, "stop-color": "#fff", "stop-opacity": fading ? 1 - whole : whole }, shade);
+    }
+    const mask = svgPart("mask", { id: `${id}-${name}`, maskUnits: "userSpaceOnUse" }, defs);
+    return { shade, mask, cover: svgPart("rect", { fill: `url(#${id}-${name}-shade)` }, mask) };
+  };
+  return {
+    masks: [maskOf("rising", false), maskOf("fading", true)],
+    title: svgPart("path", { class: "fill", mask: `url(#${id}-rising)` }, svg),
+    line: svgPart("path", { class: "edge", mask: `url(#${id}-rising)` }, svg),
+    old: svgPart("path", { class: "edge", mask: `url(#${id}-fading)` }, svg),
+  };
+};
+
 const choices = [...document.querySelectorAll("[data-choice]")].map((list) => {
   const name = list.closest("section").id;
   const choice = document.createElement("div");
   choice.className = "choice";
-  const svg = document.createElementNS(svgNS, "svg");
-  svg.setAttribute("class", "choice-shape");
-  svg.setAttribute("aria-hidden", "true");
-  const fill = document.createElementNS(svgNS, "path");
-  fill.setAttribute("class", "fill");
-  const edge = document.createElementNS(svgNS, "path");
-  edge.setAttribute("class", "edge");
-  svg.append(fill, edge);
-  choice.append(svg);
+  const svg = svgPart("svg", { class: "choice-shape", "aria-hidden": "true" }, choice);
+  const fill = svgPart("path", { class: "fill" }, svg);
+  const edge = svgPart("path", { class: "edge" }, svg);
+  const mist = [0, 1].map((end) => mistParts(svg, `${name}-mist-${end}`));
   // The point the page marks is the one shown at first; with no mark, the first.
   const chosen = Math.max(0, [...list.children].findIndex((point) => point.hasAttribute("data-chosen")));
   const points = [...list.children].map((point, index) => {
@@ -608,7 +636,9 @@ const choices = [...document.querySelectorAll("[data-choice]")].map((list) => {
   });
   choice.style.setProperty("--points", points.length);
   list.replaceWith(choice);
-  const tab = { svg, fill, edge, at: null, target: null, speed: null, stiffness: 0, lead: 1, frame: 0, last: 0 };
+  const tab = {
+    svg, fill, edge, mist, at: null, target: null, speed: null, rise: null, stiffness: 0, lead: 1, frame: 0, last: 0,
+  };
   return { choice, tab, points, chosen };
 });
 
@@ -623,54 +653,148 @@ const atOnce = (state, change) => {
 const BOX_RADIUS = 26;
 const TAB_RADIUS = 12;
 const HOLLOW_RADIUS = 12;
-const SNAP = 16;
+// The mist: how deep it is from nothing to whole, how far behind it is at the far corner of the tab, and the
+// response of the spring that carries it, slower than the one that carries the tab.
+const MIST_DEPTH = 22;
+const MIST_LAG = 24;
+const MIST_RESPONSE = 0.42;
 const round2 = (v) => Math.round(v * 100) / 100;
 
-// The outline of the box and its tab as one shape, h inside the edge: 0 for the fill, half a point for its line.
-// The tab comes out of the left side: p runs from the tab into the box, q along that side. Where an edge of the
-// tab meets the box, a hollow rounds the meeting against the side.
-const tabPath = (at, h) => {
-  const R = BOX_RADIUS;
-  const r = TAB_RADIUS;
-  const c = HOLLOW_RADIUS;
-  const { x0: P0, x1: P1, y0: Q0, y1: Q1, b: B, a0, a1 } = at;
-  // The hollow where the edge of the tab at q = edge meets the side, and the corner of the box past it, at its
-  // end at q = end: above the edge when toward is -1, below it when 1. With no room left for both, the two
-  // shrink together, so they go on meeting on the side until the edge is level with the end.
-  const meeting = (edge, end, toward) => {
-    const share = Math.min(1, Math.max(0, toward * (end - edge)) / (R + c));
-    const [round, dip] = [(R - h) * share, (c + h) * share];
-    const [side, level, far] = [P0 + h, edge - toward * h, end - toward * h];
-    return {
-      round, dip, from: [side - dip, level], reach: [side, level + toward * dip], leave: [side, far - toward * round],
-      end: [side + round, far],
-    };
-  };
+// A path under way. Its nodes are counted from an end of the box, toward the other end when sign is 1, and a curve
+// walked against the way of the outline turns the other way.
+const pathPen = () => {
   const parts = [];
   const point = (p, q) => [p, q].map(round2).join(" ");
+  const move = (p, q) => parts.push(`M${point(p, q)}`);
   const to = (p, q) => parts.push(`${parts.length ? "L" : "M"}${point(p, q)}`);
-  const turn = (radius, [p, q], outward) => {
-    parts.push(`A${round2(radius)} ${round2(radius)} 0 0 ${outward ? 1 : 0} ${point(p, q)}`);
+  const turn = (radius, p, q, sweep) => {
+    parts.push(`A${round2(radius)} ${round2(radius)} 0 0 ${sweep ? 1 : 0} ${point(p, q)}`);
   };
-  const low = meeting(a1, Q1, 1);
-  const high = meeting(a0, Q0, -1);
-  to(P1 - R, Q0 + h);
-  turn(R - h, [P1 - h, Q0 + R], true);
-  to(P1 - h, Q1 - R);
-  turn(R - h, [P1 - R, Q1 - h], true);
-  to(...low.end);
-  turn(low.round, low.leave, true);
-  to(...low.reach);
-  turn(low.dip, low.from, false);
-  to(B + r, a1 - h);
-  turn(r - h, [B + h, a1 - r], true);
-  to(B + h, a0 + r);
-  turn(r - h, [B + r, a0 + h], true);
-  to(...high.from);
-  turn(high.dip, high.reach, false);
-  to(...high.leave);
-  turn(high.round, high.end, true);
-  return `${parts.join("")}Z`;
+  const walk = (nodes, end, sign, against) => nodes.forEach(({ p, arc }) => {
+    if (arc) turn(arc[0], p[0], end + sign * p[1], arc[1] !== against);
+    else to(p[0], end + sign * p[1]);
+  });
+  return { move, to, turn, walk, done: (closed) => `${parts.join("")}${closed ? "Z" : ""}` };
+};
+// The same nodes walked the other way.
+const backward = (nodes) => nodes.map((node, n) => (
+  n === 0 ? { p: nodes[nodes.length - 1].p } : { p: nodes[nodes.length - 1 - n].p, arc: nodes[nodes.length - n].arc }
+));
+
+// Where an edge of the tab meets the box, a hollow rounds the meeting against the side, under the corner of the box;
+// an edge nearer the end than the two need meets the corner itself. The step from the edge up to the end of the box.
+const stepNodes = (at, depth, h) => {
+  if (depth <= 0) return [];
+  const [R, c] = [BOX_RADIUS, HOLLOW_RADIUS];
+  const turn = depth >= R + c ? Math.PI / 2 : Math.acos(1 - depth / (R + c));
+  const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
+  const foot = at.x0 + R - (R + c) * sin;
+  const nodes = [
+    { p: [foot, depth + h] },
+    { p: [foot + (c + h) * sin, depth - c + (c + h) * cos], arc: [c + h, false] },
+  ];
+  if (depth > R + c) nodes.push({ p: [at.x0 + h, R] });
+  nodes.push({ p: [at.x0 + R, h], arc: [R - h, true] });
+  return nodes;
+};
+// Where the curve of a far corner of the tab starts, with `room` between the two edges of the tab: how far out from
+// the upright line of the tab and how far in from the edge. With no room for both far corners, their curves cross.
+const farCorner = (room, h) => {
+  if (room >= 2 * TAB_RADIUS) return { out: h, deep: TAB_RADIUS };
+  const drop = Math.min(TAB_RADIUS - h, TAB_RADIUS - Math.max(0, room) / 2);
+  return { out: TAB_RADIUS - Math.sqrt((TAB_RADIUS - h) ** 2 - drop ** 2), deep: TAB_RADIUS - drop };
+};
+// The edge of the tab `level` from an end of the box: its far corner, the edge, and the step up to the box.
+const edgeNodes = (at, level, room, h) => {
+  const { out, deep } = farCorner(room, h);
+  return [
+    { p: [at.b + out, level + deep] },
+    { p: [at.b + TAB_RADIUS, level + h], arc: [TAB_RADIUS - h, true] },
+    ...stepNodes(at, level, h),
+  ];
+};
+// The side of the box away from the tab, from one end to the other.
+const awaySide = (pen, at, h) => {
+  const R = BOX_RADIUS;
+  pen.to(at.x1 - R, at.y0 + h);
+  pen.turn(R - h, at.x1 - h, at.y0 + R, true);
+  pen.to(at.x1 - h, at.y1 - R);
+  pen.turn(R - h, at.x1 - R, at.y1 - h, true);
+};
+
+// The outline of the box and its tab as one shape, h inside the edge: 0 for the fill, half a point for its line.
+// The tab comes out of the left side, with its edges `levels` from the two ends of the box.
+const tabPath = (at, levels, h) => {
+  const room = at.y1 - levels[1] - at.y0 - levels[0];
+  const pen = pathPen();
+  awaySide(pen, at, h);
+  pen.walk(backward(edgeNodes(at, levels[1], room, h)), at.y1, -1, false);
+  pen.walk(edgeNodes(at, levels[0], room, h), at.y0, 1, false);
+  return pen.done(true);
+};
+
+// How an end of the box is walked: where it is, which way the other end lies, and whether nodes read in their own
+// order go against the way of the outline.
+const endOf = (at, end) => ({ from: end ? at.y1 : at.y0, sign: end ? -1 : 1, against: end === 1 });
+// Where the line of the title at an end leaves the upright line of the tab, for a tab drawn at the foot of that
+// title with `room` under its edge: at the foot of the far corner there, or on the far corner the tab still has.
+const titleStart = (at, end, room, h) => {
+  const tall = at.ends[end];
+  if (room >= 2 * TAB_RADIUS) return [{ p: [at.b + h, tall + TAB_RADIUS] }];
+  const { out, deep } = farCorner(room, h);
+  return [
+    { p: [at.b + out, tall + room - deep] },
+    { p: [at.b + h, tall + room - TAB_RADIUS], arc: [TAB_RADIUS - h, true] },
+  ];
+};
+// The title at an end: what a tab that lies on the end covers there and one that stands at the foot of the title
+// does not, as far as the tab reaches.
+const titlePath = (at, end, room) => {
+  const { from, sign, against } = endOf(at, end);
+  const start = titleStart(at, end, room, 0);
+  const pen = pathPen();
+  pen.walk([{ p: start[start.length - 1].p }, ...edgeNodes(at, 0, Infinity, 0)], from, sign, against);
+  pen.to(at.x0 + BOX_RADIUS, from);
+  pen.walk(backward(edgeNodes(at, at.ends[end], room, 0)), from, sign, !against);
+  if (start.length > 1) pen.walk([start[1]], from, sign, against);
+  return pen.done(true);
+};
+// The line around the title at an end: the upright line of the tab, its far corner and the level edge to the box.
+const titleLine = (at, end, room) => {
+  const { from, sign, against } = endOf(at, end);
+  const pen = pathPen();
+  pen.walk([...titleStart(at, end, room, 0.5), ...edgeNodes(at, 0, Infinity, 0.5)], from, sign, against);
+  pen.to(at.x0 + BOX_RADIUS, from + sign * 0.5);
+  return pen.done(false);
+};
+// The line of the edge of a tab that stands at the foot of the title at an end.
+const footLine = (at, end, room) => {
+  const { from, sign, against } = endOf(at, end);
+  const pen = pathPen();
+  pen.walk(edgeNodes(at, at.ends[end], room, 0.5), from, sign, against);
+  return pen.done(false);
+};
+// The line around the rest of the shape while the mist rises: all of the outline but what lies in a title it fills.
+const restLine = (at, levels, rising, room) => {
+  const h = 0.5;
+  const corner = at.x0 + BOX_RADIUS;
+  const fits = room >= 2 * TAB_RADIUS;
+  const feet = [at.y0 + at.ends[0] + TAB_RADIUS, at.y1 - at.ends[1] - TAB_RADIUS];
+  const pen = pathPen();
+  if (rising[0]) {
+    pen.move(corner, at.y0 + h);
+  } else {
+    if (rising[1] && fits) pen.move(at.b + h, feet[1]);
+    pen.walk(edgeNodes(at, levels[0], room, h), at.y0, 1, false);
+  }
+  awaySide(pen, at, h);
+  if (rising[1]) pen.to(corner, at.y1 - h);
+  else pen.walk(backward(edgeNodes(at, levels[1], room, h)), at.y1, -1, false);
+  if (rising[0] && fits) {
+    if (rising[1]) pen.move(at.b + h, feet[1]);
+    pen.to(at.b + h, feet[0]);
+  }
+  return pen.done(false);
 };
 
 // Where the box and the chosen title are, each edge on a whole pixel of the screen, and the box as it is laid out.
@@ -689,24 +813,71 @@ const tabTarget = (state) => {
   };
   const top = snapY(button.offsetTop);
   const bottom = snapY(button.offsetTop + button.offsetHeight);
-  return { ...box, a0: top, a1: bottom, b: snapX(laid[4]), laid: laid.join(" ") };
+  // How tall the first and the last title are: what the mist fills at each end.
+  const ends = [state.points[0], state.points[state.points.length - 1]].map((point) => (
+    snapY(point.button.offsetTop + point.button.offsetHeight) - snapY(point.button.offsetTop)
+  ));
+  return { ...box, a0: top, a1: bottom, b: snapX(laid[4]), ends, laid: laid.join(" ") };
 };
 
+// How far the edges of the tab are from the ends of the box, and how far the mist rises to be whole over a title.
+const tabGaps = (at) => [Math.max(0, at.a0 - at.y0), Math.max(0, at.y1 - at.a1)];
+const mistWhole = (at, end) => at.ends[end] + MIST_LAG + MIST_DEPTH;
+// The mist for a tab that stands still: whole where the tab lies on an end, none elsewhere.
+const mistAtRest = (at) => tabGaps(at).map((gap, end) => ({ reach: gap < 0.5 ? mistWhole(at, end) : 0, speed: 0 }));
+
+// A tab that comes to an end of the box does not carry its edge into the title there. The edge stays at the foot of
+// that title, and the title fills like a mist that rises from its foot, from the box to the far corner of the tab.
 const drawTab = (tab) => {
   const { at } = tab;
-  const low = at.y0;
-  const high = at.y1;
-  // The tab stays inside the box, and within a few points of an end it is drawn closer to it, so it meets the end
-  // instead of creeping up to it.
-  const pull = (gap) => (gap >= SNAP ? gap : gap * (3 * (gap / SNAP) ** 2 - 2 * (gap / SNAP) ** 3));
-  let a0 = low + pull(Math.max(0, at.a0 - low));
-  let a1 = high - pull(Math.max(0, high - at.a1));
+  // The tab stays inside the box and keeps the height its two far corners need.
+  let a0 = Math.max(at.y0, at.a0);
+  let a1 = Math.min(at.y1, at.a1);
   if (a1 - a0 < 2 * TAB_RADIUS) {
-    if (a0 <= low) a1 = a0 + 2 * TAB_RADIUS;
+    if (a0 <= at.y0) a1 = a0 + 2 * TAB_RADIUS;
     else a0 = a1 - 2 * TAB_RADIUS;
   }
-  tab.fill.setAttribute("d", tabPath({ ...at, a0, a1 }, 0));
-  tab.edge.setAttribute("d", tabPath({ ...at, a0, a1 }, 0.5));
+  const gaps = [a0 - at.y0, at.y1 - a1];
+  // Inside the title at an end the tab counts as lying on that end, and while the mist rises there the edge of what
+  // is drawn whole stays at the foot of the title.
+  const inside = gaps.map((gap, end) => gap < at.ends[end]);
+  const rising = inside.map((within, end) => within && tab.rise[end].reach < mistWhole(at, end));
+  const levels = gaps.map((gap, end) => (inside[end] ? 0 : gap));
+  const whole = levels.map((level, end) => (rising[end] ? at.ends[end] : level));
+  const room = at.y1 - whole[1] - at.y0 - whole[0];
+  tab.fill.setAttribute("d", tabPath(at, whole, 0));
+  tab.edge.setAttribute("d", rising.includes(true) ? restLine(at, levels, rising, room) : tabPath(at, levels, 0.5));
+  rising.forEach((rises, end) => {
+    const { masks, title, line, old } = tab.mist[end];
+    if (!rises) {
+      for (const part of [title, line, old]) part.setAttribute("d", "");
+      return;
+    }
+    // The line of the mist stands `reach` above the foot of the title at the corner of the box and lower toward the
+    // far corner of the tab, and the mist is whole MIST_DEPTH below it. The masks cover the title and that corner.
+    const tall = at.ends[end];
+    const corner = at.x0 + BOX_RADIUS;
+    const foot = end ? at.y1 - tall : at.y0 + tall;
+    const toward = end ? -1 : 1;
+    const slope = MIST_LAG / (corner - at.b);
+    const across = MIST_DEPTH / (1 + slope ** 2);
+    const stands = foot - toward * tab.rise[end].reach;
+    const slant = { x1: corner, y1: stands, x2: corner + slope * across, y2: stands + toward * across };
+    const box = {
+      x: at.b - 2,
+      y: (end ? foot - TAB_RADIUS : at.y0) - 2,
+      width: corner - at.b + 4,
+      height: tall + TAB_RADIUS + 4,
+    };
+    for (const { shade, mask, cover } of masks) {
+      svgSet(shade, slant);
+      svgSet(mask, box);
+      svgSet(cover, box);
+    }
+    title.setAttribute("d", titlePath(at, end, room));
+    line.setAttribute("d", titleLine(at, end, room));
+    old.setAttribute("d", footLine(at, end, room));
+  });
 };
 
 // A critically damped spring, solved exactly at each frame, so what it carries moves the same at any frame rate.
@@ -720,26 +891,50 @@ const springToward = (position, speed, target, omega, dt) => {
 const tabResponse = (steps) => 0.26 + 0.06 * Math.log2(Math.max(1, steps));
 const tabLead = (steps) => 1 + 0.3 / (1 + 0.35 * (Math.max(1, steps) - 1));
 
+// One step of the mist, dt seconds long: it rises over the title the tab is coming to, and a tab that leaves takes
+// it back as it goes. Says whether it still rises.
+const liftMist = (tab, dt) => {
+  const { at, target } = tab;
+  const gaps = tabGaps(at);
+  const goals = tabGaps(target);
+  let rising = false;
+  tab.rise = tab.rise.map(({ reach, speed }, end) => {
+    const whole = mistWhole(at, end);
+    const share = Math.max(0, 1 - gaps[end] / at.ends[end]);
+    if (goals[end] >= 0.5 || share === 0) return { reach: Math.min(reach, whole * share), speed: 0 };
+    const [risen, pace] = springToward(reach, speed, whole, (2 * Math.PI) / MIST_RESPONSE, dt);
+    if (whole - risen < 0.05) return { reach: whole, speed: 0 };
+    rising = true;
+    return { reach: risen, speed: pace };
+  });
+  return rising;
+};
+
+// One step of the motion, dt seconds long; says whether anything still moves.
+const moveTab = (tab, dt) => {
+  const { at, target, speed } = tab;
+  const forward = target.a0 + target.a1 > at.a0 + at.a1;
+  const lead = tab.stiffness * tab.lead;
+  const omega = { a0: forward ? tab.stiffness : lead, a1: forward ? lead : tab.stiffness };
+  let moving = false;
+  for (const key of ["a0", "a1"]) {
+    [at[key], speed[key]] = springToward(at[key], speed[key], target[key], omega[key], dt);
+    if (Math.abs(at[key] - target[key]) > 0.02 || Math.abs(speed[key]) > 2) moving = true;
+  }
+  if (!moving) {
+    Object.assign(at, target);
+    tab.speed = { a0: 0, a1: 0 };
+  }
+  if (liftMist(tab, dt)) moving = true;
+  drawTab(tab);
+  return moving;
+};
+
 const glide = (tab) => {
   const step = (now) => {
     const dt = Math.min(0.05, Math.max(0, (now - tab.last) / 1000));
     tab.last = now;
-    const { at, target, speed } = tab;
-    const forward = target.a0 + target.a1 > at.a0 + at.a1;
-    const lead = tab.stiffness * tab.lead;
-    const omega = { a0: forward ? tab.stiffness : lead, a1: forward ? lead : tab.stiffness };
-    let moving = false;
-    for (const key of ["a0", "a1"]) {
-      [at[key], speed[key]] = springToward(at[key], speed[key], target[key], omega[key], dt);
-      if (Math.abs(at[key] - target[key]) > 0.02 || Math.abs(speed[key]) > 2) moving = true;
-    }
-    if (!moving) {
-      Object.assign(at, target);
-      tab.speed = { a0: 0, a1: 0 };
-      tab.frame = 0;
-    }
-    drawTab(tab);
-    if (moving) tab.frame = requestAnimationFrame(step);
+    tab.frame = moveTab(tab, dt) ? requestAnimationFrame(step) : 0;
   };
   if (!tab.frame) {
     tab.last = document.timeline?.currentTime ?? performance.now();
@@ -760,6 +955,7 @@ const place = (state) => {
     tab.frame = 0;
     tab.at = { ...target };
     tab.speed = { a0: 0, a1: 0 };
+    tab.rise = mistAtRest(target);
     drawTab(tab);
     return;
   }
@@ -908,17 +1104,10 @@ const cardPath = (W, H, mark, h) => {
 // A card has two layers behind its words: its shape, and its line, which the styles light through a mask.
 const LINE_ROOM = 2;
 const cardLayers = () => {
-  const make = (name, attributes) => {
-    const element = document.createElementNS(svgNS, name);
-    for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
-    return element;
-  };
-  const shape = make("svg", { class: "card-shape", "aria-hidden": "true" });
-  const line = make("svg", { class: "card-shape card-line", "aria-hidden": "true" });
-  const fill = make("path", { class: "fill" });
-  const whole = make("path", { class: "whole" });
-  shape.append(fill);
-  line.append(whole);
+  const shape = svgPart("svg", { class: "card-shape", "aria-hidden": "true" });
+  const line = svgPart("svg", { class: "card-shape card-line", "aria-hidden": "true" });
+  const fill = svgPart("path", { class: "fill" }, shape);
+  const whole = svgPart("path", { class: "whole" }, line);
   return { shape, line, fill, whole };
 };
 
