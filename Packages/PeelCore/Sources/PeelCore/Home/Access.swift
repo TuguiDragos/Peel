@@ -72,7 +72,8 @@ public enum FullDiskAccess {
         state == .missing && systemSettingsWasInFront && !reachesARunningApp
     }
 
-    public static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!
+    public static let settingsURL =
+        URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_AllFiles")!
 }
 
 /// The link at `/usr/local/bin/peel` to the command line tool inside Peel: the command that creates it, and

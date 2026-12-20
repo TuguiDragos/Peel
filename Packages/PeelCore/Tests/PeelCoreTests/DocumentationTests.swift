@@ -319,16 +319,22 @@ struct DocumentationTests {
         Set(text.split { !($0.isLetter || $0.isNumber || $0 == "_") })
     }
 
-    static func isInTheSDK(_ name: String) -> Bool {
+    /// The folder of the SDK this Mac builds with.
+    static func sdk() -> String? {
         let process = Process()
         process.executableURL = URL(filePath: "/usr/bin/xcrun")
         process.arguments = ["--show-sdk-path"]
         let output = Pipe()
         process.standardOutput = output
-        guard (try? process.run()) != nil else { return false }
+        guard (try? process.run()) != nil else { return nil }
         let sdk = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         process.waitUntilExit()
+        return sdk.isEmpty ? nil : sdk
+    }
+
+    static func isInTheSDK(_ name: String) -> Bool {
+        guard let sdk = sdk() else { return false }
         let grep = Process()
         grep.executableURL = URL(filePath: "/usr/bin/grep")
         grep.arguments = ["-rlqw", "--include=*.h", "--include=*.swiftinterface", name, "\(sdk)/System/Library/Frameworks"]

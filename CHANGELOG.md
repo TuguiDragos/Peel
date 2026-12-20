@@ -164,6 +164,8 @@ Every change is below, in detail.
   command that resets the approvals of background items, with Copy.
 - After Copy Command, the row of the command line tool says to paste it in Terminal and press Return.
 - On macOS 27.3, the row of the Finder extension says that the window it opens lists Peel under File Providers.
+- The button for Full Disk Access opens System Settings at the address Apple gives for macOS 13 and later, since
+  macOS 27.3 no longer supports the one Peel used before. The alert after a move that needs it opens the same.
 - In the narrowest column, a row puts its button under its words when both do not fit, so a name no longer breaks
   inside a word.
 - The greeting and the details of your Mac are centered between the sidebar and the cards, at any window size.
