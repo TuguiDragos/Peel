@@ -242,6 +242,33 @@ struct LoginItemsStatusTests {
         #expect(items.first { $0.label == "org.example.on" }?.loginItemsStatus == .allowed)
     }
 
+    @Test func aScanThatWasStoppedAsksNothingAboutItsJobFiles() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/LaunchAgents/org.example.agent.plist", contents: job("org.example.agent"))
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let asked = Mutex(0)
+        let status: @Sendable (URL) -> LoginItemsStatus = { _ in
+            asked.withLock { $0 += 1 }
+            return .allowed
+        }
+
+        _ = await LoginItemsStatus.$standIn.withValue(status) { await BackgroundItems.scan(environment: environment) }
+        let askedByAWholeScan = asked.withLock { $0 }
+        #expect(askedByAWholeScan > 0)
+        let stopped = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await LoginItemsStatus.$standIn.withValue(status) {
+                await BackgroundItems.scan(environment: environment).items.map(\.label)
+            }
+        }
+
+        #expect(await stopped.value.contains("org.example.agent"))
+        #expect(asked.withLock { $0 } == askedByAWholeScan)
+    }
+
     @Test func asksSystemSettingsOnlyAboutAFileInTheFoldersItReads() {
         func job(_ source: BackgroundItem.Source, at path: String?) -> BackgroundItem {
             BackgroundItem(

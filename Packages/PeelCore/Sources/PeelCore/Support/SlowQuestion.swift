@@ -28,10 +28,10 @@ public final class SlowQuestion<Value: Sendable>: Sendable {
         self.question = question
     }
 
-    /// The answer, or nil when it does not come within `budget` or the task was canceled before asking.
+    /// The answer, or nil when it does not come within `budget`. A canceled task is answered like any other, so nil
+    /// only ever says that macOS did not answer in time.
     public func answer(within budget: TimeInterval) async -> Value? {
-        guard !Task.isCancelled else { return nil }
-        return await withCheckedContinuation { (continuation: CheckedContinuation<Value?, Never>) in
+        await withCheckedContinuation { (continuation: CheckedContinuation<Value?, Never>) in
             let begun = state.withLock { state -> Begun in
                 if let kept = state.kept {
                     state.kept = nil

@@ -75,16 +75,21 @@ struct SlowQuestionTests {
         #expect(await question.answer(within: 60) == 2)
     }
 
-    @Test func aTaskCanceledBeforeItAsksAsksNothing() async {
+    @Test func aCanceledTaskIsAnsweredLikeAnyOther() async {
         let asked = Mutex(0)
-        let question = SlowQuestion { asked.withLock { $0 += 1 } }
+        let question = SlowQuestion {
+            asked.withLock { asked in
+                asked += 1
+                return asked
+            }
+        }
 
         let asking = Task {
             withUnsafeCurrentTask { $0?.cancel() }
             return await question.answer(within: 60)
         }
 
-        #expect(await asking.value == nil)
-        #expect(asked.withLock { $0 } == 0)
+        #expect(await asking.value == 1)
+        #expect(asked.withLock { $0 } == 1)
     }
 }

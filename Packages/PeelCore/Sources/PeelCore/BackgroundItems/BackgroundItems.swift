@@ -144,7 +144,9 @@ public enum BackgroundItems {
         let unlisted = unlistedJobFolders(in: environment, exclusions: exclusions)
         items = placing(undeclared.items, into: items, unlisted: unlisted.map { ($0.folder, $0.source) })
         items += disabledJobs(in: loaded, listed: items, ownership: ownership)
-        let statuses = await LoginItemsStatus.of(plists: items.compactMap(LoginItemsStatus.plist(of:)))
+        // A scan that was stopped asks `smd` nothing: the answer could take its whole wait.
+        let asked = Task.isCancelled ? [] : items.compactMap(LoginItemsStatus.plist(of:))
+        let statuses = await LoginItemsStatus.of(plists: asked)
         items = items.map { item in
             var item = item
             if item.state == .unknown, item.stateNotKnown == nil { item.stateNotKnown = loaded.whyNotKnown(item.kind) }
