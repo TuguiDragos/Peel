@@ -55,10 +55,12 @@ final class Navigator {
     private(set) var waitingForAQuit: Set<ObjectIdentifier> = []
 
     func noteWaitingForAQuit(_ waiter: AnyObject, _ isWaiting: Bool) {
+        let waiter = ObjectIdentifier(waiter)
+        guard waitingForAQuit.contains(waiter) != isWaiting else { return }
         if isWaiting {
-            waitingForAQuit.insert(ObjectIdentifier(waiter))
+            waitingForAQuit.insert(waiter)
         } else {
-            waitingForAQuit.remove(ObjectIdentifier(waiter))
+            waitingForAQuit.remove(waiter)
         }
     }
 

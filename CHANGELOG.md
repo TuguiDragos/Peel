@@ -450,6 +450,8 @@ Every change is below, in detail.
 
 #### Applications
 
+- Peel no longer quits on its own some time after the page of an app, of several apps, or of a package has closed.
+  On the macOS 27.4 beta it could, after an uninstall, at a later command from the menus.
 - On an app's page, a badge on the line of its identifier and version, such as the one about update checks, sits on
   the middle of their capitals.
 - An app whose record of being opened is dated later than now, as when the clock was set ahead, no longer reads

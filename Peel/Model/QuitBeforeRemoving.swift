@@ -31,10 +31,6 @@ final class QuitBeforeRemoving {
     /// open after this is most likely waiting for the person.
     private static let patience: Duration = .seconds(10)
 
-    isolated deinit {
-        Navigator.shared.noteWaitingForAQuit(self, false)
-    }
-
     /// The names of what still runs, for the alerts.
     var names: String {
         Self.named(openNames)

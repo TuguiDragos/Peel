@@ -1,5 +1,6 @@
 import AppKit
 @testable import Peel
+import Synchronization
 import Testing
 
 @MainActor
@@ -14,6 +15,27 @@ struct NavigatorTests {
         #expect(!navigator.mayApplyRequests(windowHasASheet: false))
         navigator.noteWaitingForAQuit(waiter, false)
         #expect(navigator.mayApplyRequests(windowHasASheet: false))
+    }
+
+    @Test func aRequestFromOutsideWaitsWhileAnAppIsAskedToQuit() {
+        let quitting = QuitBeforeRemoving()
+
+        quitting.quit()
+        #expect(!Navigator.shared.mayApplyRequests(windowHasASheet: false))
+        quitting.giveUp()
+        #expect(Navigator.shared.mayApplyRequests(windowHasASheet: false))
+    }
+
+    /// SwiftUI lets go of the state of a page in the middle of an update of the window, and a change made then to state
+    /// the window follows ends Peel.
+    @Test func aPageThatNeverWaitedForAQuitChangesNothingTheWindowFollows() {
+        var quitting: QuitBeforeRemoving? = QuitBeforeRemoving()
+
+        let gaveUp = Self.changesWhatTheWindowFollows { quitting?.giveUp() }
+        let wentAway = Self.changesWhatTheWindowFollows { quitting = nil }
+
+        #expect(!gaveUp, "giving up a wait that never began")
+        #expect(!wentAway, "letting the page go")
     }
 
     @Test func appsOpenedTogetherAreTakenTogether() {
@@ -52,5 +74,16 @@ struct NavigatorTests {
         #expect(navigator.requestedApp == nil)
         #expect(navigator.takeNoChosenApp())
         #expect(!navigator.takeNoChosenApp())
+    }
+
+    private static func changesWhatTheWindowFollows(_ change: () -> Void) -> Bool {
+        let changed = Mutex(false)
+        withObservationTracking {
+            _ = Navigator.shared.waitingForAQuit
+        } onChange: {
+            changed.withLock { $0 = true }
+        }
+        change()
+        return changed.withLock { $0 }
     }
 }
