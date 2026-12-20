@@ -27,6 +27,9 @@ struct SystemFoldersTests {
             return (try? SharedCache.image(path, holds: text)) == true
         case .through(let version, let proof):
             return ProcessInfo.processInfo.operatingSystemVersion.majorVersion > version || holds(proof, for: name)
+        case .since(let major, let minor, let proof):
+            let version = OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: 0)
+            return !ProcessInfo.processInfo.isOperatingSystemAtLeast(version) || holds(proof, for: name)
         }
     }
 
@@ -38,6 +41,16 @@ struct SystemFoldersTests {
         ] {
             #expect(SystemFolders.keeps(name, in: .caches), "\(name)")
         }
+    }
+
+    @Test func knowsTheNamesANewAccountOnMacOS27Holds() {
+        for name in ["Categories", "CallHistoryTransactions", "IntelligenceFlow"] {
+            #expect(SystemFolders.keeps(name, in: .applicationSupport), "\(name)")
+        }
+        for name in ["agentmanagerd", "siriusergroundingd"] {
+            #expect(SystemFolders.keeps(name, in: .caches), "\(name)")
+        }
+        #expect(SystemFolders.keeps("localizationswitcherd.plist", in: .preferences))
     }
 
     @Test func knowsTheFoldersWeatherdDprivacydAndSuggestdKeepInALibrary() {

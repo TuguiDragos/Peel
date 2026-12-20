@@ -611,6 +611,8 @@ Every change is below, in detail.
   to select it.
 - Five caches macOS keeps for itself (PackageKit's install sandbox in the account's own cache folder, softwareupdate,
   spindump, and Animoji) are no longer suggested.
+- On macOS 27, Hidden App Caches no longer suggests the caches of two services of macOS, agentmanagerd and
+  siriusergroundingd.
 - On macOS 27, Space no longer asks you to quit Siri AI, which macOS starts at login with no Dock icon, before it
   moves caches.
 - While an app is open, App Caches leaves the cache folder named for its maker, which the apps of that maker share,
@@ -807,6 +809,9 @@ Every change is below, in detail.
   such a disk: paths are compared without asking the disk.
 - The Weather, PPM, and ResponseKit folders that macOS keeps are known as its own, so an uninstall no longer looks
   inside them.
+- The Categories, CallHistoryTransactions, and IntelligenceFlow folders that macOS keeps in Application Support, and
+  the settings of its localizationswitcherd, are known as its own, so an app called by one of those names no longer
+  takes them.
 - A move of many pages at once writes History once, when it ends, so a thousand pages no longer take minutes; a stop
   still leaves it in History.
 - On a FAT32 disk, as many USB sticks are, a folder weighs what its files take. It read Zero kB, and a size floor

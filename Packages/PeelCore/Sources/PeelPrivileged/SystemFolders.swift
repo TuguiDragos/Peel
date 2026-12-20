@@ -15,6 +15,9 @@ package enum SystemFolders {
         /// A proof only macOS `version` and earlier hold: a later macOS took the part away, and a Mac that ran one
         /// still keeps the folder.
         indirect case through(Int, Proof)
+        /// A proof read from macOS `major`.`minor` on, the first release it was seen on: an earlier macOS may not
+        /// have the part.
+        indirect case since(Int, Int, Proof)
     }
 
     static let applicationSupport: [String: Proof] = [
@@ -31,6 +34,8 @@ package enum SystemFolders {
         "bookdatastored": .file("/System/Library/PrivateFrameworks/BookDataStore.framework/Support/bookdatastored", naming: "Library/Application Support/bookdatastored"),
         "BTServer": .file("/usr/sbin/bluetoothd", naming: "Library/Application Support/BTServer"),
         "CallHistoryDB": .file("/System/Library/Sandbox/Profiles/com.apple.GameOverlayUI.sb", naming: "/Library/Application Support/CallHistoryDB"),
+        "CallHistoryTransactions": .file("/System/Library/PrivateFrameworks/CallHistory.framework/Support/CallHistorySyncHelper", naming: "CallHistoryTransactions"),
+        "Categories": .part("/System/Library/PrivateFrameworks/Categories.framework"),
         "Certificate Authority": .file("/usr/sbin/slapconfig", naming: "Library/Application Support/Certificate Authority"),
         "CloudDocs": .file("/System/Library/Sandbox/Profiles/com.apple.CloudDocsDaemon.container-metadata-extractor.sb", naming: "/Library/Application Support/CloudDocs"),
         "contactsd": .file("/System/Library/Sandbox/Profiles/com.apple.contactsd.sb", naming: "/Library/Application Support/contactsd"),
@@ -49,6 +54,7 @@ package enum SystemFolders {
         "identityservicesd": .file("/System/Library/Sandbox/Profiles/com.apple.identityservicesd.sb", naming: "/Library/Application Support/identityservicesd"),
         "iLifeAssetManagement": .file("/System/Library/CoreServices/UAUPlugins/PhotosUserAccountUpdaterPlugin.bundle/Contents/MacOS/PhotosUserAccountUpdaterTool", naming: "Library/Application Support/iLifeAssetManagement"),
         "iLifeMediaBrowser": .part("/System/Library/PrivateFrameworks/iLifeMediaBrowser.framework"),
+        "IntelligenceFlow": .part("/System/Library/PrivateFrameworks/IntelligenceFlow.framework"),
         "Knowledge": .file("/System/Library/Sandbox/Profiles/com.apple.knowledge-agent.sb", naming: "/Library/Application Support/Knowledge"),
         "livefsd": .file("/System/Library/Sandbox/Profiles/com.apple.fskit.fskit_agent.sb", naming: "/Library/Application Support/livefsd"),
         "locationaccessstored": .part("/usr/libexec/locationaccessstored"),
@@ -71,6 +77,7 @@ package enum SystemFolders {
 
     static let caches: [String: Proof] = [
         "AAProfilePicture_*.png": .image("/System/Library/PrivateFrameworks/AOSUI.framework/Versions/A/AOSUI", naming: "AAProfilePicture_%@.png"),
+        "agentmanagerd": .since(27, 4, .part("/usr/libexec/agentmanagerd")),
         "AMSDataMigratorTool": .part("/System/Library/PrivateFrameworks/AppleMediaServices.framework/Versions/A/Resources/AMSDataMigratorTool"),
         "amsengagementd": .file("/System/Library/Sandbox/Profiles/com.apple.amsengagementd.sb", naming: "/Library/Caches/amsengagementd"),
         "amsondevicestoraged": .part("/System/Library/PrivateFrameworks/OnDeviceStorage.framework/Support/amsondevicestoraged"),
@@ -131,6 +138,7 @@ package enum SystemFolders {
         "rtcreportingd": .file("/System/Library/Sandbox/Profiles/com.apple.rtcreportingd.sb", naming: "/Library/Caches/rtcreportingd"),
         "SandboxHelper": .part("/System/Library/Sandbox/Profiles/com.apple.audio.SandboxHelper.sb"),
         "SiriTTS": .file("/System/Library/Sandbox/Profiles/com.apple.SiriTTSTrainingAgent.sb", naming: "/Library/Caches/SiriTTS"),
+        "siriusergroundingd": .since(27, 4, .part("/usr/libexec/siriusergroundingd")),
         "softwareupdate": .part("/usr/sbin/softwareupdate"),
         "spindump": .part("/usr/sbin/spindump"),
         "sportsd": .file("/System/Library/Sandbox/Profiles/com.apple.sportsd.sb", naming: "/Library/Caches/sportsd"),
@@ -228,6 +236,7 @@ package enum SystemFolders {
         "FeatureFlags": .file("/usr/libexec/init_featureflags", naming: "Library/Preferences/FeatureFlags"),
         "GeoServices": .part("/System/Library/PrivateFrameworks/GeoServices.framework"),
         "knowledge-agent.plist": .file("/System/Library/Sandbox/Profiles/com.apple.knowledge-agent.sb", naming: "/Library/Preferences/knowledge-agent.plist"),
+        "localizationswitcherd.plist": .part("/System/Library/PrivateFrameworks/IntlPreferences.framework/Support/localizationswitcherd"),
         "Logging": .file("/usr/libexec/sysdiagnosed", naming: "Library/Preferences/Logging"),
         "loginwindow.plist": .part("/System/Library/CoreServices/loginwindow.app"),
         "mbuseragent.plist": .part("/System/Library/CoreServices/Setup Assistant.app/Contents/Resources/mbuseragent"),
