@@ -5,6 +5,24 @@ import Synchronization
 import Testing
 
 struct SpaceInventoryTests {
+    @Test func areasOfOneSizeKeepOneOrderWhicheverWasMeasuredFirst() throws {
+        let nvm = try #require(SpaceInventory.definitions.first { $0.id == "nvm-node-versions" })
+        let pyenv = try #require(SpaceInventory.definitions.first { $0.id == "pyenv-python-versions" })
+        let uv = try #require(SpaceInventory.definitions.first { $0.id == "uv-python-versions" })
+        let same = SpaceInventory.Measured(size: SizeTotal(known: 55_000_000, isComplete: true), ranOutOfTime: false)
+        let unknown = SpaceInventory.Measured(size: SizeTotal(known: 0, isComplete: false), ranOutOfTime: true)
+
+        let arrivals = [[nvm, pyenv, uv], [uv, pyenv, nvm], [pyenv, uv, nvm]].map { order in
+            SpaceInventory.inOrder(order.map { ($0, [], same) }).map(\.definition.id)
+        }
+        let unmeasured = [[nvm, uv], [uv, nvm]].map { order in
+            SpaceInventory.inOrder(order.map { ($0, [], unknown) }).map(\.definition.id)
+        }
+
+        #expect(Set(arrivals).count == 1)
+        #expect(Set(unmeasured).count == 1)
+    }
+
     @Test func theICloudDriveAreaCountsWhatICloudKeepsInTheHomeAndForApps() async throws {
         let directory = try TemporaryDirectory()
         let drive = try directory.directory("home/Library/Mobile Documents/com~apple~CloudDocs")

@@ -690,6 +690,17 @@ public enum SpaceInventory {
         }
     }
 
+    /// The areas in the order the page lists them. Areas of one size go by their identifier, so they keep one order
+    /// whichever measurement ended first.
+    static func inOrder(
+        _ areas: [(definition: Definition, urls: [URL], measured: Measured)]
+    ) -> [(definition: Definition, urls: [URL], measured: Measured)] {
+        areas.sorted { lhs, rhs in
+            lhs.measured.comesBefore(rhs.measured)
+                || !rhs.measured.comesBefore(lhs.measured) && lhs.definition.id < rhs.definition.id
+        }
+    }
+
     /// The total size of `urls` less what is excluded inside them, a few at a time, since one that doesn't answer would
     /// delay the rest by its whole budget. A folder read only in part counts what was seen; one that ran out of time (a
     /// file provider can stall a read for minutes), or holds an excluded place that did, is unknown, and so is one
@@ -866,9 +877,9 @@ public enum SpaceInventory {
         }
         let help = await simctlHelp
         // An area in `keeping`, open on its page, stays listed whatever its size, so a move doesn't close its page.
-        let shown = measured
-            .filter { keeping.contains($0.definition.id) || $0.measured.isShown(over: minimumSize) }
-            .sorted { $0.measured.comesBefore($1.measured) }
+        let shown = inOrder(
+            measured.filter { keeping.contains($0.definition.id) || $0.measured.isShown(over: minimumSize) }
+        )
         let items = shown.map { definition, urls, measured in
             var item = item(
                 definition, urls: urls, size: measured.size, home: home, root: root, simctlRuntimeHelp: help
