@@ -3,12 +3,17 @@ import Foundation
 import Testing
 
 struct TimeMachineExclusionTests {
-    /// Returns whether the excluded folders among `urls` become exactly `expected`. Right after the call that sets
-    /// the mark, and more so under load, a read can still show the old state.
-    private func settles(_ urls: [URL], as expected: Set<URL>) async throws -> Bool {
-        try await holds(within: waitLimit, pause: .milliseconds(20)) {
-            TimeMachineExclusion.excluded(among: urls) == expected
+    private typealias Standing = TimeMachineExclusion.Standing
+
+    /// What the folders read once they read as `expected`, or last: macOS writes each change of the mark again from
+    /// another thread a moment later, so a second read can still show the earlier state.
+    private func settled(_ expected: [URL: Standing]) async throws -> [URL: Standing] {
+        var seen: [URL: Standing] = [:]
+        _ = try await holds(within: waitLimit, pause: .milliseconds(20)) {
+            seen = Dictionary(uniqueKeysWithValues: expected.keys.map { ($0, TimeMachineExclusion.standing(of: $0)) })
+            return seen == expected
         }
+        return seen
     }
 
     /// What each folder reads as, what its parent reads as, and whether the mark is still on the disk, so a failure
@@ -36,19 +41,21 @@ struct TimeMachineExclusionTests {
         let directory = try TemporaryDirectory()
         let modules = try directory.directory("app/node_modules")
         let build = try directory.directory("app/.build")
+        let inner = try directory.directory("app/.build/inner")
 
         #expect(!TimeMachineExclusion.isExcluded(modules))
         #expect(TimeMachineExclusion.setExcluded(true, [modules, build]).isEmpty, "a folder refused the mark")
-        #expect(try await settles([modules, build], as: [modules, build]), "\(state(of: [modules, build]))")
-        #expect(TimeMachineExclusion.standing(of: modules) == .markedByPeel)
+        let marked: [URL: Standing] = [modules: .markedByPeel, build: .markedByPeel]
+        #expect(try await settled(marked) == marked, "\(state(of: [modules, build]))")
 
         #expect(TimeMachineExclusion.setExcluded(false, [modules]).isEmpty)
-        #expect(try await settles([modules, build], as: [build]), "\(state(of: [modules, build]))")
         // A folder inside an excluded folder is excluded from above, not by a mark of its own.
-        #expect(TimeMachineExclusion.standing(of: try directory.directory("app/.build/inner")) == .excludedFromAbove)
+        let half: [URL: Standing] = [modules: .included, build: .markedByPeel, inner: .excludedFromAbove]
+        #expect(try await settled(half) == half, "\(state(of: [modules, build]))")
 
         #expect(TimeMachineExclusion.setExcluded(false, [build]).isEmpty)
-        #expect(try await settles([modules, build], as: []), "\(state(of: [modules, build]))")
+        let cleared: [URL: Standing] = [modules: .included, build: .included, inner: .included]
+        #expect(try await settled(cleared) == cleared, "\(state(of: [modules, build]))")
     }
 
     @Test func knowsTheMarkPeelPutFromATools() async throws {
@@ -62,13 +69,12 @@ struct TimeMachineExclusionTests {
         #expect(mark.withUnsafeBytes { setxattr(path, name, $0.baseAddress, $0.count, 0, 0) } == 0)
 
         #expect(TimeMachineExclusion.setExcluded(true, [modules]).isEmpty)
-        #expect(try await settles([modules, venv], as: [modules, venv]), "\(state(of: [modules, venv]))")
-        #expect(TimeMachineExclusion.standing(of: venv) == .excludedItself)
-        #expect(TimeMachineExclusion.standing(of: modules) == .markedByPeel)
+        let marked: [URL: Standing] = [modules: .markedByPeel, venv: .excludedItself]
+        #expect(try await settled(marked) == marked, "\(state(of: [modules, venv]))")
 
         #expect(TimeMachineExclusion.setExcluded(false, [modules]).isEmpty)
-        #expect(try await settles([modules, venv], as: [venv]), "\(state(of: [modules, venv]))")
-        #expect(TimeMachineExclusion.standing(of: modules) == .included)
+        let cleared: [URL: Standing] = [modules: .included, venv: .excludedItself]
+        #expect(try await settled(cleared) == cleared, "\(state(of: [modules, venv]))")
     }
 
     @Test func answersWithoutComplainingForAnEmptyListOrAMissingFolder() throws {
@@ -87,7 +93,7 @@ struct TimeMachineExclusionTests {
         let real = try directory.directory("app/node_modules")
 
         #expect(TimeMachineExclusion.setExcluded(true, [missing, real]) == [missing: .refused])
-        #expect(try await settles([real], as: [real]))
+        #expect(try await settled([real: .markedByPeel]) == [real: .markedByPeel])
         _ = TimeMachineExclusion.setExcluded(false, [real])
     }
 }
