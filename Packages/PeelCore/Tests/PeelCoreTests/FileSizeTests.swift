@@ -411,10 +411,12 @@ struct FileSizeTests {
         let folder = try directory.directory("late")
         try directory.file("late/a.bin", bytes: 4_096)
         let walks = Mutex(0)
+        let thread = Mutex<Thread?>(nil)
         // Each walk waits for its turn, so it lands only after the question that started it gave up.
         let turn = DispatchSemaphore(value: 0)
         defer { (0..<3).forEach { _ in turn.signal() } }
         let walking: FileSize.Walker = { url, scan, isStopped in
+            thread.withLock { $0 = Thread.current }
             turn.wait()
             defer { walks.withLock { $0 += 1 } }
             return FileSize.walk(url, countingFor: scan, unless: isStopped)
@@ -426,8 +428,10 @@ struct FileSizeTests {
             let before = walks.withLock { $0 }
             #expect(await ask(within: 0, keepingLateAnswersFor: .zero) == nil)
             turn.signal()
-            try await until("the late walk lands", pause: .milliseconds(5)) { walks.withLock { $0 } != before }
-            try await Task.sleep(for: .milliseconds(50))
+            // The answer lands as the last thing the thread of the walk does.
+            try await until("the late walk lands", pause: .milliseconds(5)) {
+                walks.withLock { $0 } != before && thread.withLock { $0?.isFinished } == true
+            }
         }
 
         try await landALateAnswer()
@@ -447,17 +451,21 @@ struct FileSizeTests {
         let cache = try directory.file("late/inside/a.bin", bytes: 4_096)
         let trash = try directory.directory("home/.Trash")
         let walks = Mutex(0)
+        let thread = Mutex<Thread?>(nil)
         let turn = DispatchSemaphore(value: 0)
         defer { (0..<2).forEach { _ in turn.signal() } }
         let walking: FileSize.Walker = { url, scan, isStopped in
+            thread.withLock { $0 = Thread.current }
             turn.wait()
             defer { walks.withLock { $0 += 1 } }
             return FileSize.walk(url, countingFor: scan, unless: isStopped)
         }
         #expect(await FileSize.contents(of: folder, within: 0, walking: walking, keepingLateAnswersFor: .zero) == nil)
         turn.signal()
-        try await until("the late walk lands", pause: .milliseconds(5)) { walks.withLock { $0 } > 0 }
-        try await Task.sleep(for: .milliseconds(50))
+        // The answer lands as the last thing the thread of the walk does.
+        try await until("the late walk lands", pause: .milliseconds(5)) {
+            walks.withLock { $0 } > 0 && thread.withLock { $0?.isFinished } == true
+        }
         let service = TrashService(
             environment: SearchEnvironment(homeDirectory: directory.url.appending(path: "home"), rootDirectory: directory.url)
         ) { url in

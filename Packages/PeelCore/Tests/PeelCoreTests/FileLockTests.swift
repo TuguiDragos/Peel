@@ -35,6 +35,9 @@ struct FileLockTests {
         #expect(ignored)
     }
 
+    /// Set when the waiting thread takes the signal of the test below.
+    private static let signalTaken = Atomic<Bool>(false)
+
     /// A signal caught while waiting ends `flock` early, with EINTR and without the lock.
     @Test func aSignalWhileWaitingDoesNotLetTheChangeRunUnlocked() throws {
         let directory = try TemporaryDirectory()
@@ -43,8 +46,9 @@ struct FileLockTests {
         let other = open(url.path(percentEncoded: false) + ".lock", O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
         defer { close(other) }
         #expect(flock(other, LOCK_EX) == 0)
+        Self.signalTaken.store(false, ordering: .relaxed)
         var action = sigaction()
-        action.__sigaction_u.__sa_handler = { _ in }
+        action.__sigaction_u.__sa_handler = { _ in FileLockTests.signalTaken.store(true, ordering: .relaxed) }
         var previous = sigaction()
         sigaction(SIGUSR1, &action, &previous)
         defer { sigaction(SIGUSR1, &previous, nil) }
@@ -61,14 +65,56 @@ struct FileLockTests {
             FileLock.whileHeld(beside: url) { state.withLock { $0.ranUnlocked = !$0.released } }
             finished.signal()
         }.start()
-        Thread.sleep(forTimeInterval: 0.2)
-        if let thread = pthread_t(bitPattern: state.withLock { $0.thread }) { pthread_kill(thread, SIGUSR1) }
-        Thread.sleep(forTimeInterval: 0.3)
+        let waiter = { pthread_t(bitPattern: state.withLock { $0.thread }) }
+        let waits = untilNow("the thread waits in flock") { waiter().map(Self.waitsInFlock) == true }
+        guard waits, let thread = waiter() else { return }
+        pthread_kill(thread, SIGUSR1)
+        // Woken by the signal, the thread waits again, or runs the change without the lock.
+        untilNow("the thread takes the signal") {
+            Self.signalTaken.load(ordering: .relaxed)
+                && (Self.waitsInFlock(thread) || state.withLock { $0.ranUnlocked } != nil)
+        }
         state.withLock { $0.released = true }
         flock(other, LOCK_UN)
 
         #expect(finished.wait(timeout: .now() + 5) == .success)
         #expect(state.withLock { $0.ranUnlocked } == false, "the change ran while another held the lock")
+    }
+
+    /// Whether `thread` waits inside `flock`: blocked, with its program counter in that function.
+    private static func waitsInFlock(_ thread: pthread_t) -> Bool {
+        let port = pthread_mach_thread_np(thread)
+        var basic = thread_basic_info()
+        var basicCount = mach_msg_type_number_t(MemoryLayout<thread_basic_info>.size / MemoryLayout<natural_t>.size)
+        let basicRead = withUnsafeMutablePointer(to: &basic) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(basicCount)) {
+                thread_info(port, thread_flavor_t(THREAD_BASIC_INFO), $0, &basicCount)
+            }
+        }
+        guard basicRead == KERN_SUCCESS, basic.run_state == TH_STATE_WAITING else { return false }
+        #if arch(arm64)
+        var registers = arm_thread_state64_t()
+        let flavor = ARM_THREAD_STATE64
+        #else
+        var registers = x86_thread_state64_t()
+        let flavor = x86_THREAD_STATE64
+        #endif
+        var count = mach_msg_type_number_t(MemoryLayout.size(ofValue: registers) / MemoryLayout<natural_t>.size)
+        let read = withUnsafeMutablePointer(to: &registers) {
+            $0.withMemoryRebound(to: natural_t.self, capacity: Int(count)) {
+                thread_get_state(port, flavor, $0, &count)
+            }
+        }
+        #if arch(arm64)
+        let counter = registers.__pc
+        #else
+        let counter = registers.__rip
+        #endif
+        var symbol = Dl_info()
+        guard read == KERN_SUCCESS, dladdr(UnsafeRawPointer(bitPattern: UInt(counter)), &symbol) != 0,
+            let name = symbol.dli_sname
+        else { return false }
+        return String(cString: name) == "flock"
     }
 
     @Test(.permissionsHold) func runsTheChangeWhenNoLockCanBeMade() throws {

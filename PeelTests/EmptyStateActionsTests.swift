@@ -116,12 +116,13 @@ struct EmptyStateActionsTests {
             defer: true
         )
         window.contentView = NSHostingView(rootView: view)
+        // Laid out until a pass moves nothing: the pass after the first can still move what it placed.
+        var placed: [String: CGRect] = [:]
         try await until("the words and both buttons are laid out", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            return frames.all["words"] != nil && titles.allSatisfy { frames.all[$0] != nil }
+            defer { placed = frames.all }
+            return frames.all["words"] != nil && titles.allSatisfy { frames.all[$0] != nil } && frames.all == placed
         }
-        window.layoutIfNeeded()
-        try? await Task.sleep(for: .milliseconds(20))
         return frames
     }
 }

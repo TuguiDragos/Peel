@@ -54,12 +54,13 @@ struct TitleBesideItsNoteTests {
             defer: true
         )
         window.contentView = NSHostingView(rootView: view)
+        // Laid out until a pass moves nothing: the pass after the first can still move what it placed.
+        var placed = (title: CGRect.zero, note: CGRect.zero)
         try await until("the title and its circled i are laid out", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            return !frames.title.isEmpty && !frames.note.isEmpty
+            defer { placed = (frames.title, frames.note) }
+            return !frames.title.isEmpty && !frames.note.isEmpty && (frames.title, frames.note) == placed
         }
-        window.layoutIfNeeded()
-        try? await Task.sleep(for: .milliseconds(20))
         return frames
     }
 }

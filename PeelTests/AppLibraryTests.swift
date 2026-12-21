@@ -537,11 +537,18 @@ private nonisolated final class TestClock: Sendable {
         let made = try MadeUpDefaults()
         defer { made.forget() }
         let library = library(with: made.defaults, notesIn: folder)
+        // A removal of apps starts from a list already read, so the reading it meets is not the first one.
+        await library.load()
+        let started = Mutex(false)
         var reading: Task<Void, Never>?
 
         await library.whileRemovingApps {
-            reading = Task { await library.refresh() }
-            for _ in 0..<1_000 { await Task.yield() }
+            reading = Task { @MainActor in
+                started.withLock { $0 = true }
+                await library.refresh()
+            }
+            // The reading runs on the main actor until it first waits, so once it has started it stands there.
+            try? await until("the reading starts") { started.withLock { $0 } }
             #expect(!library.scanRun.isRunning, "a reading took the moving apps off the list, and their page with them")
         }
         await reading?.value
