@@ -66,4 +66,78 @@ struct OwnUpdatesTests {
         // rotation that needs its own plan, never an edit.
         #expect(keys.first == "eAlTd7muV2cH25kXo/VTc9vwbLIbpwYDw9Z0PHQ5hVE=")
     }
+
+    @Test func aBuildOfPeelStopsUnlessItsSparkleIsThePinnedOne() throws {
+        let project = try String(
+            contentsOf: StringCatalogTests.repository.appending(path: "Peel.xcodeproj/project.pbxproj"), encoding: .utf8
+        )
+        let target = try #require(project.range(of: "/* Peel */ = {\n\t\t\tisa = PBXNativeTarget;"))
+        let phases = try #require(project.range(of: "buildPhases = (\n", range: target.upperBound..<project.endIndex))
+        let firstPhase = project[phases.upperBound...].prefix { $0 != "\n" }
+        #expect(firstPhase.hasSuffix("/* Pinned Sparkle */,"), "the check runs before anything of Peel is built")
+        let pinnedSparkleScript = /\/\* Pinned Sparkle \*\/ = \{.*?shellScript = "((?:[^"\\]|\\.)*)";/
+        let phase = try #require(project.firstMatch(of: pinnedSparkleScript.dotMatchesNewlines()))
+        let script = Self.unescaped(String(phase.output.1))
+        let directory = try TemporaryDirectory()
+        _ = try directory.file("Scripts/build_sparkle.sh", contents: Data("version=2.11.0\n".utf8))
+        let derived = try directory.directory("derived")
+        let info = directory.url.appending(
+            path: "build/SparkleBuild/Build/Products/Release/Sparkle.framework/Versions/B/Resources/Info.plist"
+        )
+
+        let missing = try Self.run(script, sourceRoot: directory.url, derived: derived)
+        try FileManager.default.createDirectory(at: info.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Self.info(version: "2.10.1").write(to: info)
+        let other = try Self.run(script, sourceRoot: directory.url, derived: derived)
+        try Self.info(version: "2.11.0").write(to: info)
+        let pinned = try Self.run(script, sourceRoot: directory.url, derived: derived)
+
+        #expect(missing.status == 1)
+        #expect(missing.said.contains("error: build/SparkleBuild holds no Sparkle."))
+        #expect(other.status == 1)
+        #expect(other.said.contains("error: build/SparkleBuild holds Sparkle 2.10.1, and"))
+        #expect(other.said.contains("Scripts/build_sparkle.sh pins 2.11.0. Move build/SparkleSource to the Trash"))
+        #expect(pinned.status == 0)
+        #expect(FileManager.default.fileExists(atPath: derived.appending(path: "pinned-sparkle.stamp").path()))
+    }
+
+    /// A string of the project file as the shell gets it: `\n` a line break, `\"` a quote, `\\` a backslash.
+    private static func unescaped(_ text: String) -> String {
+        var result = ""
+        var escaping = false
+        for character in text {
+            if escaping {
+                result.append(character == "n" ? "\n" : character == "t" ? "\t" : character)
+                escaping = false
+            } else if character == "\\" {
+                escaping = true
+            } else {
+                result.append(character)
+            }
+        }
+        return result
+    }
+
+    private static func info(version: String) throws -> Data {
+        try PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleShortVersionString": version], format: .xml, options: 0
+        )
+    }
+
+    private static func run(_ script: String, sourceRoot: URL, derived: URL) throws -> (status: Int32, said: String) {
+        let process = Process()
+        process.executableURL = URL(filePath: "/bin/sh")
+        process.arguments = ["-c", script]
+        process.environment = [
+            "SRCROOT": sourceRoot.path(percentEncoded: false), "DERIVED_FILE_DIR": derived.path(percentEncoded: false),
+            "PATH": "/usr/bin:/bin",
+        ]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        try process.run()
+        let said = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        process.waitUntilExit()
+        return (process.terminationStatus, said)
+    }
 }

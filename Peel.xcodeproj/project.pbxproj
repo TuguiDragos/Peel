@@ -375,6 +375,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = AA000000000000000000000D /* Build configuration list for PBXNativeTarget "Peel" */;
 			buildPhases = (
+				AA000000000000000000007B /* Pinned Sparkle */,
 				AA0000000000000000000007 /* Sources */,
 				AA0000000000000000000008 /* Frameworks */,
 				AA0000000000000000000009 /* Resources */,
@@ -564,6 +565,27 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "# The shell completions and the manual page of the `peel` tool, which Homebrew installs from the app. The\n# completions come from the tool just built; the manual page is Support/peel.1, which\n# Scripts/generate_manual.py keeps in step with the tool.\nset -eu\ntool=\"$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers/peel\"\nresources=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\nmkdir -p \"$resources/completions\" \"$resources/man\"\n\"$tool\" --generate-completion-script zsh > \"$resources/completions/_peel\"\n\"$tool\" --generate-completion-script bash > \"$resources/completions/peel.bash\"\n\"$tool\" --generate-completion-script fish > \"$resources/completions/peel.fish\"\ncp \"$SRCROOT/Support/peel.1\" \"$resources/man/peel.1\"\n";
+		};
+		AA000000000000000000007B /* Pinned Sparkle */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Scripts/build_sparkle.sh",
+				"$(SRCROOT)/build/SparkleBuild/Build/Products/Release/Sparkle.framework/Versions/B/Resources/Info.plist",
+			);
+			name = "Pinned Sparkle";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/pinned-sparkle.stamp",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# A build of Peel embeds the Sparkle that Scripts/build_sparkle.sh pins, or stops with the step that builds it.\nset -eu\npinned=$(sed -n 's/^version=//p' \"$SRCROOT/Scripts/build_sparkle.sh\")\ninfo=\"$SRCROOT/build/SparkleBuild/Build/Products/Release/Sparkle.framework/Versions/B/Resources/Info.plist\"\nif [ ! -f \"$info\" ]; then\n    echo \"error: build/SparkleBuild holds no Sparkle. Run zsh Scripts/build_sparkle.sh first.\"\n    exit 1\nfi\nbuilt=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' \"$info\")\nif [ \"$built\" != \"$pinned\" ]; then\n    echo \"error: build/SparkleBuild holds Sparkle $built, and Scripts/build_sparkle.sh pins $pinned. Move build/SparkleSource to the Trash, then run zsh Scripts/build_sparkle.sh.\"\n    exit 1\nfi\ntouch \"$DERIVED_FILE_DIR/pinned-sparkle.stamp\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

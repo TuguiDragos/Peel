@@ -41,7 +41,7 @@ xcodebuild -project Peel.xcodeproj -scheme Peel -configuration Debug -destinatio
   (`SpawnConstraint`). To install the helper you build, put your team there as well, again outside your commits.
 - Sparkle is built at the commit `Scripts/build_sparkle.sh` names, with arm64e and without its XPC services. When
   that commit changes, move `build/SparkleSource` to the Trash first, since the script refuses a checkout at any
-  other commit, then run it again.
+  other commit, then run it again. Until then a build of Peel stops and names both versions.
 
 ### Test
 
