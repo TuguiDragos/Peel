@@ -135,11 +135,6 @@ enum SettingsKey {
     static let sidebarTools = "sidebar.tools"
     /// The order the Applications list was left in (`AppSort`).
     static let applicationsSort = "applications.sort"
-    /// What the pages of Applications ask and select, as Settings > Applications has it.
-    static let asksBeforeMoving = "applications.asksBeforeMoving"
-    static let asksBeforeQuitting = "applications.asksBeforeQuitting"
-    static let asksBeforeSelectingAll = "applications.asksBeforeSelectingAll"
-    static let selectsEverything = "applications.selectsEverything"
     /// The tools left out before each tool had a default, carried into `sidebarTools` once.
     private static let hiddenToolsBefore = "sidebar.hiddenTools"
     /// How many rows each part of each page listed the last time it showed what it found, for its skeleton.
@@ -182,17 +177,39 @@ extension SettingsKey {
         defaults.removeObject(forKey: hiddenToolsBefore)
     }
 
-    static func restoreApplicationsDefaults() {
-        for key in [asksBeforeMoving, asksBeforeQuitting, asksBeforeSelectingAll, selectsEverything] {
-            PeelPreferences.store.removeObject(forKey: key)
-        }
-    }
-
     /// With no value yet, Peel shows in the menu bar exactly when it watches the Trash.
     static func showInMenuBarAsBefore() {
         let defaults = PeelPreferences.store
         guard defaults.object(forKey: showsInMenuBar) == nil else { return }
         defaults.set(defaults.bool(forKey: watchesTrash), forKey: showsInMenuBar)
+    }
+}
+
+/// What the pages of Applications ask and select, as Settings > Applications has it.
+enum ApplicationsSetting: String, CaseIterable {
+    case asksBeforeMoving = "applications.asksBeforeMoving"
+    case asksBeforeQuitting = "applications.asksBeforeQuitting"
+    case asksBeforeSelectingAll = "applications.asksBeforeSelectingAll"
+    case selectsEverything = "applications.selectsEverything"
+
+    var key: String { rawValue }
+
+    /// Peel comes asking every question and selecting only what it recommends.
+    var isOnByDefault: Bool { self != .selectsEverything }
+
+    var isForced: Bool { SettingsKey.isForced(key) }
+
+    func isOn(in defaults: UserDefaults = PeelPreferences.store) -> Bool {
+        defaults.isOn(key, whenNeverSet: isOnByDefault)
+    }
+
+    /// Whether each is as Peel comes with it, whoever set it.
+    static var areAtTheirDefaults: Bool { allCases.allSatisfy { $0.isOn() == $0.isOnByDefault } }
+
+    static func restoreDefaults() {
+        for setting in allCases {
+            PeelPreferences.store.removeObject(forKey: setting.key)
+        }
     }
 }
 

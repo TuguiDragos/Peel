@@ -57,12 +57,14 @@ checks whenever you run it.
 
 ## Report an Issue
 
-Report an Issue, in the Help menu, opens the GitHub form for a new issue. 4 things are already filled in: the
-version of Peel, your macOS version, whether your Mac has Apple silicon or Intel, and what Peel read on this Mac. That
-last one is in fixed words: whether Full Disk Access and App Management are on, the state of the helper, whether your
-account is an administrator, whether your home folder is on the startup disk, and how many app folders you added. No
-path, name, or app is among them. They are in the address the browser opens, so GitHub sees them as the page loads.
-They are posted only if you send the issue.
+Report an Issue, in the Help menu, opens the GitHub form for a new issue. 3 things are already filled in: the version
+of Peel, your macOS version, and a table of what Peel read on this Mac and how Peel is set. The table is in fixed
+words: the page that was open in Peel, whether your Mac has Apple silicon or Intel, whether Full Disk Access and App
+Management are on, the state of the helper, whether your account is an administrator, whether your home folder is on
+the startup disk, how many app folders you added, whether the Finder extension and Check for app updates are on, how
+many tweaks are turned on in Peel, and whether you changed anything in Settings > Applications. No path, name, or app
+is among them. They are in the address the browser opens, so GitHub sees them as the page loads. They are posted only
+if you send the issue.
 
 ## What Peel keeps on your Mac
 

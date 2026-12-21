@@ -177,7 +177,7 @@ final class BulkRemovalPlan: UninstallPlan {
         }) else { return }
         exclusionsRevision = revision
         self.installedApps = installedApps
-        selectsEverything = defaults.isOn(SettingsKey.selectsEverything, whenNeverSet: false)
+        selectsEverything = ApplicationsSetting.selectsEverything.isOn(in: defaults)
         appsInTheDock = inTheDock
         show(result)
     }

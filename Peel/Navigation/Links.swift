@@ -20,20 +20,19 @@ enum Links {
         URL(string: "https://osv.dev/vulnerability/")!.appending(component: identifier)
     }
 
-    /// The address of a new GitHub issue on the bug report form, with Peel's environment already filled in.
+    /// The address of a new GitHub issue on the bug report form, with 3 of its fields already filled in.
     ///
     /// Nothing is sent from here: the browser opens a form the user can edit or close. Peel fills in only its
-    /// version, the macOS version, the processor type, and `read`, the states Home read in fixed words
-    /// (`HomeModel.whatPeelRead`), each in the form's own field. It never adds a path, a name, or what is installed on
-    /// the Mac, because PRIVACY.md promises that only Homebrew's vulnerability scan sends that.
-    static func report(read: String) -> URL {
+    /// version, the macOS version, and `whatHappened`, the table `IssueReport` writes in fixed words. It never adds a
+    /// path, a name, or what is installed on the Mac, because PRIVACY.md promises that only the vulnerability scan of
+    /// Homebrew sends that.
+    static func report(whatHappened: String) -> URL {
         var components = URLComponents(url: repository.appending(path: "issues/new"), resolvingAgainstBaseURL: false)
         components?.queryItems = [
             URLQueryItem(name: "template", value: "bug_report.yml"),
             URLQueryItem(name: "version", value: AppVersion.display),
             URLQueryItem(name: "macos", value: systemVersion),
-            URLQueryItem(name: "mac", value: HostArchitecture.isAppleSilicon ? "Apple silicon" : "Intel"),
-            URLQueryItem(name: "peel-read", value: read),
+            URLQueryItem(name: "what-happened", value: whatHappened),
         ]
         return components?.url ?? repository
     }

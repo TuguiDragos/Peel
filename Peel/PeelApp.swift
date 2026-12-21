@@ -505,8 +505,8 @@ struct PeelApp: App {
         .defaultSize(width: 1120, height: 764)
         .commands {
             PeelCommands(
-                library: library, home: home, updater: updater, homebrew: homebrew, textEditing: textEditing,
-                sheetInFront: sheetInFront
+                library: library, home: home, updater: updater, homebrew: homebrew, tweaks: tweaks,
+                textEditing: textEditing, sheetInFront: sheetInFront
             )
         }
         .onChange(of: watchesTrash) { _, isWatching in

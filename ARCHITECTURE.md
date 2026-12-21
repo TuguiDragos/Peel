@@ -1308,7 +1308,6 @@ it is published:
 
 - in each target of the project: `MARKETING_VERSION`, and `CURRENT_PROJECT_VERSION`, the build every program carries,
   written as the year, month, and day it was set, such as 261127 for 1.4.1
-- in the example in the bug form
 - in a helper test
 - on the site, in its header and in the way it gives to check a download (the page then takes the day, and
   `Scripts/translate_site.py` writes the pages in the other languages and the sitemap again)

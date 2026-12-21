@@ -170395,7 +170395,9 @@
         }
       }
     },
+    "Only when you choose it. The address it opens carries your Peel and macOS versions and a table of what Peel read on this Mac and how Peel is set, in fixed words with no path or name. You see all of it before you send it." : {},
     "Only when you choose it. The address it opens carries your Peel and macOS versions, the kind of Mac, and what Peel read on it, in fixed words with no path or name. You see all of it before you send it." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

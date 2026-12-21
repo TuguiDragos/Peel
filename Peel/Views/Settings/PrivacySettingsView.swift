@@ -30,7 +30,7 @@ struct PrivacySettingsView: View {
         Sent(what: "Usage data", detail: "Peel sends none and keeps no account."),
         Sent(what: "Update checks", detail: "Each check asks about one app: its own update feed, the catalog of Microsoft AutoUpdate, or the App Store for an app installed from it. The App Store is also told a country, since its answer depends on it. Together, the checks show the App Store and Microsoft which of their apps you have, and GitHub which of your apps update through it."),
         Sent(what: "Homebrew vulnerability scan", detail: "Only when you start it. It sends the source and version of each installed formula to api.osv.dev."),
-        Sent(what: "Report an Issue", detail: "Only when you choose it. The address it opens carries your Peel and macOS versions, the kind of Mac, and what Peel read on it, in fixed words with no path or name. You see all of it before you send it."),
+        Sent(what: "Report an Issue", detail: "Only when you choose it. The address it opens carries your Peel and macOS versions and a table of what Peel read on this Mac and how Peel is set, in fixed words with no path or name. You see all of it before you send it."),
     ]
 
     static let homebrewGoesOnlineWhenAsked: LocalizedStringResource = "With this off, Peel contacts nothing on its own. Homebrew then goes online only when you ask it to: Repair Taps, the vulnerability scan, and Update Homebrew when Homebrew has to update before Peel can read it, and to get its own copy of Ruby again when a failed update left it behind. Your own Homebrew settings, in a brew.env file, can change that, and the Homebrew page then says what they change."

@@ -41,6 +41,21 @@ struct NavigatorTests {
         #expect(!wentAway, "letting the page go")
     }
 
+    @Test func thePageOfTheMainWindowIsKnownWhateverWindowIsInFrontAndNoneOnceItIsClosed() {
+        let navigator = Navigator.shared
+        let (window, page) = (navigator.mainWindow, navigator.mainPage)
+        defer { (navigator.mainWindow, navigator.mainPage) = (window, page) }
+        let main = StandInWindow(contentRect: .zero, styleMask: .titled, backing: .buffered, defer: true)
+        main.onScreen = true
+        (navigator.mainWindow, navigator.mainPage) = (main, .settings)
+
+        #expect(navigator.openPage == .settings)
+        (main.onScreen, main.minimized) = (false, true)
+        #expect(navigator.openPage == .settings, "it waits in the Dock")
+        main.minimized = false
+        #expect(navigator.openPage == nil)
+    }
+
     @Test func appsOpenedTogetherAreTakenTogether() {
         let navigator = Navigator.shared
         let editor = URL(filePath: "/Applications/Editor.app", directoryHint: .isDirectory)

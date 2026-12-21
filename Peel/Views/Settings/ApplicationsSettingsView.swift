@@ -9,34 +9,37 @@ struct ApplicationsSettingsView: View {
     static let everythingNote: LocalizedStringResource = "Without it, Peel selects only what it recommends. With it, the rows under Review Before Removing start selected too. What Peel never moves stays unselected."
     static let advice: LocalizedStringResource = "Peel recommends leaving these at their defaults. Change one only if you know what it does."
 
-    @AppStorage(SettingsKey.asksBeforeMoving, store: PeelPreferences.store) private var asksBeforeMoving = true
-    @AppStorage(SettingsKey.asksBeforeQuitting, store: PeelPreferences.store) private var asksBeforeQuitting = true
-    @AppStorage(SettingsKey.asksBeforeSelectingAll, store: PeelPreferences.store)
-    private var asksBeforeSelectingAll = true
-    @AppStorage(SettingsKey.selectsEverything, store: PeelPreferences.store) private var selectsEverything = false
+    @AppStorage(ApplicationsSetting.asksBeforeMoving.key, store: PeelPreferences.store)
+    private var asksBeforeMoving = ApplicationsSetting.asksBeforeMoving.isOnByDefault
+    @AppStorage(ApplicationsSetting.asksBeforeQuitting.key, store: PeelPreferences.store)
+    private var asksBeforeQuitting = ApplicationsSetting.asksBeforeQuitting.isOnByDefault
+    @AppStorage(ApplicationsSetting.asksBeforeSelectingAll.key, store: PeelPreferences.store)
+    private var asksBeforeSelectingAll = ApplicationsSetting.asksBeforeSelectingAll.isOnByDefault
+    @AppStorage(ApplicationsSetting.selectsEverything.key, store: PeelPreferences.store)
+    private var selectsEverything = ApplicationsSetting.selectsEverything.isOnByDefault
 
     var body: some View {
         Form {
             Section("What Peel Asks") {
-                row("Ask before moving an app to the Trash", $asksBeforeMoving, Self.movingNote, SettingsKey.asksBeforeMoving)
-                row("Ask before quitting an open app", $asksBeforeQuitting, Self.quittingNote, SettingsKey.asksBeforeQuitting)
+                row("Ask before moving an app to the Trash", $asksBeforeMoving, Self.movingNote, .asksBeforeMoving)
+                row("Ask before quitting an open app", $asksBeforeQuitting, Self.quittingNote, .asksBeforeQuitting)
                 row(
                     "Ask before Select All adds what Peel does not recommend", $asksBeforeSelectingAll,
-                    Self.selectingAllNote, SettingsKey.asksBeforeSelectingAll
+                    Self.selectingAllNote, .asksBeforeSelectingAll
                 )
             }
 
             Section {
                 row(
                     "Open the page of an app with everything selected", $selectsEverything, Self.everythingNote,
-                    SettingsKey.selectsEverything
+                    .selectsEverything
                 )
             } header: {
                 Text("What Peel Selects")
             } footer: {
                 VStack(spacing: 12) {
                     Self.warning
-                    Button("Restore Defaults", action: SettingsKey.restoreApplicationsDefaults)
+                    Button("Restore Defaults", action: ApplicationsSetting.restoreDefaults)
                         .disabled(isAtItsDefaults)
                 }
                 .frame(maxWidth: .infinity)
@@ -57,29 +60,29 @@ struct ApplicationsSettingsView: View {
     }
 
     private func row(
-        _ title: LocalizedStringResource, _ isOn: Binding<Bool>, _ detail: LocalizedStringResource, _ key: String
+        _ title: LocalizedStringResource, _ isOn: Binding<Bool>, _ detail: LocalizedStringResource,
+        _ setting: ApplicationsSetting
     ) -> some View {
-        SettingSwitchRow(title: title, isOn: isOn, detail: detail, isForced: SettingsKey.isForced(key))
+        SettingSwitchRow(title: title, isOn: isOn, detail: detail, isForced: setting.isForced)
     }
 
     /// Whether Restore Defaults has nothing to change: a setting a configuration profile sets is not its to restore.
     private var isAtItsDefaults: Bool {
         [
-            (SettingsKey.asksBeforeMoving, asksBeforeMoving),
-            (SettingsKey.asksBeforeQuitting, asksBeforeQuitting),
-            (SettingsKey.asksBeforeSelectingAll, asksBeforeSelectingAll),
-            (SettingsKey.selectsEverything, !selectsEverything),
-        ].allSatisfy { key, isAtItsDefault in isAtItsDefault || SettingsKey.isForced(key) }
+            (ApplicationsSetting.asksBeforeMoving, asksBeforeMoving),
+            (.asksBeforeQuitting, asksBeforeQuitting),
+            (.asksBeforeSelectingAll, asksBeforeSelectingAll),
+            (.selectsEverything, selectsEverything),
+        ].allSatisfy { setting, isOn in isOn == setting.isOnByDefault || setting.isForced }
     }
 }
 
 extension UninstallQuestions {
     /// As Settings > Applications has them at this moment.
     static var chosen: UninstallQuestions {
-        let store = PeelPreferences.store
-        return UninstallQuestions(
-            beforeQuitting: store.isOn(SettingsKey.asksBeforeQuitting, whenNeverSet: true),
-            beforeMoving: store.isOn(SettingsKey.asksBeforeMoving, whenNeverSet: true)
+        UninstallQuestions(
+            beforeQuitting: ApplicationsSetting.asksBeforeQuitting.isOn(),
+            beforeMoving: ApplicationsSetting.asksBeforeMoving.isOn()
         )
     }
 }

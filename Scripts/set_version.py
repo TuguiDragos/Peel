@@ -26,7 +26,6 @@ PLACES = [
     ("Peel.xcodeproj/project.pbxproj", rf"MARKETING_VERSION = ({VERSION});", ["version"], 12),
     ("Peel.xcodeproj/project.pbxproj", rf"CURRENT_PROJECT_VERSION = ({BUILD});", ["build"], 12),
     ("ARCHITECTURE.md", rf"such as\s+({BUILD})\s+for\s+({VERSION})", ["build", "version"], 1),
-    (".github/ISSUE_TEMPLATE/bug_report.yml", rf"placeholder: ({VERSION}) \(({BUILD})\)", ["version", "build"], 1),
     ("Packages/PeelCore/Tests/PeelCoreTests/HelperPolicyTests.swift", rf'minimumBuild: "({BUILD})"', ["build"], 1),
     ("Packages/PeelCore/Tests/PeelCoreTests/HelperPolicyTests.swift", rf'>= \\"({BUILD})\\"', ["build"], 1),
     (SITE, rf"data-build>({VERSION}) \(({BUILD})\)<", ["version", "build"], 1),

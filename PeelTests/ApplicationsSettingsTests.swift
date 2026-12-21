@@ -8,22 +8,20 @@ import Testing
 struct ApplicationsSettingsTests {
     /// Reads and changes the preferences of the whole run, so it never waits in between.
     @Test func everyQuestionIsAskedUntilThePersonTurnsItOffAndAgainOnceRestored() {
-        defer { SettingsKey.restoreApplicationsDefaults() }
+        defer { ApplicationsSetting.restoreDefaults() }
         let store = PeelPreferences.store
         #expect(UninstallQuestions.chosen == UninstallQuestions(beforeQuitting: true, beforeMoving: true))
 
-        store.set(false, forKey: SettingsKey.asksBeforeMoving)
+        store.set(false, forKey: ApplicationsSetting.asksBeforeMoving.key)
         #expect(UninstallQuestions.chosen == UninstallQuestions(beforeQuitting: true, beforeMoving: false))
-        store.set(false, forKey: SettingsKey.asksBeforeQuitting)
+        store.set(false, forKey: ApplicationsSetting.asksBeforeQuitting.key)
         #expect(UninstallQuestions.chosen == UninstallQuestions(beforeQuitting: false, beforeMoving: false))
-        store.set(false, forKey: SettingsKey.asksBeforeSelectingAll)
-        store.set(true, forKey: SettingsKey.selectsEverything)
+        store.set(false, forKey: ApplicationsSetting.asksBeforeSelectingAll.key)
+        store.set(true, forKey: ApplicationsSetting.selectsEverything.key)
 
-        SettingsKey.restoreApplicationsDefaults()
+        ApplicationsSetting.restoreDefaults()
         #expect(UninstallQuestions.chosen == UninstallQuestions(beforeQuitting: true, beforeMoving: true))
-        for key in [SettingsKey.asksBeforeSelectingAll, SettingsKey.selectsEverything] {
-            #expect(store.object(forKey: key) == nil)
-        }
+        #expect(ApplicationsSetting.allCases.allSatisfy { store.object(forKey: $0.key) == nil })
     }
 
     @Test(arguments: [640.0, 300])

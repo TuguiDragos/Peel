@@ -82,6 +82,15 @@ final class HomeModel {
         case checking
 
         var isMissing: Bool { self == .missing }
+
+        /// Nil while it is not known.
+        var isOn: Bool? {
+            switch self {
+            case .on: true
+            case .off, .missing: false
+            case .pending, .notThisAccount, .checking: nil
+            }
+        }
     }
 
     /// The install command runs `sudo`, which only an administrator can use, so a standard account has nothing to run.
@@ -238,25 +247,17 @@ final class HomeModel {
 
     var needsAttention: Bool { step?.asksToAct == true }
 
-    /// What Home read, for Report an Issue: fixed English words, like the rest of the form, and never a path or a name.
-    func whatPeelRead(appFoldersAdded: Int?) -> String {
-        let words = { (state: State) in state == .on ? "On" : state == .missing ? "Off" : "Not known" }
-        let helperWords = switch (helper.hasChecked, helper.standing) {
-        case (false, _), (_, nil): "Not checked"
-        case (_, .ready): "Ready"
-        case (_, .waitingForApproval): "Waiting to be allowed"
-        case (_, .notAnswering): "Not answering"
-        case (_, .notInstalled): helper.isRegisteredByAnotherCopy ? "Installed by another copy of Peel" : "Not installed"
-        }
-        let disk = device?.homeIsOnTheStartupDisk.map { $0 ? "yes" : "no" } ?? "not known"
-        return [
-            "Full Disk Access: \(words(state(of: .fullDiskAccess)))",
-            "App Management: \(words(state(of: .appManagement)))",
-            "Helper: \(helperWords)",
-            "Account: \(helper.isAdministrator ? "administrator" : "standard")",
-            "Home folder on the startup disk: \(disk)",
-            "App folders added: \(appFoldersAdded.map(String.init) ?? "not known")",
-        ].joined(separator: "\n")
+    /// What Home read, for Report an Issue.
+    var whatPeelRead: IssueReport.Mac {
+        IssueReport.Mac(
+            hasAppleSilicon: HostArchitecture.isAppleSilicon,
+            hasFullDiskAccess: state(of: .fullDiskAccess).isOn,
+            hasAppManagement: state(of: .appManagement).isOn,
+            helper: IssueReport.Helper(helper),
+            isAdministrator: helper.isAdministrator,
+            homeIsOnTheStartupDisk: device?.homeIsOnTheStartupDisk,
+            finderExtensionIsOn: state(of: .finderExtension).isOn
+        )
     }
 
     /// How far the wait to allow the helper has gone, from the checks shown, System Settings and the time kept.

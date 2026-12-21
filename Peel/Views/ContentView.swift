@@ -132,6 +132,9 @@ struct ContentView: View {
         .clearTitleBar()
         .measuresFrames()
         .focusedSceneValue(\.selectedTool, shownTool)
+        .onChange(of: Destination(tool: tool, page: page), initial: true) { _, shown in
+            navigator.mainPage = shown.page ?? .tool(shown.tool)
+        }
         .focusedSceneValue(\.isSidebarShown, columns == .all)
         .quitBeforeHomebrew(homebrew.quittingToUpgrade, upgrading: true)
         .quitBeforeHomebrew(homebrew.quittingToUninstall, upgrading: false)
@@ -203,6 +206,7 @@ struct ContentView: View {
     }
 
     private func windowFound() {
+        navigator.mainWindow = hostWindow.value
         fitFloor()
         if let window = hostWindow.value { titleBar.follow(window) }
     }

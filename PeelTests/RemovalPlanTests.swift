@@ -79,7 +79,7 @@ struct RemovalPlanTests {
         #expect(one.selectable.count == 3 && one.selectedURLs.count == 2)
         #expect(both.selectable.count == 3 && both.selectedURLs.count == 2)
 
-        made.defaults.set(true, forKey: SettingsKey.selectsEverything)
+        made.defaults.set(true, forKey: ApplicationsSetting.selectsEverything.key)
         let (oneWithAll, bothWithAll) = (plan(), several())
         await oneWithAll.refresh(installedApps: [app], canUseHelper: false)
         await bothWithAll.refresh(installedApps: [app], canUseHelper: false)

@@ -72,6 +72,7 @@ struct PeelCommands: Commands {
     let home: HomeModel
     let updater: PeelUpdater
     let homebrew: HomebrewLibrary
+    let tweaks: TweakLibrary
     let textEditing: TextEditing
     let sheetInFront: SheetInFront
     @Environment(\.openWindow) private var openWindow
@@ -149,7 +150,10 @@ struct PeelCommands: Commands {
             Divider()
             Button("Peel on GitHub") { NSWorkspace.shared.open(Links.repository) }
             Button("Report an Issue\u{2026}") {
-                NSWorkspace.shared.open(Links.report(read: home.whatPeelRead(appFoldersAdded: library.foldersAdded)))
+                let report = IssueReport(
+                    page: Navigator.shared.openPage, home: home, library: library, tweaks: tweaks
+                )
+                NSWorkspace.shared.open(Links.report(whatHappened: report.whatHappened))
             }
             Button("Write a Review\u{2026}") { NSWorkspace.shared.open(Links.review) }
         }

@@ -47,7 +47,7 @@ struct DockPresenceTests {
 }
 
 /// Never ordered in, so the window server makes no window for it. Like AppKit's, it can become main only on screen.
-private final class StandInWindow: NSWindow {
+final class StandInWindow: NSWindow {
     var onScreen = false
     var minimized = false
     var mayBeMain = true

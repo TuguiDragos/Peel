@@ -11,7 +11,8 @@ extension View {
 /// SwiftUI works out a view that reads a setting again whenever any setting is written, so a page of many rows leaves
 /// the question of Select All to these two small views.
 private struct SelectCommandsOfApps: ViewModifier {
-    @AppStorage(SettingsKey.asksBeforeSelectingAll, store: PeelPreferences.store) private var asksFirst = true
+    @AppStorage(ApplicationsSetting.asksBeforeSelectingAll.key, store: PeelPreferences.store)
+    private var asksFirst = ApplicationsSetting.asksBeforeSelectingAll.isOnByDefault
     let list: SelectableRows<URL>
     let place: Text
     let selection: any RowSelection
@@ -23,7 +24,8 @@ private struct SelectCommandsOfApps: ViewModifier {
 
 /// The Select menu of a list on a page of Applications.
 struct SelectMenuOfApps: View {
-    @AppStorage(SettingsKey.asksBeforeSelectingAll, store: PeelPreferences.store) private var asksFirst = true
+    @AppStorage(ApplicationsSetting.asksBeforeSelectingAll.key, store: PeelPreferences.store)
+    private var asksFirst = ApplicationsSetting.asksBeforeSelectingAll.isOnByDefault
     let list: SelectableRows<URL>
     let place: Text
     let selection: any RowSelection

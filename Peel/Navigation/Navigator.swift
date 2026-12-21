@@ -69,6 +69,14 @@ final class Navigator {
     func mayApplyRequests(windowHasASheet: Bool) -> Bool {
         !windowHasASheet && waitingForAQuit.isEmpty
     }
+    /// The main window and the page it shows, as `ContentView` gives them, for what asks while another window is in
+    /// front, where the focused values of the menus say nothing.
+    @ObservationIgnored weak var mainWindow: NSWindow?
+    @ObservationIgnored var mainPage = SidebarDestination.tool(.home)
+
+    /// The page open in the main window, nil while that window is closed.
+    var openPage: SidebarDestination? { mainWindow?.countsAsOpen == true ? mainPage : nil }
+
     /// The app's own action for opening a window, given at launch, which works whatever window is open or closed.
     @ObservationIgnored var openWindow: OpenWindowAction?
 

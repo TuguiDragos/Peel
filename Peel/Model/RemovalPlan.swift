@@ -220,7 +220,7 @@ final class RemovalPlan: UninstallPlan {
             uniquingKeysWith: { first, _ in first }
         )
         self.installedApps = installedApps
-        selectsEverything = defaults.isOn(SettingsKey.selectsEverything, whenNeverSet: false)
+        selectsEverything = ApplicationsSetting.selectsEverything.isOn(in: defaults)
         vendorUninstaller = bundle
         (packageReceipts, filesOutside) = installed
         selectedURLs = choices.update(
