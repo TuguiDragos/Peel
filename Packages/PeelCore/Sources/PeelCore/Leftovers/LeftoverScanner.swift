@@ -57,8 +57,8 @@ public struct LeftoverScanner: Sendable {
         await scan(app, matcher: matcher(for: app, installedApps: installedApps))
     }
 
-    /// The apps every app's files are weighed against, with where the apps Peel remembers were. They are the same for
-    /// each app of one preparation, so apps chosen together share them.
+    /// The apps the files of every app are weighed against, with the places of the apps Peel remembers and of the apps
+    /// in the folders of plug-ins. One preparation reads them once, for all the apps chosen together.
     struct Rivals: Sendable {
         let apps: [InstalledApp]
         let profiles: [LeftoverMatcher.Profile]
@@ -71,13 +71,31 @@ public struct LeftoverScanner: Sendable {
         let known = installedApps + (await AppCatalog.systemApps.value)
         // An app Peel saw installed is an app of its own once it is gone too, not a helper of this one.
         let remembered = await AppMemory(url: AppMemory.url(inHome: environment.homeDirectory)).load()
-        let places = Dictionary(
+        var places = Dictionary(
             remembered.map {
                 ($0.bundleIdentifier.lowercased(), URL(filePath: $0.lastPath, directoryHint: .isDirectory))
             },
             uniquingKeysWith: { first, _ in first }
         )
+        // An app in a folder of plug-ins, such as an input method, is read from its bundle, since macOS registers one
+        // only at times: what is named for it is its own either way.
+        places.merge(await appsInTheFoldersOfPlugIns()) { _, onDisk in onDisk }
         return Rivals(apps: known, profiles: known.map(LeftoverMatcher.Profile.init), places: places)
+    }
+
+    /// The apps directly in the folders of plug-ins, by identifier in lowercase, from the listings the scan reads too.
+    private func appsInTheFoldersOfPlugIns() async -> [String: URL] {
+        var apps: [String: URL] = [:]
+        for location in environment.locations where location.kind == .plugIns {
+            guard case .names(let names) = await reads.listing(of: location.url) else { continue }
+            for name in names where PathComponents.isNamedAsAnApp(name) {
+                let url = location.url.appending(path: name, directoryHint: .isDirectory)
+                guard let identifier = Plugins.declaredIdentifier(at: url)?.lowercased(), apps[identifier] == nil
+                else { continue }
+                apps[identifier] = url
+            }
+        }
+        return apps
     }
 
     func matcher(for app: InstalledApp, installedApps: [InstalledApp]) async -> LeftoverMatcher {

@@ -551,6 +551,47 @@ struct UninstallationTests {
         #expect(plan.selectable(canUseHelper: true).contains(leftover.url))
     }
 
+    @Test func whatIsNamedForAnAppInAFolderOfPlugInsIsThatAppsWhateverMacOSHasRegistered() async throws {
+        let directory = try TemporaryDirectory()
+        for (name, identifier) in [("Example IME", "org.example.ime"), ("Suite IME", "org.example.suite.ime")] {
+            let info = try PropertyListSerialization.data(
+                fromPropertyList: ["CFBundleIdentifier": identifier], format: .xml, options: 0
+            )
+            _ = try directory.file("root/Library/Input Methods/\(name).app/Contents/Info.plist", contents: info)
+        }
+        for domain in ["org.example.ime", "org.example.other", "org.example.suite.ime", "org.example.suite.data"] {
+            _ = try directory.file("home/Library/Preferences/\(domain).plist")
+        }
+        let uninstaller = InstalledApp(
+            url: try directory.directory("root/Applications/Uninstall Example IME.app"),
+            bundleIdentifier: "org.example.ime.Uninstaller", name: "Uninstall Example IME"
+        )
+        let suite = InstalledApp(
+            url: try directory.directory("root/Applications/Suite.app"), bundleIdentifier: "org.example.suite",
+            name: "Suite"
+        )
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let installed = [uninstaller, suite]
+
+        let ofTheUninstaller = await Uninstallation.prepare(
+            uninstaller, installedApps: installed, environment: environment
+        )
+        let ofTheSuite = await Uninstallation.prepare(suite, installedApps: installed, environment: environment)
+
+        let names = Set(ofTheUninstaller.scan.leftovers.map(\.url.lastPathComponent))
+        #expect(!names.contains("org.example.ime.plist"))
+        #expect(names.contains("org.example.other.plist"))
+        let found = Dictionary(
+            uniqueKeysWithValues: ofTheSuite.scan.leftovers.map { ($0.url.lastPathComponent, $0.match) }
+        )
+        #expect(found["org.example.suite.ime.plist"]?.isShared == true)
+        #expect(found["org.example.suite.ime.plist"]?.isRecommended == false)
+        #expect(found["org.example.suite.data.plist"]?.isRecommended == true)
+    }
+
     @Test func knowsFromTheListAloneWhichAppsNoPageMoves() async throws {
         let directory = try TemporaryDirectory()
         let filtered = try appCarryingAFilter(in: directory)

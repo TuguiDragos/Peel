@@ -135,7 +135,10 @@ The answer is a `LeftoverMatch`:
 - when Peel holds the file back, why (`HoldBack`)
 
 A file tied to the app only by the identifier or the team of its maker, and named for another app of that maker that
-macOS knows anywhere, such as a build, is not listed.
+macOS knows anywhere, such as a build, is not listed. Peel also knows the apps in the folders macOS loads plug-ins
+from, such as an input method, by reading their bundles, so a file named for one of them is not listed whether macOS
+has registered it or not. A file named under the identifier of the app after such an app is shared with it and left
+unselected.
 
 ### 3. Measure
 

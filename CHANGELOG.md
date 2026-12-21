@@ -573,6 +573,9 @@ Every change is below, in detail.
   the app names it, as the cask of Google Chrome names the agent of Google Software Update. When the other app is
   a helper kept in a folder that goes with the app, the job goes with that folder, as it did once macOS had registered
   the helper.
+- What is named for an input method or another app in a folder macOS loads plug-ins from, such as its preferences,
+  belongs to that app from when it is installed. The page of another app of the same maker no longer lists it before
+  macOS registers that app, and the page of an app it is named under leaves it unselected, as it does once macOS has.
 
 #### Orphaned Files
 

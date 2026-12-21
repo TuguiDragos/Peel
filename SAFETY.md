@@ -693,10 +693,12 @@ never selects for you, and what it tells you along the way.
 - **Apps of the same maker.** An app of the same maker kept outside the Applications folders, such as a Nightly build
   on another disk, counts like one inside them. An app Peel saw installed before counts too: the files named for a
   Nightly you removed belong to it, not to this app, and Orphaned Files lists them under it. What is named for another
-  app of the same maker that macOS knows anywhere, such as a build Xcode keeps, belongs to that app and is not listed.
-  Neither is an item that is itself another app of the same maker, such as an input method, nor a launch job that runs
-  a program inside one, whether macOS has registered that app or not. A launch job whose program sits in a folder that
-  goes with this app, such as a helper the app keeps in its Application Support folder, goes with that folder.
+  app of the same maker belongs to that app and is not listed when macOS knows that app anywhere, such as a build Xcode
+  keeps, and when that app sits in a folder macOS loads plug-ins from, such as an input method, whether macOS has
+  registered it or not. An item that is itself another app of the same maker is not listed, whether macOS has
+  registered it or not. A launch job that runs a program inside such an app belongs to that app and is not listed,
+  unless that app sits in a folder that goes with this app, such as a helper the app keeps in its Application Support
+  folder: then the job goes with that folder.
 - **When Spotlight cannot say.** Peel learns of the apps of the same maker from Spotlight. Peel leaves unselected what
   only the name of the app claims while Spotlight does not answer, does not index the disk your home folder is on, or
   is not known to keep the index of that disk up to date (it stops on a nearly full disk). Such an app may use it too.
