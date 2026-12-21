@@ -142,8 +142,28 @@ struct StepLinesInEveryLanguageTests {
         #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 
-    /// What is wrong with the lines `note` takes in `language`, read from the lines alone.
-    static func problems(of note: Note, in language: String, _ catalog: [String: [String: Any]]) throws -> [String] {
+    @Test func aCardOfHomeHasTheRoomItsStickerLeaves() throws {
+        let catalog = try StringCatalogTests.localizable()
+        let fullDiskAccess = try #require(Self.homeCards.first { $0.key.contains("turn on Peel. If macOS asks") })
+        let appManagement = try #require(Self.homeCards.first { $0.key.hasPrefix("Turn on Peel under %@") })
+        let cards: [(Note, String, [String])] = [
+            (fullDiskAccess, "uk", [
+                "У списку, що відкриється, увімкніть Peel. Якщо macOS",
+                "запитає, клацніть «Завершити й відкрити знову».",
+            ]),
+            (appManagement, "ru", [
+                "Включите Peel в разделе «Управление приложениями» или добавьте его кнопкой +.",
+                "Затем нажмите «Перезапустить» и повторите попытку.",
+            ]),
+        ]
+        for (note, language, lines) in cards {
+            #expect(try Self.step(of: note, in: language, catalog).lines?.map(Self.plain) == lines, "\(language)")
+        }
+    }
+
+    /// The words of `note`, the font and the room of its step at the window's default size, and the lines shown there.
+    static func step(of note: Note, in language: String, _ catalog: [String: [String: Any]]) throws
+        -> (text: String, font: NSFont, room: CGFloat, lines: [String]?) {
         let text = try words(of: note, in: language, catalog)
         let font = StringCatalogTests.font(
             note.isAlbum ? NSFont.systemFont(ofSize: 11) : NSFont.preferredFont(forTextStyle: .caption1), in: language
@@ -158,8 +178,14 @@ struct StepLinesInEveryLanguageTests {
             return size(of: lines, font)
         }, buttons: buttonsWidth(note, in: language, catalog))
         let room = plan.detail.width
+        return (text, font, room, shown(text, in: language, font: font, room: room))
+    }
+
+    /// What is wrong with the lines `note` takes in `language`, read from the lines alone.
+    static func problems(of note: Note, in language: String, _ catalog: [String: [String: Any]]) throws -> [String] {
+        let (text, font, room, shownLines) = try step(of: note, in: language, catalog)
         let what = "\(language), \(note.isAlbum ? "Home" : "page") at \(Int(room)): \(text.debugDescription)"
-        guard let lines = shown(text, in: language, font: font, room: room) else {
+        guard let lines = shownLines else {
             return ["\(what) has no lines that keep the rules"]
         }
         var problems: [String] = []
@@ -297,11 +323,13 @@ struct StepLinesInEveryLanguageTests {
         }
         // A sticker is its words with 12.5 points and an edge of 3 around them each way; a bordered button is 22 high.
         let height = note.isAlbum ? lineHeight(buttonFont(note, in: language)) + 2 * (5.75 + 3) : 22
+        // The notice keeps 12 points each way, and on Home the sticker it is drawn as keeps an edge of 4 more.
+        let inside = try width(of: note, in: language, catalog) - 24 - (note.isAlbum ? 8 : 0)
         return NoticePlan(
-            width: try width(of: note, in: language, catalog) - 24,
+            width: inside,
             mark: note.isAlbum ? CGSize(width: 26, height: 26) : CGSize(width: 18, height: 17),
             actions: note.buttons.isEmpty ? .zero : CGSize(width: buttons, height: height),
-            actionsUnder: CGSize(width: try width(of: note, in: language, catalog) - 24, height: height),
+            actionsUnder: CGSize(width: inside, height: height),
             markGap: note.isAlbum ? 10 : 6, detailGap: 1, actionsGap: 10, actionsTop: 8, words: words, detail: step
         )
     }
