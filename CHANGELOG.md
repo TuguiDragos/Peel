@@ -563,6 +563,10 @@ Every change is below, in detail.
   uninstall from Peel does, so Homebrew stops listing the app once that folder moves. Peel knows the app by the place
   it saw it in, or by the identifier its cask names, and lists nothing while another copy is in that place.
   `peel uninstall` and `peel leftovers` do the same.
+- A plug-in that is itself an app, such as an input method, is judged from its own bundle, whether macOS has
+  registered it or not. The page of another app of the same maker no longer lists it right after it is installed,
+  and the page of the app it belongs to, named in its identifier, selects it with the rest, where it was left
+  unselected once macOS had registered it.
 
 #### Orphaned Files
 

@@ -149,6 +149,37 @@ struct LeftoverMatcherTests {
         #expect(match("org.example.harbor", in: .containers, for: atlas, registered: inside)?.confidence == .possible)
     }
 
+    @Test func anItemThatIsAnAppIsJudgedFromItsBundleWhateverMacOSHasRegistered() throws {
+        let directory = try TemporaryDirectory()
+        func bundle(_ name: String, declaring identifier: String) throws -> URL {
+            let info = try PropertyListSerialization.data(
+                fromPropertyList: ["CFBundleIdentifier": identifier], format: .xml, options: 0
+            )
+            _ = try directory.file("Input Methods/\(name).app/Contents/Info.plist", contents: info)
+            return directory.url.appending(path: "Input Methods/\(name).app", directoryHint: .isDirectory)
+        }
+        func claim(_ known: [String: URL], _ target: InstalledApp, _ key: String, at item: URL) -> LeftoverMatch? {
+            LeftoverMatcher(app: target, installedApps: [target]) { known[$0.lowercased()] }
+                .match(fileName: key, kind: .elsewhere, at: item)
+        }
+
+        let uninstaller = app("org.example.ime.Uninstaller", name: "Uninstall Example IME")
+        let ime = try bundle("Example IME", declaring: "org.example.ime")
+        #expect(claim([:], uninstaller, "org.example.ime", at: ime) == nil)
+        #expect(claim(["org.example.ime": ime], uninstaller, "org.example.ime", at: ime) == nil)
+
+        let main = app("org.example.ime", name: "Example IME")
+        let converter = try bundle("Example Converter", declaring: "org.example.ime.converter")
+        for known in [[:], ["org.example.ime.converter": converter]] {
+            let own = try #require(claim(known, main, "org.example.ime.converter", at: converter))
+            #expect(own.sharedWith.isEmpty && own.isRecommended)
+        }
+
+        let folder = try directory.directory("Caches/org.example.ime")
+        #expect(claim([:], uninstaller, "org.example.ime", at: folder)?.confidence == .possible)
+        #expect(claim(["org.example.ime": ime], uninstaller, "org.example.ime", at: folder) == nil)
+    }
+
     /// Another copy of the app uses the same files wherever it is, so a file both claim is shared with that copy,
     /// known by its place, since the identifier cannot tell the two apart. What only this copy embeds stays its own.
     @Test func anotherCopyOfTheAppSharesWhatItUsesAndNothingMore() throws {

@@ -194,13 +194,17 @@ struct LeftoverMatcher: Sendable {
             }
         }
         if evidence.reason == .bundleIdentifierPrefix, let identifier = target.identifier {
-            sharedWith.formUnion(appsElsewhere(answeringTo: key, longerThan: Identifier.componentCount(of: identifier)))
+            let components = Identifier.componentCount(of: identifier)
+            sharedWith.formUnion(appsElsewhere(answeringTo: key, longerThan: components, besides: item))
         }
         if evidence.family == .maker {
             // Apple's domain makes nothing an app's: what it alone names is macOS's.
             guard evidence.reason != .vendorPrefix || !ProtectedData.isApplesName(target.vendorPrefix ?? "") else {
                 return nil
             }
+            // An item that is itself another app of the maker, such as an input method, is that app, read from its
+            // bundle, since macOS registers such an app only at times.
+            guard !isAnotherApp(url) else { return nil }
             let named = evidence.reason == .teamIdentifier ? String(key.dropFirst(target.teamPrefix?.count ?? 0)) : key
             // What is named for another app of the maker that macOS knows, such as a build Xcode keeps, is that app's.
             guard appsElsewhere(answeringTo: named, longerThan: 2).isEmpty else { return nil }
@@ -217,16 +221,29 @@ struct LeftoverMatcher: Sendable {
     /// Identifiers of apps macOS knows, wherever they are installed, that `key` may belong to. The list of
     /// installed apps covers only the two Applications folders, and Chrome Canary on another disk must still
     /// count as a rival for `com.google.Chrome.canary`. macOS is asked about each prefix of `key` with more than
-    /// `components` components. An app found inside this bundle is the app's own helper, not a rival.
-    private func appsElsewhere(answeringTo key: String, longerThan components: Int) -> [String] {
+    /// `components` components. An app found inside this bundle is a helper of the app, not a rival, and so is one at
+    /// `item` or inside it, an item named under the app identifier.
+    private func appsElsewhere(
+        answeringTo key: String, longerThan components: Int, besides item: String? = nil
+    ) -> [String] {
         let parts = key.split(separator: ".", omittingEmptySubsequences: false)
         guard parts.count > components else { return [] }
         return ((components + 1)...parts.count).compactMap { length in
             let identifier = parts.prefix(length).joined(separator: ".")
             guard let url = registeredApp(identifier) else { return nil }
             let path = PathPattern.comparablePath(of: url)
+            if let item, PathComponents.isPath(path, atOrInside: item) { return nil }
             return PathComponents.isPath(path, atOrInside: bundlePath) ? nil : identifier
         }
+    }
+
+    /// Whether the item at `url` is an app whose own identifier is neither this app identifier nor under it.
+    private func isAnotherApp(_ url: URL?) -> Bool {
+        guard let url, PathComponents.isNamedAsAnApp(url.lastPathComponent),
+              let identifier = Plugins.declaredIdentifier(at: url)?.lowercased()
+        else { return false }
+        guard let own = target.identifier else { return true }
+        return identifier != own && !identifier.hasPrefix(own + ".")
     }
 
     /// The absolute program the launchd job at `url` runs, spelled to be compared, or nil for anything else.
