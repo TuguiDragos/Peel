@@ -167,7 +167,7 @@ struct ExtensionDetailView: View {
         case .safari:
             Button("Open Safari") {
                 if let safari = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Safari") {
-                    NSWorkspace.shared.open(safari)
+                    NSWorkspace.shared.openApplication(at: safari, configuration: NSWorkspace.OpenConfiguration())
                 }
             }
         case .widgetGallery, .nowhere:

@@ -307,7 +307,9 @@ struct AppPageHeader: View {
 
     private func openButton(_ name: String, at app: URL) -> some View {
         Button("Open \(name)") {
-            NSWorkspace.shared.open(app)
+            // NSWorkspace.open on an app asks macOS whether Peel may modify that app, and macOS can then say that Peel
+            // was prevented from modifying apps.
+            NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
         }
         .buttonStyle(.borderedProminent)
     }

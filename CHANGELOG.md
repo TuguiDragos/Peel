@@ -462,6 +462,8 @@ Every change is below, in detail.
 
 - Peel no longer quits on its own some time after the page of an app, of several apps, or of a package has closed.
   On the macOS 27.4 beta it could, after an uninstall, at a later command from the menus.
+- The button that opens an app from the box of its update no longer asks macOS whether Peel may modify that app,
+  which could make macOS say that Peel was prevented from modifying apps.
 - On an app's page, a badge on the line of its identifier and version, such as the one about update checks, sits on
   the middle of their capitals.
 - An app whose record of being opened is dated later than now, as when the clock was set ahead, no longer reads
