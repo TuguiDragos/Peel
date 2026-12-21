@@ -43,7 +43,7 @@ struct TimeMachineExclusionTests {
         let build = try directory.directory("app/.build")
         let inner = try directory.directory("app/.build/inner")
 
-        #expect(!TimeMachineExclusion.isExcluded(modules))
+        #expect(TimeMachineExclusion.standing(of: modules) == .included)
         #expect(TimeMachineExclusion.setExcluded(true, [modules, build]).isEmpty, "a folder refused the mark")
         let marked: [URL: Standing] = [modules: .markedByPeel, build: .markedByPeel]
         #expect(try await settled(marked) == marked, "\(state(of: [modules, build]))")
@@ -97,14 +97,14 @@ struct TimeMachineExclusionTests {
         #expect(changes.corrected([modules: .excludedItself], readFrom: later) == [modules: .excludedItself])
     }
 
-    @Test func answersWithoutComplainingForAnEmptyListOrAMissingFolder() throws {
+    @Test func answersWithoutComplainingForAnEmptyListOrAMissingFolder() async throws {
         let directory = try TemporaryDirectory()
         let missing = directory.url.appending(path: "nothing-here")
 
-        #expect(TimeMachineExclusion.excluded(among: []).isEmpty)
+        #expect(await TimeMachineExclusion.standings(of: []).isEmpty)
         #expect(TimeMachineExclusion.setExcluded(true, []).isEmpty)
         #expect(TimeMachineExclusion.setExcluded(true, [missing]) == [missing: .refused], "a folder that is not there took the mark")
-        #expect(!TimeMachineExclusion.isExcluded(missing))
+        #expect(await TimeMachineExclusion.standings(of: [missing]) == [missing: .included])
     }
 
     @Test func triesEveryFolderEvenAfterOneRefuses() async throws {

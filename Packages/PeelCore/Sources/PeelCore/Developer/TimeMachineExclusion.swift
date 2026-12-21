@@ -36,19 +36,11 @@ public enum TimeMachineExclusion {
             ? .markedByPeel : .excludedItself
     }
 
-    public static func isExcluded(_ url: URL) -> Bool {
-        standing(of: url) != .included
-    }
-
     /// Returns the standing of each folder, worked out off the caller's actor: each answer takes up to two
     /// calls into `BackupCore`, and a page can ask about hundreds of folders at once.
     @concurrent
     public static func standings(of urls: [URL]) async -> [URL: Standing] {
         Dictionary(urls.map { ($0, standing(of: $0)) }, uniquingKeysWith: { first, _ in first })
-    }
-
-    public static func excluded(among urls: [URL]) -> Set<URL> {
-        Set(urls.filter(isExcluded))
     }
 
     /// What Peel last did to the marks, kept while a reading can still say what stood there before.
