@@ -1,6 +1,7 @@
 import Foundation
 @testable import Peel
 @testable import PeelCore
+import Synchronization
 import Testing
 
 @MainActor
@@ -72,6 +73,66 @@ struct ProjectLibraryTests {
         #expect(library.isExcludedFromBackups(group))
         #expect(!library.isChangingBackups(of: group))
         #expect(library.canMarkForBackups(group))
+    }
+
+    @Test func aClickMadeWhileAScanReadsTheMarksStays() async throws {
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let root = FileManager.default.temporaryDirectory.appending(
+            path: "ProjectLibraryTests-\(UUID().uuidString)", directoryHint: .isDirectory
+        )
+        defer { try? FileManager.default.removeItem(at: root) }
+        try project("app", in: root)
+        made.defaults.set([root.path(percentEncoded: false)], forKey: "projectFolders")
+        let (held, release) = AsyncStream.makeStream(of: Void.self)
+        let readings = Mutex(0)
+        let library = ProjectLibrary(defaults: made.defaults, readingBackupMarks: { folders in
+            let read = await TimeMachineExclusion.standings(of: folders)
+            if readings.withLock({ $0 += 1; return $0 }) == 2 {
+                for await _ in held { break }
+            }
+            return read
+        })
+        await library.refresh()
+        let group = try #require(library.groups?.first)
+        let rescan = Task { await library.refresh() }
+        try await until("the second scan has read the marks", yielding: true) { readings.withLock { $0 } == 2 }
+
+        await library.setExcludedFromBackups(true, in: group)
+        #expect(library.isExcludedFromBackups(group))
+        release.finish()
+        await rescan.value
+
+        #expect(library.isExcludedFromBackups(group))
+    }
+
+    @Test func aScanThatStillSeesAMarkRightAfterAClickLeavesTheSwitchAsItWasClicked() async throws {
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let root = FileManager.default.temporaryDirectory.appending(
+            path: "ProjectLibraryTests-\(UUID().uuidString)", directoryHint: .isDirectory
+        )
+        defer { try? FileManager.default.removeItem(at: root) }
+        try project("app", in: root)
+        made.defaults.set([root.path(percentEncoded: false)], forKey: "projectFolders")
+        // macOS writes each change once more from another thread, at a moment no test can choose.
+        let seen = Mutex(TimeMachineExclusion.Standing.markedByPeel)
+        let library = ProjectLibrary(
+            defaults: made.defaults, markingForBackups: { _, _ in [:] },
+            readingBackupMarks: { folders in
+                let standing = seen.withLock { $0 }
+                return Dictionary(folders.map { ($0, standing) }, uniquingKeysWith: { first, _ in first })
+            }
+        )
+        await library.refresh()
+        let group = try #require(library.groups?.first)
+        #expect(library.isExcludedFromBackups(group))
+
+        await library.setExcludedFromBackups(false, in: group)
+        seen.withLock { $0 = .excludedItself }
+        await library.refresh()
+
+        #expect(!library.isExcludedFromBackups(group))
     }
 
     @Test func saysHowMuchOfWhatItFoundPeelRecommends() {

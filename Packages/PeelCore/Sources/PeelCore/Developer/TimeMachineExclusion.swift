@@ -51,6 +51,31 @@ public enum TimeMachineExclusion {
         Set(urls.filter(isExcluded))
     }
 
+    /// What Peel last did to the marks, kept while a reading can still say what stood there before.
+    public struct OwnChanges: Sendable {
+        /// macOS writes each change of a mark again from another thread a moment later, so a reading begun this soon
+        /// after one can still see the state before it.
+        static let settling = Duration.seconds(5)
+        private var changes: [URL: (standing: Standing, end: ContinuousClock.Instant)] = [:]
+
+        public init() {}
+
+        public mutating func add(
+            _ standing: Standing, to folders: Set<URL>, at end: ContinuousClock.Instant = .now
+        ) {
+            for folder in folders { changes[folder] = (standing, end) }
+        }
+
+        /// What `standings`, a reading begun at `start`, says once each folder Peel changed since, or right before,
+        /// stands as Peel left it.
+        public mutating func corrected(
+            _ standings: [URL: Standing], readFrom start: ContinuousClock.Instant
+        ) -> [URL: Standing] {
+            changes = changes.filter { start - $0.value.end < Self.settling }
+            return Dictionary(uniqueKeysWithValues: standings.map { ($0, changes[$0]?.standing ?? $1) })
+        }
+    }
+
     /// Why a folder wouldn't take the mark.
     public enum Refusal: Sendable, Hashable {
         /// Another account owns it, by its short name when it has one.

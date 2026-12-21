@@ -708,6 +708,8 @@ Every change is below, in detail.
 - A folder a running program has open, runs from, or listens at a socket in is no longer recommended.
 - `node_modules` is no longer recommended in a project with no lockfile beside its `package.json`, or in a folder
   above it that declares a workspace, since installing again would bring other versions of its packages.
+- Leave these out of Time Machine stays as you clicked it when a scan ends right after. A scan that had read the marks
+  before the click turned it back until the next scan, though the marks were right.
 
 #### Installers and Backups
 

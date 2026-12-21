@@ -51,8 +51,10 @@ final class ProjectLibrary {
 
     private let defaults: UserDefaults
     private let mark: @Sendable (Bool, [URL]) async -> [URL: TimeMachineExclusion.Refusal]
+    private let readMarks: @Sendable ([URL]) async -> [URL: TimeMachineExclusion.Standing]
     /// What was clicked for each project whose marks are being written.
     private var backupsBeingChanged: [URL: Bool] = [:]
+    @ObservationIgnored private var ownMarkChanges = TimeMachineExclusion.OwnChanges()
     @ObservationIgnored private var scannedAt: ContinuousClock.Instant?
 
     /// How long what a scan saw is shown before the page, appearing or with Peel coming forward, looks again.
@@ -61,10 +63,13 @@ final class ProjectLibrary {
     init(
         defaults: UserDefaults = PeelPreferences.store,
         markingForBackups mark: @escaping @Sendable (Bool, [URL]) async -> [URL: TimeMachineExclusion.Refusal] =
-            TimeMachineExclusion.marking
+            TimeMachineExclusion.marking,
+        readingBackupMarks readMarks: @escaping @Sendable ([URL]) async -> [URL: TimeMachineExclusion.Standing] =
+            TimeMachineExclusion.standings(of:)
     ) {
         self.defaults = defaults
         self.mark = mark
+        self.readMarks = readMarks
         folders = (defaults.array(forKey: Self.foldersKey) as? [String] ?? [])
             .map { URL(filePath: $0, directoryHint: .isDirectory) }
         Task { await readSuggestions() }
@@ -92,10 +97,13 @@ final class ProjectLibrary {
     /// older scan of a folder just removed from the list, whose results then never land.
     func refresh() async {
         let folders = folders
-        guard let (scan, standings) = await scanRun.run({
+        guard let (scan, read, readFrom) = await scanRun.run({ [readMarks] in
             let scan = await ProjectArtifacts.scan(roots: folders, exclusions: ExclusionsStore.shared.exclusions)
-            return (scan, await TimeMachineExclusion.standings(of: scan.artifacts.map(\.url)))
+            let start = ContinuousClock.now
+            return (scan, await readMarks(scan.artifacts.map(\.url)), start)
         }) else { return }
+        // A click made meanwhile is newer than what the scan read.
+        let standings = ownMarkChanges.corrected(read, readFrom: readFrom)
         scannedAt = .now
         let artifacts = scan.artifacts
         wasCutShort = scan.wasCutShort
@@ -209,6 +217,7 @@ final class ProjectLibrary {
         backupMarkFailures = backupMarkFailures.filter { !urls.contains($0.key) }
             .merging(failed, uniquingKeysWith: { _, new in new })
         let changed = Set(urls).subtracting(failed.keys)
+        ownMarkChanges.add(isExcluded ? .markedByPeel : .included, to: changed)
         if isExcluded {
             excludedFromBackups.formUnion(changed)
             markedByPeel.formUnion(changed)

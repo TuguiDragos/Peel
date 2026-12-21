@@ -77,6 +77,26 @@ struct TimeMachineExclusionTests {
         #expect(try await settled(cleared) == cleared, "\(state(of: [modules, venv]))")
     }
 
+    @Test func aReadingGivesWayToWhatPeelDidToAMarkSinceItBeganOrRightBefore() {
+        let modules = URL(filePath: "/Users/me/Code/app/node_modules", directoryHint: .isDirectory)
+        let venv = URL(filePath: "/Users/me/Code/app/.venv", directoryHint: .isDirectory)
+        let gone = URL(filePath: "/Users/me/Code/app/dist", directoryHint: .isDirectory)
+        let click = ContinuousClock.now
+        var changes = TimeMachineExclusion.OwnChanges()
+        changes.add(.markedByPeel, to: [modules, gone], at: click)
+
+        let before: [URL: Standing] = [modules: .included, venv: .excludedItself]
+        let clicked: [URL: Standing] = [modules: .markedByPeel, venv: .excludedItself]
+        #expect(changes.corrected(before, readFrom: click - .seconds(30)) == clicked)
+        #expect(changes.corrected(before, readFrom: click + .milliseconds(700)) == clicked)
+
+        let second = click + .seconds(1)
+        changes.add(.included, to: [modules], at: second)
+        #expect(changes.corrected([modules: .excludedItself], readFrom: second) == [modules: .included])
+        let later = second + TimeMachineExclusion.OwnChanges.settling
+        #expect(changes.corrected([modules: .excludedItself], readFrom: later) == [modules: .excludedItself])
+    }
+
     @Test func answersWithoutComplainingForAnEmptyListOrAMissingFolder() throws {
         let directory = try TemporaryDirectory()
         let missing = directory.url.appending(path: "nothing-here")
