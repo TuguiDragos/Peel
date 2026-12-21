@@ -62,7 +62,15 @@ struct JumpSectionTests {
             let heading = frames.heading
             return heading.height > 0 && frames.firstRow.height > 0 && heading.minY - frames.list.minY < heading.height
         }
+        // As many layouts again as the test once waited for the jump, so what follows is where the list stays.
+        for _ in 0..<150 {
+            window.layoutIfNeeded()
+            window.displayIfNeeded()
+            try await Task.sleep(for: .milliseconds(10))
+        }
 
+        let headingFromTheTop = frames.heading.minY - frames.list.minY
+        #expect(headingFromTheTop < frames.heading.height, "list \(frames.list), heading \(frames.heading)")
         #expect(frames.firstRow.minY >= frames.heading.maxY - 0.5, "heading \(frames.heading), row \(frames.firstRow)")
         #expect(frames.firstRow.maxY <= frames.list.maxY, "list \(frames.list), row \(frames.firstRow)")
     }

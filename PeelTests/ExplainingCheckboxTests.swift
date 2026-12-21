@@ -91,12 +91,17 @@ struct ExplainingCheckboxTests {
             url: URL(filePath: "/org.example/Hxe.app", directoryHint: .isDirectory),
             bundleIdentifier: "org.example.hxe", name: "Hxe"
         )
-        let row = AppRow(
-            library: library, app: app, updateStatus: nil, size: 4_000, isUnmeasured: false, sharesStorage: false,
-            teamChange: nil, sort: .name, hasUpdate: false, isPicked: false, canBePicked: false, isExcluded: false
-        )
-        let host = try await Self.laidOut(row)
+        func row(canBePicked: Bool) -> AppRow {
+            AppRow(
+                library: library, app: app, updateStatus: nil, size: 4_000, isUnmeasured: false, sharesStorage: false,
+                teamChange: nil, sort: .name, hasUpdate: false, isPicked: false, canBePicked: canBePicked,
+                isExcluded: false
+            )
+        }
+        let pickable = try await Self.laidOut(row(canBePicked: true))
+        let host = try await Self.laidOut(row(canBePicked: false))
 
+        #expect(Self.checkbox(in: pickable) != nil, "the same wait shows the box of an app a page moves")
         #expect(Self.checkbox(in: host) == nil, "an app no page moves kept its checkbox")
         #expect(AppRow.whyNotPicked("Hxe").symbol == "hand.raised")
         #expect(AppRow.whyNotPicked("Hxe").spoken == "Hxe. " + String(
@@ -112,8 +117,14 @@ struct ExplainingCheckboxTests {
             isLocked: kind == .needsTheHelper, isExcluded: kind == .excluded, isLeftAlone: kind == .leftAlone,
             selection: Rows(), isSelected: false
         )
+        let movable = RemovalRow(
+            url: URL(filePath: "/Library/Logs/org.example.tide"), icon: .symbol("doc"), detail: nil, size: 4_000,
+            selection: Rows(), isSelected: false
+        )
+        let shown = try await Self.laidOut(movable, width: 720)
         let host = try await Self.laidOut(row, width: 720)
 
+        #expect(Self.checkbox(in: shown) != nil, "the same wait shows the box of a row that can go")
         #expect(Self.checkbox(in: host) == nil, "a row that stays kept its checkbox")
         let symbol = switch kind {
         case .needsTheHelper: "lock.fill"
@@ -156,6 +167,9 @@ struct ExplainingCheckboxTests {
         let inTrash = try await Self.show(
             HistoryRecordRow(history: history, record: record, place: .inTrash, failure: nil, isSelected: false)
         )
+        let stillInTrash = try await Self.laidOut(
+            HistoryRecordRow(history: history, record: record, place: .inTrash, failure: nil, isSelected: false)
+        )
         let gone = try await Self.laidOut(
             HistoryRecordRow(history: history, record: record, place: .gone, failure: nil, isSelected: false)
         )
@@ -164,6 +178,7 @@ struct ExplainingCheckboxTests {
         ))
 
         #expect(inTrash.box.isEnabled)
+        #expect(Self.checkbox(in: stillInTrash) != nil, "the same wait shows the box of a record in the Trash")
         #expect(Self.checkbox(in: gone) == nil && Self.checkbox(in: away) == nil)
         #expect(HistoryRecordRow.whyNot(at: .inTrash) == nil)
         #expect(HistoryRecordRow.whyNot(at: .gone)?.symbol == "trash.slash.fill")

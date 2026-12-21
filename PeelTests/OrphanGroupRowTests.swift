@@ -60,6 +60,20 @@ struct OrphanGroupRowTests {
             size: 10, modificationDate: nil, requiresPrivileges: true
         )
         let group = OrphanGroup(identifier: "org.example.tide", items: [daemon])
+        let selectable = try await Self.laidOut(OrphanGroup(identifier: "org.example.tide", items: [Self.cache]))
+        let host = try await Self.laidOut(group)
+        let why = OrphanGroupRow.whyNothingCanBeSelected(in: group)
+
+        #expect(Self.checkbox(in: selectable) != nil, "the same wait shows the box of a group that has something to select")
+        #expect(Self.checkbox(in: host) == nil, "a group with nothing to select kept its checkbox")
+        #expect(why.symbol == "lock.fill")
+        #expect(why.detail == String(
+            localized: "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs."
+        ))
+    }
+
+    /// The row of `group` laid out in a window, once it has reported its size, with no helper that can act.
+    private static func laidOut(_ group: OrphanGroup) async throws -> NSView {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 480, height: 80), styleMask: [.titled], backing: .buffered,
             defer: true
@@ -75,13 +89,7 @@ struct OrphanGroupRowTests {
             window.layoutIfNeeded()
             return laid.isDone
         }
-        let why = OrphanGroupRow.whyNothingCanBeSelected(in: group)
-
-        #expect(Self.checkbox(in: host) == nil, "a group with nothing to select kept its checkbox")
-        #expect(why.symbol == "lock.fill")
-        #expect(why.detail == String(
-            localized: "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs."
-        ))
+        return host
     }
 
     /// `ImageRenderer` draws AppKit's checkbox only as a placeholder, so the row is laid out in a window.

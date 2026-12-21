@@ -62,7 +62,8 @@ struct RemovalRowTests {
         var width: CGFloat = 0
     }
 
-    /// Lays `row` out in a window `width` wide until its own measuring has brought it within that width.
+    /// Lays `row` out in a window `width` wide until its own measuring has brought it within that width, then lays it
+    /// out again as often as it once was and asks again, since that measuring can still change it.
     private static func settles(_ row: RemovalRow, within width: CGFloat, _ which: String) async throws {
         let measured = Measured()
         let window = NSWindow(
@@ -78,6 +79,11 @@ struct RemovalRowTests {
             window.layoutIfNeeded()
             return measured.width > 0 && measured.width <= width + 0.5
         }
+        for _ in 0..<20 {
+            window.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(measured.width <= width + 0.5, "\(which): \(measured.width) wide once laid out again")
     }
 
     private func badgedHeight(of path: String, atWidth width: CGFloat) -> CGFloat {
