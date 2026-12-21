@@ -55,6 +55,12 @@ struct AppOwnership: Sendable {
         return toolsFolders.isOneOf(url)
     }
 
+    /// Whether `url` is the folder of a tool with no app, such as the cache of `brew`, which no app that left kept,
+    /// whatever its name was.
+    func belongsToAToolWithNoApp(_ url: URL) -> Bool {
+        toolsFolders?.belongsToAToolWithNoApp(url) == true
+    }
+
     func isAGoneApp(_ identifier: String) -> Bool {
         goneApps.contains(identifier.lowercased())
     }

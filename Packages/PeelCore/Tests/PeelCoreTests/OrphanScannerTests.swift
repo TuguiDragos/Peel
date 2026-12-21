@@ -1316,6 +1316,26 @@ struct OrphanScannerTests {
         #expect(afterwards.isEmpty)
     }
 
+    @Test func leavesTheFolderOfAToolWithNoAppToDeveloperThoughAGoneAppHadItsName() async throws {
+        let directory = try TemporaryDirectory()
+        for path in [
+            "Caches/Homebrew/downloads/tool.tar.gz", "Logs/Homebrew/tool/make.log", "Caches/org.example.brew/list.json",
+            "Caches/Zed/index.db",
+        ] {
+            try directory.file("home/Library/\(path)")
+        }
+        let gone = [("org.example.brew", "Homebrew"), ("org.example.zed", "Zed")].map { identifier, name in
+            RememberedApp(
+                bundleIdentifier: identifier, name: name, teamIdentifier: nil,
+                lastSeen: .now.addingTimeInterval(-90 * 24 * 60 * 60), lastPath: "/Applications/org.example.\(name).app"
+            )
+        }
+
+        let groups = await scanner(in: directory).scan(installedApps: installed, remembered: gone).groups
+
+        #expect(Set(groups.flatMap(\.items).map(\.url.lastPathComponent)) == ["org.example.brew", "Zed"])
+    }
+
     @Test func listsTheModelsAnAppThatLeftKeptWhileNoCommandOfItsToolIsHere() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/.ollama/models/blobs/sha256-1a2b", bytes: 4_096)
@@ -2776,7 +2796,6 @@ struct OrphanScannerTests {
         let old = Date(timeIntervalSinceNow: -2 * 365 * 24 * 60 * 60)
         for path in [
             "home/Library/Caches/org.carthage.CarthageKit/dependencies/x.zip",
-            "home/Library/Caches/com.vercel.cli/cache.json",
             "home/Library/Caches/com.panic.Nova/cache.db",
             "home/Library/Caches/org.R-project.R/R/renv/cache/v5/x.tar",
             "home/Library/Caches/org.example.gone/data.db",
@@ -2786,6 +2805,11 @@ struct OrphanScannerTests {
                 [.modificationDate: old], ofItemAtPath: file.path(percentEncoded: false)
             )
         }
+        // A folder kept on another disk, with a link in its place, belongs to the tool too.
+        try FileManager.default.createSymbolicLink(
+            at: directory.url.appending(path: "home/Library/Caches/com.vercel.cli"),
+            withDestinationURL: try directory.directory("disk/vercel")
+        )
         let nova = RememberedApp(
             bundleIdentifier: "com.panic.Nova", name: "Nova", teamIdentifier: nil,
             lastSeen: .now.addingTimeInterval(-90 * 24 * 60 * 60), lastPath: "/Applications/Nova.app"

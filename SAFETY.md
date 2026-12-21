@@ -707,12 +707,14 @@ never selects for you, and what it tells you along the way.
   leaves them while Brave is installed.
 - **A guess waits under Review Before Removing.** A guess is a match on the start of a name, or on an identifier that
   the maker of the app or its signing team also uses. What is shared, and what Peel held back, waits there too.
-- **A name alone is a guess in 3 places.** What only the name of the app matches there is shown and never
+- **A name alone is a guess in 4 places.** What only the name of the app matches there is shown and never
   selected, since a folder of that name may belong to another program:
   - inside a folder that is not named for the app or for its maker, such as the folder of another app, of Apple, or of
     a command-line tool
   - at the top of your home folder or of a Library
   - in the folder of a maker there
+  - where a developer tool with no app keeps its files, as the Developer page knows them, such as
+    `~/Library/Caches/Homebrew`: `brew` keeps its downloads there, and it stays when the Homebrew app goes
 - **The folder of a maker.** When no other app of that maker is installed, what its folder holds is shown the same
   way, since the maker may have put there what none of its apps made. Examples are `Application Support/Microsoft` for
   the last of the Microsoft apps, and `/Users/Shared/Epic Games` for the launcher of Epic. A folder macOS keeps under
@@ -1001,7 +1003,8 @@ These are never listed either:
 - **A place behind a link.** A place Orphaned Files searches that is a link, or that it reaches only through one, is
   left out. It is listed at the end of the page, under Not Searched, with where its link leads.
 - **Folders of developer tools.** A folder the Developer page knows as belonging to a tool, such as the cache of
-  Carthage, is left to that page, unless Peel saw the app it is named for go.
+  Carthage, is left to that page, unless Peel saw the app it is named for go. The folder of a tool with no app is left
+  to that page too when a gone app only had the same name, such as the cache of `brew` once the Homebrew app is gone.
 - **An app on another disk** keeps its files out of the list while that disk is not connected, even with another disk
   of the same name plugged in, once Orphaned Files has looked with the disk connected.
 

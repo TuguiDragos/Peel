@@ -197,6 +197,9 @@ public enum DeveloperCaches {
         var homebrewFormulae: [String] = []
         var modelCommands: ToolCommands?
         var cacheCommands: ToolCommands?
+
+        /// Whether the tool has no app of its own, as `brew` and `pip` have none, so no list of apps says it is here.
+        var hasNoApp: Bool { appBundleIdentifiers.isEmpty && appIdentifierPrefixes.isEmpty }
     }
 
     /// A tool's own commands, which keep its store in step. The Developer page gives them to copy, never runs them,
@@ -574,7 +577,7 @@ public enum DeveloperCaches {
     /// The table's folders under one home, which Space leaves to the Developer page, worked out once for all the
     /// folders of an area.
     struct FoldersLeftToDeveloper {
-        private let folders: [(path: [String], own: [[String]], isKept: Bool, tool: String)]
+        private let folders: [(path: [String], own: [[String]], isKept: Bool, tool: Definition)]
 
         init(home: URL, userCache: URL? = nil, root: URL = URL(filePath: "/", directoryHint: .isDirectory)) {
             // Not through `comparablePath`: standardizing drops `/private` only from a path that exists, and most
@@ -587,20 +590,20 @@ public enum DeveloperCaches {
             let settings = ToolSettings(home: home, root: root)
             folders = DeveloperCaches.definitions.flatMap { definition in
                 let own = definition.ownFolders.map { homeNames + PathComponents.of($0) }
-                let usual = definition.folders.compactMap { folder -> ([String], [[String]], Bool, String)? in
+                let usual = definition.folders.compactMap { folder -> ([String], [[String]], Bool, Definition)? in
                     let base = switch folder.base {
                     case .home: homeNames
                     case .userCache: userCacheNames
                     case .userTemporary: nil as [String]?
                     }
                     return base.map {
-                        ($0 + PathComponents.of(folder.path), own, folder.kind.isKeptByDefault, definition.name)
+                        ($0 + PathComponents.of(folder.path), own, folder.kind.isKeptByDefault, definition)
                     }
                 }
-                let moved = definition.folders.flatMap { folder -> [([String], [[String]], Bool, String)] in
+                let moved = definition.folders.flatMap { folder -> [([String], [[String]], Bool, Definition)] in
                     guard let relocation = folder.movedBy else { return [] }
                     return relocation.places(preference: { _ in nil }, settings: settings).map {
-                        (names($0.place), [names($0.named)], folder.kind.isKeptByDefault, definition.name)
+                        (names($0.place), [names($0.named)], folder.kind.isKeptByDefault, definition)
                     }
                 }
                 return usual + moved
@@ -620,9 +623,16 @@ public enum DeveloperCaches {
             return Set(owned).sorted { $0.joined(separator: "/") < $1.joined(separator: "/") }
         }
 
-        /// Whether `item` is itself one of the folders the table names, found without opening it.
+        /// Where `item` sits, name by name, found without opening it. A link is not followed: one in place of a folder
+        /// kept on another disk still belongs to the tool.
+        private func place(of item: URL) -> [String] {
+            let path = item.path(percentEncoded: false)
+            return PathComponents.of(PathPattern.locatedWithoutOpening(path) ?? path)
+        }
+
+        /// Whether `item` is itself one of the folders the table names.
         func isOneOf(_ item: URL) -> Bool {
-            let names = PathComponents.of(PathPattern.canonicalWithoutOpening(item).path(percentEncoded: false))
+            let names = place(of: item)
             return folders.contains { path, _, _, _ in
                 path.count == names.count && zip(path, names).allSatisfy { fnmatch($0, $1, FNM_CASEFOLD) == 0 }
             }
@@ -638,6 +648,16 @@ public enum DeveloperCaches {
             }
         }
 
+        /// Whether `item` is, or holds, a folder of a tool with no app, such as the cache of `brew`, whose name an app
+        /// may share.
+        func belongsToAToolWithNoApp(_ item: URL) -> Bool {
+            let names = place(of: item)
+            return folders.contains { path, _, _, tool in
+                tool.hasNoApp && path.count >= names.count
+                    && zip(path, names).allSatisfy { fnmatch($0, $1, FNM_CASEFOLD) == 0 }
+            }
+        }
+
         /// The tool that keeps `item` inside a folder of a kind the Developer page never recommends, such as a model
         /// in its store, which it looks for there by name. Found without opening it.
         func toolKeeping(_ item: URL) -> String? {
@@ -645,7 +665,7 @@ public enum DeveloperCaches {
             return folders.first { path, _, isKept, _ in
                 isKept && path.count < names.count
                     && zip(path, names).allSatisfy { fnmatch($0, $1, FNM_CASEFOLD) == 0 }
-            }?.tool
+            }?.tool.name
         }
     }
 

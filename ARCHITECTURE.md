@@ -122,6 +122,9 @@ identifiers of what the app embeds, its application groups, its signing team, an
 - **What macOS keeps for its own services** under a plain name directly in a Library folder, such as
   `Application Support/Knowledge`, belongs to no app and to no maker, whatever app is called by that name
   (`SystemFolders`).
+- **The folder of a developer tool with no app,** such as the cache of `brew`, is held back when only the name of the
+  app matches it (`LeftoverScan.holdingBack(foldersOfToolsWithNoAppIn:)`). No list of apps says that such a tool is on
+  the Mac, so the table of the Developer page does (`FoldersLeftToDeveloper`), here and in Orphaned Files.
 
 The answer is a `LeftoverMatch`:
 

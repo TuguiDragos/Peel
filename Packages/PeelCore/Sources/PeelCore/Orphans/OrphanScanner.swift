@@ -896,7 +896,8 @@ public struct OrphanScanner: Sendable {
         return PackageReceipts.sharedDirectories.contains(path) || PackageReceipts.sharedInTheHome.contains(path)
     }
 
-    /// The app that left whose name `url` bears, in one of `namedPlaces`, while no installed app claims that name.
+    /// The app that left whose name `url` bears, in one of `namedPlaces`, while no installed app claims that name and
+    /// no tool with no app keeps the folder.
     static func goneApp(
         named url: URL,
         kind: SearchLocation.Kind,
@@ -907,6 +908,7 @@ public struct OrphanScanner: Sendable {
         guard
             namedPlaces.contains(kind), !isSensitive(fileName: name), !SystemFolders.keeps(name, in: kind),
             kind != .library || !isSharedLibraryFolder(name), let key = nameKey(of: name), let app = goneNames[key],
+            !ownership.belongsToAToolWithNoApp(url),
             !ownership.isClaimed(fileName: name, kind: kind, identifier: app),
             !ownership.anInstalledAppsNameHolds(fileName: name, kind: kind)
         else { return .notListed }

@@ -162,8 +162,8 @@ public enum HoldBack: String, Sendable, Hashable {
     /// Holds what another installed app keeps as its own, as Developer's table names it, such as Xcode's folders in
     /// `~/Library/Developer`: it goes with that app, never with this one.
     case holdsAnotherAppsData
-    /// Holds what a developer tool keeps and may still use, as Developer's table names it with a kind it never
-    /// recommends, such as a store of installed packages that projects link into, which reading leaves undated.
+    /// Holds what a developer tool may still use, as the Developer table names it: a kind it never recommends, such as
+    /// a store projects link into, which reading leaves undated, or a folder only the name of an app matches.
     case holdsWhatAToolKeeps
     /// Holds models, as Developer's table names a tool's store: a long download to get back, and the ones the person
     /// made or imported may exist only here (`DeveloperCaches.holdsModels`).
@@ -618,6 +618,25 @@ public struct LeftoverScan: Sendable {
         return LeftoverScan(
             leftovers: leftovers.map {
                 $0.match.heldBack == nil && folders.holds($0.url) ? $0.heldBack(.loadedByOtherApps) : $0
+            },
+            unreadableLocations: unreadableLocations,
+            cutShortLocations: cutShortLocations,
+            crowdedFolders: crowdedFolders,
+            needsFullDiskAccess: needsFullDiskAccess
+        )
+    }
+
+    /// Holds back each row only a name ties to the app when it is the folder of a developer tool with no app, such as
+    /// the cache of `brew` for an app called Homebrew, unless something else already holds it back.
+    func holdingBack(foldersOfToolsWithNoAppIn environment: SearchEnvironment) -> LeftoverScan {
+        let isOnlyNamed = { (leftover: Leftover) in leftover.match.heldBack == nil && leftover.match.restsOnAName }
+        guard leftovers.contains(where: isOnlyNamed) else { return self }
+        let tools = DeveloperCaches.FoldersLeftToDeveloper(
+            home: environment.homeDirectory, userCache: environment.userCacheDirectory, root: environment.rootDirectory
+        )
+        return LeftoverScan(
+            leftovers: leftovers.map {
+                isOnlyNamed($0) && tools.belongsToAToolWithNoApp($0.url) ? $0.heldBack(.holdsWhatAToolKeeps) : $0
             },
             unreadableLocations: unreadableLocations,
             cutShortLocations: cutShortLocations,

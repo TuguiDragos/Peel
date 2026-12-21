@@ -683,6 +683,48 @@ struct UninstallationTests {
         #expect(named?.match.heldBack == .namedLikeTheApp)
     }
 
+    @Test func leavesUnselectedTheFolderOfAToolWithNoAppThatOnlyTheNameMatches() async throws {
+        let directory = try TemporaryDirectory()
+        for path in ["Homebrew/downloads/tool.tar.gz", "org.example.brew/list.json", "Zed/index.db"] {
+            try directory.file("home/Library/Caches/\(path)")
+        }
+        // A folder kept on another disk, with a link in its place, belongs to the tool too.
+        try FileManager.default.createSymbolicLink(
+            at: try directory.directory("home/Library/Logs").appending(path: "Homebrew"),
+            withDestinationURL: try directory.directory("disk/logs")
+        )
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let brew = InstalledApp(
+            url: try directory.directory("root/Applications/Homebrew.app"), bundleIdentifier: "org.example.brew",
+            name: "Homebrew"
+        )
+        let zed = InstalledApp(
+            url: try directory.directory("root/Applications/Zed.app"), bundleIdentifier: "org.example.zed", name: "Zed"
+        )
+        func plan(for app: InstalledApp, whenSpotlightAnswers answer: Set<String>?) async -> Uninstallation {
+            await AppInspector.$spotlightStandIn.withValue({ _ in answer }) {
+                await Uninstallation.prepare(
+                    app, installedApps: [brew, zed], systemExtensions: { [] }, environment: environment
+                )
+            }
+        }
+        func suggested(_ plan: Uninstallation) -> Set<String> {
+            Set(plan.suggestedSelection(canUseHelper: true).map(\.lastPathComponent))
+        }
+
+        for answer: Set<String>? in [[], nil] {
+            let plan = await plan(for: brew, whenSpotlightAnswers: answer)
+            let named = plan.scan.leftovers.filter { $0.url.lastPathComponent == "Homebrew" }
+            #expect(named.map(\.match.heldBack) == [.holdsWhatAToolKeeps, .holdsWhatAToolKeeps])
+            #expect(plan.selectable(canUseHelper: true).isSuperset(of: named.map(\.url)))
+            #expect(suggested(plan) == ["Homebrew.app", "org.example.brew"])
+        }
+        #expect(suggested(await plan(for: zed, whenSpotlightAnswers: [])) == ["Zed.app", "Zed"])
+    }
+
     @Test func severalAppsAskMacOSOnce() async throws {
         let directory = try TemporaryDirectory()
         let example = try appCarryingAFilter(in: directory)

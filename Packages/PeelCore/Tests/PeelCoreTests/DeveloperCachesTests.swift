@@ -389,6 +389,30 @@ struct DeveloperCachesTests {
         #expect(!holds(caches.appending(path: "org.example.other", directoryHint: .isDirectory)))
     }
 
+    @Test func knowsTheFolderOfAToolWithNoAppAndWhereItsSettingsMoveIt() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let caches = home.appending(path: "Library/Caches", directoryHint: .isDirectory)
+        let moved = caches.appending(path: "Brewery").path(percentEncoded: false)
+        try directory.file("root/etc/homebrew/brew.env", contents: Data("HOMEBREW_CACHE=\(moved)\n".utf8))
+        try directory.directory("home/Library/Caches/Brewery/api")
+        try directory.directory("home/Library/Caches/Brewery/downloads")
+
+        let isATools = DeveloperCaches.FoldersLeftToDeveloper(
+            home: home, userCache: try directory.directory("C"),
+            root: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        ).belongsToAToolWithNoApp
+
+        for name in ["Homebrew", "homebrew", "Homebrew/downloads", "Brewery", "pip"] {
+            #expect(isATools(caches.appending(path: name)), "\(name)")
+        }
+        #expect(isATools(home.appending(path: "Library/Application Support/Oracle")))
+        #expect(isATools(directory.url.appending(path: "C/clang")))
+        for name in ["Zed", "JetBrains", "org.example.other", "Homebrew/downloads/tool.tar.gz"] {
+            #expect(!isATools(caches.appending(path: name)), "\(name)")
+        }
+    }
+
     @Test func reportsOnlyExistingLocationsSortedBySize() async throws {
         let directory = try TemporaryDirectory()
         try directory.file(".npm/_cacache/content/data", bytes: 80_000)

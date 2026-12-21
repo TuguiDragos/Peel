@@ -576,6 +576,9 @@ Every change is below, in detail.
 - What is named for an input method or another app in a folder macOS loads plug-ins from, such as its preferences,
   belongs to that app from when it is installed. The page of another app of the same maker no longer lists it before
   macOS registers that app, and the page of an app it is named under leaves it unselected, as it does once macOS has.
+- The folder of a developer tool with no app stays unselected when an app with the name of that tool goes, such as the
+  cache and the logs of `brew` when you uninstall the Homebrew app, or the cache of `pip` for an app called PiP. The
+  row says that a developer tool may still use it. `peel uninstall` leaves such a folder too.
 
 #### Orphaned Files
 
@@ -607,6 +610,8 @@ Every change is below, in detail.
   no longer called orphaned, and the scan no longer waits for the server, here and in Background Items.
 - Once LM Studio is gone, `~/.lmstudio` is no longer listed as left behind while Bionic, the second app of LM Studio,
   keeps its state there, and Developer moves none of its models while Bionic is open.
+- The folder of a developer tool with no app is no longer listed under a gone app that had the name of the tool, such
+  as the cache of `brew` under the Homebrew app. The Developer page shows it.
 
 #### Intel Software
 
