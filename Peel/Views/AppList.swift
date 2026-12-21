@@ -132,7 +132,8 @@ struct AppList: View {
         )
         .announcesScan(
             library.isCheckingEveryApp,
-            found: Tool.applications.sentence(for: Looked(count: library.appsWithUpdates.count, size: nil))
+            found: Tool.applications.sentence(for: Looked(count: library.appsWithUpdates.count, size: nil)),
+            wasStopped: !library.showsUpdates
         )
         .toolbar {
             ToolbarItem {

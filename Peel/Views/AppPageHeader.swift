@@ -29,11 +29,11 @@ struct AppPageHeader: View {
             AppHeader(
                 app: plan.app,
                 updateStatus: library.shownUpdateStatus(of: plan.app),
-                isCheckingForUpdates: library.appsCheckingForUpdates.contains(plan.app.id),
+                isCheckingForUpdates: library.showsUpdates && library.appsCheckingForUpdates.contains(plan.app.id),
+                showsUpdates: library.showsUpdates,
                 hasWaitingUpdate: waitingVersion != nil,
                 lastCheck: library.lastUpdateChecks[plan.app.id],
                 updateFailure: library.updateFailures[plan.app.id],
-                keptSince: library.keptUpToDate(of: plan.app),
                 cannotCheck: library.whyItCannotCheck(plan.app),
                 brew: homebrew.wordForTerminal,
                 total: plan.total,
@@ -134,11 +134,13 @@ struct AppPageHeader: View {
             if let version = waitingVersion {
                 Button("Skip This Version") { library.skip(version: version, for: plan.app) }
             }
-            Toggle("Never Check This App", isOn: Binding(
-                get: { library.isIgnored(plan.app) },
-                set: { library.setIgnored($0, for: plan.app) }
-            ))
-            Divider()
+            if library.showsUpdates {
+                Toggle("Never Check This App", isOn: Binding(
+                    get: { library.isIgnored(plan.app) },
+                    set: { library.setIgnored($0, for: plan.app) }
+                ))
+                Divider()
+            }
             Button("Show in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting([plan.app.url])
             }

@@ -1229,35 +1229,111 @@ private nonisolated final class TestClock: Sendable {
         #expect(!library.hasUpdate(app))
     }
 
-    @Test func anUpToDateNoCheckRenewsKeepsTheDayItWasFoundAfterTheLongestWait() async throws {
+    private func appcast(build: String, version: String) -> Data {
+        Data("""
+        <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><item>\
+        <enclosure url="https://feed.example.com/u.zip" sparkle:version="\(build)" \
+        sparkle:shortVersionString="\(version)" /></item></channel></rss>
+        """.utf8)
+    }
+
+    @Test func withTheChecksOffNoUpdateShowsAndWhatWasKnownComesBackWithThem() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
-        let bundle = try caskApp("Fed", in: folder, feed: "https://feed.example.com/appcast.xml")
+        _ = try caskApp("Fed", in: folder, feed: "https://feed.example.com/fed.xml")
+        _ = try caskApp("Calm", in: folder, feed: "https://feed.example.com/calm.xml")
+        _ = try caskApp("Tool", in: folder)
         defer { try? FileManager.default.removeItem(at: folder) }
         let made = try MadeUpDefaults()
         defer { made.forget() }
-        AppcastProtocol.body.withLock {
-            $0 = Data("""
-            <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><item>\
-            <enclosure url="https://feed.example.com/u.zip" sparkle:version="100" sparkle:shortVersionString="1.0" />\
-            </item></channel></rss>
-            """.utf8)
-        }
-        let now = Date.now
-        let clock = TestClock(now)
-        let library = library(with: made.defaults, notesIn: folder, clock: clock)
-        #expect(await library.reveal([bundle]))
-        let app = try #require(library.apps.first { $0.bundleIdentifier == "org.example.fed" })
-        await library.checkForUpdates([app], force: true)
-        #expect(library.shownUpdateStatus(of: app) == .upToDate)
+        let clock = TestClock(homebrewChecked + 60 * 60)
+        let library = library(with: made.defaults, notesIn: folder, clock: clock, listingAppsIn: folder)
+        await library.load()
+        let named = { (name: String) in library.apps.first { $0.bundleIdentifier == "org.example.\(name)" } }
+        let (fed, calm, tool) = try (#require(named("fed")), #require(named("calm")), #require(named("tool")))
+        library.loadHomebrewCasks([cask("Tool", latest: "2.0", checked: homebrewChecked)], knowsItsOwnApps: true)
+        AppcastProtocol.body.withLock { $0 = appcast(build: "200", version: "2.0") }
+        await library.checkForUpdates([fed], force: true)
+        AppcastProtocol.body.withLock { $0 = appcast(build: "100", version: "1.0") }
+        await library.checkForUpdates([calm], force: true)
+        #expect(Set(library.appsWithUpdates.map(\.id)) == [fed.id, tool.id])
+        #expect(Set(library.visibleApps(matching: "").waiting.map(\.id)) == [fed.id, tool.id])
+        #expect(library.shownUpdateStatus(of: calm) == .upToDate)
 
         made.defaults.set(false, forKey: SettingsKey.checksForAppUpdates)
-        clock.set(now + 24 * 60 * 60)
-        #expect(library.shownUpdateStatus(of: app) == .upToDate)
-        #expect(library.keptUpToDate(of: app) == nil)
-        clock.set(now + 30 * 24 * 60 * 60)
-        #expect(library.shownUpdateStatus(of: app) == .upToDate)
-        let found = try #require(library.keptUpToDate(of: app))
-        #expect(found <= Date.now && found >= now - 60)
+
+        for app in [fed, calm, tool] {
+            #expect(!library.hasUpdate(app))
+            #expect(library.shownUpdateStatus(of: app) == nil)
+        }
+        #expect(library.appsWithUpdates.isEmpty)
+        #expect(library.menuBarUpdateCount == 0)
+        #expect(library.visibleApps(matching: "").waiting.isEmpty)
+        #expect(library.updatesToAnnounce(canTell: true).isEmpty)
+
+        made.defaults.set(true, forKey: SettingsKey.checksForAppUpdates)
+        #expect(library.menuBarUpdateCount == 2)
+        #expect(Set(library.visibleApps(matching: "").waiting.map(\.id)) == [fed.id, tool.id])
+        #expect(library.shownUpdateStatus(of: calm) == .upToDate)
+    }
+
+    @Test(.untilItIsAHang) func turningTheChecksOffReachesWhatShowsTheUpdatesAtOnce() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        let bundle = try caskApp("Tool", in: folder)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let library = library(with: made.defaults, notesIn: folder, clock: TestClock(homebrewChecked + 60 * 60))
+        #expect(await library.reveal([bundle]))
+        let app = try #require(library.apps.first { $0.bundleIdentifier == "org.example.tool" })
+        library.loadHomebrewCasks([cask("Tool", latest: "2.0", checked: homebrewChecked)], knowsItsOwnApps: true)
+        #expect(library.hasUpdate(app))
+        let (changes, change) = AsyncStream.makeStream(of: Void.self)
+        withObservationTracking { _ = library.hasUpdate(app) } onChange: { change.yield() }
+
+        made.defaults.set(false, forKey: SettingsKey.checksForAppUpdates)
+
+        for await _ in changes { break }
+        #expect(!library.hasUpdate(app))
+    }
+
+    @Test func aRescanWithTheChecksOffStartsNoRound() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        made.defaults.set(false, forKey: SettingsKey.checksForAppUpdates)
+        let library = library(with: made.defaults, notesIn: folder)
+
+        library.checkEveryAppAgain()
+
+        #expect(!library.isCheckingEveryApp)
+    }
+
+    @Test func aRoundAsksNothingMoreOnceTheChecksAreOff() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        let bundles = try (1...8).map { try caskApp("Fed\($0)", in: folder, feed: "https://feed.example.com/\($0).xml") }
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        HeldProtocol.body.withLock { $0 = appcast(build: "100", version: "1.0") }
+        let (arrivals, arrival) = AsyncStream.makeStream(of: Void.self)
+        HeldProtocol.arrived.withLock { $0 = arrival }
+        defer { HeldProtocol.arrived.withLock { $0 = nil } }
+        let library = library(with: made.defaults, notesIn: folder, answeredBy: HeldProtocol.self)
+        #expect(await library.reveal(bundles))
+        let apps = library.apps.filter { $0.bundleIdentifier?.hasPrefix("org.example.fed") == true }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        #expect(apps.count == 8)
+        let round = Task { await library.checkForUpdates(apps, force: true) }
+        for await _ in arrivals { break }
+
+        made.defaults.set(false, forKey: SettingsKey.checksForAppUpdates)
+        (0..<6).forEach { _ in HeldProtocol.gate.signal() }
+        await round.value
+        Self.takeBackTheGatesLeftOpen()
+
+        #expect(apps.prefix(6).allSatisfy { library.updateStatuses[$0.id] != nil })
+        #expect(apps.suffix(2).allSatisfy { library.updateStatuses[$0.id] == nil })
     }
 
     @Test func theRoundRescanStartsSaysWhenItEnds() async throws {

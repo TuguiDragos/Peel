@@ -381,6 +381,7 @@ Every change is below, in detail.
 - With a sheet open in the main window, such as Reset, Updates waiting in the panel no longer changes the page under
   it, which closed the sheet. Applications opens once the sheet is closed, and so does a click on the notification of
   several updates.
+- With Check for app updates off, the menu bar shows no count of updates, and the panel no Updates waiting.
 
 #### Menus
 
@@ -532,6 +533,9 @@ Every change is below, in detail.
   uninstaller Peel found on its own.
 - A folder named only `com.apple` is no longer shown for review at the uninstall of an app whose identifier begins
   with `com.apple`
+- With Check for app updates off, the list and the page of an app say nothing about updates, not even what Homebrew
+  knows: no update waiting, no Up to date, no App Store, and no Never Check This App. Peel asks nobody, not even in a
+  round already under way, and what it knew shows again once the checks are on.
 
 #### Orphaned Files
 
@@ -571,6 +575,7 @@ Every change is below, in detail.
 - On macOS 27, the page of something an app loads says that only a choice of Open using Rosetta made before the update
   is undone, and how to make it again, where it said that macOS 27 never opens an app with Rosetta.
 - A launchd job whose program is a link shows the program it runs and its size, not the link at Zero kB.
+- With Check for app updates off, the page of an app has no Updates row.
 
 #### Package Receipts
 

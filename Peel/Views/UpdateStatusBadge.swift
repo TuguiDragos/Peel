@@ -8,8 +8,6 @@ struct UpdateStatusBadge: View {
     /// When a check last got an answer, which is what the note for a failed check tells the user.
     var lastCheck: Date?
     var failure: UpdateFailure?
-    /// The day an Up to date nothing renews anymore was found (`AppLibrary.keptUpToDate`).
-    var keptSince: Date?
     let cannotCheck: CannotCheck
     /// The word that runs the person's Homebrew in Terminal (`Homebrew.wordForTerminal`).
     let brew: String
@@ -39,13 +37,7 @@ struct UpdateStatusBadge: View {
             case .updateAvailable:
                 Badge(title: Text("Update available: \(status.displayVersion ?? "")"), systemImage: "arrow.down.circle", tint: .accentColor)
             case .upToDate:
-                if let keptSince {
-                    Badge(
-                        title: Text("Up to date as of \(keptSince, format: .dateTime.day().month(.abbreviated).year())"),
-                        systemImage: "checkmark.circle",
-                        tint: .green
-                    )
-                } else if let lastCheck {
+                if let lastCheck {
                     upToDate.help(Text("Peel last checked \(lastCheck, format: .sinceNow)."))
                 } else {
                     upToDate

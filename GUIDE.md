@@ -149,7 +149,8 @@ Apps that came with macOS are left to Software Update. Apps from Setapp are left
 - **To ask about every app again at once,** choose Rescan in Applications.
 - **To keep Peel quiet about an app,** choose Skip This Version or Never Check This App. Settings > General lists
   those apps under Muted Updates, where Check Again brings their updates back.
-- **To stop the checks,** turn off Check for app updates in Settings > General.
+- **To stop the checks,** turn off Check for app updates in Settings > General. Peel then asks nobody, and
+  Applications and the menu bar show no update until you turn it back on.
 - **When Peel cannot check an app,** its page says why.
 
 [SAFETY.md](SAFETY.md#uninstalling-an-app) has the rest: where each way to start works, every rule for what is

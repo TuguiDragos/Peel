@@ -260,14 +260,6 @@ public struct UpdateChecker: Sendable {
         return .namesNoFeed
     }
 
-    /// Whether an answer that came at `checked` may still be shown as true while nothing asks again: for
-    /// `UpdateSchedule.longest`, the longest wait between two checks. An answer of unknown date doesn't hold, nor one
-    /// dated later than now.
-    public func stillHolds(answeredAt checked: Date?) -> Bool {
-        let now = clock()
-        return checked.map { $0 <= now && now.timeIntervalSince($0) <= UpdateSchedule.longest } ?? false
-    }
-
     /// The cask `app` came from or its catalog lists, and why Homebrew can't tell, when only Homebrew could say whether
     /// the app is up to date and it has no answer (`homebrewStatus(for:casks:)`), so a check has none for the app.
     public func homebrewCannotTell(

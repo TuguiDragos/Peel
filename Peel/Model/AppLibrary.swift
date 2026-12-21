@@ -107,7 +107,7 @@ final class AppLibrary {
         didSet { updatesRevision += 1 }
     }
 
-    /// Incremented by anything that changes which apps have an update waiting, so the list redraws.
+    /// Incremented by anything that changes which known updates are waiting, so the list redraws.
     private(set) var updatesRevision = 0
     private var updateRounds = UpdateRounds<InstalledApp.ID>() {
         didSet {
@@ -197,6 +197,7 @@ final class AppLibrary {
     private(set) var releaseNotes = ReleaseNotesMemory()
     private let releaseNotesStore: ReleaseNotesStore
     private let defaults: UserDefaults
+    private let updateChecks: UpdateChecks
     private let appFolders: AppFolders
     private let appMemory: AppMemory
     /// The home of the account each app is read for, since what an app runs can be kept there (`runningVersion`).
@@ -236,6 +237,7 @@ final class AppLibrary {
         answersWrittenEvery: Duration = .milliseconds(500)
     ) {
         self.defaults = defaults
+        updateChecks = UpdateChecks(defaults: defaults)
         self.updateChecker = updateChecker
         self.answersWrittenEvery = answersWrittenEvery
         self.systemExtensions = systemExtensions
@@ -503,6 +505,10 @@ final class AppLibrary {
     func checkEveryAppAgain() {
         recheck?.cancel()
         rechecks += 1
+        guard showsUpdates else {
+            isCheckingEveryApp = false
+            return
+        }
         let round = rechecks
         isCheckingEveryApp = true
         recheck = Task {
@@ -700,6 +706,7 @@ final class AppLibrary {
         let revision: Int
         let lastOpened: Int
         let updates: Int
+        let showsUpdates: Bool
         let sizes: Int
         let homebrew: Int
         let sort: AppSort
@@ -719,6 +726,7 @@ final class AppLibrary {
             revision: revision,
             lastOpened: lastOpenedRevision,
             updates: updatesRevision,
+            showsUpdates: showsUpdates,
             sizes: sort == .size ? sizesRevision : 0,
             homebrew: sources.isEmpty ? 0 : homebrewAppsRevision,
             sort: sort,
@@ -774,7 +782,7 @@ final class AppLibrary {
     func checkForUpdates(_ targets: [InstalledApp], force: Bool = false) async {
         // Read here, where every caller passes. Settings promises that with this off, Peel contacts nothing on
         // its own, so even Rescan on an app's page only rescans files.
-        guard defaults.isOn(SettingsKey.checksForAppUpdates, whenNeverSet: true) else { return }
+        guard showsUpdates else { return }
         // What Homebrew says lasts only a day after its last check, so its casks decide again in every round.
         applyHomebrewStatuses()
         let now = Date.now
@@ -876,7 +884,7 @@ final class AppLibrary {
             var pending = wanted.makeIterator()
             var unreached: [HeldAnswers.Answer] = []
             @MainActor func askNext() {
-                guard let app = pending.next() else { return }
+                guard showsUpdates, let app = pending.next() else { return }
                 // A stopped round asks nothing more: what it didn't ask keeps its mark and isn't being checked.
                 if let identifier = app.bundleIdentifier, checksCutShort.remove(identifier) != nil {
                     if group.addTaskUnlessCancelled(operation: { (app.id, UpdateAnswer(status: .failed)) }) {
@@ -1047,29 +1055,22 @@ final class AppLibrary {
         )
     }
 
+    /// Whether Peel looks for updates of the apps and shows them. While Check for app updates is off it asks nobody and
+    /// shows none, and what it knew shows again once it is on.
+    var showsUpdates: Bool { updateChecks.isOn }
+
     /// Whether an update is waiting for `app`. An ignored app has none, and neither has one whose waiting
     /// version was skipped. The list, the menu bar, and the notification all ask this, so they always agree.
     /// Peel's own updates are Sparkle's (`PeelUpdater`).
     func hasUpdate(_ app: InstalledApp) -> Bool {
-        !app.isPeelItself && updatePreferences.isWaiting(updateStatuses[app.id], for: app)
+        showsUpdates && !app.isPeelItself && updatePreferences.isWaiting(updateStatuses[app.id], for: app)
     }
 
     /// The answer about `app`'s updates that its page shows: an update the user muted is not announced again.
     func shownUpdateStatus(of app: InstalledApp) -> UpdateStatus? {
         // A web app updates with its website, so there is nothing to check, and nothing is said.
-        guard !app.isPeelItself, app.webApp == nil else { return nil }
+        guard showsUpdates, !app.isPeelItself, app.webApp == nil else { return nil }
         return updatePreferences.shownStatus(updateStatuses[app.id], for: app)
-    }
-
-    /// The day the Up to date shown for `app` was found, once nothing renews it: the checks are off, the answer is past
-    /// the longest wait, and Homebrew doesn't say it now. The badge then says that day.
-    func keptUpToDate(of app: InstalledApp) -> Date? {
-        guard shownUpdateStatus(of: app) == .upToDate,
-              !defaults.isOn(SettingsKey.checksForAppUpdates, whenNeverSet: true),
-              let checked = lastUpdateChecks[app.id], !updateChecker.stillHolds(answeredAt: checked),
-              updateChecker.homebrewStatus(for: app, casks: casks) != .upToDate
-        else { return nil }
-        return checked
     }
 
     /// The apps the reading of the folders found, without those shown on the list from elsewhere: what is installed,
@@ -1085,6 +1086,7 @@ final class AppLibrary {
     /// The apps the menu bar item and its panel count. They follow `hasUpdate(_:)`, but while a round of checks runs
     /// they are the ones from when the round began.
     var menuBarUpdates: [InstalledApp] {
+        guard showsUpdates else { return [] }
         guard let heldUpdates else { return appsWithUpdates }
         return installedApps.filter { heldUpdates.contains($0.id) }
     }
@@ -1098,7 +1100,7 @@ final class AppLibrary {
             appsWithUpdates,
             version: { updateStatuses[$0.id]?.version },
             whileChecking: !appsCheckingForUpdates.isEmpty,
-            checksAreOn: defaults.isOn(SettingsKey.checksForAppUpdates, whenNeverSet: true),
+            checksAreOn: showsUpdates,
             canTell: canTell
         )
         if !new.isEmpty {

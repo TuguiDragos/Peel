@@ -9,11 +9,12 @@ struct AppHeader<Actions: View>: View {
     let app: InstalledApp
     let updateStatus: UpdateStatus?
     let isCheckingForUpdates: Bool
+    /// Whether the head says anything about updates, the App Store badge included (`AppLibrary.showsUpdates`).
+    var showsUpdates = true
     /// True when `AppLibrary.hasUpdate` is, since the page then shows the update in a panel of its own.
     var hasWaitingUpdate = false
     var lastCheck: Date?
     var updateFailure: UpdateFailure?
-    var keptSince: Date?
     let cannotCheck: CannotCheck
     /// The word that runs the person's Homebrew in Terminal (`Homebrew.wordForTerminal`).
     let brew: String
@@ -72,7 +73,7 @@ struct AppHeader<Actions: View>: View {
             .middleOfCapitals(in: .subheadline.monospaced())
 
             Group {
-                if app.isFromAppStore {
+                if app.isFromAppStore, showsUpdates {
                     Badge(title: Text("App Store"), systemImage: "bag")
                 }
                 if let running = app.runningVersion, let installed = app.version {
@@ -112,7 +113,6 @@ struct AppHeader<Actions: View>: View {
                         isChecking: isCheckingForUpdates,
                         lastCheck: lastCheck,
                         failure: updateFailure,
-                        keptSince: keptSince,
                         cannotCheck: cannotCheck,
                         brew: brew
                     )
