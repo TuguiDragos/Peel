@@ -2003,6 +2003,36 @@ struct LeftoverScannerTests {
         #expect(found["org.example.stranger.plist"] == nil)
     }
 
+    @Test(.spotlightNamesNoOtherApp) func aJobRunningAHelperKeptInTheFolderOfTheAppGoesWithThatFolder() async throws {
+        let directory = try TemporaryDirectory()
+        let info = try PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleIdentifier": "net.example.helper"], format: .xml, options: 0
+        )
+        let helper = "home/Library/Application Support/Tunewell/Helper.app"
+        try directory.file("\(helper)/Contents/Info.plist", contents: info)
+        let program = try directory.file("\(helper)/Contents/MacOS/helper")
+        try directory.file("home/Library/LaunchAgents/net.example.helper.plist", contents: job(program: program.path))
+        let namesake = InstalledApp(
+            url: URL(filePath: "/Applications/Tunewell Studio.app"), bundleIdentifier: "org.example.tunewell",
+            name: "Tunewell"
+        )
+        let environment = environment(in: directory)
+        func found(among installedApps: [InstalledApp]) async -> [String: LeftoverMatch] {
+            let scan = await LeftoverScanner(environment: environment).scan(tunewell, installedApps: installedApps)
+            return Dictionary(uniqueKeysWithValues: scan.leftovers.map { ($0.url.lastPathComponent, $0.match) })
+        }
+
+        let alone = await found(among: [tunewell])
+        let shared = await found(among: [tunewell, namesake])
+
+        #expect(alone["Tunewell"]?.isRecommended == true)
+        #expect(alone["net.example.helper.plist"]?.reason == .launchdJob)
+        #expect(alone["net.example.helper.plist"]?.confidence == alone["Tunewell"]?.confidence)
+        #expect(alone["net.example.helper.plist"]?.isRecommended == true)
+        #expect(shared["Tunewell"]?.isTheAppsAlone == false)
+        #expect(shared["net.example.helper.plist"] == nil)
+    }
+
     @Test func aJobGoesWithTheFolderItsProgramIsInWhenThatFolderIsHeldBack() async throws {
         let directory = try TemporaryDirectory()
         let helper = try directory.file("home/Library/Application Support/Tunewell/TunewellHelper")
