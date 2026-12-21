@@ -1,6 +1,7 @@
 import AppKit
 import CoreText
 @testable import PeelCore
+import SwiftUI
 import Testing
 
 /// Every step line a notice shows breaks where a person would, in every language, at the window's default size: a
@@ -14,10 +15,27 @@ struct StepLinesInEveryLanguageTests {
         case whole(String)
     }
 
+    /// A button of a note, by the key of its words. One that copies is a `CopyButton`: its symbol beside the words, and
+    /// room for the word Copied.
+    struct Action: ExpressibleByStringLiteral {
+        let key: String
+        var copies = false
+
+        init(stringLiteral key: String) {
+            self.key = key
+        }
+
+        static func copy(_ key: String) -> Self {
+            var action = Self(stringLiteral: key)
+            action.copies = true
+            return action
+        }
+    }
+
     struct Note {
         let key: String
         var fills: [Fill] = []
-        let buttons: [String]
+        let buttons: [Action]
         var isAlbum = false
         var title = ""
         var titleFills: [Fill] = []
@@ -77,24 +95,24 @@ struct StepLinesInEveryLanguageTests {
     static let pageNotes = helperSteps + ["/etc/anydesk", "/Library/Application Support/ClamXAV"].map { place in
         Note(
             key: "This step deletes everything in %@ for good, so back up what you keep there first.",
-            fills: [.whole(place)], buttons: ["Copy Command", "Open Terminal"], title: "Use its own uninstaller",
+            fills: [.whole(place)], buttons: [.copy("Copy Command"), "Open Terminal"], title: "Use its own uninstaller",
             hasACircledI: true
         )
     } + [
         Note(key: administratorKey, buttons: ["Show in Finder"], title: "Needs an Administrator"),
         Note(
             key: "Give it back to this account by running this in Terminal: %@",
-            fills: [.whole("sudo chown -R dragos /opt/homebrew")], buttons: ["Copy"],
+            fills: [.whole("sudo chown -R 'dragos' '/opt/homebrew'")], buttons: [.copy("Copy")],
             title: "Homebrew cannot change %@", titleFills: [.whole("/opt/homebrew")], hasACircledI: true
         ),
         Note(
             key: "Let this account write to it by running this in Terminal: %@",
-            fills: [.whole("chmod u+w /opt/homebrew")], buttons: ["Copy"],
+            fills: [.whole("chmod u+w '/opt/homebrew'")], buttons: [.copy("Copy")],
             title: "Homebrew cannot change %@", titleFills: [.whole("/opt/homebrew")], hasACircledI: true
         ),
         Note(
             key: "An administrator runs this in Terminal, or you run it after `su` and the short name of an administrator: %@",
-            fills: [.whole("sudo chown -R dragos /opt/homebrew")], buttons: ["Copy"],
+            fills: [.whole("sudo chown -R 'dragos' '/opt/homebrew'")], buttons: [.copy("Copy")],
             title: "Homebrew cannot change %@", titleFills: [.whole("/opt/homebrew")], hasACircledI: true
         ),
     ]
@@ -189,6 +207,29 @@ struct StepLinesInEveryLanguageTests {
             ]),
         ]
         for (note, language, lines) in steps {
+            #expect(try Self.step(of: note, in: language, catalog).lines?.map(Self.plain) == lines, "\(language)")
+        }
+    }
+
+    @Test func aNoteOfAPageHasTheRoomItsButtonsLeave() throws {
+        let catalog = try StringCatalogTests.localizable()
+        let maker = try #require(Self.pageNotes.first { $0.key.hasPrefix("This step deletes everything in %@") })
+        let giveBack = try #require(Self.pageNotes.first { $0.key.hasPrefix("Give it back to this account") })
+        let notes: [(Note, String, [String])] = [
+            (maker, "de", [
+                "Dieser Schritt löscht alles in /etc/anydesk endgültig,",
+                "sichere also zuerst, was du dort aufbewahrst.",
+            ]),
+            (giveBack, "it", [
+                "Restituiscila a questo account eseguendo questo comando in Terminale:",
+                "sudo chown -R 'dragos' '/opt/homebrew'",
+            ]),
+            (giveBack, "pl", [
+                "Oddaj go temu kontu, uruchamiając w Terminalu to polecenie:",
+                "sudo chown -R 'dragos' '/opt/homebrew'",
+            ]),
+        ]
+        for (note, language, lines) in notes {
             #expect(try Self.step(of: note, in: language, catalog).lines?.map(Self.plain) == lines, "\(language)")
         }
     }
@@ -413,14 +454,35 @@ struct StepLinesInEveryLanguageTests {
         return max(min(content, StringCatalogTests.sidebarMaximum) + scroller, 220)
     }
 
-    /// The buttons side by side, 8 points apart: a bordered button about 30 points wider than its words, and a sticker
-    /// of Home 31 wider than its rounded bold words, as `StickerButtonStyle` pads them.
+    /// The buttons side by side, 8 points apart: a bordered button as SwiftUI draws it, and a sticker of Home 31 wider
+    /// than its rounded bold words, as `StickerButtonStyle` pads them.
     static func buttonsWidth(_ note: Note, in language: String, _ catalog: [String: [String: Any]]) -> CGFloat {
-        let drawn = buttonFont(note, in: language)
-        let widths = note.buttons.map { key in
-            width(StringCatalogTests.value(of: key, in: language, catalog) ?? key, drawn) + (note.isAlbum ? 31 : 30)
+        let widths = note.buttons.map { action in
+            let words = StringCatalogTests.value(of: action.key, in: language, catalog) ?? action.key
+            guard !note.isAlbum else { return width(words, buttonFont(note, in: language)) + 31 }
+            let copied = action.copies ? StringCatalogTests.value(of: "Copied", in: language, catalog) ?? "Copied" : nil
+            return bordered(words, copied: copied, in: language)
         }
         return widths.reduce(0, +) + 8 * CGFloat(max(widths.count - 1, 0))
+    }
+
+    /// The width of a bordered button of `words`, or of a copy button that keeps room for `copied`, as SwiftUI lays it
+    /// out in `language`.
+    static func bordered(_ words: String, copied: String?, in language: String) -> CGFloat {
+        let button = copied.map { copied in
+            AnyView(SwiftUI.Button {} label: {
+                Label {
+                    ZStack(alignment: .leading) {
+                        Text(verbatim: words)
+                        Text(verbatim: copied)
+                    }
+                } icon: {
+                    Image(systemName: "doc.on.doc")
+                }
+            })
+        } ?? AnyView(SwiftUI.Button(words) {})
+        let view = button.buttonStyle(.bordered).environment(\.locale, Locale(identifier: language))
+        return NSHostingView(rootView: view).fittingSize.width
     }
 
     static func buttonFont(_ note: Note, in language: String) -> NSFont {
