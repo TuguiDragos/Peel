@@ -1037,8 +1037,8 @@ final class AppLibrary {
     private func ask(_ questions: [ReleaseNotesQuestion], checker: UpdateChecker) async {
         await withTaskGroup(of: (ReleaseNotesQuestion, ReleaseNotesLookup).self) { group in
             var pending = questions.makeIterator()
-            func askNext() {
-                guard let question = pending.next() else { return }
+            @MainActor func askNext() {
+                guard showsUpdates, let question = pending.next() else { return }
                 group.addTask { (question, await checker.releaseNotes(for: question.app, answer: question.answer)) }
             }
             for _ in 0..<Self.concurrentUpdateChecks {

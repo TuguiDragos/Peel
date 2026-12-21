@@ -1351,6 +1351,42 @@ private nonisolated final class TestClock: Sendable {
         #expect(apps.suffix(2).allSatisfy { library.updateStatuses[$0.id] == nil })
     }
 
+    @Test func aRoundAsksForNoNotesOnceTheChecksAreOff() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        let bundle = try caskApp("Fed", in: folder, feed: "https://feed.example.com/fed.xml")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        HeldProtocol.body.withLock { $0 = Self.appcastWithANotesPage }
+        let (arrivals, arrival) = AsyncStream.makeStream(of: Void.self)
+        HeldProtocol.arrived.withLock { $0 = arrival }
+        defer { HeldProtocol.arrived.withLock { $0 = nil } }
+        let library = library(with: made.defaults, notesIn: folder, answeredBy: HeldProtocol.self)
+        #expect(await library.reveal([bundle]))
+        let app = try #require(library.apps.first { $0.bundleIdentifier == "org.example.fed" })
+        var asked = arrivals.makeAsyncIterator()
+        let round = Task { await library.checkForUpdates([app], force: true) }
+        _ = await asked.next()
+
+        made.defaults.set(false, forKey: SettingsKey.checksForAppUpdates)
+        HeldProtocol.gate.signal()
+        await round.value
+        arrival.finish()
+        Self.takeBackTheGatesLeftOpen()
+
+        try #require(library.updateStatuses[app.id]?.version == "1.1")
+        var later = 0
+        while await asked.next() != nil { later += 1 }
+        #expect(later == 0)
+        #expect(library.releaseNotesStanding(of: app) == .notAskedYet)
+    }
+
+    private static let appcastWithANotesPage = Data("""
+        <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><item>\
+        <enclosure url="https://feed.example.com/u.zip" sparkle:version="101" sparkle:shortVersionString="1.1" />\
+        <sparkle:releaseNotesLink>https://notes.example.com/1.1.html</sparkle:releaseNotesLink></item></channel></rss>
+        """.utf8)
+
     @Test func theRoundRescanStartsSaysWhenItEnds() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         let bundle = try caskApp("Fed", in: folder, feed: "https://feed.example.com/appcast.xml")
