@@ -298,7 +298,7 @@ struct DeveloperCachesTests {
         var tools = DeveloperEnvironment(id: "tools", name: "Tools", systemImage: "hammer", appBundleIdentifiers: [], locations: [])
         tools.appIdentifierPrefixes = ["com.apple.find"]
         #expect(tools.runningApp == "Finder")
-        tools.appIdentifierPrefixes = ["org.example."]
+        tools.appIdentifierPrefixes = ["org.example.closed."]
         #expect(tools.runningApp == nil)
         let adobe = try #require(DeveloperCaches.definitions.first { $0.id == "adobe" })
         #expect(adobe.appIdentifierPrefixes == ["com.adobe.PremierePro.", "com.adobe.ame.application."])
