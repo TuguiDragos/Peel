@@ -19,6 +19,14 @@ struct MakersUninstallerNoticeTests {
         #expect(MakersUninstallerNotice.title(of: agent, isForWhatIsLeft: true).key == "Use the uninstaller from its maker")
     }
 
+    @Test func theTitleOfAStepOfHomebrewSaysHomebrew() {
+        var made = uninstaller(.command("brew uninstall --cask example"))
+        made.removedByHomebrew = true
+
+        #expect(MakersUninstallerNotice.title(of: made, isForWhatIsLeft: false).key == "Uninstall it with Homebrew")
+        #expect(MakersUninstallerNotice.title(of: made, isForWhatIsLeft: true).key == "Uninstall it with Homebrew")
+    }
+
     @Test func everyStepSaysWhatToDoExceptAnUninstallerThatIsTheApp() {
         let steps: [MakersUninstaller.Step] = [
             .command("sudo /opt/example/uninstall"), .uninstaller(URL(filePath: "/Applications/Uninstall.app")),

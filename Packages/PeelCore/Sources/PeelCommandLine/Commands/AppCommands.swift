@@ -776,7 +776,15 @@ struct UninstallCommand: AsyncParsableCommand {
     /// What the step of its maker deletes for good (`MakersUninstaller.deletesForGood`), said before the step.
     static func whatItDeletesForGood(_ uninstaller: MakersUninstaller) -> String {
         guard !uninstaller.deletesForGood.isEmpty else { return "" }
-        return "The step from \(uninstaller.maker) deletes everything in \(Output.list(uninstaller.deletesForGood)) for good, so back up what you keep there first. "
+        let step = uninstaller.removedByHomebrew ? "Uninstalling it with Homebrew" : "The step from \(uninstaller.maker)"
+        return "\(step) deletes everything in \(Output.list(uninstaller.deletesForGood)) for good, so back up what you keep there first. "
+    }
+
+    /// The page of the maker, said after the step. After the uninstall command of Homebrew it is named as the
+    /// instructions of the maker, since it says nothing of that command.
+    static func page(of uninstaller: MakersUninstaller) -> String {
+        let page = uninstaller.instructions.absoluteString
+        return uninstaller.removedByHomebrew ? "Instructions from \(uninstaller.maker): \(page)" : "See \(page)"
     }
 
     /// Why the app itself can't move: macOS keeps another developer's app from a terminal without App Management,
@@ -863,7 +871,11 @@ struct UninstallCommand: AsyncParsableCommand {
             let stays = uninstaller.leftBehind.map { " " + whatStays($0, after: Output.plain(target.name)) } ?? ""
             let homebrew = uninstaller.thenTakingOffHomebrew.map { " " + takingOffHomebrew($0) } ?? ""
             let setting = uninstaller.changedSetting.map { " " + whatToChooseAgain($0) } ?? ""
-            return CommandFailure("\(whatItDeletesForGood(uninstaller))\(Output.plain(target.name)) is removed with \(uninstaller.maker)'s own uninstaller, which also takes what it keeps in the system: \(step).\(stays)\(homebrew)\(setting) See \(uninstaller.instructions.absoluteString)\(who)")
+            let name = Output.plain(target.name)
+            let how = uninstaller.removedByHomebrew
+                ? "Homebrew installed \(name) and removes it together with what came with it"
+                : "\(name) is removed with \(uninstaller.maker)'s own uninstaller, which also takes what it keeps in the system"
+            return CommandFailure("\(whatItDeletesForGood(uninstaller))\(how): \(step).\(stays)\(homebrew)\(setting) \(page(of: uninstaller))\(who)")
         case .byFinder(let carried) where !carried.isKnown:
             return CommandFailure("Peel can't look inside \(Output.plain(target.name)) to see which system extensions it carries, and macOS removes those only when the app goes to the Trash in Finder. Move the app to the Trash in Finder.")
         case .byFinder(let carried):

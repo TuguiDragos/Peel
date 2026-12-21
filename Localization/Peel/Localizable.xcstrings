@@ -84135,6 +84135,7 @@
         }
       }
     },
+    "Homebrew installed it and removes it together with what came with it, which a move would leave behind." : {},
     "Homebrew installed it with the cask %@, and without the receipt, Homebrew can no longer uninstall what the package installed." : {
       "localizations" : {
         "cs" : {
@@ -84453,6 +84454,7 @@
         }
       }
     },
+    "Homebrew installed the product and removes what the product put on this Mac, which may not all be listed here." : {},
     "Homebrew installed this app and will keep listing it as installed. To take it off that list, run `%@`: Homebrew then carries out the uninstall steps the cask defines, which can delete files for good." : {
       "localizations" : {
         "cs" : {
@@ -123946,6 +123948,7 @@
         }
       }
     },
+    "Left alone: uninstall it with Homebrew." : {},
     "Left alone: use its own uninstaller." : {
       "localizations" : {
         "cs" : {
@@ -300813,6 +300816,7 @@
         }
       }
     },
+    "Uninstall it with Homebrew" : {},
     "Uninstalled" : {
       "localizations" : {
         "cs" : {

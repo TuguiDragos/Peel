@@ -126,6 +126,8 @@ struct OrphansCommand: AsyncParsableCommand {
             let deletesForGood: [String]
             /// The command that takes the product off Homebrew's list after the step, or `null`.
             let thenTakingOffHomebrew: String?
+            /// True when the step is the uninstall command of Homebrew, which may have installed the product.
+            let removedByHomebrew: Bool
 
             private enum CodingKeys: String, CodingKey {
                 case maker
@@ -135,6 +137,7 @@ struct OrphansCommand: AsyncParsableCommand {
                 case changedSetting
                 case deletesForGood
                 case thenTakingOffHomebrew
+                case removedByHomebrew
             }
 
             /// Encodes a missing command, setting, or Homebrew command as `null`, for the reason `AppRecord` gives.
@@ -147,6 +150,7 @@ struct OrphansCommand: AsyncParsableCommand {
                 try container.encode(changedSetting, forKey: .changedSetting)
                 try container.encode(deletesForGood, forKey: .deletesForGood)
                 try container.encode(thenTakingOffHomebrew, forKey: .thenTakingOffHomebrew)
+                try container.encode(removedByHomebrew, forKey: .removedByHomebrew)
             }
         }
 
@@ -317,7 +321,8 @@ struct OrphansCommand: AsyncParsableCommand {
                             instructions: uninstaller.instructions.absoluteString,
                             changedSetting: uninstaller.changedSetting?.name,
                             deletesForGood: uninstaller.deletesForGood,
-                            thenTakingOffHomebrew: uninstaller.thenTakingOffHomebrew
+                            thenTakingOffHomebrew: uninstaller.thenTakingOffHomebrew,
+                            removedByHomebrew: uninstaller.removedByHomebrew
                         )
                     }
                 )
@@ -399,7 +404,10 @@ struct OrphansCommand: AsyncParsableCommand {
         }
         let homebrew = uninstaller.thenTakingOffHomebrew.map { " " + UninstallCommand.takingOffHomebrew($0) } ?? ""
         let setting = uninstaller.changedSetting.map { " " + UninstallCommand.whatToChooseAgain($0) } ?? ""
-        return "\(UninstallCommand.whatItDeletesForGood(uninstaller))The uninstaller from \(uninstaller.maker) also takes what the app kept in the system: \(step).\(homebrew)\(setting) See \(uninstaller.instructions.absoluteString)\(who)"
+        let how = uninstaller.removedByHomebrew
+            ? "Homebrew installed the product and removes what the product put on this Mac"
+            : "The uninstaller from \(uninstaller.maker) also takes what the app kept in the system"
+        return "\(UninstallCommand.whatItDeletesForGood(uninstaller))\(how): \(step).\(homebrew)\(setting) \(UninstallCommand.page(of: uninstaller))\(who)"
     }
 
     /// The groups in the order the list prints them, by what their headings say `--remove` moves.

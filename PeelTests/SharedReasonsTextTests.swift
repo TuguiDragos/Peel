@@ -85,4 +85,14 @@ struct SharedReasonsTextTests {
         #expect(RemovedElsewhere.byItsMaker(itself).explanation.key == "Left alone: this app is an uninstaller.")
         #expect(RemovedElsewhere.byItsMaker(another).explanation.key == "Left alone: use its own uninstaller.")
     }
+
+    @Test func aRowLeftToTheUninstallCommandOfHomebrewSaysHomebrew() throws {
+        let page = try #require(URL(string: "https://example.com/uninstall"))
+        var made = MakersUninstaller(
+            maker: "Example", step: .command("brew uninstall --cask example"), instructions: page, removes: nil
+        )
+        made.removedByHomebrew = true
+
+        #expect(RemovedElsewhere.byItsMaker(made).explanation.key == "Left alone: uninstall it with Homebrew.")
+    }
 }

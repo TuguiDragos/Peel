@@ -876,6 +876,27 @@ struct MakersUninstallerTests {
         #expect(step("ABCDE12345", true, false) == nil)
     }
 
+    @Test func saysWhenItsStepIsTheUninstallCommandOfHomebrew() {
+        let finch = { (onlyRoot: Bool, cask: Bool) in
+            MakersUninstaller.ofWhatIsLeft(
+                team: "94KV3E626L", part: "org.Finch.v1.19.0", installed: [], isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in onlyRoot }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "finch" && cask ? "brew" : nil }
+            )?.removedByHomebrew
+        }
+        let macFUSE = MakersUninstaller.ofWhatIsLeft(
+            team: "3T5GSNBU6W", part: "io.macfuse.installer.components.core", installed: [],
+            isOnTheMac: { _ in true }, isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+            brewThatMayHaveInstalled: { $0 == "macfuse" ? "brew" : nil }
+        )
+
+        #expect(finch(true, true) == true)
+        #expect(finch(true, false) == false)
+        #expect(finch(false, true) == false)
+        #expect(macFUSE?.thenTakingOffHomebrew != nil)
+        #expect(macFUSE?.removedByHomebrew == false)
+    }
+
     @Test func leavesOpenZFSToTheScriptItsPackagePutsWhileOnlyRootCanChangeIt() {
         let left = { (team: String, part: String, onlyRoot: Bool, cask: Bool) in
             MakersUninstaller.ofWhatIsLeft(

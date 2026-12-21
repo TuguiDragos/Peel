@@ -56,9 +56,11 @@ Every change is below, in detail.
   Workstation, iLok License Manager, AppVolume, Duo Desktop, TripMode, NordLayer, VyprVPN, ClamXAV, kDrive, Boom 3D,
   Sync, AirParrot 3 while its drivers are installed, Luna Display while its driver is installed, Dante Controller,
   Egnyte, Acronis True Image, Anka Virtualization, Apogee Control 2, Google Japanese Input, and Webroot SecureAnywhere.
-- While Homebrew may have installed such an app, its page also names `brew uninstall --cask`: in place of the step of
-  the maker where Homebrew runs that step itself, as for Oracle VirtualBox and FUSE-T, and after it where the steps of
-  Homebrew leave something behind, as for Adobe Creative Cloud.
+- While Homebrew may have installed such an app, its page also names `brew uninstall --cask`. In place of the step of
+  the maker, its note says to uninstall it with Homebrew where that removes all the step removes: by running that
+  step, as for Oracle VirtualBox and FUSE-T, or by itself, as for AWS VPN Client and Google Japanese Input. After the
+  step of the maker, it names the command where the steps of Homebrew leave something behind, as for Adobe Creative
+  Cloud.
 - Where the step of a maker deletes for good what the app keeps, its page says so first: the uninstaller of ClamXAV
   deletes its support folder with the files ClamXAV holds in quarantine.
 - Wherever Peel gives the step for TimeMachineEditor, it also says that Time Machine, if you set it to back up
@@ -369,7 +371,8 @@ Every change is below, in detail.
 - `peel updates` leaves out web apps, which update with their site, as Applications does.
 - The JSON of `peel orphans` lists the places a link leaves out under `keptElsewhere`, and where each link leads under
   `keptElsewhereLinks`. Beside the step of a maker, it gives the macOS setting that maker asked you to change as
-  `changedSetting`, and the command that takes the product off the list of Homebrew as `thenTakingOffHomebrew`
+  `changedSetting`, the command that takes the product off the list of Homebrew as `thenTakingOffHomebrew`, and
+  whether the step is the uninstall command of Homebrew as `removedByHomebrew`.
 - `peel` says of a folder of model weights that a model you made or imported may exist only on this Mac, as the app
   does.
 - `peel uninstall` and `peel leftovers` name the uninstaller the maker put in or beside the app, as the page of the

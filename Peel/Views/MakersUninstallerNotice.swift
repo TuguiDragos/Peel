@@ -65,6 +65,7 @@ struct MakersUninstallerNotice: View {
     }
 
     static func title(of uninstaller: MakersUninstaller, isForWhatIsLeft: Bool) -> LocalizedStringResource {
+        if uninstaller.removedByHomebrew { return "Uninstall it with Homebrew" }
         if isForWhatIsLeft { return "Use the uninstaller from its maker" }
         return uninstaller.removes == nil ? "Use its own uninstaller" : "This app is an uninstaller"
     }
@@ -117,9 +118,14 @@ struct MakersUninstallerNotice: View {
 
     private var said: Text {
         guard !isForWhatIsLeft else {
+            if uninstaller.removedByHomebrew {
+                return Text("Homebrew installed the product and removes what the product put on this Mac, which may not all be listed here.")
+            }
             return Text("The step from \(uninstaller.maker) also removes what the product put in the system, which may not all be listed here.")
         }
-        let why = if let product = uninstaller.removes {
+        let why = if uninstaller.removedByHomebrew {
+            Text("Homebrew installed it and removes it together with what came with it, which a move would leave behind.")
+        } else if let product = uninstaller.removes {
             Text("\(uninstaller.maker) documents removing \(product) by opening this app, which then removes itself too. Moving only this app would leave \(product) behind, so Peel leaves it for you to open.")
         } else {
             Text("Peel leaves it where it is, since a move would leave behind what it keeps in the system.")

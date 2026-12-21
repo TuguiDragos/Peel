@@ -1084,7 +1084,11 @@ extension RemovedElsewhere {
         switch self {
         case .byRemovePeel: "Left alone: Peel removes itself only from Settings."
         case .byItsMaker(let uninstaller):
-            uninstaller.removes == nil ? "Left alone: use its own uninstaller." : "Left alone: this app is an uninstaller."
+            if uninstaller.removedByHomebrew {
+                "Left alone: uninstall it with Homebrew."
+            } else {
+                uninstaller.removes == nil ? "Left alone: use its own uninstaller." : "Left alone: this app is an uninstaller."
+            }
         case .byYourOrganization(let agent):
             agent.dependsOnDeviceManagement
                 ? "Left alone: \(agent.name) is removed by whoever installed it."

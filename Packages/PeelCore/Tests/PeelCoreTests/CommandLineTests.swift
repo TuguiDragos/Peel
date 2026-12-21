@@ -1673,6 +1673,21 @@ struct CommandLineTests {
         #expect(UninstallCommand.removedElsewhere(webex)?.description == "Webex is removed with Cisco's own uninstaller, which also takes what it keeps in the system: download its uninstaller from Cisco's page. See https://help.webex.com/en-us/article/136hu4/Uninstall-Webex-App-on-macOS")
     }
 
+    @Test func saysTheUninstallCommandOfHomebrewIsHomebrewsAndNamesThePageOfTheMakerAsSuch() {
+        let app = InstalledApp(
+            url: URL(filePath: "/Applications/Example.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.app", name: "Example"
+        )
+        var made = MakersUninstaller(
+            maker: "Example", step: .command("brew uninstall --cask example"),
+            instructions: URL(string: "https://example.org/uninstall")!, removes: nil
+        )
+        made.removedByHomebrew = true
+        made.deletesForGood = ["/opt/example"]
+
+        #expect(UninstallCommand.said(.byItsMaker(made), of: app, isAdministrator: true)?.description == "Uninstalling it with Homebrew deletes everything in /opt/example for good, so back up what you keep there first. Homebrew installed Example and removes it together with what came with it: run `brew uninstall --cask example`. Instructions from Example: https://example.org/uninstall")
+    }
+
     @Test func saysWhichSettingOfTimeMachineToChooseAgainWithoutTimeMachineEditor() {
         let editor = InstalledApp(
             url: URL(filePath: "/Applications/TimeMachineEditor.app", directoryHint: .isDirectory),

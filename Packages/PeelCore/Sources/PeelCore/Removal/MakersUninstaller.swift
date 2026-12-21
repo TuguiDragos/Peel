@@ -130,6 +130,9 @@ public struct MakersUninstaller: Sendable, Hashable {
     public var team: String? = nil
     /// The product has no app, so what its package put on the Mac goes only through this step.
     public var productHasNoApp = false
+    /// The step is the uninstall command of Homebrew, which may have installed the product, in place of the step of its
+    /// maker.
+    public var removedByHomebrew = false
 
     /// How a maker names its apps: by identifier, or, for an app it ships without one, by where it puts it.
     enum Name: Sendable, ExpressibleByStringLiteral {
@@ -992,6 +995,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         }
         let chosen: (step: Step, page: String)
         var deletesForGood = product.deleting
+        var removedByHomebrew = false
         switch product.step {
         case .onlyWhile:
             guard let condition = product.step.condition, condition.paths.contains(where: isOnTheMac) else {
@@ -1050,8 +1054,8 @@ public struct MakersUninstaller: Sendable, Hashable {
             return uninstaller
         case .homebrewOtherwise(let cask, let otherwise, let keeping):
             if let brew = brewThatMayHaveInstalled(cask) {
-                let command = Step.command("\(brew) uninstall --cask \(cask)")
-                chosen = (isAScriptNothingVouchesFor(otherwise) ? .notTrusted : command, product.page)
+                removedByHomebrew = !isAScriptNothingVouchesFor(otherwise)
+                chosen = (removedByHomebrew ? .command("\(brew) uninstall --cask \(cask)") : .notTrusted, product.page)
                 if keeping { deletesForGood = [] }
             } else {
                 var product = product
@@ -1076,6 +1080,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         uninstaller.changedSetting = product.changedSetting
         uninstaller.deletesForGood = deletesForGood
         uninstaller.productHasNoApp = product.identifiers.allSatisfy { if case .part = $0 { true } else { false } }
+        uninstaller.removedByHomebrew = removedByHomebrew
         switch product.step {
         case .script(_, _, _, let leaves), .uninstaller(_, _, _, let leaves):
             uninstaller.leftBehind = LeftInTheSystem.found(leaves, isThere: isOnTheMac)
