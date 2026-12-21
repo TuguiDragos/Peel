@@ -425,6 +425,41 @@ struct CaskEvidenceTests {
         #expect(found["Word Templates"]?.kind == .elsewhere, "a folder in Documents was called something it is not")
     }
 
+    @Test func aJobACaskNamesThatRunsTheProgramOfAnotherAppOfTheMakerIsNeverSelected() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url
+        let info = try PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleIdentifier": "org.example.updater.agent"], format: .xml, options: 0
+        )
+        let agent = "Library/Example/Updater.bundle/Contents/Resources/Updater Agent.app"
+        _ = try directory.file("\(agent)/Contents/Info.plist", contents: info)
+        let program = home.appending(path: "\(agent)/Contents/MacOS/agent").path(percentEncoded: false)
+        let job = try PropertyListSerialization.data(
+            fromPropertyList: ["Label": "org.example.updater.agent", "Program": program], format: .xml, options: 0
+        )
+        _ = try directory.file("Library/LaunchAgents/org.example.updater.agent.plist", contents: job)
+        let cask = HomebrewPackage(
+            name: "example", kind: .cask, appNames: ["Example.app"],
+            leftoverPatterns: ["~/Library/LaunchAgents/org.example.updater.agent.plist"]
+        )
+        let app = InstalledApp(
+            url: URL(filePath: "/Applications/Example.app"), bundleIdentifier: "org.example.app", name: "Example"
+        )
+
+        let evidence = try #require(CaskEvidence.evidence(for: app, casks: [cask], home: home))
+        let leftovers = await Uninstallation.caskLeftovers(
+            evidence,
+            app: app,
+            exclusions: .none,
+            matcher: LeftoverMatcher(app: app, installedApps: [app]),
+            environment: environment(home), keepers: SyncedFolders()
+        )
+
+        let found = try #require(leftovers.first { $0.url.lastPathComponent == "org.example.updater.agent.plist" })
+        #expect(found.match.confidence == .possible)
+        #expect(!found.match.isRecommended)
+    }
+
     /// A cask can write one path two ways, and a Mac's disk folds case, so both name one folder: it is one item.
     @Test func aPathACaskWritesTwoWaysIsOneItem() throws {
         let directory = try TemporaryDirectory()

@@ -202,9 +202,11 @@ struct LeftoverMatcher: Sendable {
             guard evidence.reason != .vendorPrefix || !ProtectedData.isApplesName(target.vendorPrefix ?? "") else {
                 return nil
             }
-            // An item that is itself another app of the maker, such as an input method, is that app, read from its
-            // bundle, since macOS registers such an app only at times.
-            guard !isAnotherApp(url) else { return nil }
+            // An item that is itself another app of the maker, such as an input method, or a job that runs a program
+            // inside one, belongs to that app, read from its bundle, since macOS registers such an app only at times.
+            let programsApp = program.flatMap { PathComponents.outermostApp(of: $0) }
+            guard !isAnotherApp(url), !isAnotherApp(programsApp.map { URL(filePath: $0, directoryHint: .isDirectory) })
+            else { return nil }
             let named = evidence.reason == .teamIdentifier ? String(key.dropFirst(target.teamPrefix?.count ?? 0)) : key
             // What is named for another app of the maker that macOS knows, such as a build Xcode keeps, is that app's.
             guard appsElsewhere(answeringTo: named, longerThan: 2).isEmpty else { return nil }

@@ -180,6 +180,42 @@ struct LeftoverMatcherTests {
         #expect(claim(["org.example.ime": ime], uninstaller, "org.example.ime", at: folder) == nil)
     }
 
+    @Test func aJobThatRunsTheProgramOfAnotherAppIsThatAppsWhateverMacOSHasRegistered() throws {
+        let directory = try TemporaryDirectory()
+        func plist(_ path: String, _ contents: [String: String]) throws -> URL {
+            let data = try PropertyListSerialization.data(fromPropertyList: contents, format: .xml, options: 0)
+            return try directory.file(path, contents: data)
+        }
+        let ime = "Input Methods/Example IME.app"
+        _ = try plist("\(ime)/Contents/Info.plist", ["CFBundleIdentifier": "org.example.ime"])
+        let converter = "\(ime)/Contents/Resources/Example Converter.app"
+        _ = try plist("\(converter)/Contents/Info.plist", ["CFBundleIdentifier": "org.example.ime.converter"])
+        let program = directory.url.appending(path: "\(converter)/Contents/MacOS/converter").path(percentEncoded: false)
+        let job = try plist(
+            "LaunchAgents/org.example.ime.converter.plist", ["Label": "org.example.ime.converter", "Program": program]
+        )
+        let tool = try plist(
+            "LaunchAgents/org.example.ime.tool.plist", ["Label": "org.example.ime.tool", "Program": "/usr/libexec/tool"]
+        )
+        let uninstaller = app("org.example.ime.Uninstaller", name: "Uninstall Example IME")
+        func claim(_ known: [String: URL], at item: URL) -> LeftoverMatch? {
+            LeftoverMatcher(app: uninstaller, installedApps: [uninstaller]) { known[$0.lowercased()] }
+                .match(fileName: item.lastPathComponent, kind: .launchAgents, at: item)
+        }
+
+        let known = ["org.example.ime": directory.url.appending(path: ime, directoryHint: .isDirectory)]
+        #expect(claim([:], at: job) == nil)
+        #expect(claim(known, at: job) == nil)
+        #expect(claim([:], at: tool)?.confidence == .possible)
+
+        let goneProgram = directory.url.appending(path: "Input Methods/Gone IME.app/Contents/MacOS/gone")
+        let gone = try plist(
+            "LaunchAgents/org.example.ime.gone.plist",
+            ["Label": "org.example.ime.gone", "Program": goneProgram.path(percentEncoded: false)]
+        )
+        #expect(claim([:], at: gone)?.confidence == .possible)
+    }
+
     /// Another copy of the app uses the same files wherever it is, so a file both claim is shared with that copy,
     /// known by its place, since the identifier cannot tell the two apart. What only this copy embeds stays its own.
     @Test func anotherCopyOfTheAppSharesWhatItUsesAndNothingMore() throws {

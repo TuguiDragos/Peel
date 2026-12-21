@@ -567,6 +567,12 @@ Every change is below, in detail.
   registered it or not. The page of another app of the same maker no longer lists it right after it is installed,
   and the page of the app it belongs to, named in its identifier, selects it with the rest, where it was left
   unselected once macOS had registered it.
+- A launch job that runs a program inside another app of the same maker, such as a job of an input method or of
+  GoogleUpdater, belongs to that other app, read from the bundle around its program. The page of an app of the same
+  maker no longer lists it while macOS has not registered the other app, and no longer selects it when the cask of
+  the app names it, as the cask of Google Chrome names the agent of the older updater of Google. When the other app is
+  a helper kept in a folder that goes with the app, the job goes with that folder, as it did once macOS had registered
+  the helper.
 
 #### Orphaned Files
 
