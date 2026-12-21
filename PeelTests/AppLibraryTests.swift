@@ -343,14 +343,14 @@ private nonisolated final class TestClock: Sendable {
         #expect(library.selectedApp?.bundleIdentifier == "org.example.sold")
     }
 
-    @Test func everyReadingOfTheAppsSaysWhereMicrosoftAutoUpdateIs() async throws {
+    @Test(.microsoftAutoUpdateOnThisMac) func everyReadingOfTheAppsSaysWhereMicrosoftAutoUpdateIs() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let made = try MadeUpDefaults()
         defer { made.forget() }
         let reader = library(with: made.defaults, notesIn: folder)
-        let known = AppInspector.applicationURL(forBundleIdentifier: "com.microsoft.autoupdate2")
+        let known = try #require(AppInspector.applicationURL(forBundleIdentifier: "com.microsoft.autoupdate2"))
 
         await reader.load()
         #expect(reader.microsoftAutoUpdate == known)
@@ -1974,5 +1974,11 @@ private actor HeldFirstAnswer {
     func letTheFirstGo() {
         held?.resume()
         held = nil
+    }
+}
+
+extension Trait where Self == ConditionTrait {
+    static var microsoftAutoUpdateOnThisMac: Self {
+        .enabled("Microsoft AutoUpdate is on this Mac") { await MicrosoftAutoUpdate.installedCopy() != nil }
     }
 }
