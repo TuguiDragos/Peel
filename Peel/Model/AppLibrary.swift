@@ -90,6 +90,8 @@ final class AppLibrary {
     private(set) var unreadable: [URL] = []
     /// Whether Full Disk Access would open what the last reading could not read.
     private(set) var unreadableNeedsFullDiskAccess = false
+    /// Where Microsoft AutoUpdate is, which installs the updates of Office, read with every reading of the apps.
+    private(set) var microsoftAutoUpdate: URL?
     /// Whether the last reading could not read the list of chosen folders (`AppScan.listOfFoldersUnreadable`).
     private(set) var listOfFoldersUnreadable = false
     private(set) var whyListOfFoldersUnreadable: FileProblem?
@@ -313,7 +315,10 @@ final class AppLibrary {
         askedForReading = true
         let shown = revealed.map(\.url)
         let read = await scanRun.run { [appFolders, home] in
-            (await AppCatalog.scan(choices: appFolders, home: home), await AppCatalog.gone(shown))
+            (
+                await AppCatalog.scan(choices: appFolders, home: home), await AppCatalog.gone(shown),
+                await MicrosoftAutoUpdate.installedCopy()
+            )
         }
         let found = read?.0
         if !scanRun.isRunning { askedForReading = false }
@@ -324,6 +329,7 @@ final class AppLibrary {
             // Launch does for this reading what `followChanges` does for the others.
             followedRevision = revision
         }
+        if let read { microsoftAutoUpdate = read.2 }
         recall()
         isLoading = false
         hasLoaded = true
@@ -435,10 +441,14 @@ final class AppLibrary {
         let changes = folderChanges
         let shown = revealed.map(\.url)
         let read = await scanRun.run { [appFolders, home] in
-            (await AppCatalog.scan(choices: appFolders, home: home), await AppCatalog.gone(shown))
+            (
+                await AppCatalog.scan(choices: appFolders, home: home), await AppCatalog.gone(shown),
+                await MicrosoftAutoUpdate.installedCopy()
+            )
         }
         if !scanRun.isRunning { askedForReading = false }
-        guard case let (scan, vanished)? = read else { return }
+        guard case let (scan, vanished, autoUpdate)? = read else { return }
+        microsoftAutoUpdate = autoUpdate
         showFolders(of: scan, readSince: changes)
         keepUnreadable(of: scan)
         let found = scan.apps

@@ -93,7 +93,8 @@ struct AppPageHeader: View {
     @ViewBuilder
     private var updatePanel: some View {
         if let version = waitingVersion, let status = library.updateStatuses[plan.app.id],
-           let source = status.source, let shown = status.displayVersion {
+           let found = status.source, let shown = status.displayVersion {
+            let source = Self.source(found, office: officeUpdate)
             UpdatePanel(
                 version: shown,
                 notes: library.releaseNotesStanding(of: plan.app),
@@ -201,6 +202,32 @@ struct AppPageHeader: View {
         }
     }
 
+    /// How an update of Office is had on this Mac.
+    enum OfficeUpdate: Equatable {
+        case autoUpdate(URL)
+        case homebrew
+    }
+
+    /// Microsoft AutoUpdate while it is on this Mac, else Homebrew for a copy Homebrew installed, for an app whose
+    /// updates come from Microsoft. Nil for any other app, or when neither is there.
+    static func officeUpdate(of app: InstalledApp, autoUpdate: URL?, installedByHomebrew: Bool) -> OfficeUpdate? {
+        guard case .microsoftAutoUpdate = app.updateFeed else { return nil }
+        if let autoUpdate { return .autoUpdate(autoUpdate) }
+        return installedByHomebrew ? .homebrew : nil
+    }
+
+    /// The source whose way the box offers: Homebrew's, for an update of Office that only Homebrew can install here.
+    static func source(_ found: UpdateSource, office: OfficeUpdate?) -> UpdateSource {
+        office == .homebrew && (found == .developer || found == .automatic) ? .homebrew : found
+    }
+
+    private var officeUpdate: OfficeUpdate? {
+        Self.officeUpdate(
+            of: plan.app, autoUpdate: library.microsoftAutoUpdate,
+            installedByHomebrew: library.cask(for: plan.app) != nil
+        )
+    }
+
     /// Where an update the maker of `app` has is installed from. Office updates through Microsoft AutoUpdate, which a
     /// copy Homebrew installed comes without, so its Help menu may have no Check for Updates.
     static func updateFromTheMaker(_ app: InstalledApp) -> LocalizedStringResource {
@@ -262,15 +289,25 @@ struct AppPageHeader: View {
             .buttonStyle(.borderedProminent)
             .disabled(homebrew.runningCommand != nil || homebrew.quittingToUpgrade.isWaiting)
         case .developer, .automatic:
-            openAppButton
+            if case .autoUpdate(let autoUpdate) = officeUpdate {
+                openButton(Self.microsoftAutoUpdate, at: autoUpdate)
+            } else {
+                openAppButton
+            }
         }
     }
+
+    static let microsoftAutoUpdate = "Microsoft AutoUpdate"
 
     static let homebrewUpgrade: LocalizedStringResource = "Upgrade"
 
     private var openAppButton: some View {
-        Button("Open \(plan.app.name)") {
-            NSWorkspace.shared.open(plan.app.url)
+        openButton(plan.app.name, at: plan.app.url)
+    }
+
+    private func openButton(_ name: String, at app: URL) -> some View {
+        Button("Open \(name)") {
+            NSWorkspace.shared.open(app)
         }
         .buttonStyle(.borderedProminent)
     }

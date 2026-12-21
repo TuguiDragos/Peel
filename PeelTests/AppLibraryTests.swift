@@ -343,6 +343,21 @@ private nonisolated final class TestClock: Sendable {
         #expect(library.selectedApp?.bundleIdentifier == "org.example.sold")
     }
 
+    @Test func everyReadingOfTheAppsSaysWhereMicrosoftAutoUpdateIs() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let reader = library(with: made.defaults, notesIn: folder)
+        let known = AppInspector.applicationURL(forBundleIdentifier: "com.microsoft.autoupdate2")
+
+        await reader.load()
+        #expect(reader.microsoftAutoUpdate == known)
+        await reader.refresh()
+        #expect(reader.microsoftAutoUpdate == known)
+    }
+
     @Test func aReadingAskedForBeforeTheFirstOneIsTheFirstOne() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         let listed = folder.appending(path: "Listed", directoryHint: .isDirectory)

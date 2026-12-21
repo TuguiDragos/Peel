@@ -1,8 +1,16 @@
-import Foundation
+public import Foundation
 
-/// The catalog Microsoft AutoUpdate reads for its Current channel (`mau-configure-organization-specific-updates` on
-/// learn.microsoft.com). Each entry brings one version, some only to the Macs a filter names, such as a license.
-enum MicrosoftAutoUpdate {
+/// Microsoft AutoUpdate and the catalog it reads for its Current channel (`mau-configure-organization-specific-updates`
+/// on learn.microsoft.com). Each entry brings one version, some only to the Macs a filter names, such as a license.
+public enum MicrosoftAutoUpdate {
+    static let identifier = "com.microsoft.autoupdate2"
+
+    /// Where macOS knows Microsoft AutoUpdate, outside a Trash, or nil when it is not on this Mac.
+    @concurrent
+    public static func installedCopy() async -> URL? {
+        AppInspector.applicationURL(forBundleIdentifier: identifier)
+    }
+
     static let channel =
         "https://res.public.onecdn.static.microsoft/mro1cdnstorage/C1297A47-86C4-4C1F-97FA-950631F94777/MacAutoupdate/"
     static let team = "UBF8T346G9"

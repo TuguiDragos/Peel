@@ -40,6 +40,30 @@ struct AppPageTextTests {
         #expect(AppPageHeader.updateFromTheMaker(other).key == "The maker has it. Update from inside the app.")
     }
 
+    @Test func anUpdateOfOfficeGoesThroughWhatThisMacHasToInstallIt() {
+        let office = InstalledApp(
+            url: URL(filePath: "/Applications/Microsoft OneNote.app"), bundleIdentifier: "com.microsoft.onenote.mac",
+            name: "Microsoft OneNote", updateFeed: .microsoftAutoUpdate(URL(filePath: "/catalog.xml"))
+        )
+        let other = InstalledApp(
+            url: URL(filePath: "/Applications/Example.app"), bundleIdentifier: "org.example.app", name: "Example",
+            updateFeed: .sparkle(URL(filePath: "/appcast.xml"))
+        )
+        let autoUpdate = URL(filePath: "/Library/Application Support/Microsoft/MAU2.0/Microsoft AutoUpdate.app")
+        let way = { (url: URL?, homebrew: Bool) in
+            AppPageHeader.officeUpdate(of: office, autoUpdate: url, installedByHomebrew: homebrew)
+        }
+
+        #expect(way(autoUpdate, true) == .autoUpdate(autoUpdate))
+        #expect(way(nil, true) == .homebrew)
+        #expect(way(nil, false) == nil)
+        #expect(AppPageHeader.officeUpdate(of: other, autoUpdate: autoUpdate, installedByHomebrew: true) == nil)
+        #expect(AppPageHeader.source(.automatic, office: .homebrew) == .homebrew)
+        #expect(AppPageHeader.source(.developer, office: .homebrew) == .homebrew)
+        #expect(AppPageHeader.source(.developer, office: .autoUpdate(autoUpdate)) == .developer)
+        #expect(AppPageHeader.source(.appStore, office: .homebrew) == .appStore)
+    }
+
     @Test func theResetSheetIsShort() {
         #expect(ResetSheet.changeOfMindNote.key == "The old settings were saved before they were cleared. Put them back from here, or later from Settings > General > Saved Settings, where the copy stays until you move it to the Trash. History will not put the old files back once the app has written new ones in their place.")
         #expect(ResetSheet.privacyNote("Example").key == "Peel clears what %@ was allowed to access, such as the camera or the microphone, so it asks you again. History cannot bring that back.")
