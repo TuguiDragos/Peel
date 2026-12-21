@@ -84,6 +84,7 @@ public struct Uninstallation: Sendable {
         }
         let given = rivals
         let rivals = if let given { given } else { await scanner.rivals(installedApps: installedApps) }
+        let isAppInTheTrash = TrashService.isInsideATrash(app.url, home: environment.homeDirectory)
         let matcher = await scanner.matcher(for: app, rivals: rivals)
         var scan = await scanner.scan(app, matcher: matcher)
         if let evidence = CaskEvidence.evidence(for: app, casks: casks, home: environment.homeDirectory) {
@@ -120,6 +121,7 @@ public struct Uninstallation: Sendable {
         scan = scan.adding(
             await homebrewReceipt(
                 of: app,
+                isInTheTrash: isAppInTheTrash,
                 casks: casks,
                 installedApps: installedApps,
                 exclusions: exclusions,
@@ -158,7 +160,7 @@ public struct Uninstallation: Sendable {
             isAppBeyondTheHelper: appRequiresPrivileges && !app.isSystemProtected && app.enclosingPackage == nil
                 && reach.isBeyond(app.url),
             isAppOnAReadOnlyDisk: FileAccess.isOnAReadOnlyDisk(app.url),
-            isAppInTheTrash: TrashService.isInsideATrash(app.url, home: environment.homeDirectory),
+            isAppInTheTrash: isAppInTheTrash,
             uninstallsItself: uninstallsItself,
             installedSystemExtensions: await AppExtensions.installed(carriedBy: app, asking: systemExtensions),
             leftInTheSystem: LeftInTheSystem.of(app, environment: environment),
@@ -337,14 +339,20 @@ public struct Uninstallation: Sendable {
     /// of the cask still in place shares them.
     static func homebrewReceipt(
         of app: InstalledApp,
+        isInTheTrash: Bool,
         casks: [HomebrewPackage],
         installedApps: [InstalledApp],
         exclusions: Exclusions,
         environment: SearchEnvironment,
         keepers: SyncedFolders
     ) async -> [Leftover] {
+        var installed = CaskEvidence.installedCask(for: app, in: casks)
+        if installed == nil, isInTheTrash {
+            let remembered = await AppMemory(url: AppMemory.url(inHome: environment.homeDirectory)).load()
+            installed = CaskEvidence.cask(ofAppInTheTrash: app, in: casks, remembered: remembered)
+        }
         guard
-            let cask = CaskEvidence.installedCask(for: app, in: casks),
+            let cask = installed,
             let folder = cask.caskroomFolder,
             FileAccess.isARealFolder(folder),
             !exclusions.excludes(folder)

@@ -284,6 +284,33 @@ struct HomebrewReceiptTests {
                 appTargets: apps.map { PathPattern.comparablePath(of: $0.url) }
             ).kept(inCaskroom: caskroom)
         }
+
+        func trashed(_ path: String, identifier: String) throws -> InstalledApp {
+            let url = try directory.directory("home/.Trash/\(path)")
+            return InstalledApp(url: url, bundleIdentifier: identifier, name: "Example")
+        }
+
+        func place(_ path: String) -> String {
+            PathPattern.comparablePath(of: directory.url.appending(path: "root/Applications/\(path)"))
+        }
+
+        func cask(placing places: [String], quitting identifiers: [String] = []) -> HomebrewPackage {
+            HomebrewPackage(
+                name: "example",
+                kind: .cask,
+                installedVersion: "1.0",
+                appNames: places.map { URL(filePath: $0).lastPathComponent },
+                appTargets: places,
+                quitIdentifiers: identifiers
+            ).kept(inCaskroom: caskroom)
+        }
+
+        func remember(_ identifier: String, at place: String) async {
+            let app = InstalledApp(
+                url: URL(filePath: place, directoryHint: .isDirectory), bundleIdentifier: identifier, name: "Example"
+            )
+            await AppMemory(url: AppMemory.url(inHome: environment.homeDirectory)).remember([app])
+        }
     }
 
     @Test func theAppTakesItsHomebrewReceiptAlong() async throws {
@@ -318,6 +345,135 @@ struct HomebrewReceiptTests {
         let row = try #require(plan.scan.leftovers.first { $0.kind == .homebrewReceipt })
         #expect(row.match.sharedWith == ["org.example.helper"])
         #expect(!plan.suggestedSelection(canUseHelper: false).contains(row.url))
+    }
+
+    @Test func anAppInTheTrashTakesTheReceiptOfTheCaskWhosePlacePeelRemembersForIt() async throws {
+        let installed = try Installed()
+        let app = try installed.trashed("Example.app", identifier: "org.example.app")
+        let cask = installed.cask(placing: [installed.place("Example.app")])
+        let plan = {
+            await Uninstallation.prepare(app, installedApps: [], casks: [cask], environment: installed.environment)
+        }
+
+        #expect(!(await plan()).scan.leftovers.contains { $0.kind == .homebrewReceipt }, "a name proves nothing")
+        await installed.remember("org.example.app", at: installed.place("Example.app"))
+
+        let row = try #require((await plan()).scan.leftovers.first { $0.kind == .homebrewReceipt })
+        #expect(row.match.isRecommended)
+    }
+
+    @Test func anOldCopyThrownAwayWhileTheNewOneIsInPlaceLeavesTheReceipt() async throws {
+        let installed = try Installed()
+        let new = try installed.app("Example", identifier: "org.example.app")
+        let old = try installed.trashed("Example.app", identifier: "org.example.app")
+        let cask = installed.cask(placing: [installed.place("Example.app")], quitting: ["org.example.app"])
+        await installed.remember("org.example.app", at: installed.place("Example.app"))
+
+        let plan = await Uninstallation.prepare(
+            old, installedApps: [new], casks: [cask], environment: installed.environment
+        )
+
+        #expect(!plan.scan.leftovers.contains { $0.kind == .homebrewReceipt })
+    }
+
+    @Test func anAppInTheTrashSharesTheReceiptWithAnAppOfItsCaskStillInPlace() async throws {
+        let installed = try Installed()
+        let app = try installed.trashed("Example.app", identifier: "org.example.app")
+        let other = try installed.app("Example Helper", identifier: "org.example.helper")
+        let cask = installed.cask(placing: [installed.place("Example.app"), installed.place("Example Helper.app")])
+        await installed.remember("org.example.app", at: installed.place("Example.app"))
+
+        let plan = await Uninstallation.prepare(
+            app, installedApps: [other], casks: [cask], environment: installed.environment
+        )
+
+        let row = try #require(plan.scan.leftovers.first { $0.kind == .homebrewReceipt })
+        #expect(row.match.sharedWith == ["org.example.helper"])
+        #expect(!plan.suggestedSelection(canUseHelper: false).contains(row.url))
+    }
+
+    @Test func anAppThrownAwayWithItsFolderTakesItsReceipt() async throws {
+        let installed = try Installed()
+        let app = try installed.trashed("Example/Example.app", identifier: "org.example.app")
+        let cask = installed.cask(placing: [installed.place("Example/Example.app")])
+        await installed.remember("org.example.app", at: installed.place("Example/Example.app"))
+
+        let plan = await Uninstallation.prepare(
+            app, installedApps: [], casks: [cask], environment: installed.environment
+        )
+
+        #expect(plan.scan.leftovers.contains { $0.kind == .homebrewReceipt })
+    }
+
+    @Test func anAppTheTrashRenamedIsKnownByThePlacePeelRemembers() async throws {
+        let installed = try Installed()
+        let app = try installed.trashed("Example 2.app", identifier: "org.example.app")
+        let cask = installed.cask(placing: [installed.place("Example.app")])
+        await installed.remember("org.example.app", at: installed.place("Example.app"))
+
+        let plan = await Uninstallation.prepare(
+            app, installedApps: [], casks: [cask], environment: installed.environment
+        )
+
+        #expect(plan.scan.leftovers.contains { $0.kind == .homebrewReceipt })
+    }
+
+    @Test func anAppInTheTrashOfACaskWithNoAppStanzaIsKnownByThePlacePeelRemembers() async throws {
+        let installed = try Installed()
+        let app = try installed.trashed("Example 2.app", identifier: "org.example.app")
+        let cask = HomebrewPackage(
+            name: "example", kind: .cask, installedVersion: "1.0", packageIdentifiers: ["org.example.suite.pkg"]
+        )
+        .kept(inCaskroom: installed.caskroom)
+        .noting(packagedApps: [installed.place("Example.app")])
+        await installed.remember("org.example.app", at: installed.place("Example.app"))
+
+        let plan = await Uninstallation.prepare(
+            app, installedApps: [], casks: [cask], environment: installed.environment
+        )
+
+        #expect(plan.scan.leftovers.contains { $0.kind == .homebrewReceipt })
+    }
+
+    @Test func anAppInTheTrashIsKnownByTheIdentifierItsCaskQuits() async throws {
+        let installed = try Installed()
+        let app = try installed.trashed("Example 2.app", identifier: "org.example.app")
+        let cask = installed.cask(placing: [installed.place("Example.app")], quitting: ["org.example.app"])
+
+        let plan = await Uninstallation.prepare(
+            app, installedApps: [], casks: [cask], environment: installed.environment
+        )
+
+        #expect(plan.scan.leftovers.contains { $0.kind == .homebrewReceipt })
+    }
+
+    @Test func anAppInTheTrashLeavesTheReceiptOfACaskStoppedMidUpgrade() async throws {
+        let installed = try Installed()
+        let app = try installed.trashed("Example.app", identifier: "org.example.app")
+        _ = try installed.directory.directory("root/opt/homebrew/Caskroom/example/1.0.upgrading/Example.app")
+        let cask = installed.cask(placing: [installed.place("Example.app")]).checkingWhatItInstalled()
+        try #require(cask.isStoppedMidUpgrade)
+        await installed.remember("org.example.app", at: installed.place("Example.app"))
+
+        let plan = await Uninstallation.prepare(
+            app, installedApps: [], casks: [cask], environment: installed.environment
+        )
+
+        #expect(!plan.scan.leftovers.contains { $0.kind == .homebrewReceipt })
+    }
+
+    @Test func anAppInTheTrashLeavesTheReceiptWhileItsPlaceIsOnADiskNotConnected() async throws {
+        let installed = try Installed()
+        let app = try installed.trashed("Example.app", identifier: "org.example.app")
+        let place = "/Volumes/org.example.not-connected/Applications/Example.app"
+        try #require(URL(filePath: place).isOnADiskNotConnected)
+        await installed.remember("org.example.app", at: place)
+
+        let plan = await Uninstallation.prepare(
+            app, installedApps: [], casks: [installed.cask(placing: [place])], environment: installed.environment
+        )
+
+        #expect(!plan.scan.leftovers.contains { $0.kind == .homebrewReceipt })
     }
 
     @Test func anAppACasksPackagesWroteTakesItsHomebrewRecordAlong() async throws {

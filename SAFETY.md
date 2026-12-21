@@ -271,7 +271,8 @@ does that for you.
   where `pkgutil --forget` would have discarded them for good.
 - **The folder Homebrew keeps for an app it installed** (`brew --caskroom`), with the links Homebrew made into it,
   which `brew uninstall` would delete. They go after the app, Homebrew stops listing the app, and History puts them
-  back.
+  back. For an app already in the Trash, they go with what it left behind once the place Homebrew put it in is empty
+  and Peel saw the app there, or the cask installs that one app and names its identifier.
 - **Forget Cask.** The Homebrew page forgets a cask the same way when Homebrew still lists it though what it installed
   is not found. That is a cask whose apps are not where Homebrew put them anymore, or a cask with no app whose
   packages macOS has no receipt for. Forget Cask moves its folder to the Trash, with the links into it or into the old

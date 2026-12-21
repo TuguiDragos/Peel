@@ -91,7 +91,8 @@ more. It then adds 4 things:
   Receipts page, which lists it only while the receipt is there. So a receipt whose package left more outside the app
   is held back.
 - **The folder of the cask in the Homebrew Caskroom,** when Homebrew installed the app
-  (`HomebrewPackage.caskroomFolder`).
+  (`HomebrewPackage.caskroomFolder`), and, for an app already in the Trash, once the place Homebrew put it in is
+  empty (`CaskEvidence.cask(ofAppInTheTrash:in:remembered:)`).
 - **What an area the app manages keeps in the home folder,** such as the Xcode simulators, unless a folder the scan
   already lists holds it.
 

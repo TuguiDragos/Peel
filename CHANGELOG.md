@@ -536,6 +536,10 @@ Every change is below, in detail.
 - With Check for app updates off, the list and the page of an app say nothing about updates, not even what Homebrew
   knows: no update waiting, no Up to date, no App Store, and no Never Check This App. Peel asks nobody, not even in a
   round already under way, and what it knew shows again once the checks are on.
+- The page of an app Homebrew installed that is already in the Trash lists the folder Homebrew keeps for it, as an
+  uninstall from Peel does, so Homebrew stops listing the app once that folder moves. Peel knows the app by the place
+  it saw it in, or by the identifier its cask names, and lists nothing while another copy is in that place.
+  `peel uninstall` and `peel leftovers` do the same.
 
 #### Orphaned Files
 

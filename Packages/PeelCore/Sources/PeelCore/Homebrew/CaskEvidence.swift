@@ -157,10 +157,40 @@ public struct CaskEvidence: Sendable, Hashable {
             }
         }
 
-        guard let identifier else { return false }
-        if quits.contains(identifier) { return true }
+        return provesByItsIdentifier(cask, isThe: app)
+    }
 
+    /// Whether `cask` quits `app` by its identifier, or an installer receipt on this Mac names that identifier.
+    static func provesByItsIdentifier(_ cask: HomebrewPackage, isThe app: InstalledApp) -> Bool {
+        guard cask.kind == .cask, let identifier = app.bundleIdentifier?.lowercased() else { return false }
+        if cask.quitIdentifiers.contains(where: { $0.lowercased() == identifier }) { return true }
         return cask.receiptsOnThisMac.contains { PackageReceipts.proves($0, isThe: identifier) }
+    }
+
+    /// The installed cask whose place for an app now in the Trash is empty, on a connected disk: a place Peel remembers
+    /// for the app, else the only one of a cask its identifier proves, since the Trash can rename the app.
+    static func cask(
+        ofAppInTheTrash app: InstalledApp, in casks: [HomebrewPackage], remembered: [RememberedApp]
+    ) -> HomebrewPackage? {
+        let rememberedPlaces = app.bundleIdentifier.flatMap { identifier in
+            remembered.first { $0.bundleIdentifier.caseInsensitiveCompare(identifier) == .orderedSame }
+        }.map { [$0.lastPath] + ($0.otherPaths ?? []) } ?? []
+        return casks.first { cask in
+            guard cask.kind == .cask, cask.installedVersion != nil, !cask.isStoppedMidUpgrade else { return false }
+            var places: [String] = []
+            for place in cask.appTargets + cask.packagedApps
+            where !places.contains(where: { $0.caseInsensitiveCompare(place) == .orderedSame }) {
+                places.append(place)
+            }
+            let rememberedPlace = rememberedPlaces.lazy.compactMap { path in
+                let path = PathPattern.comparablePath(of: URL(filePath: path, directoryHint: .isDirectory))
+                return places.first { $0.caseInsensitiveCompare(path) == .orderedSame }
+            }.first
+            let provedPlace = places.count == 1 && provesByItsIdentifier(cask, isThe: app) ? places[0] : nil
+            guard let place = (rememberedPlace ?? provedPlace).map({ URL(filePath: $0, directoryHint: .isDirectory) })
+            else { return false }
+            return !place.isOnADiskNotConnected && place.isMissing
+        }
     }
 
     /// The identifiers the last names of `cask`'s paths read as, lowercased, Apple's left out: what a path removes is
