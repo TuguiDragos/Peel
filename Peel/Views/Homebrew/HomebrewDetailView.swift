@@ -70,7 +70,7 @@ struct HomebrewDetailView: View {
                             if let version = package.installedVersion {
                                 Badge(title: Text("Version \(version)"), systemImage: "number")
                             }
-                            if package.waitsForAnUpgrade, let latest = package.latestVersion {
+                            if homebrew.waitsForAnUpgrade(package), let latest = package.latestVersion {
                                 Badge(title: Text("Update available: \(latest)"), systemImage: "arrow.down.circle", tint: .accentColor)
                                 if let bundle = package.outdatedFrom, bundle != package.installedVersion {
                                     NoteBadge(
@@ -194,26 +194,27 @@ struct HomebrewDetailView: View {
                         }
                     }
                 } else {
-                    if package.isMissingWhatItInstalled, !package.waitsForAnUpgrade {
+                    if package.isMissingWhatItInstalled, !homebrew.waitsForAnUpgrade(package) {
                         RemovalsHeldBanner()
                     }
-                    if package.waitsForAnUpgrade, package.isPeelItself {
+                    if saysHowPeelUpdatesItself {
                         Text("Peel updates itself, so it isn’t upgraded from here: Homebrew would have to quit Peel first.")
                             .font(.callout)
                             .foregroundStyle(.secondary)
-                    } else if package.waitsForAnUpgrade, homebrew.overrides.contains(.cleansUp), upgradeRefusal == nil {
+                    } else if homebrew.waitsForAnUpgrade(package), homebrew.overrides.contains(.cleansUp),
+                              upgradeRefusal == nil {
                         Text(HomebrewLibrary.cleansUp)
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
                     if homebrew.leavesChangesToTerminal,
-                       package.waitsForAnUpgrade && !package.isPeelItself && upgradeRefusal == nil
+                       homebrew.waitsForAnUpgrade(package) && !package.isPeelItself && upgradeRefusal == nil
                         || isUninstalledInTerminal {
                         SentenceLines(HomebrewLibrary.homebrewElsewhere)
                             .font(.callout)
                             .foregroundStyle(.secondary)
-                    } else if (package.waitsForAnUpgrade && package.upgradeNeedsAnAdministrator && !package.isPeelItself
-                        && upgradeRefusal == nil) || isUninstalledInTerminal {
+                    } else if (homebrew.waitsForAnUpgrade(package) && package.upgradeNeedsAnAdministrator
+                        && !package.isPeelItself && upgradeRefusal == nil) || isUninstalledInTerminal {
                         SentenceLines(paragraphs: Self.needsTerminal(isAdministrator: helper.isAdministrator))
                             .font(.callout)
                             .foregroundStyle(.secondary)
@@ -274,7 +275,11 @@ struct HomebrewDetailView: View {
             }
 
             if let advisory {
-                HomebrewVulnerabilitySections(advisory: advisory, package: package)
+                // With Check for app updates off the page offers no upgrade, so the scan gives the way to its fix.
+                HomebrewVulnerabilitySections(
+                    advisory: advisory, package: package,
+                    upgradeCommand: homebrew.hidesTheUpgrade(of: package) ? upgradeCommand : nil
+                )
             }
         }
         .groupedForm()
@@ -343,7 +348,7 @@ struct HomebrewDetailView: View {
     }
 
     private var rowNotes: RowNotes {
-        let offersUpgrade = package.waitsForAnUpgrade && !package.isPeelItself
+        let offersUpgrade = homebrew.waitsForAnUpgrade(package) && !package.isPeelItself
         return Self.rowNotes(
             underWay: underWay, uninstallRefusal: uninstallRefusal,
             upgradeRefusal: offersUpgrade ? upgradeRefusal : nil
@@ -367,33 +372,41 @@ struct HomebrewDetailView: View {
         }
     }
 
+    /// Whether this is the package of Peel waiting for an upgrade. Its page says how Peel updates itself whatever Check
+    /// for app updates says, so it asks what Homebrew says of the package and not what the page shows.
+    private var saysHowPeelUpdatesItself: Bool {
+        package.isPeelItself && package.waitsForAnUpgrade
+    }
+
+    /// What upgrades the package in Terminal, with the word that runs this Homebrew there.
+    private var upgradeCommand: String {
+        let kind = package.kind == .cask ? "--cask" : "--formula"
+        return Homebrew.terminalCommand(
+            "\(homebrew.wordForTerminal) upgrade \(kind) \(Homebrew.lastWord(naming: package.fullName))",
+            keeping: homebrew.keptFormulaeNow
+        )
+    }
+
     /// The step that brings the package up to date.
     private var upgradeButton: some View {
         HStack {
-            if package.isMissingWhatItInstalled, !package.waitsForAnUpgrade {
+            if package.isMissingWhatItInstalled, !homebrew.waitsForAnUpgrade(package) {
                 Button("Forget Cask") { casksToForget = [package] }
                     .buttonStyle(.borderedProminent)
                     .disabled(!history.mayMove || homebrew.forgettable([package]).isEmpty)
                     .help(homebrew.exclusionRefusal(of: package).map { Text($0) }
                         ?? Text(verbatim: history.holdingReason?.explanation ?? ""))
-            } else if package.waitsForAnUpgrade {
-                if package.isPeelItself {
-                    Button("Check for Updates…") {
-                        updater.checkForUpdates()
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(!updater.canCheckForUpdates)
-                } else if upgradeRefusal == nil,
-                          package.upgradeNeedsAnAdministrator || homebrew.overrides.contains(.cleansUp)
-                            || homebrew.leavesChangesToTerminal {
-                    let kind = package.kind == .cask ? "--cask" : "--formula"
-                    CopyButton(
-                        text: Homebrew.terminalCommand(
-                            "\(homebrew.wordForTerminal) upgrade \(kind) \(Homebrew.lastWord(naming: package.fullName))",
-                            keeping: homebrew.keptFormulaeNow
-                        ),
-                        title: "Copy Upgrade Command"
-                    )
+            } else if saysHowPeelUpdatesItself {
+                Button("Check for Updates…") {
+                    updater.checkForUpdates()
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!updater.canCheckForUpdates)
+            } else if homebrew.waitsForAnUpgrade(package) {
+                if upgradeRefusal == nil,
+                   package.upgradeNeedsAnAdministrator || homebrew.overrides.contains(.cleansUp)
+                     || homebrew.leavesChangesToTerminal {
+                    CopyButton(text: upgradeCommand, title: "Copy Upgrade Command")
                 } else {
                     Button("Upgrade") {
                         isConfirmingUpgrade = true
@@ -549,7 +562,7 @@ struct HomebrewDetailView: View {
 
     /// What is new in the version Homebrew offers for a cask, as the app it installed says.
     private var caskNotes: (String, ReleaseNotes)? {
-        guard package.kind == .cask, package.waitsForAnUpgrade,
+        guard package.kind == .cask, homebrew.waitsForAnUpgrade(package),
               let app = library.apps.first(where: { library.cask(for: $0)?.id == package.id }),
               let notes = library.releaseNotes(of: app),
               let version = library.updateStatuses[app.id]?.displayVersion

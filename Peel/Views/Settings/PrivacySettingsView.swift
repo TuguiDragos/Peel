@@ -33,7 +33,7 @@ struct PrivacySettingsView: View {
         Sent(what: "Report an Issue", detail: "Only when you choose it. The address it opens carries your Peel and macOS versions, the kind of Mac, and what Peel read on it, in fixed words with no path or name. You see all of it before you send it."),
     ]
 
-    static let homebrewGoesOnlineWhenAsked: LocalizedStringResource = "With this off, Peel contacts nothing on its own. Homebrew goes online only when you ask it to: Update, Upgrade (on the Homebrew page or on the page of an app), Repair Taps, and the vulnerability scan, and to get its own copy of Ruby again when a failed update left it behind. Your own Homebrew settings, in a brew.env file, can change that, and the Homebrew page then says what they change."
+    static let homebrewGoesOnlineWhenAsked: LocalizedStringResource = "With this off, Peel contacts nothing on its own. Homebrew then goes online only when you ask it to: Repair Taps, the vulnerability scan, and Update Homebrew when Homebrew has to update before Peel can read it, and to get its own copy of Ruby again when a failed update left it behind. Your own Homebrew settings, in a brew.env file, can change that, and the Homebrew page then says what they change."
 
     var body: some View {
         Form {

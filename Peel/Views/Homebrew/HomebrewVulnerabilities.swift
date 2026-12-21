@@ -6,6 +6,8 @@ import SwiftUI
 struct HomebrewVulnerabilitySections: View {
     let advisory: HomebrewAdvisory
     let package: HomebrewPackage
+    /// What upgrades the formula in Terminal, shown under the report when the page offers no upgrade of its own.
+    var upgradeCommand: String?
 
     static let howHomebrewChecked: LocalizedStringResource = "Homebrew checked this formula against OSV.dev, an open list of known vulnerabilities, leaving out those its own patches fix. “Fixed by its developers, version unknown” means OSV.dev names a fix but no version that carries it."
 
@@ -21,6 +23,9 @@ struct HomebrewVulnerabilitySections: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
+            if let upgradeCommand {
+                CopyableLines(caption: nil, lines: [upgradeCommand])
+            }
         } header: {
             heading("Known Vulnerabilities", Self.howHomebrewChecked)
         }

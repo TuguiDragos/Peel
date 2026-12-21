@@ -179181,7 +179181,9 @@
         }
       }
     },
+    "Peel asks the feed of each app, the App Store, or Homebrew for the latest version, and never installs anything on its own. With this off, Peel asks nobody and shows no update anywhere, the Homebrew page included, so upgrades are made in Terminal. It then looks for its own updates only when you choose Check for Updates." : {},
     "Peel asks the feed of each app, the App Store, or Homebrew for the latest version, and never installs anything on its own. With this off, Peel looks for its own updates only when you choose Check for Updates." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -316569,6 +316571,7 @@
       }
     },
     "With this off, Peel contacts nothing on its own. Homebrew goes online only when you ask it to: Update, Upgrade (on the Homebrew page or on the page of an app), Repair Taps, and the vulnerability scan, and to get its own copy of Ruby again when a failed update left it behind. Your own Homebrew settings, in a brew.env file, can change that, and the Homebrew page then says what they change." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -316674,6 +316677,7 @@
         }
       }
     },
+    "With this off, Peel contacts nothing on its own. Homebrew then goes online only when you ask it to: Repair Taps, the vulnerability scan, and Update Homebrew when Homebrew has to update before Peel can read it, and to get its own copy of Ruby again when a failed update left it behind. Your own Homebrew settings, in a brew.env file, can change that, and the Homebrew page then says what they change." : {},
     "Works with repositories that keep large files in LFS." : {
       "localizations" : {
         "cs" : {

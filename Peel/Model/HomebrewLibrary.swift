@@ -25,17 +25,33 @@ final class HomebrewLibrary {
     /// Where the exclusions are read, each time they are asked: what is excluded keeps Homebrew from deleting it.
     @ObservationIgnored private let readExclusions: () -> Exclusions
     @ObservationIgnored private let deletions: HomebrewDeletionLog
+    private let updateChecks: UpdateChecks
 
     init(
         appsOfCask: @escaping (HomebrewPackage) -> [InstalledApp] = { _ in [] },
         ownProgram: @escaping () -> OwnProgram = OwnProgram.init,
         exclusions: @escaping () -> Exclusions = { ExclusionsStore.shared.exclusions },
-        deletions: HomebrewDeletionLog = HomebrewDeletionLog()
+        deletions: HomebrewDeletionLog = HomebrewDeletionLog(),
+        defaults: UserDefaults = PeelPreferences.store
     ) {
         self.appsOfCask = appsOfCask
         self.ownProgram = ownProgram
         readExclusions = exclusions
         self.deletions = deletions
+        updateChecks = UpdateChecks(defaults: defaults)
+    }
+
+    /// Whether the page shows upgrades and offers to look for them. While Check for app updates is off it shows none.
+    var showsUpgrades: Bool { updateChecks.isOn }
+
+    /// Whether `package` shows that it waits for an upgrade: never while Check for app updates is off.
+    func waitsForAnUpgrade(_ package: HomebrewPackage) -> Bool {
+        package.waitsForAnUpgrade && showsUpgrades
+    }
+
+    /// Whether Homebrew offers `package` an upgrade that the page does not show, while Check for app updates is off.
+    func hidesTheUpgrade(of package: HomebrewPackage) -> Bool {
+        package.waitsForAnUpgrade && !showsUpgrades
     }
 
     enum Command: Equatable {
@@ -365,13 +381,13 @@ final class HomebrewLibrary {
     }
 
     var outdated: [HomebrewPackage] {
-        (packages ?? []).filter(\.waitsForAnUpgrade)
+        (packages ?? []).filter(waitsForAnUpgrade)
     }
 
     /// The casks Homebrew still lists that left nothing on this Mac: their apps, or with none, their packages. One
-    /// that waits for an upgrade is under the updates, since the upgrade installs its packages again.
+    /// that shows an upgrade is under the updates, since the upgrade installs its packages again.
     var alreadyGone: [HomebrewPackage] {
-        (packages ?? []).filter { $0.isMissingWhatItInstalled && !$0.waitsForAnUpgrade }
+        (packages ?? []).filter { $0.isMissingWhatItInstalled && !waitsForAnUpgrade($0) }
     }
 
     /// The packages Homebrew has disabled or deprecated, disabled first, since those can't be installed again.

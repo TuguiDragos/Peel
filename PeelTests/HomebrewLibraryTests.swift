@@ -111,6 +111,36 @@ private struct StandInBrew {
         #expect(homebrew.exclusionRefusal(of: package)?.key == "Exclusions can’t be read: see Settings")
     }
 
+    @Test func withTheChecksOffThePageShowsNoUpgradeNotEvenPeels() async throws {
+        let installed = #"{"formulae":[{"name":"tool","installed":[{"version":"1.0","installed_on_request":true}],"versions":{"stable":"2.0"},"outdated":true,"dependencies":[]},{"name":"kept","installed":[{"version":"2.0","installed_on_request":true}],"versions":{"stable":"2.0"},"outdated":false,"dependencies":[]}],"casks":[{"token":"gone","installed":"1.0","version":"2.0","outdated":true,"artifacts":[{"uninstall":[{"pkgutil":"org.example.gone.pkg"}]}]},{"token":"peel","installed":"1.0","version":"2.0","outdated":true,"artifacts":[{"uninstall":[{"quit":"com.tuguidragos.Peel"}]}]}]}"#
+        let brew = try StandInBrew(info: "echo '\(installed)'")
+        defer { brew.goAway() }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let homebrew = HomebrewLibrary(exclusions: { .none }, defaults: made.defaults)
+        await Homebrew.$standIn.withValue(brew.url) { await homebrew.refresh() }
+        let names = { (packages: [HomebrewPackage]) in Set(packages.map(\.name)) }
+        let tool = try #require(homebrew.packages?.first { $0.name == "tool" })
+        let kept = try #require(homebrew.packages?.first { $0.name == "kept" })
+        let hidden = { [tool, kept].filter(homebrew.hidesTheUpgrade).map(\.name) }
+        #expect(names(homebrew.outdated) == ["tool", "gone", "peel"])
+        #expect(homebrew.alreadyGone.isEmpty)
+        #expect(homebrew.looked?.count == 3)
+        #expect(homebrew.showsUpgrades && hidden().isEmpty)
+
+        made.defaults.set(false, forKey: SettingsKey.checksForAppUpdates)
+
+        #expect(homebrew.outdated.isEmpty)
+        #expect(names(homebrew.alreadyGone) == ["gone"])
+        #expect(homebrew.looked?.count == 0)
+        #expect(!homebrew.showsUpgrades && hidden() == ["tool"])
+
+        made.defaults.set(true, forKey: SettingsKey.checksForAppUpdates)
+        #expect(names(homebrew.outdated) == ["tool", "gone", "peel"])
+        #expect(homebrew.alreadyGone.isEmpty)
+        #expect(homebrew.showsUpgrades && hidden().isEmpty)
+    }
+
     @Test func aFormulaWhoseDependencyIsExcludedCanStillBeUninstalled() async throws {
         let installed = #"{"formulae":[{"name":"tool","installed":[{"version":"1.0","installed_on_request":true}],"versions":{"stable":"1.0"},"outdated":false,"dependencies":["dep"]},{"name":"dep","installed":[{"version":"1.0","installed_on_request":false}],"versions":{"stable":"2.0"},"outdated":true,"dependencies":[]}],"casks":[]}"#
         let brew = try StandInBrew(info: "echo '\(installed)'")

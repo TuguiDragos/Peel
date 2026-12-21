@@ -898,8 +898,10 @@ The rest is here.
 - **When Peel asks.** Peel asks about each app again on a schedule of its own, less often while nothing changes. When
   it opens, it asks about every app it last asked a day ago or more.
 - **With the checks turned off,** by Check for app updates in Settings > General, Peel asks nobody, and no update
-  shows in Applications, on the page of an app, in Intel Software, or in the menu bar. What Peel knew shows again as
-  soon as they are on.
+  shows in Applications, on the page of an app, in Intel Software, on the Homebrew page, or in the menu bar. What Peel
+  knew shows again as soon as they are on. The package of Peel on the Homebrew page still says how Peel updates itself,
+  and the report of a vulnerability scan still names the version Homebrew offers, with the command that upgrades the
+  formula in Terminal.
 - **An app Homebrew did not install.** Through the catalog of casks it keeps on this Mac, Homebrew also answers for an
   app whose bundle a cask names, never for an app from the App Store. That catalog answers last, after the feed of the
   app itself. It counts an update only when its version is written with as many numbers as the version of the app and

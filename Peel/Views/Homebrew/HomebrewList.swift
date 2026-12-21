@@ -116,7 +116,8 @@ struct HomebrewList: View {
         } skeleton: {
             HomebrewSkeleton(
                 cantChange: homebrew.isInstalled && !homebrew.needsDefinitions
-                    ? homebrew.whyItCantChange(isAdministrator: helper.isAdministrator) : nil
+                    ? homebrew.whyItCantChange(isAdministrator: helper.isAdministrator) : nil,
+                showsUpgrades: homebrew.showsUpgrades
             )
         }
         .remembersSkeletonShape(of: .homebrew) { homebrew.packages.map { _ in skeletonShape } }
@@ -322,13 +323,15 @@ struct HomebrewList: View {
 
     private var maintenance: some View {
         Section {
-            row(
-                title: "Update Homebrew",
-                detail: Text(Self.updateNote),
-                systemImage: "arrow.triangle.2.circlepath",
-                command: .update
-            ) {
-                Button("Update") { start(.update) }
+            if homebrew.showsUpgrades {
+                row(
+                    title: "Update Homebrew",
+                    detail: Text(Self.updateNote),
+                    systemImage: "arrow.triangle.2.circlepath",
+                    command: .update
+                ) {
+                    Button("Update") { start(.update) }
+                }
             }
             row(
                 title: "Clean Up",
@@ -702,7 +705,7 @@ struct HomebrewList: View {
                                 .foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 4)
-                        if package.waitsForAnUpgrade {
+                        if homebrew.waitsForAnUpgrade(package) {
                             Image(systemName: "arrow.down.circle.fill")
                                 .rowTint(.accentColor)
                                 .accessibilityLabel(Text("Update available"))
@@ -769,7 +772,7 @@ struct HomebrewList: View {
     private var listed: [HomebrewPackage] {
         guard searchText.isEmpty else { return filteredPackages }
         return (homebrew.packages ?? []).filter {
-            !$0.waitsForAnUpgrade && $0.retirement == nil && !$0.isMissingWhatItInstalled
+            !homebrew.waitsForAnUpgrade($0) && $0.retirement == nil && !$0.isMissingWhatItInstalled
         }
     }
 
@@ -788,8 +791,8 @@ struct HomebrewList: View {
                         || Self.saysItNeedsTerminal(package, everyChangeGoesThere: homebrew.leavesChangesToTerminal)
                         ? HomebrewSkeleton.hasBadge : 0)
             } : [],
-            packages.filter { $0.kind == .formula }.map { $0.waitsForAnUpgrade ? HomebrewSkeleton.waits : 0 },
-            packages.filter { $0.kind == .cask }.map { $0.waitsForAnUpgrade ? HomebrewSkeleton.waits : 0 },
+            packages.filter { $0.kind == .formula }.map { homebrew.waitsForAnUpgrade($0) ? HomebrewSkeleton.waits : 0 },
+            packages.filter { $0.kind == .cask }.map { homebrew.waitsForAnUpgrade($0) ? HomebrewSkeleton.waits : 0 },
             // A note for each of Homebrew's own settings that changes how Peel runs it.
             showsHomebrew ? [
                 homebrew.overrides.isEmpty ? nil : 0, homebrew.leavesChangesToTerminal ? 0 : nil,
@@ -980,11 +983,12 @@ private struct HomebrewSkeleton: View {
     static let waits = 1
     /// Why this account can't change Homebrew, which Peel knows before it reads the packages.
     let cantChange: HomebrewLibrary.CantChange?
+    let showsUpgrades: Bool
 
     private typealias Action = (title: LocalizedStringResource, symbol: String, button: LocalizedStringResource)
 
+    private static let update: Action = ("Update Homebrew", "arrow.triangle.2.circlepath", "Update")
     private static let maintenance: [Action] = [
-        ("Update Homebrew", "arrow.triangle.2.circlepath", "Update"),
         ("Clean Up", "sparkles", "Clean Up"),
         ("Clear Older Downloads", "clock.arrow.trianglehead.counterclockwise.rotate.90", "Clear"),
         ("Clear Every Download", "tray.full", "Clear"),
@@ -1024,7 +1028,7 @@ private struct HomebrewSkeleton: View {
                     }
                 }
                 Section {
-                    ForEach(Self.maintenance, id: \.symbol) { action in
+                    ForEach((showsUpgrades ? [Self.update] : []) + Self.maintenance, id: \.symbol) { action in
                         HStack(spacing: 6) {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Label {

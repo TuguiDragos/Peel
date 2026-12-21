@@ -114,6 +114,26 @@ struct InflectionMarkupTests {
         #expect(found.isEmpty, "Use PeelUpdater.cookies: \(found)")
     }
 
+    @Test func anUpgradeHomebrewOffersIsReadOnlyWhereCheckForAppUpdatesIsAsked() throws {
+        let fact = try Regex(#"\.waitsForAnUpgrade\b(?!\()"#)
+        let root = LineLengthTests.repository.path(percentEncoded: false)
+        // The door that asks the switch, what the page hides, the page of Peel, and the words of a scan report.
+        let readers = [
+            "Peel/Model/HomebrewLibrary.swift": 2, "Peel/Views/Homebrew/HomebrewDetailView.swift": 1,
+            "Peel/Views/Homebrew/HomebrewVulnerabilities.swift": 1,
+        ]
+        var found: [String: Int] = [:]
+        for file in try LineLengthTests.swiftFiles() {
+            let path = String(file.path(percentEncoded: false).dropFirst(root.count))
+            guard path.hasPrefix("Peel/") else { continue }
+            let lines = try String(contentsOf: file, encoding: .utf8).split(separator: "\n")
+            let count = lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+                .reduce(0) { $0 + $1.matches(of: fact).count }
+            if count > 0 { found[path] = count }
+        }
+        #expect(found == readers, "Read it through HomebrewLibrary.waitsForAnUpgrade(_:): \(found)")
+    }
+
     @Test func aMarkThatStandsForTheThemeIsNeverAFixedBlue() throws {
         let blue = try Regex(#"\.blue\b"#)
         let root = LineLengthTests.repository.path(percentEncoded: false)

@@ -625,6 +625,10 @@ Every change is below, in detail.
   Upgrade installs.
 - A link standing where Homebrew keeps the record of a cask no longer passes for that record, at an uninstall and in
   Forget Cask.
+- With Check for app updates off, the page shows no upgrade: no Updates Available, no Upgrade All, no arrow on a row,
+  no Upgrade on the page of a package, no Update Homebrew in Maintenance, and no count of updates in the menu bar panel.
+  A formula the vulnerability scan found shows the command that upgrades it in Terminal, and the package of Peel still
+  says how Peel updates itself.
 
 #### Space
 
