@@ -76,12 +76,15 @@ public enum StepLines {
         return pieces
     }
 
-    /// The best lines no wider than `room`: the fewest, then the fewest breaks between words, then at marks, then the
-    /// most right after a name of macOS, then the latest breaks. Nil when no lines keep the rules.
+    /// The best lines no wider than `room`, or nil: the fewest, the fewest breaks between words, then at marks, the
+    /// fewest of one word, then of two, before a paragraph ends, the most after a name of macOS, the latest breaks.
     public static func lines(of pieces: [Piece], widths: [CGFloat], space: CGFloat, room: CGFloat) -> Layout? {
         guard widths.count == pieces.count else { return nil }
         var best = [Choice?](repeating: nil, count: pieces.count + 1)
-        best[pieces.count] = Choice(lines: 0, wordBreaks: 0, markBreaks: 0, nameBreaks: 0, end: pieces.count, width: 0)
+        best[pieces.count] = Choice(
+            lines: 0, wordBreaks: 0, markBreaks: 0, oneWordLines: 0, twoWordLines: 0, nameBreaks: 0, end: pieces.count,
+            width: 0
+        )
         for start in pieces.indices.reversed() {
             let startsAParagraph = start == 0 || pieces[start - 1].boundary == .forced
             var width: CGFloat = 0
@@ -98,6 +101,8 @@ public enum StepLines {
                         lines: rest.lines + 1,
                         wordBreaks: rest.wordBreaks + (boundary == .word || boundary == .name ? 1 : 0),
                         markBreaks: rest.markBreaks + (boundary == .mark ? 1 : 0),
+                        oneWordLines: rest.oneWordLines + (!endsAParagraph && words == 1 ? 1 : 0),
+                        twoWordLines: rest.twoWordLines + (!endsAParagraph && words == 2 ? 1 : 0),
                         nameBreaks: rest.nameBreaks + (boundary == .name ? 1 : 0),
                         end: end + 1, width: max(width, rest.width)
                     )
@@ -134,6 +139,8 @@ public enum StepLines {
         let lines: Int
         let wordBreaks: Int
         let markBreaks: Int
+        let oneWordLines: Int
+        let twoWordLines: Int
         let nameBreaks: Int
         let end: Int
         let width: CGFloat
@@ -142,6 +149,8 @@ public enum StepLines {
             if lines != other.lines { return lines < other.lines }
             if wordBreaks != other.wordBreaks { return wordBreaks < other.wordBreaks }
             if markBreaks != other.markBreaks { return markBreaks < other.markBreaks }
+            if oneWordLines != other.oneWordLines { return oneWordLines < other.oneWordLines }
+            if twoWordLines != other.twoWordLines { return twoWordLines < other.twoWordLines }
             if nameBreaks != other.nameBreaks { return nameBreaks > other.nameBreaks }
             return end > other.end
         }

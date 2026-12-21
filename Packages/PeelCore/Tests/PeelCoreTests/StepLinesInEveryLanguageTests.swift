@@ -234,6 +234,23 @@ struct StepLinesInEveryLanguageTests {
         }
     }
 
+    @Test func aLineBeforeTheLastKeepsMoreThanAWordOrTwoWhereItCan() throws {
+        let catalog = try StringCatalogTests.localizable()
+        let maker = try #require(Self.pageNotes.first { $0.key.hasPrefix("This step deletes everything in %@") })
+        let stillWaiting = try #require(Self.homeCards.first { $0.key.hasPrefix("If the switch beside Peel is already") })
+        let steps: [(Note, String, [String])] = [
+            (maker, "sv", [
+                "Det här steget raderar allt",
+                "i /etc/anydesk permanent,",
+                "så säkerhetskopiera det du sparar där först.",
+            ]),
+            (stillWaiting, "pl", ["Jeśli przełącznik obok Peel", "jest już włączony,", "uruchom ponownie Maca."]),
+        ]
+        for (note, language, lines) in steps {
+            #expect(try Self.step(of: note, in: language, catalog).lines?.map(Self.plain) == lines, "\(language)")
+        }
+    }
+
     /// The words of `note`, the font and the room of its step at the window's default size, and the lines shown there.
     static func step(of note: Note, in language: String, _ catalog: [String: [String: Any]]) throws
         -> (text: String, font: NSFont, room: CGFloat, lines: [String]?) {

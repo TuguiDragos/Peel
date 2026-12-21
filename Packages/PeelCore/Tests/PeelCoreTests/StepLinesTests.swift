@@ -59,6 +59,12 @@ struct StepLinesTests {
         ])
     }
 
+    @Test func aLineBeforeTheLastKeepsMoreThanAWordOrTwoWhereItCan() {
+        #expect(lines("aaaa bbbb cccc dddd eeee ffff gggg, hhhh iiii jjjj kkkk llll mmmm.", room: 30) == [
+            "aaaa bbbb cccc dddd", "eeee ffff gggg,", "hhhh iiii jjjj kkkk llll mmmm.",
+        ])
+    }
+
     @Test func noLastLineHoldsAWordOrTwo() {
         let step = "When it is ready, restart it."
         #expect(lines(step, room: 20) == nil)
