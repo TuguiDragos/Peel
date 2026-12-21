@@ -137,21 +137,21 @@ struct PageSkeletonTests {
         #expect(abs(Double(bar.count) / bars.scale - Font.caption.capHeight) <= 1 / bars.scale)
     }
 
-    @Test func aButtonInASkeletonIsAShapeAsWideAsTheButton() async {
+    @Test func aButtonInASkeletonIsAShapeAsWideAsTheButton() async throws {
         for words in ["Show Folders", "Turn On Full Disk Access", "Open Peel Settings"] {
             let button = Button {} label: { Text(verbatim: words) }.buttonStyle(.bordered)
-            let shown = await OwnSize.of(button)
-            let shape = await OwnSize.of(
+            let shown = try await OwnSize.of(button)
+            let shape = try await OwnSize.of(
                 button.drawnInSkeleton(cornerRadius: .infinity).redacted(reason: .placeholder)
             )
             #expect(shape == shown, "\(words)")
         }
     }
 
-    @Test func aNoticeInASkeletonTakesTheRoomOfTheNoticeItStandsFor() async {
+    @Test func aNoticeInASkeletonTakesTheRoomOfTheNoticeItStandsFor() async throws {
         let notice = SkeletonNotice(kind: SkeletonNotice.kind(buttons: 3, isPadded: true)).frame(width: 300)
-        let shown = await OwnSize.of(notice)
-        let skeleton = await OwnSize.of(notice.redacted(reason: .placeholder))
+        let shown = try await OwnSize.of(notice)
+        let skeleton = try await OwnSize.of(notice.redacted(reason: .placeholder))
         #expect(shown.height > 40)
         #expect(skeleton == shown)
     }

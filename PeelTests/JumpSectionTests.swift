@@ -56,15 +56,13 @@ struct JumpSectionTests {
             defer: true
         )
         window.contentView = NSHostingView(rootView: Page(frames: frames))
-        for _ in 0..<150 {
+        try await until("the list jumps to the heading", pause: .milliseconds(10)) {
             window.layoutIfNeeded()
             window.displayIfNeeded()
-            try? await Task.sleep(for: .milliseconds(10))
+            let heading = frames.heading
+            return heading.height > 0 && frames.firstRow.height > 0 && heading.minY - frames.list.minY < heading.height
         }
 
-        try #require(frames.heading.height > 0 && frames.firstRow.height > 0, "heading \(frames.heading)")
-        let headingFromTheTop = frames.heading.minY - frames.list.minY
-        #expect(headingFromTheTop < frames.heading.height, "list \(frames.list), heading \(frames.heading)")
         #expect(frames.firstRow.minY >= frames.heading.maxY - 0.5, "heading \(frames.heading), row \(frames.firstRow)")
         #expect(frames.firstRow.maxY <= frames.list.maxY, "list \(frames.list), row \(frames.firstRow)")
     }

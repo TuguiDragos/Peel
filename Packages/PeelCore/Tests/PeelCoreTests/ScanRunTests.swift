@@ -112,7 +112,7 @@ struct ScanRunTests {
 
     /// While a scan runs, the page shows how many items it has read, a number that moves even while a folder
     /// does not answer.
-    @Test func aScanSaysHowMuchItHasRead() async {
+    @Test func aScanSaysHowMuchItHasRead() async throws {
         let scan = ScanRun()
         let waiting = Waiting()
         let asking = Task {
@@ -123,11 +123,9 @@ struct ScanRunTests {
         }
         await waiting.untilStarted()
 
-        for _ in 0..<500 where scan.itemsRead != 42 {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
+        let shown = try await holds(within: waitLimit, pause: .milliseconds(10)) { scan.itemsRead == 42 }
 
-        #expect(scan.itemsRead == 42)
+        #expect(shown, "the scan said how much it has read")
         scan.stop()
         _ = await asking.value
     }

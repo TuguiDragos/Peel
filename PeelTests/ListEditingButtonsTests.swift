@@ -10,7 +10,7 @@ struct ListEditingButtonsTests {
         var remove: CGFloat = 0
     }
 
-    @Test func theButtonsAtTheFootOfASettingsListAreAsHighAsTheHIGsSmallestControl() async {
+    @Test func theButtonsAtTheFootOfASettingsListAreAsHighAsTheHIGsSmallestControl() async throws {
         let heights = Heights()
         let form = Form {
             Section {
@@ -31,9 +31,9 @@ struct ListEditingButtonsTests {
         )
         window.contentView = NSHostingView(rootView: form)
 
-        for _ in 0..<200 where heights.add == 0 || heights.remove == 0 {
+        try await until("both buttons are laid out", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return heights.add > 0 && heights.remove > 0
         }
 
         #expect(heights.add >= 20)

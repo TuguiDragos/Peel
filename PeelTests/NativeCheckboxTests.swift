@@ -41,10 +41,10 @@ struct NativeCheckboxTests {
         return (window, try #require(button(in: host)))
     }
 
-    private func settle(_ window: NSWindow, until isDone: () -> Bool) async {
-        for _ in 0..<200 where !isDone() {
+    private func settle(_ window: NSWindow, until isDone: () -> Bool) async throws {
+        try await until("the checkbox shows the state it was given", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return isDone()
         }
     }
 
@@ -58,9 +58,9 @@ struct NativeCheckboxTests {
         defer { watch.invalidate() }
 
         choice.isOn = true
-        await settle(window) { button.state == .on }
+        try await settle(window) { button.state == .on }
         choice.isOn = false
-        await settle(window) { button.state == .off }
+        try await settle(window) { button.state == .off }
 
         #expect(stacks.count == 2)
         #expect(!stacks.joined().contains { $0.contains("AttributeGraph") })
@@ -102,8 +102,7 @@ struct NativeCheckboxTests {
         let (window, button) = try shown(choice)
         choice.isMixed = false
         choice.isOn = true
-        await settle(window) { button.state == .on }
-        #expect(button.state == .on)
+        try await settle(window) { button.state == .on }
         #expect(!button.allowsMixedState)
     }
 }

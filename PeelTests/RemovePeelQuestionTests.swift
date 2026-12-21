@@ -86,13 +86,11 @@ struct RemovePeelRowTests {
                 for await _ in waiting {}
             }
         }
-        var spinner: NSProgressIndicator?
-        for _ in 0..<200 where spinner == nil {
+        try await until("the spinner shows", pause: .milliseconds(10)) {
             host.layoutSubtreeIfNeeded()
-            spinner = Self.spinner(in: host)
-            try? await Task.sleep(for: .milliseconds(10))
+            return Self.spinner(in: host) != nil
         }
-        let shown = try #require(spinner)
+        let shown = try #require(Self.spinner(in: host))
         let frame = shown.convert(shown.bounds, to: host)
         ends.finish()
         await removal.value

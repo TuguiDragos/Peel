@@ -13,9 +13,8 @@ import Testing
         #expect(IconCache.icon(for: app) === earlier)
 
         made.defaults.set("ClearLight", forKey: "AppleIconAppearanceTheme")
-        for _ in 0..<10_000 where style.revision == 0 { await Task.yield() }
+        try await until("the icon style learns of the change", yielding: true) { style.revision > 0 }
 
-        #expect(style.revision > 0)
         #expect(try await built(app) !== earlier)
     }
 

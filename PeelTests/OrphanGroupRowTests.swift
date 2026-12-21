@@ -17,6 +17,10 @@ struct OrphanGroupRowTests {
         let box: NSButton
     }
 
+    private final class Laid {
+        var isDone = false
+    }
+
     private static let cache = OrphanItem(
         url: URL(filePath: "/Users/me/Library/Caches/org.example.tide"), kind: .caches, size: 10,
         modificationDate: nil, requiresPrivileges: false
@@ -60,14 +64,16 @@ struct OrphanGroupRowTests {
             contentRect: NSRect(x: 0, y: 0, width: 480, height: 80), styleMask: [.titled], backing: .buffered,
             defer: true
         )
+        let laid = Laid()
         let host = NSHostingView(
             rootView: OrphanGroupRow(group: group, selection: Rows(), keepsAMarksPlace: true, canUseHelper: false) {}
                 .frame(width: 480, height: 80, alignment: .top)
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in laid.isDone = true }
         )
         window.contentView = host
-        for _ in 0..<20 {
+        try await until("the row is laid out", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return laid.isDone
         }
         let why = OrphanGroupRow.whyNothingCanBeSelected(in: group)
 
@@ -93,9 +99,9 @@ struct OrphanGroupRowTests {
             .frame(width: 480, height: 80, alignment: .top)
         )
         window.contentView = host
-        for _ in 0..<100 where checkbox(in: host) == nil {
+        try await until("the checkbox of the group is laid out", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return checkbox(in: host) != nil
         }
         return Shown(window: window, box: try #require(checkbox(in: host)))
     }

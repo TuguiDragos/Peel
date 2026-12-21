@@ -13,4 +13,14 @@ struct UntilTests {
         #expect(looks.withLock { $0 } == 3)
         #expect(holdsNow(within: waitLimit) { true })
     }
+
+    @Test func anAnswerAskedForAsynchronouslyIsWaitedForAsLongAsTheLimitAndNoLonger() async throws {
+        let asked = Mutex(0)
+        #expect(try await !holds(within: .milliseconds(50), asking: { await Task.yield(); return false }))
+        #expect(try await holds(within: waitLimit, asking: {
+            await Task.yield()
+            return asked.withLock { $0 += 1; return $0 >= 3 }
+        }))
+        #expect(asked.withLock { $0 } == 3)
+    }
 }

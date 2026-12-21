@@ -28,11 +28,11 @@ struct MoreAboutSectionTests {
         .frame(width: 640)
     }
 
-    @Test func eachRowOpensOnlyWhatItSumsUp() async {
-        let closed = await OwnSize.of(rows(open: []))
-        let apps = await OwnSize.of(rows(open: [.defaultApps]))
-        let packages = await OwnSize.of(rows(open: [.packages]))
-        let both = await OwnSize.of(rows(open: [.defaultApps, .packages]))
+    @Test func eachRowOpensOnlyWhatItSumsUp() async throws {
+        let closed = try await OwnSize.of(rows(open: []))
+        let apps = try await OwnSize.of(rows(open: [.defaultApps]))
+        let packages = try await OwnSize.of(rows(open: [.packages]))
+        let both = try await OwnSize.of(rows(open: [.defaultApps, .packages]))
 
         #expect(apps.height > closed.height + 60, "\(closed) \(apps)")
         #expect(packages.height > closed.height + 40, "\(closed) \(packages)")
@@ -40,14 +40,14 @@ struct MoreAboutSectionTests {
         #expect(abs(both.height - closed.height - eachOpened) <= 1)
     }
 
-    @Test func everythingAnOpenRowListsIsARowOfTheListItself() async {
+    @Test func everythingAnOpenRowListsIsARowOfTheListItself() async throws {
         let listed = (1...14).map {
             PackageReceipt.Item(
                 url: URL(filePath: "/Library/org.example/File \($0)"), size: 1_000, requiresPrivileges: true
             )
         }
-        let closed = await rowsInAList(open: [], filesOutside: [receipts[0].id: listed])
-        let open = await rowsInAList(open: [.defaultApps, .packages], filesOutside: [receipts[0].id: listed])
+        let closed = try await rowsInAList(open: [], filesOutside: [receipts[0].id: listed])
+        let open = try await rowsInAList(open: [.defaultApps, .packages], filesOutside: [receipts[0].id: listed])
 
         let takeOvers = files.count + links.count
         #expect(open - closed == takeOvers + receipts.count + MoreAboutSection.mostListed + 1, "\(closed) \(open)")
@@ -55,7 +55,7 @@ struct MoreAboutSectionTests {
 
     private func rowsInAList(
         open: Set<MoreAboutSection.Row>, filesOutside: [PackageReceipt.ID: [PackageReceipt.Item]]
-    ) async -> Int {
+    ) async throws -> Int {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 640, height: 600), styleMask: [.titled], backing: .buffered,
             defer: true
@@ -67,15 +67,13 @@ struct MoreAboutSectionTests {
             )
         })
         var counted = 0
-        for _ in 0..<100 {
+        try await until("the list makes a table and its rows stay", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
             let rows = Self.table(in: window.contentView)?.numberOfRows ?? 0
-            if rows > 0, rows == counted { return rows }
-            counted = rows
-            try? await Task.sleep(for: .milliseconds(5))
+            defer { counted = rows }
+            return rows > 0 && rows == counted
         }
-        Issue.record("The list made no table to count rows in")
-        return 0
+        return counted
     }
 
     private static func table(in view: NSView?) -> NSTableView? {
@@ -97,10 +95,10 @@ struct MoreAboutSectionTests {
         #expect(MoreAboutSection.packagesTitle(count: 3) == "Installed by 3 Packages")
     }
 
-    @Test func nothingIsShownForAnAppThatOpensNothingAndCameWithNoPackage() async {
+    @Test func nothingIsShownForAnAppThatOpensNothingAndCameWithNoPackage() async throws {
         let empty = MoreAboutSection(
             app: app, files: [], links: [], receipts: [], filesOutside: [:], open: .constant([])
         )
-        #expect(await OwnSize.of(VStack { empty }).height == 0)
+        #expect(try await OwnSize.of(VStack { empty }).height == 0)
     }
 }

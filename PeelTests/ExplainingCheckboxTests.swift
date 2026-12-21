@@ -95,7 +95,7 @@ struct ExplainingCheckboxTests {
             library: library, app: app, updateStatus: nil, size: 4_000, isUnmeasured: false, sharesStorage: false,
             teamChange: nil, sort: .name, hasUpdate: false, isPicked: false, canBePicked: false, isExcluded: false
         )
-        let host = await Self.laidOut(row)
+        let host = try await Self.laidOut(row)
 
         #expect(Self.checkbox(in: host) == nil, "an app no page moves kept its checkbox")
         #expect(AppRow.whyNotPicked("Hxe").symbol == "hand.raised")
@@ -112,7 +112,7 @@ struct ExplainingCheckboxTests {
             isLocked: kind == .needsTheHelper, isExcluded: kind == .excluded, isLeftAlone: kind == .leftAlone,
             selection: Rows(), isSelected: false
         )
-        let host = await Self.laidOut(row, width: 720)
+        let host = try await Self.laidOut(row, width: 720)
 
         #expect(Self.checkbox(in: host) == nil, "a row that stays kept its checkbox")
         let symbol = switch kind {
@@ -156,10 +156,10 @@ struct ExplainingCheckboxTests {
         let inTrash = try await Self.show(
             HistoryRecordRow(history: history, record: record, place: .inTrash, failure: nil, isSelected: false)
         )
-        let gone = await Self.laidOut(
+        let gone = try await Self.laidOut(
             HistoryRecordRow(history: history, record: record, place: .gone, failure: nil, isSelected: false)
         )
-        let away = await Self.laidOut(HistoryRecordRow(
+        let away = try await Self.laidOut(HistoryRecordRow(
             history: history, record: record, place: .onADiskThatIsAway, failure: nil, isSelected: false
         ))
 
@@ -173,16 +173,16 @@ struct ExplainingCheckboxTests {
             == String(localized: "On a disk that isn’t connected"))
     }
 
-    @Test func theSymbolOfWhyTakesTheBoxsPlaceAtItsSize() async {
+    @Test func theSymbolOfWhyTakesTheBoxsPlaceAtItsSize() async throws {
         let why = ExplainingCheckbox.WhyNot(heading: "Left alone", detail: "Peel never removes that.", symbol: "hand.raised")
         let symbol = ExplainingCheckbox(isOn: .constant(false), label: "Thing", whyNot: why)
         let box = ExplainingCheckbox(isOn: .constant(false), label: "Thing")
 
-        #expect(Self.checkbox(in: await Self.laidOut(symbol)) == nil)
-        #expect(Self.checkbox(in: await Self.laidOut(box)) != nil)
-        let size = await OwnSize.of(symbol)
+        #expect(Self.checkbox(in: try await Self.laidOut(symbol)) == nil)
+        #expect(Self.checkbox(in: try await Self.laidOut(box)) != nil)
+        let size = try await OwnSize.of(symbol)
         #expect(size == NativeCheckbox.size(at: .regular))
-        #expect(await OwnSize.of(box) == size)
+        #expect(try await OwnSize.of(box) == size)
     }
 
     @Test func theSymbolOfWhyTakesClicksAcrossTheSmallestTargetOfAControl() {
@@ -283,24 +283,28 @@ struct ExplainingCheckboxTests {
         )
         let host = NSHostingView(rootView: view.frame(width: width, height: 120, alignment: .top))
         window.contentView = host
-        for _ in 0..<100 where checkbox(in: host) == nil {
+        try await until("the checkbox is laid out", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return checkbox(in: host) != nil
         }
         return Shown(window: window, box: try #require(checkbox(in: host)))
     }
 
     /// A view laid out in a window, never shown, for a test that asks whether it holds a checkbox.
-    private static func laidOut(_ view: some View, width: CGFloat = 480) async -> NSHostingView<some View> {
+    private static func laidOut(_ view: some View, width: CGFloat = 480) async throws -> NSHostingView<some View> {
+        let laid = Flag()
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: width, height: 120), styleMask: [.titled], backing: .buffered,
             defer: true
         )
-        let host = NSHostingView(rootView: view.frame(width: width, height: 120, alignment: .top))
+        let host = NSHostingView(
+            rootView: view.frame(width: width, height: 120, alignment: .top)
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in laid.isOn = true }
+        )
         window.contentView = host
-        for _ in 0..<20 {
+        try await until("the row is laid out", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return laid.isOn
         }
         return host
     }

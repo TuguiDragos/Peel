@@ -140,7 +140,7 @@ struct RowEndsTests {
 
     @Test func theSentenceOfLinesToCopyTakesTheWholeWidthAndCopySitsOnTheLines() async throws {
         let sentence = Text(verbatim: "Run these in Terminal. Each one deletes what it names, without the Trash.")
-        let width = await OwnSize.of(sentence.font(.caption)).width + 20
+        let width = try await OwnSize.of(sentence.font(.caption)).width + 20
         let copyable = CopyableLines(caption: sentence, lines: ["example cache prune", "example cache clean"])
         let pixels = try Rendered(inAWindowOf: copyable, width: width)
         let scale = pixels.scale
@@ -308,9 +308,9 @@ struct RowEndsTests {
                 .coordinateSpace(.named("host"))
         )
         window.contentView = host
-        for _ in 0..<100 where placed.row == .zero {
+        try await until("the row is laid out", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return placed.row != .zero
         }
         let checkbox = try #require(checkbox(in: host))
         let box = checkbox.convert(checkbox.bounds, to: host)

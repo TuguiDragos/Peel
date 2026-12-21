@@ -42,7 +42,7 @@ struct MarksBesideLinesTests {
 
     /// The row stands in a frame that never changes, so it is offered one size before and after: what it worked out
     /// for that size must not outlive the lines it was worked out for.
-    @Test func aRowFollowsItsLinesWhenTheyChange() async {
+    @Test func aRowFollowsItsLinesWhenTheyChange() async throws {
         let words = Words()
         let seen = Seen()
         let window = NSWindow(
@@ -54,19 +54,18 @@ struct MarksBesideLinesTests {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { seen.height = $0 }
                 .frame(width: 200, height: 200, alignment: .top)
         )
-        for _ in 0..<100 where seen.height == 0 {
+        try await until("the row is laid out", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return seen.height > 0
         }
         let oneLine = seen.height
 
         words.text = "Lines that are long enough to take three lines of words in a row two hundred points wide"
-        for _ in 0..<100 where seen.height == oneLine {
+        try await until("the row follows its new lines", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return seen.height != oneLine
         }
 
-        #expect(oneLine > 0)
         #expect(seen.height > 2 * oneLine, "\(oneLine) \(seen.height)")
     }
 }

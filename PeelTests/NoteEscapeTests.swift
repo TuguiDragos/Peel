@@ -55,13 +55,11 @@ import Testing
         )
         let host = NSHostingView(rootView: NoteCard(heading: Text(verbatim: "Left alone"), detail: nil))
         window.contentView = host
-        var anchor: ClosesNoteAtEscape.Anchor?
-        for _ in 0..<100 where anchor == nil {
+        try await until("the note is laid out with its anchor", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
-            anchor = Self.anchor(in: host)
+            return Self.anchor(in: host) != nil
         }
-        let watch = try #require(anchor).watch
+        let watch = try #require(Self.anchor(in: host)).watch
 
         #expect(watch.isWatching)
         window.contentView = nil

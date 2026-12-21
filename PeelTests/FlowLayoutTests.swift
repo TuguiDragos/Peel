@@ -43,9 +43,9 @@ struct FlowLayoutTests {
         )
         window.scale = scale
         window.contentView = NSHostingView(rootView: flow.frame(width: 400))
-        for _ in 0..<200 where baselines.y.count < 2 {
+        try await until("both baselines are read", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return baselines.y.count >= 2
         }
         let title = try #require(baselines.y["title"])
         let notes = try #require(baselines.y["notes"])

@@ -1845,8 +1845,7 @@ private nonisolated final class TestClock: Sendable {
         )
         func toldWhile(_ reading: @escaping () async -> Void) async throws -> Bool {
             let task = Task { await reading() }
-            for _ in 0..<10_000 where !library.scanRun.isRunning { await Task.yield() }
-            try #require(library.scanRun.isRunning)
+            try await until("the reading starts", yielding: true) { library.scanRun.isRunning }
             let told = library.isReadingAsAsked
             await task.value
             return told

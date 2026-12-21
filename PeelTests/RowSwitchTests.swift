@@ -11,7 +11,7 @@ struct RowSwitchTests {
 
     private static let title = "A switch whose title runs long, as titles do in German and Romanian"
 
-    @Test func theSwitchAtTheEndOfARowLeavesItsTitleWhole() async {
+    @Test func theSwitchAtTheEndOfARowLeavesItsTitleWhole() async throws {
         let font = NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
         let needed = (Self.title as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
         let width = Width()
@@ -34,12 +34,11 @@ struct RowSwitchTests {
         )
         window.contentView = NSHostingView(rootView: form)
 
-        for _ in 0..<200 where width.value == 0 {
+        try await until("the title of the row is laid out", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return width.value > 0
         }
 
-        #expect(width.value > 0)
         #expect(width.value + 1 >= needed)
     }
 

@@ -45,8 +45,8 @@ struct FloatingBarTests {
         }
     }
 
-    private func ideal(_ view: some View, in language: String) async -> CGFloat {
-        await OwnSize.of(view.environment(\.locale, Locale(identifier: language))).width
+    private func ideal(_ view: some View, in language: String) async throws -> CGFloat {
+        try await OwnSize.of(view.environment(\.locale, Locale(identifier: language))).width
     }
 
     private func button(_ title: LocalizedStringKey) -> some View {
@@ -65,7 +65,7 @@ struct FloatingBarTests {
     /// What the bar gives its words and its button in a column `width` wide.
     private func laidOut(
         _ reading: Reading, beside title: LocalizedStringKey, width: CGFloat, in language: String
-    ) async -> Frames {
+    ) async throws -> Frames {
         let frames = Frames()
         let bar = FloatingBar {
             HStack(spacing: 8) { words(reading) }
@@ -81,14 +81,14 @@ struct FloatingBarTests {
             defer: true
         )
         window.contentView = NSHostingView(rootView: bar)
-        for _ in 0..<100 where frames.words.isEmpty || frames.button.isEmpty {
+        try await until("the words and the button of the bar are laid out", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return !frames.words.isEmpty && !frames.button.isEmpty
         }
         return frames
     }
 
-    @Test func everyBarFitsTheNarrowestColumnItStandsInWithNothingCut() async {
+    @Test func everyBarFitsTheNarrowestColumnItStandsInWithNothingCut() async throws {
         let detail: CGFloat = 480
         let bars: [(column: CGFloat, title: LocalizedStringKey, readings: [Reading])] = [
             (detail, "Move to Trash", [.selected, .onPages, .moved, .lookedAt, .moving, .waiting]),
@@ -101,12 +101,12 @@ struct FloatingBarTests {
         var needs: Set<Int> = []
         for language in Bundle.main.localizations where language != "Base" {
             for bar in bars {
-                let whole = await ideal(button(bar.title), in: language)
-                let symbol = await ideal(symbolButton(bar.title), in: language)
+                let whole = try await ideal(button(bar.title), in: language)
+                let symbol = try await ideal(symbolButton(bar.title), in: language)
                 for reading in bar.readings {
-                    let needed = await ideal(HStack(spacing: 8) { words(reading) }.lineLimit(1), in: language) * 0.8
+                    let needed = try await ideal(HStack(spacing: 8) { words(reading) }.lineLimit(1), in: language) * 0.8
                     needs.insert(Int(needed))
-                    let given = await laidOut(reading, beside: bar.title, width: bar.column, in: language)
+                    let given = try await laidOut(reading, beside: bar.title, width: bar.column, in: language)
                     let button = given.button.width
                     if given.words.width < needed - 0.5 || button < whole - 0.5 && abs(button - symbol) > 0.5 {
                         cut.append("\(language) \(reading) in \(Int(bar.column)): words \(Int(given.words.width)) of "
@@ -142,10 +142,10 @@ struct FloatingBarTests {
         #expect(abs(words - figure) <= 0.25, "words at \(words), figure at \(figure)")
     }
 
-    @Test func aBarKeepsItsButtonsTitleWhereItFits() async {
-        let given = await laidOut(.selected, beside: "Move to Trash", width: ListColumn.width, in: "en")
+    @Test func aBarKeepsItsButtonsTitleWhereItFits() async throws {
+        let given = try await laidOut(.selected, beside: "Move to Trash", width: ListColumn.width, in: "en")
 
-        let whole = await ideal(button("Move to Trash"), in: "en")
+        let whole = try await ideal(button("Move to Trash"), in: "en")
 
         #expect(abs(given.button.width - whole) <= 0.5)
     }

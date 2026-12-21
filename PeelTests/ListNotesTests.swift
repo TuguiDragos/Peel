@@ -27,7 +27,7 @@ struct ListNotesTests {
         }
     }
 
-    @Test func aNoteUnderAListsRowsShowsEveryLine() async {
+    @Test func aNoteUnderAListsRowsShowsEveryLine() async throws {
         let heights = Heights()
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 320, height: 600), styleMask: [.titled],
@@ -35,12 +35,11 @@ struct ListNotesTests {
         )
         window.contentView = NSHostingView(rootView: Page(heights: heights))
 
-        for _ in 0..<200 where heights.note == 0 || heights.row == 0 {
+        try await until("the row and its note are laid out", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return heights.note > 0 && heights.row > 0
         }
 
-        #expect(heights.row > 0)
         #expect(heights.note > 3 * heights.row)
     }
 }

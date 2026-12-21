@@ -13,7 +13,7 @@ struct SpaceStepTests {
 
     private static let step = "Drag an older version to the Trash in Finder, or use the .NET Uninstall Tool, and drag every other older version you no longer need to the Trash in Finder as well."
 
-    @Test func aLongStepInARowShowsEveryLine() async {
+    @Test func aLongStepInARowShowsEveryLine() async throws {
         let frame = Frame()
         let page = List {
             Section {
@@ -32,9 +32,9 @@ struct SpaceStepTests {
         )
         window.contentView = NSHostingView(rootView: page)
 
-        for _ in 0..<200 where frame.size == .zero {
+        try await until("the step is laid out", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return frame.size != .zero
         }
 
         let needed = (Self.step as NSString).boundingRect(

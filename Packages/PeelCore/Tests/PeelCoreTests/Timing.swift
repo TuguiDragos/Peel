@@ -47,6 +47,28 @@ func holds(
     return true
 }
 
+/// The same wait for an answer that is asked for asynchronously.
+func until(
+    _ what: Comment, limit: Duration = waitLimit, pause: Duration = .milliseconds(1),
+    isolation: isolated (any Actor)? = #isolation, sourceLocation: SourceLocation = #_sourceLocation,
+    asking condition: () async -> Bool
+) async throws {
+    let held = try await holds(within: limit, pause: pause, isolation: isolation, asking: condition)
+    try #require(held, what, sourceLocation: sourceLocation)
+}
+
+func holds(
+    within limit: Duration, pause: Duration = .milliseconds(1), isolation: isolated (any Actor)? = #isolation,
+    asking condition: () async -> Bool
+) async throws -> Bool {
+    let deadline = ContinuousClock.now + limit
+    while !(await condition()) {
+        guard ContinuousClock.now < deadline else { return false }
+        try await Task.sleep(for: pause)
+    }
+    return true
+}
+
 /// The same wait on a thread that cannot suspend; false once `limit` has passed.
 @discardableResult
 func untilNow(

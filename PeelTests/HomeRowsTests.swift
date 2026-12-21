@@ -133,18 +133,18 @@ struct HomeRowsTests {
         #expect(model.appManagementNotKnownYet.hasSuffix(" " + edge))
     }
 
-    @Test func aRowPutsItsButtonUnderItsWordsWhenTheyDoNotFitBesideIt() async {
+    @Test func aRowPutsItsButtonUnderItsWordsWhenTheyDoNotFitBesideIt() async throws {
         let words = VStack(alignment: .leading, spacing: 1) {
             Text(verbatim: "Peel bei der Anmeldung öffnen").font(.system(.body, design: .rounded, weight: .bold))
             Text(verbatim: "Off in Login Items & Extensions").font(.system(size: 11.5, weight: .medium))
         }
         let button = Button {} label: { Text(verbatim: "Systemeinstellungen öffnen") }.buttonStyle(.stickerQuiet)
-        let (wordsSize, buttonSize) = (await OwnSize.of(words), await OwnSize.of(button))
+        let (wordsSize, buttonSize) = (try await OwnSize.of(words), try await OwnSize.of(button))
         let row = { (width: CGFloat) in WordsAndButton { words } button: { button }.frame(width: width) }
 
-        let under = await OwnSize.of(row(wordsSize.width + 12 + buttonSize.width - 2)).height
+        let under = try await OwnSize.of(row(wordsSize.width + 12 + buttonSize.width - 2)).height
         #expect(abs(under - (wordsSize.height + 6 + buttonSize.height)) <= 1, "\(under) points high")
-        let beside = await OwnSize.of(row(wordsSize.width + 12 + buttonSize.width + 2)).height
+        let beside = try await OwnSize.of(row(wordsSize.width + 12 + buttonSize.width + 2)).height
         #expect(abs(beside - max(wordsSize.height, buttonSize.height)) <= 1, "\(beside) points high")
     }
 

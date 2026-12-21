@@ -27,15 +27,15 @@ private func button(_ title: String, into frames: Frames) -> some View {
 @MainActor
 private func laidOut(
     _ view: some View, width: CGFloat, frames: Frames, buttons: Int, detail: Bool = false
-) async -> Frames {
+) async throws -> Frames {
     let window = NSWindow(
         contentRect: NSRect(x: 0, y: 0, width: width, height: 600), styleMask: [.titled],
         backing: .buffered, defer: true
     )
     window.contentView = NSHostingView(rootView: view.frame(width: width))
-    for _ in 0..<200 where frames.buttons.count < buttons || frames.panel.isEmpty || detail && frames.detail == nil {
+    try await until("the panel and its buttons are laid out", pause: .milliseconds(5)) {
         window.layoutIfNeeded()
-        try? await Task.sleep(for: .milliseconds(5))
+        return frames.buttons.count >= buttons && !frames.panel.isEmpty && (!detail || frames.detail != nil)
     }
     return frames
 }
@@ -45,18 +45,18 @@ private let paragraph = "Peel couldn’t look inside /Library/Bluetooth, /Librar
 
 @MainActor
 struct NoticeLayoutTests {
-    private func notice(_ detail: String, width: CGFloat) async -> Frames {
+    private func notice(_ detail: String, width: CGFloat) async throws -> Frames {
         let frames = Frames()
         let view = Notice(title: Text(verbatim: "Some folders couldn’t be read"), detail: nil, step: "\(detail)") {
             button("Open System Settings", into: frames)
             button("Reopen Peel", into: frames)
         }
         .measured(into: frames)
-        return await laidOut(view, width: width, frames: frames, buttons: 2)
+        return try await laidOut(view, width: width, frames: frames, buttons: 2)
     }
 
     @Test func inANarrowColumnTheButtonsShareOneLineInTheMiddle() async throws {
-        let frames = await notice(
+        let frames = try await notice(
             "Peel couldn’t look inside /Library/Bluetooth and 16 more folders, so something may be there that isn’t listed.",
             width: 340
         )
@@ -69,7 +69,7 @@ struct NoticeLayoutTests {
     }
 
     @Test func aLongStepSendsItsButtonsUnderIt() async throws {
-        let frames = await notice([paragraph, paragraph, paragraph].joined(separator: "\n\n"), width: 900)
+        let frames = try await notice([paragraph, paragraph, paragraph].joined(separator: "\n\n"), width: 900)
         let settings = try #require(frames.buttons["Open System Settings"])
         let reopen = try #require(frames.buttons["Reopen Peel"])
 
@@ -78,25 +78,25 @@ struct NoticeLayoutTests {
     }
 
     @Test func aShortNoticeHasItsButtonsInItsMiddle() async throws {
-        let frames = await notice("Give Peel Full Disk Access.", width: 900)
+        let frames = try await notice("Give Peel Full Disk Access.", width: 900)
         let reopen = try #require(frames.buttons["Reopen Peel"])
 
         #expect(abs(reopen.midY - frames.panel.midY) < 1)
         #expect(abs(reopen.maxX - (frames.panel.maxX - 12)) < 1)
     }
 
-    @Test func aDetailWaitsInTheCircledIRatherThanUnderTheTitle() async {
-        func panel(_ detail: Text?) async -> CGRect {
+    @Test func aDetailWaitsInTheCircledIRatherThanUnderTheTitle() async throws {
+        func panel(_ detail: Text?) async throws -> CGRect {
             let frames = Frames()
             let view = Notice(title: Text(verbatim: "Some folders couldn’t be read"), detail: detail, kind: .note) {
                 button("Open System Settings", into: frames)
             }
             .measured(into: frames)
-            return await laidOut(view, width: 600, frames: frames, buttons: 1).panel
+            return try await laidOut(view, width: 600, frames: frames, buttons: 1).panel
         }
 
-        let withDetail = await panel(Text(verbatim: [paragraph, paragraph].joined(separator: "\n\n")))
-        let without = await panel(nil)
+        let withDetail = try await panel(Text(verbatim: [paragraph, paragraph].joined(separator: "\n\n")))
+        let without = try await panel(nil)
 
         #expect(withDetail.height == without.height, "the detail took lines under the title")
     }
@@ -116,7 +116,8 @@ struct NoticeLayoutTests {
             button("Open Peel Settings", into: frames)
         }
         .measured(into: frames)
-        let open = try #require(await laidOut(view, width: 560, frames: frames, buttons: 1).buttons["Open Peel Settings"])
+        let laid = try await laidOut(view, width: 560, frames: frames, buttons: 1)
+        let open = try #require(laid.buttons["Open Peel Settings"])
 
         #expect(abs(open.midY - frames.panel.midY) < 1)
         #expect(abs(open.maxX - (frames.panel.maxX - 12)) < 1)
@@ -148,7 +149,7 @@ struct NoticeLayoutTests {
 
 @MainActor
 struct UpdatePanelLayoutTests {
-    private func panel(_ detail: String, width: CGFloat) async -> Frames {
+    private func panel(_ detail: String, width: CGFloat) async throws -> Frames {
         let frames = Frames()
         let view = UpdatePanel(version: "2.0", notes: .notAskedYet, link: nil) {
             Text(verbatim: detail)
@@ -156,11 +157,11 @@ struct UpdatePanelLayoutTests {
             button("Open Tidewater", into: frames)
         }
         .measured(into: frames)
-        return await laidOut(view, width: width, frames: frames, buttons: 1)
+        return try await laidOut(view, width: width, frames: frames, buttons: 1)
     }
 
     @Test func inANarrowColumnTheButtonStandsAtTheRightEdge() async throws {
-        let frames = await panel("Tidewater updates itself. Open it and choose Check for Updates in its menu.", width: 340)
+        let frames = try await panel("Tidewater updates itself. Open it and choose Check for Updates in its menu.", width: 340)
         let open = try #require(frames.buttons["Open Tidewater"])
 
         #expect(abs(open.maxX - (frames.panel.maxX - 12)) < 1)
@@ -177,13 +178,14 @@ struct UpdatePanelLayoutTests {
                 }
         }
         .measured(into: frames)
-        let upgrade = try #require(await laidOut(view, width: 500, frames: frames, buttons: 1).buttons["upgrade"])
+        let laid = try await laidOut(view, width: 500, frames: frames, buttons: 1)
+        let upgrade = try #require(laid.buttons["upgrade"])
 
         #expect(upgrade.minY < frames.panel.midY)
     }
 
     @Test func underALongTextTheButtonStandsBelowIt() async throws {
-        let frames = await panel([paragraph, paragraph, paragraph].joined(separator: "\n\n"), width: 900)
+        let frames = try await panel([paragraph, paragraph, paragraph].joined(separator: "\n\n"), width: 900)
         let open = try #require(frames.buttons["Open Tidewater"])
 
         #expect(abs(open.maxY - (frames.panel.maxY - 12)) < 1)
@@ -195,7 +197,7 @@ struct UpdatePanelLayoutTests {
             url: try #require(URL(string: "https://example.com")), title: "Website", leadsToTheNotes: false
         )
         let notes = try #require(ReleaseNotes(plainText: "Fixes a crash when the window closes.\n\nAdds a setting."))
-        func height(_ standing: ReleaseNotesMemory.Standing, link: ReleaseNotesLink?) async -> CGFloat {
+        func height(_ standing: ReleaseNotesMemory.Standing, link: ReleaseNotesLink?) async throws -> CGFloat {
             let frames = Frames()
             let view = UpdatePanel(version: "2.0", notes: standing, link: link) {
                 Text(verbatim: "The maker has it. Update from inside the app.")
@@ -203,12 +205,12 @@ struct UpdatePanelLayoutTests {
                 button("Open Tidewater", into: frames)
             }
             .measured(into: frames)
-            return await laidOut(view, width: 700, frames: frames, buttons: 1).panel.height
+            return try await laidOut(view, width: 700, frames: frames, buttons: 1).panel.height
         }
-        let alone = await height(.notAskedYet, link: nil)
+        let alone = try await height(.notAskedYet, link: nil)
 
         for standing in [ReleaseNotesMemory.Standing.found(notes), .notGiven, .unanswered, .notAskedYet] {
-            let withLink = await height(standing, link: site)
+            let withLink = try await height(standing, link: site)
             #expect(withLink < alone + 10, "\(standing) took a line of its own")
         }
     }
@@ -253,7 +255,7 @@ struct UpdatePanelLayoutTests {
                 button("Open Tidewater", into: frames)
             }
             .measured(into: frames)
-            _ = await laidOut(view, width: width, frames: frames, buttons: 1, detail: true)
+            _ = try await laidOut(view, width: width, frames: frames, buttons: 1, detail: true)
             let detail = try #require(frames.detail)
             return detail.minX - frames.panel.minX
         }
@@ -267,7 +269,7 @@ struct UpdatePanelLayoutTests {
 
     @Test func wordsThatWouldFitAloneWrapBesideTheButtonRatherThanSendItUnder() async throws {
         for width in stride(from: 600, through: 720, by: 20) {
-            let frames = await panel(
+            let frames = try await panel(
                 "Homebrew has it in its catalog, but this copy came from elsewhere. Open Tidewater to update.",
                 width: CGFloat(width)
             )

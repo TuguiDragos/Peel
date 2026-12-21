@@ -23,9 +23,7 @@ struct TrashWatchTests {
         }
 
         try FileManager.default.moveItem(at: staged, to: trash.appending(path: "Example.app"))
-        for _ in 0..<200 where arrived.isEmpty {
-            try await Task.sleep(for: .milliseconds(25))
-        }
+        try await until("the watch tells of the app", pause: .milliseconds(25)) { !arrived.isEmpty }
 
         #expect(arrived.map(\.url.lastPathComponent) == ["Example.app"])
         #expect(arrived.map(\.cameInAFolder) == [false])
@@ -56,9 +54,7 @@ struct TrashWatchTests {
             at: trash.appending(path: "Linked Suite"), withDestinationURL: linked
         )
         try FileManager.default.moveItem(at: suite, to: trash.appending(path: "Example Suite"))
-        for _ in 0..<200 where arrived.isEmpty {
-            try await Task.sleep(for: .milliseconds(25))
-        }
+        try await until("the watch tells of the app", pause: .milliseconds(25)) { !arrived.isEmpty }
 
         #expect(arrived.map(\.url.lastPathComponent) == ["Example Suite.app"])
         #expect(arrived.map(\.cameInAFolder) == [true])
@@ -80,9 +76,7 @@ struct TrashWatchTests {
 
         try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
         try FileManager.default.moveItem(at: staged, to: trash.appending(path: "Example.app"))
-        for _ in 0..<200 where arrived.isEmpty {
-            try await Task.sleep(for: .milliseconds(25))
-        }
+        try await until("the watch tells of the app", pause: .milliseconds(25)) { !arrived.isEmpty }
 
         #expect(watch.isActive)
         #expect(arrived.map(\.url.lastPathComponent) == ["Example.app"])
@@ -104,15 +98,10 @@ struct TrashWatchTests {
         }
 
         try FileManager.default.removeItem(at: trash)
-        for _ in 0..<200 where !watch.isWaitingForTheTrash {
-            try await Task.sleep(for: .milliseconds(25))
-        }
-        #expect(watch.isWaitingForTheTrash)
+        try await until("the watch waits for the Trash again", pause: .milliseconds(25)) { watch.isWaitingForTheTrash }
         try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
         try FileManager.default.moveItem(at: staged, to: trash.appending(path: "Example.app"))
-        for _ in 0..<200 where arrived.isEmpty {
-            try await Task.sleep(for: .milliseconds(25))
-        }
+        try await until("the watch tells of the app", pause: .milliseconds(25)) { !arrived.isEmpty }
 
         #expect(arrived.map(\.url.lastPathComponent) == ["Example.app"])
     }
@@ -138,9 +127,7 @@ struct TrashWatchTests {
         try FileManager.default.moveItem(at: staged, to: trash.appending(path: "Example.app"))
         // As `TrashMonitor` does when the list of apps changes: nothing in `.Trashes` can be watched.
         watch.lookForTheTrash()
-        for _ in 0..<200 where arrived.isEmpty {
-            try await Task.sleep(for: .milliseconds(25))
-        }
+        try await until("the watch tells of the app", pause: .milliseconds(25)) { !arrived.isEmpty }
 
         #expect(watch.isActive)
         #expect(arrived.map(\.url.lastPathComponent) == ["Example.app"])

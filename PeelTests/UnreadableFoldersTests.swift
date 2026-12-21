@@ -81,13 +81,6 @@ struct UnreadableFoldersReasonTests {
         }
     }
 
-    private func settle(_ host: NSView, until isDone: () -> Bool) async {
-        for _ in 0..<200 where !isDone() {
-            host.layoutSubtreeIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-    }
-
     @Test func aReasonIsGivenOnlyForTheFoldersItWasFoundFor() async throws {
         let parent = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         let closed = parent.appending(path: "Folder A", directoryHint: .isDirectory)
@@ -105,8 +98,10 @@ struct UnreadableFoldersReasonTests {
         host.layoutSubtreeIfNeeded()
         let withoutAReason = host.fittingSize.height
         shown.folders = [closed]
-        await settle(host) { host.fittingSize.height > withoutAReason }
-        #expect(host.fittingSize.height > withoutAReason)
+        try await until("the reason of the closed folder shows", pause: .milliseconds(5)) {
+            host.layoutSubtreeIfNeeded()
+            return host.fittingSize.height > withoutAReason
+        }
 
         shown.folders = [open]
         host.layoutSubtreeIfNeeded()

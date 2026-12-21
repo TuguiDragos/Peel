@@ -5,7 +5,7 @@ import Testing
 struct StandingWorkTests {
     /// Remove Peel pauses the work Peel keeps running, a folder watcher among it, so nothing writes Peel's files again
     /// while they go to the Trash, and resumes it when Peel stays where it was.
-    @Test func pausesEveryPieceAndResumesThem() async {
+    @Test func pausesEveryPieceAndResumesThem() async throws {
         var started = 0
         var ended = 0
         let (changes, _) = AsyncStream<Void>.makeStream()
@@ -15,22 +15,20 @@ struct StandingWorkTests {
             for await _ in changes {}
             ended += 1
         }])
-        await settle { started == 1 }
+        try await until("the piece starts", yielding: true) { started == 1 }
 
         work.pause()
-        await settle { ended == 1 }
-        #expect(ended == 1, "a piece went on after the pause")
+        try await until("the piece ends with the pause", yielding: true) { ended == 1 }
 
         work.resume()
-        await settle { started == 2 }
-        #expect(started == 2)
+        try await until("the piece starts again", yielding: true) { started == 2 }
         work.start([{ started += 10 }])
-        await settle { false }
+        await giveTheMainActorItsTurns()
         #expect(started == 2, "a second start ran the work again")
         work.pause()
     }
 
-    @Test func aPauseStopsEveryPagesScanAndWhatItWasGivenToStop() async {
+    @Test func aPauseStopsEveryPagesScanAndWhatItWasGivenToStop() async throws {
         let scans = RunningScans()
         let work = StandingWork(scans: scans)
         let run = ScanRun(among: scans)
@@ -45,7 +43,7 @@ struct StandingWorkTests {
                 return true
             }
         }
-        await settle { run.isRunning }
+        try await until("the scan runs", yielding: true) { run.isRunning }
 
         work.pause()
 
@@ -56,7 +54,7 @@ struct StandingWorkTests {
         #expect(await scan.value == nil)
     }
 
-    @Test func aScanOfAnotherListKeepsRunningThroughAPause() async {
+    @Test func aScanOfAnotherListKeepsRunningThroughAPause() async throws {
         let work = StandingWork(scans: RunningScans())
         let run = ScanRun(among: RunningScans())
         let (never, _) = AsyncStream<Void>.makeStream()
@@ -66,7 +64,7 @@ struct StandingWorkTests {
                 return true
             }
         }
-        await settle { run.isRunning }
+        try await until("the scan runs", yielding: true) { run.isRunning }
 
         work.pause()
 
@@ -75,8 +73,9 @@ struct StandingWorkTests {
         _ = await scan.value
     }
 
-    private func settle(until done: () -> Bool) async {
-        for _ in 0..<1_000 where !done() {
+    /// Work started from the main actor runs in the order it was queued there, so these turns give it time to start.
+    private func giveTheMainActorItsTurns() async {
+        for _ in 0..<1_000 {
             await Task.yield()
         }
     }

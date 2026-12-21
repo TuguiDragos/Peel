@@ -223,7 +223,7 @@ struct UninstallQuestionTests {
         #expect(question.addCancelButton(withTitle: "Zzyzx").keyEquivalent == "\u{1b}")
     }
 
-    @Test func theQuestionClosesWhenItsPageGoes() async {
+    @Test func theQuestionClosesWhenItsPageGoes() async throws {
         let question = RemovalQuestion()
         // Asked before the page appears, so no alert is ever shown.
         question.ask(RemovalRequest(urls: [example.url], sizes: [:]))
@@ -237,11 +237,9 @@ struct UninstallQuestionTests {
         #expect(question.isAsking)
 
         page.isShown = false
-        for _ in 0..<100 where question.isAsking {
+        try await until("the question closes with its page", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return !question.isAsking
         }
-
-        #expect(!question.isAsking)
     }
 }

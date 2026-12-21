@@ -239,12 +239,9 @@ struct OnItsOwnTests {
 
         kill(held.pid, SIGKILL)
 
-        var reaped = false
-        for _ in 0..<1_500 where !reaped {
-            try await Task.sleep(for: .milliseconds(20))
-            reaped = ProcessEnds.startTime(of: held.pid) == nil
+        try await until("the program does not stay a zombie", pause: .milliseconds(20)) {
+            ProcessEnds.startTime(of: held.pid) == nil
         }
-        #expect(reaped, "the program stays a zombie")
     }
 
     /// macOS hangs up every member of a group of processes it takes for orphaned while one of them is stopped, and a

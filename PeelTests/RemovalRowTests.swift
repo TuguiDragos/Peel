@@ -41,7 +41,7 @@ struct RemovalRowTests {
         #expect(height(insideListed: "/Library/Application Support/org.example.vendor") == height(insideListed: nil))
     }
 
-    @Test func aRowWithABadgeIsNeverWiderThanItsTable() async {
+    @Test func aRowWithABadgeIsNeverWiderThanItsTable() async throws {
         for hasKind in [true, false] {
             let limit = RemovalRow.compactBelow(hasKind: hasKind)
             for width in [limit - 8, limit, limit + 4, limit + 40] {
@@ -52,8 +52,7 @@ struct RemovalRowTests {
                         isLocked: badge == "locked", isExcluded: badge == "excluded", isLeftAlone: badge == "left alone",
                         selection: Rows(), isSelected: false
                     )
-                    let laidOut = await Self.width(of: row, in: width)
-                    #expect(laidOut <= width + 0.5, "\(badge), kind \(hasKind), in \(width): \(laidOut) wide")
+                    try await Self.settles(row, within: width, "\(badge), kind \(hasKind), in \(width)")
                 }
             }
         }
@@ -63,8 +62,8 @@ struct RemovalRowTests {
         var width: CGFloat = 0
     }
 
-    /// How wide `row` lays itself out in a window `width` wide, once its own measuring has settled.
-    private static func width(of row: RemovalRow, in width: CGFloat) async -> CGFloat {
+    /// Lays `row` out in a window `width` wide until its own measuring has brought it within that width.
+    private static func settles(_ row: RemovalRow, within width: CGFloat, _ which: String) async throws {
         let measured = Measured()
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: width, height: 120), styleMask: [.titled], backing: .buffered,
@@ -75,11 +74,10 @@ struct RemovalRowTests {
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { measured.width = $0 }
                 .frame(width: width, alignment: .leading)
         )
-        for _ in 0..<20 {
+        try await until("\(which): the row comes within its table", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return measured.width > 0 && measured.width <= width + 0.5
         }
-        return measured.width
     }
 
     private func badgedHeight(of path: String, atWidth width: CGFloat) -> CGFloat {

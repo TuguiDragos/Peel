@@ -10,7 +10,7 @@ struct SidebarRulerTests {
         var measured: CGFloat = 0
     }
 
-    @Test func theRulerMeasuresALabelAsWideAsAChosenRowDrawsIt() async {
+    @Test func theRulerMeasuresALabelAsWideAsAChosenRowDrawsIt() async throws {
         let name = "Elementi in background"
         let widths = Widths()
         let sidebar = List(selection: .constant("chosen")) {
@@ -41,12 +41,11 @@ struct SidebarRulerTests {
         )
         window.contentView = NSHostingView(rootView: sidebar)
 
-        for _ in 0..<200 where widths.chosen == 0 || widths.measured == 0 {
+        try await until("the chosen row and the ruler are laid out", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return widths.chosen > 0 && widths.measured > 0
         }
 
-        #expect(widths.chosen > 0)
         #expect(widths.measured >= widths.chosen)
     }
 }

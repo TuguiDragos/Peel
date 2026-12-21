@@ -163,9 +163,9 @@ struct WordsBesideWordsTests {
             defer: true
         )
         window.contentView = NSHostingView(rootView: form)
-        for _ in 0..<200 where !baselines.areAllRead {
+        try await until("every baseline is read", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return baselines.areAllRead
         }
         let label = try #require(baselines.label), value = try #require(baselines.value)
         let labeledRow = try #require(baselines.labeledRow)

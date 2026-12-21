@@ -11,7 +11,7 @@ struct HomebrewFindingRowTests {
 
     private static let line = "Command-line tools using this file may accept forged TLS certificates:"
 
-    @Test func aLineOfHomebrewsTextUnderItsSummaryIsShownWhole() async {
+    @Test func aLineOfHomebrewsTextUnderItsSummaryIsShownWhole() async throws {
         let frame = Frame()
         let list = List {
             HomebrewFindingLine(line: Self.line)
@@ -23,9 +23,9 @@ struct HomebrewFindingRowTests {
         )
         window.contentView = NSHostingView(rootView: list)
 
-        for _ in 0..<200 where frame.size == .zero {
+        try await until("the line is laid out", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return frame.size != .zero
         }
 
         let caption = NSFont.preferredFont(forTextStyle: .caption1).pointSize

@@ -64,29 +64,29 @@ struct HistorySelectFocusTests {
         )
         window.contentView = NSHostingView(rootView: page)
 
-        let lists = try #require(await outlines(in: window, count: 2))
+        let lists = try await outlines(in: window, count: 2)
         let removals = lists[0], itemsList = lists[1]
 
-        #expect(await offer(in: window, focusing: itemsList, offered) { $0?.part == nil })
+        #expect(try await offer(in: window, focusing: itemsList, offered) { $0?.part == nil })
         offered.commands?.all.perform()
         #expect(history.selectedIDs == Set(batch.records.map(\.id)))
         #expect(history.checkedRemovals.isEmpty)
 
-        #expect(await offer(in: window, focusing: removals, offered) { $0?.part != nil })
+        #expect(try await offer(in: window, focusing: removals, offered) { $0?.part != nil })
         offered.commands?.all.perform()
         #expect(history.checkedRemovals == [batch.id])
     }
 
     /// The lists of the window, left to right, once SwiftUI has made `count` of them and the page has its items.
-    private func outlines(in window: NSWindow, count: Int) async -> [NSOutlineView]? {
-        for _ in 0..<200 {
-            let found = Self.outlines(in: window.contentView).sorted {
+    private func outlines(in window: NSWindow, count: Int) async throws -> [NSOutlineView] {
+        var found: [NSOutlineView] = []
+        try await until("SwiftUI makes the lists and the page has its items", pause: .milliseconds(50)) {
+            found = Self.outlines(in: window.contentView).sorted {
                 $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX
             }
-            if found.count >= count, found[1].numberOfRows > 3 { return found }
-            try? await Task.sleep(for: .milliseconds(50))
+            return found.count >= count && found[1].numberOfRows > 3
         }
-        return nil
+        return found
     }
 
     private static func outlines(in view: NSView?) -> [NSOutlineView] {
@@ -97,12 +97,10 @@ struct HistorySelectFocusTests {
     /// Gives `list` the keyboard focus, then waits until what the window offers answers `wanted`.
     private func offer(
         in window: NSWindow, focusing list: NSOutlineView, _ offered: Offered, _ wanted: (SelectCommands?) -> Bool
-    ) async -> Bool {
+    ) async throws -> Bool {
         guard window.makeFirstResponder(list) else { return false }
-        for _ in 0..<200 {
-            if offered.commands != nil, wanted(offered.commands) { return true }
-            try? await Task.sleep(for: .milliseconds(50))
+        return try await holds(within: waitLimit, pause: .milliseconds(50)) {
+            offered.commands != nil && wanted(offered.commands)
         }
-        return false
     }
 }

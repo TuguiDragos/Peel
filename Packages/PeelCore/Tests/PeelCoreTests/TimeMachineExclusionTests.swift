@@ -3,13 +3,12 @@ import Foundation
 import Testing
 
 struct TimeMachineExclusionTests {
-    /// Returns whether, within 2 seconds, the excluded folders among `urls` become exactly `expected`. Right
-    /// after the call that sets the mark, and more so under load, a read can still show the old state.
+    /// Returns whether the excluded folders among `urls` become exactly `expected`. Right after the call that sets
+    /// the mark, and more so under load, a read can still show the old state.
     private func settles(_ urls: [URL], as expected: Set<URL>) async throws -> Bool {
-        for _ in 0..<100 where TimeMachineExclusion.excluded(among: urls) != expected {
-            try await Task.sleep(for: .milliseconds(20))
+        try await holds(within: waitLimit, pause: .milliseconds(20)) {
+            TimeMachineExclusion.excluded(among: urls) == expected
         }
-        return TimeMachineExclusion.excluded(among: urls) == expected
     }
 
     /// What each folder reads as, what its parent reads as, and whether the mark is still on the disk, so a failure

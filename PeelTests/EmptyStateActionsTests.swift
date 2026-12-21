@@ -23,7 +23,7 @@ struct EmptyStateActionsTests {
         }
     }
 
-    @Test func buttonsThatFitStandAsAnEmptyStateSpacesItsOwn() async {
+    @Test func buttonsThatFitStandAsAnEmptyStateSpacesItsOwn() async throws {
         let frames = Frames()
         let page = VStack {
             ContentUnavailableView {
@@ -43,9 +43,9 @@ struct EmptyStateActionsTests {
         )
         window.contentView = NSHostingView(rootView: page)
 
-        for _ in 0..<200 where frames.all.count < 6 {
+        try await until("the six buttons are laid out", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return frames.all.count >= 6
         }
 
         func gap(_ tag: String) -> CGFloat? {
@@ -63,7 +63,7 @@ struct EmptyStateActionsTests {
 
     @Test(arguments: [260.0, 300, 340, 600])
     func noButtonOfAnEmptyStateComesOutNarrowerThanItsWords(width: Double) async throws {
-        let frames = await Self.laidOut(width: width)
+        let frames = try await Self.laidOut(width: width)
 
         for title in Self.titles {
             let frame = try #require(frames.all[title])
@@ -74,7 +74,7 @@ struct EmptyStateActionsTests {
 
     @Test(arguments: [260.0, 600])
     func theButtonsOfAnEmptyStateStandInTheMiddleOfIt(width: Double) async throws {
-        let frames = await Self.laidOut(width: width)
+        let frames = try await Self.laidOut(width: width)
         let first = try #require(frames.all[Self.titles[0]])
         let second = try #require(frames.all[Self.titles[1]])
         let words = try #require(frames.all["words"])
@@ -90,7 +90,7 @@ struct EmptyStateActionsTests {
         #expect(first.minY >= words.maxY)
     }
 
-    private static func laidOut(width: Double) async -> Frames {
+    private static func laidOut(width: Double) async throws -> Frames {
         let frames = Frames()
         let view = ContentUnavailableView {
             Label("Not Everything Could Be Read", systemImage: "exclamationmark.triangle")
@@ -116,9 +116,9 @@ struct EmptyStateActionsTests {
             defer: true
         )
         window.contentView = NSHostingView(rootView: view)
-        for _ in 0..<200 where frames.all.count < titles.count {
+        try await until("the words and both buttons are laid out", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return frames.all["words"] != nil && titles.allSatisfy { frames.all[$0] != nil }
         }
         window.layoutIfNeeded()
         try? await Task.sleep(for: .milliseconds(20))

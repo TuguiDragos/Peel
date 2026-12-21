@@ -10,14 +10,14 @@ struct WhatLeftTests {
         var count = 0
     }
 
-    private func settle(_ host: NSView, until isDone: () -> Bool) async {
-        for _ in 0..<200 where !isDone() {
+    private func settle(_ host: NSView, until isDone: () -> Bool) async throws {
+        try await until("the page looks for what left", pause: .milliseconds(5)) {
             host.layoutSubtreeIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return isDone()
         }
     }
 
-    @Test func aPageLooksForWhatLeftWhenItAppearsAndWhenPeelComesForward() async {
+    @Test func aPageLooksForWhatLeftWhenItAppearsAndWhenPeelComesForward() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         let history = RemovalHistoryStore(
@@ -32,11 +32,11 @@ struct WhatLeftTests {
             defer: true
         )
         window.contentView = host
-        await settle(host) { looks.count == 1 }
+        try await settle(host) { looks.count >= 1 }
         #expect(looks.count == 1)
 
         NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
-        await settle(host) { looks.count == 2 }
+        try await settle(host) { looks.count >= 2 }
 
         #expect(looks.count == 2)
     }

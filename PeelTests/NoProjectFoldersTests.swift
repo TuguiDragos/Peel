@@ -15,7 +15,7 @@ struct NoProjectFoldersTests {
         #expect(size.width <= column)
     }
 
-    @Test func manyUsualPlacesScrollUnderTheMainButton() async {
+    @Test func manyUsualPlacesScrollUnderTheMainButton() async throws {
         let suggested = (1...50).map { URL(filePath: "/Users/Shared/Place \($0)") }
         let column = CGSize(width: ListColumn.width, height: 700)
         let host = NSHostingView(
@@ -27,13 +27,12 @@ struct NoProjectFoldersTests {
         )
         window.contentView = host
 
-        for _ in 0..<200 where Self.scrolling(in: host).isEmpty {
+        try await until("the usual places are laid out in a scroll view", pause: .milliseconds(5)) {
             window.layoutIfNeeded()
-            try? await Task.sleep(for: .milliseconds(5))
+            return !Self.scrolling(in: host).isEmpty
         }
 
         let scrolling = Self.scrolling(in: host)
-        #expect(!scrolling.isEmpty)
         for view in scrolling {
             let frame = view.convert(view.bounds, to: host)
             let fromTop = host.isFlipped ? frame.minY : host.bounds.height - frame.maxY

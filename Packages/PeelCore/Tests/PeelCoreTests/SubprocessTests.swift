@@ -168,17 +168,14 @@ struct SubprocessTests {
                 started.withLock { $0 = true }
             }
         }
-        for _ in 0..<2_000 where !started.withLock({ $0 }) {
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        guard started.withLock({ $0 }) else {
+        do {
+            try await until("the shell starts", pause: .milliseconds(5)) { started.withLock { $0 } }
+        } catch {
             task.cancel()
-            throw Unstarted()
+            throw error
         }
         return task
     }
-
-    private struct Unstarted: Error {}
 
     /// A task that was already canceled starts no tool at all: a scan stopped between two steps must not launch
     /// the next one only to kill it, which on a busy Mac takes longer than a Stop is allowed. Asked for a tool

@@ -308,10 +308,10 @@ struct FileSizeTests {
 
         #expect(await FileSize.reclaimableSize(of: folder, within: 0) == nil, "no budget at all, so nothing can be known yet")
         var later: Int64?
-        for _ in 0..<200 where later == nil {
-            try await Task.sleep(for: .milliseconds(20))
+        try await until("the late walk answers the next question", pause: .milliseconds(20), asking: {
             later = await FileSize.reclaimableSize(of: folder, within: 0)
-        }
+            return later != nil
+        })
         #expect(await FileSize.contents(of: folder)?.size == later)
         #expect(try #require(later) >= 8_192)
     }
@@ -352,12 +352,9 @@ struct FileSizeTests {
             isSetUp = true
             #expect(await patient.value != nil)
 
-            var later: Int64?
-            for _ in 0..<200 where later == nil {
-                try await Task.sleep(for: .milliseconds(20))
-                later = await FileSize.reclaimableSize(of: folder, within: 0)
-            }
-            #expect(later != nil, "the folder stayed unknown once the walk was taken")
+            try await until("the folder is known again once the walk was taken", pause: .milliseconds(20), asking: {
+                await FileSize.reclaimableSize(of: folder, within: 0) != nil
+            })
         }
         #expect(isSetUp, "the walk always finished before the second question joined it")
     }

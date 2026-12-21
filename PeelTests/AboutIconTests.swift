@@ -19,10 +19,7 @@ struct AboutIconTests {
             shown = icon
             window.close()
         }
-        for _ in 0..<200 where shown != nil {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        #expect(shown == nil)
+        try await until("the icon is let go", pause: .milliseconds(10)) { shown == nil }
     }
 
     /// About's window can close without the icon leaving it, since SwiftUI keeps the window to show it again, and the
@@ -41,9 +38,7 @@ struct AboutIconTests {
         icon.answer(AboutIcon.Reaction(start: CACurrentMediaTime(), answer: .wake, reducingMotion: false))
 
         if byClosingTheWindow { window.close() } else { icon.removeFromSuperview() }
-        for _ in 0..<100 where finished == 0 {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        try await until("the scene ends", pause: .milliseconds(10)) { finished > 0 }
 
         #expect(finished == 1)
     }
