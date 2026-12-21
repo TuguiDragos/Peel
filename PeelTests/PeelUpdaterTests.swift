@@ -26,21 +26,23 @@ struct PeelUpdaterTests {
         #expect(updater.responds(to: givesTheProfile))
     }
 
-    @Test func tellsAServerOnlyThatPeelAsksAndKeepsNoCookie() {
+    @Test func tellsAServerOnlyThatPeelAsksAndKeepsNoCookie() throws {
         let updater = PeelUpdater()
         let controller = SPUStandardUpdaterController(
             startingUpdater: false, updaterDelegate: updater, userDriverDelegate: updater
         )
-        let policy = HTTPCookieStorage.shared.cookieAcceptPolicy
-        defer { HTTPCookieStorage.shared.cookieAcceptPolicy = policy }
-        HTTPCookieStorage.shared.cookieAcceptPolicy = .always
+        let cookies = PeelUpdater.cookies
+        cookies.cookieAcceptPolicy = .always
+        let given = try #require(HTTPCookie(properties: [.domain: "example.com", .path: "/", .name: "a", .value: "1"]))
+        cookies.setCookie(given)
+        try #require(cookies.cookies?.count == 1)
 
         PeelUpdater.configure(controller.updater)
 
         #expect(controller.updater.userAgentString == "Peel")
         #expect(controller.updater.httpHeaders == ["Accept-Language": "*"])
-        #expect(HTTPCookieStorage.shared.cookieAcceptPolicy == .never)
-        #expect(HTTPCookieStorage.shared.cookies?.isEmpty != false)
+        #expect(cookies.cookieAcceptPolicy == .never)
+        #expect(cookies.cookies?.isEmpty == true)
     }
 
     @Test func asksOnItsOwnOnlyWhileUpdateChecksAreOn() throws {

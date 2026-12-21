@@ -39,6 +39,14 @@ extension TestHost {
         guard let preferences = UserDefaults(suiteName: file) else { preconditionFailure("No store at \(file)") }
         return preferences
     }()
+
+    /// Where the host keeps Peel's cookies for the run: in memory only.
+    static let cookies: HTTPCookieStorage = {
+        guard let cookies = URLSessionConfiguration.ephemeral.httpCookieStorage else {
+            preconditionFailure("No store of cookies in memory")
+        }
+        return cookies
+    }()
 }
 
 final class TestHostDelegate: NSObject, NSApplicationDelegate {

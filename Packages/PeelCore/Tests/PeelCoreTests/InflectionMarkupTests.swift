@@ -97,6 +97,23 @@ struct InflectionMarkupTests {
         #expect(givenToViews.isEmpty, "Each AppStorage of Peel names its store, so a default one does nothing: \(givenToViews)")
     }
 
+    /// The shared store of cookies in the host is the one of the Peel on the Mac, written when the host ends.
+    @Test func peelReachesItsCookiesOnlyThroughItsStore() throws {
+        let root = LineLengthTests.repository.path(percentEncoded: false)
+        let shared = ["HTTPCookieStorage" + ".shared", "HTTPCookieStorage = " + ".shared", "URLSession" + ".shared"]
+        var found: [String] = []
+        for file in try LineLengthTests.swiftFiles() {
+            let path = String(file.path(percentEncoded: false).dropFirst(root.count))
+            guard path.hasPrefix("Peel/") || path.hasPrefix("PeelTests/") else { continue }
+            let lines = try String(contentsOf: file, encoding: .utf8)
+                .split(separator: "\n", omittingEmptySubsequences: false)
+            for (index, line) in lines.enumerated() where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+                if shared.contains(where: line.contains) { found.append("\(path):\(index + 1)") }
+            }
+        }
+        #expect(found.isEmpty, "Use PeelUpdater.cookies: \(found)")
+    }
+
     @Test func aMarkThatStandsForTheThemeIsNeverAFixedBlue() throws {
         let blue = try Regex(#"\.blue\b"#)
         let root = LineLengthTests.repository.path(percentEncoded: false)

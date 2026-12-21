@@ -58,12 +58,21 @@ final class PeelUpdater: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDele
         controller.startUpdater()
     }
 
+    /// The store the requests of Sparkle keep their cookies in. The host the tests run in carries Peel's identifier, so
+    /// its shared store is the one of the Peel on the Mac: it keeps them in memory instead.
+    static let cookies: HTTPCookieStorage = {
+        #if DEBUG
+        if PeelApp.isHostingTests { return TestHost.cookies }
+        #endif
+        return .shared
+    }()
+
     /// What Peel's own checks tell a server, set before Sparkle starts.
     static func configure(_ updater: SPUUpdater) {
         // Sparkle asks through a session that keeps cookies, and GitHub sets one that would come back with every later
         // check, linking them all to this Mac. Peel takes no cookies and forgets any it was given.
-        HTTPCookieStorage.shared.cookieAcceptPolicy = .never
-        HTTPCookieStorage.shared.removeCookies(since: .distantPast)
+        cookies.cookieAcceptPolicy = .never
+        cookies.removeCookies(since: .distantPast)
         // Peel's own update checks tell a server no more than this either.
         updater.userAgentString = "Peel"
         updater.httpHeaders = ["Accept-Language": "*"]

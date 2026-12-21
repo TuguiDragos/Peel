@@ -28,4 +28,8 @@ struct HostingTests {
         defer { PeelPreferences.store.removeObject(forKey: key) }
         #expect(UserDefaults.standard.object(forKey: key) == nil)
     }
+
+    @Test func theHostKeepsPeelsCookiesInMemory() {
+        #expect(PeelUpdater.cookies === TestHost.cookies)
+    }
 }
