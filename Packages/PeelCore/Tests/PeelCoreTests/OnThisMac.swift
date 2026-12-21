@@ -1,5 +1,7 @@
 import Darwin
+import Foundation
 @testable import PeelCore
+import PeelPrivileged
 import Testing
 
 /// What a test of this Mac's own state needs, so a Mac without it reports the test skipped, never passed.
@@ -22,4 +24,15 @@ extension Trait where Self == ConditionTrait {
             }
         }
     }
+}
+
+/// Whether `diskutil` says the volume macOS starts from is sealed, a way apart from the one Peel reads, or nil when it
+/// does not say: the seal can be turned off, so a test of it follows the Mac it runs on.
+func startupVolumeIsSealed() async -> Bool? {
+    guard case .success(let output) = await Subprocess.run("/usr/sbin/diskutil", ["info", "-plist", "/"], timeout: nil),
+          let info = try? PropertyListSerialization.propertyList(from: output.standardOutput, format: nil)
+            as? [String: Any],
+          let sealed = info["Sealed"] as? String
+    else { return nil }
+    return sealed == "Yes"
 }

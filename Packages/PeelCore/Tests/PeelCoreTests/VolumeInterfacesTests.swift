@@ -14,10 +14,12 @@ struct VolumeInterfacesTests {
         #expect(interfaces.says(VOL_CAP_INT_EXTENDED_ATTR) == true)
     }
 
-    @Test func onlyTheSystemVolumeMacOSStartsFromSaysItIsSealed() throws {
+    @Test func onlyTheSystemVolumeMacOSStartsFromSaysItIsSealed() async throws {
         let directory = try TemporaryDirectory()
+        let diskutilSays = await startupVolumeIsSealed()
+        let isSealed = try #require(diskutilSays as Bool?)
 
-        #expect(VolumeInterfaces(of: "/usr/libexec")?.isSealed == true)
+        #expect(VolumeInterfaces(of: "/usr/libexec")?.isSealed == isSealed)
         #expect(VolumeInterfaces(of: directory.url.path(percentEncoded: false))?.isSealed == false)
     }
 

@@ -408,7 +408,7 @@ struct BackgroundItemActionsTests {
     }
 
     /// macOS 27.4 gives launchd its Remote Login service through `smd`, as an app gives its helper.
-    @Test func aJobOfMacOSGivenWithoutAFileIsNotListedAsAnApps() throws {
+    @Test func aJobOfMacOSGivenWithoutAFileIsNotListedAsAnApps() async throws {
         let answer = { (label: String, program: String) in
             Launchctl.answer(status: 0, output: """
                 system/\(label) = {
@@ -432,13 +432,18 @@ struct BackgroundItemActionsTests {
                 exclusions: .none
             )
         }
-        let sealed = "/usr/libexec/sshd-keygen-wrapper"
+        let system = "/usr/libexec/sshd-keygen-wrapper"
         let directory = try TemporaryDirectory()
         let onTheData = try directory.file("sshd-keygen-wrapper").path(percentEncoded: false)
+        let diskutilSays = await startupVolumeIsSealed()
+        let isSealed = try #require(diskutilSays as Bool?)
 
-        guard case .nothing = found("com.openssh.sshd", sealed) else { Issue.record("listed"); return }
-        guard case .nothing = found("com.openssh.sshd.\(UUID().uuidString)", sealed) else {
-            Issue.record("a copy for a connection listed"); return
+        for label in ["com.openssh.sshd", "com.openssh.sshd.\(UUID().uuidString)"] {
+            switch found(label, system) {
+            case .nothing where isSealed: continue
+            case .item(let job) where !isSealed: #expect(job.source == .app && job.usesALabelOfMacOS)
+            default: Issue.record("\(label) on a startup volume diskutil says is \(isSealed ? "" : "not ")sealed")
+            }
         }
         guard case .item(let elsewhere) = found("com.openssh.sshd", onTheData) else {
             Issue.record("a program off the sealed volume under the label of macOS not listed"); return
@@ -448,7 +453,7 @@ struct BackgroundItemActionsTests {
             Issue.record("another program of macOS under the label of macOS not listed"); return
         }
         #expect(shell.source == .app && shell.usesALabelOfMacOS)
-        guard case .item(let apps) = found("org.example.tide.helper", sealed) else {
+        guard case .item(let apps) = found("org.example.tide.helper", system) else {
             Issue.record("an app job that runs a program of macOS not listed"); return
         }
         #expect(apps.source == .app)
