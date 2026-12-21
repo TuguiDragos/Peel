@@ -281,6 +281,8 @@ Every change is below, in detail.
 - The list keeps the order you chose in Sort and Filter when Peel opens again.
 - A reset offers the settings and caches in the container of an app that keeps what exists only on this Mac in one
   folder there, such as MacWhisper, and still leaves that folder alone.
+- On the page of an app and on the page of several apps, an app already in the Trash says how to reset its privacy
+  permissions: put the app back and uninstall it with Peel. It says so only where that uninstall would reset them.
 
 #### Orphaned Files
 

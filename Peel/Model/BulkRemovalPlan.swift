@@ -64,6 +64,11 @@ final class BulkRemovalPlan {
         bulk?.uninstallations.first { $0.app.url == app.url }?.otherCopies ?? []
     }
 
+    /// Whether `app` itself would stay at an uninstall (`Uninstallation.appStays(canUseHelper:)`), as on its own page.
+    func appStays(_ app: InstalledApp) -> Bool {
+        bulk?.uninstallations.first { $0.app.url == app.url }?.appStays(canUseHelper: canUseHelper) ?? true
+    }
+
     var items: [BulkUninstallation.Item] { bulk?.items ?? [] }
 
     func appsInTheTrash(withFilesAmong urls: Set<URL>) -> [InstalledApp] {

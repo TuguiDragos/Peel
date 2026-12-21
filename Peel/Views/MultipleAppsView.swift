@@ -398,7 +398,10 @@ struct MultipleAppsView: View {
             lines.append(String(localized: removedElsewhere.explanation))
         }
         if item.isInTheTrash {
-            lines.append(String(localized: "Already in the Trash. What it left behind can still go."))
+            let app = plan.apps.first { $0.url == item.url }
+            lines.append(String(localized: AppDetailView.inTheTrash(
+                app, otherCopies: app.map(plan.otherCopies(of:)) ?? [], stays: app.map(plan.appStays) ?? true
+            )))
         }
         if let package = item.enclosingPackage {
             let name = AppInspector.displayName(of: package)

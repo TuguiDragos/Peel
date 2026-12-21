@@ -458,12 +458,22 @@ struct AppDetailView: View {
             return String(localized: "Part of \(name), so it stays where it is.")
         }
         if plan.isAppInTheTrash {
-            return String(localized: "Already in the Trash. What it left behind can still go.")
+            return String(localized: Self.inTheTrash(plan.app, otherCopies: plan.otherCopies, stays: plan.appStays))
         }
         if plan.isAppOnAReadOnlyDisk {
             return String(localized: HoldBack.onAReadOnlyDisk.explanation)
         }
         return plan.isAppBeyondTheHelper ? String(localized: HoldBack.beyondTheHelper.explanation) : nil
+    }
+
+    /// What the row of an app already in the Trash says. Where uninstalling it in its place would reset its privacy
+    /// permissions, as the uninstall question decides, it says how, since macOS resets them only for an app there.
+    static func inTheTrash(_ app: InstalledApp?, otherCopies: [URL], stays: Bool) -> LocalizedStringResource {
+        if let app, !stays, !PrivacyReset.apps(among: [app], moving: [app.url], copies: { _ in otherCopies }).isEmpty {
+            "Already in the Trash. What it left behind can still go. To reset its privacy permissions, put the app back and uninstall it with Peel."
+        } else {
+            "Already in the Trash. What it left behind can still go."
+        }
     }
 
     /// A section heading with, at its other end, how many of its items can move and their total size, so the

@@ -66,6 +66,28 @@ struct AppPageTextTests {
         #expect(AppPageHeader.source(.appStore, office: .homebrew) == .appStore)
     }
 
+    @Test func anAppInTheTrashSaysHowToResetItsPermissionsOnlyWhereThatWouldResetThem() {
+        let long = "Already in the Trash. What it left behind can still go. To reset its privacy permissions, put the app back and uninstall it with Peel."
+        let short = "Already in the Trash. What it left behind can still go."
+        let gone = { (identifier: String?) in
+            InstalledApp(
+                url: URL(filePath: "/Users/example/.Trash/Gone.app", directoryHint: .isDirectory),
+                bundleIdentifier: identifier, name: "Gone"
+            )
+        }
+        let said = { (app: InstalledApp?, copies: [URL], stays: Bool) in
+            AppDetailView.inTheTrash(app, otherCopies: copies, stays: stays).key
+        }
+
+        #expect(said(gone("org.example.gone"), [], false) == long)
+        #expect(said(gone("org.example.gone"), [URL(filePath: "/Applications/Gone.app")], false) == short)
+        #expect(said(gone("org.example.gone"), [], true) == short)
+        #expect(said(gone("com.apple.gone"), [], false) == short)
+        #expect(said(gone("com.tuguidragos.Peel"), [], false) == short)
+        #expect(said(gone(nil), [], false) == short)
+        #expect(said(nil, [], false) == short)
+    }
+
     @Test func theResetSheetIsShort() {
         #expect(ResetSheet.changeOfMindNote.key == "The old settings were saved before they were cleared. Put them back from here, or later from Settings > General > Saved Settings, where the copy stays until you move it to the Trash. History will not put the old files back once the app has written new ones in their place.")
         #expect(ResetSheet.privacyNote("Example").key == "Peel clears what %@ was allowed to access, such as the camera or the microphone, so it asks you again. History cannot bring that back.")
