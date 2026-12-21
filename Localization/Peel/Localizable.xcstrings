@@ -79986,7 +79986,9 @@
         }
       }
     },
+    "Homebrew checked the current version of this formula, not the one installed on this Mac, since it cannot tell what that one was built from. Upgrade it and scan again for an answer about yours." : {},
     "Homebrew checked the current version of this formula, not the one installed on this Mac, since it can’t tell what that one was built from. Upgrade it and scan again for an answer about yours." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -89462,6 +89464,7 @@
       }
     },
     "Homebrew’s scan found these in version %@, installed on this Mac. Homebrew offers %@: once it is installed, scan again to see which of these it fixes." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -89574,6 +89577,7 @@
       }
     },
     "Homebrew’s scan found these in version %@, installed on this Mac. They leave this list once the formula is upgraded to a version with the fix and the scan runs again." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -206300,7 +206304,9 @@
         }
       }
     },
+    "Peel updates itself, so it is not upgraded from here: Homebrew would have to quit Peel first." : {},
     "Peel updates itself, so it isn’t upgraded from here: Homebrew would have to quit Peel first." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -274974,6 +274980,17 @@
         }
       }
     },
+    "The scan of Homebrew found these in version %@, installed on this Mac. Homebrew offers %@: once it is installed, scan again to see which of these it fixes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The scan of Homebrew found these in version %1$@, installed on this Mac. Homebrew offers %2$@: once it is installed, scan again to see which of these it fixes."
+          }
+        }
+      }
+    },
+    "The scan of Homebrew found these in version %@, installed on this Mac. They leave this list once the formula is upgraded to a version with the fix and the scan runs again." : {},
     "The screenshot is saved right away instead of floating in the corner first." : {
       "localizations" : {
         "cs" : {

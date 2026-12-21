@@ -47,6 +47,8 @@ struct HomebrewDetailView: View {
 
     static let appGoneNote: LocalizedStringResource = "Its app is no longer where Homebrew put it, so Homebrew cannot upgrade it. Forget Cask moves its Homebrew receipt to the Trash, so Homebrew stops listing it, and History can put it back."
 
+    static let peelUpdatesItself: LocalizedStringResource = "Peel updates itself, so it is not upgraded from here: Homebrew would have to quit Peel first."
+
     var body: some View {
         Form {
             Section {
@@ -198,7 +200,7 @@ struct HomebrewDetailView: View {
                         RemovalsHeldBanner()
                     }
                     if saysHowPeelUpdatesItself {
-                        Text("Peel updates itself, so it isn’t upgraded from here: Homebrew would have to quit Peel first.")
+                        Text(Self.peelUpdatesItself)
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     } else if homebrew.waitsForAnUpgrade(package), homebrew.overrides.contains(.cleansUp),

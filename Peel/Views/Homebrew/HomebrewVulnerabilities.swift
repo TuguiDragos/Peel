@@ -11,15 +11,25 @@ struct HomebrewVulnerabilitySections: View {
 
     static let howHomebrewChecked: LocalizedStringResource = "Homebrew checked this formula against OSV.dev, an open list of known vulnerabilities, leaving out those its own patches fix. “Fixed by its developers, version unknown” means OSV.dev names a fix but no version that carries it."
 
+    static let checkedTheCurrentFormula: LocalizedStringResource = "Homebrew checked the current version of this formula, not the one installed on this Mac, since it cannot tell what that one was built from. Upgrade it and scan again for an answer about yours."
+
+    static func found(in version: String, offering latest: String) -> LocalizedStringResource {
+        "The scan of Homebrew found these in version \(version), installed on this Mac. Homebrew offers \(latest): once it is installed, scan again to see which of these it fixes."
+    }
+
+    static func found(in version: String) -> LocalizedStringResource {
+        "The scan of Homebrew found these in version \(version), installed on this Mac. They leave this list once the formula is upgraded to a version with the fix and the scan runs again."
+    }
+
     var body: some View {
         Section {
             Group {
                 if advisory.checkedTheCurrentFormula {
-                    Text("Homebrew checked the current version of this formula, not the one installed on this Mac, since it can’t tell what that one was built from. Upgrade it and scan again for an answer about yours.")
+                    Text(Self.checkedTheCurrentFormula)
                 } else if package.waitsForAnUpgrade, let latest = package.latestVersion {
-                    Text("Homebrew’s scan found these in version \(advisory.version), installed on this Mac. Homebrew offers \(latest): once it is installed, scan again to see which of these it fixes.")
+                    Text(Self.found(in: advisory.version, offering: latest))
                 } else {
-                    Text("Homebrew’s scan found these in version \(advisory.version), installed on this Mac. They leave this list once the formula is upgraded to a version with the fix and the scan runs again.")
+                    Text(Self.found(in: advisory.version))
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
