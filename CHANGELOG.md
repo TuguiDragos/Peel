@@ -201,6 +201,11 @@ Every change is below, in detail.
   folder is on the startup disk, and how many app folders you added. No path or name is among them, and you can change
   the field before you send the issue.
 
+#### Updates
+
+- Peel updates itself with Sparkle 2.11.0, a release that closes two security gaps, and refuses an update that is an
+  installer package. Every update of Peel is a disk image with the app in it.
+
 #### Tweaks
 
 - Automatically hide and show the Dock and the two switches that depend on it have a box of their own.

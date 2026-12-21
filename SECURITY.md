@@ -144,9 +144,9 @@ This is the part that matters most. Each of these is in scope:
 - **Data leaving the Mac.** Leaking the list of installed apps, file paths, or scan results of a user, beyond what
   [PRIVACY.md](PRIVACY.md) describes.
 - **The updates of Peel itself.** Getting Peel to install, or to offer, any of these: an update that is not signed
-  as an update of Peel, an update older than the copy installed, or an update from anywhere but the signed feed of
-  Peel. Signed as an update of Peel means signed with the update key of Peel. When that key changes, Sparkle also
-  allows a disk image signed with my Developer ID.
+  as an update of Peel, an update older than the copy installed, an installer package, or an update from anywhere but
+  the signed feed of Peel. Signed as an update of Peel means signed with the update key of Peel. When that key
+  changes, Sparkle also allows a disk image signed with my Developer ID.
 - **A flaw in Sparkle that reaches Peel.** Peel updates itself with Sparkle, so that is in scope too, and I pass it
   on to the Sparkle project. One thing is by design in Sparkle. A feed whose signature has kept failing for 20 days
   is read without its release notes or its critical mark, so that a changed key can still reach every copy. What it

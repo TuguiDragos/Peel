@@ -52,5 +52,7 @@
 	<true/>
 	<key>SUAllowsAutomaticUpdates</key>
 	<false/>
+	<key>SUAllowsPackageUpdates</key>
+	<false/>
 </dict>
 </plist>

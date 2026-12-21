@@ -730,7 +730,8 @@ Peel update key.
   every copy.
 - **Where Sparkle is set up.** What Sparkle may do is set in the Info.plist, the one place Sparkle reads its security
   settings from: `SUFeedURL`, `SUPublicEDKey` from the project setting `SPARKLE_PUBLIC_ED_KEY`, `SURequireSignedFeed`,
-  `SUVerifyUpdateBeforeExtraction`, and `SUAllowsAutomaticUpdates` off.
+  `SUVerifyUpdateBeforeExtraction`, `SUAllowsAutomaticUpdates` off, and `SUAllowsPackageUpdates` off, since every
+  update of Peel is a disk image with the app in it and never an installer package.
 - **When it asks.** Sparkle asks on its own only while Check for app updates is on (`OwnUpdateCheck`), and the update
   round of the other apps passes over Peel.
 

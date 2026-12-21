@@ -52,6 +52,7 @@ struct OwnUpdatesTests {
         #expect(info["SUVerifyUpdateBeforeExtraction"] as? Bool == true)
         #expect(info["SURequireSignedFeed"] as? Bool == true)
         #expect(info["SUAllowsAutomaticUpdates"] as? Bool == false)
+        #expect(info["SUAllowsPackageUpdates"] as? Bool == false)
         #expect(info["SUEnableAutomaticChecks"] as? Bool == true)
         #expect(info["SUEnableSystemProfiling"] == nil)
         #expect(!info.keys.contains { $0.hasPrefix("SUEnable") && $0.hasSuffix("Service") })

@@ -10,8 +10,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-version=2.10.1
-commit=ab7d71291238df6e0492143b120c9b696a35f603
+version=2.11.0
+commit=bef2743ccad93e1c04e70c44cd80252d90d2637f
 # No build folder's path may begin with the checkout's, even inside a name (build/Sparkle and build/SparkleBuild):
 # the compiler then writes the modules it built relative to the source, cutting the path there, and dsymutil can't
 # find them.
