@@ -818,7 +818,8 @@ Paragon Software, Background Music, Adobe Creative Cloud, Little Snitch from ver
 Drive Client, Okta Verify while Desktop MFA is set up on the Mac, NTFSTool and NTFSTool Pro while their helpers are
 installed, Chef Workstation, iLok License Manager, AppVolume, Duo Desktop, TripMode, NordLayer, VyprVPN, ClamXAV,
 kDrive, Boom 3D, Sync, AirParrot 3 while its drivers are installed, Luna Display while its driver is installed, Dante
-Controller, Egnyte, Acronis True Image, Anka Virtualization, Apogee Control 2, and Webroot SecureAnywhere.
+Controller, Egnyte, Acronis True Image, Anka Virtualization, Apogee Control 2, Google Japanese Input, and Webroot
+SecureAnywhere.
 
 </details>
 

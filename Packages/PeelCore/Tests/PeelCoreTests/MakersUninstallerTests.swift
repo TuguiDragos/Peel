@@ -763,6 +763,36 @@ struct MakersUninstallerTests {
         #expect(receipt?.step == opensIt)
     }
 
+    @Test func everyIdentifierAndPartIsWrittenInLowercaseAsItIsMatched() {
+        let written = MakersUninstaller.known.flatMap(\.identifiers).compactMap { name -> String? in
+            switch name {
+            case .identifier(let text), .part(let text): text
+            case .place: nil
+            }
+        }
+
+        #expect(written.filter { $0 != $0.lowercased() } == [])
+    }
+
+    @Test func leavesGoogleJapaneseInputToHomebrewOrToItsUninstaller() {
+        let uninstaller = agent(
+            "com.google.inputmethod.Japanese.UninstallGoogleJapaneseInput", team: "EQHXZ8M8AV",
+            at: "/Applications/GoogleJapaneseInput.localized/UninstallGoogleJapaneseInput.app"
+        )
+        let left = { (may: Bool) in
+            MakersUninstaller.of(
+                uninstaller, home: URL(filePath: "/Users/me", directoryHint: .isDirectory), isOnTheMac: { _ in true },
+                isOnlyRoots: { _ in true }, isTheMakers: { _, _ in true },
+                brewThatMayHaveInstalled: { $0 == "google-japanese-ime" && may ? "brew" : nil }
+            )
+        }
+
+        #expect(left(false)?.removes == "Google Japanese Input")
+        #expect(left(false)?.step == .uninstaller(uninstaller.url))
+        #expect(left(true)?.step == .command("brew uninstall --cask google-japanese-ime"))
+        #expect(MakersUninstaller.of(agent("com.google.inputmethod.Japanese.UninstallGoogleJapaneseInput", team: "ABCDE12345")) == nil)
+    }
+
     @Test func leavesOsqueryToTheCommandsOfItsPageThenToHomebrew() {
         let left = { (team: String, may: Bool) in
             MakersUninstaller.ofWhatIsLeft(

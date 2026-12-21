@@ -55,7 +55,7 @@ Every change is below, in detail.
   Client, Okta Verify while Desktop MFA is set up, NTFSTool and NTFSTool Pro while their helpers are installed, Chef
   Workstation, iLok License Manager, AppVolume, Duo Desktop, TripMode, NordLayer, VyprVPN, ClamXAV, kDrive, Boom 3D,
   Sync, AirParrot 3 while its drivers are installed, Luna Display while its driver is installed, Dante Controller,
-  Egnyte, Acronis True Image, Anka Virtualization, Apogee Control 2, and Webroot SecureAnywhere.
+  Egnyte, Acronis True Image, Anka Virtualization, Apogee Control 2, Google Japanese Input, and Webroot SecureAnywhere.
 - While Homebrew may have installed such an app, its page also names `brew uninstall --cask`: in place of the step of
   the maker where Homebrew runs that step itself, as for Oracle VirtualBox and FUSE-T, and after it where the steps of
   Homebrew leave something behind, as for Adobe Creative Cloud.

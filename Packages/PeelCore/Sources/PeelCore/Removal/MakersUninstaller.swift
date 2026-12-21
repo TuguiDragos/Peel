@@ -555,6 +555,13 @@ public struct MakersUninstaller: Sendable, Hashable {
             .homebrewOtherwise(cask: "aws-vpn-client", .itself(removing: "AWS VPN Client")),
             "https://docs.aws.amazon.com/vpn/latest/clientvpn-user/macos-troubleshooting.html"
         ),
+        // Mozc, `src/mac/Uninstaller/Uninstaller.mm` at `84999435`: the uninstaller removes the input method, which
+        // sits in /Library/Input Methods, and the folder in Applications that holds the uninstaller itself.
+        .init(
+            "EQHXZ8M8AV", ["com.google.inputmethod.japanese.uninstallgooglejapaneseinput"], "Google",
+            .homebrewOtherwise(cask: "google-japanese-ime", .itself(removing: "Google Japanese Input")),
+            "https://support.google.com/ime/japanese/answer/166771"
+        ),
         // Finch has no app, so its step stands on its receipt. Its script, and the cask that runs it with `sudo`, are
         // named only while root alone can change that script: programs of any administrator can change /Applications.
         .init(
