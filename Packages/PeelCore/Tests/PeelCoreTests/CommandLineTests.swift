@@ -1449,6 +1449,40 @@ struct CommandLineTests {
         #expect((list["appStays"] as? String)?.hasPrefix("Peel won't move") == true)
     }
 
+    @Test func anUninstallNamesTheUninstallerItsMakerPutInTheApp() async throws {
+        let directory = try TemporaryDirectory()
+        func app(_ name: String) throws -> String {
+            let info: [String: Any] = ["CFBundleIdentifier": "org.example.\(name.lowercased())", "CFBundleName": name]
+            _ = try directory.file(
+                "\(name).app/Contents/Info.plist",
+                contents: try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            )
+            return directory.url.appending(path: "\(name).app").path(percentEncoded: false)
+        }
+        let carrier = try app("Carrier")
+        _ = try directory.directory("Carrier.app/Contents/Resources/Uninstall Carrier.app/Contents")
+        let plain = try app("Plain")
+        func uninstall(_ bundle: String) async throws -> (report: [String: Any], notes: String) {
+            let command = try #require(
+                try PeelCommand.parseAsRoot(["uninstall", bundle, "--dry-run", "--json"]) as? UninstallCommand
+            )
+            let collected = Output.Collected()
+            try await Homebrew.$standIn.withValue(directory.url.appending(path: "no-brew")) {
+                try await Output.$collected.withValue(collected) { try await command.run() }
+            }
+            let report = try #require(JSONSerialization.jsonObject(with: Data(collected.output.utf8)) as? [String: Any])
+            return (report, collected.notes)
+        }
+
+        let carried = try await uninstall(carrier)
+        let uninstaller = Output.path(directory.url.appending(path: "Carrier.app/Contents/Resources/Uninstall Carrier.app"))
+        #expect(carried.report["makersUninstaller"] as? String == uninstaller)
+        #expect(carried.notes.contains("\(uninstaller): run it first"))
+        let alone = try await uninstall(plain)
+        #expect(alone.report["makersUninstaller"] is NSNull)
+        #expect(!alone.notes.contains("run it first"))
+    }
+
     /// What stays is counted where the user can see it, and a size nobody knows is never added up as zero.
     @Test func countsWhatItKeepsForReviewAndWhatItCouldNotMeasure() {
         let app = InstalledApp(url: URL(filePath: "/Applications/Editor.app", directoryHint: .isDirectory), bundleIdentifier: "com.example.editor", name: "Editor")

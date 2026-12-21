@@ -409,6 +409,8 @@ struct UninstallCommand: AsyncParsableCommand {
         let notLookedInside: [Output.CrowdedRecord]
         /// Why the app itself would stay, which only a dry run reports: a real run refuses instead.
         let appStays: String?
+        /// The uninstaller its maker put in or beside the app, which the page of the app offers too, or `null`.
+        let makersUninstaller: String?
         let shellReferences: [ShellReference]
         /// Why the app's icon stayed in the Dock, or `null` when it went, wasn't there, or was kept.
         let dockIconStayed: String?
@@ -462,6 +464,7 @@ struct UninstallCommand: AsyncParsableCommand {
             case cutShortLocations
             case notLookedInside
             case appStays
+            case makersUninstaller
             case shellReferences
             case dockIconStayed
             case jobsNotStarted
@@ -485,6 +488,7 @@ struct UninstallCommand: AsyncParsableCommand {
             try container.encode(cutShortLocations, forKey: .cutShortLocations)
             try container.encode(notLookedInside, forKey: .notLookedInside)
             try container.encode(appStays, forKey: .appStays)
+            try container.encode(makersUninstaller, forKey: .makersUninstaller)
             try container.encode(shellReferences, forKey: .shellReferences)
             try container.encode(dockIconStayed, forKey: .dockIconStayed)
             try container.encode(jobsNotStarted, forKey: .jobsNotStarted)
@@ -499,6 +503,7 @@ struct UninstallCommand: AsyncParsableCommand {
         privacy: PrivacyReset.Result?,
         scan: LeftoverScan,
         appStays: String? = nil,
+        makersUninstaller: URL? = nil,
         shellReferences: [ShellReferences.Reference] = [],
         dockIconStayed: DockTiles.Stayed.Reason? = nil
     ) -> Report {
@@ -525,6 +530,7 @@ struct UninstallCommand: AsyncParsableCommand {
             cutShortLocations: scan.cutShortLocations.map { Output.path($0.url) },
             notLookedInside: scan.crowdedFolders.map(Output.CrowdedRecord.init),
             appStays: appStays,
+            makersUninstaller: makersUninstaller.map(Output.path),
             shellReferences: shellReferences.map { Report.ShellReference(file: Output.path($0.file), line: $0.line) },
             dockIconStayed: dockIconStayed?.rawValue,
             jobsNotStarted: (result?.jobsNotStarted ?? []).map(Report.JobRecord.init)
@@ -569,6 +575,11 @@ struct UninstallCommand: AsyncParsableCommand {
 
     static func wontMove(_ app: InstalledApp, because reason: TrashFailure.Reason) -> String {
         "Peel won't move \(Output.plain(Output.path(app.url))): \(reason.summary)."
+    }
+
+    /// The advice the page of the app gives with its Open Uninstaller button.
+    static func runItFirst(_ uninstaller: URL, of app: InstalledApp) -> String {
+        "The maker of \(Output.plain(app.name)) offers an uninstaller at \(Output.path(uninstaller)): run it first, since it knows what Peel can only guess at."
     }
 
     /// Whether the app's icon comes out of the Dock: once the app itself is in the Trash, unless `--keep-in-dock`.
@@ -938,7 +949,9 @@ struct UninstallCommand: AsyncParsableCommand {
         }
         let access = try Self.note(for: Self.whyItStays(uninstallation), dryRun: dryRun)
         let inTheTrash = uninstallation.isAppInTheTrash ? LeftoversCommand.inTheTrash(target) : nil
-        [excluded, running, access, inTheTrash].compactMap(\.self).forEach(Output.note)
+        let makersUninstaller = await VendorRemoval.uninstaller(for: target)
+        let runItFirst = makersUninstaller.map { Self.runItFirst($0, of: target) }
+        [excluded, running, access, inTheTrash, runItFirst].compactMap(\.self).forEach(Output.note)
 
         if let note = UnreadableHistory.note() {
             Output.note(note)
@@ -995,7 +1008,7 @@ struct UninstallCommand: AsyncParsableCommand {
             if output.json {
                 let report = Self.report(
                     app: target, plan: plan, result: nil, privacy: nil, scan: uninstallation.scan,
-                    appStays: excluded ?? running ?? access ?? wontMove
+                    appStays: excluded ?? running ?? access ?? wontMove, makersUninstaller: makersUninstaller
                 )
                 try Output.json(report)
             } else if !plan.moving.isEmpty {
@@ -1034,7 +1047,7 @@ struct UninstallCommand: AsyncParsableCommand {
         if output.json {
             let report = Self.report(
                 app: target, plan: plan, result: result, privacy: reset, scan: uninstallation.scan,
-                shellReferences: references, dockIconStayed: dockIconStayed
+                makersUninstaller: makersUninstaller, shellReferences: references, dockIconStayed: dockIconStayed
             )
             try Output.json(report)
             if let privacy, privacy.failed {

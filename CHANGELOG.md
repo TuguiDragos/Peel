@@ -372,6 +372,8 @@ Every change is below, in detail.
   `changedSetting`, and the command that takes the product off the list of Homebrew as `thenTakingOffHomebrew`
 - `peel` says of a folder of model weights that a model you made or imported may exist only on this Mac, as the app
   does.
+- `peel uninstall` names the uninstaller the maker put in or beside the app, as the page of the app offers it, and
+  advises running it first. Its JSON gives the path as `makersUninstaller`.
 
 ### Fixed
 
