@@ -202,9 +202,7 @@ struct AppCatalogTests {
             }
             return clock.now
         }
-        while !asked.withLock({ $0 }) {
-            try await Task.sleep(for: .milliseconds(2))
-        }
+        try await until("the reading asks about the folder", pause: .milliseconds(2)) { asked.withLock { $0 } }
 
         let stopped = clock.now
         reading.cancel()

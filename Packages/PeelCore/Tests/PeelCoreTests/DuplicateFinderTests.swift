@@ -74,9 +74,9 @@ struct DuplicateFinderTests {
                 defer { end.finish() }
                 return FileDigest.full(of: url, identity: identity, isGivenUp: isGivenUp) { count in
                     bytesRead.withLock { $0 += count }
-                    while !isGivenUp() {
+                    untilNow("the digest is given up", pause: .microseconds(100)) {
                         stop.withLock { $0 }?()
-                        usleep(100)
+                        return isGivenUp()
                     }
                 }
             }
@@ -1238,10 +1238,10 @@ struct DuplicateFinderTests {
                 finished.withLock { $0 = true }
                 return answered.withLock { $0 }
             }
-            while asked.withLock({ $0.count }) < attempt {
-                try #require(!finished.withLock { $0 }, "the scan finished without asking about its folder")
-                try await Task.sleep(for: .milliseconds(2))
+            try await until("the scan asks about its folder", pause: .milliseconds(2)) {
+                asked.withLock { $0.count } >= attempt || finished.withLock { $0 }
             }
+            try #require(asked.withLock { $0.count } >= attempt, "the scan finished without asking about its folder")
             try #require(asked.withLock { $0.last?.contains("cooperative") } == false)
             scan.cancel()
             #expect(await scan.value == 0)

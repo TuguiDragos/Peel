@@ -48,7 +48,7 @@ struct SlowReadTests {
     }
 
     /// A read that works in steps stops once nobody waits for it.
-    @Test func tellsAReadThatNobodyWaitsForAnymore() async {
+    @Test func tellsAReadThatNobodyWaitsForAnymore() async throws {
         let started = DispatchSemaphore(value: 0)
         let stopped = Mutex(false)
         let asking = Task {
@@ -70,12 +70,9 @@ struct SlowReadTests {
         }.start()
         #expect(await asking.value == nil)
 
-        let clock = ContinuousClock()
-        let start = clock.now
-        while !stopped.withLock({ $0 }), clock.now - start < .seconds(10) {
-            try? await Task.sleep(for: .milliseconds(5))
+        try await until("the read stops once nobody waits for it", pause: .milliseconds(5)) {
+            stopped.withLock { $0 }
         }
-        #expect(stopped.withLock { $0 })
     }
 
     @Test func answersWhatTheReadFound() async throws {

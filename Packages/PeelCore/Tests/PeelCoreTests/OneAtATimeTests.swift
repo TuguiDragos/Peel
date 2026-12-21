@@ -14,7 +14,7 @@ struct OneAtATimeTests {
                 runs.append((value, anotherWaits()))
             }
         }
-        while release == nil { try await Task.sleep(for: .milliseconds(1)) }
+        try await until("the first one waits") { release != nil }
         let second = Task { await line.ask(false) { value, anotherWaits in runs.append((value, anotherWaits())) } }
         let third = Task { await line.ask(true) { value, anotherWaits in runs.append((value, anotherWaits())) } }
         for _ in 0..<20 { await Task.yield() }

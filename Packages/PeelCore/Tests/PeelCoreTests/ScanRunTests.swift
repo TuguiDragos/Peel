@@ -20,9 +20,7 @@ struct ScanRunTests {
         }
 
         func untilStarted() async {
-            while !started {
-                try? await Task.sleep(for: .milliseconds(1))
-            }
+            try? await until("the work starts") { started }
         }
     }
 
@@ -43,9 +41,7 @@ struct ScanRunTests {
         }
 
         func untilStarted() async {
-            while !state.withLock({ $0.started }) {
-                try? await Task.sleep(for: .milliseconds(1))
-            }
+            try? await until("the work starts") { state.withLock { $0.started } }
         }
     }
 

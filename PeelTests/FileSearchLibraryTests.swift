@@ -80,11 +80,11 @@ struct FileSearchLibraryTests {
 
         library.criteria.name = "budget"
         let searching = Task { await library.search() }
-        while landing.withLock({ $0 }) == nil { await Task.yield() }
+        try await until("the search lands", yielding: true) { landing.withLock { $0 } != nil }
         let narrowing = Task { await library.leaveOut(Exclusions(paths: [invoice])) }
-        while narrowingHeld.withLock({ $0 }) == nil { await Task.yield() }
+        try await until("the narrowing is held", yielding: true) { narrowingHeld.withLock { $0 } != nil }
         landing.withLock { $0 }?.resume()
-        while library.results?.files.map(\.url) != [budget] { await Task.yield() }
+        try await until("the results hold the file", yielding: true) { library.results?.files.map(\.url) == [budget] }
         narrowingHeld.withLock { $0 }?.resume()
         await narrowing.value
         await searching.value

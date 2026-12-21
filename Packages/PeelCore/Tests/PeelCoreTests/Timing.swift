@@ -1,4 +1,5 @@
 import Darwin
+import Testing
 
 /// The processor time `work` takes on this thread, which other tests taking the processor do not stretch.
 func processorTime(of work: () -> Void) -> Duration {
@@ -18,4 +19,50 @@ func timedWhereItRuns<Value: Sendable>(
         let value = await work()
         return (value, clock.now - start)
     }.value
+}
+
+/// How long a test waits for what it expects before it fails, under the patience of `Scripts/test_package.sh`, so the
+/// wait fails alone.
+let waitLimit: Duration = .seconds(600)
+
+/// Waits until `condition` holds, and fails the test with `what` once `limit` has passed: a test never waits for good.
+func until(
+    _ what: Comment, limit: Duration = waitLimit, pause: Duration = .milliseconds(1), yielding: Bool = false,
+    isolation: isolated (any Actor)? = #isolation, sourceLocation: SourceLocation = #_sourceLocation,
+    _ condition: () -> Bool
+) async throws {
+    let held = try await holds(within: limit, pause: pause, yielding: yielding, isolation: isolation, condition)
+    try #require(held, what, sourceLocation: sourceLocation)
+}
+
+func holds(
+    within limit: Duration, pause: Duration = .milliseconds(1), yielding: Bool = false,
+    isolation: isolated (any Actor)? = #isolation, _ condition: () -> Bool
+) async throws -> Bool {
+    let deadline = ContinuousClock.now + limit
+    while !condition() {
+        guard ContinuousClock.now < deadline else { return false }
+        if yielding { await Task.yield() } else { try await Task.sleep(for: pause) }
+    }
+    return true
+}
+
+/// The same wait on a thread that cannot suspend; false once `limit` has passed.
+@discardableResult
+func untilNow(
+    _ what: Comment, limit: Duration = waitLimit, pause: Duration = .milliseconds(1),
+    sourceLocation: SourceLocation = #_sourceLocation, _ condition: () -> Bool
+) -> Bool {
+    let held = holdsNow(within: limit, pause: pause, condition)
+    if !held { Issue.record(what, sourceLocation: sourceLocation) }
+    return held
+}
+
+func holdsNow(within limit: Duration, pause: Duration = .milliseconds(1), _ condition: () -> Bool) -> Bool {
+    let deadline = ContinuousClock.now + limit
+    while !condition() {
+        guard ContinuousClock.now < deadline else { return false }
+        usleep(useconds_t(pause.components.attoseconds / 1_000_000_000_000 + pause.components.seconds * 1_000_000))
+    }
+    return true
 }

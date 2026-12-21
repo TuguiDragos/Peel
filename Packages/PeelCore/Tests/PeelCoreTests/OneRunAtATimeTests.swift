@@ -14,7 +14,7 @@ struct OneRunAtATimeTests {
                 if count == 1 { await withCheckedContinuation { release = $0 } }
             }
         }
-        while release == nil { try await Task.sleep(for: .milliseconds(1)) }
+        try await until("the first run waits") { release != nil }
         await runs.run { count += 1 }
         await runs.run { count += 1 }
         #expect(count == 1)

@@ -68,12 +68,12 @@ final class Unanswered: Sendable {
             finished.withLock { $0 = true }
             return clock.now
         }
-        while count == 0 {
-            guard !finished.withLock({ $0 }) else {
-                Issue.record("the scan finished without asking about a folder")
-                return (.zero, 0, 0)
-            }
-            try await Task.sleep(for: .milliseconds(2))
+        try await until("the scan asks about a folder", pause: .milliseconds(2)) {
+            count > 0 || finished.withLock { $0 }
+        }
+        guard count > 0 else {
+            Issue.record("the scan finished without asking about a folder")
+            return (.zero, 0, 0)
         }
         try await Task.sleep(for: .milliseconds(50))
         let before = count

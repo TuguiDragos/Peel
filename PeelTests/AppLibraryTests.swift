@@ -1528,7 +1528,7 @@ private nonisolated final class TestClock: Sendable {
 
         let round = Task { await library.checkForUpdates(apps, force: true) }
         for await _ in arrivals { break }
-        for await hasIt in Observations({ library.hasUpdate(found) }) where hasIt { break }
+        try await until("the round finds the update", observing: { library.hasUpdate(found) }) { $0 }
         #expect(library.visibleApps(matching: "").waiting.isEmpty, "rows stay put while the round runs")
 
         TwoFeedsProtocol.answerHeld()
@@ -1564,7 +1564,9 @@ private nonisolated final class TestClock: Sendable {
             held += 1
             if held == 3 { break }
         }
-        for await checking in Observations({ library.appsCheckingForUpdates.count }) where checking == 3 { break }
+        try await until("three apps are being checked", observing: { library.appsCheckingForUpdates.count }) {
+            $0 == 3
+        }
         #expect(apps.allSatisfy { library.updateStatuses[$0.id] == nil })
 
         TwoFeedsProtocol.answerHeld()
@@ -1588,7 +1590,9 @@ private nonisolated final class TestClock: Sendable {
         let second = try #require(library.apps.first { $0.bundleIdentifier == "org.example.late" })
 
         let round = Task { await library.checkForUpdates([first, second], force: true) }
-        for await checking in Observations({ library.appsCheckingForUpdates }) where checking == [second.id] { break }
+        try await until("only the second app is being checked", observing: { library.appsCheckingForUpdates }) {
+            $0 == [second.id]
+        }
         await library.checkForUpdates([first], force: true)
         #expect(library.updateStatuses[first.id]?.version == "1.1")
 
@@ -1930,7 +1934,7 @@ private nonisolated final class TestClock: Sendable {
 
         let reading = Task { await library.refresh() }
         // The main actor hears the reading start while the lock still holds it.
-        for await running in Observations({ library.scanRun.isRunning }) where running { break }
+        try await until("the reading starts", observing: { library.scanRun.isRunning }) { $0 }
         mainWasFree.signal()
         _ = await reading.value
         #expect(await releasedInTime)

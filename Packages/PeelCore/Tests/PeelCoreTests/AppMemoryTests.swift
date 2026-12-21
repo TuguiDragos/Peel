@@ -415,9 +415,7 @@ struct AppMemoryTests {
                 return nil
             }
         }
-        while !asked.withLock({ $0 }) {
-            try await Task.sleep(for: .milliseconds(2))
-        }
+        try await until("the memory asks about the app", pause: .milliseconds(2)) { asked.withLock { $0 } }
         let loaded = await memory.load()
 
         #expect(!answered.withLock { $0 }, "reading the memory waited for an app being asked about")

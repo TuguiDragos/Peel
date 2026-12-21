@@ -62,9 +62,7 @@ struct ProjectLibraryTests {
         #expect(!library.isExcludedFromBackups(group))
 
         let change = Task { await library.setExcludedFromBackups(true, in: group) }
-        let clock = ContinuousClock()
-        let start = clock.now
-        while !library.isChangingBackups(of: group), clock.now - start < .seconds(5) { await Task.yield() }
+        try await until("the change of the mark starts", yielding: true) { library.isChangingBackups(of: group) }
 
         #expect(library.isExcludedFromBackups(group))
         #expect(!library.canMarkForBackups(group))

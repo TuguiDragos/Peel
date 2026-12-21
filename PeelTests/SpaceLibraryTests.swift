@@ -64,9 +64,9 @@ struct SpaceLibraryTests {
         }
 
         let first = Task { await space.plan(item) }
-        while waiting.withLock({ $0.count }) < 1 { await Task.yield() }
+        try await until("the first area waits", yielding: true) { waiting.withLock { $0.count } >= 1 }
         let second = Task { await space.plan(item) }
-        while waiting.withLock({ $0.count }) < 2 { await Task.yield() }
+        try await until("both areas wait", yielding: true) { waiting.withLock { $0.count } >= 2 }
         let (one, two) = waiting.withLock { ($0[0], $0[1]) }
 
         two.resume(returning: plan(newer))

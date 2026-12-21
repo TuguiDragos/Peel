@@ -114,7 +114,7 @@ struct RemovalOutcomeTests {
         let records = history.records
 
         let first = Task { await history.restore(records, canUseHelper: false) }
-        while asked.release == nil { try await Task.sleep(for: .milliseconds(1)) }
+        try await until("the removal asks") { asked.release != nil }
         await history.restore(records, canUseHelper: false)
         asked.release?.resume()
         _ = await first.value

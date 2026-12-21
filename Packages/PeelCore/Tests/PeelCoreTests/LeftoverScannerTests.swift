@@ -673,12 +673,12 @@ struct LeftoverScannerTests {
         let scanner = LeftoverScanner(environment: environment(in: directory)) { _ in
             measured.withLock { $0 += 1 }
             // Holds the first measurement until the scan has been canceled.
-            while !Task.isCancelled { try? await Task.sleep(for: .milliseconds(1)) }
+            try? await until("the scan is canceled") { Task.isCancelled }
             return FolderContents(size: 1, holdsRepository: false)
         }
 
         let scan = Task { await scanner.scan(tunewell, installedApps: [tunewell]) }
-        while measured.withLock({ $0 }) == 0 { try await Task.sleep(for: .milliseconds(1)) }
+        try await until("the scan measures a leftover") { measured.withLock { $0 } > 0 }
         scan.cancel()
         _ = await scan.value
 

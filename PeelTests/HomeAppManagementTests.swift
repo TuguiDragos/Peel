@@ -113,7 +113,7 @@ struct HomeAppManagementTests {
         )
 
         let refresh = Task { await home.refresh() }
-        while !home.hasChecked { await Task.yield() }
+        try await until("Home checks", yielding: true) { home.hasChecked }
         #expect(!home.isFinderExtensionFromAnotherCopy)
         opens.finish()
         await refresh.value

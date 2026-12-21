@@ -25,7 +25,7 @@ struct HomeLoginItemTests {
         let before = home.state(of: .openAtLogin)
 
         item.set(on: true)
-        while item.status != .enabled { await Task.yield() }
+        try await until("the item is enabled", yielding: true) { item.status == .enabled }
 
         #expect(before == .off)
         #expect(home.state(of: .openAtLogin) == .on)
@@ -44,7 +44,7 @@ struct HomeLoginItemTests {
         #expect(home.action(for: .openAtLogin) == "Turn On")
 
         item.set(on: true)
-        while item.status != .enabled { await Task.yield() }
+        try await until("the item is enabled", yielding: true) { item.status == .enabled }
         #expect(home.action(for: .openAtLogin) == nil)
     }
 
@@ -107,7 +107,7 @@ struct HomeLoginItemTests {
         await home.refresh()
 
         item.set(on: true)
-        while item.failure == nil { await Task.yield() }
+        try await until("the failure is told", yielding: true) { item.failure != nil }
 
         #expect(home.status(of: .openAtLogin) == "Couldn’t turn on")
     }

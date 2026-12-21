@@ -23,10 +23,10 @@ struct ConcurrentMapTests {
         let mapping = Task {
             await Array(0..<20).concurrentMap(width: 2) { _ in
                 started.withLock { $0 += 1 }
-                while !Task.isCancelled { try? await Task.sleep(for: .milliseconds(1)) }
+                try? await until("the mapping is canceled") { Task.isCancelled }
             }
         }
-        while started.withLock({ $0 }) == 0 { try await Task.sleep(for: .milliseconds(1)) }
+        try await until("the mapping starts an item") { started.withLock { $0 } > 0 }
         mapping.cancel()
         _ = await mapping.value
 

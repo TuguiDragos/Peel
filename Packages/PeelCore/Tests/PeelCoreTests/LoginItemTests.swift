@@ -27,10 +27,10 @@ struct LoginItemTests {
 
         item.set(on: true)
         #expect(item.isOn)
-        while release == nil { try await Task.sleep(for: .milliseconds(1)) }
+        try await until("the change asks macOS") { release != nil }
         #expect(item.isOn && item.status == .notRegistered)
         release?.resume()
-        while item.status != .enabled { try await Task.sleep(for: .milliseconds(1)) }
+        try await until("the item is enabled") { item.status == .enabled }
 
         #expect(item.isOn && item.failure == nil)
     }
@@ -51,9 +51,9 @@ struct LoginItemTests {
         item.set(on: false)
         item.set(on: true)
         #expect(item.isOn)
-        while release == nil { try await Task.sleep(for: .milliseconds(1)) }
+        try await until("the change asks macOS") { release != nil }
         release?.resume()
-        while changes.count < 2 { try await Task.sleep(for: .milliseconds(1)) }
+        try await until("both changes are told") { changes.count >= 2 }
 
         #expect(changes == [true, true])
         #expect(item.isOn && item.status == .enabled && item.failure == nil)
@@ -186,14 +186,14 @@ struct LoginItemTests {
             LoginItem.Answer(status: .notRegistered, error: "not allowed")
         }
         refused.set(on: true)
-        while refused.failure == nil { try await Task.sleep(for: .milliseconds(1)) }
+        try await until("the refusal is told") { refused.failure != nil }
         #expect(!refused.isOn && refused.failure == "not allowed")
 
         let approved = LoginItem(read: { .notRegistered }) { _ in
             LoginItem.Answer(status: .requiresApproval, error: "already registered")
         }
         approved.set(on: true)
-        while approved.status == nil { try await Task.sleep(for: .milliseconds(1)) }
+        try await until("the approval is read") { approved.status != nil }
         #expect(approved.isOn && approved.needsApproval && approved.failure == nil)
     }
 }

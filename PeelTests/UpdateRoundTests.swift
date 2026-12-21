@@ -131,7 +131,7 @@ private nonisolated final class TransportProtocol: URLProtocol, @unchecked Senda
         library.addFolders([chosen])
 
         let first = Task { await library.load() }
-        while !library.scanRun.isRunning { await Task.yield() }
+        try await until("the reading starts", yielding: true) { library.scanRun.isRunning }
         await library.refresh()
         await first.value
 

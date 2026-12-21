@@ -1583,12 +1583,16 @@ struct TrashServiceTests {
 
     /// Waits until a fresh reading sees `url` held open, then until the service's own reading is due again.
     private static func waitUntilHeldOpen(_ url: URL) {
-        while OpenFiles().holders(of: url).isEmpty { Thread.sleep(forTimeInterval: 0.01) }
+        untilNow("a fresh reading sees the file held open", pause: .milliseconds(10)) {
+            !OpenFiles().holders(of: url).isEmpty
+        }
         Thread.sleep(forTimeInterval: Double(OpenFiles.lifetime.components.seconds) + 0.05)
     }
 
     private static func untilHeldOpen(_ url: URL) async {
-        while OpenFiles().holders(of: url).isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
+        try? await until("a fresh reading sees the file held open", pause: .milliseconds(10)) {
+            !OpenFiles().holders(of: url).isEmpty
+        }
         try? await Task.sleep(for: OpenFiles.lifetime + .milliseconds(50))
     }
 

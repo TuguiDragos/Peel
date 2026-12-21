@@ -13,11 +13,12 @@ struct OnItsOwnTests {
     /// Waits until `happened` while the run goes on, and answers how the run ended when it ends first: what a
     /// program has not done by then never comes.
     private func wait(until happened: () -> Bool, unless ended: () -> Ending?) async throws -> Ending? {
-        while !happened() {
-            if let ending = ended() { return ending }
-            try await Task.sleep(for: .milliseconds(20))
+        var ending: Ending?
+        try await until("the program does what the test waits for, or ends", pause: .milliseconds(20)) {
+            ending = ended()
+            return happened() || ending != nil
         }
-        return nil
+        return happened() ? nil : ending
     }
 
     @Test func readsBothStreamsAndTheStatus() async throws {

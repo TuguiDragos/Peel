@@ -73,7 +73,7 @@ struct ProjectArtifactsTests {
             }
             return clock.now
         }
-        while !listing.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(1)) }
+        try await until("the walk lists the folder") { listing.withLock { $0 } }
         let stopped = clock.now
 
         walk.cancel()
@@ -102,7 +102,7 @@ struct ProjectArtifactsTests {
             )
             return clock.now
         }
-        while !counting.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(1)) }
+        try await until("the walk counts") { counting.withLock { $0 } }
         let stopped = clock.now
 
         walk.cancel()

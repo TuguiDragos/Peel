@@ -50,9 +50,9 @@ struct HomeFinderExtensionTests {
         #expect(home.action(for: .finderExtension) == nil)
 
         answers.signal()
-        for await state in Observations({ home.state(of: .finderExtension) }) where state != .checking {
-            #expect(state == .on)
-            break
+        let state = try await until("Home reads the extension", observing: { home.state(of: .finderExtension) }) {
+            $0 != .checking
         }
+        #expect(state == .on)
     }
 }
