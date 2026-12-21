@@ -77,9 +77,11 @@ Every change is below, in detail.
 - Microsoft Excel, Word, PowerPoint, Outlook, and OneNote are checked for updates against the catalog of Microsoft
   AutoUpdate, by the build the app runs. The page of such an app says that Microsoft AutoUpdate installs the update,
   and its button opens Microsoft AutoUpdate while it is on the Mac. For a copy Homebrew installed on a Mac without
-  Microsoft AutoUpdate, the page offers the upgrade from Homebrew instead. Settings > Privacy and PRIVACY.md name the
-  address of the catalog. When the catalog offers that build an update only for some Office licenses, which Peel does
-  not read, Peel says that it cannot check the app, and why, rather than that the check failed.
+  Microsoft AutoUpdate, the page offers the upgrade from Homebrew instead. With neither, the page says that Microsoft
+  AutoUpdate is not on this Mac, and its button opens the page where Microsoft says how to update Office for Mac.
+  Settings > Privacy and PRIVACY.md name the address of the catalog. When the catalog offers that build an update only
+  for some Office licenses, which Peel does not read, Peel says that it cannot check the app, and why, rather than that
+  the check failed.
 
 #### Orphaned Files
 

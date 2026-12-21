@@ -198,7 +198,8 @@ struct AppPageHeader: View {
         case .homebrew where homebrew.leavesChangesToTerminal:
             HomebrewLibrary.homebrewElsewhere
         case .homebrew: "Homebrew has it. Peel can run the upgrade for you."
-        case .developer, .automatic: Self.updateFromTheMaker(plan.app)
+        case .developer, .automatic:
+            officeUpdate == .microsoftPage ? Self.withoutAutoUpdate : Self.updateFromTheMaker(plan.app)
         }
     }
 
@@ -206,15 +207,23 @@ struct AppPageHeader: View {
     enum OfficeUpdate: Equatable {
         case autoUpdate(URL)
         case homebrew
+        case microsoftPage
     }
 
-    /// Microsoft AutoUpdate while it is on this Mac, else Homebrew for a copy Homebrew installed, for an app whose
-    /// updates come from Microsoft. Nil for any other app, or when neither is there.
+    /// Microsoft AutoUpdate while it is on this Mac, else Homebrew for a copy Homebrew installed, else the page where
+    /// Microsoft says how to update, for an app whose updates come from Microsoft. Nil for any other app.
     static func officeUpdate(of app: InstalledApp, autoUpdate: URL?, installedByHomebrew: Bool) -> OfficeUpdate? {
         guard case .microsoftAutoUpdate = app.updateFeed else { return nil }
         if let autoUpdate { return .autoUpdate(autoUpdate) }
-        return installedByHomebrew ? .homebrew : nil
+        return installedByHomebrew ? .homebrew : .microsoftPage
     }
+
+    static let withoutAutoUpdate: LocalizedStringResource =
+        "Microsoft has it, but Microsoft AutoUpdate is not on this Mac."
+
+    static let microsoftUpdatePage = URL(
+        string: "https://support.microsoft.com/office/lifecycle/officeinstall/update-office-for-mac-automatically"
+    )!
 
     /// The source whose way the box offers: Homebrew's, for an update of Office that only Homebrew can install here.
     static func source(_ found: UpdateSource, office: OfficeUpdate?) -> UpdateSource {
@@ -289,13 +298,21 @@ struct AppPageHeader: View {
             .buttonStyle(.borderedProminent)
             .disabled(homebrew.runningCommand != nil || homebrew.quittingToUpgrade.isWaiting)
         case .developer, .automatic:
-            if case .autoUpdate(let autoUpdate) = officeUpdate {
+            switch officeUpdate {
+            case .autoUpdate(let autoUpdate):
                 openButton(Self.microsoftAutoUpdate, at: autoUpdate)
-            } else {
+            case .microsoftPage:
+                Button("Instructions from \(Self.microsoft)") {
+                    NSWorkspace.shared.open(Self.microsoftUpdatePage)
+                }
+                .buttonStyle(.borderedProminent)
+            case .homebrew, nil:
                 openAppButton
             }
         }
     }
+
+    static let microsoft = "Microsoft"
 
     static let microsoftAutoUpdate = "Microsoft AutoUpdate"
 
@@ -307,7 +324,7 @@ struct AppPageHeader: View {
 
     private func openButton(_ name: String, at app: URL) -> some View {
         Button("Open \(name)") {
-            // NSWorkspace.open on an app asks macOS whether Peel may modify that app, and macOS can then say that Peel
+            // NSWorkspace.open on an app can make macOS ask whether Peel may modify that app, and then say that Peel
             // was prevented from modifying apps.
             NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
         }

@@ -38,6 +38,7 @@ struct AppPageTextTests {
         )
         #expect(AppPageHeader.updateFromTheMaker(office).key == "Microsoft has it. Update with Microsoft AutoUpdate.")
         #expect(AppPageHeader.updateFromTheMaker(other).key == "The maker has it. Update from inside the app.")
+        #expect(AppPageHeader.withoutAutoUpdate.key == "Microsoft has it, but Microsoft AutoUpdate is not on this Mac.")
     }
 
     @Test func anUpdateOfOfficeGoesThroughWhatThisMacHasToInstallIt() {
@@ -56,11 +57,12 @@ struct AppPageTextTests {
 
         #expect(way(autoUpdate, true) == .autoUpdate(autoUpdate))
         #expect(way(nil, true) == .homebrew)
-        #expect(way(nil, false) == nil)
+        #expect(way(nil, false) == .microsoftPage)
         #expect(AppPageHeader.officeUpdate(of: other, autoUpdate: autoUpdate, installedByHomebrew: true) == nil)
         #expect(AppPageHeader.source(.automatic, office: .homebrew) == .homebrew)
         #expect(AppPageHeader.source(.developer, office: .homebrew) == .homebrew)
         #expect(AppPageHeader.source(.developer, office: .autoUpdate(autoUpdate)) == .developer)
+        #expect(AppPageHeader.source(.automatic, office: .microsoftPage) == .automatic)
         #expect(AppPageHeader.source(.appStore, office: .homebrew) == .appStore)
     }
 
