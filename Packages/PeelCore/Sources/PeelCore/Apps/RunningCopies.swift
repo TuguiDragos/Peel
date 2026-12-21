@@ -82,8 +82,20 @@ public enum RunningCopies {
         }
     }
 
-    /// The processes launchd keeps running as jobs of `apps`, from inside them. Asked to quit, one only starts again,
-    /// so nobody is asked: moving the app stops its job.
+    /// Whether the person sees `process` as an open app: a program with its icon in the Dock, or `app` itself, which
+    /// can be in the menu bar alone.
+    static func isOpen(_ process: pid_t, as app: URL) -> Bool {
+        guard let running = NSRunningApplication(processIdentifier: process) else { return false }
+        return switch running.activationPolicy {
+        case .regular: true
+        case .accessory:
+            running.bundleURL.map(PathPattern.comparablePath) == PathPattern.comparablePath(of: app)
+        default: false
+        }
+    }
+
+    /// The background programs of `apps` that launchd runs as their jobs. Nobody is asked to quit one, which has no
+    /// window or would only start again: moving the app stops its job.
     @concurrent
     public static func keptRunningByJobs(inside apps: [URL]) async -> Set<pid_t> {
         var found: Set<pid_t> = []
@@ -95,7 +107,7 @@ public enum RunningCopies {
 
     /// The processes of `app` among `running` that quit before its files move: those `belonging(to:)` finds, but for
     /// an extension inside the app, which its host keeps running and the move ends once the app is in the Trash, and
-    /// for what launchd keeps running as a job of the app, which only starts again and which the move stops.
+    /// for the background programs launchd runs as its jobs, which the move stops.
     @concurrent
     public static func toQuit(
         beforeMoving app: InstalledApp,

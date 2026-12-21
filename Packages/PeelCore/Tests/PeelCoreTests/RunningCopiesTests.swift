@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 @testable import PeelCore
 import Synchronization
 import Testing
@@ -102,6 +102,20 @@ struct RunningCopiesTests {
         #expect(all.map(\.identifier) == [theApp.identifier])
         #expect(onlyTheExtension.isEmpty)
         #expect(asked.withLock { $0 } == 1)
+    }
+
+    /// Finder and Control Center run on every Mac: one in the Dock, the other in the menu bar alone.
+    @Test func anOpenAppIsInTheDockOrIsTheAppItself() throws {
+        let finder = try #require(NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first)
+        let controlCenter = try #require(
+            NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.controlcenter").first
+        )
+        let other = URL(filePath: "/Applications/Example.app", directoryHint: .isDirectory)
+
+        #expect(RunningCopies.isOpen(finder.processIdentifier, as: other))
+        #expect(RunningCopies.isOpen(controlCenter.processIdentifier, as: try #require(controlCenter.bundleURL)))
+        #expect(!RunningCopies.isOpen(controlCenter.processIdentifier, as: other))
+        #expect(!RunningCopies.isOpen(getpid(), as: other))
     }
 
     private let chrome = InstalledApp(

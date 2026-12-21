@@ -475,6 +475,9 @@ Every change is below, in detail.
 
 #### Applications
 
+- An app that opens at login through a launch agent of its own is asked to quit before an uninstall, as any open app
+  is, so it can save what is open. Peel used to stop it with its launch job, without asking. `peel uninstall` asks you
+  to quit it first too.
 - Peel no longer quits on its own some time after the page of an app, of several apps, or of a package has closed.
   On the macOS 27.4 beta it could, after an uninstall, at a later command from the menus.
 - The button that opens an app from the box of its update no longer asks macOS whether Peel may modify that app,

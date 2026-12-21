@@ -733,6 +733,9 @@ struct JobDefinition {
     let arguments: [String]
     let runsAtLoad: Bool
     let keepsAlive: Bool
+    /// Whether launchd starts it again after it quits with no error, as an app asked to quit does: `KeepAlive` can name
+    /// only the ends it answers (`man launchd.plist`).
+    let startsAgainOnceQuit: Bool
     let isDisabled: Bool
     /// The plist's `AssociatedBundleIdentifiers`. Whoever wrote the plist chose them, so they are a claim, not proof.
     let associated: [String]
@@ -762,7 +765,18 @@ struct JobDefinition {
         let listed = (plist["ProgramArguments"] as? [Any])?.compactMap { $0 as? String } ?? []
         program = plist["Program"] as? String ?? (plist["ProgramArguments"] as? [Any])?.first as? String
         arguments = (plist["Program"] as? String).map { [$0] + listed.dropFirst() } ?? listed
-        keepsAlive = (plist["KeepAlive"] as? Bool) ?? (plist["KeepAlive"] is [String: Any])
+        let conditions = plist["KeepAlive"] as? [String: Any]
+        keepsAlive = (plist["KeepAlive"] as? Bool) ?? (conditions != nil)
+        startsAgainOnceQuit = conditions.map { conditions in
+            conditions.contains { condition, value in
+                switch condition {
+                case "SuccessfulExit": value as? Bool == true
+                case "Crashed": value as? Bool == false
+                case "NetworkState": false
+                default: true
+                }
+            }
+        } ?? keepsAlive
         // `man launchd.plist`, KeepAlive: "The use of this key implicitly implies RunAtLoad".
         runsAtLoad = (plist["RunAtLoad"] as? Bool ?? false) || keepsAlive
         isDisabled = plist["Disabled"] as? Bool ?? false

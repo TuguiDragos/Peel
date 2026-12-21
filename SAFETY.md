@@ -324,6 +324,9 @@ Items, since launchd starts such a program again.
 - **The background programs of the app itself.** When nothing but the launch agents and daemons that run from inside
   an app keeps the app in place, an uninstall stops them first and then moves the app. It starts them again if the app
   still stays, or if their file stays once the app has moved, and says which did not start and why.
+- **An open app is asked to quit before it moves,** so it can save what is open, also when its own launch agent opened
+  it at login. When launchd would start it again, Peel stops its launch job as soon as it has quit. While it does not
+  quit, it stays, and its launch job runs on.
 - **Peel itself counts too.** Whatever Peel runs from, and any folder holding it, stays, since only Remove Peel moves
   Peel.
 - **Programs of another account, or of root.** Of those, the programs of macOS among them, only the program can be

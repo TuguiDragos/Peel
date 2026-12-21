@@ -177,6 +177,24 @@ struct LaunchctlTests {
         #expect(JobDefinition(["Program": "/bin/true"]) == nil)
     }
 
+    @Test func launchdStartsAJobAgainOnceItQuitsOnlyWhenItsFileKeepsItAlive() throws {
+        func startsAgain(_ keepAlive: Any?) throws -> Bool {
+            var plist: [String: Any] = ["Label": "org.example.job", "RunAtLoad": true]
+            plist["KeepAlive"] = keepAlive
+            return try #require(JobDefinition(plist)).startsAgainOnceQuit
+        }
+
+        for quits in [nil, false, [:], ["SuccessfulExit": false], ["Crashed": true], ["NetworkState": true]] as [Any?] {
+            #expect(try !startsAgain(quits), "\(String(describing: quits))")
+        }
+        let alive: [Any] = [
+            true, ["SuccessfulExit": true], ["Crashed": false], ["Crashed": true, "PathState": ["/org.example": true]],
+        ]
+        for keepAlive in alive {
+            #expect(try startsAgain(keepAlive), "\(keepAlive)")
+        }
+    }
+
     @Test func findsOwningAppFromProgramPath() throws {
         let directory = try TemporaryDirectory()
         let info = ["CFBundleIdentifier": "com.example.app", "CFBundleName": "Example"]

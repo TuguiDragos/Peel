@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 internal import PeelPrivileged
 
@@ -63,6 +64,8 @@ enum LaunchdCleanup {
         let pid: pid_t
         let plist: URL?
         var loadsInTheBackgroundSession = false
+        /// Whether the person sees it as an open app, one launchd starts again when it quits.
+        var isOpen = false
 
         var domain: String { LaunchdCleanup.domain(isDaemon: isDaemon, background: loadsInTheBackgroundSession) }
 
@@ -97,41 +100,79 @@ enum LaunchdCleanup {
         return stopped
     }
 
+    typealias AskLaunchctl = @Sendable ([String]) async -> (status: Int32, output: String)
+
     /// The jobs running now, in this user's domains and the system's, whose program sits inside `app`. An app Launch
-    /// Services opened is a job too (`application.`), which is quit as an app and never stopped as a job.
+    /// Services opened is a job too (`application.`), which is quit as an app and never stopped as a job, and so is one
+    /// its own agent opened at login, unless launchd would only start it again.
     @concurrent
-    static func running(inside app: URL, environment: SearchEnvironment = .current) async -> [Running] {
+    static func running(
+        inside app: URL,
+        environment: SearchEnvironment = .current,
+        launchctl: AskLaunchctl = { await Launchctl.run($0) },
+        isOpen: @Sendable (pid_t, URL) -> Bool = RunningCopies.isOpen
+    ) async -> [Running] {
         let bundle = PathPattern.comparablePath(of: PathPattern.canonical(app))
         var found: [Running] = []
         for (isDaemon, background) in [(false, false), (false, true), (true, false)] {
             let domain = domain(isDaemon: isDaemon, background: background)
-            let services = Launchctl.parseSystemServices(await Launchctl.run(["print", domain]).output) ?? [:]
+            let services = Launchctl.parseSystemServices(await launchctl(["print", domain]).output) ?? [:]
             for case let (label, pid?) in services where isAppsOwn(label) {
                 guard let program = RunningProgram.path(of: pid),
                       PathComponents.isPath(PathPattern.comparablePath(of: URL(filePath: program)), inside: bundle)
                 else { continue }
-                let path = Launchctl.parseDetails(await Launchctl.run(["print", "\(domain)/\(label)"]).output)?.path
+                let path = Launchctl.parseDetails(await launchctl(["print", "\(domain)/\(label)"]).output)?.path
+                let isOpen = isOpen(pid, app)
+                if isOpen, startsAgainOnceQuit(label, isDaemon: isDaemon, from: path, in: app) == false { continue }
                 let plist = path.flatMap { jobs(for: [URL(filePath: $0)], environment: environment).first?.plist }
                 found.append(Running(
-                    label: label, isDaemon: isDaemon, pid: pid, plist: plist, loadsInTheBackgroundSession: background
+                    label: label, isDaemon: isDaemon, pid: pid, plist: plist, loadsInTheBackgroundSession: background,
+                    isOpen: isOpen
                 ))
             }
         }
         return found
     }
 
-    /// Stops `jobs` and answers those it stopped, once their processes have ended or `patience` has passed.
+    /// Whether launchd starts a job of `app` again once it quits, as the file at `path` says, or `app` itself for a job
+    /// it registered. Nil when neither says.
+    private static func startsAgainOnceQuit(
+        _ label: String, isDaemon: Bool, from path: String?, in app: URL
+    ) -> Bool? {
+        path.flatMap { JobDefinition(contentsOf: URL(filePath: $0)) }?.startsAgainOnceQuit
+            ?? StartsAtLogin.declaration(of: label, kind: isDaemon ? .daemon : .agent, in: app)?.startsAgainOnceQuit
+    }
+
+    /// Stops `jobs` and answers those it stopped, once their processes have ended or `patience` seconds have passed. An
+    /// open app is asked to quit first, so it can save what is open, and while it does not, its job runs on.
     @concurrent
-    static func stop(_ jobs: [Running], canUseHelper: Bool, patience: Duration = .seconds(10)) async -> [Running] {
-        let ends = ProcessEnds.of(jobs.map(\.pid))
+    static func stop(
+        _ jobs: [Running],
+        canUseHelper: Bool,
+        patience: TimeInterval = 10,
+        askToQuit: @Sendable (pid_t) -> Void = { NSRunningApplication(processIdentifier: $0)?.terminate() },
+        launchctl: AskLaunchctl = { await Launchctl.run($0) }
+    ) async -> [Running] {
         var stopped: [Running] = []
-        for job in jobs
-        where await bootout(job.label, in: job.domain, isDaemon: job.isDaemon, canUseHelper: canUseHelper) {
+        var ending: [pid_t] = []
+        for job in jobs {
+            var pid = job.pid
+            if job.isOpen {
+                askToQuit(pid)
+                guard await ProcessEnds.ends(pid, within: patience) else { continue }
+                // launchd can have started it again by now.
+                pid = Launchctl.parseDetails(await launchctl(["print", "\(job.domain)/\(job.label)"]).output)?.pid ?? pid
+            }
+            guard await bootout(
+                job.label, in: job.domain, isDaemon: job.isDaemon, canUseHelper: canUseHelper, with: launchctl
+            ) else { continue }
             stopped.append(job)
+            ending.append(pid)
         }
+        let ends = ProcessEnds.of(ending)
         await withTaskGroup(of: Void.self) { group in
             group.addTask { for await _ in ends {} }
-            group.addTask { try? await Task.sleep(for: patience) }
+            group.addTask { try? await Task.sleep(for: .seconds(patience)) }
             await group.next()
             group.cancelAll()
         }
@@ -173,12 +214,18 @@ enum LaunchdCleanup {
             && !SystemDaemons.belongs(label, to: SystemAgents.shipped)
     }
 
-    private static func bootout(_ label: String, in domain: String, isDaemon: Bool, canUseHelper: Bool) async -> Bool {
+    private static func bootout(
+        _ label: String,
+        in domain: String,
+        isDaemon: Bool,
+        canUseHelper: Bool,
+        with launchctl: AskLaunchctl = { await Launchctl.run($0) }
+    ) async -> Bool {
         if isDaemon {
             guard canUseHelper, await PrivilegedHelper.isEnabled() else { return false }
             return await PrivilegedHelper.runDaemonCommand(.bootout, label: label) == .done
         }
-        return await Launchctl.run(["bootout", "\(domain)/\(label)"]).status == 0
+        return await launchctl(["bootout", "\(domain)/\(label)"]).status == 0
     }
 
     /// Starts `job` again, and returns what launchd or the helper answered. A daemon is not asked while macOS does not

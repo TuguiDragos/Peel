@@ -29,11 +29,12 @@ enum StartsAtLogin {
     }
 
     /// What `app`'s bundle declares about the job `label`, or nil when it declares no such job: a login item starts
-    /// at login and is started again, the app itself starts at login (`SMAppService.h`), and an agent or a daemon
-    /// says it in its plist.
+    /// at login and is started again when it ends with an error, the app itself starts at login (`SMAppService.h`),
+    /// and an agent or a daemon says it in its plist.
     struct Declaration: Equatable {
         let runsAtLoad: Bool
         let keepsAlive: Bool?
+        var startsAgainOnceQuit = false
     }
 
     static func declaration(of label: String, kind: BackgroundItem.Kind, in app: URL) -> Declaration? {
@@ -54,7 +55,11 @@ enum StartsAtLogin {
             let jobs = entries(of: library.appending(path: folder, directoryHint: .isDirectory))
                 .lazy.filter { $0.pathExtension == "plist" }.prefix(mostAsked)
                 .compactMap(JobDefinition.init(contentsOf:))
-            found += jobs.map { ($0.label, kind, Declaration(runsAtLoad: $0.runsAtLoad, keepsAlive: $0.keepsAlive)) }
+            found += jobs.map { job in
+                (job.label, kind, Declaration(
+                    runsAtLoad: job.runsAtLoad, keepsAlive: job.keepsAlive, startsAgainOnceQuit: job.startsAgainOnceQuit
+                ))
+            }
         }
         return found
     }

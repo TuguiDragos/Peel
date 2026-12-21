@@ -117,6 +117,92 @@ struct RemovalHygieneTests {
         #expect(LaunchdCleanup.isLoaded(from: real.path(percentEncoded: false), job), "its job ran on once the link moved")
     }
 
+    /// The labels of the background programs of Tide found while launchd runs `pid`, from inside it, as the job
+    /// `org.example.tide`, loaded from `file`, or given to it without one.
+    private func backgroundPrograms(
+        running pid: pid_t, from file: URL?, isOpen: Bool = true, in directory: borrowing TemporaryDirectory
+    ) async -> [String] {
+        let app = directory.url.appending(path: "root/Applications/Tide.app", directoryHint: .isDirectory)
+        let domain = "gui/\(getuid())"
+        let printed = [
+            domain: "services = {\n\t\t\(pid)\t-\torg.example.tide\n\t}\n",
+            "\(domain)/org.example.tide": "\tpath = \(file?.path(percentEncoded: false) ?? "(submitted by smd.332)")\n",
+        ]
+        return await LaunchdCleanup.running(
+            inside: app,
+            environment: SearchEnvironment(
+                homeDirectory: directory.url.appending(path: "home"), rootDirectory: directory.url.appending(path: "root")
+            ),
+            launchctl: { (0, printed[$0.last ?? ""] ?? "") },
+            isOpen: { process, place in isOpen && process == pid && place == app }
+        ).map { $0.isOpen ? "\($0.label), open" : $0.label }
+    }
+
+    @Test func anAppItsOwnAgentOpenedAtLoginIsNoBackgroundProgramOfIt() async throws {
+        let directory = try TemporaryDirectory()
+        let program = try directory.runningProgram("root/Applications/Tide.app/Contents/MacOS/Tide")
+        defer { program.terminate() }
+        let pid = program.processIdentifier
+        func file(_ name: String, _ keys: [String: Any]) throws -> URL {
+            let job = keys.merging(["Label": "org.example.tide"], uniquingKeysWith: { _, new in new })
+            let contents = try PropertyListSerialization.data(fromPropertyList: job, format: .xml, options: 0)
+            return try directory.file("home/Library/LaunchAgents/\(name).plist", contents: contents)
+        }
+        let atLogin = try file("login", ["RunAtLoad": true])
+        let afterACrash = try file("crash", ["KeepAlive": ["SuccessfulExit": false]])
+        let always = try file("always", ["KeepAlive": true])
+        let gone = directory.url.appending(path: "home/Library/LaunchAgents/gone.plist")
+        let open = ["org.example.tide, open"]
+
+        #expect(await backgroundPrograms(running: pid, from: atLogin, in: directory).isEmpty)
+        #expect(await backgroundPrograms(running: pid, from: afterACrash, in: directory).isEmpty)
+        #expect(await backgroundPrograms(running: pid, from: always, in: directory) == open)
+        #expect(await backgroundPrograms(running: pid, from: gone, in: directory) == open)
+        let unseen = await backgroundPrograms(running: pid, from: atLogin, isOpen: false, in: directory)
+        #expect(unseen == ["org.example.tide"])
+    }
+
+    @Test func anOpenAppQuitsBeforeItsJobStops() async throws {
+        let directory = try TemporaryDirectory()
+        let programs = try directory.runningPrograms(["Tide.app/Contents/MacOS/Tide", "Tide.app/Contents/MacOS/Again"])
+        defer { programs.forEach { $0.terminate() } }
+        let (pid, startedAgain) = (programs[0].processIdentifier, programs[1].processIdentifier)
+        let job = LaunchdCleanup.Running(label: "org.example.tide", isDaemon: false, pid: pid, plist: nil, isOpen: true)
+        let asked = Mutex<[String]>([])
+        let launchctl: LaunchdCleanup.AskLaunchctl = { arguments in
+            asked.withLock { $0.append("\(arguments[0]), running: \(ProcessEnds.isRunning(pid))") }
+            if arguments[0] == "bootout" { kill(startedAgain, SIGTERM) }
+            return (0, "\tpath = /org.example/tide.plist\n\tpid = \(startedAgain)\n")
+        }
+
+        let kept = await LaunchdCleanup.stop(
+            [job], canUseHelper: false, patience: 0.2, askToQuit: { _ in }, launchctl: launchctl
+        )
+        #expect(kept.isEmpty)
+        #expect(asked.withLock { $0 }.isEmpty, "the job of an app that does not quit runs on")
+
+        let stopped = await LaunchdCleanup.stop(
+            [job], canUseHelper: false, askToQuit: { kill($0, SIGTERM) }, launchctl: launchctl
+        )
+        #expect(stopped == [job])
+        #expect(asked.withLock { $0 } == ["print, running: false", "bootout, running: false"])
+        #expect(!ProcessEnds.isRunning(startedAgain), "launchd started it again before its job stopped")
+    }
+
+    @Test func aJobTheAppRegisteredItselfSaysInTheAppWhetherItStartsAgain() async throws {
+        let directory = try TemporaryDirectory()
+        let program = try directory.runningProgram("root/Applications/Tide.app/Contents/MacOS/Tide")
+        defer { program.terminate() }
+        let pid = program.processIdentifier
+        #expect(await backgroundPrograms(running: pid, from: nil, in: directory) == ["org.example.tide, open"])
+
+        _ = try launchdPlist(
+            "root/Applications/Tide.app/Contents/Library/LaunchAgents/tide.plist", label: "org.example.tide", in: directory
+        )
+
+        #expect(await backgroundPrograms(running: pid, from: nil, in: directory).isEmpty)
+    }
+
     @Test func findsThePreferenceDomainsToForget() {
         let urls = [
             URL(filePath: "/Users/x/Library/Preferences/com.example.app.plist"),
