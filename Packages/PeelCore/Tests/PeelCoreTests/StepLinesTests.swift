@@ -3,10 +3,10 @@ import CoreGraphics
 import Testing
 
 struct StepLinesTests {
-    /// The lines of `text` in a room `room` characters wide, a character and a space each one wide.
+    /// The lines of `text` in a room `room` characters wide, a character and a space each one wide, a word joiner none.
     private func lines(_ text: String, room: Int, language: String = "en") -> [String]? {
         let pieces = StepLines.pieces(of: text, language: language)
-        let widths = pieces.map { CGFloat(text[$0.range].count) }
+        let widths = pieces.map { CGFloat(text[$0.range].filter { $0 != "\u{2060}" }.count) }
         return StepLines.lines(of: pieces, widths: widths, space: 1, room: CGFloat(room))?.lines.map {
             String(text[pieces[$0.lowerBound].range.lowerBound..<pieces[$0.upperBound - 1].range.upperBound])
         }
@@ -48,6 +48,17 @@ struct StepLinesTests {
         #expect(lines("Click \(name) and then restart the Mac.", room: 25) == ["Click", name, "and then restart the Mac."])
     }
 
+    @Test func aBreakBetweenWordsComesRightAfterANameThatEndsItsPhrase() {
+        let name = "Xxxx\u{00A0}Yyyy".map(String.init).joined(separator: "\u{2060}")
+        let step = "Aaaa bbbb \(name) cccc dddd eeee ffff."
+        #expect(lines(step, room: 30) == ["Aaaa bbbb \(name)", "cccc dddd eeee ffff."])
+        #expect(lines(step, room: 30, language: "tr") == ["Aaaa bbbb \(name) cccc", "dddd eeee ffff."])
+        let command = "xxxx\u{00A0}yyyy"
+        #expect(lines("Aaaa bbbb \(command) cccc dddd eeee ffff.", room: 30) == [
+            "Aaaa bbbb \(command) cccc", "dddd eeee ffff.",
+        ])
+    }
+
     @Test func noLastLineHoldsAWordOrTwo() {
         let step = "When it is ready, restart it."
         #expect(lines(step, room: 20) == nil)
@@ -80,7 +91,7 @@ struct StepLinesTests {
         let step = "開いたリストで、「\(kept)」の下にある Peel のスイッチをオンにします。"
         let pieces = StepLines.pieces(of: step, language: "ja")
         #expect(pieces.dropFirst().allSatisfy { !"、。」）".contains(step[$0.range].first ?? " ") })
-        #expect(pieces.contains { step[$0.range].contains(kept) })
+        #expect(pieces.contains { step[$0.range].contains(kept) && $0.boundary == .word })
         #expect(pieces.contains { step[$0.range].hasSuffix("、") && $0.boundary == .mark })
         let chinese = "只有管理员才能移动这些项目，Peel的帮助程序也无法移动它们。"
         let broken = try #require(lines(chinese, room: 12, language: "zh-Hans"))

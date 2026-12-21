@@ -161,6 +161,38 @@ struct StepLinesInEveryLanguageTests {
         }
     }
 
+    @Test func aBreakBetweenWordsComesRightAfterANameThatEndsItsPhrase() throws {
+        let catalog = try StringCatalogTests.localizable()
+        let allow = try #require(Self.homeCards.first { $0.key.hasPrefix("In the list that opens, under %@") })
+        let allowOnAPage = try #require(Self.pageNotes.first { $0.key.hasPrefix("In the list that opens, under %@") })
+        let fullDiskAccess = try #require(Self.homeCards.first { $0.key.hasPrefix("Click %@ and turn on Peel.") })
+        let steps: [(Note, String, [String])] = [
+            (allow, "nl", [
+                "In de lijst die verschijnt,",
+                "zet je onder 'App-activiteit op achtergrond'",
+                "de schakelaar naast Peel aan.",
+            ]),
+            (allow, "uk", [
+                "У списку, що відкриється,",
+                "у розділі «Фонова активність програм»",
+                "увімкніть перемикач біля Peel.",
+            ]),
+            (fullDiskAccess, "de", [
+                "Klicke auf „Festplattenvollzugriff“ und aktiviere Peel.",
+                "Wenn macOS anbietet, Ordner auszuwählen,",
+                "klicke auf „Schutzfunktionen des Systems umgehen“",
+                "und dann auf „Festplattenvollzugriff aktivieren“.",
+            ]),
+            (allowOnAPage, "tr", [
+                "Açılan listede, Arka Plan Uygulama Etkinliği bölümünde",
+                "Peel’in yanındaki düğmeyi açın.",
+            ]),
+        ]
+        for (note, language, lines) in steps {
+            #expect(try Self.step(of: note, in: language, catalog).lines?.map(Self.plain) == lines, "\(language)")
+        }
+    }
+
     /// The words of `note`, the font and the room of its step at the window's default size, and the lines shown there.
     static func step(of note: Note, in language: String, _ catalog: [String: [String: Any]]) throws
         -> (text: String, font: NSFont, room: CGFloat, lines: [String]?) {

@@ -8,6 +8,8 @@ public enum StepLines {
     /// How a line may end after a piece.
     public enum Boundary: Sendable, Equatable {
         case sentence, mark, word
+        /// Right after a name of macOS kept whole, where a break between words goes first.
+        case name
         /// After a word of at most three letters with no mark after it, such as a preposition, a line never ends.
         case never
         /// Where the text breaks its line itself.
@@ -35,6 +37,7 @@ public enum StepLines {
     public static func pieces(of text: String, language: String?) -> [Piece] {
         let sentenceEnds = Set(endsOfSentences(in: text, language: language))
         let joints = placesBetweenCJK(in: text, language: language)
+        let namesEndTheirPhrase = aNameEndsItsPhrase(in: language)
         var wordStarts = startsOfWords(in: text)[...]
         var pieces: [Piece] = []
         var start = text.startIndex
@@ -47,6 +50,7 @@ public enum StepLines {
             let boundary: Boundary = forced ? .forced
                 : sentenceEnds.contains(end) ? .sentence
                 : piece.last.map { ",:;，、：；".contains($0) } == true ? .mark
+                : spaced && namesEndTheirPhrase && holdsAName(piece) ? .name
                 : isShortWord(piece) ? .never
                 : .word
             let before = wordStarts.count
@@ -73,11 +77,11 @@ public enum StepLines {
     }
 
     /// The best lines no wider than `room`: the fewest, then the fewest breaks between words, then at marks, then the
-    /// latest breaks. Nil when no lines keep the rules.
+    /// most right after a name of macOS, then the latest breaks. Nil when no lines keep the rules.
     public static func lines(of pieces: [Piece], widths: [CGFloat], space: CGFloat, room: CGFloat) -> Layout? {
         guard widths.count == pieces.count else { return nil }
         var best = [Choice?](repeating: nil, count: pieces.count + 1)
-        best[pieces.count] = Choice(lines: 0, wordBreaks: 0, markBreaks: 0, end: pieces.count, width: 0)
+        best[pieces.count] = Choice(lines: 0, wordBreaks: 0, markBreaks: 0, nameBreaks: 0, end: pieces.count, width: 0)
         for start in pieces.indices.reversed() {
             let startsAParagraph = start == 0 || pieces[start - 1].boundary == .forced
             var width: CGFloat = 0
@@ -91,9 +95,11 @@ public enum StepLines {
                 let endsAParagraph = boundary == .forced || boundary == .end
                 if boundary != .never, !endsAParagraph || startsAParagraph || words > 2, let rest = best[end + 1] {
                     let choice = Choice(
-                        lines: rest.lines + 1, wordBreaks: rest.wordBreaks + (boundary == .word ? 1 : 0),
-                        markBreaks: rest.markBreaks + (boundary == .mark ? 1 : 0), end: end + 1,
-                        width: max(width, rest.width)
+                        lines: rest.lines + 1,
+                        wordBreaks: rest.wordBreaks + (boundary == .word || boundary == .name ? 1 : 0),
+                        markBreaks: rest.markBreaks + (boundary == .mark ? 1 : 0),
+                        nameBreaks: rest.nameBreaks + (boundary == .name ? 1 : 0),
+                        end: end + 1, width: max(width, rest.width)
                     )
                     if best[start].map({ choice.isBetter(than: $0) }) ?? true { best[start] = choice }
                 }
@@ -128,6 +134,7 @@ public enum StepLines {
         let lines: Int
         let wordBreaks: Int
         let markBreaks: Int
+        let nameBreaks: Int
         let end: Int
         let width: CGFloat
 
@@ -135,8 +142,20 @@ public enum StepLines {
             if lines != other.lines { return lines < other.lines }
             if wordBreaks != other.wordBreaks { return wordBreaks < other.wordBreaks }
             if markBreaks != other.markBreaks { return markBreaks < other.markBreaks }
+            if nameBreaks != other.nameBreaks { return nameBreaks > other.nameBreaks }
             return end > other.end
         }
+    }
+
+    /// Whether `piece` holds a name of macOS, which is kept whole with a word joiner between its letters.
+    private static func holdsAName(_ piece: Substring) -> Bool {
+        piece.contains("\u{2060}")
+    }
+
+    /// False where the word a name belongs to comes after it, as Turkish `bölümünde` and Korean `아래에서` do.
+    private static func aNameEndsItsPhrase(in language: String?) -> Bool {
+        let code = language.flatMap { Locale.Language(identifier: $0).languageCode?.identifier }
+        return !["ja", "ko", "tr", "zh"].contains(code ?? "")
     }
 
     /// A word of at most three letters, in a script that puts spaces between its words, with no mark after it.
