@@ -74,6 +74,11 @@ Every change is below, in detail.
   network traffic. Peel names the command only inside a Wireshark its maker signed, with nothing in it changed.
 - Uninstalling Reqable says that its root certificate, Reqable Proxy, stays trusted, and how Keychain Access stops
   trusting it.
+- Microsoft Excel, Word, PowerPoint, Outlook, and OneNote are checked for updates against the catalog of Microsoft
+  AutoUpdate, by the build the app runs, and the page of such an app says that Microsoft AutoUpdate installs the
+  update. Settings > Privacy and PRIVACY.md name the address of the catalog. When the catalog offers that build an
+  update only for some Office licenses, which Peel does not read, Peel says that it cannot check the app, and why,
+  rather than that the check failed.
 
 #### Orphaned Files
 
