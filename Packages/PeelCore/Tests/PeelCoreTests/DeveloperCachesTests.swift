@@ -1711,6 +1711,24 @@ struct DeveloperCachesTests {
         #expect(models.allSatisfy { $0.kind == .models && $0.size != nil })
     }
 
+    @Test func saysWhetherItListsModelsWithoutMeasuringThem() async throws {
+        let directory = try TemporaryDirectory()
+        let environment = SearchEnvironment(homeDirectory: directory.url, rootDirectory: directory.url)
+        func listsModels(_ exclusions: Exclusions = .none) async -> Bool? {
+            await DeveloperCaches.listsModels(in: environment, exclusions: exclusions, within: 60)
+        }
+
+        try directory.file(".ollama/logs/server.log", bytes: 1)
+        #expect(await listsModels() == false)
+
+        try directory.file(".ollama/models/blobs/sha256-1", bytes: 4_096)
+        #expect(await listsModels() == true)
+
+        let excluded = Exclusions(paths: [directory.url.appending(path: ".ollama/models")])
+        #expect(await listsModels(excluded) == false)
+        #expect(await DeveloperCaches.models(in: environment, exclusions: excluded).isEmpty)
+    }
+
     /// Every folder the table offers names where its tool documents it: a page, or the file inside Xcode that names
     /// it, for the folders Apple documents nowhere else.
     @Test func everyFolderNamesItsSource() {

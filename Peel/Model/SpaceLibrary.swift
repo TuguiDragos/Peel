@@ -22,12 +22,10 @@ final class SpaceLibrary: RowSelection {
     /// The area as it was, and the exclusions' revision, when its plan was made.
     @ObservationIgnored private var plannedFor: [SpaceItem.ID: (item: SpaceItem, exclusions: Int)] = [:]
     @ObservationIgnored private var canUseHelper = false
-    /// What the AI models and datasets the Developer page lists take, measured beside the areas; nil while there are
-    /// none, and before the first measurement.
+    /// What the AI models and datasets the Developer page lists take, measured beside the areas; nil until then.
     private(set) var models: SizeTotal?
-    /// Whether the models are being measured for the first time, so the line they had last time keeps its place.
-    private(set) var awaitsModels = false
-    @ObservationIgnored private var hasMeasuredModels = false
+    /// Whether that page lists any, known with the areas, so their line neither comes nor goes once the list shows.
+    private(set) var hasModels = false
     /// Why the folders of those Peel couldn't measure weren't measured, each reason once.
     private(set) var modelsNotMeasured: Set<HoldBack> = []
     @ObservationIgnored private var modelsMeasurement = 0
@@ -39,6 +37,7 @@ final class SpaceLibrary: RowSelection {
     private(set) var scansShown = 0
     @ObservationIgnored private var askedAgainAfterScan = 0
     private let makePlan: @Sendable (SpaceItem, Exclusions, [RunningCopies.Process]) async -> SpaceRemoval.Plan
+    private let listsModels: @Sendable (Exclusions) async -> Bool?
     private let findModels: @Sendable (Exclusions) async -> [DeveloperEnvironment.Location]
     private let scan: @Sendable (Set<String>, Exclusions) async -> SpaceReport
     private let askAgainDelay: Duration
@@ -46,6 +45,9 @@ final class SpaceLibrary: RowSelection {
     init(
         makingPlans makePlan: @escaping @Sendable (SpaceItem, Exclusions, [RunningCopies.Process]) async
             -> SpaceRemoval.Plan = { await SpaceRemoval.plan(for: $0, exclusions: $1, running: $2) },
+        listingModels listsModels: @escaping @Sendable (Exclusions) async -> Bool? = {
+            await DeveloperCaches.listsModels(exclusions: $0)
+        },
         measuringModels findModels: @escaping @Sendable (Exclusions) async -> [DeveloperEnvironment.Location] = {
             await DeveloperCaches.models(exclusions: $0)
         },
@@ -55,6 +57,7 @@ final class SpaceLibrary: RowSelection {
         askingAgainAfter askAgainDelay: Duration = .seconds(30)
     ) {
         self.makePlan = makePlan
+        self.listsModels = listsModels
         self.findModels = findModels
         self.scan = scan
         self.askAgainDelay = askAgainDelay
@@ -190,6 +193,7 @@ final class SpaceLibrary: RowSelection {
         let exclusions = ExclusionsStore.shared.exclusions
         let keeping = keepingTheOpenArea ? Set([selection].compactMap(\.self)) : []
         let work = { @MainActor @Sendable in
+            async let hasModels = self.listsModels(exclusions)
             let result = await self.scan(keeping, exclusions)
             var made: [(item: SpaceItem, plan: MadePlan)] = []
             for item in result.items where self.plans[item.id] != nil && !Task.isCancelled {
@@ -198,14 +202,15 @@ final class SpaceLibrary: RowSelection {
                 guard replanning.contains(item.id) || changed else { continue }
                 made.append((item, await self.newPlan(for: item)))
             }
-            return (result, made, await DiskSpace.readEach())
+            return (result, made, await DiskSpace.readEach(), await hasModels)
         }
-        async let measuringModels: Void = measureModels()
+        async let measuringModels = measureModels()
         let answer = quietly ? await scanRun.runQuietly(work) : await scanRun.run(work)
-        guard let (result, made, disks) = answer else { return }
-        // Together, so the page never shows the areas without the disks' bands.
+        guard let (result, made, disks, hasModels) = answer else { return }
+        // Together, so the page never shows the areas without what stands over them.
         report = result
         self.disks = disks
+        if let hasModels { self.hasModels = hasModels }
         if !quietly { scansShown += 1 }
         for id in plans.keys.filter({ id in !result.items.contains { $0.id == id } }) {
             selectedURLs.subtract(plans[id]?.removable ?? [])
@@ -221,22 +226,28 @@ final class SpaceLibrary: RowSelection {
         for (item, _) in made {
             await measureWhatIsLeftToDeveloper(in: item)
         }
-        await measuringModels
+        // Their disk can be slow to say there are any, and they can have gone since it did.
+        guard let hasModels = await measuringModels else { return }
+        self.hasModels = hasModels
+        if !hasModels { (models, modelsNotMeasured) = (nil, []) }
     }
 
-    /// Measures the AI models and datasets, keeping the newest answer: a measurement that ends after a newer one began,
-    /// or is stopped, changes nothing.
-    func measureModels() async {
+    /// Measures the AI models and datasets, and answers whether there are any, or nil when it was stopped or a newer
+    /// measurement began meanwhile. Stopped before the first size, it leaves their size not known.
+    @discardableResult
+    func measureModels() async -> Bool? {
         modelsMeasurement += 1
         let measurement = modelsMeasurement
-        awaitsModels = !hasMeasuredModels
         let found = await findModels(ExclusionsStore.shared.exclusions)
-        guard measurement == modelsMeasurement else { return }
-        awaitsModels = false
-        guard !Task.isCancelled else { return }
-        hasMeasuredModels = true
-        models = found.isEmpty ? nil : SizeTotal(found.map(\.size))
+        guard measurement == modelsMeasurement else { return nil }
+        guard !Task.isCancelled else {
+            if models == nil { models = SizeTotal(known: 0, isComplete: false) }
+            return nil
+        }
+        guard !found.isEmpty else { return false }
+        models = SizeTotal(found.map(\.size))
         modelsNotMeasured = Set(found.compactMap(\.whyNotMeasured))
+        return true
     }
 }
 

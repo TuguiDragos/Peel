@@ -128,6 +128,8 @@ struct StorageStrip: View {
                 .numberTransition(value: Double(storage.used))
         }
         .motion(value: storage)
+        // What changes inside moves in its place, and never slides when the strip itself is laid out again.
+        .geometryGroup()
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text("Storage: \(storage.free.byteCount) available of \(storage.total.byteCount)"))
     }

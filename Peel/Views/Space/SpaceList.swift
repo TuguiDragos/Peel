@@ -95,7 +95,7 @@ struct SpaceList: View {
         .scanState(
             space.report != nil ? .content : space.scanRun.wasStopped ? .stopped : .scanning(.walk),
             isRescanning: isRescanning,
-            scan: space.scanRun, rows: space.report?.items.map { AnyHashable($0.id) }
+            scan: space.scanRun, rows: space.report.map { Self.rows(of: $0, strip: stripShape) }
         ) {
             EmptyView()
         } skeleton: {
@@ -146,6 +146,13 @@ struct SpaceList: View {
         .rescanAfterPutBack(.space) { await space.refresh() }
     }
 
+    /// The areas and the notes that stand over them, each by its kind and never by its figure, so the column fades when
+    /// one comes or goes.
+    static func rows(of report: SpaceReport, strip: [Int]) -> [AnyHashable] {
+        [AnyHashable(strip.dropFirst().map(SpaceSkeleton.kind(of:))), AnyHashable(report.needsFullDiskAccess)]
+            + report.items.map { AnyHashable($0.id) }
+    }
+
     /// The disk's strip as its skeleton keeps it: how tall it was, then each note under it.
     private var stripShape: [Int] {
         var notes = [Int(stripHeight.rounded())]
@@ -165,15 +172,11 @@ struct SpaceList: View {
         if #available(macOS 27, *), space.appleIntelligenceIsOn, AppleIntelligence.onThisMac != nil {
             notes.append(SpaceSkeleton.appleIntelligence)
         }
-        if let models = space.models ?? awaitedModels {
-            notes.append(SpaceSkeleton.models | SkeletonFigure.kept(models) << 3)
+        if space.hasModels {
+            notes.append(SpaceSkeleton.models | SkeletonFigure.kept(space.models ?? SpaceSkeleton.modelsLastTime) << 3)
         }
         return notes
     }
-
-    /// What the models took last time, until they are measured: they can come after the areas, so their line keeps its
-    /// place from the start.
-    private var awaitedModels: SizeTotal? { space.awaitsModels ? SpaceSkeleton.modelsLastTime : nil }
 
     private func storage(_ report: SpaceReport) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -187,9 +190,11 @@ struct SpaceList: View {
                     linkTitle: String(localized: "How to Turn Off Apple Intelligence Features, in the Mac User Guide")
                 )
             }
-            if let models = space.models ?? awaitedModels {
+            if space.hasModels {
                 RowLine.divider
-                ModelsFact(models: models, note: space.models.map(modelsLine))
+                ModelsFact(
+                    models: space.models, lastTime: SpaceSkeleton.modelsLastTime, note: space.models.map(modelsLine)
+                )
             }
         }
         .padding(.vertical, 6)
@@ -221,15 +226,35 @@ struct SpaceList: View {
     }
 }
 
-/// The line on the AI models and datasets. While they are not measured `note` is nil, and `models`, what they took last
-/// time, only keeps the room of the figure to come.
+/// The line on the AI models and datasets. When it comes before their size it keeps the room of what they took last
+/// time, or of the widest a size gets, and the column fades in once for a size that needs more.
 struct ModelsFact: View {
-    let models: SizeTotal
-    let note: Text?
+    private let models: SizeTotal?
+    private let note: Text?
+    @State private var room: SizeTotal?
+
+    init(models: SizeTotal?, lastTime: @autoclosure () -> SizeTotal?, note: Text?) {
+        self.models = models
+        self.note = note
+        _room = State(initialValue: models == nil ? lastTime() ?? SizeTotal([888_880_000_000]) : nil)
+    }
+
+    /// Whether `models` can make the line wrap as it comes: it is wider than the room kept for it or, where the line
+    /// came with its size, it says "Over" or "Unknown".
+    static func mayWrap(_ models: SizeTotal?, room: SizeTotal?) -> Bool {
+        guard let models else { return false }
+        return room.map { width(of: models) > width(of: $0) } ?? !models.isComplete
+    }
+
+    private static func width(of size: SizeTotal) -> Double {
+        let points = NSFont.preferredFont(forTextStyle: .callout).pointSize
+        let font = NSFont.monospacedDigitSystemFont(ofSize: points, weight: .regular)
+        return (size.text as NSString).size(withAttributes: [.font: font]).width
+    }
 
     var body: some View {
         SpaceFact(
-            title: Text("AI models and datasets"), figure: models.text, showsFigure: note != nil,
+            title: Text("AI models and datasets"), figure: models?.text, room: room?.text,
             note: note ?? Text("Checking…")
         ) {
             Button {
@@ -240,14 +265,16 @@ struct ModelsFact: View {
             }
             .buttonStyle(.link)
         }
+        .fadesInColumn(on: Self.mayWrap(models, room: room))
     }
 }
 
-/// A fact under the disk's strip, as a row: its title, its circled i, what it leads to, and its figure at the end.
+/// A fact under the disk's strip, as a row: its title, its circled i, what it leads to, and its figure at the end, or
+/// the room of `room` until the figure comes.
 private struct SpaceFact<Leads: View>: View {
     let title: Text
-    let figure: String
-    var showsFigure = true
+    let figure: String?
+    var room: String?
     let note: Text
     var link: URL?
     var linkTitle: String?
@@ -261,10 +288,16 @@ private struct SpaceFact<Leads: View>: View {
             InfoNote(about: title, detail: note, link: link, linkTitle: linkTitle, isAlbum: false)
             leads
             Spacer(minLength: 8)
-            Text(verbatim: figure)
-                .monospacedDigit()
-                .animation(Motion.touch.animation) { $0.opacity(showsFigure ? 1 : 0) }
-                .accessibilityHidden(!showsFigure)
+            ZStack(alignment: .trailingFirstTextBaseline) {
+                if let room {
+                    Text(verbatim: room)
+                        .hidden()
+                }
+                Text(verbatim: figure ?? "")
+                    .animation(Motion.touch.animation) { $0.opacity(figure == nil ? 0 : 1) }
+            }
+            .monospacedDigit()
+            .fixedSize()
         }
         .font(.callout)
     }
@@ -440,7 +473,7 @@ private extension View {
 /// Space while its first scan runs: the disk's strip, as tall as it was, the note about Full Disk Access where it
 /// showed, then a section for each kind of area it listed last time, each row with its line of details where it had
 /// one.
-private struct SpaceSkeleton: View {
+struct SpaceSkeleton: View {
     var body: some View {
         let strip = SkeletonShapes.part(0, of: .space, fresh: [180])
         let needsFullDiskAccess = !SkeletonShapes.part(1, of: .space, fresh: []).isEmpty
@@ -496,9 +529,11 @@ private struct SpaceSkeleton: View {
     /// With what the models took, from its fourth bit on.
     static let models = 6
 
+    static func kind(of note: Int) -> Int { note & 7 }
+
     static var modelsLastTime: SizeTotal? {
         SkeletonShapes.part(0, of: .space, fresh: []).dropFirst().last.flatMap {
-            $0.kind & 7 == models ? SkeletonFigure.of($0.kind >> 3) : nil
+            kind(of: $0.kind) == models ? SkeletonFigure.of($0.kind >> 3) : nil
         }
     }
 
@@ -507,7 +542,7 @@ private struct SpaceSkeleton: View {
         let kind: Int
 
         var body: some View {
-            switch kind & 7 {
+            switch SpaceSkeleton.kind(of: kind) {
             case SpaceSkeleton.purgeable, SpaceSkeleton.purgeableUnknown:
                 fact(String(localized: "Cleared by macOS when needed"), figure: SkeletonWords.size(1))
             case SpaceSkeleton.snapshots:

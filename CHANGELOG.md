@@ -681,8 +681,10 @@ Every change is below, in detail.
   `CARGO_HOME`, and leaves the folder holding the sessions Zellij can bring back after you quit.
 - On the page of an area, the note about developer tools keeps its height while Peel measures their folders. In some
   languages the list under it moved when the size came.
-- The line on AI models and datasets keeps its place while Peel measures them, which it does beside the areas rather
-  than after them. The areas under it moved down when it came.
+- The line on AI models and datasets comes with the areas, and only its size can come later, since Peel measures them
+  beside the areas rather than after them. The areas under it moved down when it came.
+- When a rescan brings that line or takes it away, the list fades in once, as it does for an area, and the bar of the
+  disk stays in its place. The areas jumped, and the bar slid.
 
 #### Developer
 

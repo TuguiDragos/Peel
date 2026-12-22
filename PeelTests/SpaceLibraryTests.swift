@@ -28,30 +28,74 @@ struct SpaceLibraryTests {
 
         #expect(space.models == SizeTotal(known: 3_000, isComplete: true))
         #expect(space.modelsNotMeasured.isEmpty)
-        #expect(!space.awaitsModels)
     }
 
-    @Test(.untilItIsAHang) func theModelsAreAwaitedNoLongerOnceTheirMeasurementIsStopped() async throws {
-        let space = SpaceLibrary(measuringModels: { _ in
-            try? await Task.sleep(for: waitLimit)
-            return []
+    private nonisolated static let model = DeveloperEnvironment.Location(
+        url: URL(filePath: "/tmp/org.example.model"), kind: .models, size: 1_000, source: "https://example.com"
+    )
+
+    @Test(.untilItIsAHang) func whetherThereAreModelsIsKnownWithTheAreas() async throws {
+        let (measuring, measured) = AsyncStream.makeStream(of: Void.self)
+        let space = SpaceLibrary(listingModels: { _ in true }, measuringModels: { _ in
+            for await _ in measuring { break }
+            return [Self.model]
+        }, scanning: { _, _ in Self.report(ranOutOfTime: false) })
+        let scan = Task { await space.refresh() }
+
+        try await until("the areas show") { space.report != nil }
+        #expect(space.hasModels && space.models == nil)
+
+        measured.yield()
+        await scan.value
+        #expect(space.hasModels && space.models?.known == 1_000)
+    }
+
+    @Test(.untilItIsAHang) func modelsThatWentAreMissedOnlyOnceTheAreasAreFound() async throws {
+        let unmeasured = DeveloperEnvironment.Location(
+            url: URL(filePath: "/tmp/org.example.slow"), kind: .models, size: nil, source: "https://example.com"
+        )
+        let found = Mutex([Self.model, unmeasured]), measurements = Mutex(0)
+        let (areas, areFound) = AsyncStream.makeStream(of: Void.self)
+        let space = SpaceLibrary(listingModels: { _ in found.withLock { !$0.isEmpty } }, measuringModels: { _ in
+            measurements.withLock { $0 += 1 }
+            return found.withLock { $0 }
+        }, scanning: { _, _ in
+            for await _ in areas { break }
+            return Self.report(ranOutOfTime: false)
         })
-        let measuring = Task { await space.measureModels() }
-        try await until("the models are being measured") { space.awaitsModels }
+        areFound.yield()
+        await space.refresh()
+        #expect(space.hasModels && !space.modelsNotMeasured.isEmpty)
 
-        measuring.cancel()
-        await measuring.value
+        found.withLock { $0 = [] }
+        let scan = Task { await space.refresh() }
+        try await until("the models are measured again") { measurements.withLock { $0 == 2 } }
+        #expect(space.hasModels && space.models?.known == 1_000)
 
-        #expect(!space.awaitsModels)
+        areFound.yield()
+        await scan.value
+        #expect(!space.hasModels && space.models == nil && space.modelsNotMeasured.isEmpty)
+    }
+
+    @Test func modelsWhoseDiskWasSlowToSayAreKnownOnceMeasured() async {
+        let space = SpaceLibrary(
+            listingModels: { _ in nil }, measuringModels: { _ in [Self.model] },
+            scanning: { _, _ in Self.report(ranOutOfTime: false) }
+        )
+
+        await space.refresh()
+
+        #expect(space.hasModels && space.models?.known == 1_000)
     }
 
     @Test(.untilItIsAHang) func stoppingTheScanStopsTheMeasurementOfTheModelsToo() async throws {
-        let stopped = Mutex<Set<String>>([])
+        let running = Mutex<Set<String>>([]), stopped = Mutex<Set<String>>([]), both: Set = ["areas", "models"]
         let wait: @Sendable (String) async -> Void = { what in
+            _ = running.withLock { $0.insert(what) }
             try? await Task.sleep(for: waitLimit)
             if Task.isCancelled { _ = stopped.withLock { $0.insert(what) } }
         }
-        let space = SpaceLibrary(measuringModels: { _ in
+        let space = SpaceLibrary(listingModels: { _ in true }, measuringModels: { _ in
             await wait("models")
             return []
         }, scanning: { _, _ in
@@ -59,22 +103,20 @@ struct SpaceLibraryTests {
             return Self.report(ranOutOfTime: false)
         })
         let scan = Task { await space.refresh() }
-        try await until("the models are being measured") { space.awaitsModels }
+        try await until("both run") { running.withLock { $0 == both } }
 
         space.scanRun.stop()
 
-        let areBothStopped = try await holds(within: .seconds(10)) { stopped.withLock { $0 == ["areas", "models"] } }
+        let areBothStopped = try await holds(within: .seconds(10)) { stopped.withLock { $0 == both } }
         #expect(areBothStopped)
         scan.cancel()
         await scan.value
+        #expect(space.models?.reading == .unknown)
     }
 
     @Test(.untilItIsAHang) func theModelsAreMeasuredWhileTheAreasAreLookedFor() async throws {
-        let model = DeveloperEnvironment.Location(
-            url: URL(filePath: "/tmp/org.example.model"), kind: .models, size: 1_000, source: "https://example.com"
-        )
         let (areas, found) = AsyncStream.makeStream(of: Void.self)
-        let space = SpaceLibrary(measuringModels: { _ in [model] }, scanning: { _, _ in
+        let space = SpaceLibrary(measuringModels: { _ in [Self.model] }, scanning: { _, _ in
             for await _ in areas { break }
             return Self.report(ranOutOfTime: false)
         })

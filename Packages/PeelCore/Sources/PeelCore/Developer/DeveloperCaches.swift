@@ -1998,22 +1998,42 @@ public enum DeveloperCaches {
         )
     }
 
+    /// Each tool of the table that keeps model weights or datasets, with only their folders.
+    private static let modelDefinitions = definitions.compactMap { definition -> Definition? in
+        let folders = definition.folders.filter { $0.kind == .models }
+        guard !folders.isEmpty else { return nil }
+        return Definition(
+            id: definition.id, name: definition.name, systemImage: definition.systemImage,
+            appBundleIdentifiers: definition.appBundleIdentifiers, folders: folders,
+            appIdentifierPrefixes: definition.appIdentifierPrefixes, programs: definition.programs
+        )
+    }
+
+    /// Whether `models` finds any, without measuring them, or nil when the disk did not say within `budget`: some tools
+    /// let the person keep them on another one.
+    public static func listsModels(
+        in environment: SearchEnvironment = .current, exclusions: Exclusions = .none, within budget: TimeInterval = 1
+    ) async -> Bool? {
+        await SlowRead.answer(within: budget) { _ in
+            let settings = ToolSettings(home: environment.homeDirectory, root: environment.rootDirectory)
+            return modelDefinitions.contains { definition in
+                !rows(
+                    of: definition, homeDirectory: environment.homeDirectory,
+                    userCacheDirectory: environment.userCacheDirectory,
+                    userTemporaryDirectory: environment.userTemporaryDirectory, exclusions: exclusions,
+                    preference: xcodePreference, settings: settings, openFiles: { OpenFiles() }
+                ).found.isEmpty
+            }
+        }
+    }
+
     /// The model weights and datasets the table names, found and measured as the Developer page finds them.
     @concurrent
     public static func models(
         in environment: SearchEnvironment = .current, exclusions: Exclusions = .none
     ) async -> [DeveloperEnvironment.Location] {
-        let models = definitions.compactMap { definition -> Definition? in
-            let folders = definition.folders.filter { $0.kind == .models }
-            guard !folders.isEmpty else { return nil }
-            return Definition(
-                id: definition.id, name: definition.name, systemImage: definition.systemImage,
-                appBundleIdentifiers: definition.appBundleIdentifiers, folders: folders,
-                appIdentifierPrefixes: definition.appIdentifierPrefixes, programs: definition.programs
-            )
-        }
-        return await scan(
-            models, homeDirectory: environment.homeDirectory,
+        await scan(
+            modelDefinitions, homeDirectory: environment.homeDirectory,
             userCacheDirectory: environment.userCacheDirectory,
             userTemporaryDirectory: environment.userTemporaryDirectory, rootDirectory: environment.rootDirectory,
             exclusions: exclusions
@@ -2237,19 +2257,21 @@ public enum DeveloperCaches {
         return Set(newest.values.map { PathPattern.comparablePath(of: $0.url) })
     }
 
-    private static func environment(
-        for definition: Definition,
+    private typealias Row = (url: URL, folder: Folder, project: String?, root: URL?)
+
+    /// What a tool keeps on this Mac, not measured, and the places of its folders kept behind a link. `openFiles` is
+    /// asked only about what is in the temporary folder.
+    private static func rows(
+        of definition: Definition,
         homeDirectory: URL,
         userCacheDirectory: URL?,
         userTemporaryDirectory: URL?,
         exclusions: Exclusions,
-        measure: @escaping LeftoverScanner.Measure,
-        preference: @escaping @Sendable (String) -> String?,
+        preference: @Sendable (String) -> String?,
         settings: ToolSettings,
-        openFiles: OpenFiles,
-        listening: Set<Int>
-    ) async -> DeveloperEnvironment? {
-        var found: [(url: URL, folder: Folder, project: String?, root: URL?)] = []
+        openFiles: () -> OpenFiles
+    ) -> (found: [Row], linked: [URL]) {
+        var found: [Row] = []
         var linked: [URL] = []
         for folder in definition.folders {
             let all = folder.places(
@@ -2280,10 +2302,30 @@ public enum DeveloperCaches {
                 // Skips a symbolic link, which is how people move a big cache to another disk.
                 // Moving the link frees nothing.
                 guard (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true else { continue }
-                guard folder.base != .userTemporary || openFiles.holders(of: url).isEmpty else { continue }
+                guard folder.base != .userTemporary || openFiles().holders(of: url).isEmpty else { continue }
                 found.append((url, folder, project, root))
             }
         }
+        return (found, linked)
+    }
+
+    private static func environment(
+        for definition: Definition,
+        homeDirectory: URL,
+        userCacheDirectory: URL?,
+        userTemporaryDirectory: URL?,
+        exclusions: Exclusions,
+        measure: @escaping LeftoverScanner.Measure,
+        preference: @escaping @Sendable (String) -> String?,
+        settings: ToolSettings,
+        openFiles: OpenFiles,
+        listening: Set<Int>
+    ) async -> DeveloperEnvironment? {
+        let (found, linked) = rows(
+            of: definition, homeDirectory: homeDirectory, userCacheDirectory: userCacheDirectory,
+            userTemporaryDirectory: userTemporaryDirectory, exclusions: exclusions, preference: preference,
+            settings: settings, openFiles: { openFiles }
+        )
         // A pattern can reach inside a folder another pattern lists, as `*/GPUCache` reaches
         // `GPUPersistentCache/GPUCache`, and that folder goes with the one around it.
         let paths = found.map { PathPattern.comparablePath(of: $0.url) }
