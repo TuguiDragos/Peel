@@ -326,6 +326,8 @@ System Settings > General > Login Items & Extensions, not here.
 - **What you can do with a job.** Stop or restart it while it runs. Run it now, or unload it, while it waits for
   its time. Load it, enable or disable it, show it in Finder, or move it to the Trash. Jobs that run as root go
   through the helper.
+- **A job that runs an app you have open,** such as one that opened it when you logged in. Peel asks the app to quit
+  before it stops or restarts the job, so the app can save what is open. While the app stays open, the job runs on.
 - **What a row tells you.** A row tells you when its program is gone, when its command looks unusual, when its app
   is in the Trash, and when its app has left this Mac.
 - **A job of an app that goes another way,** such as an app its maker removes with an uninstaller, or an agent of

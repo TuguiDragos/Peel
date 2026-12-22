@@ -21,6 +21,33 @@ public enum BackgroundItemActions {
         case notControlled
         /// Peel never passes this job's label to `launchctl` (`BackgroundItem.unusableLabel`).
         case labelNotPassed
+        /// The app the job runs is open and did not quit when asked, so nothing changed.
+        case stillOpen(TrashFailure.Reason)
+    }
+
+    /// The app `item` runs, while the person has it open, as launchd says now: the page read the job earlier. Nil for a
+    /// job Peel cannot stop, whose app runs on.
+    private static func openApp(
+        of item: BackgroundItem,
+        among openApps: OpenApps,
+        asking launchctl: ([String]) async -> (status: Int32, output: String)
+    ) async -> pid_t? {
+        // A daemon runs outside every session, where no app is open.
+        guard refusal(for: item) == nil, !item.requiresPrivileges, !item.isNamedByItsFile else { return nil }
+        let process = Launchctl.parseDetails(await launchctl(["print", target(of: item)]).output)?.pid
+        return process.flatMap { openApps.isOpen($0) ? $0 : nil }
+    }
+
+    /// Has the open app `item` runs quit before its job stops, so it can save what is open. Answers whether one did.
+    @discardableResult
+    private static func quitItsApp(
+        _ item: BackgroundItem,
+        among openApps: OpenApps,
+        asking launchctl: ([String]) async -> (status: Int32, output: String)
+    ) async throws(Failure) -> Bool {
+        guard let app = await openApp(of: item, among: openApps, asking: launchctl) else { return false }
+        guard await openApps.quits(app) else { throw .stillOpen(OpenApps.whyItStays(app)) }
+        return true
     }
 
     /// Why Peel will not start, stop or switch `item`, or nil. These go by label, so a label macOS itself uses
@@ -44,20 +71,21 @@ public enum BackgroundItemActions {
 
     @concurrent @discardableResult
     public static func stop(_ item: BackgroundItem) async throws(Failure) -> StillEnding? {
-        try await stop(item, waitingUpTo: exitWait) { await Launchctl.run($0) }
+        try await stop(item, waitingUpTo: exitWait, openApps: OpenApps()) { await Launchctl.run($0) }
     }
 
-    /// Takes the job out of launchd, then waits up to `limit` for the process launchd still names for it to end:
-    /// `bootout` returns at once, while launchd keeps a job whose process ignores the signal until its ExitTimeOut
-    /// and only then kills it, and the job read meanwhile would still show as running.
+    /// Takes the job out of launchd, once the open app it runs has quit, then waits up to `limit` for its process to
+    /// end: `bootout` returns at once, and one that ignores the signal runs until the ExitTimeOut of the job.
     @discardableResult
     static func stop(
         _ item: BackgroundItem,
         waitingUpTo limit: TimeInterval,
+        openApps: OpenApps,
         launchctl: ([String]) async -> (status: Int32, output: String),
         untilEnded: (pid_t, TimeInterval) async -> Bool = { await ProcessEnds.ends($0, within: $1) }
     ) async throws(Failure) -> StillEnding? {
         if let refusal = refusal(for: item) { throw refusal }
+        try await quitItsApp(item, among: openApps, asking: launchctl)
         do throws(Failure) {
             if item.requiresPrivileges {
                 try await runPrivileged(.bootout, for: item)
@@ -146,15 +174,20 @@ public enum BackgroundItemActions {
     /// Stops the running job and starts it again at once (`launchctl kickstart -k`).
     @concurrent
     public static func restart(_ item: BackgroundItem) async throws(Failure) {
-        try await restart(item) { await Launchctl.run($0) }
+        try await restart(item, openApps: OpenApps()) { await Launchctl.run($0) }
     }
 
     static func restart(
-        _ item: BackgroundItem, launchctl: ([String]) async -> (status: Int32, output: String)
+        _ item: BackgroundItem,
+        openApps: OpenApps,
+        launchctl: ([String]) async -> (status: Int32, output: String)
     ) async throws(Failure) {
         if let refusal = await refusal(toStart: item) { throw refusal }
         if item.requiresPrivileges {
             try await runPrivileged(.restart, for: item)
+        } else if try await quitItsApp(item, among: openApps, asking: launchctl) {
+            // launchd may have started the app again itself, and `-k` would end that one.
+            try await run(["kickstart", target(of: item)], with: launchctl)
         } else {
             try await run(["kickstart", "-k", target(of: item)], with: launchctl)
         }
@@ -196,7 +229,8 @@ public enum BackgroundItemActions {
             try await moveToTrash(
                 item,
                 isHelperEnabled: await PrivilegedHelper.isEnabled(),
-                trash: TrashService(exclusions: exclusions)
+                trash: TrashService(exclusions: exclusions),
+                openApps: OpenApps()
             ) { item in
                 do throws(Failure) {
                     try await stop(item)
@@ -208,10 +242,15 @@ public enum BackgroundItemActions {
         }
     }
 
+    /// The open app a job runs stays open when nothing would start it again, unless `leavingItsAppOpen` is false. Any
+    /// other is asked to quit first, and while it does not, nothing moves.
     static func moveToTrash(
         _ item: BackgroundItem,
         isHelperEnabled: Bool,
         trash: TrashService,
+        leavingItsAppOpen: Bool = true,
+        openApps: OpenApps,
+        launchctl: ([String]) async -> (status: Int32, output: String) = { await Launchctl.run($0) },
         stop: (BackgroundItem) async -> Failure?
     ) async throws(Failure) -> Moved {
         guard item.canMoveToTrash, let plist = item.plistURL else { throw .noFileToMove }
@@ -223,10 +262,21 @@ public enum BackgroundItemActions {
         if item.removalRequiresPrivileges, !isHelperEnabled {
             throw .requiresPrivileges
         }
+        let app = await openApp(of: item, among: openApps, asking: launchctl)
+        let staysOpen = app != nil && leavingItsAppOpen
+            && JobDefinition(contentsOf: plist)?.startsByItself == false
+        if let app, !staysOpen {
+            // Nobody is asked to quit an app for a move that is refused.
+            if let refusal = trash.refusal(of: plist) {
+                let refused = TrashFailure(url: plist, reason: refusal)
+                return Moved(result: TrashResult(failures: [refused]), stillRunning: nil)
+            }
+            guard await openApps.quits(app) else { throw .stillOpen(OpenApps.whyItStays(app)) }
+        }
         let result = await trash.trash([plist], usingHelperFor: item.removalRequiresPrivileges ? [plist] : [])
         // `TrashService` stops a job only when `PrivilegedPathPolicy.isValidLabel` accepts its label. The user
         // chose this job, so it is also stopped here by its own label; a row named by its file has none Peel read.
-        guard !result.trashed.isEmpty, item.state != .notLoaded, !item.isNamedByItsFile else {
+        guard !result.trashed.isEmpty, item.state != .notLoaded, !item.isNamedByItsFile, !staysOpen else {
             return Moved(result: result, stillRunning: nil)
         }
         return Moved(result: result, stillRunning: await stop(item))

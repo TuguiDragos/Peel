@@ -187,7 +187,7 @@ struct LaunchAgentFileTests {
         )
 
         _ = await file.save(
-            edited, for: item, trash: home.service(steps: steps), isLoaded: { _ in true },
+            edited, for: item, trash: home.service(steps: steps), openApps: .noneOpen, isLoaded: { _ in true },
             stop: { _ in nil },
             start: { started in steps.add("start \(started.isDisabled) \(started.loadsInTheBackgroundSession)") },
             putBack: { _ in nil }
@@ -206,7 +206,8 @@ struct LaunchAgentFileTests {
         let moved = home.trash.appending(path: home.plist.lastPathComponent).path(percentEncoded: false)
 
         _ = await file.save(
-            job(seconds: 700), for: item, trash: home.service(steps: steps), isLoaded: { _ in true },
+            job(seconds: 700), for: item, trash: home.service(steps: steps),
+            openApps: .noneOpen, isLoaded: { _ in true },
             stop: { _ in
                 // In the Trash, without Full Disk Access, the moved file can't be read.
                 try? FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: moved)
@@ -227,7 +228,8 @@ struct LaunchAgentFileTests {
         let steps = Steps()
 
         let outcome = await file.save(
-            job(seconds: 700), for: item, trash: home.service(steps: steps), isLoaded: { _ in true },
+            job(seconds: 700), for: item, trash: home.service(steps: steps),
+            openApps: .noneOpen, isLoaded: { _ in true },
             stop: { _ in steps.add("stop"); return nil },
             start: { started in steps.add("start \(started.state == .notLoaded)") },
             putBack: { _ in steps.add("put back"); return nil }
@@ -259,7 +261,7 @@ struct LaunchAgentFileTests {
             let steps = Steps()
 
             let outcome = await file.save(
-                job(seconds: 700), for: item, trash: home.service(steps: steps),
+                job(seconds: 700), for: item, trash: home.service(steps: steps), openApps: .noneOpen,
                 isLoaded: { _ in launchdHasIt },
                 stop: { _ in steps.add("stop"); return nil },
                 start: { _ in steps.add("start") },
@@ -283,7 +285,8 @@ struct LaunchAgentFileTests {
             let file = try await home.open(item)
             let steps = Steps()
             let outcome = await file.save(
-                job(seconds: 700), for: item, trash: home.service(steps: steps), isLoaded: { _ in true },
+                job(seconds: 700), for: item, trash: home.service(steps: steps),
+                openApps: .noneOpen, isLoaded: { _ in true },
                 stop: { _ in stopping },
                 start: { _ throws(BackgroundItemActions.Failure) in
                     steps.add("start")
@@ -297,6 +300,25 @@ struct LaunchAgentFileTests {
         }
     }
 
+    @Test func savesNothingWhileTheAppItsJobRunsStaysOpen() async throws {
+        let home = try Home()
+        let process = getpid()
+        let item = agent(home.plist, state: .running(pid: process))
+        let file = try await home.open(item)
+        let steps = Steps()
+
+        let outcome = await file.save(
+            job(seconds: 700), for: item, trash: home.service(steps: steps),
+            openApps: OpenApps(isOpen: { $0 == process }, askToQuit: { _ in steps.add("ask") }, patience: 0.1),
+            launchctl: { _ in (0, "\tpath = /org.example/edit.plist\n\tpid = \(process)\n") }, isLoaded: { _ in true },
+            stop: { _ in steps.add("stop"); return nil }, start: { _ in steps.add("start") }, putBack: { _ in nil }
+        )
+
+        guard case .unchanged(.notMoved, _) = outcome else { Issue.record("\(outcome)"); return }
+        #expect(steps.all == ["ask"])
+        #expect(try String(contentsOf: home.plist, encoding: .utf8) == job())
+    }
+
     @Test func movesNothingWhenTheFileChangedSinceItWasOpened() async throws {
         let home = try Home()
         let item = agent(home.plist)
@@ -305,7 +327,8 @@ struct LaunchAgentFileTests {
         let steps = Steps()
 
         let outcome = await file.save(
-            job(seconds: 700), for: item, trash: home.service(steps: steps), isLoaded: { _ in true },
+            job(seconds: 700), for: item, trash: home.service(steps: steps),
+            openApps: .noneOpen, isLoaded: { _ in true },
             stop: { _ in nil }, start: { _ in }, putBack: { _ in nil }
         )
 
@@ -324,7 +347,8 @@ struct LaunchAgentFileTests {
             let denied = SystemError(domain: NSPOSIXErrorDomain, code: Int(EACCES))
 
             let outcome = await file.save(
-                job(seconds: 700), for: item, trash: home.service(steps: steps), isLoaded: { _ in true },
+                job(seconds: 700), for: item, trash: home.service(steps: steps),
+                openApps: .noneOpen, isLoaded: { _ in true },
                 stop: { _ in nil }, start: { _ in steps.add("start") },
                 putBack: { trashed in
                     steps.add("put back")
@@ -356,7 +380,8 @@ struct LaunchAgentFileTests {
         let full = SystemError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))
 
         let outcome = await file.save(
-            job(seconds: 700), for: item, trash: home.service(steps: steps), isLoaded: { _ in true },
+            job(seconds: 700), for: item, trash: home.service(steps: steps),
+            openApps: .noneOpen, isLoaded: { _ in true },
             stop: { _ in nil }, start: { _ in steps.add("start") },
             putBack: { _ in steps.add("put back"); return nil },
             makeFile: { _, _, _ in .incomplete(full) }

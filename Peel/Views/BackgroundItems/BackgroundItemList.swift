@@ -236,7 +236,7 @@ struct BackgroundItemList: View {
             // Peel and its helper give `launchctl` 30 seconds, and a job that ignores the signal outlasts them.
             Text("The command did not answer within 30 seconds, so Peel ended it. The job may still stop or restart on its own.")
         case .launchctl(let output): Text(verbatim: FixedSentence.translated(output))
-        case .trash(let reason): Text(verbatim: reason.explanation)
+        case .trash(let reason), .stillOpen(let reason): Text(verbatim: reason.explanation)
         case .disabled: Text("macOS will not load this while it is disabled. Enable it first, then load it.")
         case .quarantinedPlist: Text("macOS won’t load this: its configuration file carries the mark macOS puts on downloads. Reinstalling the app that put it there may write it again without the mark.")
         case .turnedOffInSystemSettings: Text(.keptOffBySystemSettings)

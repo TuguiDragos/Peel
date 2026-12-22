@@ -43,6 +43,8 @@ public struct BackgroundItem: Sendable, Hashable, Identifiable {
     /// Whether launchd starts the job as it loads it, and again after it exits; nil when nothing Peel can read says.
     public let runsAtLoad: Bool?
     public let keepsAlive: Bool?
+    /// Whether launchd can start the job again while it stays loaded, as its file says; nil when Peel read none.
+    public var startsByItself: Bool?
     public let ownerBundleIdentifier: String?
     public let ownerName: String?
     /// Where the app that owns the job is, or nil when no app does or it is gone.
@@ -220,6 +222,13 @@ public struct BackgroundItem: Sendable, Hashable, Identifiable {
 
     public var isRunning: Bool {
         if case .running = state { true } else { false }
+    }
+
+    /// The name of the app a job Peel can stop runs, while the person has it open, as one its agent opened at login.
+    public var openApp: String? {
+        guard canBeControlled, !requiresPrivileges, case .running(let process) = state, OpenApps.isOpen(process)
+        else { return nil }
+        return OpenApps.name(of: process)
     }
 
     /// Start, Stop, Enable, and Disable, which a job Peel may not control, a job whose state Peel could not read, a

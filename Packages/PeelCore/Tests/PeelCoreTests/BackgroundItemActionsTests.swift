@@ -80,7 +80,7 @@ struct BackgroundItemActionsTests {
         var left = item(state: .loaded, plist: nil)
         left.loadsInTheBackgroundSession = true
 
-        try await BackgroundItemActions.stop(left, waitingUpTo: 30) { arguments in
+        try await BackgroundItemActions.stop(left, waitingUpTo: 30, openApps: .noneOpen) { arguments in
             arguments[0] == "print" ? (113, "Could not find service") : (3, "Boot-out failed: 3: No such process")
         }
     }
@@ -214,7 +214,7 @@ struct BackgroundItemActionsTests {
         let asked = Mutex<[String]>([])
         let waited = Mutex<[String]>([])
 
-        try await BackgroundItemActions.stop(job, waitingUpTo: 30, launchctl: { arguments in
+        try await BackgroundItemActions.stop(job, waitingUpTo: 30, openApps: .noneOpen, launchctl: { arguments in
             asked.withLock { $0.append(arguments[0]) }
             return arguments[0] == "print" ? (0, printed) : (0, "")
         }, untilEnded: { process, limit in
@@ -222,8 +222,102 @@ struct BackgroundItemActionsTests {
             return true
         })
 
-        #expect(asked.withLock { $0 } == ["bootout", "print"])
+        #expect(asked.withLock { $0 } == ["print", "bootout", "print"])
         #expect(waited.withLock { $0 } == ["4242 within 30"])
+    }
+
+    /// The person has `tide` open, a program of the test that launchd runs as the job `com.example.agent`.
+    private func openApps(_ tide: Process, quits: Bool, asked: @escaping @Sendable () -> Void = {}) -> OpenApps {
+        let pid = tide.processIdentifier
+        return OpenApps(isOpen: { $0 == pid }, askToQuit: { process in
+            asked()
+            if quits { kill(process, SIGTERM) }
+        }, patience: quits ? 10 : 0.2)
+    }
+
+    private static func isStillOpen(_ error: any Error) -> Bool {
+        if case .stillOpen? = error as? BackgroundItemActions.Failure { true } else { false }
+    }
+
+    @Test(arguments: [false, true], [false, true])
+    func anOpenAppQuitsBeforeItsJobStopsOrStartsAgain(restarts: Bool, quits: Bool) async throws {
+        let directory = try TemporaryDirectory()
+        let tide = try directory.runningProgram("Tide.app/Contents/MacOS/Tide")
+        defer { tide.terminate() }
+        let pid = tide.processIdentifier
+        let job = item(state: .running(pid: pid), plist: nil)
+        let openApps = openApps(tide, quits: quits)
+        let asked = Mutex<[String]>([])
+        let launchctl: ([String]) async -> (status: Int32, output: String) = { arguments in
+            if arguments[0] != "print" {
+                let command = arguments.dropLast().joined(separator: " ")
+                asked.withLock { $0.append("\(command), open: \(ProcessEnds.isRunning(pid))") }
+            }
+            return (0, "\tpath = /org.example/tide.plist\n\tpid = \(pid)\n")
+        }
+
+        do {
+            if restarts {
+                try await BackgroundItemActions.restart(job, openApps: openApps, launchctl: launchctl)
+            } else {
+                try await BackgroundItemActions.stop(job, waitingUpTo: 30, openApps: openApps, launchctl: launchctl)
+            }
+            #expect(quits)
+        } catch {
+            #expect(!quits && Self.isStillOpen(error))
+        }
+
+        let command = restarts ? "kickstart" : "bootout"
+        #expect(asked.withLock { $0 } == (quits ? ["\(command), open: false"] : []))
+    }
+
+    @Test func movingTheFileOfAnOpenAppLeavesItOpenOnlyWhenNothingWouldStartItAgain() async throws {
+        let directory = try TemporaryDirectory()
+        let tide = try directory.runningProgram("Tide.app/Contents/MacOS/Tide")
+        defer { tide.terminate() }
+        let pid = tide.processIdentifier
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home"), rootDirectory: directory.url.appending(path: "root")
+        )
+        func move(
+            _ keys: [String: Any], quits: Bool, excluded: Bool = false, leavingItsAppOpen: Bool = true
+        ) async throws -> [String] {
+            let job = keys.merging(["Label": "com.example.agent"], uniquingKeysWith: { $1 })
+            let plist = try directory.file(
+                "home/Library/LaunchAgents/com.example.agent.plist",
+                contents: PropertyListSerialization.data(fromPropertyList: job, format: .xml, options: 0)
+            )
+            let steps = Mutex<[String]>([])
+            let trash = TrashService(
+                environment: environment, exclusions: excluded ? Exclusions(paths: [plist]) : .none
+            ) { url in
+                steps.withLock { $0.append("move") }
+                return url
+            }
+            do {
+                _ = try await BackgroundItemActions.moveToTrash(
+                    item(.userLibrary, state: .running(pid: pid), plist: plist), isHelperEnabled: false, trash: trash,
+                    leavingItsAppOpen: leavingItsAppOpen,
+                    openApps: openApps(tide, quits: quits, asked: { steps.withLock { $0.append("ask") } }),
+                    launchctl: { _ in (0, "\tpath = \(plist.path(percentEncoded: false))\n\tpid = \(pid)\n") },
+                    stop: { _ in
+                        steps.withLock { $0.append("stop") }
+                        return nil
+                    }
+                )
+            } catch {
+                steps.withLock { $0.append(Self.isStillOpen(error) ? "stays" : "\(error)") }
+            }
+            return steps.withLock { $0 }
+        }
+
+        #expect(try await move(["RunAtLoad": true], quits: false) == ["move"])
+        #expect(try await move(["StartInterval": 300], quits: false) == ["ask", "stays"])
+        #expect(try await move(["KeepAlive": ["SuccessfulExit": false]], quits: false) == ["ask", "stays"])
+        #expect(try await move(["RunAtLoad": true], quits: false, leavingItsAppOpen: false) == ["ask", "stays"])
+        #expect(try await move(["KeepAlive": true], quits: false, excluded: true).isEmpty, "a refused move asks nobody")
+        #expect(ProcessEnds.isRunning(pid))
+        #expect(try await move(["KeepAlive": true], quits: true) == ["ask", "move", "stop"])
     }
 
     @Test func stopSaysWhenLaunchdEndsAProcessThatOutlivesTheWait() async throws {
@@ -236,7 +330,7 @@ struct BackgroundItemActionsTests {
         )
         let printed = "gui/501/com.example.agent = {\n\tpath = \(plist.path)\n\tstate = SIGTERMed\n\tpid = 4242\n}"
         func stop(_ job: BackgroundItem, ending: Bool) async throws -> BackgroundItemActions.StillEnding? {
-            try await BackgroundItemActions.stop(job, waitingUpTo: 30, launchctl: { arguments in
+            try await BackgroundItemActions.stop(job, waitingUpTo: 30, openApps: .noneOpen, launchctl: { arguments in
                 arguments[0] == "print" ? (0, printed) : (0, "")
             }, untilEnded: { _, _ in ending })
         }
@@ -259,7 +353,7 @@ struct BackgroundItemActionsTests {
         let printed = "gui/501/com.example.agent = {\n\tpath = \(plist.path)\n\tstate = SIGTERMed\n\tpid = 4242\n}"
 
         let left = try await BackgroundItemActions.stop(
-            item(state: .running(pid: 4242), plist: plist), waitingUpTo: 30,
+            item(state: .running(pid: 4242), plist: plist), waitingUpTo: 30, openApps: .noneOpen,
             launchctl: { arguments in arguments[0] == "print" ? (0, printed) : (0, "") }, untilEnded: { _, _ in false }
         )
 
@@ -271,7 +365,7 @@ struct BackgroundItemActionsTests {
         let waited = Mutex(false)
 
         for printed in [(Int32(113), "Could not find service"), (0, "gui/501/com.example.agent = {\n\tstate = not running\n}")] {
-            try await BackgroundItemActions.stop(job, waitingUpTo: 30, launchctl: { arguments in
+            try await BackgroundItemActions.stop(job, waitingUpTo: 30, openApps: .noneOpen, launchctl: { arguments in
                 arguments[0] == "print" ? printed : (0, "")
             }, untilEnded: { _, _ in
                 waited.withLock { $0 = true }
@@ -297,7 +391,7 @@ struct BackgroundItemActionsTests {
         )
         let asked = Mutex<[[String]]>([])
         await #expect {
-            try await BackgroundItemActions.restart(unknown) { arguments in
+            try await BackgroundItemActions.restart(unknown, openApps: .noneOpen) { arguments in
                 asked.withLock { $0.append(arguments) }
                 return (113, "Could not find service \"org.example.never-loaded\" in domain for user gui: 501")
             }
@@ -305,7 +399,8 @@ struct BackgroundItemActionsTests {
             guard case .launchctl(let output) = error as? BackgroundItemActions.Failure else { return false }
             return output.localizedCaseInsensitiveContains("could not find service")
         }
-        #expect(asked.withLock { $0 } == [["kickstart", "-k", "gui/\(getuid())/org.example.never-loaded"]])
+        let target = "gui/\(getuid())/org.example.never-loaded"
+        #expect(asked.withLock { $0 } == [["print", target], ["kickstart", "-k", target]])
     }
 
     @Test func startRunsALoadedJobAtOnceAndLoadsOneThatIsNot() {
@@ -353,7 +448,7 @@ struct BackgroundItemActionsTests {
 
         let row = try #require(BackgroundItems.rows([job], exclusions: excluded).first)
         let result = try await BackgroundItemActions.moveToTrash(
-            job, isHelperEnabled: false, trash: service
+            job, isHelperEnabled: false, trash: service, openApps: .noneOpen
         ) { _ in nil }
 
         #expect(row.isExcluded)
@@ -382,7 +477,7 @@ struct BackgroundItemActionsTests {
         }
 
         let result = try await BackgroundItemActions.moveToTrash(
-            job, isHelperEnabled: false, trash: service
+            job, isHelperEnabled: false, trash: service, openApps: .noneOpen
         ) { _ in nil }
 
         #expect(moved.withLock { $0 }.isEmpty)
@@ -941,9 +1036,20 @@ struct BackgroundItemActionsTests {
             environment: SearchEnvironment(homeDirectory: URL(filePath: "/Users/x"), rootDirectory: URL(filePath: "/"))
         ) { url in url }
 
-        let moved = try await BackgroundItemActions.moveToTrash(job, isHelperEnabled: false, trash: service) { item in
+        let asked = Mutex<[String]>([])
+
+        let moved = try await BackgroundItemActions.moveToTrash(
+            job, isHelperEnabled: false, trash: service,
+            openApps: OpenApps(
+                isOpen: { _ in true }, askToQuit: { _ in asked.withLock { $0.append("quit") } }, patience: 0
+            ),
+            launchctl: { arguments in
+                asked.withLock { $0.append(arguments.joined(separator: " ")) }
+                return (0, "\tpid = 4242\n")
+            }
+        ) { item in
             do throws(BackgroundItemActions.Failure) {
-                try await BackgroundItemActions.stop(item, waitingUpTo: 0) { _ in (0, "") }
+                try await BackgroundItemActions.stop(item, waitingUpTo: 0, openApps: .noneOpen) { _ in (0, "") }
                 return nil
             } catch { return error }
         }
@@ -951,6 +1057,7 @@ struct BackgroundItemActionsTests {
         #expect(job.unusableLabel == .holdsASlash && !job.canBeControlled && job.canMoveToTrash)
         #expect(moved.result.trashed.count == 1)
         #expect(moved.stillRunning == .labelNotPassed, "nothing about the job changed since the list was read")
+        #expect(asked.withLock { $0 }.isEmpty, "the job runs on, and so does the app it runs")
     }
 
     /// A job stopped before a move that is then refused would be left stopped with its file in place.
@@ -977,7 +1084,7 @@ struct BackgroundItemActionsTests {
         let moved = try await BackgroundItemActions.moveToTrash(
             item(.userLibrary, state: .running(pid: 7), plist: plist),
             isHelperEnabled: false,
-            trash: service(refusing: false),
+            trash: service(refusing: false), openApps: .noneOpen,
             stop: stop
         )
         #expect(moved.result.trashed.count == 1)
@@ -990,7 +1097,7 @@ struct BackgroundItemActionsTests {
         let refused = try await BackgroundItemActions.moveToTrash(
             item(.userLibrary, state: .running(pid: 7), plist: plist),
             isHelperEnabled: false,
-            trash: service(refusing: true),
+            trash: service(refusing: true), openApps: .noneOpen,
             stop: stop
         )
         #expect(refused.result.trashed.isEmpty)
@@ -1002,7 +1109,7 @@ struct BackgroundItemActionsTests {
         _ = try await BackgroundItemActions.moveToTrash(
             item(.userLibrary, state: .notLoaded, plist: plist),
             isHelperEnabled: false,
-            trash: service(refusing: false),
+            trash: service(refusing: false), openApps: .noneOpen,
             stop: stop
         )
         #expect(steps.withLock { $0 } == ["move"])
@@ -1013,7 +1120,7 @@ struct BackgroundItemActionsTests {
         named.isClosedToPeel = true
         named.isNamedByItsFile = true
         _ = try await BackgroundItemActions.moveToTrash(
-            named, isHelperEnabled: false, trash: service(refusing: false), stop: stop
+            named, isHelperEnabled: false, trash: service(refusing: false), openApps: .noneOpen, stop: stop
         )
         #expect(steps.withLock { $0 } == ["move"])
     }
@@ -1028,7 +1135,7 @@ struct BackgroundItemActionsTests {
 
         let moved = try await BackgroundItemActions.moveToTrash(
             item(.userLibrary, state: .running(pid: 7), plist: plist),
-            isHelperEnabled: false, trash: trash, stop: { _ in refused }
+            isHelperEnabled: false, trash: trash, openApps: .noneOpen, stop: { _ in refused }
         )
 
         #expect(moved.result.trashed.count == 1)
@@ -1065,12 +1172,13 @@ struct BackgroundItemActionsTests {
         await #expect(throws: BackgroundItemActions.Failure.requiresPrivileges) {
             try await BackgroundItemActions.moveToTrash(
                 item(.systemLibrary, state: .running(pid: 7), plist: plist),
-                isHelperEnabled: false, trash: trash, stop: { _ in nil }
+                isHelperEnabled: false, trash: trash, openApps: .noneOpen, stop: { _ in nil }
             )
         }
         await #expect(throws: BackgroundItemActions.Failure.noFileToMove) {
             try await BackgroundItemActions.moveToTrash(
-                item(.app, state: .running(pid: 7), plist: nil), isHelperEnabled: true, trash: trash, stop: { _ in nil }
+                item(.app, state: .running(pid: 7), plist: nil),
+                isHelperEnabled: true, trash: trash, openApps: .noneOpen, stop: { _ in nil }
             )
         }
         #expect(!touched.withLock { $0 })

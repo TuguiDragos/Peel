@@ -412,6 +412,7 @@ public enum BackgroundItems {
                     program: job.program,
                     runsAtLoad: job.runsAtLoad,
                     keepsAlive: job.keepsAlive,
+                    startsByItself: job.startsByItself,
                     ownerBundleIdentifier: owner?.bundleIdentifier,
                     ownerName: owner?.name,
                     ownerURL: owner?.url,
@@ -736,6 +737,9 @@ struct JobDefinition {
     /// Whether launchd starts it again after it quits with no error, as an app asked to quit does: `KeepAlive` can name
     /// only the ends it answers (`man launchd.plist`).
     let startsAgainOnceQuit: Bool
+    /// Whether launchd can start it again while it stays loaded, its file gone or not: once it ends, as after a crash
+    /// alone, at a time its file gives, or for something it waits for.
+    let startsByItself: Bool
     let isDisabled: Bool
     /// The plist's `AssociatedBundleIdentifiers`. Whoever wrote the plist chose them, so they are a claim, not proof.
     let associated: [String]
@@ -777,6 +781,18 @@ struct JobDefinition {
                 }
             }
         } ?? keepsAlive
+        startsByItself = keepsAlive || [
+            "StartInterval", "StartCalendarInterval", "StartOnMount", "WatchPaths", "QueueDirectories", "Sockets",
+            "MachServices", "LaunchEvents",
+        ].contains { key in
+            switch plist[key] {
+            case nil: false
+            case let flag as Bool: flag
+            case let list as [Any]: !list.isEmpty
+            case let named as [String: Any]: !named.isEmpty
+            default: true
+            }
+        }
         // `man launchd.plist`, KeepAlive: "The use of this key implicitly implies RunAtLoad".
         runsAtLoad = (plist["RunAtLoad"] as? Bool ?? false) || keepsAlive
         isDisabled = plist["Disabled"] as? Bool ?? false

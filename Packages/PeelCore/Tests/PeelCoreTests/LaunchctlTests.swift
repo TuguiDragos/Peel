@@ -195,6 +195,26 @@ struct LaunchctlTests {
         }
     }
 
+    @Test func aLoadedJobStartsByItselfForEachThingItsFileNames() throws {
+        func startsByItself(_ keys: [String: Any]) throws -> Bool {
+            let plist = keys.merging(["Label": "org.example.job", "RunAtLoad": true], uniquingKeysWith: { $1 })
+            return try #require(JobDefinition(plist)).startsByItself
+        }
+        let never: [[String: Any]] = [
+            [:], ["KeepAlive": false], ["StartOnMount": false], ["WatchPaths": [String]()], ["ExitTimeOut": 20],
+        ]
+        let ever: [[String: Any]] = [
+            ["KeepAlive": true], ["KeepAlive": ["SuccessfulExit": false]], ["KeepAlive": ["Crashed": true]],
+            ["StartInterval": 300], ["StartInterval": 1], ["StartCalendarInterval": ["Hour": 9]],
+            ["StartCalendarInterval": [["Hour": 9], ["Hour": 18]]], ["StartOnMount": true],
+            ["WatchPaths": ["/org.example"]], ["QueueDirectories": ["/org.example"]], ["Sockets": ["Listeners": [:]]],
+            ["MachServices": ["org.example.job": true]], ["LaunchEvents": ["com.apple.iokit.matching": [:]]],
+        ]
+
+        for keys in never { #expect(try !startsByItself(keys), "\(keys)") }
+        for keys in ever { #expect(try startsByItself(keys), "\(keys)") }
+    }
+
     @Test func findsOwningAppFromProgramPath() throws {
         let directory = try TemporaryDirectory()
         let info = ["CFBundleIdentifier": "com.example.app", "CFBundleName": "Example"]

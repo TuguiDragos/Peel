@@ -82,18 +82,6 @@ public enum RunningCopies {
         }
     }
 
-    /// Whether the person sees `process` as an open app: a program with its icon in the Dock, or `app` itself, which
-    /// can be in the menu bar alone.
-    static func isOpen(_ process: pid_t, as app: URL) -> Bool {
-        guard let running = NSRunningApplication(processIdentifier: process) else { return false }
-        return switch running.activationPolicy {
-        case .regular: true
-        case .accessory:
-            running.bundleURL.map(PathPattern.comparablePath) == PathPattern.comparablePath(of: app)
-        default: false
-        }
-    }
-
     /// The background programs of `apps` that launchd runs as their jobs. Nobody is asked to quit one, which has no
     /// window or would only start again: moving the app stops its job.
     @concurrent

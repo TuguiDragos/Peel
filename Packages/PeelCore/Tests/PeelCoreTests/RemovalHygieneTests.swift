@@ -54,10 +54,10 @@ struct RemovalHygieneTests {
 
         let jobs = LaunchdCleanup.jobs(for: [linked, agent, shared, daemon] + others, environment: environment)
         #expect(jobs == [
-            LaunchdCleanup.Job(label: "com.example.linked", isDaemon: false, plist: linked),
-            LaunchdCleanup.Job(label: "com.example.agent", isDaemon: false, plist: agent),
-            LaunchdCleanup.Job(label: "com.example.shared", isDaemon: false, plist: shared),
-            LaunchdCleanup.Job(label: "com.example.helper", isDaemon: true, plist: daemon),
+            LaunchdCleanup.Job(label: "com.example.linked", isDaemon: false, plist: linked, startsByItself: false),
+            LaunchdCleanup.Job(label: "com.example.agent", isDaemon: false, plist: agent, startsByItself: false),
+            LaunchdCleanup.Job(label: "com.example.shared", isDaemon: false, plist: shared, startsByItself: false),
+            LaunchdCleanup.Job(label: "com.example.helper", isDaemon: true, plist: daemon, startsByItself: false),
         ])
     }
 
@@ -134,7 +134,7 @@ struct RemovalHygieneTests {
                 homeDirectory: directory.url.appending(path: "home"), rootDirectory: directory.url.appending(path: "root")
             ),
             launchctl: { (0, printed[$0.last ?? ""] ?? "") },
-            isOpen: { process, place in isOpen && process == pid && place == app }
+            isOpen: { isOpen && $0 == pid }
         ).map { $0.isOpen ? "\($0.label), open" : $0.label }
     }
 
@@ -176,17 +176,49 @@ struct RemovalHygieneTests {
         }
 
         let kept = await LaunchdCleanup.stop(
-            [job], canUseHelper: false, patience: 0.2, askToQuit: { _ in }, launchctl: launchctl
+            [job], canUseHelper: false, openApps: OpenApps(askToQuit: { _ in }, patience: 0.2), launchctl: launchctl
         )
         #expect(kept.isEmpty)
         #expect(asked.withLock { $0 }.isEmpty, "the job of an app that does not quit runs on")
 
         let stopped = await LaunchdCleanup.stop(
-            [job], canUseHelper: false, askToQuit: { kill($0, SIGTERM) }, launchctl: launchctl
+            [job], canUseHelper: false, openApps: OpenApps(askToQuit: { kill($0, SIGTERM) }), launchctl: launchctl
         )
         #expect(stopped == [job])
         #expect(asked.withLock { $0 } == ["print, running: false", "bootout, running: false"])
         #expect(!ProcessEnds.isRunning(startedAgain), "launchd started it again before its job stopped")
+    }
+
+    @Test func aMovedFilesJobStopsOnlyOnceTheOpenAppItRunsHasQuit() async throws {
+        let directory = try TemporaryDirectory()
+        let program = try directory.runningProgram("Tide.app/Contents/MacOS/Tide")
+        defer { program.terminate() }
+        let pid = program.processIdentifier
+        let plist = directory.url.appending(path: "home/Library/LaunchAgents/org.example.tide.plist")
+        func stop(startsByItself: Bool?, isOpen: Bool = true, quits: Bool) async -> [String] {
+            let job = LaunchdCleanup.Job(
+                label: "org.example.tide", isDaemon: false, plist: plist, startsByItself: startsByItself
+            )
+            let done = Mutex<[String]>([])
+            let stopped = await LaunchdCleanup.stop(
+                [job], canUseHelper: false,
+                openApps: OpenApps(isOpen: { isOpen && $0 == pid }, askToQuit: { process in
+                    done.withLock { $0.append("asked to quit") }
+                    if quits { kill(process, SIGTERM) }
+                }, patience: quits ? 10 : 0.2),
+                launchctl: { arguments in
+                    if arguments[0] == "bootout" { done.withLock { $0.append("stopped") } }
+                    return (0, "\tpath = \(plist.path(percentEncoded: false))\n\tpid = \(pid)\n")
+                }
+            )
+            return done.withLock { $0 } + stopped.map(\.label)
+        }
+
+        #expect(await stop(startsByItself: false, quits: true).isEmpty, "nothing starts it again, so it stays open")
+        #expect(await stop(startsByItself: true, quits: false) == ["asked to quit"])
+        #expect(await stop(startsByItself: true, isOpen: false, quits: false) == ["stopped", "org.example.tide"])
+        #expect(ProcessEnds.isRunning(pid))
+        #expect(await stop(startsByItself: nil, quits: true) == ["asked to quit", "stopped", "org.example.tide"])
     }
 
     @Test func aJobTheAppRegisteredItselfSaysInTheAppWhetherItStartsAgain() async throws {

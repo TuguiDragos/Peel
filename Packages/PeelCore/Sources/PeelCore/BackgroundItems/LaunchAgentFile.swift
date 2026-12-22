@@ -146,7 +146,7 @@ public struct LaunchAgentFile: Sendable {
     public func save(_ text: String, for item: BackgroundItem, exclusions: Exclusions) async -> Outcome {
         let trash = TrashService(exclusions: exclusions)
         return await save(
-            text, for: item, trash: trash,
+            text, for: item, trash: trash, openApps: OpenApps(),
             isLoaded: { !(await BackgroundItemActions.isGone($0)) },
             stop: { item in
                 do throws(BackgroundItemActions.Failure) {
@@ -161,12 +161,14 @@ public struct LaunchAgentFile: Sendable {
         )
     }
 
-    /// Checks `text` and the file first, so a refused edit moves nothing. The move is the one Move to Trash makes, and
-    /// the new file goes only where nothing is: should it not be made, the old one goes back.
+    /// Checks `text` and the file first, so a refused edit moves nothing. The move is the one Move to Trash makes, once
+    /// the open app the job runs has quit. The new file goes only where nothing is, or the old one goes back.
     func save(
         _ text: String,
         for item: BackgroundItem,
         trash: TrashService,
+        openApps: OpenApps,
+        launchctl: ([String]) async -> (status: Int32, output: String) = { await Launchctl.run($0) },
         isLoaded: (BackgroundItem) async -> Bool,
         stop: (BackgroundItem) async -> BackgroundItemActions.Failure?,
         start: (BackgroundItem) async throws(BackgroundItemActions.Failure) -> Void,
@@ -182,7 +184,12 @@ public struct LaunchAgentFile: Sendable {
         let now = BackgroundItemActions.asItIsNow(item, isGone: !wasLoaded)
         let moved: BackgroundItemActions.Moved
         do {
-            moved = try await BackgroundItemActions.moveToTrash(now, isHelperEnabled: false, trash: trash, stop: stop)
+            moved = try await BackgroundItemActions.moveToTrash(
+                now, isHelperEnabled: false, trash: trash, leavingItsAppOpen: false, openApps: openApps,
+                launchctl: launchctl, stop: stop
+            )
+        } catch .stillOpen(let reason) {
+            return .unchanged(.notMoved(reason), moved: TrashResult())
         } catch {
             return .unchanged(.cannotBeEdited, moved: TrashResult())
         }

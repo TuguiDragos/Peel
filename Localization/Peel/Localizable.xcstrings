@@ -7993,6 +7993,7 @@
         }
       }
     },
+    "%@ is open, so Peel asks it to quit first." : {},
     "%@ is open. Quit it first, or it can write its settings again." : {
       "localizations" : {
         "cs" : {
@@ -10031,6 +10032,7 @@
         }
       }
     },
+    "%@ stays open, and this job no longer opens it." : {},
     "%@ syncs some of them to your other devices (its marker is %@)." : {
       "localizations" : {
         "cs" : {

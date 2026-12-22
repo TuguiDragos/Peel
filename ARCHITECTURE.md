@@ -969,7 +969,11 @@ domain, and which jobs it keeps disabled (`launchctl print-disabled`).
   and so is one `smd` gives no answer for, which the page shows as Unknown. A removal does not start it again, and Put
   Back does not either (`LaunchdCleanup.Job.whatSystemSettingsSays`); for one `smd` gives no answer for, Put Back says
   why it stays stopped and that Load on this page starts it (`JobNotStarted.Reason.mayRunNotKnown`).
-- **Move to Trash** takes the job file, and the job is stopped once the file has moved.
+- **An open app that a job runs** is asked to quit before Stop, Restart, or an edit of the file ends it, and the job is
+  left as it was while the app stays open (`OpenApps`).
+- **Move to Trash** takes the job file, and the job is stopped once the file has moved. An open app the job runs quits
+  first, unless nothing in the file would start it again (`JobDefinition.startsByItself`): then it stays open. Every
+  other move of a job file follows the same rule (`LaunchdCleanup.stop`).
 - **The job of an app its maker removes with an uninstaller of its own** (`MakersUninstaller`) says so, and Disable
   and Move to Trash ask first.
 - **An agent its file limits to the login window** (`LimitLoadToSessionType`) is never loaded in the session of the

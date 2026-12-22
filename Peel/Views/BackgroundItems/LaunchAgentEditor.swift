@@ -27,6 +27,12 @@ struct LaunchAgentEditor: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if let app = item.openApp {
+                    Text("\(app) is open, so Peel asks it to quit first.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 BusyStage(
                     isBusy: file == nil && openingProblem == nil, fade: .seconds(Motion.step.duration)
                 ) { stage, _ in

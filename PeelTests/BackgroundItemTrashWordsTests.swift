@@ -12,9 +12,31 @@ struct BackgroundItemTrashWordsTests {
         )
     }
 
+    private func words(_ job: BackgroundItem, openApp: String? = nil) -> [String] {
+        job.whenTrashed(openApp: openApp).map { String(localized: $0) }
+    }
+
     @Test func saysWhatAMoveDoesForEveryAccountThatRunsTheAgent() {
-        #expect(job(.systemLibrary).whenTrashed.map { String(localized: $0) } == String(localized: "Peel stops the job for your account once its file is in the Trash. Other accounts logged in now run it until they log out, and none starts it again."))
-        #expect(job(.userLibrary).whenTrashed.map { String(localized: $0) } == String(localized: "Peel stops the job once its file is in the Trash."))
+        #expect(words(job(.systemLibrary)) == [String(localized: "Peel stops the job for your account once its file is in the Trash. Other accounts logged in now run it until they log out, and none starts it again.")])
+        #expect(words(job(.userLibrary)) == [String(localized: "Peel stops the job once its file is in the Trash.")])
+    }
+
+    @Test func saysWhatBecomesOfTheOpenAppTheJobRuns() {
+        var atLogin = job(.userLibrary)
+        atLogin.state = .running(pid: 42)
+        atLogin.startsByItself = false
+        var keptAlive = atLogin
+        keptAlive.startsByItself = true
+        var unknown = atLogin
+        unknown.startsByItself = nil
+        let quits = [
+            String(localized: "\("Tide") is open, so Peel asks it to quit first."),
+            String(localized: "Peel stops the job once its file is in the Trash."),
+        ]
+
+        #expect(words(atLogin, openApp: "Tide") == [String(localized: "\("Tide") stays open, and this job no longer opens it.")])
+        #expect(words(keptAlive, openApp: "Tide") == quits)
+        #expect(words(unknown, openApp: "Tide") == quits)
     }
 
     @Test func saysWhenAJobStillRunningEnds() {
@@ -33,9 +55,9 @@ struct BackgroundItemTrashWordsTests {
         let atLogout = String(localized: "macOS won’t start it again: it stops for good when you log out.")
         let atRestart = String(localized: "macOS won’t start it again: it stops for good when the Mac restarts.")
 
-        #expect(agent.whenTrashed.map { String(localized: $0) } == atLogout)
-        #expect(daemon.whenTrashed.map { String(localized: $0) } == atRestart)
-        #expect(inTheBackground.whenTrashed.map { String(localized: $0) } == atRestart)
+        #expect(words(agent) == [atLogout])
+        #expect(words(daemon) == [atRestart])
+        #expect(words(inTheBackground) == [atRestart])
     }
 
     @Test func promisesNothingForAFileLaunchdDoesNotHaveLoaded() {
@@ -44,8 +66,8 @@ struct BackgroundItemTrashWordsTests {
         var notLoaded = job(.userLibrary)
         notLoaded.state = .notLoaded
 
-        #expect(copy.whenTrashed == nil)
-        #expect(notLoaded.whenTrashed == nil)
+        #expect(words(copy).isEmpty)
+        #expect(words(notLoaded).isEmpty)
     }
 
     @Test func promisesNoStopForARowNamedByItsFile() {
@@ -54,6 +76,6 @@ struct BackgroundItemTrashWordsTests {
         named.isClosedToPeel = true
         named.isNamedByItsFile = true
 
-        #expect(named.whenTrashed.map { String(localized: $0) } == String(localized: "macOS won’t start it again: it stops for good when you log out."))
+        #expect(words(named) == [String(localized: "macOS won’t start it again: it stops for good when you log out.")])
     }
 }

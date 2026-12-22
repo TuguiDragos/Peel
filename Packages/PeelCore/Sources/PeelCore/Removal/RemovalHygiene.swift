@@ -36,14 +36,20 @@ enum LaunchdCleanup {
         /// The file that declares it.
         let plist: URL
         var loadsInTheBackgroundSession = false
+        /// `JobDefinition.startsByItself`, nil when it was not read.
+        let startsByItself: Bool?
         /// The file `plist` is, or leads to when it is a link, read while it is in its place: launchd names that file.
         let file: FileIdentity.Link?
 
-        init(label: String, isDaemon: Bool, plist: URL, loadsInTheBackgroundSession: Bool = false) {
+        init(
+            label: String, isDaemon: Bool, plist: URL, loadsInTheBackgroundSession: Bool = false,
+            startsByItself: Bool? = nil
+        ) {
             self.label = label
             self.isDaemon = isDaemon
             self.plist = plist
             self.loadsInTheBackgroundSession = loadsInTheBackgroundSession
+            self.startsByItself = startsByItself
             file = FileIdentity.Link.leadingTo(plist)
         }
 
@@ -64,7 +70,7 @@ enum LaunchdCleanup {
         let pid: pid_t
         let plist: URL?
         var loadsInTheBackgroundSession = false
-        /// Whether the person sees it as an open app, one launchd starts again when it quits.
+        /// Whether the person sees it as an open app, one launchd may start again when it quits.
         var isOpen = false
 
         var domain: String { LaunchdCleanup.domain(isDaemon: isDaemon, background: loadsInTheBackgroundSession) }
@@ -85,22 +91,29 @@ enum LaunchdCleanup {
         isDaemon ? "system" : background ? "user/\(getuid())" : "gui/\(getuid())"
     }
 
-    /// Stops jobs whose configuration has gone, so launchd doesn't keep them running or restart them, and answers
-    /// those it stopped: a job launchd did not have is not one.
+    typealias AskLaunchctl = @Sendable ([String]) async -> (status: Int32, output: String)
+
+    /// Stops the jobs launchd has from files that are gone, and answers those it stopped. The job of an open app runs
+    /// on when nothing would start it again; any other is asked to quit first, and its job runs on while it does not.
     @concurrent
-    static func stop(_ jobs: [Job], canUseHelper: Bool) async -> [Job] {
+    static func stop(
+        _ jobs: [Job], canUseHelper: Bool, openApps: OpenApps,
+        launchctl: AskLaunchctl = { await Launchctl.run($0) }
+    ) async -> [Job] {
         var stopped: [Job] = []
         for job in jobs {
-            let loadedFrom = Launchctl.parseDetails(await Launchctl.run(["print", "\(job.domain)/\(job.label)"]).output)?.path
-            guard isLoaded(from: loadedFrom, job),
-                  await bootout(job.label, in: job.domain, isDaemon: job.isDaemon, canUseHelper: canUseHelper)
-            else { continue }
+            let details = Launchctl.parseDetails(await launchctl(["print", "\(job.domain)/\(job.label)"]).output)
+            guard isLoaded(from: details?.path, job) else { continue }
+            if let process = details?.pid, openApps.isOpen(process) {
+                guard job.startsByItself != false, await openApps.quits(process) else { continue }
+            }
+            guard await bootout(
+                job.label, in: job.domain, isDaemon: job.isDaemon, canUseHelper: canUseHelper, with: launchctl
+            ) else { continue }
             stopped.append(job)
         }
         return stopped
     }
-
-    typealias AskLaunchctl = @Sendable ([String]) async -> (status: Int32, output: String)
 
     /// The jobs running now, in this user's domains and the system's, whose program sits inside `app`. An app Launch
     /// Services opened is a job too (`application.`), which is quit as an app and never stopped as a job, and so is one
@@ -110,7 +123,7 @@ enum LaunchdCleanup {
         inside app: URL,
         environment: SearchEnvironment = .current,
         launchctl: AskLaunchctl = { await Launchctl.run($0) },
-        isOpen: @Sendable (pid_t, URL) -> Bool = RunningCopies.isOpen
+        isOpen: @Sendable (pid_t) -> Bool = OpenApps.isOpen
     ) async -> [Running] {
         let bundle = PathPattern.comparablePath(of: PathPattern.canonical(app))
         var found: [Running] = []
@@ -122,7 +135,7 @@ enum LaunchdCleanup {
                       PathComponents.isPath(PathPattern.comparablePath(of: URL(filePath: program)), inside: bundle)
                 else { continue }
                 let path = Launchctl.parseDetails(await launchctl(["print", "\(domain)/\(label)"]).output)?.path
-                let isOpen = isOpen(pid, app)
+                let isOpen = isOpen(pid)
                 if isOpen, startsAgainOnceQuit(label, isDaemon: isDaemon, from: path, in: app) == false { continue }
                 let plist = path.flatMap { jobs(for: [URL(filePath: $0)], environment: environment).first?.plist }
                 found.append(Running(
@@ -149,8 +162,8 @@ enum LaunchdCleanup {
     static func stop(
         _ jobs: [Running],
         canUseHelper: Bool,
+        openApps: OpenApps,
         patience: TimeInterval = 10,
-        askToQuit: @Sendable (pid_t) -> Void = { NSRunningApplication(processIdentifier: $0)?.terminate() },
         launchctl: AskLaunchctl = { await Launchctl.run($0) }
     ) async -> [Running] {
         var stopped: [Running] = []
@@ -158,8 +171,7 @@ enum LaunchdCleanup {
         for job in jobs {
             var pid = job.pid
             if job.isOpen {
-                askToQuit(pid)
-                guard await ProcessEnds.ends(pid, within: patience) else { continue }
+                guard await openApps.quits(pid) else { continue }
                 // launchd can have started it again by now.
                 pid = Launchctl.parseDetails(await launchctl(["print", "\(job.domain)/\(job.label)"]).output)?.pid ?? pid
             }
@@ -262,9 +274,11 @@ enum LaunchdCleanup {
                 !SystemDaemons.belongs(label, to: SystemDaemons.shipped),
                 !SystemDaemons.belongs(label, to: SystemAgents.shipped)
             else { return nil }
+            let definition = JobDefinition(plist)
             return Job(
                 label: label, isDaemon: daemons.contains(parent), plist: url,
-                loadsInTheBackgroundSession: JobDefinition(plist)?.loadsInTheBackground == true
+                loadsInTheBackgroundSession: definition?.loadsInTheBackground == true,
+                startsByItself: definition?.startsByItself
             )
         }
     }

@@ -523,11 +523,16 @@ Peel forgets the domain (`defaults delete`), or macOS could write the file again
 
 ### A launch job is stopped
 
-Peel stops the job (`launchctl bootout`), or launchd would keep it running and start it again. Putting the file back
-from History starts again the job Peel stopped, as the file back in place declares it (a daemon through the helper,
-unless macOS does not say the helper runs or the helper stops answering during that Put Back: then the daemon stays
-stopped, and Peel says so). A job turned off in System Settings stays off, and one macOS does not say whether System
-Settings allows stays stopped, and Peel says so and how to start it. A job that was not running stays as it was.
+Peel stops the job (`launchctl bootout`), or launchd would keep it running and start it again. When the job runs an app
+you have open, Peel asks the app to quit first, and leaves the job as it is while the app stays open. When nothing
+would start that app again, Peel leaves both alone: the app stays open, and launchd forgets the job once you log out.
+Stop, Restart, and an edit of the file in Background Items ask the app to quit first too.
+
+Putting the file back from History starts again the job Peel stopped, as the file back in place declares it (a daemon
+through the helper, unless macOS does not say the helper runs or the helper stops answering during that Put Back: then
+the daemon stays stopped, and Peel says so). A job turned off in System Settings stays off, and one macOS does not say
+whether System Settings allows stays stopped, and Peel says so and how to start it. A job that was not running, or that
+Peel left alone, stays as it was.
 
 ### The icon of an uninstalled app leaves the Dock
 

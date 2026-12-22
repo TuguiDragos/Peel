@@ -760,6 +760,9 @@ Every change is below, in detail.
 
 #### Background Items
 
+- Stop, Restart, and an edit of the file ask an app you have open to quit first when it is what the job runs, so it can
+  save what is open. Move to Trash asks it too, and leaves it open when nothing would start it again. Peel used to stop
+  the app with its job, without asking.
 - On the macOS 27.4 beta, Remote Login is no longer listed as a job an app added without a file, marked as not
   installed by macOS. Peel knows a job macOS gives launchd itself by its label and the program macOS names for it.
 - Show in Finder is no longer offered for a job whose file and program are both gone. It did nothing.
