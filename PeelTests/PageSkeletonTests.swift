@@ -1,5 +1,6 @@
 import AppKit
 @testable import Peel
+import PeelCore
 import SwiftUI
 import Testing
 
@@ -28,6 +29,16 @@ struct PageSkeletonTests {
         let kept = SkeletonShapes.part(0, of: "org.example.page", fresh: [], in: made.defaults)
         #expect(kept.count == SkeletonShapes.most)
         #expect(SkeletonShapes.counted([250, 5]).map(\.count) == [SkeletonShapes.most, 5])
+    }
+
+    @Test(arguments: [0, 6_000_000, 623_400, 448_900_000, 999_960_000, 2_280_000_000, 100_200_000_000] as [Int64])
+    func aFigureInASkeletonHasTheDigitsItStandsForAndSaysNoneOfThem(size: Int64) throws {
+        for isComplete in [true, false] {
+            let figure = SizeTotal(known: size, isComplete: isComplete)
+            let drawn = try #require(SkeletonFigure.of(SkeletonFigure.kept(figure)))
+            #expect(String(drawn.known).allSatisfy { "08".contains($0) })
+            #expect(drawn.text.map { $0.isNumber ? "8" : $0 } == figure.text.map { $0.isNumber ? "8" : $0 })
+        }
     }
 
     @Test func aSearchFieldWaitsOnlyForAPageThatListedNothing() throws {

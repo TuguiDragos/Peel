@@ -91,6 +91,29 @@ struct SkeletonText: View {
     }
 }
 
+/// A figure as a number of its page's shape, 0 where there was none: how many digits it had and in what unit, each
+/// digit an 8, never the figure itself.
+enum SkeletonFigure {
+    static func kept(_ figure: SizeTotal?) -> Int {
+        figure.map { Int(eights(for: $0.known)) << 2 | ($0.isComplete ? 3 : 1) } ?? 0
+    }
+
+    static func of(_ kept: Int) -> SizeTotal? {
+        kept == 0 ? nil : SizeTotal(known: Int64(kept >> 2), isComplete: kept & 2 != 0)
+    }
+
+    /// macOS writes a size in kB with no decimals, one in MB with one at most, and a larger one with two.
+    private static func eights(for size: Int64) -> Int64 {
+        let size = min(size, 99_000_000_000_000)
+        let unit = (String(size).count - 1) / 3
+        let step = Int64(pow(10, Double(3 * unit - min(max(unit - 1, 0), 2))))
+        let shown = String((size + step / 2) / step)
+        let zeros = shown.reversed().prefix { $0 == "0" }.count
+        let eights = String(repeating: "8", count: shown.count - zeros) + String(repeating: "0", count: zeros)
+        return (Int64(eights) ?? 0) * step
+    }
+}
+
 /// A `ToolRow` of a skeleton: its symbol, a name, a line of details where it had one, and a figure where it had one.
 struct SkeletonToolRow: View {
     let row: SkeletonRow

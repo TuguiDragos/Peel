@@ -22,9 +22,12 @@ final class SpaceLibrary: RowSelection {
     /// The area as it was, and the exclusions' revision, when its plan was made.
     @ObservationIgnored private var plannedFor: [SpaceItem.ID: (item: SpaceItem, exclusions: Int)] = [:]
     @ObservationIgnored private var canUseHelper = false
-    /// What the AI models and datasets the Developer page lists take, measured once the areas show; nil while there
-    /// are none, and before the first measurement.
+    /// What the AI models and datasets the Developer page lists take, measured beside the areas; nil while there are
+    /// none, and before the first measurement.
     private(set) var models: SizeTotal?
+    /// Whether the models are being measured for the first time, so the line they had last time keeps its place.
+    private(set) var awaitsModels = false
+    @ObservationIgnored private var hasMeasuredModels = false
     /// Why the folders of those Peel couldn't measure weren't measured, each reason once.
     private(set) var modelsNotMeasured: Set<HoldBack> = []
     @ObservationIgnored private var modelsMeasurement = 0
@@ -197,6 +200,7 @@ final class SpaceLibrary: RowSelection {
             }
             return (result, made, await DiskSpace.readEach())
         }
+        async let measuringModels: Void = measureModels()
         let answer = quietly ? await scanRun.runQuietly(work) : await scanRun.run(work)
         guard let (result, made, disks) = answer else { return }
         // Together, so the page never shows the areas without the disks' bands.
@@ -217,16 +221,20 @@ final class SpaceLibrary: RowSelection {
         for (item, _) in made {
             await measureWhatIsLeftToDeveloper(in: item)
         }
-        await measureModels()
+        await measuringModels
     }
 
-    /// Measures the AI models and datasets after the areas, keeping the newest answer: a measurement that ends after
-    /// a newer one began, or is stopped, changes nothing.
+    /// Measures the AI models and datasets, keeping the newest answer: a measurement that ends after a newer one began,
+    /// or is stopped, changes nothing.
     func measureModels() async {
         modelsMeasurement += 1
         let measurement = modelsMeasurement
+        awaitsModels = !hasMeasuredModels
         let found = await findModels(ExclusionsStore.shared.exclusions)
-        guard !Task.isCancelled, measurement == modelsMeasurement else { return }
+        guard measurement == modelsMeasurement else { return }
+        awaitsModels = false
+        guard !Task.isCancelled else { return }
+        hasMeasuredModels = true
         models = found.isEmpty ? nil : SizeTotal(found.map(\.size))
         modelsNotMeasured = Set(found.compactMap(\.whyNotMeasured))
     }

@@ -165,9 +165,15 @@ struct SpaceList: View {
         if #available(macOS 27, *), space.appleIntelligenceIsOn, AppleIntelligence.onThisMac != nil {
             notes.append(SpaceSkeleton.appleIntelligence)
         }
-        if space.models != nil { notes.append(SpaceSkeleton.models) }
+        if let models = space.models ?? awaitedModels {
+            notes.append(SpaceSkeleton.models | SkeletonFigure.kept(models) << 3)
+        }
         return notes
     }
+
+    /// What the models took last time, until they are measured: they can come after the areas, so their line keeps its
+    /// place from the start.
+    private var awaitedModels: SizeTotal? { space.awaitsModels ? SpaceSkeleton.modelsLastTime : nil }
 
     private func storage(_ report: SpaceReport) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -181,17 +187,9 @@ struct SpaceList: View {
                     linkTitle: String(localized: "How to Turn Off Apple Intelligence Features, in the Mac User Guide")
                 )
             }
-            if let models = space.models {
+            if let models = space.models ?? awaitedModels {
                 RowLine.divider
-                SpaceFact(title: Text("AI models and datasets"), figure: models.text, note: modelsLine(models)) {
-                    Button {
-                        Navigator.shared.requestedTool = .developer
-                    } label: {
-                        Text("Open Developer")
-                            .minimumTarget()
-                    }
-                    .buttonStyle(.link)
-                }
+                ModelsFact(models: models, note: space.models.map(modelsLine))
             }
         }
         .padding(.vertical, 6)
@@ -223,10 +221,33 @@ struct SpaceList: View {
     }
 }
 
+/// The line on the AI models and datasets. While they are not measured `note` is nil, and `models`, what they took last
+/// time, only keeps the room of the figure to come.
+struct ModelsFact: View {
+    let models: SizeTotal
+    let note: Text?
+
+    var body: some View {
+        SpaceFact(
+            title: Text("AI models and datasets"), figure: models.text, showsFigure: note != nil,
+            note: note ?? Text("Checking…")
+        ) {
+            Button {
+                Navigator.shared.requestedTool = .developer
+            } label: {
+                Text("Open Developer")
+                    .minimumTarget()
+            }
+            .buttonStyle(.link)
+        }
+    }
+}
+
 /// A fact under the disk's strip, as a row: its title, its circled i, what it leads to, and its figure at the end.
 private struct SpaceFact<Leads: View>: View {
     let title: Text
     let figure: String
+    var showsFigure = true
     let note: Text
     var link: URL?
     var linkTitle: String?
@@ -242,6 +263,8 @@ private struct SpaceFact<Leads: View>: View {
             Spacer(minLength: 8)
             Text(verbatim: figure)
                 .monospacedDigit()
+                .animation(Motion.touch.animation) { $0.opacity(showsFigure ? 1 : 0) }
+                .accessibilityHidden(!showsFigure)
         }
         .font(.callout)
     }
@@ -470,14 +493,21 @@ private struct SpaceSkeleton: View {
     static let snapshots = 3
     static let snapshotsUnknown = 4
     static let appleIntelligence = 5
+    /// With what the models took, from its fourth bit on.
     static let models = 6
+
+    static var modelsLastTime: SizeTotal? {
+        SkeletonShapes.part(0, of: .space, fresh: []).dropFirst().last.flatMap {
+            $0.kind & 7 == models ? SkeletonFigure.of($0.kind >> 3) : nil
+        }
+    }
 
     /// A note under the disk's strip, in the words it has, so its lines wrap where they did.
     private struct StripNote: View {
         let kind: Int
 
         var body: some View {
-            switch kind {
+            switch kind & 7 {
             case SpaceSkeleton.purgeable, SpaceSkeleton.purgeableUnknown:
                 fact(String(localized: "Cleared by macOS when needed"), figure: SkeletonWords.size(1))
             case SpaceSkeleton.snapshots:
@@ -494,8 +524,10 @@ private struct SpaceSkeleton: View {
             case SpaceSkeleton.models:
                 VStack(alignment: .leading, spacing: 8) {
                     RowLine.divider
+                    // Without its figure, which can come after the areas.
                     fact(
-                        String(localized: "AI models and datasets"), figure: SkeletonWords.size(2),
+                        String(localized: "AI models and datasets"),
+                        figure: SkeletonFigure.of(kind >> 3)?.text ?? SkeletonWords.size(2), showsFigure: false,
                         link: String(localized: "Open Developer")
                     )
                 }
@@ -511,7 +543,7 @@ private struct SpaceSkeleton: View {
         }
 
         /// A `SpaceFact` in the words it has, so its title wraps where it did.
-        private func fact(_ title: String, figure: String, link: String? = nil) -> some View {
+        private func fact(_ title: String, figure: String, showsFigure: Bool = true, link: String? = nil) -> some View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 SkeletonText(title)
                     .wrapsInARow()
@@ -522,6 +554,7 @@ private struct SpaceSkeleton: View {
                 }
                 Spacer(minLength: 8)
                 SkeletonText(figure)
+                    .opacity(showsFigure ? 1 : 0)
             }
             .font(.callout)
         }
