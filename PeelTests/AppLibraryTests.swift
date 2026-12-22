@@ -386,6 +386,24 @@ private nonisolated final class TestClock: Sendable {
         #expect(fresh.followedRevision == fresh.revision, "the work that follows the list would run a second time")
     }
 
+    @Test func aFirstReadingThatWasStoppedStartsOver() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        let listed = folder.appending(path: "Listed", directoryHint: .isDirectory)
+        _ = try caskApp("Kept", in: listed)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let library = library(with: made.defaults, notesIn: folder, listingAppsIn: listed)
+        let loading = Task { await library.load() }
+        try await until("the first reading runs") { library.scanRun.isRunning }
+
+        library.stop()
+        await loading.value
+
+        #expect(library.hasLoaded)
+        #expect(library.apps.contains { $0.bundleIdentifier == "org.example.kept" }, "no app was read")
+    }
+
     @Test func remembersTheSortItWasLeftOn() throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }

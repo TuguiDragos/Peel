@@ -114,8 +114,7 @@ struct AppList: View {
             return true
         }
         .scanState(
-            library.isLoading && library.apps.isEmpty
-                ? library.scanRun.wasStopped ? .stopped : .scanning(.walk) : .content,
+            library.isLoading && library.apps.isEmpty ? .scanning(.walk) : .content,
             scan: library.scanRun, rows: library.apps.map { AnyHashable($0.id) }
         ) {
             EmptyView()

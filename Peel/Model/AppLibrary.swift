@@ -291,7 +291,8 @@ final class AppLibrary {
     func load() async {
         if let firstReading { return await firstReading.value }
         guard !hasLoaded else { return }
-        let reading = Task { await readFirst() }
+        // Every page waits for this list, so a reading that was stopped starts over.
+        let reading = Task { while !hasLoaded, !Task.isCancelled { await readFirst() } }
         firstReading = reading
         await reading.value
         firstReading = nil
@@ -312,22 +313,18 @@ final class AppLibrary {
                 await MicrosoftAutoUpdate.installedCopy()
             )
         }
-        let found = read?.0
         if !scanRun.isRunning { askedForReading = false }
-        if let found {
-            showFolders(of: found, readSince: changes)
-            keepUnreadable(of: found)
-            adopt(found.apps, vanished: read?.1 ?? [])
-            // Launch does for this reading what `followChanges` does for the others.
-            followedRevision = revision
-        }
-        if let read { microsoftAutoUpdate = read.2 }
+        guard case let (found, vanished, autoUpdate)? = read else { return }
+        microsoftAutoUpdate = autoUpdate
+        showFolders(of: found, readSince: changes)
+        keepUnreadable(of: found)
+        adopt(found.apps, vanished: vanished)
+        // Launch does for this reading what `followChanges` does for the others.
+        followedRevision = revision
         recall()
         isLoading = false
         hasLoaded = true
-        if let found {
-            await appMemory.remember(found.apps)
-        }
+        await appMemory.remember(found.apps)
     }
 
     /// Runs `work`, a removal of apps, with the readings of the folders waiting until it ends. Whoever runs it reads
