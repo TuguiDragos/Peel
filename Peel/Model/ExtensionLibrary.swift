@@ -12,8 +12,8 @@ final class ExtensionLibrary {
     var isScanning: Bool { scanRun.isRunning }
     var selection: AppExtension.ID?
 
-    var selectedExtension: AppExtension? {
-        extensions?.first { $0.id == selection }
+    func item(_ id: AppExtension.ID?) -> AppExtension? {
+        extensions?.first { $0.id == id }
     }
 
     private let scan: @MainActor (Exclusions) async -> ExtensionScan

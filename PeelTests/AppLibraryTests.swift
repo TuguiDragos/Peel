@@ -340,7 +340,7 @@ private nonisolated final class TestClock: Sendable {
         #expect(await library.revealRequested([bundle]))
 
         #expect(library.hasLoaded)
-        #expect(library.selectedApp?.bundleIdentifier == "org.example.sold")
+        #expect(library.apps(library.shown).map(\.bundleIdentifier) == ["org.example.sold"])
     }
 
     @Test(.microsoftAutoUpdateOnThisMac) func everyReadingOfTheAppsSaysWhereMicrosoftAutoUpdateIs() async throws {

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct RescanButton: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pageStanding) private var standing
     @Binding var isRunning: Bool
     var isDisabled = false
     var title: LocalizedStringResource = "Rescan"
@@ -44,8 +45,10 @@ struct RescanButton: View {
         PageCommands.shared.offer(
             rescan: MenuCommand(title: title, isEnabled: !isWorking && !isDisabled && !isScanning) {
                 Task { await run() }
+            }.from(standing),
+            stop: scan.map { scan in
+                MenuCommand(title: "Stop", isEnabled: isScanning && !isDisabled) { scan.stop() }.from(standing)
             },
-            stop: scan.map { scan in MenuCommand(title: "Stop", isEnabled: isScanning && !isDisabled) { scan.stop() } },
             from: id
         )
     }

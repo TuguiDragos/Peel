@@ -8,6 +8,7 @@ struct InstallerDetailView: View {
     @Environment(InstallerLibrary.self) private var installers
     @Environment(HelperModel.self) private var helper
     @Environment(SelectionCarrier.self) private var carrier
+    @Environment(\.pageStanding) private var standing
     let kind: InstallerItem.Kind
 
     var body: some View {
@@ -95,7 +96,7 @@ struct InstallerDetailView: View {
         }
         .scrollBarBelowSectionHeaders()
         .dimmedWhileBusy(installers.isScanning)
-        .focusedSceneValue(\.openStorageSettings, storageSettings)
+        .focusedSceneValue(\.openStorageSettings, storageSettings?.from(standing))
         .edgeBar(.bottom) {
             if kind != .deviceBackup,
                !rows.selectableRows(canUseHelper: helper.canAct).selectable.isEmpty

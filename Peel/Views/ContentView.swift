@@ -3,21 +3,9 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(AppLibrary.self) private var library
-    @Environment(OrphanLibrary.self) private var orphans
-    @Environment(ProjectLibrary.self) private var projects
-    @Environment(InstallerLibrary.self) private var installers
-    @Environment(ExtensionLibrary.self) private var extensions
-    @Environment(BackgroundItemLibrary.self) private var backgroundItems
-    @Environment(PackageLibrary.self) private var packages
-    @Environment(DeveloperLibrary.self) private var developer
-    @Environment(DuplicateLibrary.self) private var duplicates
-    @Environment(FileSearchLibrary.self) private var fileSearch
-    @Environment(PluginLibrary.self) private var plugins
     @Environment(HomebrewLibrary.self) private var homebrew
     @Environment(RemovalHistoryStore.self) private var history
     @Environment(HelperModel.self) private var helper
-    @Environment(IntelLibrary.self) private var intel
-    @Environment(SpaceLibrary.self) private var space
     @State private var tool: Tool = .home
     /// Nil while a tool is showing. Settings and About take the whole pane instead of the split, so they are
     /// held apart from the tool rather than folded into it, and `tool` keeps the place to come back to.
@@ -306,123 +294,23 @@ struct ContentView: View {
         NavigationSplitView(columnVisibility: $columns) {
             sidebar
         } content: {
-            Group {
-                switch drawn.tool {
-            // Home is shown as a whole page, never as a column.
-            case .home:
-                EmptyView()
-            case .applications:
-                AppList(searchText: searchText)
-                    .columnSearch(
-                        text: $searchText, prompt: "Search Applications",
-                        when: !library.apps.isEmpty || !library.hasLoaded && !library.scanRun.wasStopped
-                            && SkeletonShapes.listed(0..<2, of: .applications)
-                    )
-                    .listColumn()
-            case .orphans:
-                OrphanList()
-                    .listColumn()
-            case .developer:
-                DeveloperList()
-                    .listColumn()
-            case .projects:
-                ProjectList()
-                    .listColumn()
-            case .installers:
-                InstallerList()
-                    .listColumn()
-            case .duplicates:
-                DuplicateList()
-                    .listColumn()
-            case .cloud:
-                EmptyView()
-            case .fileSearch:
-                FileSearchList()
-                    .listColumn()
-            case .backgroundItems:
-                BackgroundItemList()
-                    .listColumn()
-            case .packages:
-                PackageList()
-                    .listColumn()
-            case .extensions:
-                ExtensionList()
-                    .listColumn()
-            case .plugins:
-                PluginList()
-                    .listColumn()
-            case .homebrew:
-                HomebrewList()
-                    .listColumn()
-            case .space:
-                SpaceList()
-                    .listColumn()
-            case .intel:
-                IntelList()
-                    .listColumn()
-            // Tweaks and Terminal are shown as whole pages, never as a column.
-            case .tweaks, .terminal:
-                EmptyView()
-            case .history:
-                HistoryList()
-                    .listColumn()
-                }
-            }
-            .builtWithItsTitleBar()
-            // A scroll view that keeps its own background paints a panel of its own inside the column:
-            // `ContentUnavailableView` is the visible case, drawing a lighter slab whose top edge reads as a
-            // line under the title bar. Hidden, the window's own material shows through instead.
-            .scrollContentBackground(.hidden)
+            ToolList(tool: drawn.tool, searchText: $searchText)
+                .builtWithItsTitleBar()
+                // A scroll view that keeps its own background paints a panel of its own inside the column:
+                // `ContentUnavailableView` is the visible case, drawing a lighter slab whose top edge reads as a
+                // line under the title bar. Hidden, the window's own material shows through instead.
+                .scrollContentBackground(.hidden)
         } detail: {
-            Group {
-                switch drawn.tool {
-                case .home:
-                    EmptyView()
-                case .applications:
-                    applicationDetail
-                case .orphans:
-                    orphanDetail
-                case .developer:
-                    developerDetail
-                case .projects:
-                    projectDetail
-                case .installers:
-                    installerDetail
-                case .duplicates:
-                    duplicateDetail
-                case .cloud:
-                    EmptyView()
-                case .fileSearch:
-                    fileSearchDetail
-                case .backgroundItems:
-                    backgroundItemDetail
-                case .packages:
-                    packageDetail
-                case .extensions:
-                    extensionDetail
-                case .plugins:
-                    pluginDetail
-                case .homebrew:
-                    homebrewDetail
-                case .space:
-                    spaceDetail
-                case .intel:
-                    intelDetail
-                case .tweaks, .terminal:
-                    EmptyView()
-                case .history:
-                    historyDetail
+            ToolPage(tool: drawn.tool)
+                .pageFloor()
+                .scrollContentBackground(.hidden)
+                // Claims a title bar section for this column. SwiftUI only inserts its
+                // `NSTrackingSeparatorToolbarItem` once both columns carry a toolbar item, and that separator is
+                // what lets the divider run up through the title bar the way Notes and Mail do. An `EmptyView`
+                // is dropped before it counts, so the item has to hold something; a spacer holds nothing visible.
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) { Spacer() }
                 }
-            }
-            .pageFloor()
-            .scrollContentBackground(.hidden)
-            // Claims a title bar section for this column. SwiftUI only inserts its
-            // `NSTrackingSeparatorToolbarItem` once both columns carry a toolbar item, and that separator is
-            // what lets the divider run up through the title bar the way Notes and Mail do. An `EmptyView`
-            // is dropped before it counts, so the item has to hold something; a spacer holds nothing visible.
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) { Spacer() }
-            }
         }
     }
 
@@ -447,205 +335,6 @@ struct ContentView: View {
                 }
             }
         }
-    }
-
-    @ViewBuilder
-    private var duplicateDetail: some View {
-        if let group = duplicates.selectedFolderGroup {
-            DuplicateFolderGroupView(group: group)
-                .id(group.id)
-        } else if let group = duplicates.selectedGroup {
-            DuplicateGroupView(group: group)
-                .id(group.id)
-        } else if let scan = duplicates.scan, !(scan.groups.isEmpty && scan.folderGroups.isEmpty) {
-            DuplicateSummaryView(scan: scan)
-        } else {
-            DetailPlaceholder(title: Tool.duplicates.title, systemImage: Tool.duplicates.systemImage, description: nil)
-        }
-    }
-
-    @ViewBuilder
-    private var fileSearchDetail: some View {
-        if let file = fileSearch.chosenFile {
-            FileSearchFileView(file: file)
-                .id(file.id)
-        } else {
-            DetailPlaceholder(tool: .fileSearch, summary: fileSearch.summary, instruction: "Choose a file to see where it is.")
-        }
-    }
-
-    @ViewBuilder
-    private var spaceDetail: some View {
-        if let item = space.selectedItem {
-            SpaceDetailView(item: item)
-                .id(item.id)
-        } else {
-            DetailPlaceholder(tool: .space, summary: space.summary, instruction: "Choose an item to see what it is and whether you can free it.")
-        }
-    }
-
-    @ViewBuilder
-    private var intelDetail: some View {
-        if let finding = intel.selectedFinding {
-            IntelDetailView(finding: finding)
-                .id(finding.id)
-        } else {
-            // Two literals, so the string catalog finds both.
-            let instruction: LocalizedStringResource = HostArchitecture.isAppleSilicon
-                ? "Choose an item to see why it still needs Rosetta."
-                : "Choose an item to see why it would need Rosetta on an Apple silicon Mac."
-            DetailPlaceholder(tool: .intel, summary: intel.summary, instruction: instruction)
-        }
-    }
-
-    @ViewBuilder
-    private var historyDetail: some View {
-        if let batch = history.selectedBatch {
-            HistoryDetailView(batch: batch)
-                .id(batch.id)
-        } else if let refusals = history.selectedRefusals {
-            RefusalDetailView(batch: refusals)
-                .id(refusals.id)
-        } else if let deletion = history.selectedHomebrewDeletion {
-            HomebrewDeletionDetailView(entry: deletion)
-                .id(deletion.id)
-        } else {
-            DetailPlaceholder(tool: .history, summary: history.summary, instruction: "Choose a removal to put any of it back.")
-        }
-    }
-
-    @ViewBuilder
-    private var homebrewDetail: some View {
-        if homebrew.progress != nil {
-            HomebrewProgressView()
-        } else if let package = homebrew.selectedPackage {
-            HomebrewDetailView(package: package)
-                .id(package.id)
-        } else {
-            DetailPlaceholder(tool: .homebrew, summary: homebrew.summary, instruction: "Choose a package to see its details.")
-        }
-    }
-
-    @ViewBuilder
-    private var pluginDetail: some View {
-        if let plugin = plugins.selectedPlugin {
-            PluginDetailView(plugin: plugin)
-                .id(plugin.id)
-        } else {
-            DetailPlaceholder(tool: .plugins, summary: plugins.summary, instruction: "Choose a plug-in to see its details.")
-        }
-    }
-
-    @ViewBuilder
-    private var developerDetail: some View {
-        if let environment = developer.selectedEnvironment {
-            DeveloperDetailView(environment: environment)
-                .id(environment.id)
-        } else {
-            DetailPlaceholder(tool: .developer, summary: developer.summary, instruction: "Choose a tool or an app to see its caches.")
-        }
-    }
-
-    @ViewBuilder
-    private var packageDetail: some View {
-        if let receipt = packages.selectedReceipt {
-            PackageDetailView(receipt: receipt)
-                .id(receipt.id)
-        } else {
-            DetailPlaceholder(tool: .packages, summary: packages.summary, instruction: "Choose a package to see what it installed. macOS keeps a receipt of the files each package put in place, and forgetting one moves only that receipt to the Trash.")
-        }
-    }
-
-    @ViewBuilder
-    private var backgroundItemDetail: some View {
-        if let item = backgroundItems.selectedItem {
-            BackgroundItemDetailView(item: item)
-                .id(item.id)
-        } else {
-            DetailPlaceholder(tool: .backgroundItems, summary: backgroundItems.summary, instruction: "Choose an item to see what it runs and control it.")
-        }
-    }
-
-    @ViewBuilder
-    private var extensionDetail: some View {
-        if let item = extensions.selectedExtension {
-            ExtensionDetailView(item: item)
-                .id(item.id)
-        } else {
-            DetailPlaceholder(tool: .extensions, summary: extensions.summary, instruction: "Choose an extension to see what it plugs into and where it came from.")
-        }
-    }
-
-    @ViewBuilder
-    private var installerDetail: some View {
-        if let kind = installers.selection {
-            InstallerDetailView(kind: kind)
-                .id(kind)
-        } else {
-            DetailPlaceholder(
-                tool: .installers, summary: installers.summary(canUseHelper: helper.canAct),
-                instruction: "Choose a kind to see what is in it."
-            )
-        }
-    }
-
-    @ViewBuilder
-    private var projectDetail: some View {
-        if let group = projects.selectedGroup {
-            ProjectDetailView(group: group)
-                .id(group.id)
-        } else {
-            DetailPlaceholder(tool: .projects, summary: projects.summary, instruction: "Choose a project to see what its builds left behind.")
-        }
-    }
-
-    @ViewBuilder
-    private var orphanDetail: some View {
-        if orphans.selection == .forAnAdministrator, let items = orphans.scan?.forAnAdministrator, !items.isEmpty {
-            AdministratorItemsView(items: items)
-                .edgeBar(.bottom) { OrphanSelectionBar() }
-        } else if let group = orphans.selectedGroup {
-            OrphanDetailView(group: group)
-                .id(group.id)
-        } else {
-            DetailPlaceholder(tool: .orphans, summary: orphans.summary(canUseHelper: helper.canAct), instruction: "Choose a group to see the files it contains.")
-                .edgeBar(.bottom) { OrphanSelectionBar() }
-        }
-    }
-
-    /// What makes a page a new page: where the app is, and which build of it is there.
-    struct AppPage: Hashable {
-        let path: String
-        let build: InstalledApp.Build
-    }
-
-    static func page(of app: InstalledApp) -> AppPage {
-        AppPage(path: app.id.path(percentEncoded: false), build: app.build)
-    }
-
-    @ViewBuilder
-    private var applicationDetail: some View {
-        if let app = library.selectedApp {
-            // Keyed to the build, not only to the path: a page keeps the app it was made with, so after an
-            // upgrade made elsewhere it would show the old version, and Rescan would ask about that one.
-            AppDetailView(app: app)
-                .id(Self.page(of: app))
-        } else if library.isShowingSeveral {
-            MultipleAppsView(apps: library.selectedApps)
-                .id(library.selectedApps.map(Self.page))
-        } else {
-            ApplicationsPlaceholder()
-        }
-    }
-}
-
-/// The Applications pane with no app chosen. A view of its own because its summary reads every app's size and
-/// update: read in the window's body, each size measured would build the whole window again.
-private struct ApplicationsPlaceholder: View {
-    @Environment(AppLibrary.self) private var library
-
-    var body: some View {
-        DetailPlaceholder(tool: .applications, summary: library.summary, instruction: "Choose an app to see what it leaves behind.")
     }
 }
 

@@ -54,7 +54,9 @@ whole suite without building the app.
 - `Peel/PeelApp.swift`: the entry point of the app, its windows, and the menu bar panel.
 - `Peel/Navigation/`: the sidebar and the tools it lists (`ToolSidebar`, `Tool`), the menu commands (`PeelCommands`),
   and the App Shortcuts (`PeelShortcuts`).
-- `Peel/Views/ContentView.swift`: the main window, its sidebar, and how a page is chosen.
+- `Peel/Views/ContentView.swift`: the main window, its sidebar, and how a page is chosen. `ToolList.swift` and
+  `ToolPage.swift`, beside it, hold the list of each tool and the page of what is chosen there, which is built once the
+  chosen row has lit up (`PageOfChoice`).
 - `Packages/PeelCore/Sources/PeelCore/Removal/Uninstallation.swift`: what an uninstall offers, and what it selects for
   the person.
 - `Packages/PeelCore/Sources/PeelCore/Leftovers/LeftoverScanner.swift` and `LeftoverMatcher.swift`: where leftovers

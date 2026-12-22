@@ -89,8 +89,8 @@ final class ProjectLibrary {
         await refresh()
     }
 
-    var selectedGroup: ProjectGroup? {
-        groups?.first { $0.project == selection }
+    func group(of project: URL?) -> ProjectGroup? {
+        groups?.first { $0.project == project }
     }
 
     /// Scans the chosen folders. It scans even when none is chosen: that scan ends at once and overtakes any

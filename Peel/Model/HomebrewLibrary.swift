@@ -354,8 +354,8 @@ final class HomebrewLibrary {
     /// Homebrew's last check for new versions as the last reading found it (`Homebrew.lastUpdateCheck()`).
     private var checkedForUpdates: Date?
 
-    var selectedPackage: HomebrewPackage? {
-        switch selection {
+    func package(of row: HomebrewRow?) -> HomebrewPackage? {
+        switch row {
         case .package(let id): packages?.first { $0.id == id }
         case .vulnerabilities(let formula): packages?.first { $0.kind == .formula && $0.name == formula }
         case nil: nil
@@ -373,9 +373,9 @@ final class HomebrewLibrary {
     private func keepSelectionOnItsPage() {
         if case .vulnerabilities(let formula) = selection,
            advisories?.advisories.contains(where: { $0.formula == formula }) != true {
-            selection = selectedPackage.map { .package($0.id) }
+            selection = package(of: selection).map { .package($0.id) }
         }
-        if selection != nil, selectedPackage == nil {
+        if selection != nil, package(of: selection) == nil {
             selection = nil
         }
     }

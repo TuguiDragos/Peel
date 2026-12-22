@@ -5,6 +5,7 @@ struct RemovalBar: View {
     @Environment(RemovalHistoryStore.self) private var history
     @Environment(ExclusionsStore.self) private var exclusions
     @Environment(SelectionCarrier.self) private var carrier
+    @Environment(\.pageStanding) private var standing
     /// What the last removal moved while this bar was on screen, shown briefly in place of the selection.
     @State private var moved: RemovalBatch?
     /// What the question asks about: the parts as they were when Move to Trash was pressed.
@@ -270,7 +271,10 @@ struct RemovalBar: View {
                 }
             }
         }
-        .focusedSceneValue(\.moveToTrash, MenuCommand(title: title, isEnabled: isEnabled, perform: reading.remove))
+        .focusedSceneValue(
+            \.moveToTrash,
+            MenuCommand(title: title, isEnabled: isEnabled, perform: reading.remove).from(standing)
+        )
         .motion(.step, .movement, value: reading.total)
         .motion(.step, .movement, value: reading.pages)
         .motion(.step, .movement, value: moved)

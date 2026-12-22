@@ -150,6 +150,38 @@ struct InflectionMarkupTests {
         #expect(found.isEmpty, "A fixed blue follows no theme; use Color.accentColor: \(found)")
     }
 
+    @Test func everyPageBesideAListIsBuiltOnceItsRowHasLitUp() throws {
+        let page = try String(
+            contentsOf: LineLengthTests.repository.appending(path: "Peel/Views/ToolPage.swift"), encoding: .utf8
+        )
+        let pages = page.matches(of: /case \.\w+: (\w+Detail)\n/).map { String($0.1) }
+        #expect(!pages.isEmpty)
+        for name in pages {
+            #expect(page.contains("private var \(name): some View {\n        PageOfChoice("), "\(name) holds back its row")
+        }
+    }
+
+    /// A page stays on screen while the page of the row chosen next is built, and its commands would act on the row
+    /// before.
+    @Test func everyCommandAPageOffersAsksWhetherItsRowIsStillChosen() throws {
+        let commands = ["moveToTrash", "selectRows", "forgetReceipt", "openStorageSettings"]
+        var offers = 0
+        // What a list offers is its own, whichever row is chosen.
+        for file in try LineLengthTests.swiftFiles()
+        where file.path(percentEncoded: false).contains("/Peel/Views/")
+            && !file.lastPathComponent.hasSuffix("List.swift") {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            for offer in text.components(separatedBy: ".focusedSceneValue(").dropFirst() {
+                let lines = offer.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+                guard let command = commands.first(where: { lines[0].hasPrefix("\\.\($0),") }) else { continue }
+                offers += 1
+                let whole = lines[0].hasSuffix(",") ? lines[1] : lines[0]
+                #expect(whole.contains(".from(standing)"), "\(file.lastPathComponent) offers \(command) after its row")
+            }
+        }
+        #expect(offers >= 5)
+    }
+
     /// `standardizedFileURL` and `fileExists` ask the disk, and on a network disk that stopped answering the app's main
     /// thread would wait for its server: what the app shows reads such facts from the models, read off that thread.
     @Test func whatTheAppShowsNeverAsksTheDiskForAPath() throws {

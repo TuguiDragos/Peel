@@ -34,8 +34,8 @@ final class OrphanLibrary {
         readOwners()
     }
 
-    var selectedGroup: OrphanGroup? {
-        guard case .group(let id) = selection else { return nil }
+    func group(of page: OrphanPage?) -> OrphanGroup? {
+        guard case .group(let id) = page else { return nil }
         return scan?.groups.first { $0.id == id }
     }
 

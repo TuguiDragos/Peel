@@ -10,8 +10,8 @@ final class IntelLibrary {
     var isScanning: Bool { scanRun.isRunning }
     var selection: IntelFinding.ID?
 
-    var selectedFinding: IntelFinding? {
-        scan?.findings.first { $0.id == selection }
+    func finding(_ id: IntelFinding.ID?) -> IntelFinding? {
+        scan?.findings.first { $0.id == id }
     }
 
     var findings: [IntelFinding] { scan?.findings ?? [] }

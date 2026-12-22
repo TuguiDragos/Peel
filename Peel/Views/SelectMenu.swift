@@ -19,6 +19,7 @@ struct SelectMenu: View {
     @State private var notRecommended: Int?
     /// A command chosen before the list was whole, which runs once it is.
     @State private var waiting: Command?
+    @Environment(\.pageStanding) private var standing
 
     private enum Command {
         case recommended, all, none
@@ -69,7 +70,7 @@ struct SelectMenu: View {
                         .buttonStyle(.bordered)
                         .controlSize(.small)
                         .fixedSize()
-                        .focusedSceneValue(\.selectRows, offersItsCommands ? menuBarCommands : nil)
+                        .focusedSceneValue(\.selectRows, offersItsCommands ? menuBarCommands.from(standing) : nil)
                 }
             case .pages:
                 Menu {

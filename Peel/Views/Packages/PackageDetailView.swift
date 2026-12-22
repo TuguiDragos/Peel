@@ -14,6 +14,7 @@ struct PackageDetailView: View {
     @Environment(RemovalOutcome.self) private var outcome
     @Environment(AppLibrary.self) private var library
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.pageStanding) private var standing
     @State private var quitting = QuitBeforeRemoving()
     let receipt: PackageReceipt
 
@@ -45,7 +46,7 @@ struct PackageDetailView: View {
             receipt.apps.first { $0.url == url }?.name ?? url.deletingPathExtension().lastPathComponent
         })
         guard let left = Self.toForgetNext(
-            packages.selectedReceipt, after: receipt,
+            packages.receipt(packages.selection), after: receipt,
             mayForget: !forgettingWaitsForTheHelper && history.mayMove && !isForAnExcludedApp
         ) else { return }
         if outcome.isEmpty {
@@ -155,7 +156,7 @@ struct PackageDetailView: View {
         .scrollBarBelowSectionHeaders()
         .disabled(packages.isWorking)
         .dimmedWhileBusy(packages.isScanning)
-        .focusedSceneValue(\.forgetReceipt, forget)
+        .focusedSceneValue(\.forgetReceipt, forget.from(standing))
         .edgeBar(.bottom) {
             if !receipt.items.isEmpty, !isOnlyToRead {
                 RemovalBar(

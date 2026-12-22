@@ -58,15 +58,15 @@ final class FileSearchLibrary {
         self.exclusionsNow = exclusionsNow
     }
 
-    var chosenFile: FoundFile? {
-        results?.files.first { $0.url == chosen }
+    func file(at url: URL?) -> FoundFile? {
+        results?.files.first { $0.url == url }
     }
 
     /// Selects the chosen file or takes it out, for the keyboard: a list takes focus as a whole, so Tab never reaches
     /// a row's checkbox. False where that checkbox is off.
     func toggleChosen() -> Bool {
-        guard let chosenFile, !chosenFile.isLeftAlone, !isSearching, !isRemoving else { return false }
-        setSelected(!isSelected(chosenFile.url), for: chosenFile.url)
+        guard let file = file(at: chosen), !file.isLeftAlone, !isSearching, !isRemoving else { return false }
+        setSelected(!isSelected(file.url), for: file.url)
         return true
     }
 

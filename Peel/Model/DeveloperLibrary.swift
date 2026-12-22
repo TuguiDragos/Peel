@@ -15,8 +15,8 @@ final class DeveloperLibrary {
     var selection: DeveloperEnvironment.ID?
     var selectedURLs: Set<URL> = []
 
-    var selectedEnvironment: DeveloperEnvironment? {
-        environments?.first { $0.id == selection }
+    func environment(_ id: DeveloperEnvironment.ID?) -> DeveloperEnvironment? {
+        environments?.first { $0.id == id }
     }
 
     /// The tools whose name or folders hold `query`, every tool for an empty one.

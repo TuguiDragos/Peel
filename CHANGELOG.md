@@ -785,6 +785,8 @@ Every change is below, in detail.
 
 #### Every page
 
+- The row you choose in a list lights up at once, and its page comes right after. The row waited for its page before,
+  so a click or an arrow key seemed to do nothing for a moment.
 - In Romanian and Swedish, a text that sends you to View > Background Items names the View menu as macOS does,
   Vizualizare and Innehåll.
 - The name at the top of a page no longer gets smaller when a box under it, such as the box of an update, takes two

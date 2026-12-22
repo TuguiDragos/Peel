@@ -107,8 +107,7 @@ struct ForgetCheckedTests {
         #expect(history.summary == nil)
         let wget = try #require(history.homebrewDeletions.last)
         #expect(history.homebrewSearchKeys[wget.id]?.contains("wget") == true)
-        history.selection = wget.id
-        #expect(history.selectedHomebrewDeletion == wget)
+        #expect(history.homebrewDeletion(wget.id) == wget)
         history.checkedHomebrewDeletions = [wget.id]
         let found = ForgetCheckedBar.Found(leftTheTrash: LeftTheTrash([]), entries: [], deletions: [wget.id])
         #expect(ForgetCheckedBar.question(for: found) == "Forget 1 entry?")

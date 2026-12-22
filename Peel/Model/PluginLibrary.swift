@@ -24,8 +24,8 @@ final class PluginLibrary {
         self.trashService = trashService
     }
 
-    var selectedPlugin: Plugin? {
-        plugins?.first { $0.id == selection }
+    func plugin(_ id: Plugin.ID?) -> Plugin? {
+        plugins?.first { $0.id == id }
     }
 
     func refresh() async {
@@ -45,7 +45,7 @@ final class PluginLibrary {
         let gone = Set(asked).subtracting(present)
         guard let plugins, plugins.contains(where: { gone.contains($0.url) }) else { return }
         self.plugins = plugins.filter { !gone.contains($0.url) }
-        if selectedPlugin == nil { selection = nil }
+        if plugin(selection) == nil { selection = nil }
     }
 
     func moveToTrash(_ plugin: Plugin, recording record: (TrashResult) async -> Void) async -> TrashResult {

@@ -73,13 +73,13 @@ final class DuplicateLibrary {
         URL(filePath: path, directoryHint: .isDirectory)
     }
 
-    var selectedGroup: DuplicateGroup? {
-        guard case .file(let id) = selection else { return nil }
+    func group(of row: DuplicateRow?) -> DuplicateGroup? {
+        guard case .file(let id) = row else { return nil }
         return scan?.groups.first { $0.id == id }
     }
 
-    var selectedFolderGroup: DuplicateFolderGroup? {
-        guard case .folder(let id) = selection else { return nil }
+    func folderGroup(of row: DuplicateRow?) -> DuplicateFolderGroup? {
+        guard case .folder(let id) = row else { return nil }
         return scan?.folderGroups.first { $0.id == id }
     }
 

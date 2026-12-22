@@ -36,10 +36,11 @@ private struct SelectCommandsHost: ViewModifier {
     let selection: any RowSelection
     let removesDownloads: Bool
     @State private var notRecommended: Int?
+    @Environment(\.pageStanding) private var standing
 
     func body(content: Content) -> some View {
         content
-            .focusedSceneValue(\.selectRows, list.selectable.isEmpty ? nil : commands)
+            .focusedSceneValue(\.selectRows, list.selectable.isEmpty ? nil : commands.from(standing))
             .selectAllQuestion(
                 Text("Select everything in “\(place)”?"), notRecommended: $notRecommended, list: list,
                 selection: selection, removesDownloads: removesDownloads

@@ -67,8 +67,8 @@ final class SpaceLibrary: RowSelection {
         await refresh(replanning: [], keepingTheOpenArea: true, quietly: true)
     }
 
-    var selectedItem: SpaceItem? {
-        report?.items.first { $0.id == selection }
+    func item(_ id: SpaceItem.ID?) -> SpaceItem? {
+        report?.items.first { $0.id == id }
     }
 
     func refresh() async {

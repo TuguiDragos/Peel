@@ -210,16 +210,16 @@ final class RemovalHistoryStore {
     private var deletionChange = 0
     @ObservationIgnored private let defaults: UserDefaults
 
-    var selectedBatch: RemovalBatch? {
-        batches.first { $0.id == selection }
+    func batch(_ id: RemovalBatch.ID?) -> RemovalBatch? {
+        batches.first { $0.id == id }
     }
 
-    var selectedRefusals: RefusalBatch? {
-        refusalBatches.first { $0.id == selection }
+    func refusals(_ id: RefusalBatch.ID?) -> RefusalBatch? {
+        refusalBatches.first { $0.id == id }
     }
 
-    var selectedHomebrewDeletion: HomebrewDeletion? {
-        homebrewDeletions.first { $0.id == selection }
+    func homebrewDeletion(_ id: HomebrewDeletion.ID?) -> HomebrewDeletion? {
+        homebrewDeletions.first { $0.id == id }
     }
 
     /// `restoring` puts items back, for each the reason it stayed or nil, and `knowsTheExclusions` says whether

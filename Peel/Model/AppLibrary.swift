@@ -264,20 +264,12 @@ final class AppLibrary {
     }
 
     /// The apps the page beside the list shows: the chosen rows, or the selected batch when no row is chosen.
-    private var shown: Set<InstalledApp.ID> {
+    var shown: Set<InstalledApp.ID> {
         selection.isEmpty ? picked : selection
     }
 
-    var selectedApp: InstalledApp? {
-        shown.count == 1 ? apps.first { shown.contains($0.id) } : nil
-    }
-
-    var selectedApps: [InstalledApp] {
-        apps.filter { shown.contains($0.id) }
-    }
-
-    var isShowingSeveral: Bool {
-        shown.count > 1
+    func apps(_ ids: Set<InstalledApp.ID>) -> [InstalledApp] {
+        apps.filter { ids.contains($0.id) }
     }
 
     /// The apps listed, and what could not be read of them, which Orphaned Files checks its files against.

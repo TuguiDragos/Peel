@@ -24,8 +24,8 @@ final class BackgroundItemLibrary {
     /// Actions run on several items at once, so what each has to say waits its turn rather than replace another.
     private(set) var alerts = AlertQueue<ActionAlert>()
 
-    var selectedItem: BackgroundItem? {
-        items?.first { $0.id == selection }
+    func item(_ id: BackgroundItem.ID?) -> BackgroundItem? {
+        items?.first { $0.id == id }
     }
 
     /// The installed apps passed to the last scan, reused by the rescan after an action. Without them no item

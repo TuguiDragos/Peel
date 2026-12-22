@@ -17,8 +17,8 @@ final class PackageLibrary {
     /// is noticed: on an app's page, by an uninstall, from History, or by an installer.
     private var scannedChange: Date?
 
-    var selectedReceipt: PackageReceipt? {
-        receipts?.first { $0.id == selection }
+    func receipt(_ id: PackageReceipt.ID?) -> PackageReceipt? {
+        receipts?.first { $0.id == id }
     }
 
     /// Takes out of the selection what waits for the helper while the helper can't act: its checkbox is off then, and
@@ -59,7 +59,7 @@ final class PackageLibrary {
     func removeSelectedItems(recording record: (TrashResult) async -> Void) async -> (TrashResult, DockTiles.Stayed?) {
         isWorking = true
         defer { isWorking = false }
-        let items = selectedReceipt?.items.filter { selectedURLs.contains($0.url) } ?? []
+        let items = receipt(selection)?.items.filter { selectedURLs.contains($0.url) } ?? []
         let privileged = Set(items.filter(\.requiresPrivileges).map(\.url))
         let result = await QuitGuard.shared.run {
             let result = await TrashService(exclusions: ExclusionsStore.shared.exclusions).trash(
@@ -74,7 +74,7 @@ final class PackageLibrary {
             return result
         }
         // An app's tile would stay in the Dock with a question mark, and History puts it back with the app.
-        let apps = Self.appsThatMoved(in: result, among: selectedReceipt?.apps ?? [])
+        let apps = Self.appsThatMoved(in: result, among: receipt(selection)?.apps ?? [])
         let stayed = apps.isEmpty ? nil : await DockTiles().takeOut(Array(apps.keys), foundAt: apps)
         await refresh()
         return (result, stayed)

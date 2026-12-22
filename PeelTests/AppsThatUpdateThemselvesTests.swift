@@ -86,14 +86,14 @@ import Testing
                 architectures: architectures, lastUsedDate: opened
             )
         }
-        let page = ContentView.page(of: app())
+        let page = ToolPage.page(of: app())
 
-        #expect(ContentView.page(of: app(running: "1.15.1")) != page)
-        #expect(ContentView.page(of: app(version: "1.16.0")) != page)
-        #expect(ContentView.page(of: app(build: "101")) != page)
-        #expect(ContentView.page(of: app(team: "ZYXWV98765")) != page)
-        #expect(ContentView.page(of: app(architectures: [.arm64, .x86_64])) != page)
-        #expect(ContentView.page(of: app(opened: .now)) == page)
+        #expect(ToolPage.page(of: app(running: "1.15.1")) != page)
+        #expect(ToolPage.page(of: app(version: "1.16.0")) != page)
+        #expect(ToolPage.page(of: app(build: "101")) != page)
+        #expect(ToolPage.page(of: app(team: "ZYXWV98765")) != page)
+        #expect(ToolPage.page(of: app(architectures: [.arm64, .x86_64])) != page)
+        #expect(ToolPage.page(of: app(opened: .now)) == page)
     }
 
     @Test(.untilItIsAHang) func anAppThatUpdatedItselfIsSeenWhenPeelComesForward() async throws {
