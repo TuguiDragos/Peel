@@ -107,9 +107,7 @@ struct SpaceLibraryTests {
 
         space.scanRun.stop()
 
-        let areBothStopped = try await holds(within: .seconds(10)) { stopped.withLock { $0 == both } }
-        #expect(areBothStopped)
-        scan.cancel()
+        try await until("both are stopped") { stopped.withLock { $0 == both } }
         await scan.value
         #expect(space.models?.reading == .unknown)
     }
@@ -122,7 +120,7 @@ struct SpaceLibraryTests {
         })
         let scan = Task { await space.refresh() }
 
-        #expect(try await holds(within: .seconds(10)) { space.models != nil })
+        try await until("the models are measured") { space.models != nil }
         #expect(space.report == nil)
 
         found.yield()
