@@ -256,7 +256,7 @@ public enum AppCatalog {
             apps: apps,
             unreadable: (refused + unanswered + silent)
                 .sorted { $0.path(percentEncoded: false) < $1.path(percentEncoded: false) },
-            needsFullDiskAccess: refused.contains { FullDiskAccess.canList($0) == .missing }
+            needsFullDiskAccess: FullDiskAccess.wouldOpen(anyOf: refused)
         )
     }
 

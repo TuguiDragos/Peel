@@ -350,7 +350,9 @@ struct PackageDetailView: View {
     private func note(for item: PackageReceipt.Item) -> String? {
         if let removedElsewhere = item.removedElsewhere { return String(localized: removedElsewhere.explanation) }
         guard let heldBack = item.heldBack else { return nil }
-        let why = String(localized: heldBack.explanation)
+        let why = String(
+            localized: heldBack.explanation(mayNeedFullDiskAccess: home.fullDiskAccessMayBeMissing)
+        )
         guard heldBack == .beyondTheHelper, item.url.isKernelExtension else { return why }
         return ([why] + KernelExtensionNotes.lines()).joined(separator: "\n\n")
     }

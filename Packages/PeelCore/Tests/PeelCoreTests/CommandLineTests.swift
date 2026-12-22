@@ -1002,6 +1002,7 @@ struct CommandLineTests {
         )
         let planned = try #require(JSONSerialization.jsonObject(with: Data(dryRun.utf8)) as? [String: Any])
         #expect(planned["needsFullDiskAccess"] as? Bool == true)
+        #expect(planned["closedEvenWithFullDiskAccess"] as? Bool == false)
         #expect(planned["cutShortLocations"] as? [String] == ["/Users/me/Library/Containers"])
         #expect(planned["dryRun"] as? Bool == true)
         #expect(planned["moved"] as? [String] == [])
@@ -1154,6 +1155,48 @@ struct CommandLineTests {
         let many = (1...60).map { URL(filePath: "/Volumes/Old/f\($0)x") }
         let note = Output.unreadableNote(for: many, needsFullDiskAccess: false)
         #expect(note.contains("/Volumes/Old/f4x, and 56 more folders, so") && !note.contains("f5x"))
+    }
+
+    @Test func saysWhenMacOSKeepsFoldersClosedEvenWithFullDiskAccess() throws {
+        let containers = URL(filePath: "/Users/me/Library/Containers", directoryHint: .isDirectory)
+        let safari = URL(filePath: "/Users/me/Library/Safari", directoryHint: .isDirectory)
+        let app = InstalledApp(
+            url: URL(filePath: "/Applications/Editor.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.editor", name: "Editor"
+        )
+        func with<Said>(_ access: AccessState, closing closed: [URL], _ say: () throws -> Said) rethrows -> Said {
+            try FullDiskAccess.$listing.withValue(
+                FullDiskAccess.keeping(closed, closedWith: access), operation: say
+            )
+        }
+        func note(_ access: AccessState, closing closed: [URL], among folders: [URL]) -> String {
+            with(access, closing: closed) { Output.unreadableNote(for: folders, needsFullDiskAccess: false) }
+        }
+        func reports(_ access: AccessState) throws -> [Bool?] {
+            let unread = [SearchLocation(kind: .containers, url: containers)]
+            return try with(access, closing: [containers]) {
+                let leftovers = LeftoverScan(leftovers: [], unreadableLocations: unread)
+                return try [
+                    Output.jsonText(LeftoversCommand.Report(
+                        app: app, appSize: nil, leftovers: [], scan: leftovers, appStays: nil
+                    )),
+                    Output.jsonText(OrphansCommand.report(for: OrphanScan(groups: [], unreadableLocations: unread))),
+                ].map { json in
+                    let report = try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
+                    return report?["closedEvenWithFullDiskAccess"] as? Bool
+                }
+            }
+        }
+
+        #expect(note(.granted, closing: [containers], among: [containers])
+            .hasSuffix(" macOS keeps it closed to your terminal app even with Full Disk Access."))
+        #expect(note(.granted, closing: [containers, safari], among: [containers, safari])
+            .hasSuffix(" macOS keeps them closed to your terminal app even with Full Disk Access."))
+        #expect(note(.granted, closing: [containers], among: [containers, safari])
+            .hasSuffix(" macOS keeps some of them closed to your terminal app even with Full Disk Access."))
+        #expect(!note(.missing, closing: [containers], among: [containers]).contains("Full Disk Access"))
+        #expect(try reports(.granted) == [true, true])
+        #expect(try reports(.missing) == [false, false])
     }
 
     /// The notes shown before the user agrees to a removal. Each one names something that will still be on

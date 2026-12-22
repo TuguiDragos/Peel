@@ -122,7 +122,6 @@ extension Plugin.Category {
 public struct PluginScan: Sendable {
     public var plugins: [Plugin] = []
     public var unreadable: [URL] = []
-    /// True when macOS's privacy protection kept Peel out of one of them, which Full Disk Access lifts.
     public var needsFullDiskAccess = false
 }
 
@@ -264,7 +263,7 @@ public enum Plugins {
         return PluginScan(
             plugins: sorted,
             unreadable: unreadable,
-            needsFullDiskAccess: unreadable.contains { FullDiskAccess.canList($0) == .missing }
+            needsFullDiskAccess: FullDiskAccess.wouldOpen(anyOf: unreadable)
         )
     }
 

@@ -34,9 +34,15 @@ struct FileAccessTests {
             try? directory.setPermissions(0o755, of: "NotSearchable")
         }
 
-        #expect(await FileAccess.closedByPermissions(among: [closedFolder, notSearchable, closedFile]) == 3)
-        #expect(await FileAccess.closedByPermissions(among: [closedFolder, open, openFile]) == 1)
-        #expect(await FileAccess.closedByPermissions(among: [open, directory.url.appending(path: "gone")]) == 0)
+        let gone = directory.url.appending(path: "gone")
+        #expect(await FileAccess.closed(among: [closedFolder, notSearchable, closedFile]) == .init(byPermissions: 3))
+        #expect(await FileAccess.closed(among: [closedFolder, open, openFile]) == .init(byPermissions: 1))
+        #expect(await FileAccess.closed(among: [open, gone]) == .init())
+        let keptPrivate = FullDiskAccess.keeping([open], closedWith: .granted)
+        let closed = await FullDiskAccess.$listing.withValue(keptPrivate) {
+            await FileAccess.closed(among: [closedFolder, open, openFile])
+        }
+        #expect(closed == .init(byPermissions: 1, byPrivacy: 1))
     }
 
     @Test func aFolderWhoseDiskDoesNotAnswerIsNotCountedAsClosed() async throws {
@@ -45,14 +51,14 @@ struct FileAccessTests {
         let answered = Mutex(false)
         let silent = URL(filePath: "/nowhere/Silent")
 
-        let count = await FileAccess.closedByPermissions(among: [silent, URL(filePath: "/nowhere/Closed")], within: 3) {
-            guard $0 == silent else { return true }
+        let closed = await FileAccess.closed(among: [silent, URL(filePath: "/nowhere/Closed")], within: 3) {
+            guard $0 == silent else { return .permissions }
             _ = disk.wait(timeout: .now() + 3_600)
             answered.withLock { $0 = true }
-            return true
+            return .permissions
         }
 
-        #expect(count == 1)
+        #expect(closed == .init(byPermissions: 1))
         #expect(!answered.withLock { $0 }, "the count waited for a disk that does not answer")
     }
 

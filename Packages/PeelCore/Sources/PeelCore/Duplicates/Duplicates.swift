@@ -200,8 +200,6 @@ public struct DuplicateScan: Sendable {
     /// Chosen folders that were not scanned, each with why: in the cloud, app data, a package, outside the home
     /// folder, a repository, or not there.
     public var skippedLocations: [FolderSetAside] = []
-    /// True when macOS privacy protection refused one of the unreadable folders, which Full Disk Access would
-    /// allow. It stays false for a folder locked by ordinary permissions, or one that is missing.
     public var needsFullDiskAccess = false
     /// True when the exclusions couldn't be read, so the scan compared nothing.
     public var exclusionsNotKnown = false

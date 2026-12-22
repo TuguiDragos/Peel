@@ -651,8 +651,10 @@ commands.
   could not read, and the lines of your shell files that still name what moved. `leftovers --json` and
   `uninstall --dry-run --json` say in `appStays` why the app itself would stay, when it would, since none of its
   files moves then. `leftovers --json` and `uninstall --json` give in `uninstallerOnThisMac` the path of the
-  uninstaller the maker put in or beside the app, which the page of the app offers too. A size nobody knows is
-  `null`, never 0. What a scan could not read is said on standard error too.
+  uninstaller the maker put in or beside the app, which the page of the app offers too. `leftovers --json`,
+  `orphans --json`, and `uninstall --json` say in `needsFullDiskAccess` whether Full Disk Access would open a folder
+  Peel could not read, and in `closedEvenWithFullDiskAccess` whether macOS keeps one closed even with it. A size
+  nobody knows is `null`, never 0. What a scan could not read is said on standard error too.
 - **The exit status** says how it ended:
   - 0 when it did what was asked, which for `--dry-run` is showing the plan, whatever would stay
   - 1 when something failed or stayed where it was

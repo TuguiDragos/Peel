@@ -56,11 +56,12 @@ public struct SpaceItem: Sendable, Hashable, Identifiable {
     public var placeNotes: [URL: PlaceNote] = [:]
     /// True when a folder of the area did not answer within `FileSize.budget`, so nothing says how big it is.
     public var ranOutOfTime = false
-    /// True when macOS's privacy protection kept part of the area from Peel, which Full Disk Access lifts.
     public var needsFullDiskAccess = false
+    public var staysClosedWithFullDiskAccess = false
 
     public enum Unmeasured: Sendable, Hashable {
         case needsFullDiskAccess
+        case staysClosedWithFullDiskAccess
         case ranOutOfTime
         /// macOS could not read a folder of the area for another reason, such as a disk that stopped answering.
         case couldNotBeRead
@@ -71,7 +72,8 @@ public struct SpaceItem: Sendable, Hashable, Identifiable {
     public var whyUnknown: Unmeasured? {
         guard size.reading == .unknown else { return nil }
         if ranOutOfTime { return .ranOutOfTime }
-        return needsFullDiskAccess ? .needsFullDiskAccess : .couldNotBeRead
+        if needsFullDiskAccess { return .needsFullDiskAccess }
+        return staysClosedWithFullDiskAccess ? .staysClosedWithFullDiskAccess : .couldNotBeRead
     }
 
     public enum PlaceNote: Sendable, Hashable {
@@ -116,10 +118,13 @@ public struct SpaceReport: Sendable {
     public let items: [SpaceItem]
     /// The local snapshots of each disk Space shows.
     public let snapshots: [DiskSnapshots]
-    /// True when an area went unmeasured because macOS refused access, which Full Disk Access would grant.
     public let needsFullDiskAccess: Bool
     /// The places of areas that are links, or that Peel reaches only through one, which Peel does not follow.
     public var keptElsewhere: [LinkedPlace] = []
+
+    public var staysClosedWithFullDiskAccess: Bool {
+        items.contains(where: \.staysClosedWithFullDiskAccess)
+    }
 
     public func items(in category: SpaceItem.Category) -> [SpaceItem] {
         items.filter { $0.category == category }
@@ -829,8 +834,7 @@ public enum SpaceInventory {
         keeping: Set<String> = [],
         exclusions: Exclusions = .none,
         measure: @escaping LeftoverScanner.Measure,
-        simctlRuntimeHelp: @escaping @Sendable () async -> String? = { await Simctl.runtimeHelp() },
-        isClosedByPrivacy: @escaping @Sendable (URL) -> Bool = { FullDiskAccess.canList($0) == .missing }
+        simctlRuntimeHelp: @escaping @Sendable () async -> String? = { await Simctl.runtimeHelp() }
     ) async -> SpaceReport {
         let containers = appContainers(in: home)
         let groups = groupContainers(in: home)
@@ -880,6 +884,7 @@ public enum SpaceInventory {
         let shown = inOrder(
             measured.filter { keeping.contains($0.definition.id) || $0.measured.isShown(over: minimumSize) }
         )
+        lazy var mayBeMissing = FullDiskAccess.mayBeMissing()
         let items = shown.map { definition, urls, measured in
             var item = item(
                 definition, urls: urls, size: measured.size, home: home, root: root, simctlRuntimeHelp: help
@@ -889,7 +894,10 @@ public enum SpaceInventory {
                 item.placeNotes = definition.placeNotes?(urls) ?? [:]
             }
             item.ranOutOfTime = measured.ranOutOfTime
-            item.needsFullDiskAccess = !measured.size.isComplete && urls.contains(where: isClosedByPrivacy)
+            if !measured.size.isComplete, urls.contains(where: { FullDiskAccess.whyUnlistable($0) == .privacy }) {
+                item.needsFullDiskAccess = mayBeMissing
+                item.staysClosedWithFullDiskAccess = !mayBeMissing
+            }
             return item
         }
 

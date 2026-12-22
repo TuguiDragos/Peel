@@ -1174,15 +1174,20 @@ struct TrashServiceTests {
         ) { $0 }
         let item = TrashedItem(originalURL: documents.appending(path: "notes.txt"), trashedURL: trashed, date: .now)
 
-        let closed = TrashService.$trashListing.withValue({ _ in .privacy }) {
-            service.refusal(ofPuttingBack: item, canUseHelper: true)
+        func refusal(_ access: AccessState) -> RestoreFailure? {
+            let trash = trashed.deletingLastPathComponent()
+            return FullDiskAccess.$listing.withValue(FullDiskAccess.keeping([trash], closedWith: access)) {
+                service.refusal(ofPuttingBack: item, canUseHelper: true)
+            }
         }
-        let byItsPermissions = TrashService.$trashListing.withValue({ _ in .permissions }) {
+        let closed = refusal(.missing)
+        let byItsPermissions = FullDiskAccess.$listing.withValue({ _ in .permissions }) {
             service.refusal(ofPuttingBack: item, canUseHelper: true)
         }
 
         #expect(closed == .needsFullDiskAccess)
         #expect(closed?.isFinal == false)
+        #expect(refusal(.granted) == .notPermitted)
         #expect(byItsPermissions == nil)
     }
 

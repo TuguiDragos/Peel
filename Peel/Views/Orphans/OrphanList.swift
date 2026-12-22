@@ -5,6 +5,7 @@ struct OrphanList: View {
     @Environment(AppLibrary.self) private var library
     @Environment(OrphanLibrary.self) private var orphans
     @Environment(HelperModel.self) private var helper
+    @Environment(HomeModel.self) private var home
     @Environment(HomebrewLibrary.self) private var homebrew
     @Environment(SelectionCarrier.self) private var carrier
     @Environment(\.openSettings) private var openSettings
@@ -81,7 +82,8 @@ struct OrphanList: View {
             }
             ForEach(filtered) { group in
                 OrphanGroupRow(
-                    group: group, selection: picked, keepsAMarksPlace: keepsAMarksPlace, canUseHelper: helper.canAct
+                    group: group, selection: picked, keepsAMarksPlace: keepsAMarksPlace, canUseHelper: helper.canAct,
+                    mayNeedFullDiskAccess: home.fullDiskAccessMayBeMissing
                 ) { askingAbout = group.id }
                 .tag(OrphanPage.group(group.id))
             }
@@ -444,6 +446,7 @@ struct OrphanGroupRow: View {
     let selection: any RowSelection
     let keepsAMarksPlace: Bool
     let canUseHelper: Bool
+    var mayNeedFullDiskAccess = false
     /// Asks before a click selects the files of a group Peel recommends none of.
     let ask: () -> Void
 
@@ -466,7 +469,8 @@ struct OrphanGroupRow: View {
                 ),
                 label: group.title,
                 isMixed: chosen == .some,
-                whyNot: rows.selectable.isEmpty ? Self.whyNothingCanBeSelected(in: group) : nil
+                whyNot: rows.selectable.isEmpty
+                    ? Self.whyNothingCanBeSelected(in: group, mayNeedFullDiskAccess: mayNeedFullDiskAccess) : nil
             )
         } mark: {
             if group.confidence.tint != nil {
@@ -499,8 +503,10 @@ struct OrphanGroupRow: View {
 
     /// Why nothing in a group can be selected, with the symbol that stands in place of its checkbox: Peel leaves every
     /// file alone, or they need the helper.
-    static func whyNothingCanBeSelected(in group: OrphanGroup) -> ExplainingCheckbox.WhyNot {
-        if let leftAlone = OrphanDetailView.whyNothingMoves(in: group) {
+    static func whyNothingCanBeSelected(
+        in group: OrphanGroup, mayNeedFullDiskAccess: Bool = false
+    ) -> ExplainingCheckbox.WhyNot {
+        if let leftAlone = OrphanDetailView.whyNothingMoves(in: group, mayNeedFullDiskAccess: mayNeedFullDiskAccess) {
             return ExplainingCheckbox.WhyNot(
                 heading: group.title, detail: leftAlone, symbol: "hand.raised", headingIsAName: true
             )

@@ -73,7 +73,6 @@ public struct IntelScan: Sendable {
     /// What the scan couldn't read, each named once: folders it couldn't look into and programs it couldn't open.
     /// Something there may need Rosetta.
     public var unreadable: [URL] = []
-    /// True when macOS's privacy protection kept Peel out of one of them, which Full Disk Access lifts.
     public var needsFullDiskAccess = false
     /// The jobs whose files Peel can't read and that macOS hasn't loaded, so nothing says what each runs.
     public var closedJobs: [BackgroundItem] = []
@@ -363,7 +362,7 @@ public enum IntelInspector {
                 $0.size != $1.size ? SizeTotal([$0.size]) > SizeTotal([$1.size]) : $0.name < $1.name
             },
             unreadable: unread,
-            needsFullDiskAccess: unread.contains { FullDiskAccess.canList($0) == .missing },
+            needsFullDiskAccess: FullDiskAccess.wouldOpen(anyOf: unread),
             closedJobs: closedJobs,
             unansweredJobs: backgroundItems.unanswered.kinds
         )

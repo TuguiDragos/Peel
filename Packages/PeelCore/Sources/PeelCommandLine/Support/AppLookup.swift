@@ -31,6 +31,7 @@ enum AppLookup {
             case .noInfo: "\(path) has no Info.plist, the file that says what an app is, so Peel can't read it as one."
             case .infoClosed: "Permissions keep your account from reading the Info.plist in \(path), so Peel can't read it as an app."
             case .infoKeptByPrivacy: "macOS keeps your terminal app from reading the Info.plist in \(path). Allow it in System Settings > Privacy & Security > Files and Folders, or give it Full Disk Access."
+            case .infoKeptEvenWithFullDiskAccess: "macOS keeps your terminal app from reading the Info.plist in \(path) even with Full Disk Access, so Peel cannot read it as an app."
             case .infoDamaged: "The Info.plist in \(path) isn't a property list Peel can read, so Peel can't read it as an app."
             case .builtForAnotherPlatform: "\(path) is built for another Apple platform, not for the Mac, so Peel has nothing to uninstall."
             case .didNotAnswer: "The disk that holds \(path) didn't answer in time, so Peel can't read it as an app."

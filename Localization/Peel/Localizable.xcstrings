@@ -121505,6 +121505,7 @@
         }
       }
     },
+    "Left alone: macOS kept Peel from looking inside, so Peel cannot tell whether it holds something it protects, such as a wallet." : {},
     "Left alone: macOS kept Peel from looking inside, so Peel cannot tell whether it holds something it protects, such as a wallet. Full Disk Access may let Peel see." : {
       "localizations" : {
         "cs" : {
@@ -159428,6 +159429,7 @@
         }
       }
     },
+    "Not selected: macOS kept Peel from reading inside." : {},
     "Not selected: macOS kept Peel from reading inside. Full Disk Access may let Peel see." : {
       "localizations" : {
         "cs" : {
@@ -191382,6 +191384,7 @@
         }
       }
     },
+    "Peel did not read some places" : {},
     "Peel did not read the file of a background job, so it cannot tell whether what it runs is built for Intel only." : {
       "localizations" : {
         "cs" : {
@@ -195355,6 +195358,7 @@
         }
       }
     },
+    "Peel has Full Disk Access now. Rescan to look there too." : {},
     "Peel installs, repairs, and uninstalls it in Settings, so it can’t be started or stopped from here." : {
       "localizations" : {
         "cs" : {
@@ -339067,7 +339071,9 @@
         }
       }
     },
+    "iCloud Drive Could Not Be Read" : {},
     "iCloud Drive Couldn’t Be Read" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -342257,6 +342263,7 @@
         }
       }
     },
+    "macOS did not let Peel read it, so Peel cannot tell what iCloud files are kept on this Mac." : {},
     "macOS did not recognize %@, so its privacy permissions were not reset. If it has access to anything, such as the camera, you can turn it off in System Settings > Privacy & Security." : {
       "localizations" : {
         "cs" : {
@@ -345661,6 +345668,7 @@
         }
       }
     },
+    "macOS keeps Peel from reading the Info.plist in %@ even with Full Disk Access, so Peel cannot read it as an app." : {},
     "macOS keeps Peel from reading the Info.plist in %@. Allow Peel in System Settings > Privacy & Security > Files and Folders, or give it Full Disk Access." : {
       "localizations" : {
         "cs" : {
@@ -346297,6 +346305,7 @@
         }
       }
     },
+    "macOS keeps it closed to Peel even with Full Disk Access." : {},
     "macOS keeps it under %@, as By Category in System Settings > General > Login Items & Extensions shows." : {
       "localizations" : {
         "cs" : {
@@ -346615,6 +346624,8 @@
         }
       }
     },
+    "macOS keeps some of them closed to Peel even with Full Disk Access, and the permissions of others keep your account out." : {},
+    "macOS keeps some of them closed to Peel even with Full Disk Access." : {},
     "macOS keeps the audio driver %@ running until you restart your Mac." : {
       "localizations" : {
         "cs" : {
@@ -346827,6 +346838,8 @@
         }
       }
     },
+    "macOS keeps them closed even with Full Disk Access, so this list may not be complete." : {},
+    "macOS keeps them closed to Peel even with Full Disk Access." : {},
     "macOS keeps this app, so it stays where it is." : {
       "localizations" : {
         "cs" : {

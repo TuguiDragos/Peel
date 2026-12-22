@@ -41,22 +41,37 @@ public enum FileAccess {
         accessError == EPERM && !isLocked
     }
 
-    /// How many of `items` their permissions keep this account from reading, each asked on a thread of its own within
-    /// `budget`: one on a disk that stopped answering is not counted.
-    @concurrent public static func closedByPermissions(
-        among items: [URL], within budget: TimeInterval = FileSize.budget
-    ) async -> Int {
-        await closedByPermissions(among: items, within: budget, asking: isClosedByItsPermissions)
+    public struct Closed: Sendable, Equatable {
+        public var byPermissions: Int
+        public var byPrivacy: Int
+
+        public init(byPermissions: Int = 0, byPrivacy: Int = 0) {
+            self.byPermissions = byPermissions
+            self.byPrivacy = byPrivacy
+        }
     }
 
-    static func closedByPermissions(
-        among items: [URL], within budget: TimeInterval, asking isClosed: @escaping @Sendable (URL) -> Bool
-    ) async -> Int {
-        await withTaskGroup(of: Bool.self) { group in
+    /// An item on a disk that does not answer within `budget` is not counted.
+    @concurrent public static func closed(
+        among items: [URL], within budget: TimeInterval = FileSize.budget
+    ) async -> Closed {
+        await closed(among: items, within: budget) { [listing = FullDiskAccess.listing] item in
+            isClosedByItsPermissions(item) ? .permissions : listing(item)
+        }
+    }
+
+    static func closed(
+        among items: [URL], within budget: TimeInterval,
+        asking whatCloses: @escaping @Sendable (URL) -> FullDiskAccess.Refusal?
+    ) async -> Closed {
+        await withTaskGroup(of: FullDiskAccess.Refusal?.self) { group in
             for item in items {
-                group.addTask { await SlowRead.answer(within: budget) { _ in isClosed(item) } == true }
+                group.addTask { await SlowRead.answer(within: budget) { _ in whatCloses(item) } ?? nil }
             }
-            return await group.reduce(0) { $0 + ($1 ? 1 : 0) }
+            return await group.reduce(into: Closed()) { closed, refusal in
+                if refusal == .permissions { closed.byPermissions += 1 }
+                if refusal == .privacy { closed.byPrivacy += 1 }
+            }
         }
     }
 

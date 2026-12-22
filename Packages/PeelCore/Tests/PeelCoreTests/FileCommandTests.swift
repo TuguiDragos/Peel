@@ -1424,4 +1424,22 @@ struct FileCommandTests {
             "Peel couldn't look inside \(Output.plain(Output.path(locations[2].url))), so something may be there that isn't listed.",
         ])
     }
+
+    @Test func aCacheMacOSKeptItOutOfAsksForFullDiskAccessOnlyWhileItMayBeMissing() throws {
+        let closed = URL(filePath: "/Users/me/Library/Caches/closed", directoryHint: .isDirectory)
+        let location = DeveloperEnvironment.Location(
+            url: closed, kind: .cache, size: nil, source: "", couldNotBeRead: true
+        )
+        let tool = DeveloperEnvironment(
+            id: "rust", name: "Rust", systemImage: "gear", appBundleIdentifiers: [], locations: [location]
+        )
+
+        for access in [AccessState.missing, .granted] {
+            let said = FullDiskAccess.$listing.withValue(FullDiskAccess.keeping([closed], closedWith: access)) {
+                CachesCommand.notes(for: [tool])
+            }
+            let asks = said.first?.hasSuffix(Output.fullDiskAccessAdvice)
+            #expect(asks == (access == .missing), "\(said)")
+        }
+    }
 }

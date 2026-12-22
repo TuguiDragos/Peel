@@ -156,6 +156,7 @@ struct LeftoversCommand: AsyncParsableCommand {
         let needsReview: Int
         let unreadableLocations: [String]
         let needsFullDiskAccess: Bool
+        let closedEvenWithFullDiskAccess: Bool
         let cutShortLocations: [String]
         let notLookedInside: [Output.CrowdedRecord]
         /// Why `peel uninstall` would leave the app itself where it is, or `null` when it would move it. While the app
@@ -175,6 +176,9 @@ struct LeftoversCommand: AsyncParsableCommand {
             needsReview = scan.leftovers.count { !$0.match.isRecommended }
             unreadableLocations = scan.unreadableLocations.map { Output.path($0.url) }
             needsFullDiskAccess = scan.needsFullDiskAccess
+            closedEvenWithFullDiskAccess = Output.closedEvenWithFullDiskAccess(
+                scan.unreadableLocations.map(\.url), needsFullDiskAccess: scan.needsFullDiskAccess
+            )
             cutShortLocations = scan.cutShortLocations.map { Output.path($0.url) }
             notLookedInside = scan.crowdedFolders.map(Output.CrowdedRecord.init)
             self.appStays = appStays
@@ -188,6 +192,7 @@ struct LeftoversCommand: AsyncParsableCommand {
             case needsReview
             case unreadableLocations
             case needsFullDiskAccess
+            case closedEvenWithFullDiskAccess
             case cutShortLocations
             case notLookedInside
             case appStays
@@ -202,6 +207,7 @@ struct LeftoversCommand: AsyncParsableCommand {
             try container.encode(needsReview, forKey: .needsReview)
             try container.encode(unreadableLocations, forKey: .unreadableLocations)
             try container.encode(needsFullDiskAccess, forKey: .needsFullDiskAccess)
+            try container.encode(closedEvenWithFullDiskAccess, forKey: .closedEvenWithFullDiskAccess)
             try container.encode(cutShortLocations, forKey: .cutShortLocations)
             try container.encode(notLookedInside, forKey: .notLookedInside)
             try container.encode(appStays, forKey: .appStays)
@@ -415,6 +421,7 @@ struct UninstallCommand: AsyncParsableCommand {
         let leftForAnAdministrator: Int
         let unreadableLocations: [String]
         let needsFullDiskAccess: Bool
+        let closedEvenWithFullDiskAccess: Bool
         let cutShortLocations: [String]
         let notLookedInside: [Output.CrowdedRecord]
         /// Why the app itself would stay, which only a dry run reports: a real run refuses instead.
@@ -471,6 +478,7 @@ struct UninstallCommand: AsyncParsableCommand {
             case leftForAnAdministrator
             case unreadableLocations
             case needsFullDiskAccess
+            case closedEvenWithFullDiskAccess
             case cutShortLocations
             case notLookedInside
             case appStays
@@ -495,6 +503,7 @@ struct UninstallCommand: AsyncParsableCommand {
             try container.encode(leftForAnAdministrator, forKey: .leftForAnAdministrator)
             try container.encode(unreadableLocations, forKey: .unreadableLocations)
             try container.encode(needsFullDiskAccess, forKey: .needsFullDiskAccess)
+            try container.encode(closedEvenWithFullDiskAccess, forKey: .closedEvenWithFullDiskAccess)
             try container.encode(cutShortLocations, forKey: .cutShortLocations)
             try container.encode(notLookedInside, forKey: .notLookedInside)
             try container.encode(appStays, forKey: .appStays)
@@ -537,6 +546,9 @@ struct UninstallCommand: AsyncParsableCommand {
             leftForAnAdministrator: plan.leftForAnAdministrator,
             unreadableLocations: scan.unreadableLocations.map { Output.path($0.url) },
             needsFullDiskAccess: scan.needsFullDiskAccess,
+            closedEvenWithFullDiskAccess: Output.closedEvenWithFullDiskAccess(
+                scan.unreadableLocations.map(\.url), needsFullDiskAccess: scan.needsFullDiskAccess
+            ),
             cutShortLocations: scan.cutShortLocations.map { Output.path($0.url) },
             notLookedInside: scan.crowdedFolders.map(Output.CrowdedRecord.init),
             appStays: appStays,

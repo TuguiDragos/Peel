@@ -30,7 +30,6 @@ public enum SpaceRemoval {
         public var refused: [URL: GuardRefusal] = [:]
         /// The folders Peel couldn't look into, so the area may hold more than the plan offers.
         public var unreadable: [URL] = []
-        /// True when macOS's privacy protection kept Peel out of one of them, which Full Disk Access lifts.
         public var needsFullDiskAccess = false
 
         /// The open apps whose folders are left alone, each named once and sorted, by the names the user knows, not
@@ -134,7 +133,7 @@ public enum SpaceRemoval {
             sizes: sizes,
             heldBack: heldBack, needsTheHelper: needsTheHelper, refused: children.refused,
             unreadable: children.unreadable,
-            needsFullDiskAccess: children.unreadable.contains { FullDiskAccess.canList($0) == .missing }
+            needsFullDiskAccess: FullDiskAccess.wouldOpen(anyOf: children.unreadable)
         )
     }
 

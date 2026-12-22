@@ -7,6 +7,7 @@ struct ProjectDetailView: View {
     static let noMarksOnThisDisk: LocalizedStringResource = "On this disk, macOS would keep each mark in a ._ file beside its folder, so Peel does not mark them."
 
     @Environment(ProjectLibrary.self) private var projects
+    @Environment(HomeModel.self) private var home
     let group: ProjectGroup
 
     var body: some View {
@@ -162,7 +163,7 @@ struct ProjectDetailView: View {
     private func warning(for artifact: ProjectArtifact) -> String? {
         switch artifact.keptBecause {
         case .heldBack(let heldBack):
-            String(localized: heldBack.explanation)
+            String(localized: heldBack.explanation(mayNeedFullDiskAccess: home.fullDiskAccessMayBeMissing))
         case .installedPackages:
             artifact.name == ".terraform"
                 ? String(localized: "Not selected: it holds your current workspace and the last backend configuration, which `terraform init` doesn’t bring back.")

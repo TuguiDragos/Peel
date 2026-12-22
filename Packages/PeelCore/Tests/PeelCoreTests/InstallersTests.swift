@@ -613,15 +613,15 @@ struct InstallersTests {
         let directory = try TemporaryDirectory()
         try directory.directory("Downloads")
         try directory.file("Desktop/Tool-2.dmg", bytes: 400_000)
-        let downloads = PathPattern.comparablePath(of: directory.url.appending(path: "Downloads"))
+        let home = directory.url
+        let downloads = home.appending(path: "Downloads", directoryHint: .isDirectory)
+        let refusal = FullDiskAccess.keeping([downloads], closedWith: .missing)
 
-        let scan = await Installers.scan(
-            installedApps: [], home: directory.url, root: directory.url, exclusions: .none, minimumSize: 100_000,
-            measure: LeftoverScanner.walk,
-            whyUnlistable: { PathPattern.comparablePath(of: $0) == downloads ? .privacy : nil }
-        )
+        let scan = await FullDiskAccess.$listing.withValue(refusal) {
+            await Installers.scan(installedApps: [], home: home, root: home, minimumSize: 100_000)
+        }
 
-        #expect(scan.unreadableLocations.map { PathPattern.comparablePath(of: $0) } == [downloads])
+        #expect(scan.unreadableLocations.map(\.lastPathComponent) == ["Downloads"])
         #expect(scan.needsFullDiskAccess)
         #expect(scan.items.map(\.name) == ["Tool-2.dmg"])
     }
@@ -1219,15 +1219,14 @@ struct InstallersTests {
         let firmware = "Library/Group Containers/\(ProtectedData.appleConfiguratorsGroups[0])/Library/Caches/Firmware"
         try directory.file("\(firmware)/iPad.ipsw", bytes: 400_000)
         try directory.directory("Applications")
-        let closed = PathPattern.comparablePath(of: directory.url.appending(path: firmware))
+        let home = directory.url
+        let refusal = FullDiskAccess.keeping([home.appending(path: firmware)], closedWith: .missing)
 
-        let scan = await Installers.scan(
-            installedApps: [], home: directory.url, root: directory.url, exclusions: .none, minimumSize: 100_000,
-            measure: LeftoverScanner.walk,
-            whyUnlistable: { PathPattern.comparablePath(of: $0) == closed ? .privacy : nil }
-        )
+        let scan = await FullDiskAccess.$listing.withValue(refusal) {
+            await Installers.scan(installedApps: [], home: home, root: home, minimumSize: 100_000)
+        }
 
-        #expect(scan.unreadableLocations.map { PathPattern.comparablePath(of: $0) } == [closed])
+        #expect(scan.unreadableLocations.map(\.lastPathComponent) == ["Firmware"])
         #expect(scan.needsFullDiskAccess)
         #expect(scan.items(in: .firmware).isEmpty)
     }
@@ -1241,17 +1240,18 @@ struct InstallersTests {
         let asked = Mutex<[String]>([])
 
         let scan = Task {
-            await Installers.scan(
-                installedApps: [], home: home, root: home, exclusions: .none, minimumSize: 100_000,
-                measure: { url in
-                    withUnsafeCurrentTask { $0?.cancel() }
-                    return await LeftoverScanner.walk(url)
-                },
-                whyUnlistable: { url in
-                    asked.withLock { $0.append(url.lastPathComponent) }
-                    return nil
-                }
-            )
+            await FullDiskAccess.$listing.withValue({ url in
+                asked.withLock { $0.append(url.lastPathComponent) }
+                return nil
+            }) {
+                await Installers.scan(
+                    installedApps: [], home: home, root: home, exclusions: .none, minimumSize: 100_000,
+                    measure: { url in
+                        withUnsafeCurrentTask { $0?.cancel() }
+                        return await LeftoverScanner.walk(url)
+                    }
+                )
+            }
         }
         _ = await scan.value
 
@@ -1400,22 +1400,23 @@ struct InstallersTests {
         let answer = DispatchSemaphore(value: 0)
 
         let scan = Task {
-            await Installers.scan(
-                installedApps: [], home: home, root: home, exclusions: .none, minimumSize: 100_000,
-                measure: LeftoverScanner.walk,
-                whyUnlistable: { url in
-                    let isFirst = asked.withLock { asked in
-                        asked.append(url.lastPathComponent)
-                        return asked.count == 1
-                    }
-                    // Only the first question waits, so a scan that asks again fails here rather than waiting for good.
-                    if isFirst, url.lastPathComponent == "Downloads" {
-                        isAsked.signal()
-                        answer.wait()
-                    }
-                    return nil
+            await FullDiskAccess.$listing.withValue({ url in
+                let isFirst = asked.withLock { asked in
+                    asked.append(url.lastPathComponent)
+                    return asked.count == 1
                 }
-            )
+                // Only the first question waits, so a scan that asks again fails here rather than waiting for good.
+                if isFirst, url.lastPathComponent == "Downloads" {
+                    isAsked.signal()
+                    answer.wait()
+                }
+                return nil
+            }) {
+                await Installers.scan(
+                    installedApps: [], home: home, root: home, exclusions: .none, minimumSize: 100_000,
+                    measure: LeftoverScanner.walk
+                )
+            }
         }
         // The person answers from outside this process's tasks, since the question holds the thread the scan runs on.
         Thread {

@@ -45,23 +45,29 @@ struct SpaceInventoryTests {
         let messages = try directory.directory("Library/Messages/Attachments")
         let tv = try directory.directory("Movies/TV")
         let podcasts = try directory.directory("Library/Group Containers/243LU875E5.groups.com.apple.podcasts")
-        // macOS's privacy protection can't be turned on for a folder on demand, so a stand-in says which it closes.
-        let closedByPrivacy: @Sendable (URL) -> Bool = { $0.lastPathComponent == "Attachments" }
         let closed = FolderContents(size: 0, holdsRepository: false, couldNotBeRead: true)
+        let home = directory.url
 
-        let report = await SpaceInventory.scan(
-            home: directory.url, root: directory.url.appending(path: "root"), minimumSize: 1,
-            measure: { url in
-                if url == messages || url == podcasts { return closed }
-                return url == tv ? nil : await LeftoverScanner.walk(url)
-            },
-            isClosedByPrivacy: closedByPrivacy
-        )
+        for (access, why) in [
+            (AccessState.missing, SpaceItem.Unmeasured.needsFullDiskAccess), (.granted, .staysClosedWithFullDiskAccess),
+        ] {
+            let report = await FullDiskAccess.$listing.withValue(
+                FullDiskAccess.keeping([messages], closedWith: access)
+            ) {
+                await SpaceInventory.scan(
+                    home: home, root: home.appending(path: "root"), minimumSize: 1,
+                    measure: { url in
+                        if url == messages || url == podcasts { return closed }
+                        return url == tv ? nil : await LeftoverScanner.walk(url)
+                    }
+                )
+            }
 
-        #expect(report.items.first { $0.id == "messages" }?.whyUnknown == .needsFullDiskAccess)
-        #expect(report.items.first { $0.id == "tv" }?.whyUnknown == .ranOutOfTime)
-        #expect(report.items.first { $0.id == "podcasts" }?.whyUnknown == .couldNotBeRead)
-        #expect(report.needsFullDiskAccess)
+            #expect(report.items.first { $0.id == "messages" }?.whyUnknown == why)
+            #expect(report.items.first { $0.id == "tv" }?.whyUnknown == .ranOutOfTime)
+            #expect(report.items.first { $0.id == "podcasts" }?.whyUnknown == .couldNotBeRead)
+            #expect(report.needsFullDiskAccess == (access == .missing))
+        }
     }
 
     @Test func aStoppedScanStops() async throws {

@@ -181,9 +181,9 @@ struct AccessTests {
         try directory.setPermissions(0, of: "refused")
         defer { try? directory.setPermissions(0o755, of: "refused") }
 
-        #expect(FullDiskAccess.canList(readable) == .granted)
-        #expect(FullDiskAccess.canList(refused) == .unknown, "ordinary permissions were read as a TCC refusal")
-        #expect(FullDiskAccess.canList(directory.url.appending(path: "missing")) == .unknown)
+        #expect(FullDiskAccess.whyUnlistable(readable) == nil)
+        #expect(FullDiskAccess.whyUnlistable(refused) == .permissions, "ordinary permissions were read as a TCC refusal")
+        #expect(FullDiskAccess.whyUnlistable(directory.url.appending(path: "missing")) == .other)
     }
 
     /// The probes are tried in turn, and an unknown answer moves on to the next: a `.Trash` nobody can list must
@@ -201,7 +201,8 @@ struct AccessTests {
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["PEEL_TEST_THIS_MAC"] != nil))
     func thisMacsTrashAnswersTheProbeClearly() async {
-        #expect(FullDiskAccess.canList(URL.homeDirectory.appending(path: ".Trash")) != .unknown)
+        let refusal = FullDiskAccess.whyUnlistable(URL.homeDirectory.appending(path: ".Trash"))
+        #expect(refusal == nil || refusal == .privacy)
         #expect(await FullDiskAccess.state() != .unknown)
     }
 

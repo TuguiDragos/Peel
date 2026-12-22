@@ -463,8 +463,14 @@ struct AppInspectorTests {
     }
 
     @Test func tellsMacOSsPrivacyFromThePermissionsWhenAnInfoPlistCantBeRead() {
-        #expect(AppInspector.unreadableInfo(accessError: EPERM) == .infoKeptByPrivacy)
-        #expect(AppInspector.unreadableInfo(accessError: EACCES) == .infoClosed)
+        func why(_ error: Int32, _ access: AccessState) -> AppInspector.Unreadable {
+            FullDiskAccess.$listing.withValue(FullDiskAccess.keeping([], closedWith: access)) {
+                AppInspector.unreadableInfo(accessError: error)
+            }
+        }
+        #expect(why(EPERM, .missing) == .infoKeptByPrivacy)
+        #expect(why(EPERM, .granted) == .infoKeptEvenWithFullDiskAccess)
+        #expect(why(EACCES, .missing) == .infoClosed)
     }
 
     @Test func believesNoSignatureThatNeverSawTheBundlesInfoPlist() throws {

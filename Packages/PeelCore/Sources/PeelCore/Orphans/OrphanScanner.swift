@@ -289,7 +289,7 @@ public struct OrphanScanner: Sendable {
         return OrphanScan(
             groups: groups,
             unreadableLocations: unreadableLocations.sorted(by: byPath),
-            needsFullDiskAccess: unreadableLocations.contains { FullDiskAccess.canList($0.url) == .missing },
+            needsFullDiskAccess: FullDiskAccess.wouldOpen(anyOf: unreadableLocations.map(\.url)),
             keptElsewhere: keptElsewhere.sorted { $0.path() < $1.path() }.map {
                 LinkedPlace($0, home: environment.homeDirectory)
             },

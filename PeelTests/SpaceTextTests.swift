@@ -39,7 +39,7 @@ struct SpaceTextTests {
         #expect(SpaceDetailView.whyLeftAlone(keepingWork: 1, protected: 2).map(\.key) == [work, protected])
     }
 
-    @Test func anAreaClosedUntilFullDiskAccessSaysOnlyThatItsSizeIsUnknown() {
+    @Test func anAreaMacOSKeepsClosedSaysOnlyThatItsSizeIsUnknown() {
         func area(_ change: (inout SpaceItem) -> Void) -> SpaceItem {
             var item = SpaceItem(
                 id: "messages", category: .media, urls: [URL(filePath: "/Users/x/Library/Messages/Attachments")],
@@ -52,6 +52,7 @@ struct SpaceTextTests {
 
         #expect(closed.size.text == String(localized: "Unknown"))
         #expect(SpaceList.whyUnknown(of: closed) == nil)
+        #expect(SpaceList.whyUnknown(of: area { $0.staysClosedWithFullDiskAccess = true }) == nil)
         #expect(SpaceList.whyUnknown(of: area { $0.ranOutOfTime = true }) != nil)
         #expect(SpaceList.whyUnknown(of: area { _ in }) != nil)
     }

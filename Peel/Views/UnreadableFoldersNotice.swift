@@ -1,13 +1,36 @@
 import PeelCore
 import SwiftUI
 
+/// What Full Disk Access can do for folders a scan did not read.
+enum FullDiskAccessHelp {
+    case none
+    case onceTurnedOn
+    /// It was turned on after the scan.
+    case afterARescan
+}
+
+extension HomeModel {
+    var fullDiskAccessMayBeMissing: Bool {
+        fullDiskAccess != .granted
+    }
+
+    /// `isNeeded` comes from the scan, `isStillClosed` from macOS now.
+    func fullDiskAccessHelp(isNeeded: Bool, isStillClosed: Bool = false) -> FullDiskAccessHelp {
+        switch fullDiskAccess {
+        case .granted: isNeeded && !isStillClosed ? .afterARescan : .none
+        case .missing: isNeeded || isStillClosed ? .onceTurnedOn : .none
+        case .unknown: isNeeded ? .onceTurnedOn : .none
+        }
+    }
+}
+
 /// Over a list whose scan couldn't look into some folders: how many, why when that is known, and the folders under
 /// Show Folders, since something may be there that isn't listed.
 struct UnreadableFoldersNotice: View {
     @Environment(HomeModel.self) private var home
     let folders: [URL]
     var needsFullDiskAccess = false
-    @State private var counted = ClosedByPermissions()
+    @State private var counted = ClosedFolders()
 
     /// Nil with no folder, so a page never says Peel did not read 0 folders.
     init?(folders: [URL], needsFullDiskAccess: Bool = false) {
@@ -17,57 +40,80 @@ struct UnreadableFoldersNotice: View {
     }
 
     var body: some View {
+        let question = ClosedFolders.Question(folders: folders, access: home.fullDiskAccess)
+        let closed = counted.closed(for: question)
+        let help = home.fullDiskAccessHelp(isNeeded: needsFullDiskAccess, isStillClosed: closed.byPrivacy > 0)
         Notice(
             title: Text("Peel did not read ^[\(folders.count) folder](inflect: true)"),
             detail: Text(
                 verbatim: Self.detail(
-                    count: folders.count, closed: counted.count(of: folders), needsFullDiskAccess: needsFullDiskAccess,
-                    reopens: needsFullDiskAccess && home.needsRelaunchForFullDiskAccess,
+                    count: folders.count, closed: closed, help: help,
+                    reopens: help == .onceTurnedOn && home.needsRelaunchForFullDiskAccess,
                     steps: HomeModel.fullDiskAccessSteps
                 )
             ),
-            kind: needsFullDiskAccess ? .problem : .note
+            kind: help == .onceTurnedOn ? .problem : .note
         ) {
-            UnreadableFoldersActions(folders: folders, needsFullDiskAccess: needsFullDiskAccess)
+            UnreadableFoldersActions(folders: folders, needsFullDiskAccess: help == .onceTurnedOn)
         }
         .padding(.vertical, 6)
         .listRowSeparator(.hidden)
-        .task(id: folders) { counted = await .counting(folders) }
+        .task(id: question) { counted = await .counting(question) }
     }
 
-    /// Why Peel did not read the folders, when that is known, and what that means for the list, in one sentence, or in
-    /// two when Full Disk Access would open only some of them.
+    /// Why Peel did not read the folders, when that is known, and what that means for the list.
     static func detail(
-        count: Int, closed: Int, needsFullDiskAccess: Bool, reopens: Bool = false, steps: String? = nil
+        count: Int, closed: FileAccess.Closed = .init(), help: FullDiskAccessHelp, reopens: Bool = false,
+        steps: String? = nil
     ) -> String {
-        let why: String = if needsFullDiskAccess, closed > 0 {
-            String(localized: "macOS keeps Peel out of the folders it protects until Peel has Full Disk Access.")
-                + " " + String(localized: "Something there may not be listed.")
-        } else if needsFullDiskAccess {
+        let why: String = switch help {
+        case .afterARescan: rescan
+        case .onceTurnedOn where closed.byPermissions == 0:
             count == 1
                 ? String(localized: "macOS keeps Peel out of it until Peel has Full Disk Access, so something there may not be listed.")
                 : String(localized: "macOS keeps Peel out of them until Peel has Full Disk Access, so something there may not be listed.")
-        } else if closed == 0 {
-            String(localized: "Something there may not be listed.")
-        } else if closed < count {
-            String(localized: "Some of them have permissions of their own that keep your account out, so something there may not be listed.")
-        } else {
-            count == 1
+        case .none where closed.byPrivacy == 0 && closed.byPermissions > 0:
+            closed.byPermissions < count
+                ? String(localized: "Some of them have permissions of their own that keep your account out, so something there may not be listed.")
+                : count == 1
                 ? String(localized: "Its own permissions keep your account out, so something there may not be listed.")
                 : String(localized: "Their own permissions keep your account out, so something there may not be listed.")
+        case .none, .onceTurnedOn:
+            [reason(count: count, closed: closed, help: help), String(localized: "Something there may not be listed.")]
+                .compactMap(\.self).joined(separator: " ")
         }
-        let toTurnItOn = needsFullDiskAccess ? [steps].compactMap(\.self) : []
+        let toTurnItOn = help == .onceTurnedOn ? [steps].compactMap(\.self) : []
         return ([why] + toTurnItOn + (reopens ? [HomeModel.reopenForFullDiskAccess] : [])).joined(separator: "\n\n")
+    }
+
+    static var rescan: String {
+        String(localized: "Peel has Full Disk Access now. Rescan to look there too.")
     }
 
     /// Why Peel did not read the folders, alone, for a page whose own sentence says what that means, or nil when the
     /// reason isn't known.
-    static func reason(count: Int, closed: Int, needsFullDiskAccess: Bool) -> String? {
-        if needsFullDiskAccess {
+    static func reason(count: Int, closed: FileAccess.Closed, help: FullDiskAccessHelp) -> String? {
+        switch help {
+        case .onceTurnedOn:
             return String(localized: "macOS keeps Peel out of the folders it protects until Peel has Full Disk Access.")
+        case .afterARescan:
+            return rescan
+        case .none:
+            break
         }
-        if closed == 0 { return nil }
-        if closed < count {
+        if closed.byPrivacy > 0, closed.byPermissions > 0 {
+            return String(localized: "macOS keeps some of them closed to Peel even with Full Disk Access, and the permissions of others keep your account out.")
+        }
+        if closed.byPrivacy > 0 {
+            if closed.byPrivacy < count {
+                return String(localized: "macOS keeps some of them closed to Peel even with Full Disk Access.")
+            }
+            return count == 1
+                ? String(localized: "macOS keeps it closed to Peel even with Full Disk Access.")
+                : String(localized: "macOS keeps them closed to Peel even with Full Disk Access.")
+        }
+        if closed.byPermissions == 0 { return nil }
+        if closed.byPermissions < count {
             return String(localized: "Some of them have permissions of their own that keep your account out.")
         }
         return count == 1
@@ -76,43 +122,78 @@ struct UnreadableFoldersNotice: View {
     }
 }
 
-/// What a page says when macOS kept Peel out of places it does not name, which Full Disk Access opens.
-struct FullDiskAccessOffNotice: View {
+/// What a page says when macOS kept Peel out of places it does not name.
+struct ClosedPlacesNotice: View {
     @Environment(HomeModel.self) private var home
+    private let needsFullDiskAccess: Bool
+    private let staysClosed: Bool
+
+    init?(needsFullDiskAccess: Bool, staysClosed: Bool) {
+        guard needsFullDiskAccess || staysClosed else { return nil }
+        self.needsFullDiskAccess = needsFullDiskAccess
+        self.staysClosed = staysClosed
+    }
+
+    /// The notice of the last scan, for the skeleton, as `shape` kept it.
+    init?(shape: [SkeletonRow]) {
+        self.init(needsFullDiskAccess: shape.first?.kind == 0, staysClosed: shape.first?.kind == 1)
+    }
+
+    static func shape(needsFullDiskAccess: Bool, staysClosed: Bool) -> [Int] {
+        needsFullDiskAccess ? [0] : staysClosed ? [1] : []
+    }
 
     var body: some View {
-        let sentences = [String(localized: "Some places stay closed to Peel until you turn it on, so this list may not be complete.")]
-            + [HomeModel.fullDiskAccessSteps].compactMap(\.self)
-            + (home.needsRelaunchForFullDiskAccess ? [HomeModel.reopenForFullDiskAccess] : [])
-        Notice(title: Text("Full Disk Access is off"), detail: Text(verbatim: sentences.joined(separator: "\n\n"))) {
-            UnreadableFoldersActions(folders: [], needsFullDiskAccess: true)
+        let help = home.fullDiskAccessHelp(isNeeded: needsFullDiskAccess, isStillClosed: staysClosed)
+        Notice(
+            title: help == .onceTurnedOn
+                ? Text("Full Disk Access is off") : Text("Peel did not read some places"),
+            detail: Text(verbatim: sentences(help).joined(separator: "\n\n")),
+            kind: help == .onceTurnedOn ? .problem : .note
+        ) {
+            UnreadableFoldersActions(folders: [], needsFullDiskAccess: help == .onceTurnedOn)
         }
         .padding(.vertical, 6)
         .listRowSeparator(.hidden)
+    }
+
+    private func sentences(_ help: FullDiskAccessHelp) -> [String] {
+        switch help {
+        case .onceTurnedOn:
+            [String(localized: "Some places stay closed to Peel until you turn it on, so this list may not be complete.")]
+                + [HomeModel.fullDiskAccessSteps].compactMap(\.self)
+                + (home.needsRelaunchForFullDiskAccess ? [HomeModel.reopenForFullDiskAccess] : [])
+        case .afterARescan: [UnreadableFoldersNotice.rescan]
+        case .none:
+            [String(localized: "macOS keeps them closed even with Full Disk Access, so this list may not be complete.")]
+        }
     }
 }
 
 /// What Peel did not read, said under a page's own message, with why when that is known.
 struct UnreadableFoldersDetail: View {
+    @Environment(HomeModel.self) private var home
     let folders: [URL]
     var needsFullDiskAccess = false
     /// The page's own sentence about them, in place of the shared one.
     var saying: Text?
     /// A few words for the page, with the sentence and why in a circled i beside them.
     var title: Text?
-    @State private var counted = ClosedByPermissions()
+    @State private var counted = ClosedFolders()
+
+    private var question: ClosedFolders.Question {
+        ClosedFolders.Question(folders: folders, access: home.fullDiskAccess)
+    }
 
     private var text: Text {
-        let closed = counted.count(of: folders)
+        let closed = counted.closed(for: question)
+        let help = home.fullDiskAccessHelp(isNeeded: needsFullDiskAccess, isStillClosed: closed.byPrivacy > 0)
         guard let saying else {
-            let why = UnreadableFoldersNotice.detail(
-                count: folders.count, closed: closed, needsFullDiskAccess: needsFullDiskAccess
-            )
+            let why = UnreadableFoldersNotice.detail(count: folders.count, closed: closed, help: help)
             return Text("\(Text("Peel did not read ^[\(folders.count) folder](inflect: true)."))\n\n\(Text(verbatim: why))")
         }
-        guard let why = UnreadableFoldersNotice.reason(
-            count: folders.count, closed: closed, needsFullDiskAccess: needsFullDiskAccess
-        ) else { return saying }
+        guard let why = UnreadableFoldersNotice.reason(count: folders.count, closed: closed, help: help)
+        else { return saying }
         return Text("\(saying)\n\n\(Text(verbatim: why))")
     }
 
@@ -127,23 +208,26 @@ struct UnreadableFoldersDetail: View {
                 text
             }
         }
-        .task(id: folders) { counted = await .counting(folders) }
+        .task(id: question) { counted = await .counting(question) }
     }
 }
 
-/// How many of some folders their permissions keep this account out of, kept with the folders it was counted for: when
-/// the folders change, the count of the ones before would give a reason that is theirs.
-struct ClosedByPermissions {
-    private var folders: [URL] = []
-    private var count = 0
-
-    /// The count for `folders`, or none until they have been counted.
-    func count(of folders: [URL]) -> Int {
-        self.folders == folders ? count : 0
+/// A count kept with its question: once the folders or the access change, its reason is no longer theirs.
+struct ClosedFolders {
+    struct Question: Hashable {
+        let folders: [URL]
+        let access: AccessState
     }
 
-    static func counting(_ folders: [URL]) async -> ClosedByPermissions {
-        ClosedByPermissions(folders: folders, count: await FileAccess.closedByPermissions(among: folders))
+    private var question: Question?
+    private var closed = FileAccess.Closed()
+
+    func closed(for question: Question) -> FileAccess.Closed {
+        self.question == question ? closed : FileAccess.Closed()
+    }
+
+    static func counting(_ question: Question) async -> ClosedFolders {
+        ClosedFolders(question: question, closed: await FileAccess.closed(among: question.folders))
     }
 }
 
@@ -156,13 +240,15 @@ struct UnreadableFoldersActions: View {
     @State private var isShowingFolders = false
 
     var body: some View {
+        // It may have been turned on with this page open.
+        let asksForAccess = needsFullDiskAccess && home.fullDiskAccessMayBeMissing
         if !folders.isEmpty {
             Button("Show Folders") { isShowingFolders = true }
                 .popover(isPresented: $isShowingFolders, arrowEdge: .bottom) {
-                    UnreadableFoldersList(folders: folders, needsFullDiskAccess: needsFullDiskAccess)
+                    UnreadableFoldersList(folders: folders, needsFullDiskAccess: asksForAccess)
                 }
         }
-        if needsFullDiskAccess {
+        if asksForAccess {
             Button("Turn On Full Disk Access") { home.openFullDiskAccessSettings() }
             // Full Disk Access applies only to a new process, so once it may have been given, Peel offers to reopen.
             if home.needsRelaunchForFullDiskAccess {
@@ -174,9 +260,14 @@ struct UnreadableFoldersActions: View {
 
 /// The folders a scan couldn't read, each with Show in Finder, and what more there is to know about them.
 struct UnreadableFoldersList: View {
+    @Environment(HomeModel.self) private var home
     let folders: [URL]
     let needsFullDiskAccess: Bool
-    @State private var counted = ClosedByPermissions()
+    @State private var counted = ClosedFolders()
+
+    private var question: ClosedFolders.Question {
+        ClosedFolders.Question(folders: folders, access: home.fullDiskAccess)
+    }
 
     /// The folders macOS lets a person allow one by one, apart from Full Disk Access.
     private static let asksForItsFolderAlone = ["~/Desktop", "~/Documents", "~/Downloads"]
@@ -186,7 +277,7 @@ struct UnreadableFoldersList: View {
         let alone = needsFullDiskAccess && paths.contains(where: Self.asksForItsFolderAlone.contains)
             ? [String(localized: "For Desktop, Documents, or Downloads alone, allow Peel in System Settings > Privacy & Security > Files & Folders.")]
             : []
-        let permissions = needsFullDiskAccess && counted.count(of: folders) > 0
+        let permissions = needsFullDiskAccess && counted.closed(for: question).byPermissions > 0
             ? [String(localized: "Some of these folders have permissions of their own, which Full Disk Access does not change.")]
             : []
         return alone + permissions
@@ -194,6 +285,6 @@ struct UnreadableFoldersList: View {
 
     var body: some View {
         FolderListPopover(folders: folders, notes: notes)
-            .task(id: folders) { counted = await .counting(folders) }
+            .task(id: question) { counted = await .counting(question) }
     }
 }

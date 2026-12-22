@@ -71,6 +71,10 @@ final class ResetPlan {
         reset?.needsFullDiskAccess ?? false
     }
 
+    var staysClosedWithFullDiskAccess: Bool {
+        reset?.staysClosedWithFullDiskAccess ?? false
+    }
+
     /// Read from the exclusions, not the scan, so an app excluded while the sheet is open shows at once.
     var isExcluded: Bool {
         ExclusionsStore.shared.exclusions.excludes(app)

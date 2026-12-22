@@ -226,7 +226,7 @@ public struct LeftoverScanner: Sendable {
             unreadableLocations: unreadableLocations.sorted(by: byPath),
             cutShortLocations: cutShortLocations.sorted(by: byPath),
             crowdedFolders: crowdedFolders.eachOnce,
-            needsFullDiskAccess: unreadableLocations.contains { FullDiskAccess.canList($0.url) == .missing }
+            needsFullDiskAccess: FullDiskAccess.wouldOpen(anyOf: unreadableLocations.map(\.url))
         )
     }
 

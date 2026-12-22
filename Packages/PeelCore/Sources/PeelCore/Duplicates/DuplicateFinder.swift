@@ -337,13 +337,14 @@ public struct DuplicateFinder: Sendable {
 
         // What each copy keeps and frees is read from the disk too.
         let unreadable = collected.unreadableLocations
-        let made = try await Self.walk { isGivenUp throws(CancellationError) in
+        let made = try await Self.walk { [listing = FullDiskAccess.listing] isGivenUp throws(CancellationError) in
             var groups: [DuplicateGroup] = []
             for members in finalGroups + Self.grouped(verified) {
                 guard !isGivenUp() else { throw CancellationError() }
                 if let group = makeGroup(members, toolsFolders: toolsFolders, kept: kept) { groups.append(group) }
             }
-            return (groups: groups, needsFullDiskAccess: unreadable.contains { FullDiskAccess.canList($0) == .missing })
+            let wouldOpen = FullDiskAccess.wouldOpen(anyOf: unreadable, listing: listing)
+            return (groups: groups, needsFullDiskAccess: wouldOpen)
         }
         return DuplicateScan(
             groups: made.groups.sorted {

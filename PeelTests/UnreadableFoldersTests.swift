@@ -1,7 +1,9 @@
 import AppKit
 @testable import Peel
+@testable import PeelCore
 import SwiftUI
 import Testing
+import UserNotifications
 
 struct UnreadableFoldersTests {
     @Test func applicationsNamesTheFoldersItDidNotReadOnceWhenItListsNoApp() {
@@ -24,12 +26,12 @@ struct UnreadableFoldersTests {
 
     @Test func saysWhyInOneSentenceAndLeavesTheFoldersToShowFolders() {
         let sentences = [
-            UnreadableFoldersNotice.detail(count: 2, closed: 0, needsFullDiskAccess: true),
-            UnreadableFoldersNotice.detail(count: 1, closed: 0, needsFullDiskAccess: true),
-            UnreadableFoldersNotice.detail(count: 2, closed: 0, needsFullDiskAccess: false),
-            UnreadableFoldersNotice.detail(count: 2, closed: 1, needsFullDiskAccess: false),
-            UnreadableFoldersNotice.detail(count: 2, closed: 2, needsFullDiskAccess: false),
-            UnreadableFoldersNotice.detail(count: 1, closed: 1, needsFullDiskAccess: false),
+            UnreadableFoldersNotice.detail(count: 2, help: .onceTurnedOn),
+            UnreadableFoldersNotice.detail(count: 1, help: .onceTurnedOn),
+            UnreadableFoldersNotice.detail(count: 2, help: .none),
+            UnreadableFoldersNotice.detail(count: 2, closed: .init(byPermissions: 1), help: .none),
+            UnreadableFoldersNotice.detail(count: 2, closed: .init(byPermissions: 2), help: .none),
+            UnreadableFoldersNotice.detail(count: 1, closed: .init(byPermissions: 1), help: .none),
         ]
 
         #expect(Set(sentences).count == sentences.count)
@@ -38,22 +40,61 @@ struct UnreadableFoldersTests {
     }
 
     @Test func promisesFullDiskAccessOnlyForTheFoldersItOpens() throws {
-        let protected = UnreadableFoldersNotice.detail(count: 3, closed: 0, needsFullDiskAccess: true)
-        let mixed = UnreadableFoldersNotice.detail(count: 3, closed: 1, needsFullDiskAccess: true)
-        let reason = try #require(UnreadableFoldersNotice.reason(count: 3, closed: 1, needsFullDiskAccess: true))
+        let one = FileAccess.Closed(byPermissions: 1)
+        let protected = UnreadableFoldersNotice.detail(count: 3, help: .onceTurnedOn)
+        let mixed = UnreadableFoldersNotice.detail(count: 3, closed: one, help: .onceTurnedOn)
+        let reason = try #require(UnreadableFoldersNotice.reason(count: 3, closed: one, help: .onceTurnedOn))
 
         #expect(mixed != protected, "Full Disk Access was said to open folders their own permissions close")
         #expect(mixed.hasPrefix(reason) && mixed.hasSuffix("may not be listed.") && !mixed.contains("\n"))
     }
 
     @Test func saysThePermissionsKeptPeelOutOnlyWhenTheyDid() throws {
-        let some = try #require(UnreadableFoldersNotice.reason(count: 2, closed: 1, needsFullDiskAccess: false))
-        let all = try #require(UnreadableFoldersNotice.reason(count: 2, closed: 2, needsFullDiskAccess: false))
-        let one = try #require(UnreadableFoldersNotice.reason(count: 1, closed: 1, needsFullDiskAccess: false))
+        func reason(_ count: Int, _ closed: Int, _ help: FullDiskAccessHelp = .none) -> String? {
+            UnreadableFoldersNotice.reason(count: count, closed: .init(byPermissions: closed), help: help)
+        }
+        let some = try #require(reason(2, 1))
+        let all = try #require(reason(2, 2))
+        let one = try #require(reason(1, 1))
 
-        #expect(UnreadableFoldersNotice.reason(count: 2, closed: 0, needsFullDiskAccess: false) == nil)
+        #expect(reason(2, 0) == nil)
         #expect(Set([all, some, one]).count == 3)
-        #expect(UnreadableFoldersNotice.reason(count: 2, closed: 0, needsFullDiskAccess: true)?.contains("Full Disk Access") == true)
+        #expect(reason(2, 0, .onceTurnedOn) == String(localized: "macOS keeps Peel out of the folders it protects until Peel has Full Disk Access."))
+    }
+
+    @Test func aFolderMacOSKeepsClosedWithFullDiskAccessOnIsSaidSoWithoutAskingForIt() {
+        func says(_ why: String.LocalizationValue, _ count: Int, _ closed: FileAccess.Closed) -> Bool {
+            let detail = UnreadableFoldersNotice.detail(count: count, closed: closed, help: .none, steps: "Steps.")
+            return detail == [String(localized: why), String(localized: "Something there may not be listed.")]
+                .joined(separator: " ")
+        }
+
+        #expect(says("macOS keeps it closed to Peel even with Full Disk Access.", 1, .init(byPrivacy: 1)))
+        #expect(says("macOS keeps them closed to Peel even with Full Disk Access.", 4, .init(byPrivacy: 4)))
+        #expect(says("macOS keeps some of them closed to Peel even with Full Disk Access.", 4, .init(byPrivacy: 1)))
+        #expect(says("macOS keeps some of them closed to Peel even with Full Disk Access, and the permissions of others keep your account out.", 4, .init(byPermissions: 1, byPrivacy: 3)))
+        #expect(UnreadableFoldersNotice.detail(count: 2, help: .afterARescan)
+            == String(localized: "Peel has Full Disk Access now. Rescan to look there too."))
+    }
+
+    @Test func aRowNamesFullDiskAccessOnlyWhilePeelMayNotHaveIt() {
+        for reason in [HoldBack.couldNotBeRead, .couldNotLookInside] {
+            let hint = " Full Disk Access may let Peel see."
+            #expect(!reason.explanation.key.contains("Full Disk Access"))
+            #expect(reason.explanation(mayNeedFullDiskAccess: true).key == reason.explanation.key + hint)
+        }
+    }
+
+    @Test func theCountFromBeforeTheAccessCameIsNoLongerTheirs() async {
+        let folders = [URL(filePath: "/nowhere/Closed")]
+        let before = ClosedFolders.Question(folders: folders, access: .missing)
+
+        let counted = await FullDiskAccess.$listing.withValue({ _ in .privacy }) {
+            await ClosedFolders.counting(before)
+        }
+
+        #expect(counted.closed(for: before) == .init(byPrivacy: 1))
+        #expect(counted.closed(for: .init(folders: folders, access: .granted)) == .init())
     }
 
     @Test func anAlertsFirstItemsUnderTheirReasonsAndHowManyMore() {
@@ -74,10 +115,12 @@ private final class ShownFolders {
 struct UnreadableFoldersReasonTests {
     private struct Detail: View {
         let shown: ShownFolders
+        let home: HomeModel
 
         var body: some View {
             UnreadableFoldersDetail(folders: shown.folders)
                 .frame(width: 300)
+                .environment(home)
         }
     }
 
@@ -92,9 +135,12 @@ struct UnreadableFoldersReasonTests {
             chmod(closed.path(percentEncoded: false), 0o755)
             try? FileManager.default.removeItem(at: parent)
         }
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let home = HomeModel(helper: .notAsking(), defaults: madeUp.defaults)
         let shown = ShownFolders()
         shown.folders = [open]
-        let host = NSHostingView(rootView: Detail(shown: shown))
+        let host = NSHostingView(rootView: Detail(shown: shown, home: home))
         host.layoutSubtreeIfNeeded()
         let withoutAReason = host.fittingSize.height
         shown.folders = [closed]
@@ -142,6 +188,46 @@ struct NothingUnreadTests {
 
         #expect(nothing.width == 0, "Show Folders opened an empty list")
         #expect(access == turnOn, "Show Folders stood beside Turn On Full Disk Access with no folder to show")
+    }
+
+    private func home(_ access: AccessState, _ defaults: UserDefaults) async -> HomeModel {
+        let home = HomeModel(
+            helper: .notAsking(), defaults: defaults, frontmost: FrontmostApp(observing: false),
+            readsFullDiskAccess: { access }, readsModelName: { nil }, readsNotifications: { .notDetermined }
+        )
+        await home.refresh()
+        return home
+    }
+
+    @Test func nothingAsksForFullDiskAccessWhileHomeShowsItOn() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let on = await home(.granted, madeUp.defaults)
+        let off = await home(.missing, madeUp.defaults)
+        let unknown = await home(.unknown, madeUp.defaults)
+        let help = { (home: HomeModel, isNeeded: Bool, isStillClosed: Bool) in
+            home.fullDiskAccessHelp(isNeeded: isNeeded, isStillClosed: isStillClosed)
+        }
+
+        #expect(help(on, true, true) == .none && help(on, false, true) == .none && help(on, false, false) == .none)
+        #expect(help(on, true, false) == .afterARescan)
+        #expect(help(off, true, false) == .onceTurnedOn && help(off, false, true) == .onceTurnedOn)
+        #expect(help(off, false, false) == .none)
+        #expect(help(unknown, true, false) == .onceTurnedOn && help(unknown, false, true) == .none)
+        let button = UnreadableFoldersActions(folders: [], needsFullDiskAccess: true)
+        #expect(size(of: button, home: on).width == 0)
+        #expect(size(of: button, home: off).width > 0)
+    }
+
+    @Test func aPlaceNotNamedIsSaidClosedOnlyWhenTheScanFoundOne() throws {
+        #expect(ClosedPlacesNotice(needsFullDiskAccess: false, staysClosed: false) == nil)
+        for (needs, stays) in [(true, false), (false, true), (false, false)] {
+            let kept = ClosedPlacesNotice.shape(needsFullDiskAccess: needs, staysClosed: stays)
+            let drawn = ClosedPlacesNotice(shape: kept.map { SkeletonRow(id: 0, kind: $0) })
+            #expect((drawn != nil) == (needs || stays))
+        }
+        #expect(ClosedPlacesNotice.shape(needsFullDiskAccess: true, staysClosed: false)
+            != ClosedPlacesNotice.shape(needsFullDiskAccess: false, staysClosed: true))
     }
 }
 

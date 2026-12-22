@@ -5,6 +5,7 @@ import SwiftUI
 struct SpaceDetailView: View {
     @Environment(SpaceLibrary.self) private var space
     @Environment(HelperModel.self) private var helper
+    @Environment(HomeModel.self) private var home
     @Environment(SelectionCarrier.self) private var carrier
     let item: SpaceItem
 
@@ -215,7 +216,9 @@ struct SpaceDetailView: View {
                 url: url,
                 icon: .file(url),
                 detail: nil,
-                warning: plan.heldBack[url].map { String(localized: $0.explanation) },
+                warning: plan.heldBack[url].map {
+                    String(localized: $0.explanation(mayNeedFullDiskAccess: home.fullDiskAccessMayBeMissing))
+                },
                 size: plan.sizes[url] ?? 0,
                 isMeasured: plan.sizes[url] != nil,
                 isLocked: plan.isLocked(url, canUseHelper: helper.canAct),
@@ -336,7 +339,7 @@ struct SpaceDetailView: View {
         } trailing: {
             // Where macOS's privacy protection kept the whole area from Peel, what would measure it takes the figure's
             // place; an area with a plan has the button in its plan's note.
-            if item.isReadOnly, item.whyUnknown == .needsFullDiskAccess {
+            if item.isReadOnly, item.whyUnknown == .needsFullDiskAccess, home.fullDiskAccessMayBeMissing {
                 VStack(alignment: .trailing, spacing: 6) {
                     UnreadableFoldersActions(folders: [], needsFullDiskAccess: true)
                 }

@@ -17,17 +17,23 @@ public enum FullDiskAccess {
     }
 
     /// The same, read on the caller's thread.
-    static func currentState(home: URL = .homeDirectory) -> AccessState {
-        let probes = [
-            home.appending(path: ".Trash", directoryHint: .isDirectory),
-            home.appending(path: "Library/Containers/com.apple.Safari", directoryHint: .isDirectory),
-            home.appending(path: "Library/Safari", directoryHint: .isDirectory),
-        ]
-        for probe in probes {
-            let state = canList(probe)
-            if state != .unknown { return state }
+    static func currentState(
+        home: URL = .homeDirectory, listing: (URL) -> Refusal? = FullDiskAccess.whyUnlistable
+    ) -> AccessState {
+        for probe in probes(in: home) {
+            switch listing(probe) {
+            case nil: return .granted
+            case .privacy: return .missing
+            case .permissions, .other: continue
+            }
         }
         return .unknown
+    }
+
+    static func probes(in home: URL) -> [URL] {
+        [".Trash", "Library/Containers/com.apple.Safari", "Library/Safari"].map {
+            home.appending(path: $0, directoryHint: .isDirectory)
+        }
     }
 
     /// Why a folder can't be opened or listed: macOS's privacy (TCC) protection fails with `EPERM`, which Full Disk
@@ -48,19 +54,34 @@ public enum FullDiskAccess {
     }
 
     public static func whyUnlistable(_ url: URL) -> Refusal? {
+        listing(url)
+    }
+
+    /// For a test: no test can make macOS keep a process out of a folder.
+    @TaskLocal static var listing: @Sendable (URL) -> Refusal? = { url in
         guard let directory = opendir(url.path(percentEncoded: false)) else { return Refusal(error: errno) }
         closedir(directory)
         return nil
     }
 
-    /// Whether `url` can be listed: missing only when macOS's privacy protection refused it, unknown for any other
-    /// refusal.
-    static func canList(_ url: URL) -> AccessState {
-        switch whyUnlistable(url) {
-        case nil: .granted
-        case .privacy: .missing
-        case .permissions, .other: .unknown
-        }
+    /// For a question asked on a thread of its own, which a task local does not reach.
+    public static var isRefusedByPrivacy: @Sendable (URL) -> Bool {
+        { [listing] in listing($0) == .privacy }
+    }
+
+    /// A refusal alone is not enough: macOS can keep a folder closed with Full Disk Access on too.
+    static func wouldOpen(
+        anyOf folders: some Sequence<URL>, listing: (URL) -> Refusal? = FullDiskAccess.whyUnlistable
+    ) -> Bool {
+        folders.contains { listing($0) == .privacy } && mayBeMissing(listing: listing)
+    }
+
+    public static func mayBeMissing() -> Bool {
+        mayBeMissing(listing: whyUnlistable)
+    }
+
+    private static func mayBeMissing(listing: (URL) -> Refusal?) -> Bool {
+        currentState(listing: listing) != .granted
     }
 
     /// Whether Peel offers to reopen itself: Full Disk Access is still missing, and System Settings, where it is turned

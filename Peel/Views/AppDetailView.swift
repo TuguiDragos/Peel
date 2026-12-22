@@ -554,7 +554,9 @@ struct AppDetailView: View {
             lines.append(String(localized: "Also used by \(users.formatted(.list(type: .and)))."))
         }
         if let heldBack = leftover.match.heldBack {
-            lines.append(String(localized: heldBack.explanation(keptInStepBy: leftover.syncedBy)))
+            lines.append(String(localized: heldBack.explanation(
+                mayNeedFullDiskAccess: home.fullDiskAccessMayBeMissing, keptInStepBy: leftover.syncedBy
+            )))
         }
         if leftover.holdsDamagedSettings {
             lines.append(String(localized: "This settings file is damaged, so no app can read it."))

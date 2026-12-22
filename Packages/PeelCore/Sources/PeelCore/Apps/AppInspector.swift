@@ -151,6 +151,7 @@ public enum AppInspector {
         case infoClosed
         /// macOS's privacy protection keeps Peel from reading the Info.plist, as in Downloads after Don't Allow.
         case infoKeptByPrivacy
+        case infoKeptEvenWithFullDiskAccess
         /// The Info.plist opens but isn't a property list Peel can read.
         case infoDamaged
         /// The Info.plist sits at the bundle's top, where an app for iPhone, iPad, Apple TV, Apple Watch, or Apple
@@ -195,12 +196,10 @@ public enum AppInspector {
         return access(info.path(percentEncoded: false), R_OK) == 0 ? .infoDamaged : unreadableInfo(accessError: errno)
     }
 
-    /// Why an Info.plist that is there can't be read, from what `access(2)` answered: `EPERM` is macOS's privacy
-    /// protection, which System Settings lifts, a link that leads nowhere is no Info.plist, and anything else the
-    /// permissions.
+    /// Why an Info.plist that is there cannot be read, from what `access(2)` answered.
     static func unreadableInfo(accessError: Int32) -> Unreadable {
         switch accessError {
-        case EPERM: .infoKeptByPrivacy
+        case EPERM: FullDiskAccess.mayBeMissing() ? .infoKeptByPrivacy : .infoKeptEvenWithFullDiskAccess
         case ENOENT, ENOTDIR, ELOOP: .noInfo
         default: .infoClosed
         }

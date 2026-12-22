@@ -7,11 +7,17 @@ struct IntelList: View {
     @Environment(BackgroundItemLibrary.self) private var backgroundItems
     @State private var isRescanning = false
     @State private var searchText = ""
-    @State private var counted = (unread: ClosedByPermissions(), jobFiles: ClosedByPermissions())
+    @Environment(HomeModel.self) private var home
+    @State private var counted = ClosedFolders()
 
-    /// How many of `unread` and of `closedJobFiles` their permissions keep this account from reading.
-    private var closed: (unread: Int, jobFiles: Int) {
-        (counted.unread.count(of: unread), counted.jobFiles.count(of: closedJobFiles))
+    private var closedNow: ClosedFolders.Question {
+        ClosedFolders.Question(folders: unread + closedJobFiles, access: home.fullDiskAccess)
+    }
+
+    private var accessHelp: FullDiskAccessHelp {
+        home.fullDiskAccessHelp(
+            isNeeded: needsFullDiskAccess, isStillClosed: counted.closed(for: closedNow).byPrivacy > 0
+        )
     }
 
     var body: some View {
@@ -34,7 +40,7 @@ struct IntelList: View {
             if !intel.findings.isEmpty, let unread = unreadParts {
                 Notice(
                     title: Text("Not everything could be read"), detail: unread,
-                    kind: needsFullDiskAccess ? .problem : .note
+                    kind: accessHelp == .onceTurnedOn ? .problem : .note
                 ) {
                     unreadActions
                 }
@@ -123,9 +129,7 @@ struct IntelList: View {
                 }
             }
         }
-        .task(id: unread + closedJobFiles) {
-            counted = (await .counting(unread), await .counting(closedJobFiles))
-        }
+        .task(id: closedNow) { counted = await .counting(closedNow) }
         // What the page lists can change from other pages and other apps, and a scan costs little, so once read it
         // looks again, quietly, each time it is shown and each time Peel comes forward.
         .task(id: library.revision) {
@@ -174,7 +178,7 @@ struct IntelList: View {
     private var skeletonNotices: [Int] {
         guard !intel.findings.isEmpty, unreadParts != nil else { return [] }
         let buttons = (library.listOfFoldersUnreadable ? 1 : 0) + (unread.isEmpty && closedJobFiles.isEmpty ? 0 : 1)
-            + (needsFullDiskAccess ? 1 : 0) + (intel.scan?.closedJobs.isEmpty == false ? 1 : 0)
+            + (accessHelp == .onceTurnedOn ? 1 : 0) + (intel.scan?.closedJobs.isEmpty == false ? 1 : 0)
         return [SkeletonNotice.kind(buttons: buttons, isPadded: true)]
     }
 
@@ -195,8 +199,7 @@ struct IntelList: View {
                 count: jobFiles.count, onAppleSilicon: HostArchitecture.isAppleSilicon
             ))])
             + (UnreadableFoldersNotice.reason(
-                count: paths.count + jobFiles.count, closed: closed.unread + closed.jobFiles,
-                needsFullDiskAccess: needsFullDiskAccess
+                count: paths.count + jobFiles.count, closed: counted.closed(for: closedNow), help: accessHelp
             ).map { [Text(verbatim: $0)] } ?? [])
             + (intel.scan?.unansweredJobs.missingJobsNote.map { [Text($0)] } ?? [])
         guard let first = parts.first else { return nil }
@@ -249,7 +252,7 @@ struct IntelList: View {
                 library.startFoldersOver()
             }
         }
-        UnreadableFoldersActions(folders: unread + closedJobFiles, needsFullDiskAccess: needsFullDiskAccess)
+        UnreadableFoldersActions(folders: unread + closedJobFiles, needsFullDiskAccess: accessHelp == .onceTurnedOn)
         if let job = intel.scan?.closedJobs.first {
             Button("Review in Background Items") {
                 backgroundItems.selection = job.id

@@ -377,7 +377,9 @@ struct MultipleAppsView: View {
             lines.append(String(localized: "Also used by \(users.formatted(.list(type: .and)))."))
         }
         if let heldBack = item.match?.heldBack {
-            lines.append(String(localized: heldBack.explanation(keptInStepBy: item.syncedBy)))
+            lines.append(String(localized: heldBack.explanation(
+                mayNeedFullDiskAccess: home.fullDiskAccessMayBeMissing, keptInStepBy: item.syncedBy
+            )))
         }
         if item.holdsDamagedSettings {
             lines.append(String(localized: "This settings file is damaged, so no app can read it."))

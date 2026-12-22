@@ -4,6 +4,7 @@ import SwiftUI
 struct OrphanDetailView: View {
     @Environment(OrphanLibrary.self) private var orphans
     @Environment(HelperModel.self) private var helper
+    @Environment(HomeModel.self) private var home
     @Environment(SelectionCarrier.self) private var carrier
     let group: OrphanGroup
 
@@ -97,7 +98,9 @@ struct OrphanDetailView: View {
 
     private func warning(for item: OrphanItem) -> String? {
         let lines = [
-            item.heldBack.map { String(localized: $0.explanation) },
+            item.heldBack.map {
+                String(localized: $0.explanation(mayNeedFullDiskAccess: home.fullDiskAccessMayBeMissing))
+            },
             item.holdsDamagedSettings
                 ? String(localized: "This settings file is damaged, so no app can read it.")
                 : nil,
@@ -106,12 +109,12 @@ struct OrphanDetailView: View {
         return lines.isEmpty ? nil : lines.joined(separator: "\n\n")
     }
 
-    static func whyNothingMoves(in group: OrphanGroup) -> String? {
+    static func whyNothingMoves(in group: OrphanGroup, mayNeedFullDiskAccess: Bool = false) -> String? {
         guard group.isLeftAlone else { return nil }
         guard let reason = group.sharedReason else {
             return String(localized: "Nothing here can be moved. Each file’s note says why.")
         }
-        return String(localized: reason.explanation)
+        return String(localized: reason.explanation(mayNeedFullDiskAccess: mayNeedFullDiskAccess))
     }
 
     private var header: some View {
@@ -147,7 +150,7 @@ struct OrphanDetailView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
-            let why = Self.whyNothingMoves(in: group)
+            let why = Self.whyNothingMoves(in: group, mayNeedFullDiskAccess: home.fullDiskAccessMayBeMissing)
             if let why {
                 Text(verbatim: why)
                     .font(.callout)

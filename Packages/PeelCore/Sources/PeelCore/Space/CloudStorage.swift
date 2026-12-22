@@ -48,6 +48,7 @@ public struct CloudScan: Sendable {
     public var notRead: [URL] = []
     /// iCloud Drive's own folder could not be read, so the list holds only what is in the folders of the home it keeps.
     public var readOnlyTheHomesFolders = false
+    public var needsFullDiskAccess = false
 
     public enum CutShort: Sendable, Equatable {
         /// The walk ran out of time or was stopped before it read everything.
@@ -235,6 +236,7 @@ public enum CloudStorage {
             isWhole = isWhole && finished
         }
         let collected = collector.collected
+        let wasRefused = collected.couldNotRead || !collected.unreadableFolders.isEmpty
         return CloudScan(
             files: collected.files.sorted { $0.size > $1.size },
             cutShort: isWhole ? collected.cutShort : .ranOutOfTime,
@@ -244,7 +246,9 @@ public enum CloudStorage {
             isNotSetUp: !isSetUp(home: home),
             unreadableFolders: collected.unreadableFolders,
             notRead: collected.notRead,
-            readOnlyTheHomesFolders: collected.couldNotRead && !collected.files.isEmpty
+            readOnlyTheHomesFolders: collected.couldNotRead && !collected.files.isEmpty,
+            needsFullDiskAccess: wasRefused
+                && FullDiskAccess.wouldOpen(anyOf: [home.appending(path: "Library/Mobile Documents")] + (kept ?? []))
         )
     }
 

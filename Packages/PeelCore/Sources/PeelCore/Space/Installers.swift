@@ -143,7 +143,6 @@ public struct InstallerScan: Sendable {
     /// protection or their own permissions kept it out, or a link there leads nowhere, as to a disk that isn't
     /// connected. What is in them is not known.
     public let unreadableLocations: [URL]
-    /// True when macOS's privacy protection kept Peel out of one of them, which Full Disk Access lifts.
     public var needsFullDiskAccess = false
     /// The folders Peel moves from that are links to a folder kept elsewhere, which it doesn't follow.
     public var keptElsewhere: [LinkedPlace] = []
@@ -212,7 +211,6 @@ public enum Installers {
         exclusions: Exclusions,
         minimumSize: Int64,
         measure: LeftoverScanner.Measure,
-        whyUnlistable: (URL) -> FullDiskAccess.Refusal? = FullDiskAccess.whyUnlistable,
         syncKeeper: (URL) -> SyncKeeper? = SyncedFolders().keeper(of:),
         openFiles: OpenFiles = OpenFiles()
     ) async -> InstallerScan {
@@ -223,7 +221,7 @@ public enum Installers {
         // Whether Peel can look inside `url`, where `place` leads, noting the place when it can't: macOS's privacy
         // protection or the place's own permissions keep it out, or a link there leads nowhere.
         func canLookInside(_ url: URL, for place: URL) -> Bool {
-            switch whyUnlistable(url) {
+            switch FullDiskAccess.whyUnlistable(url) {
             case nil: return true
             case .privacy?: refusedByPrivacy = true
             case .permissions?: break
@@ -299,7 +297,8 @@ public enum Installers {
 
         guard !Task.isCancelled else {
             return InstallerScan(
-                items: items, unreadableLocations: unreadable, needsFullDiskAccess: refusedByPrivacy,
+                items: items, unreadableLocations: unreadable,
+                needsFullDiskAccess: refusedByPrivacy && FullDiskAccess.mayBeMissing(),
                 keptElsewhere: keptElsewhere.map { LinkedPlace($0, home: home) }, crowded: crowded.eachOnce
             )
         }
@@ -380,7 +379,7 @@ public enum Installers {
             // An unknown size sorts first: an item that ran out of time is most likely one of the biggest.
             items: items.sorted { ($0.size ?? .max) > ($1.size ?? .max) },
             unreadableLocations: unreadable,
-            needsFullDiskAccess: refusedByPrivacy,
+            needsFullDiskAccess: refusedByPrivacy && FullDiskAccess.mayBeMissing(),
             keptElsewhere: keptElsewhere.map { LinkedPlace($0, home: home) },
             crowded: crowded.eachOnce
         )

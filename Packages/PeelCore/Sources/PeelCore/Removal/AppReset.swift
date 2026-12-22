@@ -63,8 +63,8 @@ public struct AppReset: Sendable {
     public let items: [Item]
     /// True when the app's data is never offered, because it is the user's mail, messages, notes or photos.
     public let keepsAppData: Bool
-    /// True when the app keeps settings in a container Peel can't read without Full Disk Access.
     public let needsFullDiskAccess: Bool
+    public var staysClosedWithFullDiskAccess = false
 
     public func items(in group: Group) -> [Item] {
         items.filter { $0.group == group }
@@ -260,16 +260,14 @@ public struct AppReset: Sendable {
             )
         }
 
-        var needsFullDiskAccess = false
+        var isKeptOut = false
         for container in usable.filter({ $0.kind == .containers }) {
             guard looksInside(container.url, home: environment.homeDirectory, root: environment.rootDirectory)
             else { continue }
             let library = container.url.appending(path: "Data/Library", directoryHint: .isDirectory)
-            // A container without `Data/Library` is a stub, not one macOS hides from Peel. Only a refusal
-            // (`missing`) means Full Disk Access would help.
-            let access = FullDiskAccess.canList(library)
-            guard access == .granted else {
-                needsFullDiskAccess = needsFullDiskAccess || access == .missing
+            // A container without `Data/Library` is a stub, not one macOS hides from Peel.
+            if let refusal = FullDiskAccess.whyUnlistable(library) {
+                isKeptOut = isKeptOut || refusal == .privacy
                 continue
             }
             items += await itemsInside(
@@ -283,11 +281,13 @@ public struct AppReset: Sendable {
             )
         }
 
+        let mayBeMissing = isKeptOut && FullDiskAccess.mayBeMissing()
         return AppReset(
             app: app,
             items: items.sorted { $0.size > $1.size },
             keepsAppData: keepsAppData,
-            needsFullDiskAccess: needsFullDiskAccess
+            needsFullDiskAccess: mayBeMissing,
+            staysClosedWithFullDiskAccess: isKeptOut && !mayBeMissing
         )
     }
 

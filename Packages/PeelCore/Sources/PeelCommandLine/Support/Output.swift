@@ -223,12 +223,25 @@ enum Output {
 
     static let fullDiskAccessAdvice = "Give your terminal app Full Disk Access in System Settings to read the folders macOS protects."
 
-    /// What a scan couldn't look into: the folders, why when their permissions are why, and then Full Disk Access
-    /// when it would open one of them.
     static func unreadableNote(for folders: [URL], needsFullDiskAccess: Bool) -> String {
         let note = "Peel couldn't look inside \(list(named(folders))), so something may be there that isn't listed."
-        return [note, whyNotRead(folders), needsFullDiskAccess ? fullDiskAccessAdvice : nil]
+        return [note, whyNotRead(folders), accessNote(for: folders, needsFullDiskAccess: needsFullDiskAccess)]
             .compactMap(\.self).joined(separator: " ")
+    }
+
+    static func accessNote(for folders: [URL], needsFullDiskAccess: Bool) -> String? {
+        needsFullDiskAccess ? fullDiskAccessAdvice : staysClosed(folders)
+    }
+
+    static func closedEvenWithFullDiskAccess(_ folders: [URL], needsFullDiskAccess: Bool) -> Bool {
+        !needsFullDiskAccess && staysClosed(folders) != nil
+    }
+
+    private static func staysClosed(_ folders: [URL]) -> String? {
+        let closed = answersInTime(for: folders, FullDiskAccess.isRefusedByPrivacy).count { $0 == true }
+        guard closed > 0, !FullDiskAccess.mayBeMissing() else { return nil }
+        let which = closed < folders.count ? "some of them" : closed == 1 ? "it" : "them"
+        return "macOS keeps \(which) closed to your terminal app even with Full Disk Access."
     }
 
     /// `items` is `null` when the file system doesn't tell.

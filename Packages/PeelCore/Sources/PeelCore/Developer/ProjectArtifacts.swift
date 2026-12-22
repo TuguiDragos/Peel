@@ -963,7 +963,6 @@ public enum ProjectArtifacts {
         public var unreadableLocations: [URL] = []
         /// The folders that hold more than a scan reads, which were counted and not read.
         public var crowded: [CrowdedFolder] = []
-        /// True when macOS kept Peel out of one of them for want of Full Disk Access.
         public var needsFullDiskAccess = false
         /// The folders not searched, each with the reason: chosen ones in the order they were given, then one gone
         /// by the end of the scan, then one whose disk stopped answering during it, then one inside them that another
@@ -1052,8 +1051,8 @@ public enum ProjectArtifacts {
             }
             let kept = found.filter { !isLeftOut($0.url) }
             let unread = unreadable.filter { !isLeftOut($0) }
-            let needsFullDiskAccess = await SlowRead.answer(within: budget) { _ in
-                unread.contains { FullDiskAccess.canList($0) == .missing }
+            let needsFullDiskAccess = await SlowRead.answer(within: budget) { [listing = FullDiskAccess.listing] _ in
+                FullDiskAccess.wouldOpen(anyOf: unread, listing: listing)
             }
             let jobs = await launchJobs(in: jobFolders, within: budget)
             let open = holdingBackWhatProgramsHold(kept, readOpenFiles())

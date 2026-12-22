@@ -9,6 +9,7 @@ struct ResetSheet: View {
     @Environment(AppLibrary.self) private var library
     @Environment(RemovalHistoryStore.self) private var history
     @Environment(ExclusionsStore.self) private var exclusions
+    @Environment(HomeModel.self) private var home
     @State private var plan: ResetPlan
     /// Set once the sheet has moved files to the Trash or put settings back, so the page behind it knows that what
     /// it lists has changed.
@@ -94,6 +95,10 @@ struct ResetSheet: View {
         .task(id: exclusions.revision) {
             await plan.refresh(installedApps: library.apps)
         }
+        .onChange(of: home.fullDiskAccess) { _, access in
+            guard access == .granted, plan.needsFullDiskAccess else { return }
+            Task { await plan.refresh(installedApps: library.apps) }
+        }
         // A reset needs the app quit, so the sheet follows the apps that run. The workspace reports every change
         // to them through key-value observing, while it posts no notice for a menu bar or background app.
         .onReceive(NSWorkspace.shared.publisher(for: \.runningApplications)) { _ in
@@ -138,9 +143,11 @@ struct ResetSheet: View {
             RemovalsHeldBanner()
 
             ScanResults(skeleton: { ResetSkeleton.Rows(knowing: skeletonFacts) }) {
-                if plan.needsFullDiskAccess {
-                    FullDiskAccessOffNotice()
-                }
+                // The sheet has no Rescan: it looks again by itself once the access is on.
+                ClosedPlacesNotice(
+                    needsFullDiskAccess: plan.needsFullDiskAccess && home.fullDiskAccessMayBeMissing,
+                    staysClosed: plan.staysClosedWithFullDiskAccess
+                )
 
                 if let why = plan.whySettingsNotSaved {
                     Notice(
@@ -220,12 +227,17 @@ struct ResetSheet: View {
         } skeleton: {
             ResetSkeleton(knowing: skeletonFacts)
         }
-        // The rows of each group, then whether Full Disk Access is off and whether the app keeps data for its person.
+        // The rows of each group, then the note about closed places and whether the app keeps data for its person.
         .remembersSkeletonShape(
             of: SkeletonShapes.page(ResetSkeleton.page, ofApp: plan.app.reference), kind: ResetSkeleton.page
         ) {
             plan.reset == nil ? nil : SkeletonShapes.counted(AppReset.Group.allCases.map { plan.items(in: $0).count })
-                + [plan.needsFullDiskAccess ? [0] : [], plan.keepsAppData ? [0] : []]
+                + [
+                    ClosedPlacesNotice.shape(
+                        needsFullDiskAccess: plan.needsFullDiskAccess, staysClosed: plan.staysClosedWithFullDiskAccess
+                    ),
+                    plan.keepsAppData ? [0] : [],
+                ]
         }
         .announcesScan(
             plan.scanRun.isRunning,
@@ -555,16 +567,16 @@ private struct ResetSkeleton: View {
             let parts = groups.indices.map {
                 SkeletonShapes.part($0, of: knowing.pages, fresh: $0 == 0 ? Array(repeating: 0, count: 4) : [])
             }
-            let needsFullDiskAccess = !SkeletonShapes.part(groups.count, of: knowing.pages, fresh: []).isEmpty
+            let closedPlaces = ClosedPlacesNotice(
+                shape: SkeletonShapes.part(groups.count, of: knowing.pages, fresh: [])
+            )
             let keepsData = !SkeletonShapes.part(groups.count + 1, of: knowing.pages, fresh: []).isEmpty
             let first = parts.firstIndex { !$0.isEmpty }
-            if needsFullDiskAccess {
-                FullDiskAccessOffNotice()
-                    .beginsSkeleton()
-            }
+            closedPlaces?
+                .beginsSkeleton()
             if knowing.isOpen {
                 AppIsOpenSection(app: knowing.app) {}
-                    .beginsSkeleton(!needsFullDiskAccess)
+                    .beginsSkeleton(closedPlaces == nil)
             }
             ForEach(groups.indices, id: \.self) { index in
                 if !parts[index].isEmpty {
@@ -579,7 +591,7 @@ private struct ResetSkeleton: View {
                         } actions: {
                             SkeletonSelectMenu()
                         }
-                        .beginsSkeleton(!needsFullDiskAccess && !knowing.isOpen && index == first)
+                        .beginsSkeleton(closedPlaces == nil && !knowing.isOpen && index == first)
                     }
                 }
             }

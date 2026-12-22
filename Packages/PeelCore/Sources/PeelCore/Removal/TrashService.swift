@@ -1471,10 +1471,6 @@ public struct TrashService: Sendable {
         return (nil, movedAside, nil)
     }
 
-    /// Why the Trash at a URL can't be listed, as `FullDiskAccess.whyUnlistable` reads it. For a test: no test can make
-    /// macOS keep a process out of a folder.
-    @TaskLocal static var trashListing: @Sendable (URL) -> FullDiskAccess.Refusal? = FullDiskAccess.whyUnlistable
-
     /// Why `item` cannot go back as things stand, or nil when it can. A way back only the helper can take stays when
     /// the helper can't be used.
     public func refusal(ofPuttingBack item: TrashedItem, canUseHelper: Bool) -> RestoreFailure? {
@@ -1502,9 +1498,9 @@ public struct TrashService: Sendable {
                 return .notAllowedByTheHelper(rejection.explanation)
             }
             if !canUseHelper { return .needsHelper }
-        } else if Self.trashListing(item.trashedURL.deletingLastPathComponent()) == .privacy {
+        } else if FullDiskAccess.whyUnlistable(item.trashedURL.deletingLastPathComponent()) == .privacy {
             // Without Full Disk Access macOS keeps this process out of the home's Trash, the move back included.
-            return .needsFullDiskAccess
+            return FullDiskAccess.mayBeMissing() ? .needsFullDiskAccess : .notPermitted
         }
         return nil
     }

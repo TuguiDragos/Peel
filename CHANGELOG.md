@@ -757,6 +757,8 @@ Every change is below, in detail.
 - A folder's arrow and icon sit on the middle of the capitals of its path.
 - With nothing listed and some folders not read, the page says which once, in its own message, where the note above it
   said the same.
+- The page asks for Full Disk Access only when that would let Peel read iCloud Drive. The title of its message is now
+  iCloud Drive Could Not Be Read.
 
 #### File Search
 
@@ -862,6 +864,9 @@ Every change is below, in detail.
 - On macOS 27.3, where System Settings opens Privacy & Security instead of the list of Full Disk Access, every place
   that asks for it says how to get there, and to click Bypass System Protections and then Turn On Full Disk Access when
   macOS offers folders instead.
+- With Full Disk Access on, Peel no longer asks you to turn it on for a folder macOS keeps closed anyway. The note on
+  what Peel could not read says that macOS keeps the folder closed even with it, without the warning sign and the
+  button. Turned on while a page is open, it says to Rescan.
 - On macOS 27.3, where System Settings shows the helper under Background App Activity and the Finder extension in a
   window that may say File Providers, Peel says so wherever it asks you to allow them.
 - An item locked in Finder that the helper could not move is said to be locked, with how to unlock it, instead of with
@@ -923,6 +928,9 @@ Every change is below, in detail.
 - `peel uninstall` says beside a file that its job is loaded in launchd, as the 1.4.0 entry promised.
 - On macOS 27, `peel uninstall` names App Management for an app macOS keeps from your terminal, such as one installed
   with Homebrew, before anything moves. It went ahead and failed with no reason.
+- `peel` advises Full Disk Access only while your terminal app may not have it. Where macOS keeps a folder closed even
+  with it, `peel` says so, and `closedEvenWithFullDiskAccess` says the same in the JSON of `leftovers`, `orphans`, and
+  `uninstall`.
 
 ## 1.4.1 (2026-11-28)
 

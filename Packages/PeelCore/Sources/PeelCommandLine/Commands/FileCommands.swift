@@ -30,6 +30,7 @@ struct OrphansCommand: AsyncParsableCommand {
         let cutShortLocations: [String]
         let notLookedInside: [Output.CrowdedRecord]
         let needsFullDiskAccess: Bool
+        let closedEvenWithFullDiskAccess: Bool
 
         /// A place left out with the link on its way, and where that link leads, `null` when it cannot be read.
         struct KeptElsewhereLink: Encodable {
@@ -291,7 +292,8 @@ struct OrphansCommand: AsyncParsableCommand {
         let list = catalog.listOfFoldersUnreadable ? ["its list of app folders"] : []
         let listed = Output.list(list + Output.named(catalog.unreadable))
         let why = Output.whyNotRead(catalog.unreadable).map { " " + $0 } ?? ""
-        let access = catalog.needsFullDiskAccess ? " " + Output.fullDiskAccessAdvice : ""
+        let access = Output.accessNote(for: catalog.unreadable, needsFullDiskAccess: catalog.needsFullDiskAccess)
+            .map { " " + $0 } ?? ""
         let startOver = list.isEmpty
             ? "" : " Start the list over in Settings > General > App Folders." + catalog.whyListOfFoldersUnreadable.sentence
         return CommandFailure("Peel couldn't read \(listed), so it can't tell which apps are installed. Nothing is listed, since the files of an app it can't see would look orphaned.\(why)\(access)\(startOver)")
@@ -345,7 +347,10 @@ struct OrphansCommand: AsyncParsableCommand {
             },
             cutShortLocations: scan.cutShortLocations.map { Output.path($0.url) },
             notLookedInside: scan.crowdedFolders.map(Output.CrowdedRecord.init),
-            needsFullDiskAccess: scan.needsFullDiskAccess
+            needsFullDiskAccess: scan.needsFullDiskAccess,
+            closedEvenWithFullDiskAccess: Output.closedEvenWithFullDiskAccess(
+                scan.unreadableLocations.map(\.url), needsFullDiskAccess: scan.needsFullDiskAccess
+            )
         )
     }
 
@@ -641,8 +646,8 @@ struct CachesCommand: AsyncParsableCommand {
         var notes: [String] = []
         let unread = environments.flatMap(\.locations).filter(\.couldNotBeRead)
         if !unread.isEmpty {
-            let isPrivacy = unread.contains { !$0.closedByPermissions }
-            notes.append(Output.unreadableNote(for: unread.map(\.url), needsFullDiskAccess: isPrivacy))
+            let mayHelp = unread.contains { !$0.closedByPermissions } && FullDiskAccess.mayBeMissing()
+            notes.append(Output.unreadableNote(for: unread.map(\.url), needsFullDiskAccess: mayHelp))
         }
         let elsewhere = environments.flatMap(\.keptElsewhere).map { Output.plain(Output.path($0)) }
         if !elsewhere.isEmpty {

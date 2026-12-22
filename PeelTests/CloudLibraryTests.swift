@@ -30,12 +30,13 @@ struct CloudLibraryTests {
 
     @Test func whatIsListedWhenTheRestOfICloudDriveCouldNotBeReadIsOnlyTheLeastThereIs() async {
         let cloud = CloudLibrary(scan: { _, _, _ in
-            CloudScan(files: [Self.download("Shot.png")], readOnlyTheHomesFolders: true)
+            CloudScan(files: [Self.download("Shot.png")], readOnlyTheHomesFolders: true, needsFullDiskAccess: true)
         })
 
         await cloud.refresh()
 
         #expect(!cloud.couldNotRead)
+        #expect(cloud.needsFullDiskAccess)
         #expect(cloud.total?.isComplete == false)
         #expect(cloud.couldNotLook == nil)
     }
@@ -60,7 +61,7 @@ struct CloudLibraryTests {
         }
 
         #expect(await spoken(CloudScan(isNotSetUp: true)) == "iCloud Drive Isn’t Set Up")
-        #expect(await spoken(CloudScan(couldNotRead: true)) == "iCloud Drive Couldn’t Be Read")
+        #expect(await spoken(CloudScan(couldNotRead: true)) == "iCloud Drive Could Not Be Read")
         #expect(await spoken(CloudScan(cutShort: .ranOutOfTime)) == "Nothing Found So Far")
         #expect(await spoken(CloudScan(notRead: [URL(filePath: "/org.example/Locked")])) == "Nothing Found So Far")
         #expect(await spoken(CloudScan()) == nil)

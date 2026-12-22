@@ -613,6 +613,7 @@ extension AppInspector.Unreadable {
         case .noInfo: String(localized: "\(path) has no Info.plist, the file that says what an app is, so Peel can’t read it as one.")
         case .infoClosed: String(localized: "Permissions keep your account from reading the Info.plist in \(path), so Peel can’t read it as an app.")
         case .infoKeptByPrivacy: String(localized: "macOS keeps Peel from reading the Info.plist in \(path). Allow Peel in System Settings > Privacy & Security > Files and Folders, or give it Full Disk Access.")
+        case .infoKeptEvenWithFullDiskAccess: String(localized: "macOS keeps Peel from reading the Info.plist in \(path) even with Full Disk Access, so Peel cannot read it as an app.")
         case .infoDamaged: String(localized: "The Info.plist in \(path) isn’t a property list Peel can read, so Peel can’t read it as an app.")
         case .builtForAnotherPlatform: String(localized: "\(path) is built for another Apple platform, not for the Mac, so Peel has nothing to uninstall.")
         case .didNotAnswer: String(localized: "The disk that holds \(path) did not answer in time, so Peel cannot read it as an app.")
@@ -1161,11 +1162,11 @@ extension HoldBack {
         case .notMeasured:
             "Not selected: this took too long to measure, so Peel doesn’t know how big it is or what is inside."
         case .couldNotBeRead:
-            "Not selected: macOS kept Peel from reading inside. Full Disk Access may let Peel see."
+            "Not selected: macOS kept Peel from reading inside."
         case .closedByPermissions:
             "Not selected: its own permissions keep your account out, which Full Disk Access does not change."
         case .couldNotLookInside:
-            "Left alone: macOS kept Peel from looking inside, so Peel cannot tell whether it holds something it protects, such as a wallet. Full Disk Access may let Peel see."
+            "Left alone: macOS kept Peel from looking inside, so Peel cannot tell whether it holds something it protects, such as a wallet."
         case .tooManyToLookThrough:
             "Not selected: a folder inside holds too many items to look through quickly. If you move it, Peel looks through it once first, and leaves it where it is if anything there is something Peel protects."
         case .tooManyToList:
@@ -1305,10 +1306,17 @@ extension HoldBack {
         }
     }
 
-    /// The explanation, naming the app that keeps the item in step and its marker, or the programs that hold it open.
+    /// The explanation, with what the reason alone cannot say, such as the programs that hold the item open.
     func explanation(
-        keptInStepBy keeper: SyncKeeper?, openBy programs: [String] = [], keptBy tool: String? = nil
+        mayNeedFullDiskAccess: Bool = false,
+        keptInStepBy keeper: SyncKeeper? = nil, openBy programs: [String] = [], keptBy tool: String? = nil
     ) -> LocalizedStringResource {
+        if self == .couldNotBeRead, mayNeedFullDiskAccess {
+            return "Not selected: macOS kept Peel from reading inside. Full Disk Access may let Peel see."
+        }
+        if self == .couldNotLookInside, mayNeedFullDiskAccess {
+            return "Left alone: macOS kept Peel from looking inside, so Peel cannot tell whether it holds something it protects, such as a wallet. Full Disk Access may let Peel see."
+        }
         if self == .openInAProgram, !programs.isEmpty {
             return "Not selected: it is open in \(programs.formatted(.list(type: .and))) right now, which may still be using it."
         }

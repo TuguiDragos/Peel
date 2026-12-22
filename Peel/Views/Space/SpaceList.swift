@@ -6,14 +6,12 @@ struct SpaceList: View {
         "Peel does not remove snapshots, since a deleted one cannot be put back. `\(command)` deletes Time Machine snapshots, if you are sure."
     }
 
-    /// What an area's row says in its circled i about why its size is unknown, or nil when the row shows only its
-    /// figure. An area macOS keeps closed until Peel has Full Disk Access reads Unknown alone: the note above the list
-    /// says why, and the area's page offers to turn it on.
+    /// For the circled i beside an unknown size. The note above the list says it for an area macOS keeps closed.
     static func whyUnknown(of item: SpaceItem) -> Text? {
         switch item.whyUnknown {
         case .ranOutOfTime: Text("Peel stopped measuring after ^[\(Int(FileSize.budget)) second](inflect: true).")
         case .couldNotBeRead: Text("Peel could not read all of it.")
-        case .needsFullDiskAccess, nil: nil
+        case .needsFullDiskAccess, .staysClosedWithFullDiskAccess, nil: nil
         }
     }
 
@@ -48,9 +46,10 @@ struct SpaceList: View {
                 storage(report)
                     .onGeometryChange(for: Double.self) { $0.size.height } action: { stripHeight = $0 }
                     .listRowSeparator(.hidden)
-                if report.needsFullDiskAccess {
-                    FullDiskAccessOffNotice()
-                }
+                ClosedPlacesNotice(
+                    needsFullDiskAccess: report.needsFullDiskAccess,
+                    staysClosed: report.staysClosedWithFullDiskAccess
+                )
                 // Both messages are rows under the storage strip, not an overlay on the list, so the disk's
                 // figures stay visible when no item is listed.
                 if report.items.isEmpty {
@@ -149,8 +148,14 @@ struct SpaceList: View {
     /// The areas and the notes that stand over them, each by its kind and never by its figure, so the column fades when
     /// one comes or goes.
     static func rows(of report: SpaceReport, strip: [Int]) -> [AnyHashable] {
-        [AnyHashable(strip.dropFirst().map(SpaceSkeleton.kind(of:))), AnyHashable(report.needsFullDiskAccess)]
+        [AnyHashable(strip.dropFirst().map(SpaceSkeleton.kind(of:))), AnyHashable(closedPlaces(in: report))]
             + report.items.map { AnyHashable($0.id) }
+    }
+
+    static func closedPlaces(in report: SpaceReport) -> [Int] {
+        ClosedPlacesNotice.shape(
+            needsFullDiskAccess: report.needsFullDiskAccess, staysClosed: report.staysClosedWithFullDiskAccess
+        )
     }
 
     /// The disk's strip as its skeleton keeps it: how tall it was, then each note under it.
@@ -470,13 +475,10 @@ private extension View {
     }
 }
 
-/// Space while its first scan runs: the disk's strip, as tall as it was, the note about Full Disk Access where it
-/// showed, then a section for each kind of area it listed last time, each row with its line of details where it had
-/// one.
+/// Space while its first scan runs, drawn as it was last time.
 struct SpaceSkeleton: View {
     var body: some View {
         let strip = SkeletonShapes.part(0, of: .space, fresh: [180])
-        let needsFullDiskAccess = !SkeletonShapes.part(1, of: .space, fresh: []).isEmpty
         let categories = SpaceItem.Category.allCases
         let parts = categories.indices.map {
             SkeletonShapes.part($0 + 2, of: .space, fresh: $0 == 0 ? Array(repeating: 0, count: 8) : [])
@@ -504,9 +506,7 @@ struct SpaceSkeleton: View {
             .frame(height: max(0, Double(strip.first?.kind ?? 180) - 12), alignment: .top)
             .padding(.vertical, 6)
             .listRowSeparator(.hidden)
-            if needsFullDiskAccess {
-                FullDiskAccessOffNotice()
-            }
+            ClosedPlacesNotice(shape: SkeletonShapes.part(1, of: .space, fresh: []))
             ForEach(categories.indices, id: \.self) { index in
                 if !parts[index].isEmpty {
                     Section {
@@ -630,10 +630,9 @@ struct SpaceSkeleton: View {
         }
     }
 
-    /// The page's shape: the disk's strip, whether the note about Full Disk Access showed, then for each kind of area,
-    /// what each area's row says beside its title and under it.
+    /// The strip of the disk, the note about closed places, then the areas of each kind.
     static func shape(of report: SpaceReport, strip: [Int]) -> [[Int]] {
-        [strip, report.needsFullDiskAccess ? [0] : []]
+        [strip, SpaceList.closedPlaces(in: report)]
             + SpaceItem.Category.allCases.map { category in
                 report.items(in: category).map { item in
                     let details = !item.isReadOnly || item.words.isFreedByPeel ? 0

@@ -127,8 +127,6 @@ public struct OrphanGroup: Sendable, Hashable, Identifiable {
 public struct OrphanScan: Sendable {
     public let groups: [OrphanGroup]
     public let unreadableLocations: [SearchLocation]
-    /// True when macOS's privacy protection, not ordinary permissions, kept Peel out of one of `unreadableLocations`,
-    /// so Full Disk Access would open it.
     public var needsFullDiskAccess = false
     /// The folders whose folders the search inside did not all reach, at its limit, so an orphaned file may be in
     /// one it did not reach.

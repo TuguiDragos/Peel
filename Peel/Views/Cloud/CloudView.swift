@@ -33,8 +33,11 @@ struct CloudView: View {
                 if Self.saysWhatItDidNotReadAboveTheList(files: cloud.files) {
                     UnreadableFoldersNotice(folders: cloud.notRead)
                     if !whyPartlyRead.isEmpty {
-                        Notice(title: Text(Self.partlyReadTitle), detail: partlyReadNote) {
-                            UnreadableFoldersActions(folders: [], needsFullDiskAccess: true)
+                        Notice(
+                            title: Text(Self.partlyReadTitle), detail: partlyReadNote,
+                            kind: accessHelp == .onceTurnedOn ? .problem : .note
+                        ) {
+                            UnreadableFoldersActions(folders: [], needsFullDiskAccess: cloud.needsFullDiskAccess)
                         }
                         .padding(.vertical, 6)
                         .listRowSeparator(.hidden)
@@ -163,11 +166,19 @@ struct CloudView: View {
                 ContentUnavailableView.search(text: searchText)
             } else if cloud.couldNotRead {
                 ContentUnavailableView {
-                    Label("iCloud Drive Couldn’t Be Read", systemImage: "lock")
+                    Label("iCloud Drive Could Not Be Read", systemImage: "lock")
                 } description: {
-                    Text("Peel needs Full Disk Access to see what iCloud files are kept on this Mac. Turn it on from Home.")
+                    switch accessHelp {
+                    case .onceTurnedOn:
+                        Text("Peel needs Full Disk Access to see what iCloud files are kept on this Mac. Turn it on from Home.")
+                    case .afterARescan: Text(verbatim: UnreadableFoldersNotice.rescan)
+                    case .none:
+                        Text("macOS did not let Peel read it, so Peel cannot tell what iCloud files are kept on this Mac.")
+                    }
                 } actions: {
-                    Button("Open Home") { Navigator.shared.requestedTool = .home }
+                    if accessHelp == .onceTurnedOn {
+                        Button("Open Home") { Navigator.shared.requestedTool = .home }
+                    }
                 }
             } else if cloud.files?.isEmpty == true, cloud.hasMoreThanItRead {
                 // The scan stopped early, so an empty list does not mean there is nothing to free.
@@ -191,7 +202,7 @@ struct CloudView: View {
                     }
                 } actions: {
                     EmptyStateActions {
-                        UnreadableFoldersActions(folders: cloud.notRead, needsFullDiskAccess: !whyPartlyRead.isEmpty)
+                        UnreadableFoldersActions(folders: cloud.notRead, needsFullDiskAccess: cloud.needsFullDiskAccess)
                     }
                 }
             } else if cloud.files?.isEmpty == true, cloud.isNotSetUp {
@@ -314,10 +325,18 @@ struct CloudView: View {
         Self.whyPartlyRead(restNotRead: cloud.readOnlyTheHomesFolders, folders: cloud.unreadableFolders)
     }
 
-    /// The reasons, then, once Full Disk Access may have been given, that it takes reopening Peel.
+    private var accessHelp: FullDiskAccessHelp {
+        home.fullDiskAccessHelp(isNeeded: cloud.needsFullDiskAccess)
+    }
+
+    /// The reasons, then what to do once Full Disk Access is on.
     private var partlyReadNote: Text {
-        let sentences = whyPartlyRead.map { String(localized: $0) }
-            + (home.needsRelaunchForFullDiskAccess ? [HomeModel.reopenForFullDiskAccess] : [])
+        let next: String? = switch accessHelp {
+        case .onceTurnedOn: home.needsRelaunchForFullDiskAccess ? HomeModel.reopenForFullDiskAccess : nil
+        case .afterARescan: UnreadableFoldersNotice.rescan
+        case .none: nil
+        }
+        let sentences = whyPartlyRead.map { String(localized: $0) } + [next].compactMap(\.self)
         return Text(verbatim: sentences.joined(separator: "\n\n"))
     }
 
@@ -372,7 +391,7 @@ struct CloudView: View {
             notices.append(SkeletonNotice.kind(buttons: 1, isPadded: true))
         }
         if !whyPartlyRead.isEmpty {
-            notices.append(SkeletonNotice.kind(buttons: 1, isPadded: true))
+            notices.append(SkeletonNotice.kind(buttons: cloud.needsFullDiskAccess ? 1 : 0, isPadded: true))
         }
         return notices
     }

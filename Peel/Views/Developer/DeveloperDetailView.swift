@@ -4,6 +4,7 @@ import SwiftUI
 struct DeveloperDetailView: View {
     @Environment(DeveloperLibrary.self) private var developer
     @Environment(SelectionCarrier.self) private var carrier
+    @Environment(HomeModel.self) private var home
     let environment: DeveloperEnvironment
 
     static let keptNote: LocalizedStringResource = "Peel does not select these for you, and Select Recommended leaves them out: each row says why. You can still select them yourself."
@@ -153,7 +154,7 @@ struct DeveloperDetailView: View {
         case nil, .keptByDefault:
             return nil
         case .heldBack(let heldBack):
-            return String(localized: heldBack.explanation)
+            return String(localized: heldBack.explanation(mayNeedFullDiskAccess: home.fullDiskAccessMayBeMissing))
         case .notTheTools:
             return String(localized: "Not selected: nothing shows that \(environment.name) made this folder.")
         case .workspaceMayBeInUse(let lastUsed):

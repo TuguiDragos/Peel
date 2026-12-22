@@ -7,6 +7,7 @@ struct InstallerDetailView: View {
 
     @Environment(InstallerLibrary.self) private var installers
     @Environment(HelperModel.self) private var helper
+    @Environment(HomeModel.self) private var home
     @Environment(SelectionCarrier.self) private var carrier
     @Environment(\.pageStanding) private var standing
     let kind: InstallerItem.Kind
@@ -48,7 +49,9 @@ struct InstallerDetailView: View {
                             icon: .file(item.url),
                             detail: detail(for: item),
                             kind: Self.day(of: item, showsDays: showsDays),
-                            warning: Self.warning(for: item),
+                            warning: Self.warning(
+                                for: item, mayNeedFullDiskAccess: home.fullDiskAccessMayBeMissing
+                            ),
                             size: item.size ?? 0,
                             isMeasured: item.size != nil,
                             isLocked: item.isLocked(canUseHelper: helper.canAct),
@@ -151,9 +154,13 @@ struct InstallerDetailView: View {
 
     /// What a row's note says with its detail: why the item is left for the person to choose, and why moving it frees
     /// less than its size.
-    static func warning(for item: InstallerItem) -> String? {
+    static func warning(for item: InstallerItem, mayNeedFullDiskAccess: Bool = false) -> String? {
         let lines = [
-            item.heldBack.map { String(localized: $0.explanation(keptInStepBy: item.syncedBy, openBy: item.openBy)) },
+            item.heldBack.map {
+                String(localized: $0.explanation(
+                    mayNeedFullDiskAccess: mayNeedFullDiskAccess, keptInStepBy: item.syncedBy, openBy: item.openBy
+                ))
+            },
             item.takesOnDisk.map {
                 String(localized: "Moving this frees less than its size of \($0.byteCount): another file shares its storage, or it takes less room on disk than that.")
             },

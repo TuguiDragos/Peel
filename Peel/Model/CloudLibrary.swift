@@ -39,6 +39,7 @@ final class CloudLibrary {
     private(set) var notRead: [URL] = []
     /// iCloud Drive's own folder couldn't be read, so the list holds only what is in Desktop and Documents.
     private(set) var readOnlyTheHomesFolders = false
+    private(set) var needsFullDiskAccess = false
     var selectedURLs: Set<URL> = [] {
         didSet { updateSelectedSize() }
     }
@@ -112,6 +113,7 @@ final class CloudLibrary {
         unreadableFolders = found.unreadableFolders
         notRead = found.notRead
         readOnlyTheHomesFolders = found.readOnlyTheHomesFolders
+        needsFullDiskAccess = found.needsFullDiskAccess
         selectedURLs.formIntersection(Set(found.files.map(\.url)))
     }
 

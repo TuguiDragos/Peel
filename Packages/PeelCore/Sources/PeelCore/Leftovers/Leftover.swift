@@ -484,8 +484,6 @@ public struct LeftoverScan: Sendable {
     public var crowdedFolders: [CrowdedFolder] = []
     /// The crowded folders the app's page names: those that could hold what an uninstall would take.
     public var crowdedFoldersOfTheApp: [CrowdedFolder] { crowdedFolders.filter(\.concernsTheApp) }
-    /// True when macOS's privacy protection, not ordinary permissions, kept Peel out of one of `unreadableLocations`,
-    /// so Full Disk Access would open it.
     public var needsFullDiskAccess = false
 
     /// Holds back, as `beyondTheHelper`, each item that needs an administrator and that the helper would refuse
