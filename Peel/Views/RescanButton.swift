@@ -18,19 +18,32 @@ struct RescanButton: View {
     @State private var shownAt: ContinuousClock.Instant?
     @State private var id = UUID()
 
+    /// What the button does, and the View menu with it.
+    private var rescan: MenuCommand {
+        MenuCommand(title: title, isEnabled: !isWorking && !isDisabled && scan?.isRunning != true) {
+            Task { await run() }
+        }.from(standing)
+    }
+
+    private var stop: MenuCommand? {
+        scan.map { scan in
+            MenuCommand(title: "Stop", isEnabled: scan.isRunning && !isDisabled) { scan.stop() }.from(standing)
+        }
+    }
+
     var body: some View {
         // On the shared busy timing, so a very short scan doesn't flash the button into Stop and back.
         BusyShown(isBusy: scan?.isRunning == true && !isDisabled) { isStoppable in
-            if isStoppable, let scan {
-                Button("Stop", systemImage: "xmark") { scan.stop() }
+            if isStoppable, let stop {
+                Button("Stop", systemImage: "xmark", action: stop.perform)
                     .help(Text("Stop the scan"))
             } else {
-                Button(String(localized: title), systemImage: "arrow.clockwise") {
-                    Task { await run() }
-                }
-                .symbolEffect(.rotate.clockwise, options: .repeat(.continuous), isActive: isRunning && !reduceMotion)
-                .help(Text(title))
-                .disabled(isWorking || isDisabled || scan?.isRunning == true)
+                Button(String(localized: title), systemImage: "arrow.clockwise", action: rescan.perform)
+                    .symbolEffect(
+                        .rotate.clockwise, options: .repeat(.continuous), isActive: isRunning && !reduceMotion
+                    )
+                    .help(Text(title))
+                    .disabled(!rescan.isEnabled)
             }
         }
         .onAppear(perform: offer)
@@ -41,16 +54,7 @@ struct RescanButton: View {
     }
 
     private func offer() {
-        let isScanning = scan?.isRunning == true
-        PageCommands.shared.offer(
-            rescan: MenuCommand(title: title, isEnabled: !isWorking && !isDisabled && !isScanning) {
-                Task { await run() }
-            }.from(standing),
-            stop: scan.map { scan in
-                MenuCommand(title: "Stop", isEnabled: isScanning && !isDisabled) { scan.stop() }.from(standing)
-            },
-            from: id
-        )
+        PageCommands.shared.offer(rescan: rescan, stop: stop, from: id)
     }
 
     /// Runs the action on the busy timing: the spinning symbol appears only after `Busy.beforeShowing`, and

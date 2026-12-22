@@ -171,15 +171,18 @@ struct InflectionMarkupTests {
         where file.path(percentEncoded: false).contains("/Peel/Views/")
             && !file.lastPathComponent.hasSuffix("List.swift") {
             let text = try String(contentsOf: file, encoding: .utf8)
-            for offer in text.components(separatedBy: ".focusedSceneValue(").dropFirst() {
+            for offer in text.split(separator: /\.focused(?:Scene)?Value\(/).dropFirst() {
                 let lines = offer.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
                 guard let command = commands.first(where: { lines[0].hasPrefix("\\.\($0),") }) else { continue }
                 offers += 1
                 let whole = lines[0].hasSuffix(",") ? lines[1] : lines[0]
-                #expect(whole.contains(".from(standing)"), "\(file.lastPathComponent) offers \(command) after its row")
+                #expect(
+                    whole.contains(/\.from\((?:standing|pageStanding)\)/),
+                    "\(file.lastPathComponent) offers \(command) after its row"
+                )
             }
         }
-        #expect(offers >= 5)
+        #expect(offers >= 6)
     }
 
     /// `standardizedFileURL` and `fileExists` ask the disk, and on a network disk that stopped answering the app's main

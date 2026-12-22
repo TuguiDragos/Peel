@@ -5,6 +5,7 @@ import SwiftUI
 struct HistoryDetailView: View {
     @Environment(RemovalHistoryStore.self) private var history
     @Environment(HelperModel.self) private var helper
+    @Environment(\.pageStanding) private var pageStanding
     /// Nil until the disk has answered. An empty value would show every record as gone from the Trash for a
     /// moment, and offer to forget records that are still there.
     @State private var standing: RemovalStanding?
@@ -51,7 +52,7 @@ struct HistoryDetailView: View {
         }
         // While the keyboard focus is in this page, its bar included, Edit > Select and Command-A act on its items;
         // elsewhere, on the removals, as the list beside it offers them to the whole window.
-        .focusedValue(\.selectRows, standing.flatMap(itemCommands(in:)))
+        .focusedValue(\.selectRows, standing.flatMap(itemCommands(in:))?.from(pageStanding))
     }
 
     private func page(isShowingRestore: Bool) -> some View {

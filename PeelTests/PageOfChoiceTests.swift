@@ -110,6 +110,53 @@ struct PageOfChoiceTests {
         #expect(shown.built.actedOn == ["first", "second"])
     }
 
+    /// A page whose Rescan stands in the toolbar of the window, as on the page of an app.
+    private struct Rescanned: View {
+        let beside: Beside
+        let built: Built
+        let title: LocalizedStringResource
+
+        var body: some View {
+            PageOfChoice(beside.choice) { choice in
+                Text(verbatim: choice)
+                    .toolbar {
+                        ToolbarItem {
+                            RescanButton(isRunning: .constant(false), title: title) { built.actedOn.append(choice) }
+                                .id(choice)
+                        }
+                    }
+            }
+        }
+    }
+
+    @Test(.untilItIsAHang) func theRescanInTheToolbarOfAPageActsOnlyWhileItsRowIsTheChosenOne() async throws {
+        let beside = Beside()
+        let built = Built()
+        let title: LocalizedStringResource = "Rescan \(UUID().uuidString)"
+        // Of a view set on the window by hand, the toolbar lets its items go as soon as it has made them.
+        let page = NSHostingController(rootView: Rescanned(beside: beside, built: built, title: title))
+        page.sceneBridgingOptions = .toolbars
+        let window = NSWindow(contentViewController: page)
+        let offered = {
+            window.layoutIfNeeded()
+            return PageCommands.shared.rescan.flatMap { $0.title == title ? $0 : nil }
+        }
+        try await until("the toolbar offers the Rescan of the page", pause: .milliseconds(10)) { offered() != nil }
+        let first = try #require(offered())
+
+        beside.choice = "second"
+        first.perform()
+        window.layoutIfNeeded()
+        first.perform()
+
+        // A command only starts its action, which runs after what is running now.
+        try await until("the Rescan of the page of the choice acts", pause: .milliseconds(10)) {
+            offered()?.perform()
+            return built.actedOn.last == "second"
+        }
+        #expect(!built.actedOn.contains("first"))
+    }
+
     /// On a loop of its own, which nothing else wakes.
     @Test(.untilItIsAHang) func thePassEndsAlsoWhenAskedAsTheLoopIsAboutToWait() async {
         let result = await withCheckedContinuation { continuation in
