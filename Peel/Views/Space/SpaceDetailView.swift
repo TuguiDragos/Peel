@@ -31,7 +31,7 @@ struct SpaceDetailView: View {
                     }
                 }
                 if !item.isReadOnly, let plan, Self.showsDeveloperNotice(for: plan) {
-                    developerNotice(plan, sizes: plan.developerSizes ?? [:])
+                    Self.developerNotice(plan.leftToDeveloper, sizes: plan.developerSizes ?? [:])
                         .listRowSeparator(.hidden)
                 }
             }
@@ -285,10 +285,13 @@ struct SpaceDetailView: View {
     }
 
     /// Why the area's size in the list is more than this page can move, and where the rest is freed.
-    private func developerNotice(_ plan: SpaceRemoval.Plan, sizes: [URL: Int64]) -> some View {
-        let folders = plan.leftToDeveloper.sorted { SizeTotal([sizes[$1]]) < SizeTotal([sizes[$0]]) }
+    static func developerNotice(_ left: [URL], sizes: [URL: Int64]) -> some View {
+        let folders = left.sorted { SizeTotal([sizes[$1]]) < SizeTotal([sizes[$0]]) }
+        // "Over 888.88 GB" is the widest a size gets in the title.
+        let widest = SizeTotal([888_880_000_000, nil])
         return Notice(
-            title: Text(Self.developerTitle(SizeTotal(folders.map { sizes[$0] }))),
+            title: Text(developerTitle(SizeTotal(folders.map { sizes[$0] }))),
+            otherTitles: [SizeTotal([nil]), widest].map { Text(developerTitle($0)) },
             detail: Text("The Developer page frees them, keeping what is more than a cache."),
             kind: .note
         ) {

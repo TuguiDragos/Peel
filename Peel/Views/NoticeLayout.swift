@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A notice's mark, words, detail and buttons, each named with `noticePart(_:)`, placed as `NoticePlan` says.
 struct NoticeLayout: Layout {
-    enum Part: Sendable { case mark, words, detail, actions }
+    enum Part: Sendable { case mark, words, otherWords, detail, actions }
 
     var markGap: CGFloat = 0
     var detailGap: CGFloat = 1
@@ -21,7 +21,7 @@ struct NoticeLayout: Layout {
         for subview in subviews {
             let frame = switch subview[NoticePart.self] {
             case .mark: plan.mark
-            case .words: plan.words
+            case .words, .otherWords: plan.words
             case .detail: plan.detail
             case .actions: plan.actions
             }
@@ -47,11 +47,18 @@ struct NoticeLayout: Layout {
                 $0.dimensions(in: .unspecified)[.firstTextBaseline] - middle.topOfAMark(mark.height) + mark.height / 2
             }
         }
+        let words = part(.words).map(size(of:)) ?? { _ in .zero }
+        let others = subviews.filter { $0[NoticePart.self] == .otherWords }.map(size(of:))
+        let mostWords: (CGFloat?) -> CGSize = { width in
+            others.map { $0(width) }.reduce(words(width)) { most, other in
+                CGSize(width: max(most.width, other.width), height: max(most.height, other.height))
+            }
+        }
         return NoticePlan(
             width: width, mark: mark, actions: oneLine,
             actionsUnder: width.flatMap { width in actions.map { size(of: $0)(width) } } ?? oneLine,
             markGap: markGap, detailGap: detailGap, actionsGap: actionsGap, actionsTop: actionsTop,
-            words: part(.words).map(size(of:)) ?? { _ in .zero }, detail: part(.detail).map(size(of:)),
+            words: words, mostWords: others.isEmpty ? nil : mostWords, detail: part(.detail).map(size(of:)),
             markMiddle: markMiddle, wrapping: wrapping
         )
     }

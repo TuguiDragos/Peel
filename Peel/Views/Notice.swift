@@ -18,6 +18,9 @@ struct Notice<Actions: View>: View {
     }
 
     let title: Text
+    /// The other titles it takes as what it says becomes known. It keeps the room for the longest, so nothing around it
+    /// moves then.
+    var otherTitles: [Text] = []
     /// What more there is to know, in the circled i beside the title. Nil when there is nothing to add.
     let detail: Text?
     var kind = Kind.problem
@@ -44,17 +47,13 @@ struct Notice<Actions: View>: View {
         ) {
             mark
                 .noticePart(.mark)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                title
-                    .font(titleFont)
-                    .foregroundStyle(titleColor)
-                    .barInSkeleton(titleFont)
-                if let detail {
-                    InfoNote(about: title, detail: detail, link: link?.url, linkTitle: link?.title, isAlbum: isAlbum)
-                        .beside(titleFont)
-                }
+            words(title)
+                .noticePart(.words)
+            ForEach(otherTitles.indices, id: \.self) { index in
+                words(otherTitles[index])
+                    .hidden()
+                    .noticePart(.otherWords)
             }
-            .noticePart(.words)
             if let step {
                 stepWithItsCommand(step)
                     .noticePart(.detail)
@@ -65,6 +64,19 @@ struct Notice<Actions: View>: View {
         .padding(.horizontal, standsInItsSection ? 0 : 12)
         .padding(.vertical, standsInItsSection ? 2 : 8)
         .modifier(NoticeBackground(isAlbum: isAlbum, isDrawn: !standsInItsSection))
+    }
+
+    private func words(_ title: Text) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            title
+                .font(titleFont)
+                .foregroundStyle(titleColor)
+                .barInSkeleton(titleFont)
+            if let detail {
+                InfoNote(about: title, detail: detail, link: link?.url, linkTitle: link?.title, isAlbum: isAlbum)
+                    .beside(titleFont)
+            }
+        }
     }
 
     /// In a grouped form the section draws the notice's box, so the notice draws none of its own.

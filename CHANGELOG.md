@@ -679,6 +679,8 @@ Every change is below, in detail.
   such as `Adobe`, and the folder a Chromium browser keeps its caches in, such as `BraveSoftware` for Brave.
 - App Caches no longer recommends a folder that is the home of rustup or Cargo, moved there through `RUSTUP_HOME` or
   `CARGO_HOME`, and leaves the folder holding the sessions Zellij can bring back after you quit.
+- On the page of an area, the note about developer tools keeps its height while Peel measures their folders. In some
+  languages the list under it moved when the size came.
 
 #### Developer
 

@@ -20,22 +20,27 @@ public struct NoticePlan: Equatable, Sendable {
     ///   - actions: The buttons on one line. With no width there are none.
     ///   - actionsUnder: The buttons under the words, laid out across the whole width.
     ///   - words: The words' size at a width, or on one line for nil: a title, or a block that keeps its lines.
+    ///   - mostWords: The same for the longest the words get once they change. The notice is arranged for these, so
+    ///     nothing around the words moves then.
     ///   - detail: The detail's size likewise, under the words.
     ///   - markMiddle: Where the mark's middle goes beside the words' first line, from the words' top.
     ///   - wrapping: How words that would wrap beside the buttons give way to them.
     public init(
         width: CGFloat?, mark: CGSize, actions: CGSize, actionsUnder: CGSize, markGap: CGFloat, detailGap: CGFloat,
-        actionsGap: CGFloat, actionsTop: CGFloat, words: (CGFloat?) -> CGSize, detail: ((CGFloat?) -> CGSize)?,
-        markMiddle: CGFloat? = nil, wrapping: Wrapping = .keepsTheLines
+        actionsGap: CGFloat, actionsTop: CGFloat, words: (CGFloat?) -> CGSize,
+        mostWords: ((CGFloat?) -> CGSize)? = nil, detail: ((CGFloat?) -> CGSize)?, markMiddle: CGFloat? = nil,
+        wrapping: Wrapping = .keepsTheLines
     ) {
         let markRoom = mark.width > 0 ? mark.width + markGap : 0
         let hasActions = actions.width > 0
         let actionsRoom = hasActions ? actionsGap + actions.width : 0
-        let oneLine = Parts(words: words(nil), detail: detail?(nil))
+        func most(_ width: CGFloat?) -> CGSize { mostWords?(width) ?? words(width) }
+        let oneLine = Parts(words: most(nil), detail: detail?(nil))
         guard let width, width.isFinite else {
             let room = max(oneLine.words.width, oneLine.detail?.width ?? 0)
             self.init(
-                arranged: oneLine, beside: true, centered: false, room: room, width: markRoom + room + actionsRoom,
+                arranged: oneLine, wordsWidth: room, beside: true, centered: false, room: room,
+                width: markRoom + room + actionsRoom,
                 mark: mark, markRoom: markRoom, actions: hasActions ? actions : .zero, gaps: (detailGap, actionsTop),
                 firstLine: oneLine.words.height, markMiddle: markMiddle
             )
@@ -43,8 +48,8 @@ public struct NoticePlan: Equatable, Sendable {
         }
         let room = max(width - markRoom - actionsRoom, 0)
         let wholeRoom = max(width - markRoom, 0)
-        let beside = Parts(words: words(room), detail: detail?(room))
-        let under = Parts(words: words(wholeRoom), detail: detail?(wholeRoom))
+        let beside = Parts(words: most(room), detail: detail?(room))
+        let under = Parts(words: most(wholeRoom), detail: detail?(wholeRoom))
         let wrapsBeside = wrapping == .besideTheButtons
         let isBeside = hasActions
             ? beside.fit(in: room) && (wrapsBeside || beside.words.height <= under.words.height)
@@ -54,10 +59,12 @@ public struct NoticePlan: Equatable, Sendable {
             : oneLine.fit(in: wholeRoom)
         let centered = !wrapsBeside && hasActions && !isBeside && oneLine.fit(in: wholeRoom)
         let parts = centered ? oneLine : isBeside ? beside : under
+        let given = isBeside ? room : wholeRoom
         self.init(
-            arranged: parts, beside: isBeside, centered: centered, room: isBeside ? room : wholeRoom, width: width,
-            mark: mark, markRoom: markRoom, actions: !hasActions ? .zero : isBeside ? actions : actionsUnder,
-            gaps: (detailGap, actionsTop), firstLine: oneLine.words.height, markMiddle: markMiddle
+            arranged: parts, wordsWidth: centered ? words(nil).width : given, beside: isBeside, centered: centered,
+            room: given, width: width, mark: mark, markRoom: markRoom,
+            actions: !hasActions ? .zero : isBeside ? actions : actionsUnder, gaps: (detailGap, actionsTop),
+            firstLine: oneLine.words.height, markMiddle: markMiddle
         )
     }
 
@@ -82,9 +89,9 @@ public struct NoticePlan: Equatable, Sendable {
     }
 
     private init(
-        arranged parts: Parts, beside: Bool, centered: Bool, room: CGFloat, width: CGFloat, mark: CGSize,
-        markRoom: CGFloat, actions: CGSize, gaps: (detail: CGFloat, actionsTop: CGFloat), firstLine: CGFloat,
-        markMiddle: CGFloat?
+        arranged parts: Parts, wordsWidth: CGFloat, beside: Bool, centered: Bool, room: CGFloat, width: CGFloat,
+        mark: CGSize, markRoom: CGFloat, actions: CGSize, gaps: (detail: CGFloat, actionsTop: CGFloat),
+        firstLine: CGFloat, markMiddle: CGFloat?
     ) {
         let middle = markMiddle ?? firstLine / 2
         let wordsTop = max(mark.height / 2 - middle, 0)
@@ -95,12 +102,10 @@ public struct NoticePlan: Equatable, Sendable {
         )
         let height = beside ? max(stack, actions.height) : stack
         let top = beside ? (height - stack) / 2 : 0
-        let wordsX = centered ? (width - markRoom - parts.words.width) / 2 + markRoom : markRoom
+        let wordsX = centered ? (width - markRoom - wordsWidth) / 2 + markRoom : markRoom
         isBeside = beside
         self.mark = CGRect(origin: CGPoint(x: wordsX - markRoom, y: top + markTop), size: mark)
-        words = CGRect(
-            x: wordsX, y: top + wordsTop, width: centered ? parts.words.width : room, height: parts.words.height
-        )
+        words = CGRect(x: wordsX, y: top + wordsTop, width: wordsWidth, height: parts.words.height)
         detail = parts.detail.map {
             CGRect(
                 x: centered ? (width - $0.width) / 2 : markRoom, y: top + detailTop,

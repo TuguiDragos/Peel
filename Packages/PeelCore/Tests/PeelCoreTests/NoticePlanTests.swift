@@ -15,15 +15,32 @@ struct NoticePlanTests {
 
     private func plan(
         width: CGFloat?, mark: CGSize? = nil, actions: CGSize, markGap: CGFloat = 10,
-        title: @escaping (CGFloat?) -> CGSize, detail: ((CGFloat?) -> CGSize)? = nil, markMiddle: CGFloat? = nil,
+        title: @escaping (CGFloat?) -> CGSize, longest: ((CGFloat?) -> CGSize)? = nil,
+        detail: ((CGFloat?) -> CGSize)? = nil, markMiddle: CGFloat? = nil,
         wrapping: NoticePlan.Wrapping = .keepsTheLines
     ) -> NoticePlan {
         let under = actions.width > 0 ? CGSize(width: width ?? actions.width, height: actions.height) : .zero
         return NoticePlan(
             width: width, mark: mark ?? self.mark, actions: actions, actionsUnder: under, markGap: markGap,
-            detailGap: 1, actionsGap: 10, actionsTop: 8, words: title, detail: detail, markMiddle: markMiddle,
-            wrapping: wrapping
+            detailGap: 1, actionsGap: 10, actionsTop: 8, words: title, mostWords: longest, detail: detail,
+            markMiddle: markMiddle, wrapping: wrapping
         )
+    }
+
+    @Test func aNoticeIsArrangedForTheLongestItsWordsGet() {
+        for width in stride(from: 300.0, through: 700, by: 20) {
+            let actions = CGSize(width: 200, height: 24)
+            let now = plan(width: width, actions: actions, title: text(250), longest: text(330))
+            let then = plan(width: width, actions: actions, title: text(330))
+            #expect(now.isBeside == then.isBeside && now.size == then.size && now.actions == then.actions, "\(width)")
+        }
+    }
+
+    @Test func wordsOverTheirButtonsStandInTheMiddleHoweverLongTheyGet() {
+        let plan = plan(width: 480, actions: CGSize(width: 200, height: 24), title: text(250), longest: text(330))
+        #expect(!plan.isBeside)
+        #expect(plan.words.width == 250)
+        #expect((plan.mark.minX + plan.words.maxX) / 2 == 240)
     }
 
     @Test func aDetailNeverRunsUnderTheButtons() {
