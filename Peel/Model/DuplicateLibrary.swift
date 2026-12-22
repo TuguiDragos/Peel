@@ -61,8 +61,19 @@ final class DuplicateLibrary {
     /// Numbers each scan, so a stopped scan that finishes late can't replace a newer scan's results.
     private var generation = 0
 
-    init(defaults: UserDefaults = PeelPreferences.store) {
+    typealias Scanning = @Sendable (
+        DuplicateScanOptions, Exclusions, @escaping @Sendable (DuplicateScanProgress) -> Void
+    ) async throws -> DuplicateScan
+    @ObservationIgnored private let scanning: Scanning
+
+    init(
+        defaults: UserDefaults = PeelPreferences.store,
+        scanning: @escaping Scanning = {
+            try await DuplicateFinder(exclusions: $1, digestMemory: DigestMemory()).scan($0, progress: $2)
+        }
+    ) {
         self.defaults = defaults
+        self.scanning = scanning
         let saved = { (key: String) in defaults.stringArray(forKey: key)?.map(Self.folder(atPath:)) }
         let folders = saved(Self.foldersKey) ?? DuplicateFinder().defaultFolders
         self.folders = folders
@@ -216,8 +227,7 @@ final class DuplicateLibrary {
             }
         }
         do {
-            let result = try await DuplicateFinder(exclusions: exclusions, digestMemory: DigestMemory())
-                .scan(options) { continuation.yield($0) }
+            let result = try await scanning(options, exclusions) { continuation.yield($0) }
             guard current == generation else { return }
             scan = result
             filteredBy = exclusions

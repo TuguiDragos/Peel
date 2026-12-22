@@ -83,7 +83,9 @@ struct DuplicateList: View {
                 DuplicateScanProgressView()
                     .centeredOnColumn()
             } else if stage != .idle {
+                // Even empty, the column keeps a scroll view, or macOS 26 draws lines across it.
                 Color.clear
+                    .centeredOnColumn()
             } else if let scan = duplicates.scan {
                 let folderGroups = scan.folderGroups.filter { $0.matches(searchText) }
                 let groups = scan.groups.filter { $0.matches(searchText) }
