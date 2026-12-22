@@ -37,7 +37,11 @@ struct HomebrewList: View {
 
     /// Whether the page shows the sections Homebrew fills above the packages; a search lists only matching packages.
     private var showsHomebrew: Bool {
-        searchText.isEmpty && homebrew.isInstalled && !homebrew.needsDefinitions
+        searchText.isEmpty && homebrew.isInstalled && !homebrew.needsDefinitions && !firstReadingWasStopped
+    }
+
+    private var firstReadingWasStopped: Bool {
+        homebrew.packages == nil && homebrew.scanRun.wasStopped
     }
 
     /// Upgrade All and Forget All sit in the headings of lists, where Tab never goes, so File offers them too, while
@@ -126,7 +130,7 @@ struct HomebrewList: View {
         .fadesInColumn(on: [homebrew.findings == nil, homebrew.advisories == nil])
         .columnSearch(
             text: $searchText, prompt: "Search Homebrew",
-            when: homebrew.packages?.isEmpty == false || homebrew.packages == nil && !homebrew.scanRun.wasStopped
+            when: homebrew.packages?.isEmpty == false || homebrew.packages == nil && !firstReadingWasStopped
                 && SkeletonShapes.listed(3..<5, of: .homebrew)
         )
         .navigationTitle(Text(Tool.homebrew.title))
@@ -808,7 +812,7 @@ struct HomebrewList: View {
         if homebrew.needsDefinitions, homebrew.packages?.isEmpty != false {
             return homebrew.runningCommand == nil ? .message : .scanning(.homebrewUpdate)
         }
-        if homebrew.packages == nil { return homebrew.scanRun.wasStopped ? .stopped : .scanning(.walk) }
+        if homebrew.packages == nil { return firstReadingWasStopped ? .stopped : .scanning(.walk) }
         if shown.isEmpty, !searchText.isEmpty { return .message }
         return .content
     }

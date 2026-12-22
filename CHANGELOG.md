@@ -660,6 +660,8 @@ Every change is below, in detail.
   no Upgrade on the page of a package, no Update Homebrew in Maintenance, and no count of updates in the menu bar panel.
   A formula the vulnerability scan found shows the command that upgrades it in Terminal, and the package of Peel still
   says how Peel updates itself.
+- Stopped while it read Homebrew for the first time, the page shows only that the scan was stopped, where the message
+  stood over the rows of the page.
 
 #### Space
 
