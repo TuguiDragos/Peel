@@ -82,13 +82,13 @@ public enum RunningCopies {
         }
     }
 
-    /// The background programs of `apps` that launchd runs as their jobs. Nobody is asked to quit one, which has no
-    /// window or would only start again: moving the app stops its job.
+    /// The background programs of `apps` that launchd runs as their jobs, with what each started. Nobody is asked to
+    /// quit one, which has no window or would only start again: moving the app stops its job.
     @concurrent
     public static func keptRunningByJobs(inside apps: [URL]) async -> Set<pid_t> {
         var found: Set<pid_t> = []
         for app in apps {
-            found.formUnion(await LaunchdCleanup.running(inside: app).map(\.pid))
+            for job in await LaunchdCleanup.running(inside: app) { found.formUnion(job.processes) }
         }
         return found
     }

@@ -72,6 +72,11 @@ enum LaunchdCleanup {
         var loadsInTheBackgroundSession = false
         /// Whether the person sees it as an open app, one launchd may start again when it quits.
         var isOpen = false
+        /// What it started that runs from inside the app too, each with its program, but for an open app, which the
+        /// person quits.
+        var others: [pid_t: String] = [:]
+
+        var processes: Set<pid_t> { Set(others.keys).union([pid]) }
 
         var domain: String { LaunchdCleanup.domain(isDaemon: isDaemon, background: loadsInTheBackgroundSession) }
 
@@ -126,7 +131,7 @@ enum LaunchdCleanup {
         isOpen: @Sendable (pid_t) -> Bool = OpenApps.isOpen
     ) async -> [Running] {
         let bundle = PathPattern.comparablePath(of: PathPattern.canonical(app))
-        var found: [Running] = []
+        var found: [(job: Running, coalition: Int?)] = []
         for (isDaemon, background) in [(false, false), (false, true), (true, false)] {
             let domain = domain(isDaemon: isDaemon, background: background)
             let services = Launchctl.parseSystemServices(await launchctl(["print", domain]).output) ?? [:]
@@ -134,17 +139,26 @@ enum LaunchdCleanup {
                 guard let program = RunningProgram.path(of: pid),
                       PathComponents.isPath(PathPattern.comparablePath(of: URL(filePath: program)), inside: bundle)
                 else { continue }
-                let path = Launchctl.parseDetails(await launchctl(["print", "\(domain)/\(label)"]).output)?.path
+                let printed = await launchctl(["print", "\(domain)/\(label)"]).output
+                let path = Launchctl.parseDetails(printed)?.path
                 let isOpen = isOpen(pid)
                 if isOpen, startsAgainOnceQuit(label, isDaemon: isDaemon, from: path, in: app) == false { continue }
                 let plist = path.flatMap { jobs(for: [URL(filePath: $0)], environment: environment).first?.plist }
-                found.append(Running(
+                found.append((Running(
                     label: label, isDaemon: isDaemon, pid: pid, plist: plist, loadsInTheBackgroundSession: background,
                     isOpen: isOpen
-                ))
+                ), Launchctl.parseCoalition(printed)))
             }
         }
-        return found
+        guard !found.isEmpty else { return [] }
+        for (pid, program) in RunningProgram.running(inside: bundle)
+        where !isOpen(pid) && !found.contains(where: { $0.job.pid == pid }) {
+            guard let coalition = Launchctl.parseCoalition(await launchctl(["print", "pid/\(pid)"]).output),
+                  let index = found.firstIndex(where: { $0.coalition == coalition })
+            else { continue }
+            found[index].job.others[pid] = program
+        }
+        return found.map(\.job)
     }
 
     /// Whether launchd starts a job of `app` again once it quits, as the file at `path` says, or `app` itself for a job
@@ -167,7 +181,7 @@ enum LaunchdCleanup {
         launchctl: AskLaunchctl = { await Launchctl.run($0) }
     ) async -> [Running] {
         var stopped: [Running] = []
-        var ending: [pid_t] = []
+        var ending: [(pid: pid_t, others: [pid_t: String])] = []
         for job in jobs {
             var pid = job.pid
             if job.isOpen {
@@ -179,16 +193,26 @@ enum LaunchdCleanup {
                 job.label, in: job.domain, isDaemon: job.isDaemon, canUseHelper: canUseHelper, with: launchctl
             ) else { continue }
             stopped.append(job)
-            ending.append(pid)
+            ending.append((pid, job.others))
         }
-        let ends = ProcessEnds.of(ending)
         await withTaskGroup(of: Void.self) { group in
-            group.addTask { for await _ in ends {} }
-            group.addTask { try? await Task.sleep(for: .seconds(patience)) }
-            await group.next()
-            group.cancelAll()
+            for (pid, others) in ending {
+                group.addTask { await end(others, startedBy: pid, within: patience) }
+            }
         }
         return stopped
+    }
+
+    /// Waits for `process`, whose job was stopped, to end, then ends what it started and left: launchd ends only what
+    /// shares its process group, unless its file says otherwise (`launchd.plist(5)`, AbandonProcessGroup).
+    private static func end(
+        _ others: [pid_t: String], startedBy process: pid_t, within patience: TimeInterval
+    ) async {
+        guard await ProcessEnds.ends(process, within: patience) else { return }
+        let left = others.filter { RunningProgram.path(of: $0.key) == $0.value && kill($0.key, SIGTERM) == 0 }
+        await withTaskGroup(of: Void.self) { group in
+            for other in left.keys { group.addTask { _ = await ProcessEnds.ends(other, within: patience) } }
+        }
     }
 
     /// Whether the job launchd runs under `job`'s label comes from `job`'s file: not when launchd names another file

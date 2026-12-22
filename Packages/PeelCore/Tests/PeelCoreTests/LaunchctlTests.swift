@@ -115,6 +115,29 @@ struct LaunchctlTests {
         #expect(try #require(Launchctl.parseDetails(printed)).pid == 5236)
     }
 
+    @Test func readsTheCoalitionOfAJobAndOfAProcess() {
+        let printed = """
+        pid/93812 = {
+        \ttype = pid
+        \thandle = 93812
+
+        \tresource coalition = {
+        \t\tID = 20598
+        \t\ttype = resource
+        \t\tname = application.org.example.tide.1.2
+        \t}
+
+        \tjetsam coalition = {
+        \t\tID = 20599
+        \t}
+        }
+        """
+
+        #expect(Launchctl.parseCoalition(printed) == 20598)
+        #expect(Launchctl.parseCoalition(printed.replacing("resource", with: "other")) == nil)
+        #expect(Launchctl.parseCoalition("Could not print domain: 1: Operation not permitted\n") == nil)
+    }
+
     @Test func tellsAJobThatLeftFromAnAnswerItCannotRead() {
         let printed = """
         gui/501/org.example.updater = {

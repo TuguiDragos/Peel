@@ -290,6 +290,43 @@ struct TrashServiceTests {
         #expect(await launchd.started.isEmpty)
     }
 
+    @Test func movesAnAppHeldOnlyByItsJobAndWhatTheJobStarted() async throws {
+        let directory = try TemporaryDirectory()
+        let programs = try directory.runningPrograms(["agent", "tool"].map {
+            "root/Applications/Agentful.app/Contents/MacOS/" + $0
+        })
+        defer { programs.forEach { $0.terminate() } }
+        let (agent, tool) = (programs[0].processIdentifier, programs[1].processIdentifier)
+        let app = directory.url.appending(path: "root/Applications/Agentful.app", directoryHint: .isDirectory)
+        var job = LaunchdCleanup.Running(label: "org.example.agentful.agent", isDaemon: false, pid: agent, plist: nil)
+        job.others = [tool: try #require(RunningProgram.path(of: tool))]
+        let trash = try directory.directory("home/.Trash")
+        let service = TrashService(
+            environment: SearchEnvironment(
+                homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+                rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+            ),
+            runningInside: { [job] _ in [job] },
+            stopRunning: { jobs, _ in
+                await LaunchdCleanup.stop(jobs, canUseHelper: false, openApps: .noneOpen) { arguments in
+                    if arguments[0] == "bootout" { kill(agent, SIGTERM) }
+                    return (0, "")
+                }
+            }
+        ) { url in
+            let destination = trash.appending(path: url.lastPathComponent)
+            try FileManager.default.moveItem(at: url, to: destination)
+            return destination
+        }
+
+        #expect(await service.refusalsNow(ofApps: [app], lettingTheirProgramsRun: []).isEmpty)
+        let result = await service.trash(
+            apps: [app], thenFiles: { _ in [] }, usingHelperFor: [], lettingTheirProgramsRun: []
+        )
+        #expect(result.trashed.map(\.originalURL) == [app])
+        #expect(result.failures.isEmpty)
+    }
+
     @Test func endsTheExtensionsOfTheAppsThatMovedBeforeTheirFilesMove() async throws {
         let directory = try TemporaryDirectory()
         let apps = try ["Moving", "Staying"].map {

@@ -478,6 +478,8 @@ Every change is below, in detail.
 - An app that opens at login through a launch agent of its own is asked to quit before an uninstall, as any open app
   is, so it can save what is open. Peel used to stop it with its launch job, without asking. `peel uninstall` asks you
   to quit it first too.
+- An app whose launch agent keeps another program of the app running can be uninstalled. Peel asked you to quit that
+  program, and the agent started it again, as with OpenLogi.
 - Peel no longer quits on its own some time after the page of an app, of several apps, or of a package has closed.
   On the macOS 27.4 beta it could, after an uninstall, at a later command from the menus.
 - The button that opens an app from the box of its update no longer asks macOS whether Peel may modify that app,
@@ -857,7 +859,8 @@ Every change is below, in detail.
 - An item locked in Finder that the helper could not move is said to be locked, with how to unlock it, instead of with
   the plain words of macOS.
 - When an app keeps an item from moving, Peel names it as Finder and the Dock do, not by its program. An app with no
-  icon in the Dock is named as Activity Monitor lists it, where Peel says to quit it.
+  icon in the Dock is named as Activity Monitor lists it, where Peel says to quit it. The helpers that run from inside
+  the app, such as its crash handler, are no longer named beside it, since they end with it.
 - A question to quit an app before it moves or Homebrew changes it names only the app, not the processes that run from
   inside it and quit with it, such as those of Firefox.
 - Once an app quits before a removal or a Homebrew command, the next question shows even while a sheet is open in

@@ -1,5 +1,6 @@
 import Foundation
 @testable import PeelCore
+import PeelPrivileged
 import Synchronization
 import Testing
 
@@ -160,6 +161,54 @@ struct RemovalHygieneTests {
         #expect(await backgroundPrograms(running: pid, from: gone, in: directory) == open)
         let unseen = await backgroundPrograms(running: pid, from: atLogin, isOpen: false, in: directory)
         #expect(unseen == ["org.example.tide"])
+    }
+
+    @Test func whatAJobStartedFromInsideTheAppIsTheJobs() async throws {
+        let directory = try TemporaryDirectory()
+        let names = ["agent", "tool", "window", "stranger"]
+        let programs = try directory.runningPrograms(names.map { "Applications/Tide.app/Contents/MacOS/" + $0 })
+        defer { programs.forEach { $0.terminate() } }
+        let (agent, tool, window, stranger) = (
+            programs[0].processIdentifier, programs[1].processIdentifier, programs[2].processIdentifier,
+            programs[3].processIdentifier
+        )
+        let coalition = { (number: Int) in "\tresource coalition = {\n\t\tID = \(number)\n\t}\n" }
+        let domain = "gui/\(getuid())"
+        let printed = [
+            domain: "services = {\n\t\t\(agent)\t-\torg.example.tide\n\t}\n",
+            "\(domain)/org.example.tide": "\tpath = (submitted by smd.332)\n" + coalition(7),
+            "pid/\(tool)": coalition(7), "pid/\(window)": coalition(7), "pid/\(stranger)": coalition(8),
+        ]
+        let jobs = await LaunchdCleanup.running(
+            inside: directory.url.appending(path: "Applications/Tide.app", directoryHint: .isDirectory),
+            launchctl: { (0, printed[$0.last ?? ""] ?? "") }, isOpen: { $0 == window }
+        )
+
+        #expect(jobs.map(\.label) == ["org.example.tide"])
+        #expect(jobs.map(\.processes) == [[agent, tool]], "the person quits an open app, and another job started the last")
+    }
+
+    @Test func stoppingAJobEndsWhatItStartedAndLeft() async throws {
+        let directory = try TemporaryDirectory()
+        let programs = try directory.runningPrograms(["agent", "tool", "stranger"])
+        defer { programs.forEach { $0.terminate() } }
+        let (agent, tool, stranger) = (
+            programs[0].processIdentifier, programs[1].processIdentifier, programs[2].processIdentifier
+        )
+        let program = try #require(RunningProgram.path(of: tool))
+        let job = LaunchdCleanup.Running(
+            label: "org.example.tide", isDaemon: false, pid: agent, plist: nil,
+            others: [tool: program, stranger: program]
+        )
+
+        let stopped = await LaunchdCleanup.stop([job], canUseHelper: false, openApps: .noneOpen) { arguments in
+            if arguments[0] == "bootout" { kill(agent, SIGTERM) }
+            return (0, "")
+        }
+
+        #expect(stopped == [job])
+        #expect(!ProcessEnds.isRunning(tool))
+        #expect(ProcessEnds.isRunning(stranger), "another program runs under that number by now")
     }
 
     @Test func anOpenAppQuitsBeforeItsJobStops() async throws {

@@ -148,14 +148,17 @@ struct OpenFiles {
         }
         return Self.refusal(heldBy: holding.map { file in
             let app = file.owner == .thisAccount ? NSRunningApplication(processIdentifier: file.pid) : nil
+            let program = programs[file.pid]
             let hasNoDockIcon = app.map { $0.activationPolicy != .regular } ?? false
             let name = app.flatMap {
                 Self.name(ofAppAt: $0.bundleURL, calledByItself: $0.localizedName, hasNoDockIcon: hasNoDockIcon)
             }
             return Holder(
                 process: name ?? file.process, owner: file.owner,
-                isMacOSsOwn: programs[file.pid].map(Self.isMacOSsOwn) ?? false, daemon: file.daemon,
-                isAJob: jobs.contains(file.pid), hasNoDockIcon: hasNoDockIcon
+                isMacOSsOwn: program.map(Self.isMacOSsOwn) ?? false, daemon: file.daemon,
+                isAJob: jobs.contains(file.pid), hasNoDockIcon: hasNoDockIcon,
+                app: app?.bundleURL.map(PathPattern.comparablePath),
+                outermostApp: program.flatMap(PathComponents.outermostApp)
             )
         })
     }
@@ -181,13 +184,26 @@ struct OpenFiles {
         var daemon: BuildDaemon? = nil
         var isAJob = false
         var hasNoDockIcon = false
+        /// The bundle of the app it is, nil for a plain program.
+        var app: String? = nil
+        /// The outermost app its program runs from.
+        var outermostApp: String? = nil
+
+        /// Whether it ends once `other` quits: a helper app inside that app, or a plain program of the same one, as a
+        /// crash handler is.
+        func goesWith(_ other: Holder) -> Bool {
+            guard !isAJob, daemon == nil, owner == other.owner, let quits = other.app else { return false }
+            guard let app else { return outermostApp != nil && outermostApp == other.outermostApp }
+            return PathComponents.isPath(app, inside: quits)
+        }
     }
 
     /// Why an item held by `holders` can't move, each kind of holder with the step that lets it go.
     static func refusal(heldBy holders: [Holder]) -> TrashFailure.Reason? {
         guard !holders.isEmpty else { return nil }
         // macOS's own programs are named only when nothing else holds the item, since nobody quits them.
-        let named = holders.filter { !$0.isMacOSsOwn }
+        let others = holders.filter { !$0.isMacOSsOwn }
+        let named = others.filter { holder in !others.contains(where: holder.goesWith) }
         guard !named.isEmpty else { return .inUseByMacOS(by: Set(holders.map(\.process)).sorted()) }
         let processes = { (owner: Owner) in Set(named.filter { $0.owner == owner }.map(\.process)).sorted() }
         if case let users = processes(.anotherUser), !users.isEmpty { return .openForAnotherUser(by: users) }

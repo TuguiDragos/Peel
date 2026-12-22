@@ -172,11 +172,12 @@ The page shows every match with its reason.
 - **The question freezes what it asks about,** and the move takes exactly that (`RemovalQuestion`). `RemovalQuestion`
   also runs one removal at a time, and holds the scans of the page until the removal is over.
 - **The app has to quit first** (`RunningCopies.toQuit`). Its extensions do not have to quit, since they run on for
-  their host. The programs launchd runs in the background as jobs of the app do not have to quit either
-  (`LaunchdCleanup.running`), but an app that its own launch agent opened at login does. When launchd would start it
-  again, the question would only come back, so the move asks the app to quit and then stops its job
-  (`LaunchdCleanup.stop`). Peel offers Force Quit when the app does not quit (`QuitBeforeRemoving`). When the app had to
-  quit, its page scans again before asking, since what the app wrote until then was not there when the page scanned.
+  their host. The programs launchd runs in the background as jobs of the app, and what those started from inside it, do
+  not have to quit either (`LaunchdCleanup.running`), but an app that its own launch agent opened at login does. When
+  launchd would start it again, the question would only come back, so the move asks the app to quit and then stops its
+  job (`LaunchdCleanup.stop`). Peel offers Force Quit when the app does not quit (`QuitBeforeRemoving`). When the app
+  had to quit, its page scans again before asking, since what the app wrote until then was not there when the page
+  scanned.
 - **The app moves first,** and its files follow only once it has moved, so an app that stays keeps everything of its
   own. That is `trash(apps:thenFiles:usingHelperFor:lettingTheirProgramsRun:emptiedFoldersNamed:)` of `TrashService`,
   which the page of an app, the page of several apps, Remove Peel, and `peel uninstall` share. Nobody can quit an app
@@ -200,7 +201,11 @@ Node.js was given to run.
 
 - **The background programs of the app.** When only they hold the app, the move stops their launch jobs, moves the
   app, and starts each job again unless its file went to the Trash too. A job that does not start again is in
-  `TrashResult.jobsNotStarted`, which the alert and `peel uninstall` tell.
+  `TrashResult.jobsNotStarted`, which the alert and `peel uninstall` tell. A program one of the jobs started counts as
+  its own: launchd keeps both in one coalition, which `launchctl print` names for a job and for a process. launchd ends
+  only what shares the process group of the job, so `LaunchdCleanup.stop` ends the rest.
+- **An app that holds an item is named alone.** Its helper apps and its plain programs, such as a crash handler, end
+  with it (`OpenFiles.Holder.goesWith`).
 - **Inside an app,** which is code and loses nothing when it moves, a file open only for reading holds nothing.
 - **An app that uninstalls itself once it has moved** (`UninstallsItself`). The program running from such an app holds
   nothing either. Those programs are the Mullvad VPN and IDrive daemons, known by the place of the app. They are also

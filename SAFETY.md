@@ -301,9 +301,10 @@ other programs of your account are using:
 - the script a program such as Node.js or Python was given to run
 
 A file or folder with one of them inside stays where it is. Peel names the program: an app as Finder names it, or as
-Activity Monitor lists one with no icon in the Dock. It also says how to free the item: quit the program, in Activity
-Monitor for an app with no icon in the Dock. When launchd runs the program as a job, it says to stop it in Background
-Items, since launchd starts such a program again.
+Activity Monitor lists one with no icon in the Dock. It leaves out the helpers that run from inside a named app, since
+they end with it. It also says how to free the item: quit the program, in Activity Monitor for an app with no icon in
+the Dock. When launchd runs the program as a job, it says to stop it in Background Items, since launchd starts such a
+program again.
 
 - **Why.** Moving a database or a cache from under an agent, a daemon, or a server that is using it would break it.
 - **A build tool daemon** stays after a build and keeps the caches of its tool open. Peel names it by its tool, with
@@ -321,9 +322,10 @@ Items, since launchd starts such a program again.
   that program. A program writing in it still keeps it in place.
 - **A launch job that waits for an app to leave,** which macOS starts as soon as the app moves, keeps its file and its
   program where they are through that uninstall. Moving either would stop it halfway.
-- **The background programs of the app itself.** When nothing but the launch agents and daemons that run from inside
-  an app keeps the app in place, an uninstall stops them first and then moves the app. It starts them again if the app
-  still stays, or if their file stays once the app has moved, and says which did not start and why.
+- **The background programs of the app itself.** When only the launch agents and daemons that run from inside an app
+  keep the app in place, with what they started from inside it, an uninstall stops them first and then moves the app.
+  It ends what a stopped one leaves running from the app, but never an app you have open. It starts them again if the
+  app still stays, or if their file stays once the app has moved, and says which did not start and why.
 - **An open app is asked to quit before it moves,** so it can save what is open, also when its own launch agent opened
   it at login. When launchd would start it again, Peel stops its launch job as soon as it has quit. While it does not
   quit, it stays, and its launch job runs on.

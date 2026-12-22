@@ -1086,8 +1086,8 @@ public struct TrashService: Sendable {
     ) async -> [LaunchdCleanup.Running]? {
         let holders = openFiles.processes(holding: app, lettingItsProgramsRun: lettingItsProgramsRun)
         guard !holders.isEmpty else { return nil }
-        let jobs = await runningInside(app).filter { holders.contains($0.pid) }
-        return holders.isSubset(of: Set(jobs.map(\.pid))) ? jobs : nil
+        let jobs = await runningInside(app).filter { !$0.processes.isDisjoint(with: holders) }
+        return holders.isSubset(of: jobs.reduce(into: Set()) { $0.formUnion($1.processes) }) ? jobs : nil
     }
 
     /// Starts again each of `jobs` launchd reads from a file that did not move: stopped so their app could move, they

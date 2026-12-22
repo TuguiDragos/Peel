@@ -104,6 +104,16 @@ enum Launchctl {
         return overrides
     }
 
+    /// The resource coalition `launchctl print` names for a job, or for one process (`pid/<pid>`). Every program a job
+    /// starts stays in it, one that left its parent and an XPC service included. Nil when the answer names none.
+    static func parseCoalition(_ output: String) -> Int? {
+        let lines = output.split(whereSeparator: \.isNewline)
+        guard let start = lines.firstIndex(of: "\tresource coalition = {") else { return nil }
+        return lines[start...].dropFirst().prefix { $0.hasPrefix("\t\t") }.lazy.compactMap { line in
+            line.hasPrefix("\t\tID = ") ? Int(line.dropFirst(7)) : nil
+        }.first
+    }
+
     /// What `launchctl print <domain>/<label>` said of one job.
     enum Answer: Equatable {
         case details(JobDetails)

@@ -286,6 +286,27 @@ struct OpenFilesTests {
         #expect(OpenFiles.name(ofAppAt: nil, calledByItself: nil, hasNoDockIcon: false) == nil)
     }
 
+    @Test func whatEndsWithAnAppThatHoldsTheItemTooIsNotNamed() {
+        let tide = "/Applications/Tide.app"
+        func holder(_ process: String, app: String? = nil, isAJob: Bool = false) -> OpenFiles.Holder {
+            OpenFiles.Holder(
+                process: process, owner: .thisAccount, isMacOSsOwn: false, isAJob: isAJob,
+                hasNoDockIcon: app != nil && app != tide, app: app, outermostApp: tide
+            )
+        }
+        let app = holder("Tide", app: tide)
+        let launcher = holder("Tide Launcher", app: tide + "/Contents/Library/LoginItems/Tide Launcher.app")
+        let crashHandler = holder("crash_handler")
+        let agent = holder("agent", isAJob: true)
+        let server = OpenFiles.Holder(process: "node", owner: .thisAccount, isMacOSsOwn: false)
+
+        #expect(OpenFiles.refusal(heldBy: [app, launcher, crashHandler]) == .heldOpen(by: ["Tide"]))
+        #expect(OpenFiles.refusal(heldBy: [launcher, crashHandler]) == .heldOpenWithoutADockIcon(by: ["Tide Launcher"]))
+        #expect(OpenFiles.refusal(heldBy: [app, crashHandler, server]) == .heldOpen(by: ["Tide", "node"]))
+        #expect(OpenFiles.refusal(heldBy: [app, agent]) == .heldOpenByAJob(by: ["Tide", "agent"]))
+        #expect(OpenFiles.refusal(heldBy: [crashHandler]) == .heldOpen(by: ["crash_handler"]))
+    }
+
     @Test func onlyAppsWithNoDockIconAreSentToActivityMonitor() {
         let program = OpenFiles.Holder(process: "node", owner: .thisAccount, isMacOSsOwn: false)
         let hidden = OpenFiles.Holder(process: "jetbrainsd", owner: .thisAccount, isMacOSsOwn: false, hasNoDockIcon: true)
