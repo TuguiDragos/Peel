@@ -45,6 +45,22 @@ struct FileAccessTests {
         #expect(closed == .init(byPermissions: 1, byPrivacy: 1))
     }
 
+    @Test func saysFullDiskAccessMayOpenWhatPrivacyClosesOnlyWhileItMayBeMissing() async throws {
+        let directory = try TemporaryDirectory()
+        let kept = try directory.directory("Kept")
+        let open = try directory.directory("Open")
+        func mayOpen(_ folder: URL, with access: AccessState) async -> Bool {
+            await FullDiskAccess.$listing.withValue(FullDiskAccess.keeping([kept], closedWith: access)) {
+                await FileAccess.closed(among: [folder]).mayOpenWithFullDiskAccess
+            }
+        }
+
+        #expect(await !mayOpen(kept, with: .granted))
+        #expect(await mayOpen(kept, with: .missing))
+        #expect(await mayOpen(kept, with: .unknown))
+        #expect(await !mayOpen(open, with: .missing))
+    }
+
     @Test func aFolderWhoseDiskDoesNotAnswerIsNotCountedAsClosed() async throws {
         let disk = DispatchSemaphore(value: 0)
         defer { disk.signal() }

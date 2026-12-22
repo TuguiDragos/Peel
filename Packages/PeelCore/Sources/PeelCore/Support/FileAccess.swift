@@ -44,10 +44,12 @@ public enum FileAccess {
     public struct Closed: Sendable, Equatable {
         public var byPermissions: Int
         public var byPrivacy: Int
+        public var mayOpenWithFullDiskAccess: Bool
 
-        public init(byPermissions: Int = 0, byPrivacy: Int = 0) {
+        public init(byPermissions: Int = 0, byPrivacy: Int = 0, mayOpenWithFullDiskAccess: Bool = false) {
             self.byPermissions = byPermissions
             self.byPrivacy = byPrivacy
+            self.mayOpenWithFullDiskAccess = mayOpenWithFullDiskAccess
         }
     }
 
@@ -55,9 +57,11 @@ public enum FileAccess {
     @concurrent public static func closed(
         among items: [URL], within budget: TimeInterval = FileSize.budget
     ) async -> Closed {
-        await closed(among: items, within: budget) { [listing = FullDiskAccess.listing] item in
+        var counted = await closed(among: items, within: budget) { [listing = FullDiskAccess.listing] item in
             isClosedByItsPermissions(item) ? .permissions : listing(item)
         }
+        counted.mayOpenWithFullDiskAccess = counted.byPrivacy > 0 && FullDiskAccess.mayBeMissing()
+        return counted
     }
 
     static func closed(

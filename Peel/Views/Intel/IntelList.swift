@@ -15,9 +15,7 @@ struct IntelList: View {
     }
 
     private var accessHelp: FullDiskAccessHelp {
-        home.fullDiskAccessHelp(
-            isNeeded: needsFullDiskAccess, isStillClosed: counted.closed(for: closedNow).byPrivacy > 0
-        )
+        home.fullDiskAccessHelp(isNeeded: needsFullDiskAccess, closed: counted.closed(for: closedNow))
     }
 
     var body: some View {

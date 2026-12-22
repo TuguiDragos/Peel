@@ -93,7 +93,7 @@ struct UnreadableFoldersTests {
             await ClosedFolders.counting(before)
         }
 
-        #expect(counted.closed(for: before) == .init(byPrivacy: 1))
+        #expect(counted.closed(for: before) == .init(byPrivacy: 1, mayOpenWithFullDiskAccess: true))
         #expect(counted.closed(for: .init(folders: folders, access: .granted)) == .init())
     }
 
@@ -205,18 +205,23 @@ struct NothingUnreadTests {
         let on = await home(.granted, madeUp.defaults)
         let off = await home(.missing, madeUp.defaults)
         let unknown = await home(.unknown, madeUp.defaults)
-        let help = { (home: HomeModel, isNeeded: Bool, isStillClosed: Bool) in
-            home.fullDiskAccessHelp(isNeeded: isNeeded, isStillClosed: isStillClosed)
-        }
+        let closed = FileAccess.Closed(byPrivacy: 1)
+        let closedUntilThen = FileAccess.Closed(byPrivacy: 1, mayOpenWithFullDiskAccess: true)
 
-        #expect(help(on, true, true) == .none && help(on, false, true) == .none && help(on, false, false) == .none)
-        #expect(help(on, true, false) == .afterARescan)
-        #expect(help(off, true, false) == .onceTurnedOn && help(off, false, true) == .onceTurnedOn)
-        #expect(help(off, false, false) == .none)
-        #expect(help(unknown, true, false) == .onceTurnedOn && help(unknown, false, true) == .none)
+        #expect(on.fullDiskAccessHelp(isNeeded: false) == .none)
+        #expect(on.fullDiskAccessHelp(isNeeded: true) == .afterARescan)
+        #expect(on.fullDiskAccessHelp(isNeeded: true, closed: closed) == .none)
+        for home in [off, unknown] {
+            #expect(home.fullDiskAccessHelp(isNeeded: false) == .none)
+            #expect(home.fullDiskAccessHelp(isNeeded: true) == .onceTurnedOn)
+            #expect(home.fullDiskAccessHelp(isNeeded: false, closed: closedUntilThen) == .onceTurnedOn)
+            #expect(home.fullDiskAccessHelp(isNeeded: false, closed: closed) == .none)
+        }
         let button = UnreadableFoldersActions(folders: [], needsFullDiskAccess: true)
         #expect(size(of: button, home: on).width == 0)
         #expect(size(of: button, home: off).width > 0)
+        let staysClosed = try #require(ClosedPlacesNotice(needsFullDiskAccess: false, staysClosed: true))
+        #expect(size(of: staysClosed, home: off) == size(of: staysClosed, home: on))
     }
 
     @Test func aPlaceNotNamedIsSaidClosedOnlyWhenTheScanFoundOne() throws {

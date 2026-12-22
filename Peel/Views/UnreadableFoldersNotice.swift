@@ -14,13 +14,12 @@ extension HomeModel {
         fullDiskAccess != .granted
     }
 
-    /// `isNeeded` comes from the scan, `isStillClosed` from macOS now.
-    func fullDiskAccessHelp(isNeeded: Bool, isStillClosed: Bool = false) -> FullDiskAccessHelp {
-        switch fullDiskAccess {
-        case .granted: isNeeded && !isStillClosed ? .afterARescan : .none
-        case .missing: isNeeded || isStillClosed ? .onceTurnedOn : .none
-        case .unknown: isNeeded ? .onceTurnedOn : .none
+    /// `isNeeded` is what the scan found, `closed` what macOS keeps closed now.
+    func fullDiskAccessHelp(isNeeded: Bool, closed: FileAccess.Closed = .init()) -> FullDiskAccessHelp {
+        if fullDiskAccessMayBeMissing {
+            return isNeeded || closed.mayOpenWithFullDiskAccess ? .onceTurnedOn : .none
         }
+        return isNeeded && closed.byPrivacy == 0 ? .afterARescan : .none
     }
 }
 
@@ -42,7 +41,7 @@ struct UnreadableFoldersNotice: View {
     var body: some View {
         let question = ClosedFolders.Question(folders: folders, access: home.fullDiskAccess)
         let closed = counted.closed(for: question)
-        let help = home.fullDiskAccessHelp(isNeeded: needsFullDiskAccess, isStillClosed: closed.byPrivacy > 0)
+        let help = home.fullDiskAccessHelp(isNeeded: needsFullDiskAccess, closed: closed)
         Notice(
             title: Text("Peel did not read ^[\(folders.count) folder](inflect: true)"),
             detail: Text(
@@ -126,12 +125,10 @@ struct UnreadableFoldersNotice: View {
 struct ClosedPlacesNotice: View {
     @Environment(HomeModel.self) private var home
     private let needsFullDiskAccess: Bool
-    private let staysClosed: Bool
 
     init?(needsFullDiskAccess: Bool, staysClosed: Bool) {
         guard needsFullDiskAccess || staysClosed else { return nil }
         self.needsFullDiskAccess = needsFullDiskAccess
-        self.staysClosed = staysClosed
     }
 
     /// The notice of the last scan, for the skeleton, as `shape` kept it.
@@ -144,7 +141,7 @@ struct ClosedPlacesNotice: View {
     }
 
     var body: some View {
-        let help = home.fullDiskAccessHelp(isNeeded: needsFullDiskAccess, isStillClosed: staysClosed)
+        let help = home.fullDiskAccessHelp(isNeeded: needsFullDiskAccess)
         Notice(
             title: help == .onceTurnedOn
                 ? Text("Full Disk Access is off") : Text("Peel did not read some places"),
@@ -187,7 +184,7 @@ struct UnreadableFoldersDetail: View {
 
     private var text: Text {
         let closed = counted.closed(for: question)
-        let help = home.fullDiskAccessHelp(isNeeded: needsFullDiskAccess, isStillClosed: closed.byPrivacy > 0)
+        let help = home.fullDiskAccessHelp(isNeeded: needsFullDiskAccess, closed: closed)
         guard let saying else {
             let why = UnreadableFoldersNotice.detail(count: folders.count, closed: closed, help: help)
             return Text("\(Text("Peel did not read ^[\(folders.count) folder](inflect: true)."))\n\n\(Text(verbatim: why))")
