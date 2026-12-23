@@ -360,7 +360,7 @@ struct RemovalRow: View {
                 name: name ?? url.lastPathComponent,
                 detail: explanation.characters.isEmpty ? nil : Text(explanation),
                 footnote: Text(verbatim: url.fullPath),
-                caution: warning.map { Text(Self.commandsMarked($0)) },
+                caution: caution.map { Text(Self.commandsMarked($0)) },
                 isAName: true,
                 isInRow: true,
                 opening: $isNoteOpen
@@ -393,8 +393,18 @@ struct RemovalRow: View {
         return text
     }
 
+    /// The warning, whose reason for leaving the row unselected begins with other words once the person selects it.
+    var caution: String? {
+        guard isSelected, let warning else { return warning }
+        let unselected = String(localized: "Not selected:", comment: "The words every note of an unselected row begins with, exactly as those notes begin. Once the person selects the row, “Not recommended:” stands in their place, before the same reason.")
+        let selected = String(localized: "Not recommended:", comment: "Stands in place of “Not selected:” before a reason, on a row the person selected though Peel does not recommend it.")
+        return warning.components(separatedBy: "\n\n")
+            .map { $0.hasPrefix(unselected) ? selected + $0.dropFirst(unselected.count) : $0 }
+            .joined(separator: "\n\n")
+    }
+
     private var spokenNote: String {
-        let caution = warning.map { String(Self.commandsMarked($0).characters) } ?? ""
+        let caution = caution.map { String(Self.commandsMarked($0).characters) } ?? ""
         return [String(explanation.characters), caution].filter { !$0.isEmpty }.joined(separator: "\n\n")
     }
 

@@ -86,6 +86,21 @@ struct RemovalRowTests {
         #expect(measured.width <= width + 0.5, "\(which): \(measured.width) wide once laid out again")
     }
 
+    @Test func theNoteOfASelectedRowKeepsTheReasonAndNoLongerSaysItIsUnselected() {
+        let reason = " a wallet is inside. Not selected: twice."
+        let shared = "Also used by Tide."
+        let warning = "\(shared)\n\n" + String(localized: "Not selected:") + reason
+        func caution(isSelected: Bool) -> String? {
+            RemovalRow(
+                url: URL(filePath: "/Users/me/Library/org.example.app"), icon: .symbol("folder"), detail: nil,
+                warning: warning, size: 1_000, selection: Rows(), isSelected: isSelected
+            ).caution
+        }
+
+        #expect(caution(isSelected: false) == warning)
+        #expect(caution(isSelected: true) == "\(shared)\n\n" + String(localized: "Not recommended:") + reason)
+    }
+
     private func badgedHeight(of path: String, atWidth width: CGFloat) -> CGFloat {
         let row = RemovalRow(
             url: URL(filePath: path), icon: .symbol("folder"), detail: nil, size: 1_000, isLeftAlone: true,

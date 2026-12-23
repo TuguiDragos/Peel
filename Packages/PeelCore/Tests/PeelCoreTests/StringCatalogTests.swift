@@ -98,6 +98,21 @@ import Testing
         #expect(found.isEmpty, "Romanian writes „înregistrare” for a receipt: \(found.sorted())")
     }
 
+    /// A row the person selects gives other words before the same reason (`RemovalRow.caution`).
+    @Test func everyNoteOfAnUnselectedRowBeginsWithTheSameWords() throws {
+        let catalog = try Self.localizable()
+        let words = "Not selected:"
+        for language in try Self.declaredLanguages() {
+            let notes = catalog.keys.filter { $0.hasPrefix(words) }.compactMap {
+                Self.value(of: $0, in: language, catalog)
+            }
+            let beginnings = Set(notes.map { note in
+                note.firstIndex { ":：".contains($0) }.map { String(note[...$0]) } ?? note
+            })
+            #expect(beginnings.count <= 1, "\(language): \(beginnings.sorted())")
+        }
+    }
+
     @Test func aCommandLineToolHasOneName() throws {
         let catalog = try Self.localizable()
         var problems: [String] = []

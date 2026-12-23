@@ -153823,6 +153823,9 @@
         }
       }
     },
+    "Not recommended:" : {
+      "comment" : "Stands in place of “Not selected:” before a reason, on a row the person selected though Peel does not recommend it."
+    },
     "Not running" : {
       "localizations" : {
         "cs" : {
@@ -153928,6 +153931,9 @@
           }
         }
       }
+    },
+    "Not selected:" : {
+      "comment" : "The words every note of an unselected row begins with, exactly as those notes begin. Once the person selects the row, “Not recommended:” stands in their place, before the same reason."
     },
     "Not selected: %@ is a common folder name, so Peel leaves the choice to you." : {
       "localizations" : {

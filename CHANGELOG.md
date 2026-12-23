@@ -914,6 +914,8 @@ Every change is below, in detail.
   that some items could not.
 - A file that is itself a wallet, a signing key, a password database, or its key file says so in the circled i of its
   row, where it said that one was inside.
+- The circled i of an item you selected yourself says that Peel does not recommend it, and why. It said that the item
+  was not selected.
 - Where something needs the Peel helper, its note now sends you to Settings > Helper, where the button of the alert and
   the banners of the pages lead, instead of to Home.
 - In Russian, Full Disk Access has one name everywhere, Полный доступ к диску, as macOS 27 names it, where its own row
