@@ -173575,6 +173575,7 @@
         }
       }
     },
+    "Open the page of an app with everything selected" : {},
     "Opened %@" : {
       "localizations" : {
         "cs" : {
@@ -309720,6 +309721,7 @@
       }
     },
     "What Peel Asks" : {},
+    "What Peel Selects" : {},
     "What Peel Sends" : {
       "localizations" : {
         "cs" : {
@@ -316734,6 +316736,7 @@
     "With this off, Peel contacts nothing on its own. Homebrew then goes online only when you ask it to: Repair Taps, the vulnerability scan, and Update Homebrew when Homebrew has to update before Peel can read it, and to get its own copy of Ruby again when a failed update left it behind. Your own Homebrew settings, in a brew.env file, can change that, and the Homebrew page then says what they change." : {},
     "Without it, Move to Trash moves what is selected right away, resets the privacy permissions of the app, and removes it from the Dock. History cannot bring the permissions back. Peel still asks when it has a warning to show." : {},
     "Without it, Peel asks an open app to quit as soon as you press Move to Trash, as Quit in its menu does. The app can still ask you to save your work, and Peel never forces an app to quit without asking." : {},
+    "Without it, Peel selects only what it recommends. With it, the rows under Review Before Removing start selected too. What Peel never moves stays unselected." : {},
     "Without it, Select All and Command-A select every row right away, including the rows under Review Before Removing. What Peel never moves stays unselected." : {},
     "Works with repositories that keep large files in LFS." : {
       "localizations" : {

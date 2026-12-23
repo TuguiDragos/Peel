@@ -135,10 +135,11 @@ enum SettingsKey {
     static let sidebarTools = "sidebar.tools"
     /// The order the Applications list was left in (`AppSort`).
     static let applicationsSort = "applications.sort"
-    /// What the pages of Applications ask, as Settings > Applications has it.
+    /// What the pages of Applications ask and select, as Settings > Applications has it.
     static let asksBeforeMoving = "applications.asksBeforeMoving"
     static let asksBeforeQuitting = "applications.asksBeforeQuitting"
     static let asksBeforeSelectingAll = "applications.asksBeforeSelectingAll"
+    static let selectsEverything = "applications.selectsEverything"
     /// The tools left out before each tool had a default, carried into `sidebarTools` once.
     private static let hiddenToolsBefore = "sidebar.hiddenTools"
     /// How many rows each part of each page listed the last time it showed what it found, for its skeleton.
@@ -182,7 +183,7 @@ extension SettingsKey {
     }
 
     static func restoreApplicationsDefaults() {
-        for key in [asksBeforeMoving, asksBeforeQuitting, asksBeforeSelectingAll] {
+        for key in [asksBeforeMoving, asksBeforeQuitting, asksBeforeSelectingAll, selectsEverything] {
             PeelPreferences.store.removeObject(forKey: key)
         }
     }

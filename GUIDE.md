@@ -96,7 +96,7 @@ your home folder.
 
 ### Make Peel ask less
 
-Settings > Applications has choices for the pages of Applications. I recommend leaving them as they start, and
+Settings > Applications has 4 choices for the pages of Applications. I recommend leaving them as they start, and
 Restore Defaults brings them back.
 
 - **Ask before moving an app to the Trash.** Turn it off, and Move to Trash moves what is selected right away, resets
@@ -107,6 +107,8 @@ Restore Defaults brings them back.
   Trash, as Quit in its menu does. If the app opens itself again, Peel asks you. Force Quit is always your choice.
 - **Ask before Select All adds what Peel does not recommend.** Turn it off, and Select All and Command-A select every
   row right away.
+- **Open the page of an app with everything selected.** It starts off. Turn it on, and the rows under Review Before
+  Removing start selected too, unless the app stays on this Mac.
 
 What Peel never moves stays unselected, whatever you choose. Every other page asks as before, and so does the `peel`
 command. While Peel waits for an app to quit, or looks again at what it left, you can still change your mind: leave

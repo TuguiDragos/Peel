@@ -24,28 +24,38 @@ public struct UninstallSelection: Sendable {
     private var setAside: [URL: Set<String>] = [:]
     /// What a checkbox can select as of the last update.
     public private(set) var selectable: Set<URL> = []
+    /// Whether the last update suggested everything a checkbox can select, rather than what Peel recommends.
+    private var suggestedEverything = false
 
     public init() {}
 
     public mutating func update(
         _ selected: Set<URL>,
         in uninstallation: Uninstallation,
-        canUseHelper: Bool
+        canUseHelper: Bool,
+        suggestingEverything everything: Bool = false
     ) -> Set<URL> {
         let app = App(
             stays: uninstallation.appStays(canUseHelper: canUseHelper),
             files: Set(uninstallation.scan.leftovers.map(\.url)),
             bundles: [uninstallation.app.url]
         )
+        let selectable = uninstallation.selectable(canUseHelper: canUseHelper)
         return update(
             selected,
             apps: [uninstallation.app.reference: app],
-            selectable: uninstallation.selectable(canUseHelper: canUseHelper),
-            suggested: uninstallation.suggestedSelection(canUseHelper: canUseHelper)
+            selectable: selectable,
+            suggested: everything ? selectable : uninstallation.suggestedSelection(canUseHelper: canUseHelper),
+            everything: everything
         )
     }
 
-    public mutating func update(_ selected: Set<URL>, in bulk: BulkUninstallation, canUseHelper: Bool) -> Set<URL> {
+    public mutating func update(
+        _ selected: Set<URL>,
+        in bulk: BulkUninstallation,
+        canUseHelper: Bool,
+        suggestingEverything everything: Bool = false
+    ) -> Set<URL> {
         let selectable = bulk.selectable(canUseHelper: canUseHelper)
         var apps: [String: App] = [:]
         for uninstallation in bulk.uninstallations {
@@ -61,7 +71,8 @@ public struct UninstallSelection: Sendable {
             selected,
             apps: apps,
             selectable: selectable,
-            suggested: bulk.suggestedSelection(canUseHelper: canUseHelper)
+            suggested: everything ? selectable : bulk.suggestedSelection(canUseHelper: canUseHelper),
+            everything: everything
         )
     }
 
@@ -102,10 +113,14 @@ public struct UninstallSelection: Sendable {
         _ selected: Set<URL>,
         apps: [String: App],
         selectable: Set<URL>,
-        suggested: Set<URL>
+        suggested: Set<URL>,
+        everything: Bool
     ) -> Set<URL> {
         var suggested = suggested
         let isAsMade = selected == kept.made
+        // Once the setting changes, a page the person changed nothing on starts over with the new suggestion.
+        if isAsMade, everything != suggestedEverything { kept = KeptSelection() }
+        suggestedEverything = everything
         for (reference, app) in apps {
             if app.stays {
                 suggested.subtract(app.files)

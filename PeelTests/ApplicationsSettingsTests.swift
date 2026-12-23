@@ -17,10 +17,13 @@ struct ApplicationsSettingsTests {
         store.set(false, forKey: SettingsKey.asksBeforeQuitting)
         #expect(UninstallQuestions.chosen == UninstallQuestions(beforeQuitting: false, beforeMoving: false))
         store.set(false, forKey: SettingsKey.asksBeforeSelectingAll)
+        store.set(true, forKey: SettingsKey.selectsEverything)
 
         SettingsKey.restoreApplicationsDefaults()
         #expect(UninstallQuestions.chosen == UninstallQuestions(beforeQuitting: true, beforeMoving: true))
-        #expect(store.object(forKey: SettingsKey.asksBeforeSelectingAll) == nil)
+        for key in [SettingsKey.asksBeforeSelectingAll, SettingsKey.selectsEverything] {
+            #expect(store.object(forKey: key) == nil)
+        }
     }
 
     @Test(arguments: [640.0, 300])

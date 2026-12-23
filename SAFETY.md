@@ -559,6 +559,11 @@ Peel selects for you only matches it is `certain` or `likely` about, and only wh
 uses them. The rules of each page are under [More about each page](#more-about-each-page). What follows holds on every
 page.
 
+- **Your own choice for the pages of Applications.** Open the page of an app with everything selected, in Settings >
+  Applications, starts off. With it on, the page of an app and the page of several apps start with every row selected
+  that you can select. That takes what the rest of this chapter says Peel leaves unselected, such as a folder with a
+  wallet inside or what may exist only on this Mac. What cannot be selected stays unselected, and so does everything
+  of an app that would stay.
 - **Pages that select nothing.** Developer, Build Artifacts, Space, and Installers and Backups select nothing for you.
   Opening a page selects nothing, and Select Recommended selects what Peel recommends there.
 - **Orphaned Files** selects nothing for you either, and `peel orphans --remove` leaves out everything Peel holds

@@ -116,9 +116,9 @@ people who lost important files, so Peel moves what it removes to the Trash, and
   Messages, Safari, Contacts, Calendars, Notes, photo and music libraries, and iPhone and iPad backups stay too. The
   Desktop, Documents, and Downloads folders themselves never move. A browser profile with a wallet extension Peel
   knows, such as MetaMask, never moves either.
-- **Nothing shared is selected.** A file another app also uses is shown, but never selected for you. When Peel holds
-  a file back, the row says why. A folder it could not measure or read is shown as unknown, never as empty, and
-  stays unselected.
+- **Nothing shared is selected.** A file another app also uses is shown, but not selected for you, unless you choose
+  in Settings > Applications to open the page of an app with everything selected. When Peel holds a file back, the row
+  says why. A folder it could not measure or read is shown as unknown, never as empty.
 - **Checked again at the last moment.** Right before an item moves, Peel checks it against its rules once more. If
   something Peel protects has taken its place in the meantime, that stays where it is.
 

@@ -163,7 +163,8 @@ unselected.
 The page shows every match with its reason.
 
 - Only `certain` and `likely` matches that nothing else claims are selected for the person
-  (`Uninstallation.suggestedSelection`), and nothing is selected for an app that would stay.
+  (`Uninstallation.suggestedSelection`), and nothing is selected for an app that would stay. A person who chose it in
+  Settings > Applications starts with everything a checkbox can select (`Uninstallation.selectable`) instead.
 - The person can change the selection freely. What they choose stays through the later scans of the page, and when the
   helper becomes able or unable to act. `KeptSelection` keeps the checkbox of every row they could already choose.
   Only a row they could not choose takes what Peel suggests. Every page that selects for the person and scans again on

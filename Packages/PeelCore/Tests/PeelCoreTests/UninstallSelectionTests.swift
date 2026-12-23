@@ -8,12 +8,15 @@ struct UninstallSelectionTests {
     private func leftover(
         _ name: String,
         confidence: MatchConfidence = .certain,
+        heldBack: HoldBack? = nil,
         requiresPrivileges: Bool = false
     ) -> Leftover {
         Leftover(
             url: URL(filePath: "/Users/me/Library/Caches/\(name)"),
             kind: .caches,
-            match: LeftoverMatch(reason: .bundleIdentifier, confidence: confidence, sharedWith: []),
+            match: LeftoverMatch(
+                reason: .bundleIdentifier, confidence: confidence, sharedWith: [], heldBack: heldBack
+            ),
             size: 1_000,
             isMeasured: true,
             requiresPrivileges: requiresPrivileges
@@ -48,6 +51,60 @@ struct UninstallSelectionTests {
         selected.remove(first.url)
 
         #expect(choices.update(selected, in: plan, canUseHelper: true) == [app.url, second.url])
+    }
+
+    @Test func aPageThatOpensWithEverythingSelectedTakesWhatACheckboxCan() {
+        let own = leftover("com.example.app")
+        let possible = leftover("Example", confidence: .possible)
+        let wallet = leftover("Example Coin", heldBack: .holdsAWallet)
+        let documents = leftover("com.example.app.container", heldBack: .holdsDocuments)
+        let daemon = leftover("com.example.app.daemon.plist", requiresPrivileges: true)
+        let plan = uninstallation([own, possible, wallet, documents, daemon])
+        var choices = UninstallSelection()
+
+        var selected = choices.update([], in: plan, canUseHelper: false, suggestingEverything: true)
+        #expect(selected == [app.url, own.url, possible.url, wallet.url] && selected == choices.selectable)
+        selected.remove(wallet.url)
+        #expect(
+            choices.update(selected, in: plan, canUseHelper: false, suggestingEverything: true) == selected,
+            "what the person deselected stays deselected"
+        )
+
+        let stays = uninstallation(appRequiresPrivileges: true, [own, possible])
+        var ofOneThatStays = UninstallSelection()
+        #expect(ofOneThatStays.update([], in: stays, canUseHelper: false, suggestingEverything: true).isEmpty)
+    }
+
+    @Test func aPageLeftAsItOpenedFollowsTheSettingAtItsNextScan() {
+        let own = leftover("com.example.app")
+        let possible = leftover("Example", confidence: .possible)
+        let plan = uninstallation([own, possible])
+        var untouched = UninstallSelection()
+        var changed = UninstallSelection()
+
+        var selected = untouched.update([], in: plan, canUseHelper: true)
+        selected = untouched.update(selected, in: plan, canUseHelper: true, suggestingEverything: true)
+        #expect(selected == [app.url, own.url, possible.url])
+        #expect(untouched.update(selected, in: plan, canUseHelper: true) == [app.url, own.url])
+
+        selected = changed.update([], in: plan, canUseHelper: true)
+        selected.remove(own.url)
+        #expect(changed.update(selected, in: plan, canUseHelper: true, suggestingEverything: true) == [app.url])
+    }
+
+    @Test func severalAppsOpenWithEverythingSelectedButTheFilesOfOneThatStays() {
+        let own = leftover("com.example.app")
+        let possible = leftover("Example", confidence: .possible)
+        let othersFile = leftover("com.example.other")
+        let bulk = BulkUninstallation(uninstallations: [
+            uninstallation([own, possible]), uninstallation(of: other, appRequiresPrivileges: true, [othersFile]),
+        ])
+        var choices = UninstallSelection()
+
+        #expect(
+            choices.update([], in: bulk, canUseHelper: false, suggestingEverything: true)
+                == [app.url, own.url, possible.url]
+        )
     }
 
     /// What needs the helper leaves the selection when the helper goes, and takes Peel's suggestion again once

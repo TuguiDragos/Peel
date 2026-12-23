@@ -31,6 +31,8 @@ final class RemovalPlan: UninstallPlan {
     private var choices = UninstallSelection()
     /// Whether the helper can act, as last heard, so a scan that lands after it changed selects by what is true now.
     private var canUseHelper = false
+    /// Settings > Applications > Open the page of an app with everything selected, as the last scan found it.
+    private var selectsEverything = false
     /// Worked out once per scan, because the page reads each of these several times on every change.
     private(set) var recommended: [Leftover] = []
     private(set) var needsReview: [Leftover] = []
@@ -45,10 +47,12 @@ final class RemovalPlan: UninstallPlan {
     private let jobsKeptRunning: @Sendable ([URL]) async -> Set<pid_t>
     private let systemExtensions: AppExtensions.SystemExtensionsAnswer
     private let environment: SearchEnvironment
+    private let defaults: UserDefaults
 
     init(
         app: InstalledApp,
         environment: SearchEnvironment = .current,
+        defaults: UserDefaults = PeelPreferences.store,
         jobsKeptRunning: @escaping @Sendable ([URL]) async -> Set<pid_t> = {
             await RunningCopies.keptRunningByJobs(inside: $0)
         },
@@ -56,6 +60,7 @@ final class RemovalPlan: UninstallPlan {
     ) {
         self.app = app
         self.environment = environment
+        self.defaults = defaults
         self.jobsKeptRunning = jobsKeptRunning
         self.systemExtensions = systemExtensions
     }
@@ -212,9 +217,12 @@ final class RemovalPlan: UninstallPlan {
             uniquingKeysWith: { first, _ in first }
         )
         self.installedApps = installedApps
+        selectsEverything = defaults.isOn(SettingsKey.selectsEverything, whenNeverSet: false)
         vendorUninstaller = bundle
         (packageReceipts, filesOutside) = installed
-        selectedURLs = choices.update(selectedURLs, in: result, canUseHelper: self.canUseHelper)
+        selectedURLs = choices.update(
+            selectedURLs, in: result, canUseHelper: self.canUseHelper, suggestingEverything: selectsEverything
+        )
         defaultRoles = roles
         hasDockTile = isInTheDock
     }
@@ -229,7 +237,9 @@ final class RemovalPlan: UninstallPlan {
         }
         current.installedSystemExtensions = carried
         uninstallation = current
-        selectedURLs = choices.update(selectedURLs, in: current, canUseHelper: canUseHelper)
+        selectedURLs = choices.update(
+            selectedURLs, in: current, canUseHelper: canUseHelper, suggestingEverything: selectsEverything
+        )
         countMovable(in: current)
     }
 
@@ -237,7 +247,9 @@ final class RemovalPlan: UninstallPlan {
     func follow(canUseHelper: Bool) {
         self.canUseHelper = canUseHelper
         guard let uninstallation else { return }
-        selectedURLs = choices.update(selectedURLs, in: uninstallation, canUseHelper: canUseHelper)
+        selectedURLs = choices.update(
+            selectedURLs, in: uninstallation, canUseHelper: canUseHelper, suggestingEverything: selectsEverything
+        )
         countMovable(in: uninstallation)
     }
 

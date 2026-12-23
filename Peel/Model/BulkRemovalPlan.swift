@@ -22,6 +22,8 @@ final class BulkRemovalPlan: UninstallPlan {
     private var choices = UninstallSelection()
     /// Whether the helper can act, as last heard, so a scan that lands after it changed selects by what is true now.
     private var canUseHelper = false
+    /// Settings > Applications > Open the page of an app with everything selected, as the last scan found it.
+    private var selectsEverything = false
     /// Worked out once per scan, because the page reads each of these on every change, and its list builds every
     /// row again for each one.
     private(set) var applications: [BulkUninstallation.Item] = []
@@ -45,14 +47,17 @@ final class BulkRemovalPlan: UninstallPlan {
 
     private let systemExtensions: AppExtensions.SystemExtensionsAnswer
     private let environment: SearchEnvironment
+    private let defaults: UserDefaults
 
     init(
         apps: [InstalledApp],
         environment: SearchEnvironment = .current,
+        defaults: UserDefaults = PeelPreferences.store,
         systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS
     ) {
         self.apps = apps
         self.environment = environment
+        self.defaults = defaults
         self.systemExtensions = systemExtensions
     }
 
@@ -172,6 +177,7 @@ final class BulkRemovalPlan: UninstallPlan {
         }) else { return }
         exclusionsRevision = revision
         self.installedApps = installedApps
+        selectsEverything = defaults.isOn(SettingsKey.selectsEverything, whenNeverSet: false)
         appsInTheDock = inTheDock
         show(result)
     }
@@ -186,7 +192,9 @@ final class BulkRemovalPlan: UninstallPlan {
         appsInTheTrash = Set(result.uninstallations.filter(\.isAppInTheTrash).map(\.app.url))
         measuredSizes = [URL: Int64](measured: result.items.map { ($0.url, $0.isMeasured ? $0.size : nil) })
         suggested = result.suggestedSelection(canUseHelper: canUseHelper)
-        selectedURLs = choices.update(selectedURLs, in: result, canUseHelper: canUseHelper)
+        selectedURLs = choices.update(
+            selectedURLs, in: result, canUseHelper: canUseHelper, suggestingEverything: selectsEverything
+        )
     }
 
     /// Asks macOS again about the chosen apps' system extensions, which the person turns on and off in System
@@ -213,7 +221,9 @@ final class BulkRemovalPlan: UninstallPlan {
         self.canUseHelper = canUseHelper
         guard let bulk else { return }
         suggested = bulk.suggestedSelection(canUseHelper: canUseHelper)
-        selectedURLs = choices.update(selectedURLs, in: bulk, canUseHelper: canUseHelper)
+        selectedURLs = choices.update(
+            selectedURLs, in: bulk, canUseHelper: canUseHelper, suggestingEverything: selectsEverything
+        )
     }
 
     /// Deselecting an app's bundle keeps the app, so its files leave the selection with it

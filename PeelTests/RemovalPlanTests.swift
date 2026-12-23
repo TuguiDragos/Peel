@@ -47,6 +47,46 @@ struct RemovalPlanTests {
         #expect(plan.selectedURLs.contains(url))
     }
 
+    @Test func aPageOpensWithEverythingSelectedOnlyWhenThePersonAsksForIt() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(
+            path: "RemovalPlanTests-\(UUID().uuidString)", directoryHint: .isDirectory
+        )
+        defer { try? FileManager.default.removeItem(at: root) }
+        let home = root.appending(path: "home", directoryHint: .isDirectory)
+        // A folder that is certainly of the app, and one only named like it, which Peel leaves to the person.
+        for path in ["Example.app/Contents", "home/Library/Caches/org.example.app", "home/Library/Example"] {
+            let folder = root.appending(path: path, directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data("some".utf8).write(to: folder.appending(path: "file"))
+        }
+        let app = InstalledApp(
+            url: root.appending(path: "Example.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.app", name: "Example"
+        )
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let madeUp = SearchEnvironment(homeDirectory: home, rootDirectory: root)
+        let plan = {
+            RemovalPlan(app: app, environment: madeUp, defaults: made.defaults, jobsKeptRunning: { _ in [] }) { [] }
+        }
+        let several = {
+            BulkRemovalPlan(apps: [app], environment: madeUp, defaults: made.defaults) { [] }
+        }
+
+        let (one, both) = (plan(), several())
+        await one.refresh(installedApps: [app], canUseHelper: false)
+        await both.refresh(installedApps: [app], canUseHelper: false)
+        #expect(one.selectable.count == 3 && one.selectedURLs.count == 2)
+        #expect(both.selectable.count == 3 && both.selectedURLs.count == 2)
+
+        made.defaults.set(true, forKey: SettingsKey.selectsEverything)
+        let (oneWithAll, bothWithAll) = (plan(), several())
+        await oneWithAll.refresh(installedApps: [app], canUseHelper: false)
+        await bothWithAll.refresh(installedApps: [app], canUseHelper: false)
+        #expect(oneWithAll.selectedURLs == oneWithAll.selectable && oneWithAll.selectable.count == 3)
+        #expect(bothWithAll.selectedURLs == bothWithAll.selectable && bothWithAll.selectable.count == 3)
+    }
+
     @Test func searchesTheHomeItIsGiven() async throws {
         let root = FileManager.default.temporaryDirectory.appending(
             path: "RemovalPlanTests-\(UUID().uuidString)", directoryHint: .isDirectory
