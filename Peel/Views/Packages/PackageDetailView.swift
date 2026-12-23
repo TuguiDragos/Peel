@@ -7,7 +7,7 @@ struct PackageDetailView: View {
     @Environment(HelperModel.self) private var helper
     @Environment(HomeModel.self) private var home
     @Environment(RemovalHistoryStore.self) private var history
-    @State private var isConfirmingRemoval = false
+    @State private var question = RemovalQuestion()
     @State private var receiptToForget: PackageReceipt?
     /// The receipt to ask about once the removal's alert closes, since two questions can't show at once.
     @State private var forgetOnceTheAlertCloses: PackageReceipt?
@@ -30,16 +30,30 @@ struct PackageDetailView: View {
         return asked
     }
 
-    private func moveSelection() async {
-        let sizes = [URL: Int64](measured: receipt.items.map { ($0.url, $0.size) })
-        let (result, stayed) = await history.moving(tool: .packages, source: receipt.identifier, sizes: sizes) {
-            await packages.removeSelectedItems { result in
-                await history.record(
-                    result,
-                    tool: .packages,
-                    source: receipt.identifier,
-                    sizes: sizes
-                )
+    private func processesToQuit(beforeMoving urls: Set<URL>) async -> [NSRunningApplication] {
+        await Self.toQuit(receipt.apps(in: Array(urls)), among: RunningCopies.current, installedApps: library.apps)
+            .compactMap { NSRunningApplication(processIdentifier: $0.identifier) }
+    }
+
+    /// Asks the question once the apps among the selected items have quit, as the page of an app does.
+    private func requestRemoval() {
+        Task {
+            quitting.check(await processesToQuit(beforeMoving: request.urls)) {
+                let request = request
+                if !request.urls.isEmpty { question.ask(request) }
+            }
+        }
+    }
+
+    /// Moves what the question asked about. An app opened since then moves nothing: it is asked to quit again.
+    private func remove(_ request: RemovalRequest) async {
+        defer { question.finish() }
+        guard await processesToQuit(beforeMoving: request.urls).isEmpty else { return requestRemoval() }
+        let (result, stayed) = await history.moving(
+            tool: .packages, source: receipt.identifier, sizes: request.sizes
+        ) {
+            await packages.remove(request, of: receipt) { result in
+                await history.record(result, tool: .packages, source: receipt.identifier, sizes: request.sizes)
             }
         }
         outcome.report(result, dockIcons: RemovalOutcome.DockIcons(stayed) { url in
@@ -67,9 +81,12 @@ struct PackageDetailView: View {
 
     var body: some View {
         let isOnlyToRead = Self.isOnlyToRead(receipt, canUseHelper: helper.canAct)
+        let isWorking = packages.isWorking || question.isRemoving
+        let request = request
         let forget = MenuCommand(
             title: "Forget Receipt…",
-            isEnabled: !forgettingWaitsForTheHelper && history.mayMove && !isForAnExcludedApp && !packages.isWorking
+            isEnabled: !forgettingWaitsForTheHelper && history.mayMove && !isForAnExcludedApp && !isWorking
+                && !quitting.isWaiting
         ) { receiptToForget = receipt }
         return List {
             header
@@ -154,38 +171,38 @@ struct PackageDetailView: View {
             }
         }
         .scrollBarBelowSectionHeaders()
-        .disabled(packages.isWorking)
+        .disabled(isWorking)
         .dimmedWhileBusy(packages.isScanning)
         .focusedSceneValue(\.forgetReceipt, forget.from(standing))
         .edgeBar(.bottom) {
             if !receipt.items.isEmpty, !isOnlyToRead {
+                let selected = request.total
                 RemovalBar(
-                    selectedSize: SizeTotal(selectedItems.map(\.size)).known,
-                    isSelectionMeasured: SizeTotal(selectedItems.map(\.size)).isComplete,
-                    hasSelection: !selectedItems.isEmpty,
+                    selectedSize: selected.known,
+                    isSelectionMeasured: selected.isComplete,
+                    hasSelection: !request.urls.isEmpty,
                     isScanning: packages.isScanning,
-                    isWorking: packages.isWorking,
+                    isWorking: isWorking,
                     scan: packages.scanRun,
-                    isEnabled: !selectedItems.isEmpty,
-                    onRemove: { isConfirmingRemoval = true }
+                    isEnabled: !request.urls.isEmpty && !quitting.isWaiting,
+                    onRemove: requestRemoval,
+                    waitingToQuit: quitting.isWaiting ? quitting.names : nil
                 )
             }
         }
         .fadesInColumn(whenRowsChange: receipt.items.map(\.id))
         .navigationTitle(receipt.identifier)
         .toolbar(removing: .title)
+        .onChange(of: request.urls) { _, selected in
+            question.selectionChanged(to: selected)
+        }
         .confirmationDialog(
-            Text.movingToTrash(selectedItems.count, SizeTotal(selectedItems.map(\.size))),
-            isPresented: $isConfirmingRemoval
+            question.request.map { Text.movingToTrash($0.urls.count, $0.total) } ?? Text(verbatim: ""),
+            isPresented: Bindable(question).isAsking
         ) {
             Button("Move to Trash") {
-                let apps = receipt.apps(in: selectedItems.map(\.url))
-                Task {
-                    let asked = await Self.toQuit(apps, among: RunningCopies.current, installedApps: library.apps)
-                    quitting.check(asked.compactMap { NSRunningApplication(processIdentifier: $0.identifier) }) {
-                        Task { await moveSelection() }
-                    }
-                }
+                guard let request = question.start() else { return }
+                Task { await remove(request) }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -337,6 +354,13 @@ struct PackageDetailView: View {
     /// filtered to this receipt's items.
     private var selectedItems: [PackageReceipt.Item] {
         receipt.items.filter { packages.selectedURLs.contains($0.url) }
+    }
+
+    private var request: RemovalRequest {
+        let items = selectedItems
+        return RemovalRequest(
+            urls: Set(items.map(\.url)), sizes: [URL: Int64](measured: items.map { ($0.url, $0.size) })
+        )
     }
 
     private var list: SelectableRows<URL> {

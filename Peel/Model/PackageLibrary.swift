@@ -16,6 +16,19 @@ final class PackageLibrary {
     /// When a receipt last changed as the last scan began, so a receipt written, forgotten, or put back elsewhere since
     /// is noticed: on an app's page, by an uninstall, from History, or by an installer.
     private var scannedChange: Date?
+    private let list: @MainActor (Exclusions) async -> PackageScan
+    private let trashService: @MainActor (Exclusions) -> TrashService
+    private let dockTiles: DockTiles
+
+    init(
+        list: @escaping @MainActor (Exclusions) async -> PackageScan = { await PackageReceipts.list(exclusions: $0) },
+        trashService: @escaping @MainActor (Exclusions) -> TrashService = { TrashService(exclusions: $0) },
+        dockTiles: DockTiles = DockTiles()
+    ) {
+        self.list = list
+        self.trashService = trashService
+        self.dockTiles = dockTiles
+    }
 
     func receipt(_ id: PackageReceipt.ID?) -> PackageReceipt? {
         receipts?.first { $0.id == id }
@@ -34,9 +47,8 @@ final class PackageLibrary {
 
     func refresh() async {
         let change = PackageActions.receiptsChanged()
-        guard
-            let scan = await scanRun.run({ await PackageReceipts.list(exclusions: ExclusionsStore.shared.exclusions) })
-        else { return }
+        let list = list
+        guard let scan = await scanRun.run({ await list(ExclusionsStore.shared.exclusions) }) else { return }
         scannedChange = change
         let result = scan.receipts
         receipts = result
@@ -54,15 +66,18 @@ final class PackageLibrary {
         await refresh()
     }
 
-    /// Moves the items selected to the Trash, and the tiles of the apps among them out of the Dock: what moved, and
-    /// the apps whose tiles stayed.
-    func removeSelectedItems(recording record: (TrashResult) async -> Void) async -> (TrashResult, DockTiles.Stayed?) {
+    /// Moves what `request` asked about, items of `receipt`, to the Trash, and the tiles of the apps among them out of
+    /// the Dock: what moved, and the apps whose tiles stayed. The list may show another receipt by then.
+    func remove(
+        _ request: RemovalRequest, of receipt: PackageReceipt, recording record: (TrashResult) async -> Void
+    ) async -> (TrashResult, DockTiles.Stayed?) {
         isWorking = true
         defer { isWorking = false }
-        let items = receipt(selection)?.items.filter { selectedURLs.contains($0.url) } ?? []
+        let items = receipt.items.filter { request.urls.contains($0.url) }
         let privileged = Set(items.filter(\.requiresPrivileges).map(\.url))
+        let service = trashService(ExclusionsStore.shared.exclusions)
         let result = await QuitGuard.shared.run {
-            let result = await TrashService(exclusions: ExclusionsStore.shared.exclusions).trash(
+            let result = await service.trash(
                 items.map(\.url),
                 usingHelperFor: privileged,
                 lettingTheirProgramsRun: Set(
@@ -74,8 +89,8 @@ final class PackageLibrary {
             return result
         }
         // An app's tile would stay in the Dock with a question mark, and History puts it back with the app.
-        let apps = Self.appsThatMoved(in: result, among: receipt(selection)?.apps ?? [])
-        let stayed = apps.isEmpty ? nil : await DockTiles().takeOut(Array(apps.keys), foundAt: apps)
+        let apps = Self.appsThatMoved(in: result, among: receipt.apps)
+        let stayed = apps.isEmpty ? nil : await dockTiles.takeOut(Array(apps.keys), foundAt: apps)
         await refresh()
         return (result, stayed)
     }

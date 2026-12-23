@@ -633,6 +633,11 @@ Every change is below, in detail.
 
 #### Package Receipts
 
+- Move to Trash moves what its question asked about, and nothing else. When you chose another package while an app was
+  quitting, Peel could move what you had selected on the page of that package instead, and History named the first
+  package.
+- When an app the package installed is open, Peel asks you to quit it first and then asks about the move, as the page
+  of an app does, and the bar at the foot of the page says which app it waits for.
 - Forget Receipt, on the page of a receipt, and Forget All are in the File menu too, where the keyboard reaches them.
 - Forget All with one receipt in Receipt Only speaks of it as one receipt and one package, as Forget Receipt does, and
   so does the sentence about a receipt that waits for the helper.
