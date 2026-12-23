@@ -8,10 +8,9 @@ struct DuplicateList: View {
     @State private var searchText = ""
     @State private var isConfirmingNewScan = false
     @State private var isShowingSettings = false
-    @State private var isStartingScan = false
 
     var body: some View {
-        BusyStage(isBusy: duplicates.isScanning, fade: .seconds(Motion.step.duration)) { stage, _ in
+        BusyStage(isBusy: duplicates.isScanning, fade: .seconds(Motion.step.duration)) { stage in
             page(at: stage)
                 .fadesInColumn(
                     whenRowsChange: stage == .idle
@@ -39,12 +38,7 @@ struct DuplicateList: View {
                     }
             }
             ToolbarItem {
-                RescanButton(
-                    isRunning: $isStartingScan,
-                    isDisabled: !duplicates.canScan,
-                    title: "Scan",
-                    scan: duplicates
-                ) {
+                RescanButton(isDisabled: !duplicates.canScan, title: "Scan", scan: duplicates) {
                     requestScan()
                 }
             }

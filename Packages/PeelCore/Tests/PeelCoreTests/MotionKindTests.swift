@@ -14,7 +14,6 @@ struct MotionKindTests {
         ("Peel/Views/ResetSheet.swift", "plan.didReset"),
         ("Peel/Views/RemovalBar.swift", "isShowingMove"),
         ("Peel/Views/RemovalBar.swift", "isShowingWait"),
-        ("Peel/Views/RemovalBar.swift", "isShowingScan"),
         ("Peel/Views/RemovalBar.swift", "isShowingWork"),
         ("Peel/Views/RemovalBar.swift", "reading.total"),
         ("Peel/Views/RemovalBar.swift", "reading.pages"),

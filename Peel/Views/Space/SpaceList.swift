@@ -17,7 +17,6 @@ struct SpaceList: View {
 
     @Environment(SpaceLibrary.self) private var space
     @Environment(HelperModel.self) private var helper
-    @State private var isRescanning = false
     @State private var searchText = ""
     /// How tall the disk's strip at the top of the page is, for the page's skeleton.
     @State private var stripHeight = 0.0
@@ -93,7 +92,6 @@ struct SpaceList: View {
         .scrollBarBelowSectionHeaders(space.report?.items.isEmpty == false)
         .scanState(
             space.report != nil ? .content : space.scanRun.wasStopped ? .stopped : .scanning(.walk),
-            isRescanning: isRescanning,
             scan: space.scanRun, rows: space.report.map { Self.rows(of: $0, strip: stripShape) }
         ) {
             EmptyView()
@@ -125,7 +123,7 @@ struct SpaceList: View {
                 }
             }
             ToolbarItem {
-                RescanButton(isRunning: $isRescanning, isDisabled: space.isRemoving, scan: space.scanRun) {
+                RescanButton(isDisabled: space.isRemoving, scan: space.scanRun) {
                     await space.rescan()
                 }
             }

@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// Peel's three animation speeds: `touch` for what responds to the pointer, `step` for a state that changes in
-/// place, and `settle` for something that arrives and moves the layout around it. Use one of these rather than a
-/// new duration, so that timing stays consistent across the app.
+/// The three speeds of animation: `touch` for what answers the pointer or comes where nothing stood, `step` for what
+/// changes in place, `settle` for what arrives and moves the layout. Use one of them rather than a new duration.
 enum Motion {
     case touch
     case step
@@ -32,6 +31,15 @@ enum Motion {
 extension View {
     func motion(_ speed: Motion = .step, _ kind: Motion.Kind = .fade, value: some Equatable) -> some View {
         modifier(MotionModifier(speed: speed, kind: kind, value: value))
+    }
+
+    /// Shows everything that changes with `answer` at once, whatever would animate it otherwise: what a scan found
+    /// takes the place of what stood in for it in one frame, the figures too.
+    func showsAtOnce(_ answer: some Equatable) -> some View {
+        transaction(value: answer) { transaction in
+            transaction.animation = nil
+            transaction.disablesAnimations = true
+        }
     }
 
     /// A number's digits roll to `value`, down when it falls and up when it rises, or fade there under Reduce Motion.

@@ -10,7 +10,6 @@ struct MultipleAppsView: View {
     @State private var plan: BulkRemovalPlan
     @State private var quitting = QuitBeforeRemoving()
     @State private var progress = MoveProgress()
-    @State private var isRescanning = false
     /// The row the keyboard stands on, which the arrow keys move and Space checks.
     @State private var keyboardRow: URL?
     @Environment(RemovalOutcome.self) private var outcome
@@ -41,11 +40,14 @@ struct MultipleAppsView: View {
                         if plan.rowsWaitingForTheHelper > 0, !helper.canAct {
                             HelperRequiredBanner(need: .moving(plan.rowsWaitingForTheHelper))
                         }
-                        if isOnlyToRead {
-                            foundSection
-                        } else {
-                            choices(proxy)
+                        Group {
+                            if isOnlyToRead {
+                                foundSection
+                            } else {
+                                choices(proxy)
+                            }
                         }
+                        .dimmed(whileRescanning: plan.scanRun)
                     }
                 }
             }
@@ -60,7 +62,7 @@ struct MultipleAppsView: View {
         )
         .dimmedWhileBusy(plan.isRemoving)
         .disabled(plan.isRemoving)
-        .scanState(keepingHeader: phase, isRescanning: isRescanning, scan: plan.scanRun) {
+        .scanState(keepingHeader: phase, scan: plan.scanRun) {
             EmptyView()
         } skeleton: {
             SeveralAppsSkeleton(needsHelper: skeletonNeedsHelper, commands: skeletonCommands)
@@ -95,7 +97,7 @@ struct MultipleAppsView: View {
         // several apps can take a while.
         .toolbar {
             ToolbarItem {
-                RescanButton(isRunning: $isRescanning, isDisabled: plan.isRemoving, scan: plan.scanRun) {
+                RescanButton(isDisabled: plan.isRemoving, scan: plan.scanRun) {
                     await plan.refresh(
                         installedApps: library.apps,
                         canUseHelper: helper.canAct,

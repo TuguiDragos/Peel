@@ -3,7 +3,6 @@ import SwiftUI
 
 struct DeveloperList: View {
     @Environment(DeveloperLibrary.self) private var developer
-    @State private var isRescanning = false
     @State private var searchText = ""
 
     private var listed: [DeveloperEnvironment] {
@@ -21,7 +20,7 @@ struct DeveloperList: View {
         }
         .accessibilityLabel(Text(Tool.developer.title))
         .scanState(
-            phase, isRescanning: isRescanning, scan: developer.scanRun,
+            phase, scan: developer.scanRun,
             rows: developer.environments?.map { AnyHashable($0.id) }
         ) {
             if developer.environments?.isEmpty == true {
@@ -65,7 +64,7 @@ struct DeveloperList: View {
                 }
             }
             ToolbarItem {
-                RescanButton(isRunning: $isRescanning, isDisabled: developer.isRemoving, scan: developer.scanRun) {
+                RescanButton(isDisabled: developer.isRemoving, scan: developer.scanRun) {
                     await developer.refresh()
                 }
             }

@@ -3,7 +3,6 @@ import SwiftUI
 
 struct ExtensionList: View {
     @Environment(ExtensionLibrary.self) private var extensions
-    @State private var isRescanning = false
     @State private var searchText = ""
 
     private var listed: [AppExtension] {
@@ -33,7 +32,7 @@ struct ExtensionList: View {
         }
         .accessibilityLabel(Text(Tool.extensions.title))
         .scanState(
-            phase(filtered), isRescanning: isRescanning, scan: extensions.scanRun,
+            phase(filtered), scan: extensions.scanRun,
             rows: extensions.extensions?.map { AnyHashable($0.id) }
         ) {
             if !extensions.unanswered.isEmpty, extensions.extensions?.isEmpty == true {
@@ -79,7 +78,7 @@ struct ExtensionList: View {
         )
         .toolbar {
             ToolbarItem {
-                RescanButton(isRunning: $isRescanning, scan: extensions.scanRun) {
+                RescanButton(scan: extensions.scanRun) {
                     await extensions.refresh()
                 }
             }

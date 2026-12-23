@@ -65,7 +65,7 @@ final class FileSearchLibrary {
     /// Selects the chosen file or takes it out, for the keyboard: a list takes focus as a whole, so Tab never reaches
     /// a row's checkbox. False where that checkbox is off.
     func toggleChosen() -> Bool {
-        guard let file = file(at: chosen), !file.isLeftAlone, !isSearching, !isRemoving else { return false }
+        guard let file = file(at: chosen), !file.isLeftAlone, !isRemoving else { return false }
         setSelected(!isSelected(file.url), for: file.url)
         return true
     }

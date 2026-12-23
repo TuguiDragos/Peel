@@ -286,6 +286,25 @@ import Testing
         #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 
+    /// The count of what a scan has read stays on one line under the bar of its page, which is 320 points wide.
+    @Test func whatAScanHasReadFitsOnOneLineUnderItsBar() throws {
+        let key = "Looked at ^[%lld item](inflect: true)"
+        let checker = CatalogChecker(root: Self.repository, required: [])
+        let translations = try #require(try Self.localizable()[key]?["localizations"] as? [String: [String: Any]])
+        var problems: [String] = []
+        for language in try ["en"] + Self.declaredLanguages() {
+            let count = 999_999_999.formatted(.number.locale(Locale(identifier: language)))
+            for text in translations[language].map({ checker.leaves($0).map(\.text) }) ?? ["Looked at %lld items"] {
+                let said = text.replacing("%lld", with: count)
+                let width = Self.width(said, in: language)
+                if width > 320 {
+                    problems.append("\(language): \(said.debugDescription) is \(Int(width.rounded(.up))) points")
+                }
+            }
+        }
+        #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
+    }
+
     /// The words of every button Peel draws, as its code writes them: `Button("…")`, `Link("…"`, and the title of a
     /// `CopyButton`. A label made while Peel runs is left out, since its words aren't in the catalog as they show.
     static func buttonLabels() throws -> Set<String> {

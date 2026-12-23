@@ -514,9 +514,9 @@ final class HomebrewLibrary {
         }
         let answers = Homebrew.Answers()
         self.answers = answers
-        let checked = await Homebrew.lastUpdateCheck(asking: answers)
-        guard let reading = await scanRun.run({
-            await self.read(includingReclaimable: includingReclaimable, asking: answers)
+        guard let (checked, reading) = await scanRun.run({
+            let checked = await Homebrew.lastUpdateCheck(asking: answers)
+            return (checked, await self.read(includingReclaimable: includingReclaimable, asking: answers))
         }),
               isInstalled
         else { return }

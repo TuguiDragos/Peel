@@ -104,7 +104,7 @@ struct PluginDetailView: View {
             }
         }
         .groupedForm()
-        .dimmedWhileBusy(plugins.isScanning)
+        .dimmed(whileRescanning: plugins.scanRun)
         .navigationTitle(plugin.name)
         .toolbar(removing: .title)
         .confirmationDialog(

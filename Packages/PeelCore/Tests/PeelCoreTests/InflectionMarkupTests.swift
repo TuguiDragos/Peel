@@ -231,6 +231,45 @@ struct InflectionMarkupTests {
         #expect(offers >= 6)
     }
 
+    /// The list, the words beside it, Stop in the toolbar and the bar at the foot change together only when what a scan
+    /// found fills its page in the update in which the scan ends.
+    @Test func aLibraryFillsItsPageBeforeItWaitsForAnythingElse() throws {
+        let fills = [
+            "AppLibrary": ["adopt("], "BackgroundItemLibrary": ["show("], "BulkRemovalPlan": ["show("],
+            "CloudLibrary": ["files = "], "DeveloperLibrary": ["environments = "], "ExtensionLibrary": ["show("],
+            "FileSearchLibrary": ["results = "], "HomebrewLibrary": ["packages = "], "InstallerLibrary": ["scan = "],
+            "IntelLibrary": ["show("], "OrphanLibrary": ["scan = "], "PackageLibrary": ["receipts = "],
+            "PluginLibrary": ["plugins = "], "ProjectLibrary": ["groups = "], "RemovalPlan": ["uninstallation = "],
+            "ResetPlan": ["reset = "], "SpaceLibrary": ["report = ", "keep("],
+        ]
+        var libraries: Set<String> = []
+        for file in try LineLengthTests.swiftFiles() where file.path(percentEncoded: false).contains("/Peel/Model/") {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            guard text.contains("= ScanRun()") else { continue }
+            let library = file.deletingPathExtension().lastPathComponent
+            libraries.insert(library)
+            let filling = try #require(fills[library], "\(library) fills its page")
+            for call in text.ranges(of: "scanRun.run") {
+                let after = Self.afterTheCall(text[call.upperBound...]).prefix { $0 != "    }" }
+                let filled = after.firstIndex { line in filling.contains { line.contains($0) } }
+                let waits = after.firstIndex { $0.contains(/^[^\/]*\bawait\b/) } ?? after.endIndex
+                #expect(filled.map { $0 < waits } == true, "\(library) waits between its scan and its page")
+            }
+        }
+        #expect(libraries == Set(fills.keys))
+    }
+
+    /// The lines after the one on which a call ends, given the source from its first bracket on.
+    private static func afterTheCall(_ source: Substring) -> ArraySlice<Substring> {
+        var depth = 0
+        let end = source.firstIndex { character in
+            if "({[".contains(character) { depth += 1 }
+            if ")}]".contains(character) { depth -= 1 }
+            return depth == 0 && ")}]".contains(character)
+        }
+        return source[(end ?? source.startIndex)...].split(separator: "\n", omittingEmptySubsequences: false).dropFirst()
+    }
+
     /// `standardizedFileURL` and `fileExists` ask the disk, and on a network disk that stopped answering the app's main
     /// thread would wait for its server: what the app shows reads such facts from the models, read off that thread.
     @Test func whatTheAppShowsNeverAsksTheDiskForAPath() throws {

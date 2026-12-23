@@ -19,7 +19,6 @@ struct HomebrewList: View {
     @Environment(RemovalHistoryStore.self) private var history
     @Environment(\.openSettings) private var openSettings
     @State private var searchText = ""
-    @State private var isRescanning = false
     @State private var isConfirmingCleanUp = false
     /// One of the deeper clean ups, or the repair, waiting for its confirmation.
     @State private var confirming: HomebrewLibrary.Command?
@@ -27,7 +26,7 @@ struct HomebrewList: View {
     @State private var casksToForget: [HomebrewPackage]?
 
     var body: some View {
-        // Reading what a command or a Forget changed dims the list as a Rescan does, on the same timing.
+        // Until Peel reads what a command or a Forget changed, the rows say what was there before it, so they dim.
         BusyShown(isBusy: homebrew.isReadingWhatChanged) { isReading in
             page(isReading: isReading)
         }
@@ -112,8 +111,9 @@ struct HomebrewList: View {
         }
         .accessibilityLabel(Text(Tool.homebrew.title))
         .scrollBarBelowSectionHeaders()
+        .animation(Motion.step.animation) { $0.opacity(isReading ? Busy.dimmed : 1) }
         .scanState(
-            phase(shown), isRescanning: isRescanning || isReading, scan: homebrew.scanRun,
+            phase(shown), scan: homebrew.scanRun,
             rows: homebrew.packages?.map { AnyHashable($0.id) }
         ) {
             placeholder(shown)
@@ -147,7 +147,6 @@ struct HomebrewList: View {
         .toolbar {
             ToolbarItem {
                 RescanButton(
-                    isRunning: $isRescanning,
                     isDisabled: !homebrew.isInstalled || homebrew.runningCommand != nil || homebrew.isForgetting,
                     scan: homebrew.scanRun
                 ) {

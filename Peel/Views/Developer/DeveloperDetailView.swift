@@ -45,7 +45,7 @@ struct DeveloperDetailView: View {
             }
         }
         .scrollBarBelowSectionHeaders()
-        .dimmedWhileBusy(developer.isScanning)
+        .dimmed(whileRescanning: developer.scanRun)
         .edgeBar(.bottom) {
             // Every folder listed can be selected, so only an environment that lists none, only its model commands,
             // has nothing for the bar.

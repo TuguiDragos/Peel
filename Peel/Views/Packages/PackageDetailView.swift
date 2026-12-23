@@ -172,7 +172,7 @@ struct PackageDetailView: View {
         }
         .scrollBarBelowSectionHeaders()
         .disabled(isWorking)
-        .dimmedWhileBusy(packages.isScanning)
+        .dimmed(whileRescanning: packages.scanRun)
         .focusedSceneValue(\.forgetReceipt, forget.from(standing))
         .edgeBar(.bottom) {
             if !receipt.items.isEmpty, !isOnlyToRead {

@@ -121,7 +121,7 @@ struct PageOfChoiceTests {
                 Text(verbatim: choice)
                     .toolbar {
                         ToolbarItem {
-                            RescanButton(isRunning: .constant(false), title: title) { built.actedOn.append(choice) }
+                            RescanButton(title: title) { built.actedOn.append(choice) }
                                 .id(choice)
                         }
                     }

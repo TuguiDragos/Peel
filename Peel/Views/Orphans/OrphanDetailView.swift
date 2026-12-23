@@ -51,7 +51,7 @@ struct OrphanDetailView: View {
             }
         }
         .scrollBarBelowSectionHeaders()
-        .dimmedWhileBusy(orphans.isScanning)
+        .dimmed(whileRescanning: orphans.scanRun)
         .edgeBar(.bottom) {
             if !isOnlyToRead || carrier.movesSomething(from: group.page) {
                 RemovalBar(page: group.page, isScanning: orphans.isScanning, scan: orphans.scanRun)

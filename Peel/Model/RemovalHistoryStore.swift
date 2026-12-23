@@ -159,6 +159,8 @@ final class RemovalHistoryStore {
     private(set) var batches: [RemovalBatch] = []
     /// Whether the log and the refusals have been read at all, so an empty list is not taken for an empty History.
     private(set) var hasLoaded = false
+    /// The wait for that first reading.
+    let wait = LongWait()
     /// What a search looks through, built once with the batches rather than walked on every keystroke.
     private(set) var searchKeys: [RemovalBatch.ID: String] = [:]
     /// What Peel was asked to move and did not, one removal to an entry, newest first.

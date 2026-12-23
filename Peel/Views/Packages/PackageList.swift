@@ -7,7 +7,6 @@ struct PackageList: View {
     @Environment(HelperModel.self) private var helper
     @Environment(HomeModel.self) private var home
     @State private var searchText = ""
-    @State private var isRescanning = false
     @State private var receiptsToForget: ForgetAll?
 
     static let noAnswer: LocalizedStringResource = "Peel asked macOS which packages are installed and got no answer, so it cannot list them. Rescan to try again."
@@ -69,7 +68,7 @@ struct PackageList: View {
         .forgetReceiptsDialog(for: $receiptsToForget)
         .focusedSceneValue(\.forgetAllReceipts, forgetAll)
         .scanState(
-            phase(filtered), isRescanning: isRescanning, scan: packages.scanRun,
+            phase(filtered), scan: packages.scanRun,
             rows: packages.receipts?.map { AnyHashable($0.id) }
         ) {
             if packages.couldNotAsk {
@@ -106,7 +105,7 @@ struct PackageList: View {
         )
         .toolbar {
             ToolbarItem {
-                RescanButton(isRunning: $isRescanning, isDisabled: packages.isWorking, scan: packages.scanRun) {
+                RescanButton(isDisabled: packages.isWorking, scan: packages.scanRun) {
                     await packages.refresh()
                 }
             }

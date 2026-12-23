@@ -47,6 +47,39 @@ struct RemovalBarTests {
         #expect(RemovalBar.tooMany(in: parts(3)) == nil)
     }
 
+    @Test(.untilItIsAHang) func theBarSaysThatItWaitsWithThePageAndStopsWithIt() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let history = RemovalHistoryStore(
+            log: RemovalLog(url: folder.appending(path: "removals.json")),
+            refusals: RefusalLog(url: folder.appending(path: "refusals.json")), knowsTheExclusions: { true }
+        )
+        let apps = AppLibrary(
+            defaults: made.defaults, releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "notes.json")),
+            appMemory: AppMemory(url: folder.appending(path: "apps.json"))
+        )
+        let carrier = SelectionCarrier(tools: [:], apps: apps, history: history, outcome: RemovalOutcome())
+        let wait = LongWait()
+        let host = NSHostingView(
+            rootView: RemovalBar(page: Tool.space.page("org.example.area"), isScanning: false, waitingFor: wait)
+                .environment(history).environment(carrier).environment(ExclusionsStore.shared)
+        )
+        func spins() -> Bool {
+            host.layoutSubtreeIfNeeded()
+            func inside(_ view: NSView) -> Bool { view is NSProgressIndicator || view.subviews.contains(where: inside) }
+            return inside(host)
+        }
+
+        wait.begins()
+        #expect(!spins())
+        try await until("the bar says it waits", pause: .milliseconds(10)) { spins() }
+        #expect(wait.isSaid)
+        wait.ends()
+        #expect(!spins())
+    }
+
     @Test func anActionHistoryDoesntRecordWaitsOnlyForTheExclusions() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         let unreadable = folder.appending(path: "removals.json")

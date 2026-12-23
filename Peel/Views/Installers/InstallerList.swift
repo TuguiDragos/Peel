@@ -6,7 +6,6 @@ struct InstallerList: View {
     @Environment(AppLibrary.self) private var library
     @Environment(InstallerLibrary.self) private var installers
     @Environment(HelperModel.self) private var helper
-    @State private var isRescanning = false
 
     /// The kinds to list. During a search, a kind is kept when its title or any of its items matches.
     private var listed: [InstallerItem.Kind] {
@@ -58,7 +57,7 @@ struct InstallerList: View {
         }
         .accessibilityLabel(Text(Tool.installers.title))
         .scanState(
-            phase(filtered), isRescanning: isRescanning, scan: installers.scanRun,
+            phase(filtered), scan: installers.scanRun,
             rows: installers.scan?.items.map { AnyHashable($0.id) }
         ) {
             if installers.sections.isEmpty, !installers.unreadable.isEmpty {
@@ -128,7 +127,6 @@ struct InstallerList: View {
             }
             ToolbarItem {
                 RescanButton(
-                    isRunning: $isRescanning,
                     isDisabled: !library.hasLoaded || installers.isRemoving,
                     scan: installers.scanRun
                 ) {

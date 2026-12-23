@@ -6,7 +6,6 @@ struct AppList: View {
     @Environment(AppLibrary.self) private var library
     @Environment(ExclusionsStore.self) private var exclusions
     @Environment(\.openSettings) private var openSettings
-    @State private var isRescanning = false
     let searchText: String
 
     var body: some View {
@@ -142,12 +141,11 @@ struct AppList: View {
                 AppListMenu()
             }
             ToolbarItem {
-                RescanButton(isRunning: $isRescanning, isDisabled: library.isLoading, scan: library) {
+                RescanButton(isDisabled: library.isLoading, scan: library) {
                     await library.rescan()
                 }
             }
         }
-        .dimmedWhileBusy(isRescanning)
         .task(id: library.revision) {
             await library.loadSizes()
         }

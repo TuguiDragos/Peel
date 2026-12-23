@@ -13,18 +13,24 @@ extension View {
         holdsWords: Bool = false,
         @ViewBuilder content: () -> some View
     ) -> some View {
+        let page = transformEnvironment(\.wordsStandAtTheFoot) { if edge == .bottom { $0 = holdsWords } }
         if #available(macOS 27, *) {
             if edge == .top {
-                TopBar(page: self, spacing: spacing, bar: content())
+                TopBar(page: page, spacing: spacing, bar: content())
             } else if holdsWords {
-                safeAreaBar(edge: edge, spacing: spacing, content: content)
+                page.safeAreaBar(edge: edge, spacing: spacing, content: content)
             } else {
-                safeAreaInset(edge: edge, spacing: spacing ?? 0, content: content)
+                page.safeAreaInset(edge: edge, spacing: spacing ?? 0, content: content)
             }
         } else {
-            safeAreaBar(edge: edge, spacing: spacing, content: content)
+            page.safeAreaBar(edge: edge, spacing: spacing, content: content)
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Whether the bar at the foot of the page holds words. The skeleton of the page then ends above it.
+    @Entry var wordsStandAtTheFoot = false
 }
 
 /// A bar at the top of a page on macOS 27, put on the page inside a view of its own: there, a bar put directly on a

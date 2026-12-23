@@ -3,6 +3,7 @@ import SwiftUI
 
 /// A detail pane's total, with a caption under it that says what it counts.
 struct TotalLabel: View {
+    @Environment(\.scanAnswer) private var answer
     let total: SizeTotal
     let caption: Text
 
@@ -29,6 +30,7 @@ struct TotalLabel: View {
                 .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
+        .showsAtOnce(answer)
         .motion(value: total)
     }
 }

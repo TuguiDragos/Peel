@@ -107,7 +107,9 @@ real folder. Only that very identifier claims it (`SearchLocation.Kind.codeSignC
 a program runs from inside the app (`HoldBack.keptWhileTheAppRuns`).
 
 The scan of a page runs through its `ScanRun`, so a newer scan or the Stop button ends an older one. It counts what it
-reads, so the page can show progress.
+reads, so the page can show progress. The wait for its answer is a `LongWait`: nothing is said for half a second, and
+then the skeleton of the page, the Stop button, the words beside the list, and the bar at its foot follow it in one
+update.
 
 ### 2. Match
 

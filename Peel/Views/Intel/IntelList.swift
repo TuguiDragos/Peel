@@ -5,7 +5,6 @@ struct IntelList: View {
     @Environment(IntelLibrary.self) private var intel
     @Environment(AppLibrary.self) private var library
     @Environment(BackgroundItemLibrary.self) private var backgroundItems
-    @State private var isRescanning = false
     @State private var searchText = ""
     @Environment(HomeModel.self) private var home
     @State private var counted = ClosedFolders()
@@ -61,7 +60,7 @@ struct IntelList: View {
         .accessibilityLabel(Text(Tool.intel.title))
         .scrollBarBelowSectionHeaders(!intel.findings.isEmpty)
         .scanState(
-            phase(matching), isRescanning: isRescanning, scan: intel.scanRun,
+            phase(matching), scan: intel.scanRun,
             rows: intel.scan?.findings.map { AnyHashable($0.id) }
         ) {
             if !searchText.isEmpty, matching.isEmpty {
@@ -122,7 +121,7 @@ struct IntelList: View {
         )
         .toolbar {
             ToolbarItem {
-                RescanButton(isRunning: $isRescanning, isDisabled: !library.hasLoaded, scan: intel.scanRun) {
+                RescanButton(isDisabled: !library.hasLoaded, scan: intel.scanRun) {
                     await scan()
                 }
             }

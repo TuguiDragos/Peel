@@ -2,10 +2,10 @@ import AppKit
 import SwiftUI
 
 extension View {
-    /// Fades the column in again when `value` changes while the column is on screen. The first value never
-    /// fades, and a change while a fade is running does not start another.
-    func fadesInColumn(on value: some Hashable, quietly: Bool = false) -> some View {
-        background(ColumnFade(value: AnyHashable(value), quietly: quietly))
+    /// Fades the column in again when `value` changes on screen, but not for the first value, while a fade runs, or for
+    /// what a scan the person asked for changed (`answer` counts those that answered).
+    func fadesInColumn(on value: some Hashable, quietly: Bool = false, answering answer: Int? = nil) -> some View {
+        background(ColumnFade(value: AnyHashable(value), quietly: quietly, answer: answer))
     }
 
     /// Fades the column in again when its rows change, such as after a Move to Trash or a rescan that finds
@@ -20,21 +20,24 @@ extension View {
 private struct ColumnFade: NSViewRepresentable {
     let value: AnyHashable
     let quietly: Bool
+    let answer: Int?
 
     func makeNSView(context: Context) -> Anchor {
         Anchor()
     }
 
     func updateNSView(_ anchor: Anchor, context: Context) {
-        guard anchor.value != value else { return }
-        if !quietly, anchor.value != nil, anchor.window != nil, !anchor.isFading {
+        if anchor.value != value, anchor.value != nil, !quietly, anchor.answer == answer, anchor.window != nil,
+           !anchor.isFading {
             anchor.fadeIn()
         }
         anchor.value = value
+        anchor.answer = answer
     }
 
     final class Anchor: NSView {
         var value: AnyHashable?
+        var answer: Int?
 
         var isFading: Bool {
             column?.layer?.animation(forKey: "fade") != nil

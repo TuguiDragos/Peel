@@ -30,6 +30,8 @@ struct RemovalBar: View {
     let isWorking: Bool
     /// The page's scan. Its count of items read is shown beside the spinner.
     var scan: ScanRun?
+    /// What the page waits for before the bar can move anything, where that is no scan. The spinner shows with it.
+    var wait: LongWait?
     /// The button's title. iCloud Drive passes its own, since freeing a local copy isn't moving it to the Trash.
     var title: LocalizedStringResource = "Move to Trash"
     var systemImage = "trash"
@@ -107,12 +109,14 @@ struct RemovalBar: View {
         isScanning: Bool,
         isWorking: Bool = false,
         scan: ScanRun? = nil,
+        waitingFor wait: LongWait? = nil,
         message: (() -> Text)? = nil
     ) {
         purpose = .carried(page, message: message)
         self.isScanning = isScanning
         self.isWorking = isWorking
         self.scan = scan
+        self.wait = wait
     }
 
     private var page: CarriedSelection.Page? {
@@ -140,7 +144,7 @@ struct RemovalBar: View {
                 total: parts.total,
                 hasSelection: !parts.isEmpty,
                 pages: parts.contains { $0.page != page } ? parts.count : nil,
-                isEnabled: !parts.isEmpty && !carrier.progress.isMoving && !isScanning && !isWorking,
+                isEnabled: !parts.isEmpty && !carrier.progress.isMoving && !isScanning && !isWorking && wait == nil,
                 remove: { ask(about: parts) }
             )
         }
@@ -167,109 +171,109 @@ struct RemovalBar: View {
         let isEnabled = reading.isEnabled && Self.mayAct(
             recordsInHistory: recordsInHistory, history: history, exclusionsAreKnown: exclusions.exclusions.isKnown
         )
+        let isShowingScan = isScanning && scan?.saysItRuns == true
+        let saysItWaits = isShowingScan || wait?.isSaid == true
         // Read here, so the bar is drawn again when they change: its words read them only once the spinner shows.
         let names = waitingToQuit ?? waitingNames
         BusyShown(isBusy: moving?.isMoving == true) { isShowingMove in
             BusyShown(isBusy: waitingToQuit != nil) { isShowingWait in
-                BusyShown(isBusy: isScanning) { isShowingScan in
-                    BusyShown(isBusy: isWorking) { isShowingWork in
-                        FloatingBar(actionHelp: Text(title)) {
-                            if let notice {
-                                FigureAndWords {
-                                    Text(verbatim: notice.figure)
-                                        .font(.barFigure)
-                                        .monospacedDigit()
-                                } words: {
-                                    Text(notice.words)
-                                        .foregroundStyle(.secondary)
-                                }
-                            } else if let moved {
-                                FigureAndWords {
-                                    Text(moved.size.known > 0
-                                        ? moved.size.text
-                                        : String(inflecting: "^[\(moved.records.count) item](inflect: true)"))
-                                        .font(.barFigure)
-                                        .monospacedDigit()
-                                } words: {
-                                    Text("Moved", comment: "A label after a figure at the foot of a page, for a moment after a removal: a size, such as 303 kB, or a count, such as 3 items. Write it so it reads right after any figure, never as a form that agrees with the number or adds (s).")
-                                        .foregroundStyle(.secondary)
-                                }
-                            } else if isShowingScan || isShowingWork {
-                                ProgressView()
-                                    .controlSize(.small)
-                                if isShowingScan {
-                                    ReadSoFar(scan: scan)
-                                        .foregroundStyle(.secondary)
-                                } else if let removal, removal.progress.isMoving {
-                                    Text("Removed \(removal.progress.moved, format: .number) of \(removal.progress.toMove, format: .number)")
-                                        .monospacedDigit()
-                                        .foregroundStyle(.secondary)
-                                }
-                            } else if isShowingMove, let moving {
-                                ProgressView()
-                                    .controlSize(.small)
-                                Group {
-                                    if moving.isLooking {
-                                        Text("Looked at ^[\(moving.lookedAt) item](inflect: true)")
-                                    } else if moving.isReading {
-                                        Text("Reading contents…")
-                                    } else {
-                                        Text("Moved \(moving.moved, format: .number) of \(moving.toMove, format: .number)")
-                                    }
-                                }
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                            } else if isShowingWait {
-                                ProgressView()
-                                    .controlSize(.small)
-                                Text("Waiting for \(names) to quit")
+                BusyShown(isBusy: isWorking) { isShowingWork in
+                    FloatingBar(actionHelp: Text(title)) {
+                        if let notice {
+                            FigureAndWords {
+                                Text(verbatim: notice.figure)
+                                    .font(.barFigure)
+                                    .monospacedDigit()
+                            } words: {
+                                Text(notice.words)
                                     .foregroundStyle(.secondary)
-                            } else if let pages = reading.pages, let page {
-                                // The pages go under the figure rather than beside it, so the capsule stays as wide
-                                // as with the selection of one page, which fits beside the button in every language
-                                // at the narrowest column.
-                                Button {
-                                    isShowingPages = true
-                                } label: {
-                                    VStack(alignment: .leading, spacing: 0) {
-                                        figure(reading.total)
-                                        SelectedOnPages(pages: pages)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                    .contentShape(.rect)
-                                }
-                                .buttonStyle(.plain)
-                                .popover(isPresented: $isShowingPages, arrowEdge: .top) {
-                                    CarriedPartsList(page: page)
-                                }
-                            } else if words == .nothingSelected {
-                                Text("Nothing selected")
+                            }
+                        } else if let moved {
+                            FigureAndWords {
+                                Text(moved.size.known > 0
+                                    ? moved.size.text
+                                    : String(inflecting: "^[\(moved.records.count) item](inflect: true)"))
+                                    .font(.barFigure)
+                                    .monospacedDigit()
+                            } words: {
+                                Text("Moved", comment: "A label after a figure at the foot of a page, for a moment after a removal: a size, such as 303 kB, or a count, such as 3 items. Write it so it reads right after any figure, never as a form that agrees with the number or adds (s).")
                                     .foregroundStyle(.secondary)
-                            } else {
-                                FigureAndWords {
-                                    figure(reading.total)
-                                } words: {
-                                    Text("Selected", comment: "A label after a figure at the foot of a page: a size, such as 303 kB, or a count, such as 3 items. Write it so it reads right after any figure, as \"en la selección\" does, never as a form that agrees with the number or adds (s).")
-                                        .foregroundStyle(.secondary)
+                            }
+                        } else if saysItWaits || isShowingWork {
+                            ProgressView()
+                                .controlSize(.small)
+                            if isShowingScan {
+                                ReadSoFar(scan: scan)
+                                    .foregroundStyle(.secondary)
+                            } else if let removal, removal.progress.isMoving {
+                                Text("Removed \(removal.progress.moved, format: .number) of \(removal.progress.toMove, format: .number)")
+                                    .monospacedDigit()
+                                    .foregroundStyle(.secondary)
+                            }
+                        } else if isShowingMove, let moving {
+                            ProgressView()
+                                .controlSize(.small)
+                            Group {
+                                if moving.isLooking {
+                                    Text("Looked at ^[\(moving.lookedAt) item](inflect: true)")
+                                } else if moving.isReading {
+                                    Text("Reading contents…")
+                                } else {
+                                    Text("Moved \(moving.moved, format: .number) of \(moving.toMove, format: .number)")
                                 }
                             }
-                        } action: {
-                            if isShowingWork, let removal, removal.progress.isMoving {
-                                Button("Stop", systemImage: "xmark", action: removal.stop)
-                                    .help(Text("Stop removing downloads"))
-                            } else if isShowingMove, let moving, moving.isLooking {
-                                Button("Stop", systemImage: "xmark", action: moving.stopLooking)
-                                    .help(Text("Stop looking through this folder, which then stays where it is"))
-                            } else {
-                                Button(String(localized: title), systemImage: systemImage, action: reading.remove)
-                                    .disabled(!isEnabled)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                        } else if isShowingWait {
+                            ProgressView()
+                                .controlSize(.small)
+                            Text("Waiting for \(names) to quit")
+                                .foregroundStyle(.secondary)
+                        } else if let pages = reading.pages, let page {
+                            // The pages go under the figure, so the capsule stays as wide as with the selection of one
+                            // page, which fits beside the button in every language at the narrowest column.
+                            Button {
+                                isShowingPages = true
+                            } label: {
+                                VStack(alignment: .leading, spacing: 0) {
+                                    figure(reading.total)
+                                    SelectedOnPages(pages: pages)
+                                        .foregroundStyle(.secondary)
+                                }
+                                .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            .popover(isPresented: $isShowingPages, arrowEdge: .top) {
+                                CarriedPartsList(page: page)
+                            }
+                        } else if words == .nothingSelected {
+                            Text("Nothing selected")
+                                .foregroundStyle(.secondary)
+                        } else {
+                            FigureAndWords {
+                                figure(reading.total)
+                            } words: {
+                                Text("Selected", comment: "A label after a figure at the foot of a page: a size, such as 303 kB, or a count, such as 3 items. Write it so it reads right after any figure, as \"en la selección\" does, never as a form that agrees with the number or adds (s).")
+                                    .foregroundStyle(.secondary)
                             }
                         }
-                        .motion(.step, .movement, value: isShowingMove)
-                        .motion(.step, .movement, value: isShowingWait)
-                        .motion(.step, .movement, value: isShowingScan)
-                        .motion(.step, .movement, value: isShowingWork)
+                    } action: {
+                        if isShowingWork, let removal, removal.progress.isMoving {
+                            Button("Stop", systemImage: "xmark", action: removal.stop)
+                                .help(Text("Stop removing downloads"))
+                        } else if isShowingMove, let moving, moving.isLooking {
+                            Button("Stop", systemImage: "xmark", action: moving.stopLooking)
+                                .help(Text("Stop looking through this folder, which then stays where it is"))
+                        } else {
+                            Button(String(localized: title), systemImage: systemImage, action: reading.remove)
+                                .disabled(!isEnabled)
+                        }
                     }
+                    .showsAtOnce([saysItWaits, wait == nil])
+                    .showsAtOnce(scan?.askedAnswers)
+                    .motion(.step, .movement, value: isShowingMove)
+                    .motion(.step, .movement, value: isShowingWait)
+                    .motion(.step, .movement, value: isShowingWork)
                 }
             }
         }

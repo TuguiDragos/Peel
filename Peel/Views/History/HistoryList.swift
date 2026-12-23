@@ -5,7 +5,6 @@ import SwiftUI
 struct HistoryList: View {
     @Environment(RemovalHistoryStore.self) private var history
     @Environment(LifetimeStats.self) private var stats
-    @State private var isReloading = false
     @State private var searchText = ""
     /// What the search found, worked out off the main actor, since a removal's key names every item in it. Kept while
     /// the next answer is worked out.
@@ -121,7 +120,7 @@ struct HistoryList: View {
             ))
         }
         .scanState(
-            history.hasLoaded ? .content : .scanning(.walk),
+            history.hasLoaded ? .content : .scanning(.walk), wait: history.wait,
             rows: (history.batches.map(\.id) + history.refusalBatches.map(\.id) + history.homebrewDeletions.map(\.id))
                 .map(AnyHashable.init)
         ) {
@@ -211,7 +210,7 @@ struct HistoryList: View {
                 .disabled(listed.isEmpty && refused.isEmpty && deleted.isEmpty)
             }
             ToolbarItem {
-                RescanButton(isRunning: $isReloading, title: "Reload") {
+                RescanButton(title: "Reload") {
                     await history.reload()
                 }
             }

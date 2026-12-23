@@ -9,7 +9,6 @@ struct ProjectList: View {
     }
 
     @Environment(ProjectLibrary.self) private var projects
-    @State private var isRescanning = false
     @State private var searchText = ""
 
     private var isShowingRefusal: Binding<Bool> {
@@ -53,7 +52,7 @@ struct ProjectList: View {
         }
         .accessibilityLabel(Text(Tool.projects.title))
         .scanState(
-            phase(filtered), isRescanning: isRescanning, scan: projects.scanRun,
+            phase(filtered), scan: projects.scanRun,
             rows: projects.groups?.map { AnyHashable($0.id) }
         ) {
             if projects.folders.isEmpty {
@@ -178,7 +177,6 @@ struct ProjectList: View {
             }
             ToolbarItem {
                 RescanButton(
-                    isRunning: $isRescanning,
                     isDisabled: projects.folders.isEmpty || projects.isRemoving,
                     scan: projects.scanRun
                 ) {

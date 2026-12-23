@@ -10,7 +10,6 @@ struct OrphanList: View {
     @Environment(SelectionCarrier.self) private var carrier
     @Environment(\.openSettings) private var openSettings
     @State private var searchText = ""
-    @State private var isRescanning = false
     @State private var notGiven: (name: String, why: FileProblem?)?
     /// The group whose checkbox asks before it selects files Peel recommends none of.
     @State private var askingAbout: OrphanGroup.ID?
@@ -120,7 +119,7 @@ struct OrphanList: View {
             }
         }
         .scanState(
-            pagePhase, isRescanning: isRescanning, scan: orphans.scanRun,
+            pagePhase, scan: orphans.scanRun,
             rows: orphans.pages.map { AnyHashable($0) }
         ) {
             if !library.readEverything {
@@ -197,7 +196,6 @@ struct OrphanList: View {
             }
             ToolbarItem {
                 RescanButton(
-                    isRunning: $isRescanning,
                     isDisabled: !library.hasLoaded || orphans.isRemoving,
                     scan: orphans.scanRun
                 ) {

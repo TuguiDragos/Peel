@@ -7,7 +7,6 @@ struct FileSearchList: View {
     @Environment(FileSearchLibrary.self) private var search
     @Environment(ExclusionsStore.self) private var exclusions
     @State private var isShowingFilters = false
-    @State private var isRescanning = false
 
     static var capWords: String {
         String(inflecting: "Peel lists at most ^[\(FileSearch.maximumResults) file](inflect: true): the largest first, with what apps keep in a Library folder last. Narrow the search to see the rest.")
@@ -82,7 +81,7 @@ struct FileSearchList: View {
                         }
                         // Disables the section, not the list, so the list still scrolls and the user can review the
                         // selection.
-                        .disabled(search.isSearching || search.isRemoving)
+                        .disabled(search.isRemoving)
                     }
                 }
             }
@@ -91,7 +90,7 @@ struct FileSearchList: View {
         .onKeyPress(.space) { search.toggleChosen() ? .handled : .ignored }
         .scrollBarBelowSectionHeaders()
         .scanState(
-            keepingHeader: phase, isRescanning: search.isSearching, scan: search.scanRun,
+            keepingHeader: phase, scan: search.scanRun,
             rows: search.results?.files.map { AnyHashable($0.id) }
         ) {
             if search.results == nil {
@@ -174,7 +173,7 @@ struct FileSearchList: View {
         .remembersSkeletonShape(of: .fileSearch) { search.results.map(FileSearchSkeleton.shape) }
         .edgeBar(.bottom) {
             if Self.offersItsBar(search) || carrier.movesSomething(from: Tool.fileSearch.page()) {
-                RemovalBar(page: Tool.fileSearch.page(), isScanning: search.isSearching)
+                RemovalBar(page: Tool.fileSearch.page(), isScanning: search.isSearching, scan: search.scanRun)
             }
         }
         // Clearing the words stops the search too.
@@ -202,7 +201,6 @@ struct FileSearchList: View {
             }
             ToolbarItem {
                 RescanButton(
-                    isRunning: $isRescanning,
                     isDisabled: !search.criteria.isSearchable || search.isRemoving,
                     scan: search.scanRun
                 ) {
@@ -214,7 +212,7 @@ struct FileSearchList: View {
             guard search.criteria != search.searchedCriteria else { return }
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
-            await search.search()
+            await ScanRun.$isAskedFor.withValue(true) { await search.search() }
         }
         .task(id: exclusions.revision) {
             await search.leaveOut(exclusions.exclusions)

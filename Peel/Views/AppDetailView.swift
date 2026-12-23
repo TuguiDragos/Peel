@@ -18,7 +18,6 @@ struct AppDetailView: View {
     @State private var plan: RemovalPlan
     @State private var quitting = QuitBeforeRemoving()
     @Environment(RemovalOutcome.self) private var outcome
-    @State private var isRescanning = false
     @State private var progress = MoveProgress()
     @State private var isConfirmingPrivacyReset = false
     @State private var isConfirmingUpgrade = false
@@ -240,7 +239,8 @@ struct AppDetailView: View {
                             open: $moreAboutOpen
                         )
                     }
-                    .dimmedWhileBusy(isAtWork)
+                    .dimmed(whileRescanning: plan.scanRun)
+                    .dimmedWhileBusy(plan.isRemoving)
                     .disabled(plan.isRemoving)
                 }
             }
@@ -281,7 +281,7 @@ struct AppDetailView: View {
         .toolbar(removing: .title)
         .toolbar {
             ToolbarItem {
-                RescanButton(isRunning: $isRescanning, isDisabled: plan.isRemoving, scan: plan.scanRun) {
+                RescanButton(isDisabled: plan.isRemoving, scan: plan.scanRun) {
                     await plan.refresh(
                         installedApps: library.apps,
                         canUseHelper: helper.canAct,
@@ -574,12 +574,7 @@ struct AppDetailView: View {
     }
 
     private var isBusy: Bool {
-        isRescanning || (plan.isScanning && plan.scan != nil)
-    }
-
-    /// True while the page scans again or a removal runs, when its rows dim on the `Busy` timing.
-    private var isAtWork: Bool {
-        isBusy || plan.isRemoving
+        plan.isScanning && plan.scan != nil
     }
 
     /// The app, when the removal resets its privacy permissions.

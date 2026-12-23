@@ -98,7 +98,7 @@ struct InstallerDetailView: View {
             }
         }
         .scrollBarBelowSectionHeaders()
-        .dimmedWhileBusy(installers.isScanning)
+        .dimmed(whileRescanning: installers.scanRun)
         .focusedSceneValue(\.openStorageSettings, storageSettings?.from(standing))
         .edgeBar(.bottom) {
             if kind != .deviceBackup,

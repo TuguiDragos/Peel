@@ -18,6 +18,12 @@ public final class ScanRun {
     public private(set) var isAbandoned = false
     /// True while a scan runs for a page that still waits for its answer.
     public var isWaitedFor: Bool { isRunning && !isAbandoned }
+    public let wait = LongWait()
+    @ObservationIgnored private var hasAPageWaiting = false
+    /// True in what the person asked for, such as Rescan, and so in the scan it starts.
+    @TaskLocal public static var isAskedFor = false
+    /// How many scans the person asked for have answered.
+    public private(set) var askedAnswers = 0
     /// What the scan has read so far (`ScanCount`), brought up to date ten times a second while it runs.
     public private(set) var itemsRead = 0
     @ObservationIgnored private var newest = 0
@@ -28,18 +34,28 @@ public final class ScanRun {
         self.others = others
     }
 
+    /// Follows whether a page shows nothing until this scan answers. It waits from the moment it shows, before the scan
+    /// starts too, and waits on when another scan replaces this one.
+    public func pageWaits(_ waits: Bool) {
+        if waits ? !isWaitedFor : !isRunning { wait.ends() }
+        hasAPageWaiting = waits
+        if waits { wait.begins() }
+    }
+
     /// Runs `work` as the page's scan and returns its answer, or nil when it was stopped, replaced by another
     /// scan, or canceled with its caller.
     public func run<Answer: Sendable>(_ work: @escaping @MainActor () async -> Answer) async -> Answer? {
         stopNewest?()
         newest += 1
         let asked = newest
+        let isAskedFor = Self.isAskedFor
         let count = ScanCount()
         let task = Task { await ScanCount.$current.withValue(count) { await work() } }
         stopNewest = { task.cancel() }
         wasStopped = false
         isAbandoned = false
         isRunning = true
+        wait.begins()
         others.began(self)
         itemsRead = 0
         let reading = Task { [weak self] in
@@ -62,6 +78,11 @@ public final class ScanRun {
         guard asked == newest else { return nil }
         stopNewest = nil
         isRunning = false
+        if !task.isCancelled {
+            hasAPageWaiting = false
+            if isAskedFor { askedAnswers += 1 }
+        }
+        if !hasAPageWaiting { wait.ends() }
         others.ended(self)
         isAbandoned = false
         return task.isCancelled ? nil : answer
@@ -90,6 +111,8 @@ public final class ScanRun {
         stopNewest = nil
         newest += 1
         isRunning = false
+        hasAPageWaiting = false
+        wait.ends()
         others.ended(self)
         isAbandoned = false
         wasStopped = true

@@ -49,7 +49,7 @@ struct AdministratorItemsView: View {
             }
         }
         .scrollBarBelowSectionHeaders()
-        .dimmedWhileBusy(orphans.isScanning)
+        .dimmed(whileRescanning: orphans.scanRun)
         .fadesInColumn(whenRowsChange: items.map(\.id))
         .navigationTitle(Text("Needs an Administrator"))
         .toolbar(removing: .title)

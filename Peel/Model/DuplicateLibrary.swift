@@ -347,6 +347,8 @@ private extension DuplicateScan {
 
 extension DuplicateLibrary: StoppableWork {
     var isRunning: Bool { isScanning }
+    /// At once, since it runs only when the person asks for it.
+    var saysItRuns: Bool { isScanning }
 }
 
 extension DuplicateLibrary: CarriesSelection {

@@ -375,11 +375,13 @@ Every change is below, in detail.
   of its own inside it.
 - On the page of several apps, of a kind of installer, of a developer tool, and of a removal in History, the number
   of items stands beside the title, on the middle of its capitals, or under it when the title leaves no room.
-- While a page reads what it lists for the first time, it shows the list as it looked the last time, every word a gray
-  bar under a passing light, in place of the big spinner. What it finds takes the place of the bars, so nothing beside
-  or under them moves. A page that listed nothing the last time shows a bar across its middle instead, as Duplicates
-  does, and so does a scan waiting for the answer to a question of macOS, which it says under the bar. A launch
-  agent's editor shows the bar while it opens.
+- A page that needs more than half a second to read what it lists for the first time shows the list as it looked the
+  last time, every word a gray bar under a passing light, in place of the big spinner. What it finds takes the place of
+  the bars at once, so nothing beside or under them moves, and a quicker page shows only what it found. A page that
+  listed nothing the last time shows a bar across its middle instead, as Duplicates does, with how many items it has
+  looked at, and so does a scan waiting for the answer to a question of macOS, which it says under the bar. The editor
+  of a launch agent shows the bar while it opens.
+- Rescan turns into Stop as you press it, and the list keeps its colors until the scan answers, where it went gray.
 - A search field finds an item when every word you type is in it, in any order, so "visual code" finds Visual Studio
   Code.
 

@@ -5,7 +5,6 @@ struct HomeView: View {
     @Environment(HomeModel.self) private var home
     @Environment(HelperModel.self) private var helper
     @Environment(\.titleBarHeight) private var barHeight
-    @State private var isRescanning = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -30,7 +29,7 @@ struct HomeView: View {
         // toolbar came and went. Here the button checks the permissions and the free disk space again.
         .toolbar {
             ToolbarItem {
-                RescanButton(isRunning: $isRescanning) {
+                RescanButton {
                     await home.refresh()
                 }
             }

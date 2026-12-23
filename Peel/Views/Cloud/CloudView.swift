@@ -12,7 +12,6 @@ struct CloudView: View {
     @State private var freed: BarNotice?
     /// What the last Remove Downloads left as it was, which an alert tells, since the list moves on without it.
     @State private var leftAlone: LeftAlone?
-    @State private var isRescanning = false
     @State private var searchText = ""
     /// Opened while browsing; during a search every folder with a match is open unless closed.
     @State private var opened: Set<URL> = []
@@ -147,8 +146,6 @@ struct CloudView: View {
         }
         .accessibilityLabel(Text(Tool.cloud.title))
         .scrollBarBelowSectionHeaders()
-        // A first scan has its skeleton under the page's header.
-        .dimmedWhileBusy(cloud.isScanning && cloud.files != nil)
         .selectAllQuestion(
             Text("Select everything in “\(asked?.names.last ?? "")”?"),
             notRecommended: Binding(
@@ -259,7 +256,7 @@ struct CloudView: View {
         .navigationTitle(Text(Tool.cloud.title))
         .toolbar {
             ToolbarItem {
-                RescanButton(isRunning: $isRescanning, isDisabled: cloud.freeing.isMoving, scan: cloud.scanRun) {
+                RescanButton(isDisabled: cloud.freeing.isMoving, scan: cloud.scanRun) {
                     await cloud.refresh()
                 }
             }

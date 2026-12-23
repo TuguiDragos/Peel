@@ -30,7 +30,11 @@ final class PluginLibrary {
 
     func refresh() async {
         let scan = scan
-        guard let result = await scanRun.run({ await scan(ExclusionsStore.shared.exclusions) }) else { return }
+        guard let result = await scanRun.run({
+            let found = await scan(ExclusionsStore.shared.exclusions)
+            await IconCache.warm(found.plugins.map(\.url))
+            return found
+        }) else { return }
         plugins = result.plugins
         unreadable = result.unreadable
         needsFullDiskAccess = result.needsFullDiskAccess

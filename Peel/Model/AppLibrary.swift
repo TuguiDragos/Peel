@@ -1395,6 +1395,7 @@ final class AppLibrary {
 /// Rescan's work: the reading of the folders, and then the round of checks it starts.
 extension AppLibrary: StoppableWork {
     var isRunning: Bool { scanRun.isRunning || isCheckingEveryApp }
+    var saysItRuns: Bool { scanRun.saysItRuns || isCheckingEveryApp }
 
     func stop() {
         scanRun.stop()

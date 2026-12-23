@@ -7,6 +7,8 @@ struct SpaceDetailView: View {
     @Environment(HelperModel.self) private var helper
     @Environment(HomeModel.self) private var home
     @Environment(SelectionCarrier.self) private var carrier
+    /// The wait for the plan of the area, said by the page and by its bar together.
+    @State private var wait = LongWait()
     let item: SpaceItem
 
     private var plan: SpaceRemoval.Plan? {
@@ -91,6 +93,7 @@ struct SpaceDetailView: View {
         .scrollBarBelowSectionHeaders()
         .scanState(
             keepingHeader: item.isReadOnly || plan != nil ? .content : .scanning(.walk),
+            wait: wait,
             rows: rows.map(AnyHashable.init)
         ) {
             EmptyView()
@@ -98,15 +101,15 @@ struct SpaceDetailView: View {
             SpaceAreaSkeleton(area: item.id)
         }
         .remembersSkeletonShape(of: SpaceAreaSkeleton.page(item.id)) { skeletonShape }
-        .dimmedWhileBusy(space.isScanning)
+        .dimmed(whileRescanning: space.scanRun)
         .edgeBar(.bottom) {
             if !item.isReadOnly,
                Self.offersItsBar(plan, canUseHelper: helper.canAct) || carrier.movesSomething(from: item.page) {
                 RemovalBar(
                     page: item.page,
                     isScanning: space.isScanning,
-                    isWorking: plan == nil,
-                    scan: space.scanRun
+                    scan: space.scanRun,
+                    waitingFor: plan == nil ? wait : nil
                 )
             }
         }

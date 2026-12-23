@@ -72,7 +72,8 @@ struct ColumnSearchField: View {
         .motion(.touch, value: isFocused)
         .opacity(isAvailable ? 1 : 0)
         .disabled(!isAvailable)
-        .motion(value: isAvailable)
+        // It goes at once, with the rows it searched, and comes in as rows do where nothing stood.
+        .animation(isAvailable ? Motion.touch.animation : nil, value: isAvailable)
         // Read by ⌘F in the Edit menu.
         .focusedSceneValue(\.searchField, isAvailable ? $isRequested : nil)
         .onChange(of: isRequested) { _, wants in

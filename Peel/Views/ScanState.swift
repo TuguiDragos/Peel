@@ -20,22 +20,20 @@ enum ScanWork: Equatable {
 }
 
 extension View {
-    /// Shows a column's scan state. While a first scan runs, the column shows `skeleton`, its list drawn as a
-    /// placeholder of itself, on the `Busy` timing, and the list takes its place when the scan ends. A rescan dims the
-    /// list. Once shown, the column fades in when `rows`, the page's rows as found, change. `scan` gives VoiceOver how
-    /// many items the scan has read.
+    /// Shows the scan state of a column: while a first scan runs, nothing, then `skeleton` once the wait is long. Once
+    /// shown, the column fades in when `rows`, as found, change by anything but a scan the person asked for.
     func scanState(
         _ phase: ScanPhase,
-        isRescanning: Bool = false,
         scan: ScanRun? = nil,
+        wait: LongWait? = nil,
         rows: [AnyHashable]?,
         @ViewBuilder message: () -> some View,
         @ViewBuilder skeleton: @escaping () -> some View
     ) -> some View {
         modifier(
             ScanStateModifier(
-                phase: phase, isRescanning: isRescanning, keepsHeader: false, scan: scan, rows: rows,
-                message: message(), skeleton: skeleton
+                phase: phase, keepsHeader: false, scan: scan, givenWait: wait, rows: rows, message: message(),
+                skeleton: skeleton
             )
         )
     }
@@ -44,16 +42,16 @@ extension View {
     /// skeleton stands where it will be, under the header.
     func scanState(
         keepingHeader phase: ScanPhase,
-        isRescanning: Bool = false,
         scan: ScanRun? = nil,
+        wait: LongWait? = nil,
         rows: [AnyHashable]? = nil,
         @ViewBuilder message: () -> some View,
         @ViewBuilder skeleton: @escaping () -> some View
     ) -> some View {
         modifier(
             ScanStateModifier(
-                phase: phase, isRescanning: isRescanning, keepsHeader: true, scan: scan, rows: rows,
-                message: message(), skeleton: skeleton
+                phase: phase, keepsHeader: true, scan: scan, givenWait: wait, rows: rows, message: message(),
+                skeleton: skeleton
             )
         )
     }
@@ -61,151 +59,132 @@ extension View {
 
 private struct ScanStateModifier<Message: View, Skeleton: View>: ViewModifier {
     let phase: ScanPhase
-    let isRescanning: Bool
     let keepsHeader: Bool
     let scan: ScanRun?
+    /// The wait of a page whose work is no scan, when more than its list follows it.
+    let givenWait: LongWait?
     let rows: [AnyHashable]?
     let message: Message
     /// Made only while the skeleton shows, since it reads the page's shape as it last was.
     let skeleton: () -> Skeleton
-    /// What the scan does, for VoiceOver while its skeleton stays on once the scan has ended.
-    @State private var work = ScanWork.walk
-    /// What the column showed before the scan began, kept while the skeleton waits to show.
-    @State private var before = ScanPhase.content
-
-    func body(content: Content) -> some View {
-        BusyStage(isBusy: phase.work != nil, fade: .seconds(Motion.settle.duration), settle: .milliseconds(30)) {
-            stage, reveals in
-            ScanStateLayers(
-                stage: stage, reveals: reveals, phase: phase, before: before, work: phase.work ?? work,
-                isRescanning: isRescanning, keepsHeader: keepsHeader, scan: scan, rows: rows, message: message,
-                skeleton: skeleton
-            ) {
-                content
-            }
-        }
-        .onChange(of: phase, initial: true) { _, phase in
-            if let work = phase.work {
-                self.work = work
-            } else {
-                before = phase
-            }
-        }
-    }
-}
-
-/// A column at a stage of its scan: the page, held back until the scan has ended, over it the page's skeleton while
-/// the scan runs, and what the page says in place of its list: its own message, or that the scan was stopped.
-struct ScanStateLayers<Page: View, Message: View, Skeleton: View>: View {
-    let stage: BusyTimeline.Stage
-    /// How many times what a scan found showed.
-    let reveals: Int
-    let phase: ScanPhase
-    let before: ScanPhase
-    let work: ScanWork
-    let isRescanning: Bool
-    let keepsHeader: Bool
-    let scan: ScanRun?
-    let rows: [AnyHashable]?
-    let message: Message
-    let skeleton: () -> Skeleton
-    @ViewBuilder let page: Page
+    @State private var ownWait = LongWait()
+    /// False in the update that brings what the scan found, and in from the next.
+    @State private var isIn = true
     /// Whether the person has scrolled the list since it showed, which brings back a scroll bar that comes and goes.
     @State private var hasScrolled = false
     /// Where the skeleton of a page that keeps its header stands.
     @State private var placement = SkeletonPlacement()
     @Environment(\.skeletonPage) private var skeletonPage
+    /// The answer of the scan of the list beside this page.
+    @Environment(\.scanAnswer) private var answerAround
+    @Environment(\.wordsStandAtTheFoot) private var wordsStandAtTheFoot
 
-    var body: some View {
-        let isRevealed = stage == .idle || stage == .leaving || stage == .arriving
-        let isHeld = !keepsHeader && !isRevealed
-        let showsSkeleton = stage == .shown || stage == .holding || stage == .leaving
-        let hasEnded = stage == .holding || stage == .leaving || stage == .settling || stage == .arriving
-        // While the scan may still end at once, the column keeps saying what it said before it began.
-        let says = stage == .waiting ? ScanOverlay(phase: before) : ScanOverlay(phase: phase)
-        let isSaid = stage == .waiting || isRevealed
-        let results: ScanResultsState = stage == .waiting || stage == .shown ? .awaited : isRevealed ? .shown : .held
-        let isPlaced = !keepsHeader || placement.isPlaced
-        page
-            // Made again once what the scan found is in it, still hidden: rows inserted all at once into an empty
-            // `List` keep the table's default height. A page that keeps its header is never made again under it.
-            .id(keepsHeader ? 0 : hasEnded ? reveals + 1 : reveals)
-            .allowsHitTesting(!isHeld)
-            .accessibilityHidden(isHeld)
-            // The list and its skeleton cross in place, each a little soft on the way, so the eye sees one change.
-            .animation(isRevealed ? Motion.settle.animation : nil) {
-                $0.opacity(isHeld ? 0 : 1).blur(radius: isHeld ? ScanResultsSoftening.points : 0)
+    func body(content: Content) -> some View {
+        let wait = scan?.wait ?? givenWait ?? ownWait
+        let isScanning = phase.work != nil
+        // Once said, the wait is said until the page has what it waited for, so the column is never left empty between.
+        let says = isScanning && !isIn && (wait.isSaid || wait.wasSaid)
+        // What the scan found takes the place of what stood in for it at once, and comes in where nothing stood.
+        let comesIn = !isScanning && !isIn && !wait.isSaid && !wait.wasSaid
+        let results: ScanResultsState = isScanning ? .awaited(showsSkeleton: says) : comesIn ? .held : .shown
+        ZStack {
+            // Made with its rows in it: rows inserted all at once into an empty `List` keep the default height of the
+            // table.
+            if keepsHeader || !isScanning {
+                content
+                    .scrollIndicators(hasScrolled ? .automatic : .hidden)
+                    .onScrollPhaseChange { _, phase in
+                        if phase != .idle { hasScrolled = true }
+                    }
+                    .environment(\.scanResultsState, results)
+                    .environment(
+                        \.skeletonBeginning, keepsHeader ? SkeletonBeginning(placement: placement, isShown: false) : nil
+                    )
+                    // The rows under a header come in by themselves. Animated here, the list would slide them in.
+                    .animation(nil, value: [isScanning, says])
+                    .environment(
+                        \.scanAnswer, ScanAnswer(isAwaited: isScanning, asked: scan?.askedAnswers ?? answerAround.asked)
+                    )
+                    .transition(.opacity)
             }
-            .environment(\.scanResultsState, keepsHeader ? results : .shown)
-            .environment(
-                \.skeletonBeginning, keepsHeader ? SkeletonBeginning(placement: placement, isShown: false) : nil
-            )
-            .scrollIndicators(stage == .idle && hasScrolled ? .automatic : .hidden)
-            .onScrollPhaseChange { _, phase in
-                if phase != .idle { hasScrolled = true }
+            if says, let work = phase.work {
+                sign(of: work)
             }
-            .animation(Motion.step.animation) { $0.opacity(isRescanning ? Busy.dimmed : 1) }
-            .overlay {
+            if !isScanning {
                 ZStack {
-                    if showsSkeleton {
-                        // Under a page's header the bar would have no place of its own when the skeleton is empty.
-                        let drawsNothing = !keepsHeader && skeletonPage.map { SkeletonShapes.listedNothing($0) } == true
-                        SkeletonOrBar(work: work, drawsNothing: drawsNothing) {
-                            // Under a page's header the page's own scroll bar stays, beside the skeleton laid out in
-                            // it, and what the page shows past the skeleton shows through it.
-                            SkeletonLight(hasScrollBar: !keepsHeader) {
-                                skeleton()
-                                    .scrollIndicators(keepsHeader ? .never : .hidden)
-                                    .scrollContentBackground(keepsHeader ? .hidden : .automatic)
-                                    .environment(
-                                        \.skeletonBeginning,
-                                        keepsHeader ? SkeletonBeginning(placement: placement, isShown: true) : nil
-                                    )
-                            }
-                            // It comes in once it stands in place, as fast as a skeleton that needs no placing.
-                            .animation(Motion.step.animation) { $0.opacity(isPlaced ? 1 : 0) }
-                        }
-                        .accessibilityHidden(true)
-                        .overlay { ScanVoice(work: work, scan: scan) }
-                        .animation(Motion.settle.animation) {
-                            $0.opacity(stage == .leaving ? 0 : 1)
-                                .blur(radius: stage == .leaving ? ScanResultsSoftening.points : 0)
-                        }
-                        .padding(.top, placement.top)
-                        .padding(.trailing, placement.trailing)
-                        .transition(.opacity)
-                    }
-                    Group {
-                        switch says {
-                        case .message: message
-                        case .stopped: StoppedScan()
-                        case .nothing: EmptyView()
-                        }
-                    }
-                    .motion(.step, value: says)
-                    // Waits with the page while the skeleton stands, and comes in with it.
-                    .allowsHitTesting(isSaid)
-                    .accessibilityHidden(!isSaid)
-                    .animation(Motion.settle.animation) {
-                        $0.opacity(isSaid ? 1 : 0).blur(radius: isSaid ? 0 : ScanResultsSoftening.points)
+                    switch ScanOverlay(phase: phase) {
+                    case .message: message
+                    case .stopped: StoppedScan()
+                    case .nothing: EmptyView()
                     }
                 }
-                .motion(.step, value: showsSkeleton)
+                .motion(.step, value: ScanOverlay(phase: phase))
+                .transition(.opacity)
             }
-            .fadesInColumn(on: rows, quietly: stage != .idle)
-            .onChange(of: stage == .waiting) { _, isWaiting in
-                if isWaiting { hasScrolled = false }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(comesIn ? Motion.touch.animation : nil, value: [isScanning, says])
+        .fadesInColumn(on: rows, quietly: !isIn, answering: scan?.askedAnswers)
+        .onChange(of: isScanning, initial: true) { _, isScanning in
+            if let scan {
+                scan.pageWaits(isScanning)
+            } else if isScanning {
+                wait.begins()
+            } else {
+                wait.ends()
             }
+            if isScanning {
+                hasScrolled = false
+                placement = SkeletonPlacement()
+            }
+            isIn = !isScanning
+        }
+    }
+
+    private func sign(of work: ScanWork) -> some View {
+        // Where a page has a header and no message of its own, other words of the page stand where the bar would.
+        let drawsNothing = (!keepsHeader || Message.self != EmptyView.self)
+            && skeletonPage.map { SkeletonShapes.listedNothing($0) } == true
+        return ScanSign(
+            work: work, scan: scan, drawsNothing: drawsNothing, isPlaced: !keepsHeader || placement.isPlaced
+        ) {
+            // Under a header the scroll bar of the page stays, and what the page shows past the skeleton shows through
+            // it. A list goes under the bars around it, as the one that takes its place does.
+            let under: Edge.Set = [keepsHeader ? [] : .top, wordsStandAtTheFoot ? [] : .bottom]
+            GeometryReader { place in
+                let insets = place.safeAreaInsets
+                SkeletonLight(hasScrollBar: !keepsHeader) {
+                    skeleton()
+                        .scrollIndicators(keepsHeader ? .never : .hidden)
+                        .scrollContentBackground(keepsHeader ? .hidden : .automatic)
+                        .safeAreaPadding(.top, keepsHeader ? 0 : insets.top)
+                        .safeAreaPadding(.bottom, keepsHeader || wordsStandAtTheFoot ? 0 : insets.bottom)
+                        .environment(
+                            \.skeletonBeginning,
+                            keepsHeader ? SkeletonBeginning(placement: placement, isShown: true) : nil
+                        )
+                }
+                .padding(.top, placement.top)
+                .padding(.trailing, placement.trailing)
+                .ignoresSafeArea(.container, edges: under)
+            }
+        }
+        .accessibilityHidden(true)
+        .overlay { ScanVoice(work: work, scan: scan) }
     }
 }
 
-/// The skeleton, or the page's bar where the skeleton would draw nothing, and while macOS asks the person whether Peel
-/// may access some of their files, which the bar then says, as on Duplicates: the scan stands still until the answer.
-private struct SkeletonOrBar<Skeleton: View>: View {
+/// What stands in for a list once its scan is long: its skeleton, or a bar where the skeleton would draw nothing and
+/// while macOS asks the person about their files, since the scan stands still until they answer.
+struct ScanSign<Skeleton: View>: View {
     @Environment(HomeModel.self) private var home
     let work: ScanWork
+    let scan: ScanRun?
     let drawsNothing: Bool
+    /// Whether the skeleton stands where the rows will be, which one under a header first has to find.
+    let isPlaced: Bool
     @ViewBuilder let skeleton: Skeleton
+    @State private var isIn = false
 
     var body: some View {
         let isAsked = work == .walk && AppDataQuestion.isAsked(
@@ -216,17 +195,21 @@ private struct SkeletonOrBar<Skeleton: View>: View {
         ZStack {
             if showsTheBar {
                 PageProgress {
-                    if isAsked {
-                        Text("macOS is asking whether Peel may access some of your files. The scan continues once you answer.")
+                    if work == .walk {
+                        WalkLabel(scan: scan)
                             .foregroundStyle(.secondary)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 skeleton
+                    .opacity(isPlaced ? 1 : 0)
             }
         }
-        .motion(.step, value: showsTheBar)
+        .animation(Motion.touch.animation) { $0.opacity(isIn ? 1 : 0) }
+        .onChange(of: showsTheBar || isPlaced, initial: true) { _, stands in
+            if stands { isIn = true }
+        }
     }
 }
 
@@ -264,11 +247,6 @@ final class SkeletonPlacement {
     }
 }
 
-/// How soft what a scan found and its skeleton are while they cross, in points.
-enum ScanResultsSoftening {
-    static let points = 2.0
-}
-
 /// What a column says in place of its list: its own message, that the scan was stopped, or nothing.
 enum ScanOverlay: Equatable {
     case nothing
@@ -293,39 +271,44 @@ extension ScanPhase {
 
 /// Where what the scan of a page that keeps its header found stands.
 enum ScanResultsState: Equatable {
-    /// Not found yet: the page's skeleton stands where it will be.
-    case awaited
-    /// Found, and waiting, hidden, for the skeleton to go.
+    /// Not found yet. Once the wait is long, the skeleton of the page stands where it will be.
+    case awaited(showsSkeleton: Bool)
+    /// Found, in the update before it comes in.
     case held
     case shown
 }
 
-extension EnvironmentValues {
-    @Entry var scanResultsState = ScanResultsState.shown
+/// Changes when a scan the page waited for answers, and when one the person asked for does.
+struct ScanAnswer: Equatable {
+    var isAwaited = false
+    var asked: Int?
 }
 
-/// What the scan of a page that keeps its header finds. While it isn't found yet, the page's skeleton is laid out in
-/// its place, unseen, so the skeleton shown over the page stands where it will be and nothing after it moves. Then
-/// what was found waits, hidden, and takes that place as the skeleton goes.
+extension EnvironmentValues {
+    @Entry var scanResultsState = ScanResultsState.shown
+    /// For a figure in a row, which macOS hosts apart, so an animation set around the list never reaches it.
+    @Entry var scanAnswer = ScanAnswer()
+}
+
+/// What the scan of a page that keeps its header finds. While the skeleton of the page shows, the same one is laid out
+/// here, unseen, so the one shown over the page stands where what is found will be.
 struct ScanResults<Content: View, Skeleton: View>: View {
     @Environment(\.scanResultsState) private var state
     @ViewBuilder let skeleton: Skeleton
     @ViewBuilder let content: Content
 
     var body: some View {
-        if state == .awaited {
-            skeleton
-                .opacity(0)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+        if case .awaited(let showsSkeleton) = state {
+            if showsSkeleton {
+                skeleton
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
         } else {
-            let waits = state == .held
+            let comesIn = state == .held
             content
-                .allowsHitTesting(!waits)
-                .accessibilityHidden(waits)
-                .animation(waits ? nil : Motion.settle.animation) {
-                    $0.opacity(waits ? 0 : 1).blur(radius: waits ? ScanResultsSoftening.points : 0)
-                }
+                .animation(comesIn ? nil : Motion.touch.animation) { $0.opacity(comesIn ? 0 : 1) }
         }
     }
 }
@@ -388,7 +371,7 @@ struct ReadSoFar: View {
                     .monospacedDigit()
             }
         }
-        .motion(.step, value: read > 0)
+        .motion(.touch, value: read > 0)
     }
 }
 

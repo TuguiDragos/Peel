@@ -7,7 +7,6 @@ struct BackgroundItemList: View {
     @Environment(ExclusionsStore.self) private var exclusions
     @Environment(RemovalHistoryStore.self) private var history
     @State private var searchText = ""
-    @State private var isRescanning = false
 
     var body: some View {
         @Bindable var backgroundItems = backgroundItems
@@ -32,7 +31,7 @@ struct BackgroundItemList: View {
         .accessibilityLabel(Text(Tool.backgroundItems.title))
         .scrollBarBelowSectionHeaders(backgroundItems.items?.isEmpty == false)
         .scanState(
-            phase(filtered), isRescanning: isRescanning, scan: backgroundItems.scanRun,
+            phase(filtered), scan: backgroundItems.scanRun,
             rows: backgroundItems.items?.map { AnyHashable($0.id) }
         ) {
             if backgroundItems.items?.isEmpty == true,
@@ -78,7 +77,6 @@ struct BackgroundItemList: View {
                 // Off during a job's action on the busy timing, so a quick one doesn't flash it.
                 BusyShown(isBusy: !backgroundItems.runningActionItemIDs.isEmpty) { isActing in
                     RescanButton(
-                        isRunning: $isRescanning,
                         isDisabled: !library.hasLoaded || isActing,
                         scan: backgroundItems.scanRun
                     ) {

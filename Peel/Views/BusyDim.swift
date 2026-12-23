@@ -12,28 +12,26 @@ enum Busy {
     static let origin = ContinuousClock.now
 }
 
-/// Passes `content` the stage of busy work on the `Busy` timing, and how many times work ended and what it found
-/// showed. `fade` is how long saying it is busy takes to go.
+/// Passes `content` the stage of busy work on the `Busy` timing. `fade` is how long saying it is busy takes to go.
 struct BusyStage<Content: View>: View {
     let isBusy: Bool
-    let content: (BusyTimeline.Stage, Int) -> Content
+    let content: (BusyTimeline.Stage) -> Content
     @State private var timeline: BusyTimeline
 
     init(
         isBusy: Bool,
         fade: Duration = .zero,
-        settle: Duration = .zero,
-        @ViewBuilder content: @escaping (BusyTimeline.Stage, Int) -> Content
+        @ViewBuilder content: @escaping (BusyTimeline.Stage) -> Content
     ) {
         self.isBusy = isBusy
         self.content = content
         _timeline = State(
-            initialValue: BusyTimeline(wait: Busy.beforeShowing, least: Busy.leastVisible, fade: fade, settle: settle)
+            initialValue: BusyTimeline(wait: Busy.beforeShowing, least: Busy.leastVisible, fade: fade)
         )
     }
 
     var body: some View {
-        content(timeline.stage(whileBusy: isBusy), timeline.reveals(whileBusy: isBusy))
+        content(timeline.stage(whileBusy: isBusy))
             .task(id: isBusy) {
                 timeline.busy(isBusy, at: ContinuousClock.now - Busy.origin)
                 while let due = timeline.nextChange {
@@ -51,13 +49,18 @@ struct BusyShown<Content: View>: View {
     @ViewBuilder let content: (Bool) -> Content
 
     var body: some View {
-        BusyStage(isBusy: isBusy) { stage, _ in content(stage.saysBusy) }
+        BusyStage(isBusy: isBusy) { stage in content(stage.saysBusy) }
     }
 }
 
 extension View {
-    /// Dims this and takes its clicks while `isBusy` holds, on the `Busy` timing. The removal bar refuses to move
-    /// anything during a scan, so the first 150 ms need no lock.
+    /// Dims this and takes its clicks once `scan` says it runs, and until it answers. The removal bar refuses to move
+    /// anything from the moment a scan starts, so the time before needs no lock.
+    func dimmed(whileRescanning scan: ScanRun) -> some View {
+        modifier(DimmedWhileRescanning(scan: scan))
+    }
+
+    /// Dims this and takes its clicks while `isBusy` holds, on the `Busy` timing.
     func dimmedWhileBusy(_ isBusy: Bool) -> some View {
         BusyShown(isBusy: isBusy) { isShown in
             self
@@ -65,5 +68,19 @@ extension View {
                 .disabled(isShown)
                 .motion(value: isShown)
         }
+    }
+}
+
+/// A view of its own, so a page is not worked out again when its scan says it runs.
+private struct DimmedWhileRescanning: ViewModifier {
+    let scan: ScanRun
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.scanAnswer, ScanAnswer(asked: scan.askedAnswers))
+            .opacity(scan.saysItRuns ? Busy.dimmed : 1)
+            .disabled(scan.saysItRuns)
+            // It goes at once, with what the scan found.
+            .animation(scan.saysItRuns ? Motion.touch.animation : nil, value: scan.saysItRuns)
     }
 }

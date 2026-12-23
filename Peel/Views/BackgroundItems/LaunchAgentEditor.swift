@@ -35,7 +35,7 @@ struct LaunchAgentEditor: View {
                 }
                 BusyStage(
                     isBusy: file == nil && openingProblem == nil, fade: .seconds(Motion.step.duration)
-                ) { stage, _ in
+                ) { stage in
                     if file != nil, stage == .idle {
                         PlainTextEditor(text: $text, label: String(localized: "Contents of \(fileName)"))
                     } else {

@@ -4,7 +4,6 @@ import SwiftUI
 struct PluginList: View {
     @Environment(PluginLibrary.self) private var plugins
     @State private var searchText = ""
-    @State private var isRescanning = false
 
     var body: some View {
         @Bindable var plugins = plugins
@@ -47,7 +46,7 @@ struct PluginList: View {
         .accessibilityLabel(Text(Tool.plugins.title))
         .scrollBarBelowSectionHeaders(plugins.plugins?.isEmpty == false)
         .scanState(
-            phase(filtered), isRescanning: isRescanning, scan: plugins.scanRun,
+            phase(filtered), scan: plugins.scanRun,
             rows: plugins.plugins?.map { AnyHashable($0.id) }
         ) {
             if plugins.plugins?.isEmpty == true, !plugins.unreadable.isEmpty {
@@ -101,7 +100,7 @@ struct PluginList: View {
         )
         .toolbar {
             ToolbarItem {
-                RescanButton(isRunning: $isRescanning, isDisabled: plugins.isRemoving, scan: plugins.scanRun) {
+                RescanButton(isDisabled: plugins.isRemoving, scan: plugins.scanRun) {
                     await plugins.refresh()
                 }
             }

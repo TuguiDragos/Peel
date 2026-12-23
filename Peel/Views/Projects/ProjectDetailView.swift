@@ -61,7 +61,7 @@ struct ProjectDetailView: View {
             }
         }
         .scrollBarBelowSectionHeaders()
-        .dimmedWhileBusy(projects.isScanning)
+        .dimmed(whileRescanning: projects.scanRun)
         .edgeBar(.bottom) {
             RemovalBar(
                 page: group.page,

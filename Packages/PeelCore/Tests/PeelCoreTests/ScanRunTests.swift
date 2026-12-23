@@ -4,8 +4,8 @@ import Testing
 
 @MainActor
 struct ScanRunTests {
-    /// Work that runs until it is stopped and records whether it was. It gives up after five seconds, so a test
-    /// where nothing stops it fails instead of hanging.
+    /// Work that runs until it is stopped and records whether it was. It gives up after `waitLimit`, so a test where
+    /// nothing stops it fails instead of hanging.
     private final class Waiting: Sendable {
         private let state = Mutex((started: false, stopped: false))
 
@@ -14,7 +14,7 @@ struct ScanRunTests {
 
         func run(answering answer: Int) async -> Int {
             state.withLock { $0.started = true }
-            try? await Task.sleep(for: .seconds(5))
+            try? await Task.sleep(for: waitLimit)
             state.withLock { $0.stopped = Task.isCancelled }
             return answer
         }
@@ -165,6 +165,109 @@ struct ScanRunTests {
         #expect(await asking.value == nil)
         #expect(quiet.stopped)
         #expect(!scan.isRunning && !scan.wasStopped)
+    }
+
+    @Test func aLongScanIsSaidUntilItAnswers() async throws {
+        let scan = ScanRun()
+        let stuck = Stuck()
+        let asking = Task { await scan.run { await stuck.run() } }
+        try await until("the scan is said") { scan.wait.isSaid }
+
+        stuck.release()
+
+        #expect(await asking.value == 1)
+        #expect(!scan.wait.isSaid)
+        #expect(scan.wait.wasSaid)
+    }
+
+    @Test func aPageWaitsFromTheMomentItShowsAndThroughTheScanThatComesLater() async throws {
+        let scan = ScanRun()
+        scan.pageWaits(true)
+        try await until("the wait is said") { scan.wait.isSaid }
+
+        let saidAsItRuns = await scan.run { scan.wait.isSaid }
+
+        #expect(saidAsItRuns == true, "the scan goes on with the wait of its page")
+        #expect(!scan.wait.isSaid && scan.wait.wasSaid)
+    }
+
+    /// The page asks again while its first scan runs, as when Homebrew answers meanwhile.
+    @Test func aPageWaitsOnWhenAnotherScanReplacesItsOwn() async throws {
+        let scan = ScanRun()
+        let first = Waiting()
+        scan.pageWaits(true)
+        let asking = Task { await scan.run { await first.run(answering: 1) } }
+        await first.untilStarted()
+        try await until("the wait is said") { scan.wait.isSaid }
+
+        asking.cancel()
+        _ = await asking.value
+        #expect(!scan.isRunning)
+        #expect(scan.wait.isSaid)
+
+        #expect(await scan.run { scan.wait.isSaid } == true)
+        #expect(!scan.wait.isSaid)
+    }
+
+    @Test func aPageThatComesBackWaitsAnew() async throws {
+        let scan = ScanRun()
+        let stuck = Stuck()
+        scan.pageWaits(true)
+        let asking = Task { await scan.run { await stuck.run() } }
+        try await until("the wait is said") { scan.wait.isSaid }
+        asking.cancel()
+        try await until("its page is known to have left") { scan.isAbandoned }
+
+        scan.pageWaits(true)
+
+        #expect(!scan.wait.isSaid)
+        stuck.release()
+        _ = await asking.value
+    }
+
+    @Test func aRescanItsPageLeavesEndsItsWait() async throws {
+        let scan = ScanRun()
+        let waiting = Waiting()
+        scan.pageWaits(false)
+        let asking = Task { await scan.run { await waiting.run(answering: 1) } }
+        try await until("the scan is said") { scan.wait.isSaid }
+
+        asking.cancel()
+        _ = await asking.value
+
+        #expect(!scan.wait.isSaid)
+    }
+
+    @Test func aStoppedScanIsNoLongerSaid() async throws {
+        let scan = ScanRun()
+        let waiting = Waiting()
+        scan.pageWaits(true)
+        let asking = Task { await scan.run { await waiting.run(answering: 1) } }
+        try await until("the wait is said") { scan.wait.isSaid }
+
+        scan.stop()
+
+        #expect(!scan.wait.isSaid)
+        _ = await asking.value
+        #expect(!scan.wait.isSaid)
+    }
+
+    @Test func aScanThePersonAskedForIsCountedOnceItAnswers() async {
+        let scan = ScanRun()
+        _ = await scan.run { 1 }
+        #expect(scan.askedAnswers == 0)
+
+        await ScanRun.$isAskedFor.withValue(true) { _ = await scan.run { 2 } }
+        #expect(scan.askedAnswers == 1)
+
+        let waiting = Waiting()
+        let asking = Task {
+            await ScanRun.$isAskedFor.withValue(true) { await scan.run { await waiting.run(answering: 3) } }
+        }
+        await waiting.untilStarted()
+        scan.stop()
+        _ = await asking.value
+        #expect(scan.askedAnswers == 1)
     }
 
     @Test func aScanAfterAStopIsNoLongerStopped() async {
