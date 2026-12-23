@@ -115,6 +115,10 @@ Every change is below, in detail.
 
 - Logs also reads the `Library/Logs` folder of each group container that does not belong to Apple, as it reads the
   logs in the container of each app.
+- Claude Code Conversations shows how much room the transcripts of Claude Code take. Peel only lists them, and How to
+  Free It names the setting by which Claude Code deletes old ones itself, `cleanupPeriodDays`.
+- nvm Node.js Versions, pyenv Python Versions, and uv Python Versions show how much room the versions each tool keeps
+  side by side take. Peel only lists them, with the commands of the tool that list them and uninstall one, to copy.
 
 #### Developer
 
@@ -247,6 +251,9 @@ Every change is below, in detail.
 - Remove Peel ends by naming the lines of your shell startup files that still name Peel, such as the line that runs
   its command, as any other removal does. Peel changes none of those files.
 - Privacy says what Peel sends in four short rows, each under its own name, as it lists the hosts Peel can contact.
+- Background Items, Extensions, and Plug-ins are in the sidebar from the start, in the System group, which starts
+  closed. They started turned off in General > Sidebar. A tool you turned on or off stays so, and so does a group you
+  opened or closed.
 
 #### Applications
 
@@ -382,6 +389,8 @@ Every change is below, in detail.
 - `peel uninstall` and `peel leftovers` name the uninstaller the maker put in or beside the app, as the page of the
   app offers it, and advise running it first, unless the app is excluded. Their JSON gives the path as
   `uninstallerOnThisMac`.
+- The JSON of `peel uninstall` lists under `jobsNotStarted` each background job it stopped for the move that did not
+  start again, with what launchd answered.
 
 ### Fixed
 
@@ -399,6 +408,8 @@ Every change is below, in detail.
   counts as App Management only for an app another team signs, on Home, in the alert after a removal, and in
   `peel uninstall`.
 - Home no longer slides into place when Peel opens, at the moment the window learns its title bar.
+- While macOS does not answer whether the Finder extension, the helper, or Open Peel at Login is on, only that row says
+  Checking, and Home reads it again once macOS answers. Every row stayed at Checking, and Rescan never ended.
 
 #### Menu bar
 
@@ -452,6 +463,11 @@ Every change is below, in detail.
 - Put Back from a Trash macOS keeps closed without Full Disk Access says it needs Full Disk Access, before anything
   moves and in `peel restore --dry-run` too, and the alert opens System Settings. It said it needed administrator
   access.
+- When the helper stops answering during a Put Back, what is already back counts as put back, and what is left stays in
+  the Trash, with the reason, to put back again. Peel said that an item already back had not gone back, and waited up
+  to two minutes for each of the others.
+- When a background job does not start again after a Put Back, a reason that comes from Peel is in your language. It was
+  in English.
 
 #### Settings
 
@@ -476,6 +492,9 @@ Every change is below, in detail.
 - An Intel Homebrew chosen in General > Homebrew is taken for the usual one, so its upgrades and uninstalls no longer
   go to Terminal.
 - Put Back in Saved Settings leaves the settings of an app excluded meanwhile.
+- Installing, repairing, or uninstalling the helper, Open Peel at login, and Remove Peel no longer wait for macOS
+  without end. After 10 seconds with no answer, the row says Checking until the answer comes, and Remove Peel leaves
+  Peel in its place while macOS does not say that the helper is gone.
 
 #### Applications
 
@@ -484,6 +503,9 @@ Every change is below, in detail.
   to quit it first too.
 - An app whose launch agent keeps another program of the app running can be uninstalled. Peel asked you to quit that
   program, and the agent started it again, as with OpenLogi.
+- When an uninstall stops a background job of an app so the app can move, and the job does not start again though its
+  file stays, the alert and `peel uninstall` name the job, with what launchd answered or how to start it. It stayed
+  stopped without a word.
 - Peel no longer quits on its own some time after the page of an app, of several apps, or of a package has closed.
   On the macOS 27.4 beta it could, after an uninstall, at a later command from the menus.
 - The button that opens an app from the box of its update no longer asks macOS whether Peel may modify that app,
@@ -563,6 +585,12 @@ Every change is below, in detail.
   opened.
 - The page of an app left to its maker, to your organization, or to Remove Peel no longer offers at its head a second
   uninstaller Peel found on its own.
+- An uninstaller found beside an app, or named for it in an Applications folder, is offered only while nothing in it has
+  changed since the team of the app signed it. Peel offered it by its signature alone, then refused to open it.
+- On a Mac an organization manages, or when macOS does not say whether one does, the page of Elastic Agent and
+  `peel uninstall` say that whoever installed it removes it: the IT administrator of that organization, or you, with
+  the instructions from Elastic. They said that your organization manages the Mac with it, though a person can install
+  that agent too.
 - A folder named only `com.apple` is no longer shown for review at the uninstall of an app whose identifier begins
   with `com.apple`
 - With Check for app updates off, the list and the page of an app say nothing about updates, not even what Homebrew
@@ -663,6 +691,8 @@ Every change is below, in detail.
 - When Git can't read Homebrew's repository, as when another account owns it, the list of apps still offers a Brewfile
   and Homebrew still offers Scan for Vulnerabilities. Homebrew then says only ">=4.3.0" for its version, which Peel
   read as older than every release.
+- After an update to a new version of macOS, the page says that Homebrew has to update first. Peel asked Homebrew a
+  question that made it download its list of packages, which Peel never starts on its own.
 - A cask whose app updates itself, which Homebrew counts as outdated by the version in its bundle, shows that version
   in the list of updates instead of the same version twice, and its page says why Homebrew sees an update and what
   Upgrade installs.
@@ -699,6 +729,7 @@ Every change is below, in detail.
   beside the areas rather than after them. The areas under it moved down when it came.
 - When a rescan brings that line or takes it away, the list fades in once, as it does for an area, and the bar of the
   disk stays in its place. The areas jumped, and the bar slid.
+- Areas of the same size, and areas whose size is not known, keep one order at every scan. They could trade places.
 
 #### Developer
 
@@ -795,6 +826,8 @@ Every change is below, in detail.
   Unknown.
 - A file whose label launchd runs as a job added without a file, as `launchctl submit` adds one, says so, instead of
   saying that another file with this name is loaded.
+- The page no longer scans without end while macOS does not answer whether System Settings lets a job run. Such a job
+  shows Unknown and is not started, and Peel says why.
 - A job that starts its program through `open` or a shell's command says Nothing left to run once what it starts is
   gone.
 - On an administrator account, an agent of your organization whose program sits in a folder your account can't open,
@@ -809,6 +842,8 @@ Every change is below, in detail.
 
 - The row you choose in a list lights up at once, and its page comes right after. The row waited for its page before,
   so a click or an arrow key seemed to do nothing for a moment.
+- Peel opens even while macOS does not answer about the helper, and a removal or a Put Back no longer waits for that
+  answer without end. The window did not show until it came.
 - In Romanian and Swedish, a text that sends you to View > Background Items names the View menu as macOS does,
   Vizualizare and Innehåll.
 - The name at the top of a page no longer gets smaller when a box under it, such as the box of an update, takes two
