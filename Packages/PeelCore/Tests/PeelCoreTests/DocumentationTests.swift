@@ -184,6 +184,17 @@ struct DocumentationTests {
         }
     }
 
+    /// GitHub reads a workflow only once it is pushed, so a job added without the condition would show only then.
+    @Test func theCommitOfTheDownloadCountStartsNoCheckAndStopsNone() throws {
+        let file = StringCatalogTests.repository.appending(path: ".github/workflows/checks.yml")
+        let checks = try String(contentsOf: file, encoding: .utf8)
+        let conditions = checks.matches(of: /\n {4}if: (.*)/).map { String($0.output.1) }
+        #expect(conditions == ["&starts >-", "*starts", "*starts", "always() && needs.app.result != 'skipped'"])
+        #expect(checks.matches(of: /\n {4}runs-on:/).count == conditions.count)
+        #expect(checks.matches(of: /github\.actor != 'peel-downloads\[bot\]'/).count == 1)
+        #expect(checks.contains("group: checks-${{ github.ref }}-${{ github.actor }}\n"))
+    }
+
     @Test func everyLanguageOfTheSiteIsWrittenFromTheEnglishPageAndItsTranslations() throws {
         let repository = StringCatalogTests.repository
         let check = Process()

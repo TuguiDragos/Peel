@@ -1190,7 +1190,9 @@ request. It runs 4 jobs side by side, so a failure in one hides nothing in anoth
 
 A fifth job, `test`, passes only when those 4 did. `Scripts/test_package.sh` runs the PeelCore tests for the
 workflow, whole or one part, stops them when they hang, and with `Scripts/test_report.py` says which test failed and
-what it recorded. The workflow passes over a push that changes only `.github/downloads.json`
+what it recorded.
+
+A newer push stops the checks of the one before it when the same person made both.
 
 ### The Downloads workflow
 
@@ -1203,7 +1205,9 @@ reads the stars of the repository, and writes both in one commit:
 - the page of every other language and the sitemap, which `Scripts/translate_site.py` writes again from the English
   page, with each count in the marks of its language
 
-That commit changes the files of the site, so Checks runs on it.
+The workflow stops when a count does not have the form the site shows, or is not where the site keeps it, and
+`DocumentationTests` holds the site to that form at every other push. So its commit starts no job of Checks, and
+stops none of an earlier push.
 
 It counts only disk images and zips. Every installed copy reads `appcast.xml` each day, which downloads nothing, and
 Homebrew installs are already in the zips, which the Homebrew cask downloads from the release.

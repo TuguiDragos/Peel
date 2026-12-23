@@ -6,16 +6,16 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
-    paths-ignore:
-      - .github/downloads.json
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A newer push stops the checks of the one before it when the same person made both. The commit of the Downloads
+# workflow starts no checks, so it must not stop any.
 concurrency:
-  group: checks-${{ github.ref }}
+  group: checks-${{ github.ref }}-${{ github.actor }}
   cancel-in-progress: true
 
 # Four jobs run side by side, so each kind of check has a result of its own and a failure in one hides nothing in
@@ -25,7 +25,10 @@ jobs:
   # PeelCore's tests, as two jobs: the suites that make disk images, and the rest.
   package:
     name: ${{ matrix.name }}
-    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    # The Downloads workflow commits only counts, and checks them as it writes them, so its commit starts no job.
+    if: &starts >-
+      github.event_name == 'workflow_dispatch' ||
+      (!github.event.repository.private && github.actor != 'peel-downloads[bot]')
     runs-on: xcode-27
     timeout-minutes: 45
     strategy:
@@ -70,7 +73,7 @@ jobs:
   # The app in Debug, its own tests, and what is checked against that build.
   app:
     name: App tests
-    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    if: *starts
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -186,7 +189,7 @@ jobs:
   # The app as it is released.
   release:
     name: Release build
-    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    if: *starts
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -259,10 +262,10 @@ jobs:
           done
 
   # The one check the rule for pull requests asks for. It passes only when every job above passed, and it runs
-  # whatever became of them, since a job that is skipped counts as one that passed.
+  # whatever became of those that started, since a job that is skipped counts as one that passed.
   test:
     needs: [package, app, release]
-    if: always() && (github.event_name == 'workflow_dispatch' || !github.event.repository.private)
+    if: always() && needs.app.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed
