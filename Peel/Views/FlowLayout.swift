@@ -7,6 +7,8 @@ struct FlowLayout: Layout {
     var alignment = VerticalAlignment.center
     var spacing: CGFloat = 8
     var lineSpacing: CGFloat = 6
+    /// Each line reaches half of it above and below the middle its views are lined up on, even where none is that tall.
+    var leastLineHeight: CGFloat = 0
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         arrange(subviews, in: proposal.width ?? .infinity, height: proposal.height).size
@@ -31,7 +33,8 @@ struct FlowLayout: Layout {
         var frames: [CGRect] = []
         var guides: [CGFloat] = []
         var lineStart = 0
-        var x: CGFloat = 0, y: CGFloat = 0, above: CGFloat = 0, below: CGFloat = 0, widest: CGFloat = 0
+        let reach = leastLineHeight / 2
+        var x: CGFloat = 0, y: CGFloat = 0, above = reach, below = reach, widest: CGFloat = 0
 
         func closeLine() {
             let line = lineStart..<frames.count
@@ -54,7 +57,7 @@ struct FlowLayout: Layout {
                 closeLine()
                 y += above + below + lineSpacing
                 x = 0
-                (above, below) = (0, 0)
+                (above, below) = (reach, reach)
             }
             let guide = subview.dimensions(in: ProposedViewSize(size))[alignment]
             frames.append(CGRect(x: x, y: y, width: size.width, height: size.height))

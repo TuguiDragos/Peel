@@ -5,6 +5,8 @@ struct TitleWithCount<Title: View>: View {
     /// Nil while the page has no count to give, and then no badge shows.
     let count: Int?
     let systemImage: String
+    /// True while the page works its count out: the badge then only keeps its room, for the count it last had.
+    var awaitsCount = false
     @ViewBuilder let title: Title
 
     var body: some View {
@@ -24,6 +26,8 @@ struct TitleWithCount<Title: View>: View {
     private var badge: some View {
         if let count {
             Badge(title: Text("^[\(count) item](inflect: true)"), systemImage: systemImage)
+                .opacity(awaitsCount ? 0 : 1)
+                .accessibilityHidden(awaitsCount)
         }
     }
 

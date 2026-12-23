@@ -474,6 +474,12 @@ enum SkeletonShapes {
         return parts.allSatisfy(\.isEmpty)
     }
 
+    /// The last part of a page with a total in its header: whether that total was only a lower bound.
+    static func total(_ total: SizeTotal) -> [Int] { total.isComplete ? [] : [1] }
+
+    /// Whether a page had its whole total the last time, which its shape keeps at `index`.
+    static func hadItsWholeTotal(_ index: Int, of pages: [String]) -> Bool { part(index, of: pages, fresh: []).isEmpty }
+
     /// The rows of the part at `index` of `tool`'s page as it last was, or `fresh` for a page that hasn't shown what it
     /// found on this Mac yet.
     static func part(_ index: Int, of tool: Tool, fresh: [Int]) -> [SkeletonRow] {

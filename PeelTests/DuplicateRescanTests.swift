@@ -41,7 +41,9 @@ struct DuplicateRescanTests {
             DuplicateList()
                 .listColumn()
         } detail: {
-            DetailPlaceholder(tool: .duplicates, summary: nil, instruction: "")
+            DetailPlaceholder(
+                title: Tool.duplicates.title, systemImage: Tool.duplicates.systemImage, description: nil
+            )
                 .toolbar { ToolbarItem(placement: .primaryAction) { Spacer() } }
         }
         let host = NSHostingController(rootView: columns

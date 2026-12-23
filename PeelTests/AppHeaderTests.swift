@@ -76,10 +76,33 @@ struct AppHeaderTests {
         #expect(abs(middle - capitals) <= 0.25, "the badge at \(middle), the identifier's capitals at \(capitals)")
     }
 
+    @Test func aBadgeThatComesLaterMovesNothingUnderTheHead() async throws {
+        let app = InstalledApp(
+            url: URL(filePath: "/Applications/Tide.app"), bundleIdentifier: "org.example.tide", name: "Tide",
+            version: "3.2.1"
+        )
+        func height(_ status: UpdateStatus?, sharesStorage: Bool) async throws -> Double {
+            try await OwnSize.of(
+                AppHeader(
+                    app: app, updateStatus: status, isCheckingForUpdates: false, cannotCheck: .namesNoFeed, brew: "brew",
+                    sharesStorage: sharesStorage
+                ) {
+                    Button("Reset") {}
+                }
+                .frame(width: 900)
+            ).height
+        }
+
+        let alone = try await height(nil, sharesStorage: false)
+        #expect(try await height(.upToDate, sharesStorage: false) == alone)
+        #expect(try await height(nil, sharesStorage: true) == alone)
+    }
+
     @Test func theTextTakesAllTheRoomButTheRowsSpacingBeforeTheSize() throws {
         let icon: CGFloat = 64, spacing: CGFloat = 16, width: CGFloat = 700
         let total = SizeTotal(known: 612_000_000, isComplete: true)
-        let label = NSHostingController(rootView: TotalLabel(total: total, caption: Text("to remove")))
+        let size = TotalLabel(total: total, caption: Text("to remove"))
+        let label = NSHostingController(rootView: size.inTheRoomOfATotal(isComplete: true, Text("to remove")))
             .sizeThatFits(in: CGSize(width: 1_000, height: 100)).width
 
         let alone = try #require(textColumn(total: nil, in: width))

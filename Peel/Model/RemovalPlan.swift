@@ -133,6 +133,9 @@ final class RemovalPlan: UninstallPlan {
         uninstallation?.removedElsewhere ?? app.removedElsewhere
     }
 
+    /// Whether the page will be a list to read, as the app itself says before the scan.
+    var willOnlyBeRead: Bool { isExcluded || removedElsewhere != nil }
+
     /// What a confirmation would ask about now: the selection, with the sizes this scan measured.
     var request: RemovalRequest {
         RemovalRequest(

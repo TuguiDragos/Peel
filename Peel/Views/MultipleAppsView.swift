@@ -89,6 +89,8 @@ struct MultipleAppsView: View {
                     progress: progress,
                     waitingToQuit: quitting.isWaiting ? quitting.names : nil
                 )
+            } else if phase.work != nil, !SeveralAppsSkeleton.readsOnly {
+                FloatingBarRoom()
             }
         }
         .navigationTitle(Text("^[\(plan.apps.count) app](inflect: true)"))
@@ -185,7 +187,7 @@ struct MultipleAppsView: View {
         )
         return [notices]
             + SkeletonShapes.counted([plan.applications.count, plan.recommendedFiles.count, plan.filesToReview.count])
-            + [isOnlyToRead ? [1] : []]
+            + [isOnlyToRead ? [1] : [], SkeletonShapes.total(plan.total)]
     }
 
     /// True once the scan is in and a click can select none of its rows: the page is then a list to read.
@@ -286,33 +288,44 @@ struct MultipleAppsView: View {
         HStack(alignment: .center, spacing: 18) {
             AppStack(apps: plan.apps)
             VStack(alignment: .leading, spacing: 8) {
-                TitleWithCount(count: plan.bulk.map { _ in plan.items.count }, systemImage: "doc.on.doc") {
+                // Laid out unseen until the scan answers, as the page last was, so the title stands still.
+                let awaitsTheScan = plan.bulk == nil
+                let files = awaitsTheScan ? SeveralAppsSkeleton.files.count : plan.recommendedFiles.count
+                let review = awaitsTheScan ? SeveralAppsSkeleton.review.count : plan.filesToReview.count
+                TitleWithCount(
+                    count: awaitsTheScan ? plan.apps.count + files + review : plan.items.count,
+                    systemImage: "doc.on.doc", awaitsCount: awaitsTheScan
+                ) {
                     Text("^[\(plan.apps.count) app](inflect: true)")
                         .pageHeading()
                 }
-                if plan.bulk != nil, !isOnlyToRead, !plan.recommendedFiles.isEmpty || !plan.filesToReview.isEmpty {
+                if !(awaitsTheScan ? SeveralAppsSkeleton.readsOnly : isOnlyToRead), files + review > 0 {
                     FlowLayout(spacing: 6) {
-                        if !plan.recommendedFiles.isEmpty {
-                            ListJumpBadge(
-                                to: .files, title: "Files They Leave Behind", count: plan.recommendedFiles.count,
-                                proxy: proxy
-                            )
+                        if files > 0 {
+                            ListJumpBadge(to: .files, title: "Files They Leave Behind", count: files, proxy: proxy)
                         }
-                        if !plan.filesToReview.isEmpty {
-                            ListJumpBadge(
-                                to: .review, title: "Review Before Removing", count: plan.filesToReview.count,
-                                proxy: proxy
-                            )
+                        if review > 0 {
+                            ListJumpBadge(to: .review, title: "Review Before Removing", count: review, proxy: proxy)
                         }
                     }
+                    .opacity(awaitsTheScan ? 0 : 1)
+                    .disabled(awaitsTheScan)
+                    .accessibilityHidden(awaitsTheScan)
                 }
             }
             Spacer(minLength: 8)
-            ScanResults {
-                if !plan.total.isNothing {
-                    TotalLabel(total: plan.total, caption: Text("to remove"))
-                        .accessibilityLabel(Text("\(plan.total.text) can be moved to the Trash"))
+            if plan.bulk == nil && !SeveralAppsSkeleton.readsOnly || !plan.total.isNothing {
+                ScanResults {
+                    if !plan.total.isNothing {
+                        TotalLabel(total: plan.total, caption: Text("to remove"))
+                            .accessibilityLabel(Text("\(plan.total.text) can be moved to the Trash"))
+                    }
                 }
+                .inTheRoomOfATotal(
+                    isComplete: plan.bulk == nil
+                        ? SkeletonShapes.hadItsWholeTotal(5, of: [SeveralAppsSkeleton.page]) : plan.total.isComplete,
+                    Text("to remove")
+                )
             }
         }
         .padding(.vertical, 8)
@@ -674,6 +687,10 @@ private struct ListJumpBadge: View {
 /// they leave behind and of what to review, as long as they were on the last such page.
 private struct SeveralAppsSkeleton: View {
     static let page = "severalApps"
+    static var files: [SkeletonRow] { SkeletonShapes.part(2, of: page, fresh: Array(repeating: 0, count: 8)) }
+    static var review: [SkeletonRow] { SkeletonShapes.part(3, of: page, fresh: []) }
+    /// Whether the page was a list to read the last time.
+    static var readsOnly: Bool { !SkeletonShapes.part(4, of: page, fresh: []).isEmpty }
     /// Whether moving one of the apps needs the helper while it can't act.
     let needsHelper: Bool
     let commands: [CommandToRun]
@@ -692,9 +709,9 @@ private struct SeveralAppsSkeleton: View {
             let kept = SkeletonShapes.part(0, of: SeveralAppsSkeleton.page, fresh: []).map(\.kind)
             let notices = SkeletonRow.rows(kept + helper)
             let apps = SkeletonShapes.part(1, of: SeveralAppsSkeleton.page, fresh: Array(repeating: 0, count: 2))
-            let files = SkeletonShapes.part(2, of: SeveralAppsSkeleton.page, fresh: Array(repeating: 0, count: 8))
-            let review = SkeletonShapes.part(3, of: SeveralAppsSkeleton.page, fresh: [])
-            let readsOnly = !SkeletonShapes.part(4, of: SeveralAppsSkeleton.page, fresh: []).isEmpty
+            let files = SeveralAppsSkeleton.files
+            let review = SeveralAppsSkeleton.review
+            let readsOnly = SeveralAppsSkeleton.readsOnly
             SkeletonNotices(rows: notices, begins: true)
             if !readsOnly {
                 CommandsToRunSection(commands: commands)

@@ -111,6 +111,8 @@ struct SpaceDetailView: View {
                     scan: space.scanRun,
                     waitingFor: plan == nil ? wait : nil
                 )
+            } else if !item.isReadOnly, plan == nil, SpaceAreaSkeleton.hasItsBar(item.id) {
+                FloatingBarRoom()
             }
         }
         // Made again each time the page opens, since what is inside changes as apps run. Rescan makes it again too
@@ -169,7 +171,7 @@ struct SpaceDetailView: View {
         let listed = [Int](repeating: 0, count: min(rows.count, SkeletonShapes.most))
         let readsOnly: [Int] = isOnlyToRead ? [1] : []
         let notes: [Int] = plan.heldBack.isEmpty ? [] : [1]
-        return [over, unread, listed, readsOnly, notes]
+        return [over, unread, listed, readsOnly, notes, SkeletonShapes.total(figure.total)]
     }
 
     /// True when the area lists folders and a click can select none of them: the page is then a list to read.
@@ -177,10 +179,9 @@ struct SpaceDetailView: View {
         !plan.removable.isEmpty && plan.selectableRows(canUseHelper: canUseHelper).selectable.isEmpty
     }
 
-    /// The bar while the plan is made, or once something in it can be selected.
+    /// The bar comes with the plan, once something in it can be selected.
     static func offersItsBar(_ plan: SpaceRemoval.Plan?, canUseHelper: Bool) -> Bool {
-        guard let plan else { return true }
-        return !plan.selectableRows(canUseHelper: canUseHelper).selectable.isEmpty
+        plan.map { !$0.selectableRows(canUseHelper: canUseHelper).selectable.isEmpty } ?? false
     }
 
     @ViewBuilder
@@ -349,6 +350,7 @@ struct SpaceDetailView: View {
             } else {
                 let figure = figure
                 TotalLabel(total: figure.total, caption: figure.caption)
+                    .inTheRoomOfATotal(isComplete: figure.isCompleteOnceKnown, figure.caption, Text("to remove"))
             }
         }
     }
@@ -359,12 +361,14 @@ struct SpaceDetailView: View {
     }
 
     /// The size of what can be moved to the Trash once the plan holds something to move, else of the item's folders.
-    private var figure: (total: SizeTotal, caption: Text) {
-        if item.isReadOnly { return (item.size, Text("on this Mac")) }
+    /// `isCompleteOnceKnown` is what it will be, as the area last was, while the plan is made.
+    private var figure: (total: SizeTotal, caption: Text, isCompleteOnceKnown: Bool) {
+        if item.isReadOnly { return (item.size, Text("on this Mac"), item.size.isComplete) }
         guard let movable = plan?.movable(canUseHelper: helper.canAct), !movable.isNothing else {
-            return (item.size, Text("in here"))
+            let isWhole = plan == nil ? SpaceAreaSkeleton.hadItsWholeTotal(item.id) : item.size.isComplete
+            return (item.size, Text("in here"), isWhole)
         }
-        return (movable, Text("to remove"))
+        return (movable, Text("to remove"), movable.isComplete)
     }
 
     private static func ordered(_ plan: SpaceRemoval.Plan) -> [URL] {
@@ -410,6 +414,19 @@ private struct DeveloperFoldersButton: View {
 private struct SpaceAreaSkeleton: View {
     static func page(_ area: String) -> String { "spaceArea." + area }
 
+    private static func inside(_ area: String) -> [SkeletonRow] {
+        SkeletonShapes.part(2, of: page(area), fresh: Array(repeating: 0, count: 6))
+    }
+
+    private static func readsOnly(_ area: String) -> Bool {
+        !SkeletonShapes.part(3, of: page(area), fresh: []).isEmpty
+    }
+
+    static func hadItsWholeTotal(_ area: String) -> Bool { SkeletonShapes.hadItsWholeTotal(5, of: [page(area)]) }
+
+    /// Whether the area had something to select the last time.
+    static func hasItsBar(_ area: String) -> Bool { !inside(area).isEmpty && !readsOnly(area) }
+
     let area: String
 
     var body: some View {
@@ -437,8 +454,8 @@ private struct SpaceAreaSkeleton: View {
             let page = SpaceAreaSkeleton.page(area)
             let begins = SkeletonShapes.part(0, of: page, fresh: []).isEmpty
             let unread = SkeletonShapes.part(1, of: page, fresh: [])
-            let rows = SkeletonShapes.part(2, of: page, fresh: Array(repeating: 0, count: 6))
-            let readsOnly = !SkeletonShapes.part(3, of: page, fresh: []).isEmpty
+            let rows = SpaceAreaSkeleton.inside(area)
+            let readsOnly = SpaceAreaSkeleton.readsOnly(area)
             let notes = !SkeletonShapes.part(4, of: page, fresh: []).isEmpty
             if readsOnly {
                 SkeletonTable(rows: rows, selects: false, hasColumns: false, hasNotes: notes, begins: begins) {

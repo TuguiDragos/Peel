@@ -19,6 +19,9 @@ struct AppHeader<Actions: View>: View {
     /// The word that runs the person's Homebrew in Terminal (`Homebrew.wordForTerminal`).
     let brew: String
     var total: SizeTotal?
+    /// True until the scan says the total, whose room the head keeps meanwhile.
+    var awaitsTotal = false
+    var isTotalWhole = true
     /// True when the app frees much less than its size, because most of it is shared with another copy.
     var sharesStorage = false
     /// True when that copy is the one a browser built on Chromium keeps of itself in `X/`, listed with its files.
@@ -40,11 +43,14 @@ struct AppHeader<Actions: View>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             // What the scan found: it comes in with what the page lists.
-            ScanResults {
-                if let total, !total.isNothing {
-                    TotalLabel(total: total, caption: Text("to remove"))
-                        .accessibilityLabel(Text("\(total.text) can be moved to the Trash"))
+            if awaitsTotal || total?.isNothing == false {
+                ScanResults {
+                    if let total, !total.isNothing {
+                        TotalLabel(total: total, caption: Text("to remove"))
+                            .accessibilityLabel(Text("\(total.text) can be moved to the Trash"))
+                    }
                 }
+                .inTheRoomOfATotal(isComplete: isTotalWhole, Text("to remove"))
             }
         }
     }
@@ -52,7 +58,8 @@ struct AppHeader<Actions: View>: View {
     /// The line under the name: the bundle identifier and the installed version, then badges for anything unusual
     /// about the app and for the update status. It wraps when it doesn't fit.
     private var identity: some View {
-        FlowLayout(spacing: 6) {
+        // Each line has the room of a badge, so one that comes later moves nothing under it.
+        FlowLayout(spacing: 6, leastLineHeight: MinimumTarget.side) {
             HStack(spacing: 5) {
                 if let identifier = app.bundleIdentifier {
                     Text(identifier)

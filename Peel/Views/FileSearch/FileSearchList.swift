@@ -170,10 +170,18 @@ struct FileSearchList: View {
             }
             .scrollBarBelowSectionHeaders(true)
         }
-        .remembersSkeletonShape(of: .fileSearch) { search.results.map(FileSearchSkeleton.shape) }
+        .remembersSkeletonShape(of: .fileSearch) {
+            search.results.map { results in
+                let list = search.selection.rows(showing: results.files, recommended: search.recommendedURLs)
+                let isOnlyToRead = Self.isOnlyToRead(list, files: results.files)
+                return FileSearchSkeleton.shape(of: results) + [isOnlyToRead ? [1] : []]
+            }
+        }
         .edgeBar(.bottom) {
             if Self.offersItsBar(search) || carrier.movesSomething(from: Tool.fileSearch.page()) {
                 RemovalBar(page: Tool.fileSearch.page(), isScanning: search.isSearching, scan: search.scanRun)
+            } else if phase.work != nil, FileSearchSkeleton.hasItsBar {
+                FloatingBarRoom()
             }
         }
         // Clearing the words stops the search too.
@@ -404,6 +412,12 @@ private enum FileSearchSkeleton {
     }
 
     private static var limits: Bool { !SkeletonShapes.part(1, of: .fileSearch, fresh: []).isEmpty }
+
+    /// Whether the last search found something to select.
+    static var hasItsBar: Bool {
+        !SkeletonShapes.part(0, of: .fileSearch, fresh: [0]).isEmpty
+            && SkeletonShapes.part(3, of: .fileSearch, fresh: []).isEmpty
+    }
 
     /// The limit over the list, where the last search said it.
     struct Limit: View {

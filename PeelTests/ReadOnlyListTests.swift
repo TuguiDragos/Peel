@@ -176,7 +176,7 @@ struct ReadOnlyListTests {
         #expect(SpaceDetailView.isOnlyToRead(heldBack, canUseHelper: true))
         #expect(!SpaceDetailView.isOnlyToRead(empty, canUseHelper: true))
         #expect(!SpaceDetailView.offersItsBar(empty, canUseHelper: true))
-        #expect(SpaceDetailView.offersItsBar(nil, canUseHelper: false), "the bar left while the plan was being made")
+        #expect(!SpaceDetailView.offersItsBar(nil, canUseHelper: true), "the bar came before the plan")
     }
 
     @Test func anInstallersKindIsAListToReadUntilTheHelperCanMoveIt() {

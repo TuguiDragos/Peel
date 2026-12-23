@@ -245,6 +245,8 @@ struct CloudView: View {
                     removal: (cloud.freeing, cloud.stopFreeing),
                     recordsInHistory: false
                 )
+            } else if cloud.files == nil, !cloud.scanRun.wasStopped, SkeletonShapes.listed(0..<1, of: .cloud) {
+                FloatingBarRoom()
             }
         }
         .announcesScan(

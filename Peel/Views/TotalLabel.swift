@@ -34,3 +34,17 @@ struct TotalLabel: View {
         .motion(value: total)
     }
 }
+
+extension View {
+    /// Keeps the room of the widest usual total under each of `captions`, so the title beside it does not wrap again
+    /// when the total comes or changes. One that is not complete is wider, since it reads Over.
+    func inTheRoomOfATotal(isComplete: Bool, _ captions: Text...) -> some View {
+        ZStack(alignment: .trailing) {
+            ForEach(captions.indices, id: \.self) { index in
+                TotalLabel(total: SizeTotal(known: 888_800_000, isComplete: isComplete), caption: captions[index])
+                    .hidden()
+            }
+            self
+        }
+    }
+}

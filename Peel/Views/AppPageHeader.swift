@@ -23,6 +23,8 @@ struct AppPageHeader: View {
     let isForgettingReceipt: Bool
     /// True while the page removes the app or waits for it to quit first, when nothing else is started from here.
     let isRemoving: Bool
+    /// Whether the page had its whole total the last time, for the room the head keeps for it during the scan.
+    let hadItsWholeTotal: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -37,7 +39,9 @@ struct AppPageHeader: View {
                 cannotCheck: library.whyItCannotCheck(plan.app),
                 brew: homebrew.wordForTerminal,
                 total: plan.total,
-                sharesStorage: plan.appSharesStorage,
+                awaitsTotal: plan.scan == nil && !plan.willOnlyBeRead,
+                isTotalWhole: plan.scan == nil ? hadItsWholeTotal : plan.total.isComplete,
+                sharesStorage: plan.scan == nil ? library.sharingStorage.contains(plan.app.id) : plan.appSharesStorage,
                 keepsARunningCopy: plan.keepsARunningCopy
             ) {
                 appActions

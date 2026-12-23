@@ -66,7 +66,10 @@ struct ToolPage: View {
                 FileSearchFileView(file: file)
                     .id(file.id)
             } else {
-                DetailPlaceholder(tool: .fileSearch, summary: fileSearch.summary, instruction: "Choose a file to see where it is.")
+                DetailPlaceholder(
+                    tool: .fileSearch, summary: fileSearch.summary, wait: fileSearch.scanRun.wait,
+                    instruction: "Choose a file to see where it is."
+                )
             }
         }
     }
@@ -77,7 +80,10 @@ struct ToolPage: View {
                 SpaceDetailView(item: item)
                     .id(item.id)
             } else {
-                DetailPlaceholder(tool: .space, summary: space.summary, instruction: "Choose an item to see what it is and whether you can free it.")
+                DetailPlaceholder(
+                    tool: .space, summary: space.summary, wait: space.scanRun.wait,
+                    instruction: "Choose an item to see what it is and whether you can free it."
+                )
             }
         }
     }
@@ -92,7 +98,10 @@ struct ToolPage: View {
                 let instruction: LocalizedStringResource = HostArchitecture.isAppleSilicon
                     ? "Choose an item to see why it still needs Rosetta."
                     : "Choose an item to see why it would need Rosetta on an Apple silicon Mac."
-                DetailPlaceholder(tool: .intel, summary: intel.summary, instruction: instruction)
+                DetailPlaceholder(
+                    tool: .intel, summary: intel.summary, wait: intel.scanRun.wait,
+                    instruction: instruction
+                )
             }
         }
     }
@@ -109,7 +118,10 @@ struct ToolPage: View {
                 HomebrewDeletionDetailView(entry: deletion)
                     .id(deletion.id)
             } else {
-                DetailPlaceholder(tool: .history, summary: history.summary, instruction: "Choose a removal to put any of it back.")
+                DetailPlaceholder(
+                    tool: .history, summary: history.summary, wait: history.wait,
+                    instruction: "Choose a removal to put any of it back."
+                )
             }
         }
     }
@@ -122,7 +134,10 @@ struct ToolPage: View {
                 HomebrewDetailView(package: package)
                     .id(package.id)
             } else {
-                DetailPlaceholder(tool: .homebrew, summary: homebrew.summary, instruction: "Choose a package to see its details.")
+                DetailPlaceholder(
+                    tool: .homebrew, summary: homebrew.summary, wait: homebrew.scanRun.wait,
+                    instruction: "Choose a package to see its details."
+                )
             }
         }
     }
@@ -133,7 +148,10 @@ struct ToolPage: View {
                 PluginDetailView(plugin: plugin)
                     .id(plugin.id)
             } else {
-                DetailPlaceholder(tool: .plugins, summary: plugins.summary, instruction: "Choose a plug-in to see its details.")
+                DetailPlaceholder(
+                    tool: .plugins, summary: plugins.summary, wait: plugins.scanRun.wait,
+                    instruction: "Choose a plug-in to see its details."
+                )
             }
         }
     }
@@ -144,7 +162,10 @@ struct ToolPage: View {
                 DeveloperDetailView(environment: environment)
                     .id(environment.id)
             } else {
-                DetailPlaceholder(tool: .developer, summary: developer.summary, instruction: "Choose a tool or an app to see its caches.")
+                DetailPlaceholder(
+                    tool: .developer, summary: developer.summary, wait: developer.scanRun.wait,
+                    instruction: "Choose a tool or an app to see its caches."
+                )
             }
         }
     }
@@ -155,7 +176,10 @@ struct ToolPage: View {
                 PackageDetailView(receipt: receipt)
                     .id(receipt.id)
             } else {
-                DetailPlaceholder(tool: .packages, summary: packages.summary, instruction: "Choose a package to see what it installed. macOS keeps a receipt of the files each package put in place, and forgetting one moves only that receipt to the Trash.")
+                DetailPlaceholder(
+                    tool: .packages, summary: packages.summary, wait: packages.scanRun.wait,
+                    instruction: "Choose a package to see what it installed. macOS keeps a receipt of the files each package put in place, and forgetting one moves only that receipt to the Trash."
+                )
             }
         }
     }
@@ -166,7 +190,10 @@ struct ToolPage: View {
                 BackgroundItemDetailView(item: item)
                     .id(item.id)
             } else {
-                DetailPlaceholder(tool: .backgroundItems, summary: backgroundItems.summary, instruction: "Choose an item to see what it runs and control it.")
+                DetailPlaceholder(
+                    tool: .backgroundItems, summary: backgroundItems.summary, wait: backgroundItems.scanRun.wait,
+                    instruction: "Choose an item to see what it runs and control it."
+                )
             }
         }
     }
@@ -177,7 +204,10 @@ struct ToolPage: View {
                 ExtensionDetailView(item: item)
                     .id(item.id)
             } else {
-                DetailPlaceholder(tool: .extensions, summary: extensions.summary, instruction: "Choose an extension to see what it plugs into and where it came from.")
+                DetailPlaceholder(
+                    tool: .extensions, summary: extensions.summary, wait: extensions.scanRun.wait,
+                    instruction: "Choose an extension to see what it plugs into and where it came from."
+                )
             }
         }
     }
@@ -190,6 +220,7 @@ struct ToolPage: View {
             } else {
                 DetailPlaceholder(
                     tool: .installers, summary: installers.summary(canUseHelper: helper.canAct),
+                    wait: installers.scanRun.wait,
                     instruction: "Choose a kind to see what is in it."
                 )
             }
@@ -202,7 +233,10 @@ struct ToolPage: View {
                 ProjectDetailView(group: group)
                     .id(group.id)
             } else {
-                DetailPlaceholder(tool: .projects, summary: projects.summary, instruction: "Choose a project to see what its builds left behind.")
+                DetailPlaceholder(
+                    tool: .projects, summary: projects.summary, wait: projects.scanRun.wait,
+                    instruction: "Choose a project to see what its builds left behind."
+                )
             }
         }
     }
@@ -216,8 +250,11 @@ struct ToolPage: View {
                 OrphanDetailView(group: group)
                     .id(group.id)
             } else {
-                DetailPlaceholder(tool: .orphans, summary: orphans.summary(canUseHelper: helper.canAct), instruction: "Choose a group to see the files it contains.")
-                    .edgeBar(.bottom) { OrphanSelectionBar() }
+                DetailPlaceholder(
+                    tool: .orphans, summary: orphans.summary(canUseHelper: helper.canAct), wait: orphans.scanRun.wait,
+                    instruction: "Choose a group to see the files it contains."
+                )
+                .edgeBar(.bottom) { OrphanSelectionBar() }
             }
         }
     }
@@ -244,8 +281,11 @@ struct ToolPage: View {
                 MultipleAppsView(apps: apps)
                     .id(apps.map(Self.page))
             } else {
-                DetailPlaceholder(tool: .applications, summary: library.summary, instruction: "Choose an app to see what it leaves behind.")
-                    .overlay(alignment: .bottom) { MovedUnaskedBar() }
+                DetailPlaceholder(
+                    tool: .applications, summary: library.summary, wait: library.scanRun.wait,
+                    instruction: "Choose an app to see what it leaves behind."
+                )
+                .overlay(alignment: .bottom) { MovedUnaskedBar() }
             }
         }
     }

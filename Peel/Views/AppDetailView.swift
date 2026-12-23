@@ -135,7 +135,8 @@ struct AppDetailView: View {
                 upgradeOutput: $upgradeOutput,
                 receiptToForget: $receiptToForget,
                 isForgettingReceipt: isForgettingReceipt,
-                isRemoving: plan.isRemoving || quitting.isWaiting
+                isRemoving: plan.isRemoving || quitting.isWaiting,
+                hadItsWholeTotal: SkeletonShapes.hadItsWholeTotal(4, of: AppPageSkeleton.pages(of: plan.app))
             )
             .listRowSeparator(.hidden)
 
@@ -275,6 +276,8 @@ struct AppDetailView: View {
                     progress: progress,
                     waitingToQuit: quitting.isWaiting ? quitting.names : nil
                 )
+            } else if phase.work != nil, !plan.willOnlyBeRead {
+                FloatingBarRoom()
             }
         }
         .navigationTitle(plan.app.name)
@@ -317,14 +320,14 @@ struct AppDetailView: View {
             links: DefaultApps.handOvers(plan.defaultRoles, of: .link),
             receipts: plan.packageReceipts
         )
-        return [notices] + SkeletonShapes.counted([firstTable, review, moreAbout])
+        return [notices] + SkeletonShapes.counted([firstTable, review, moreAbout]) + [SkeletonShapes.total(plan.total)]
     }
 
     /// What the page's skeleton knows before the scan, from the app itself.
     private var skeletonFacts: AppPageSkeleton.Facts {
-        let readsOnly = plan.isExcluded || plan.removedElsewhere != nil
+        let readsOnly = plan.willOnlyBeRead
         return AppPageSkeleton.Facts(
-            pages: [AppPageSkeleton.page(of: plan.app), AppPageSkeleton.page],
+            pages: AppPageSkeleton.pages(of: plan.app),
             readsOnly: readsOnly,
             needsHelper: !readsOnly && !helper.canAct && FileAccess.requiresPrivilegesToRemove(plan.app.url),
             // The commands the app's own files name; Homebrew's record of the app usually goes with it.
@@ -746,6 +749,9 @@ private struct AppPageSkeleton: View {
     static func page(of app: InstalledApp) -> String {
         SkeletonShapes.page(page, ofApp: app.reference)
     }
+
+    /// The page of the app itself, then that of the last app.
+    static func pages(of app: InstalledApp) -> [String] { [page(of: app), page] }
 
     /// What the skeleton knows before the scan: whether the page will be a list to read, with Found on This Mac in
     /// place of its two tables, whether moving the app needs the helper while it can't act, and the commands its going

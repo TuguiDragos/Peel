@@ -213,7 +213,7 @@ extension IntelLibrary {
 
 extension RemovalHistoryStore {
     var summary: AttributedString? {
-        guard !batches.isEmpty else { return nil }
+        guard hasLoaded, !batches.isEmpty else { return nil }
         return AttributedString(localized: "^[\(batches.count) removal](inflect: true).")
     }
 }

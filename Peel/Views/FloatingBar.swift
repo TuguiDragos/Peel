@@ -58,6 +58,19 @@ struct FloatingBar<Reading: View, Action: View>: View {
     }
 }
 
+/// The room of a `FloatingBar`, unseen, on a page that waits for what its bar acts on, so nothing moves when the bar
+/// comes.
+struct FloatingBarRoom: View {
+    var body: some View {
+        FloatingBar {
+            Text(verbatim: "0")
+        } action: {
+            Button("Move to Trash", systemImage: "trash") {}
+        }
+        .hidden()
+    }
+}
+
 private let readingSpacing: CGFloat = 8
 
 struct FigureAndWords<Figure: View, Words: View>: View {

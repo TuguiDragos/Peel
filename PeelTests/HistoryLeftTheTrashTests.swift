@@ -49,6 +49,21 @@ struct HistoryLeftTheTrashTests {
         #expect(HistoryList.look(in: history) != before, "the rows kept what Peel found before the Trash was emptied")
     }
 
+    @Test func thePageBesideTheListCountsTheRemovalsOnceHistoryIsRead() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let trash = folder.appending(path: "Trash", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
+        let history = history(in: folder)
+        await record([["One"]], into: history, trash: trash)
+        #expect(history.batches.count == 1 && !history.hasLoaded)
+        #expect(history.summary == nil)
+
+        await history.load()
+
+        #expect(history.summary != nil)
+    }
+
     @Test func theMarkOfWhatLeftTheTrashSitsOnTheCornerOfTheSymbolOfItsRow() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }

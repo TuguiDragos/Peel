@@ -1,3 +1,4 @@
+import PeelCore
 import SwiftUI
 
 extension View {
@@ -24,6 +25,10 @@ struct DetailPlaceholder: View {
     /// What the tool holds, in numbers, before anything is chosen. The detail column is the widest in the
     /// window, and a pane that only says "choose something" spends it on what the list beside it already says.
     var summary: Text?
+    /// Whether the words under the name only keep their room, until the tool finds something.
+    var waits = false
+    /// Whether they show at once, as the list beside them takes the place of its skeleton.
+    var showsAtOnce = false
 
     var body: some View {
         ContentUnavailableView {
@@ -34,29 +39,46 @@ struct DetailPlaceholder: View {
             }
         } description: {
             if let summary {
-                VStack(spacing: 10) {
-                    summary
-                        .foregroundStyle(.primary)
-                    if let description {
-                        Text(description)
+                // They hang from the room of a short summary, so the name stands still however many lines they take.
+                words(Text(verbatim: " "))
+                    .hidden()
+                    .overlay(alignment: .top) {
+                        words(summary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                }
+                    .opacity(waits ? 0 : 1)
+                    .accessibilityHidden(waits)
+                    .animation(waits || showsAtOnce ? nil : Motion.touch.animation, value: waits)
             } else if let description {
                 Text(description)
             }
         }
         .centeredOnColumn()
     }
+
+    private func words(_ summary: Text) -> some View {
+        VStack(spacing: 10) {
+            summary
+                .foregroundStyle(.primary)
+            if let description {
+                Text(description)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
 }
 
 extension DetailPlaceholder {
-    /// A tool's own pane: its name, what it holds, and the instruction only when there is something to choose.
-    init(tool: Tool, summary: AttributedString?, instruction: LocalizedStringResource) {
+    /// The pane of a tool: its name and, once there is something to choose, what the tool holds and what to do, which
+    /// come in as the list beside them does. `wait` is the wait of that list.
+    init(tool: Tool, summary: AttributedString?, wait: LongWait, instruction: LocalizedStringResource) {
         self.init(
             title: tool.title,
             systemImage: tool.systemImage,
-            description: summary == nil ? nil : instruction,
-            summary: summary.map { Text($0) }
+            description: instruction,
+            summary: summary.map { Text($0) } ?? Text(verbatim: " "),
+            waits: summary == nil,
+            showsAtOnce: wait.wasSaid
         )
     }
 }
