@@ -190,17 +190,14 @@ struct ContentView: View {
         }
     }
 
-
-    /// The width a page needs beside the sidebar. A tool needs its list, the page's 480 and the list's divider, and
-    /// the 8 points the sidebar floats in from the window's edge on macOS 26. A page that takes the whole pane fits
-    /// beside the sidebar at the window's narrowest, except Tweaks and Terminal in the languages with the longest tab
-    /// titles.
+    /// The width a page needs beside the sidebar. A tool needs its list, the divider, the 480 of the page, and the 8
+    /// points the sidebar floats in on macOS 26. A page of tabs can need more than the narrowest window has.
     private var besideSidebar: CGFloat {
         if !isWholePage { return ListColumn.width + ListColumn.besideList + 8 }
-        guard drawn.page == nil else { return 0 }
-        return switch drawn.tool {
-        case .tweaks: TweakPage.tabBarWidth
-        case .terminal: TerminalPage.tabBarWidth
+        return switch (drawn.page, drawn.tool) {
+        case (.settings, _): SettingsTabs.tabBarWidth
+        case (nil, .tweaks): TweakPage.tabBarWidth
+        case (nil, .terminal): TerminalPage.tabBarWidth
         default: 0
         }
     }

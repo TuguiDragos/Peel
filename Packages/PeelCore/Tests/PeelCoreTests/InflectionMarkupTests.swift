@@ -56,6 +56,38 @@ struct InflectionMarkupTests {
         #expect(found.isEmpty, "Use .untilItIsAHang: \(found.sorted())")
     }
 
+    /// The sidebar steps aside for the tabs of a page only when the window knows how wide they are.
+    @Test func everyPageWithTabsTellsTheWindowHowWideTheyAre() throws {
+        let views = LineLengthTests.repository.appending(path: "Peel/Views")
+        let window = try String(contentsOf: views.appending(path: "ContentView.swift"), encoding: .utf8)
+        var pages: [String] = []
+        for file in try LineLengthTests.swiftFiles() where file.path(percentEncoded: false).contains("/Peel/Views/") {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            for tabs in text.matches(of: /\sTabView[ (]/) {
+                let page = text[..<tabs.range.lowerBound].matches(of: /struct (\w+): View/).last
+                pages.append(String(try #require(page).output.1))
+            }
+        }
+        #expect(!pages.isEmpty)
+        #expect(pages.filter { !window.contains("\($0).tabBarWidth") } == [])
+    }
+
+    /// Package Receipts, Homebrew, and every other page ask as always, whatever Settings > Applications says.
+    @Test func onlyThePagesOfApplicationsFollowTheirSettings() throws {
+        let followers: Set = [
+            "SettingsView.swift", "ApplicationsSettingsView.swift", "UninstallPlan.swift", "RemovalPlan.swift",
+            "BulkRemovalPlan.swift", "AppDetailView.swift", "MultipleAppsView.swift",
+        ]
+        let app = LineLengthTests.repository.appending(path: "Peel").path(percentEncoded: false)
+        let readers = try LineLengthTests.swiftFiles().filter { file in
+            guard file.path(percentEncoded: false).hasPrefix(app + "/") else { return false }
+            return try String(contentsOf: file, encoding: .utf8)
+                .contains(/asksBefore(Moving|Quitting|SelectingAll)|selectsEverything|UninstallQuestions/)
+        }.map(\.lastPathComponent)
+        #expect(!readers.isEmpty)
+        #expect(Set(readers).subtracting(followers) == [])
+    }
+
     /// A notice in a grouped form draws no box of its own only where the form says it is one, through `groupedForm()`.
     @Test func everyGroupedFormGoesThroughGroupedForm() throws {
         let root = LineLengthTests.repository.path(percentEncoded: false)

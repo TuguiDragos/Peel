@@ -9,6 +9,10 @@
       "comment" : "Only placeholders: two paragraphs, each translated on its own, with a blank line between them.",
       "shouldTranslate" : false
     },
+    "%@ %@" : {
+      "comment" : "Only placeholders: a symbol and its sentence, which is translated on its own.",
+      "shouldTranslate" : false
+    },
     "%@ (%@)" : {
       "localizations" : {
         "cs" : {
@@ -30521,6 +30525,9 @@
         }
       }
     },
+    "Ask before Select All adds what Peel does not recommend" : {},
+    "Ask before moving an app to the Trash" : {},
+    "Ask before quitting an open app" : {},
     "Ask zsh" : {
       "localizations" : {
         "cs" : {
@@ -203216,6 +203223,7 @@
         }
       }
     },
+    "Peel recommends leaving these at their defaults. Change one only if you know what it does." : {},
     "Peel removes and puts back nothing until it can read them or you start over. Adding or removing an entry starts over, keeping the old file beside the new one." : {
       "localizations" : {
         "cs" : {
@@ -226491,6 +226499,7 @@
         }
       }
     },
+    "Restore Defaults" : {},
     "Reuse conflict resolutions" : {
       "localizations" : {
         "cs" : {
@@ -309694,6 +309703,7 @@
         }
       }
     },
+    "What Peel Asks" : {},
     "What Peel Sends" : {
       "localizations" : {
         "cs" : {
@@ -316706,6 +316716,9 @@
       }
     },
     "With this off, Peel contacts nothing on its own. Homebrew then goes online only when you ask it to: Repair Taps, the vulnerability scan, and Update Homebrew when Homebrew has to update before Peel can read it, and to get its own copy of Ruby again when a failed update left it behind. Your own Homebrew settings, in a brew.env file, can change that, and the Homebrew page then says what they change." : {},
+    "Without it, Move to Trash moves what is selected right away, resets the privacy permissions of the app, and removes it from the Dock. History cannot bring the permissions back. Peel still asks when it has a warning to show." : {},
+    "Without it, Peel asks an open app to quit as soon as you press Move to Trash, as Quit in its menu does. The app can still ask you to save your work, and Peel never forces an app to quit without asking." : {},
+    "Without it, Select All and Command-A select every row right away, including the rows under Review Before Removing. What Peel never moves stays unselected." : {},
     "Works with repositories that keep large files in LFS." : {
       "localizations" : {
         "cs" : {

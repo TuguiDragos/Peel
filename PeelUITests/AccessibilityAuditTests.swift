@@ -29,7 +29,7 @@ final class AccessibilityAuditTests: XCTestCase {
         "Terminal": ["Themes", "Terminal", "Shell", "Git", "SSH", "Tools"],
     ]
 
-    private static let settingsPanes = ["General", "Exclusions", "Privacy", "Helper"]
+    private static let settingsPanes = ["General", "Exclusions", "Privacy", "Helper", "Applications"]
 
     /// The pages whose list leads to a page of each row, audited once more with a row chosen. Duplicates and File
     /// Search list nothing until someone scans, and iCloud Drive is one page.

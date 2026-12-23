@@ -6,11 +6,22 @@ import SwiftUI
 
 /// The tabs of Settings. The one open is remembered under `SettingsKey.pane`, which is also how another page
 /// opens Settings at a tab of its choosing.
-enum SettingsPane: String {
+enum SettingsPane: String, CaseIterable {
     case general
     case exclusions
     case privacy
     case helper
+    case applications
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .general: "General"
+        case .exclusions: "Exclusions"
+        case .privacy: "Privacy"
+        case .helper: "Helper"
+        case .applications: "Applications"
+        }
+    }
 
     /// Opens Settings at this tab, where the action that sent the person there is.
     func open(with openSettings: OpenSettingsAction) {
@@ -22,6 +33,8 @@ enum SettingsPane: String {
 /// The Settings tabs, shared by the Settings window (Command-Comma) and the Settings page in Peel's sidebar.
 /// The last open tab is remembered, as the Human Interface Guidelines ask of a settings window.
 struct SettingsTabs: View {
+    static let tabBarWidth = TabBar.width(of: SettingsPane.allCases.map { String(localized: $0.title) })
+
     @AppStorage(SettingsKey.pane, store: PeelPreferences.store) private var pane = SettingsPane.general.rawValue
     /// Whether the tabs have the Settings window's size, the same for every tab, so the window holds still as they
     /// change. On the Settings page the tabs fill the column.
@@ -40,6 +53,9 @@ struct SettingsTabs: View {
             }
             Tab("Helper", systemImage: "lock.shield", value: SettingsPane.helper.rawValue) {
                 fitted(HelperSettingsView())
+            }
+            Tab("Applications", systemImage: Tool.applications.systemImage, value: SettingsPane.applications.rawValue) {
+                fitted(ApplicationsSettingsView())
             }
         }
     }
@@ -77,7 +93,7 @@ private struct SettingsWindowTabs: View {
     var body: some View {
         page
             .frame(width: 760, height: SettingsView.height)
-            .navigationTitle(title)
+            .navigationTitle(Text((SettingsPane(rawValue: pane) ?? .general).title))
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Picker("Settings", selection: $pane) {
@@ -85,6 +101,7 @@ private struct SettingsWindowTabs: View {
                         Text("Exclusions").tag(SettingsPane.exclusions.rawValue)
                         Text("Privacy").tag(SettingsPane.privacy.rawValue)
                         Text("Helper").tag(SettingsPane.helper.rawValue)
+                        Text("Applications").tag(SettingsPane.applications.rawValue)
                     }
                     .pickerStyle(.tabs)
                 }
@@ -98,15 +115,7 @@ private struct SettingsWindowTabs: View {
         case .exclusions: ExclusionsSettingsView()
         case .privacy: PrivacySettingsView()
         case .helper: HelperSettingsView()
-        }
-    }
-
-    private var title: Text {
-        switch SettingsPane(rawValue: pane) ?? .general {
-        case .general: Text("General")
-        case .exclusions: Text("Exclusions")
-        case .privacy: Text("Privacy")
-        case .helper: Text("Helper")
+        case .applications: ApplicationsSettingsView()
         }
     }
 }
@@ -126,6 +135,10 @@ enum SettingsKey {
     static let sidebarTools = "sidebar.tools"
     /// The order the Applications list was left in (`AppSort`).
     static let applicationsSort = "applications.sort"
+    /// What the pages of Applications ask, as Settings > Applications has it.
+    static let asksBeforeMoving = "applications.asksBeforeMoving"
+    static let asksBeforeQuitting = "applications.asksBeforeQuitting"
+    static let asksBeforeSelectingAll = "applications.asksBeforeSelectingAll"
     /// The tools left out before each tool had a default, carried into `sidebarTools` once.
     private static let hiddenToolsBefore = "sidebar.hiddenTools"
     /// How many rows each part of each page listed the last time it showed what it found, for its skeleton.
@@ -166,6 +179,12 @@ extension SettingsKey {
             defaults.set(SidebarChoices(hiddenBefore: hidden).stored, forKey: sidebarTools)
         }
         defaults.removeObject(forKey: hiddenToolsBefore)
+    }
+
+    static func restoreApplicationsDefaults() {
+        for key in [asksBeforeMoving, asksBeforeQuitting, asksBeforeSelectingAll] {
+            PeelPreferences.store.removeObject(forKey: key)
+        }
     }
 
     /// With no value yet, Peel shows in the menu bar exactly when it watches the Trash.
