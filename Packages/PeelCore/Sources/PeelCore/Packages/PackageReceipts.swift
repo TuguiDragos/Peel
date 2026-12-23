@@ -647,13 +647,18 @@ public enum PackageReceipts {
         installLocation.appending(path: file.hasPrefix("./") ? String(file.dropFirst(2)) : file)
     }
 
-    /// Where the packages `patterns` name wrote apps, finding the packages as Homebrew does for a cask's `pkgutil`
-    /// entries: `pkgutil --pkgs=` matches each pattern against whole identifiers.
-    static func apps(installedByPackagesMatching patterns: [String], pkgutil: Pkgutil) async -> [String] {
+    /// The installed packages `patterns` name, found as Homebrew finds them for the `pkgutil` entries of a cask:
+    /// `pkgutil --pkgs=` matches each pattern against whole identifiers.
+    static func packages(matching patterns: [String], pkgutil: Pkgutil) async -> Set<String> {
         var identifiers: Set<String> = []
         for pattern in patterns {
             identifiers.formUnion(lines(of: await pkgutil(["--pkgs=\(pattern)"])))
         }
+        return identifiers
+    }
+
+    /// Where the packages of `identifiers` wrote apps.
+    static func apps(installedBy identifiers: Set<String>, pkgutil: Pkgutil) async -> [String] {
         var apps: Set<String> = []
         for identifier in identifiers where !Task.isCancelled {
             guard let (_, _, installLocation) = await description(of: identifier, pkgutil: pkgutil) else { continue }

@@ -476,6 +476,37 @@ struct HomebrewReceiptTests {
         #expect(!plan.scan.leftovers.contains { $0.kind == .homebrewReceipt })
     }
 
+    @Test func aCaskInstalledEveryPackageItsPatternsMatch() async throws {
+        let pkgutil: PackageReceipts.Pkgutil = { arguments in
+            arguments == ["--pkgs=org.example.suite.*"] ? "org.example.suite.app\norg.example.Suite.driver\n" : nil
+        }
+        let cask = HomebrewPackage(
+            name: "example", kind: .cask, installedVersion: "1.0",
+            packageIdentifiers: ["org.example.suite.*", "org.example.extra"]
+        )
+
+        let checked = try #require(await Homebrew.checkedOnThisMac([cask], pkgutil: pkgutil).first)
+
+        #expect(checked.installs(package: "org.example.suite.app"))
+        #expect(checked.installs(package: "org.example.suite.driver"))
+        #expect(checked.installs(package: "org.example.extra"), "installed since Homebrew was read")
+        #expect(!checked.installs(package: "org.example.other"))
+    }
+
+    @Test(.anInstallerPackageOfAnotherMakerIsOnThisMac)
+    func aPatternFindsAPackageOfThisMacAsPkgutilMatchesIt() async throws {
+        let package = try #require(await packagesOfOtherMakers().first)
+        let product = package.split(separator: ".").dropLast().joined(separator: ".")
+        let pattern = NSRegularExpression.escapedPattern(for: product) + "\\..*"
+        let cask = HomebrewPackage(
+            name: "example", kind: .cask, installedVersion: "1.0", packageIdentifiers: [pattern]
+        )
+
+        let checked = await Homebrew.checkedOnThisMac([cask], pkgutil: PackageReceipts.pkgutil).first
+
+        #expect(checked?.installs(package: package) == true, "\(package)")
+    }
+
     @Test func anAppACasksPackagesWroteTakesItsHomebrewRecordAlong() async throws {
         let installed = try Installed()
         let app = try installed.app("Example", identifier: "org.example.app")
@@ -494,9 +525,10 @@ struct HomebrewReceiptTests {
             }
         }
         let patterns = ["org.example.suite.*"]
+        let packages = await PackageReceipts.packages(matching: patterns, pkgutil: pkgutil)
         let cask = HomebrewPackage(name: "example", kind: .cask, installedVersion: "1.0", packageIdentifiers: patterns)
             .kept(inCaskroom: installed.caskroom)
-            .noting(packagedApps: await PackageReceipts.apps(installedByPackagesMatching: patterns, pkgutil: pkgutil))
+            .noting(packagedApps: await PackageReceipts.apps(installedBy: packages, pkgutil: pkgutil))
 
         #expect(cask.packagedApps == [app.url, other.url].map(PathPattern.comparablePath(of:)).sorted())
         let alone = await Uninstallation.prepare(

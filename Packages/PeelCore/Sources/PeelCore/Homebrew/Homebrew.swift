@@ -89,6 +89,8 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// The entries of `packageIdentifiers` whose receipts are installed, lowercased. `noting(receipts:)` sets
     /// them, so the cask carries this proof to every place that checks it.
     public private(set) var receiptsOnThisMac: [String] = []
+    /// The packages on this Mac that `packageIdentifiers` match, as `pkgutil` answers, for an installed cask.
+    public private(set) var packagesOnThisMac: Set<String> = []
     /// Where the packages named by `packageIdentifiers` wrote apps, as their receipts list them, for an installed cask
     /// that installs from a `.pkg` and so may name no app. An installer's script can move an app once its package
     /// wrote it, so an app found at one of these is the cask's, and one found elsewhere may still be.
@@ -139,7 +141,9 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
 
     /// Whether this cask installed the package `identifier` names, as its `pkgutil` entries say.
     public func installs(package identifier: String) -> Bool {
-        kind == .cask && packageIdentifiers.contains { $0.lowercased() == identifier.lowercased() }
+        kind == .cask && packagesOnThisMac.union(packageIdentifiers).contains {
+            $0.lowercased() == identifier.lowercased()
+        }
     }
 
     /// Whether Homebrew quits the app of `identifier` with this cask.
@@ -245,6 +249,12 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     public func noting(receipts: Set<String>) -> HomebrewPackage {
         var noted = self
         noted.receiptsOnThisMac = packageIdentifiers.map { $0.lowercased() }.filter(receipts.contains)
+        return noted
+    }
+
+    func noting(packages: Set<String>) -> HomebrewPackage {
+        var noted = self
+        noted.packagesOnThisMac = packages
         return noted
     }
 
@@ -1240,10 +1250,10 @@ public enum Homebrew {
     ) async -> [HomebrewPackage] {
         let receipts = await PackageReceipts.identifiers(pkgutil: pkgutil)
         return await packages.concurrentMap(width: PackageReceipts.concurrentReceipts) { package in
-            let apps = await PackageReceipts.apps(
-                installedByPackagesMatching: package.packageIdentifiers, pkgutil: pkgutil
-            )
-            return package.noting(receipts: receipts).noting(packagedApps: apps).checkingWhatItInstalled()
+            let named = await PackageReceipts.packages(matching: package.packageIdentifiers, pkgutil: pkgutil)
+            let apps = await PackageReceipts.apps(installedBy: named, pkgutil: pkgutil)
+            return package.noting(receipts: receipts).noting(packages: named).noting(packagedApps: apps)
+                .checkingWhatItInstalled()
         }
     }
 

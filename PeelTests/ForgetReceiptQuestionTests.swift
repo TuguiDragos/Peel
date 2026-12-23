@@ -29,6 +29,11 @@ struct ForgetReceiptQuestionTests {
 
         #expect(plain == String(localized: ForgetReceiptDialog.message(for: receipt)))
         #expect(ForgetReceiptDialog.message(for: receipt, installedBy: "example-pkg") == plain + " " + String(localized: "Homebrew installed it with the cask example-pkg, and without the receipt, Homebrew can no longer uninstall what the package installed."))
+
+        var receiptOnly = receipt
+        receiptOnly.nothingLeftOnDisk = true
+        #expect(ForgetReceiptDialog.message(for: receiptOnly, installedBy: "example-pkg")
+            == String(localized: ForgetReceiptDialog.nothingLeft), "nothing is left for Homebrew to uninstall")
     }
 
     @Test func theReceiptOnlySectionSaysWhatForgettingDoes() {

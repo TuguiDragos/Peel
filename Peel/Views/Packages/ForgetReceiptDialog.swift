@@ -47,10 +47,10 @@ struct ForgetReceiptDialog: ViewModifier {
         !receipt.nothingLeftOnDisk
     }
 
-    /// The message, and when a cask of Homebrew installed the package, that Homebrew needs the receipt to uninstall it.
+    /// The message, and while anything of a package a cask installed may be left, that Homebrew needs the receipt.
     static func message(for receipt: PackageReceipt, installedBy cask: String?) -> String {
         let said = String(localized: message(for: receipt))
-        guard let cask else { return said }
+        guard let cask, !receipt.nothingLeftOnDisk else { return said }
         return said + " " + String(localized: "Homebrew installed it with the cask \(cask), and without the receipt, Homebrew can no longer uninstall what the package installed.")
     }
 

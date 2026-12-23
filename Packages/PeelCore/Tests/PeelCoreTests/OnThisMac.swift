@@ -17,6 +17,10 @@ extension Trait where Self == ConditionTrait {
         }
     }
 
+    static var anInstallerPackageOfAnotherMakerIsOnThisMac: Self {
+        .enabled("A package not from Apple is installed on this Mac") { await !packagesOfOtherMakers().isEmpty }
+    }
+
     static var anotherAccountRunsAnApp: Self {
         .enabled("Another account or the system runs an app on this Mac") {
             await MainActor.run {
@@ -24,6 +28,12 @@ extension Trait where Self == ConditionTrait {
             }
         }
     }
+}
+
+/// The installed packages of this Mac that are not from Apple, sorted.
+func packagesOfOtherMakers() async -> [String] {
+    PackageReceipts.packageList(in: await PackageReceipts.pkgutil(["--pkgs-plist"]))?
+        .filter { !$0.hasPrefix("com.apple.") && $0.contains(".") }.sorted() ?? []
 }
 
 /// Whether `diskutil` says the volume macOS starts from is sealed, a way apart from the one Peel reads, or nil when it
