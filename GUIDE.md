@@ -117,7 +117,7 @@ A few apps need more than a move to the Trash. The page of such an app says how 
 - **An app whose maker documents an uninstaller of its own,** such as GlobalProtect, Microsoft Defender, ExpressVPN,
   or Laravel Herd. It is left to that uninstaller.
 - **An agent that an organization uses to manage its Macs,** such as Jamf Protect or CrowdStrike Falcon. It is left
-  to its IT administrator.
+  to its IT administrator. Elastic Agent, which you can also set up for your own Mac, is left to whoever installed it.
 - **An app that runs its own uninstaller once it leaves the Applications folder,** such as Mullvad VPN or Citrix
   Workspace. Peel moves it only after it tells you what that uninstaller will do.
 - **Peel itself** goes only with Remove Peel, in Settings > General.
@@ -201,9 +201,9 @@ Space shows what fills your disk, area by area, and what each area is. Choose an
 
 - **Select Recommended** takes the items Peel could measure in an area and does not hold back.
 - **What a program may still be using is held back,** such as a cache something wrote to in the last 15 minutes.
-- **What an app or a tool manages itself is only measured,** such as Xcode simulators or the Docker disk.
-  When a command frees the space, Space gives it for you to copy into Terminal. Peel never runs it, since it
-  deletes for good.
+- **What an app or a tool manages itself is only measured,** such as Xcode simulators, the Docker disk, the versions
+  of Node.js and Python your tools installed, or the conversations of Claude Code. When a command frees the space,
+  Space gives it for you to copy into Terminal. Peel never runs it, since it deletes for good.
 - **An area smaller than 50 MB is not listed,** unless Peel could not measure part of it, or you have its page open
   after a move.
 - **A folder with too many items.** In an area, a folder that holds more than 20,000 items is listed as one row and
@@ -648,13 +648,14 @@ commands.
   what moved, and what failed and why. Since it shows no plan to answer, `--json` with a removal needs `-y`, or
   `--dry-run` for the report of what would go.
 - **What the reports hold.** `uninstall --json` also says whether the privacy reset happened, the folders Peel
-  could not read, and the lines of your shell files that still name what moved. `leftovers --json` and
-  `uninstall --dry-run --json` say in `appStays` why the app itself would stay, when it would, since none of its
-  files moves then. `leftovers --json` and `uninstall --json` give in `uninstallerOnThisMac` the path of the
-  uninstaller the maker put in or beside the app, which the page of the app offers too. `leftovers --json`,
-  `orphans --json`, and `uninstall --json` say in `needsFullDiskAccess` whether Full Disk Access would open a folder
-  Peel could not read, and in `closedEvenWithFullDiskAccess` whether macOS keeps one closed even with it. A size
-  nobody knows is `null`, never 0. What a scan could not read is said on standard error too.
+  could not read, the lines of your shell files that still name what moved, and, in `jobsNotStarted`, the background
+  jobs it stopped for the move that did not start again. `leftovers --json` and `uninstall --dry-run --json` say in
+  `appStays` why the app itself would stay, when it would, since none of its files moves then. `leftovers --json` and
+  `uninstall --json` give in `uninstallerOnThisMac` the path of the uninstaller the maker put in or beside the app,
+  which the page of the app offers too. `leftovers --json`, `orphans --json`, and `uninstall --json` say in
+  `needsFullDiskAccess` whether Full Disk Access would open a folder Peel could not read, and in
+  `closedEvenWithFullDiskAccess` whether macOS keeps one closed even with it. A size nobody knows is `null`, never 0.
+  What a scan could not read is said on standard error too.
 - **The exit status** says how it ended:
   - 0 when it did what was asked, which for `--dry-run` is showing the plan, whatever would stay
   - 1 when something failed or stayed where it was

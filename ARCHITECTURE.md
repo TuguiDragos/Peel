@@ -246,7 +246,9 @@ Node.js was given to run.
 - **An agent an organization manages its Macs with is left to its IT administrator**
   (`RemovedElsewhere.byYourOrganization`, `ManagedAgent`). It is known by its checked team and its identifiers. Its
   page says so, with the instructions of the maker where the maker gives them on one page for every Mac.
-  `peel uninstall` refuses it, and its jobs offer no control (`BackgroundItemOwnership.managedAgent`).
+  `peel uninstall` refuses it, and its jobs offer no control (`BackgroundItemOwnership.managedAgent`). An agent a
+  person can also install (`ManagedAgent.dependsOnDeviceManagement`, Elastic Agent) is left to the command of its maker
+  on a Mac no organization enrolled. On any other Mac, Peel says that whoever installed it removes it.
 - **An app its maker asks people to uninstall** for its security flaws, Intel Power Gadget, says so on its page
   (`DiscontinuedApp`).
 - **An app its maker removes with an uninstaller of its own is left to that uninstaller**
@@ -767,7 +769,8 @@ For each app, `UpdateChecker` asks one of these:
   the installed build gets one. When only some do, Peel says it cannot check the app, and why. The page of such an
   app opens Microsoft AutoUpdate while Launch Services knows it outside a Trash (`MicrosoftAutoUpdate.installedCopy`,
   read with every reading of the apps), and offers the upgrade from Homebrew for a copy Homebrew installed when it
-  does not.
+  does not. With neither, it says that Microsoft AutoUpdate is not on this Mac, and opens the page where Microsoft says
+  how to update Office.
 - **The App Store,** about an app from the App Store. Peel reads the listing of the installed bundle
   (`AppStoreListing`). For a Mac app, that is the Mac listing, which Apple gives for the desktop, even for an app sold
   once for iPhone and Mac. For an iPhone or iPad app installed on the Mac, it is the listing for those devices. Peel

@@ -798,6 +798,10 @@ it keeps in the system and the settings that manage it. The apps are named below
 - **Its page** names the uninstaller of the maker, or opens the app whose own command removes it, and links to the
   instructions of the maker. When that uninstaller deletes for good what the app keeps, the page says so first: the
   uninstaller of ClamXAV deletes its support folder with the files ClamXAV holds in quarantine.
+- **A copy Homebrew may have installed.** Where Homebrew removes all that the step of the maker removes, as for Oracle
+  VirtualBox, the page names `brew uninstall --cask` in place of that step. Where Homebrew would leave something
+  behind, as for Adobe Creative Cloud, it names that command after the step of the maker, to take the app off the list
+  of what Homebrew installed.
 - **How Peel knows such an app.** By the team its checked signature names, a signature that seals the Info.plist of
   the app, and by its identifier, both as the maker documents or signs them. Never by the identifier alone, which any
   app could claim. An app its maker ships without an identifier, such as OpenSC Notify, is known by the place the
@@ -852,7 +856,9 @@ the same way, and nothing of them can be selected.
   agent, never by an identifier alone.
 - **`peel uninstall`** refuses it.
 - **Elastic Agent,** which a person can also set up for their own Mac, is left to the command Elastic gives, not to an
-  IT administrator, on a Mac no organization enrolled.
+  IT administrator, on a Mac no organization enrolled. On an enrolled Mac, or when macOS does not say whether the Mac
+  is enrolled, Peel cannot tell who installed it. So its page, its row, and `peel uninstall` say that whoever installed
+  it removes it: the IT administrator, or you, with the instructions from Elastic.
 
 #### Apps with a system extension, left to Finder
 
@@ -1143,13 +1149,12 @@ History. The bar at the foot of the page says how many pages hold something sele
   changed it.
 - **What an app or a tool manages itself is measured and left to it,** such as the simulators of Xcode, the disk of
   Docker, the toolchains of Rust, the NDK versions of Android, the versions of Node.js that nvm installed and of Python
-  that pyenv or uv installed, and the conversations of Claude Code, which Claude Code
-  deletes itself after the days its settings name. The same goes for the virtual machines and Windows
-  bottles of VirtualBuddy, CrossOver, Whisky, Wine, Tart, Lume, Anka, Rancher Desktop, the container tool from Apple,
-  and Genymotion. When a command frees the space, Space gives it for you to copy into Terminal. Peel never runs it,
-  since it deletes for good. Once Xcode is gone, the Simulators area says to install it again before using its
-  settings. Once the app that makes such machines or bottles is gone, their area says to move what you no longer
-  need to the Trash in Finder.
+  that pyenv or uv installed, and the conversations of Claude Code, which Claude Code deletes itself after the days its
+  settings name. The same goes for the virtual machines and Windows bottles of VirtualBuddy, CrossOver, Whisky, Wine,
+  Tart, Lume, Anka, Rancher Desktop, the container tool from Apple, and Genymotion. When a command frees the space,
+  Space gives it for you to copy into Terminal. Peel never runs it, since it deletes for good. Once Xcode is gone, the
+  Simulators area says to install it again before using its settings. Once the app that makes such machines or bottles
+  is gone, their area says to move what you no longer need to the Trash in Finder.
 - **What the formulae keep** in the `var` folder of Homebrew (`/opt/homebrew/var`, or `/usr/local/var` on an
   Intel-based Mac), such as the data of a database, is listed folder by folder and only shown, since `brew uninstall`
   leaves it. A folder no installed formula names in its own file says so. What a formula keeps in the `etc` folder of
@@ -1459,7 +1464,7 @@ open it, which takes an internet connection.
   app.
 - **An agent of an organization.** A job of an agent that an organization uses to manage its Macs offers no control
   and no Move to Trash, since its IT administrator removes it. On a Mac no organization enrolled, the Elastic Agent
-  job names the command Elastic gives instead.
+  job names the command Elastic gives instead. On any other Mac it says that whoever installed the agent removes it.
 - **The login window.** An agent whose file limits it to the login window offers no Load, since macOS loads it only
   there.
 - **Turned off in System Settings.** A job turned off in System Settings > General > Login Items & Extensions, or
