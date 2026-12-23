@@ -79,7 +79,8 @@ its signing team, or a Homebrew cask that names it.
   where it is, and Orphaned Files lists it under Needs an Administrator, with how to remove it in Finder.
 
 The Select menu has Select Recommended, Select All, and Deselect All. Select All also takes what Peel holds back,
-and asks first when it does. Command-A does what Select All does.
+and asks first when it does, unless you [turned that question off](#make-peel-ask-less). Command-A does what Select
+All does.
 
 ### What goes with the app
 
@@ -104,9 +105,12 @@ Restore Defaults brings them back.
   it moves.
 - **Ask before quitting an open app.** Turn it off, and Peel asks an open app to quit as soon as you press Move to
   Trash, as Quit in its menu does. If the app opens itself again, Peel asks you. Force Quit is always your choice.
+- **Ask before Select All adds what Peel does not recommend.** Turn it off, and Select All and Command-A select every
+  row right away.
 
-Every other page asks as before, and so does the `peel` command. While Peel waits for an app to quit, or looks again
-at what it left, you can still change your mind: leave the page, and nothing moves.
+What Peel never moves stays unselected, whatever you choose. Every other page asks as before, and so does the `peel`
+command. While Peel waits for an app to quit, or looks again at what it left, you can still change your mind: leave
+the page, and nothing moves.
 
 ### What Peel tells you along the way
 

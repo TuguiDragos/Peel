@@ -567,7 +567,8 @@ page.
   keeping. Check which copy stays before you move the others.
 - **Select All.** On every list, Select All selects every row you can select, what Peel holds back included. It asks
   first, counting what Peel does not recommend. Return answers Select Recommended, or Cancel when nothing is
-  recommended. Each held back row still shows its reason beside it.
+  recommended. Each held back row still shows its reason beside it. For the pages of Applications, you can turn that
+  question off in Settings > Applications.
 - **A size that is not known.** A folder macOS would not let Peel read, and a folder Peel could not measure in time,
   are not selected either. Both are shown with their size as "Unknown", never as 0, in every tool and in History
   once they are moved. A folder too big to read quickly may be exactly the one with work inside, and nothing is
@@ -785,7 +786,7 @@ Such a row has a symbol where its checkbox would be. Click the symbol to see why
 
 - **Nothing at all is selected for an app that would stay:** an app macOS keeps, one that is part of another app, one
   the helper may not move, or one that needs the helper while the helper cannot act. Its files say why, and Select All
-  asks before it takes them.
+  asks before it takes them, unless you turned that question off in Settings > Applications.
 - **An app that is part of another,** such as a helper app inside the app it serves, is never moved on its own, from
   the app or from `peel`. It would be cut out of the app it belongs to.
 - **Several apps at once.** When you remove several apps at once and deselect one of them, it stays too. Its files
@@ -893,8 +894,8 @@ Homebrew installed, by the Homebrew command Settings shows in its place.
 
 #### With the questions turned off
 
-Settings > Applications can turn off the question before a move and the question before an open app quits. Each holds
-for the page of an app and the page of several apps alone.
+Settings > Applications can turn off the question before a move, the question before an open app quits, and the
+question Select All asks. Each holds for the page of an app and the page of several apps alone.
 
 - **What is asked whatever you turned off.** Force Quit, and an app that opens itself again once Peel had it quit.
 - **What is shown whatever you turned off.** What to know about an app that deletes something of its own once it
@@ -1517,8 +1518,8 @@ The keys of a wallet can be the only way to what they hold. Peel keeps them in 4
   `hsm_secret`, or `channel.backup`, anything ending in `.wallet` or `.keys`, and the others `FileSize.isWallet`
   lists. A folder with one inside is shown with that reason and never selected for you. `peel uninstall`,
   `peel orphans --remove`, `peel caches --remove`, and `peel projects --remove` do not select it either. You can still
-  select it yourself, by clicking it or with Select All once you have answered its question, because a name can
-  mislead: a Java project keeps a `keystore` too.
+  select it yourself, by clicking it or with Select All, because a name can mislead: a Java project keeps a `keystore`
+  too.
 - **A folder Peel could not finish reading is treated the same way,** whether Peel ran out of time or macOS kept a
   folder inside it closed. The data folder of a coin, with its blockchain, is the one most likely to be too big to
   read in time, and its wallet may be inside.

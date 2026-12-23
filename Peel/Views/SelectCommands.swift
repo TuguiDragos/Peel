@@ -20,13 +20,39 @@ struct SelectCommands {
     }
 }
 
+extension SelectCommands {
+    /// The commands for the rows of `list`. Select All calls `ask` first with how many rows Peel does not recommend it
+    /// would add, unless `asksFirst` is false.
+    init(for list: SelectableRows<URL>, in selection: any RowSelection, asksFirst: Bool, ask: @escaping (Int) -> Void) {
+        let selected = selection.selectedURLs
+        // Where Peel recommends every row a click can select, Select Recommended would only repeat Select All.
+        part = list.recommended.count < list.selectable.count ? MenuCommand(
+            title: "Select Recommended",
+            isEnabled: !list.recommended.isEmpty && !list.isRecommendedSelected(in: selected)
+        ) { selection.select(list.selectingRecommended(in: selection.selectedURLs)) } : nil
+        let added = { asksFirst ? list.notRecommendedAdded(by: selection.selectedURLs).count : 0 }
+        all = MenuCommand(
+            title: added() > 0 ? "Select All…" : "Select All", isEnabled: !list.isAllSelected(in: selected)
+        ) {
+            let added = added()
+            if added > 0 { ask(added) } else { selection.select(list.selectingAll(in: selection.selectedURLs)) }
+        }
+        none = MenuCommand(title: "Deselect All", isEnabled: !list.isNoneSelected(in: selected)) {
+            selection.select(list.deselectingAll(in: selection.selectedURLs))
+        }
+    }
+}
+
 extension View {
     /// Offers the Select commands for every row of the page's lists, `list`, in the Edit menu, with the question
-    /// Select All asks first. `place` names the page in that question.
+    /// Select All asks first unless `asksFirst` is false. `place` names the page in that question.
     func selectCommands(
-        list: SelectableRows<URL>, place: Text, selection: any RowSelection, removesDownloads: Bool = false
+        list: SelectableRows<URL>, place: Text, selection: any RowSelection, removesDownloads: Bool = false,
+        asksFirst: Bool = true
     ) -> some View {
-        modifier(SelectCommandsHost(list: list, place: place, selection: selection, removesDownloads: removesDownloads))
+        modifier(SelectCommandsHost(
+            list: list, place: place, selection: selection, removesDownloads: removesDownloads, asksFirst: asksFirst
+        ))
     }
 }
 
@@ -35,6 +61,7 @@ private struct SelectCommandsHost: ViewModifier {
     let place: Text
     let selection: any RowSelection
     let removesDownloads: Bool
+    let asksFirst: Bool
     @State private var notRecommended: Int?
     @Environment(\.pageStanding) private var standing
 
@@ -48,26 +75,6 @@ private struct SelectCommandsHost: ViewModifier {
     }
 
     private var commands: SelectCommands {
-        let selected = selection.selectedURLs
-        // Where Peel recommends every row a click can select, Select Recommended would only repeat Select All.
-        let recommended = list.recommended.count < list.selectable.count ? MenuCommand(
-            title: "Select Recommended",
-            isEnabled: !list.recommended.isEmpty && !list.isRecommendedSelected(in: selected)
-        ) { [selection, list] in
-            selection.select(list.selectingRecommended(in: selection.selectedURLs))
-        } : nil
-        let asks = !list.notRecommendedAdded(by: selected).isEmpty
-        let all = MenuCommand(title: asks ? "Select All…" : "Select All", isEnabled: !list.isAllSelected(in: selected)) {
-            let added = list.notRecommendedAdded(by: selection.selectedURLs).count
-            if added == 0 {
-                selection.select(list.selectingAll(in: selection.selectedURLs))
-            } else {
-                notRecommended = added
-            }
-        }
-        let none = MenuCommand(title: "Deselect All", isEnabled: !list.isNoneSelected(in: selected)) { [selection, list] in
-            selection.select(list.deselectingAll(in: selection.selectedURLs))
-        }
-        return SelectCommands(part: recommended, all: all, none: none)
+        SelectCommands(for: list, in: selection, asksFirst: asksFirst) { notRecommended = $0 }
     }
 }

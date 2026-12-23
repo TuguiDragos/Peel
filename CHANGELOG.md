@@ -46,10 +46,10 @@ Every change is below, in detail.
 
 - Settings > Applications is new, and lets Peel ask less when you uninstall. Turn off the question before a move, and
   Move to Trash moves what is selected right away, resets the privacy permissions of the app, and takes it out of the
-  Dock. Turn off the question before an open app quits, and Peel asks the app to quit right away. Peel still asks
-  before Force Quit, and still shows what to know about an app before it goes, such as a root certificate it leaves
-  trusted. After a move without a question, the page of Applications names what went to the Trash, with Undo beside it.
-  Restore Defaults brings the questions back.
+  Dock. Turn off the question before an open app quits, and Peel asks the app to quit right away. Turn off the question
+  Select All asks, and it selects every row at once. Peel still asks before Force Quit, and still shows what to know
+  about an app before it goes, such as a root certificate it leaves trusted. After a move without a question, the page
+  of Applications names what went to the Trash, with Undo beside it. Restore Defaults brings the questions back.
 - The uninstall of a browser built on Chromium, such as Chrome, lists as Copy of the App the copy of itself it keeps
   while it runs and can leave behind when it is stopped abruptly. It stays unselected while the browser runs, and the
   Shares storage note says that this copy is why moving the app alone frees much less than its size.

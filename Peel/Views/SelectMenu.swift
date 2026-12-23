@@ -16,6 +16,8 @@ struct SelectMenu: View {
     /// Whether this list's commands are the page's in the Edit menu: false on a page of several lists, which offers
     /// them for all of its rows (`selectCommands`).
     private var offersItsCommands = true
+    /// False where the person turned the question of Select All off, in Settings > Applications.
+    private var asksFirst = true
     @State private var notRecommended: Int?
     /// A command chosen before the list was whole, which runs once it is.
     @State private var waiting: Command?
@@ -35,7 +37,7 @@ struct SelectMenu: View {
 
     init(
         list: SelectableRows<URL>, place: Text, selection: any RowSelection, removesDownloads: Bool = false,
-        offersItsCommands: Bool = true
+        offersItsCommands: Bool = true, asksFirst: Bool = true
     ) {
         self.list = list
         self.selection = selection
@@ -44,6 +46,7 @@ struct SelectMenu: View {
         isDisabled = false
         self.removesDownloads = removesDownloads
         self.offersItsCommands = offersItsCommands
+        self.asksFirst = asksFirst
     }
 
     init(
@@ -103,7 +106,7 @@ struct SelectMenu: View {
             Button("Select Recommended") { choose(.recommended) }
                 .disabled(isWhole && (list.recommended.isEmpty || list.isRecommendedSelected(in: selected)))
         }
-        Button(!isWhole || !list.notRecommendedAdded(by: selected).isEmpty ? "Select All…" : "Select All") {
+        Button(!isWhole || added(to: selected) > 0 ? "Select All…" : "Select All") {
             choose(.all)
         }
         .disabled(isWhole && list.isAllSelected(in: selected))
@@ -113,19 +116,12 @@ struct SelectMenu: View {
 
     /// The same commands for the Edit menu, so the keyboard reaches them.
     private var menuBarCommands: SelectCommands {
-        let selected = selection.selectedURLs
-        let recommended = list.recommended.count < list.selectable.count ? MenuCommand(
-            title: "Select Recommended",
-            isEnabled: !list.recommended.isEmpty && !list.isRecommendedSelected(in: selected)
-        ) { run(.recommended) } : nil
-        let asks = !list.notRecommendedAdded(by: selected).isEmpty
-        return SelectCommands(
-            part: recommended,
-            all: MenuCommand(title: asks ? "Select All…" : "Select All", isEnabled: !list.isAllSelected(in: selected)) {
-                run(.all)
-            },
-            none: MenuCommand(title: "Deselect All", isEnabled: !list.isNoneSelected(in: selected)) { run(.none) }
-        )
+        SelectCommands(for: list, in: selection, asksFirst: asksFirst) { notRecommended = $0 }
+    }
+
+    /// How many rows Peel does not recommend Select All would add to `selected`, when it asks about them first.
+    private func added(to selected: Set<URL>) -> Int {
+        asksFirst ? list.notRecommendedAdded(by: selected).count : 0
     }
 
     private func choose(_ command: Command) {
@@ -142,7 +138,7 @@ struct SelectMenu: View {
         case .recommended:
             selection.select(list.selectingRecommended(in: selected))
         case .all:
-            let added = list.notRecommendedAdded(by: selected).count
+            let added = added(to: selected)
             if added == 0 {
                 selection.select(list.selectingAll(in: selected))
             } else {

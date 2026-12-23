@@ -1,5 +1,6 @@
 import Foundation
 @testable import Peel
+import PeelCore
 import Testing
 
 @MainActor
@@ -18,6 +19,30 @@ struct SelectMenuItemsTests {
         #expect(shown(nil, false).allSatisfy { !$0.1 })
         #expect(shown(commands, false).map(\.1) == [true, true, false])
         #expect(shown(commands, true).allSatisfy { !$0.1 })
+    }
+
+    private final class Chosen: RowSelection {
+        var selectedURLs: Set<URL> = []
+        func select(_ selection: Set<URL>) { selectedURLs = selection }
+    }
+
+    @Test func selectAllAsksUnlessThePersonTurnedItsQuestionOff() {
+        let recommended = URL(filePath: "/Users/me/Library/Caches/a"), other = URL(filePath: "/Users/me/Library/b")
+        let list = SelectableRows(
+            rows: [recommended, other], selectable: [recommended, other], recommended: [recommended]
+        )
+        let chosen = Chosen()
+        var asked: [Int] = []
+
+        let asking = SelectCommands(for: list, in: chosen, asksFirst: true) { asked.append($0) }
+        #expect(asking.all.title.key == "Select All…")
+        asking.all.perform()
+        #expect(asked == [1] && chosen.selectedURLs.isEmpty)
+
+        let atOnce = SelectCommands(for: list, in: chosen, asksFirst: false) { asked.append($0) }
+        #expect(atOnce.all.title.key == "Select All")
+        atOnce.all.perform()
+        #expect(asked == [1] && chosen.selectedURLs == [recommended, other])
     }
 
     @Test func theFileMenuShowsWhatAPageOffersAndTurnsItOff() {

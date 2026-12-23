@@ -11,6 +11,8 @@ struct MultipleAppsView: View {
     @State private var quitting = QuitBeforeRemoving()
     @State private var progress = MoveProgress()
     @State private var isRescanning = false
+    @AppStorage(SettingsKey.asksBeforeSelectingAll, store: PeelPreferences.store)
+    private var asksBeforeSelectingAll = true
     /// The row the keyboard stands on, which the arrow keys move and Space checks.
     @State private var keyboardRow: URL?
     @Environment(RemovalOutcome.self) private var outcome
@@ -56,7 +58,7 @@ struct MultipleAppsView: View {
         }
         .selectCommands(
             list: list(of: plan.applications + plan.recommendedFiles + plan.filesToReview), place: Text("Apps"),
-            selection: plan
+            selection: plan, asksFirst: asksBeforeSelectingAll
         )
         .dimmedWhileBusy(plan.isRemoving)
         .disabled(plan.isRemoving)
@@ -220,7 +222,7 @@ struct MultipleAppsView: View {
             } actions: {
                 SelectMenu(
                     list: list(of: plan.applications), place: Text("Apps"), selection: plan,
-                    offersItsCommands: false
+                    offersItsCommands: false, asksFirst: asksBeforeSelectingAll
                 )
             }
         }
@@ -240,7 +242,8 @@ struct MultipleAppsView: View {
                         list: list(of: plan.recommendedFiles),
                         place: Text("Files They Leave Behind"),
                         selection: plan,
-                        offersItsCommands: false
+                        offersItsCommands: false,
+                        asksFirst: asksBeforeSelectingAll
                     )
                 }
             }
@@ -264,7 +267,8 @@ struct MultipleAppsView: View {
                         list: list(of: plan.filesToReview),
                         place: Text("Review Before Removing"),
                         selection: plan,
-                        offersItsCommands: false
+                        offersItsCommands: false,
+                        asksFirst: asksBeforeSelectingAll
                     )
                 }
             }
