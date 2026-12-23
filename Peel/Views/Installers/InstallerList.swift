@@ -25,9 +25,7 @@ struct InstallerList: View {
                 SkippedFolderNotices(crowded: installers.crowded, cutShort: [], subject: .files)
                 // On macOS 27 these folders are rows at the end of the list.
                 if #unavailable(macOS 27), !installers.keptElsewhere.isEmpty {
-                    Notice(title: Text("Kept elsewhere"), detail: Text(keptElsewhere), kind: .note, systemImage: "link") {}
-                        .padding(.vertical, 6)
-                        .listRowSeparator(.hidden)
+                    Self.keptElsewhereNotice(keptElsewhere)
                 }
             }
             ForEach(filtered, id: \.self) { kind in
@@ -89,14 +87,37 @@ struct InstallerList: View {
         } skeleton: {
             SkeletonList {
                 SkeletonNotices(rows: SkeletonShapes.part(1, of: .installers, fresh: []))
-                ForEach(SkeletonShapes.part(0, of: .installers, fresh: Array(repeating: 0, count: 5))) { row in
-                    SkeletonToolRow(row: row)
+                if !SkeletonShapes.part(2, of: .installers, fresh: []).isEmpty {
+                    Self.keptElsewhereNotice("")
+                }
+                let kinds = InstallerItem.Kind.allCases
+                let fresh = kinds.indices.prefix(5).map { $0 | SkeletonFigure.fresh << 4 }
+                ForEach(SkeletonShapes.part(0, of: .installers, fresh: fresh)) { row in
+                    let figure = SkeletonFigure.of(row.kind >> 4)
+                    SkeletonToolRow(
+                        row: row, title: kinds[min(row.kind & 15, kinds.count - 1)].title, figure: figure,
+                        hasFigure: figure != nil
+                    )
                 }
                 .listRows()
+                NotSearchedSkeleton(places: SkeletonShapes.part(3, of: .installers, fresh: [])) {
+                    ToolRow(systemImage: "link") {
+                        NotSearched.SkeletonName()
+                    } details: {
+                        NotSearched.SkeletonDetails()
+                    } trailing: {
+                        ShowInFinderButton(url: SkeletonWords.folder)
+                    }
+                }
             }
         }
         .remembersSkeletonShape(of: .installers) {
-            installers.scan.map { _ in SkeletonShapes.counted([installers.sections.count]) + [skeletonNotices] }
+            installers.scan.map { _ in
+                [installers.sections.map { kind in
+                    let figure = installers.items(in: kind).figure(of: kind, canUseHelper: helper.canAct)
+                    return (InstallerItem.Kind.allCases.firstIndex(of: kind) ?? 0) | SkeletonFigure.kept(figure) << 4
+                }] + skeletonNotices
+            }
         }
         .columnSearch(
             text: $installers.searchText, prompt: "Search Installers and Backups",
@@ -190,18 +211,22 @@ struct InstallerList: View {
         return String(localized: "Peel does not follow a link to a folder kept elsewhere, so it leaves out what is in \(folders).")
     }
 
-    /// The notices over the kinds, as the page's skeleton keeps them.
-    private var skeletonNotices: [Int] {
+    private static func keptElsewhereNotice(_ folders: String) -> some View {
+        Notice(title: Text("Kept elsewhere"), detail: Text(folders), kind: .note, systemImage: "link") {}
+            .padding(.vertical, 6)
+            .listRowSeparator(.hidden)
+    }
+
+    /// Beside the kinds, for the skeleton: the notices on folders Peel did not read, and the folders kept elsewhere,
+    /// which macOS 26 says in a notice and macOS 27 lists at the end.
+    private var skeletonNotices: [[Int]] {
         guard !installers.sections.isEmpty else { return [] }
-        var notices: [Int] = []
-        if !installers.unreadable.isEmpty {
-            notices.append(SkeletonNotice.kind(buttons: installers.needsFullDiskAccess ? 2 : 1, isPadded: true))
-        }
-        notices += Array(repeating: SkeletonNotice.kind(buttons: 1, isPadded: false), count: installers.crowded.count)
-        if #unavailable(macOS 27), !installers.keptElsewhere.isEmpty {
-            notices.append(SkeletonNotice.kind(buttons: 0, isPadded: true))
-        }
-        return notices
+        let unread = SkeletonNotice.kinds(
+            unread: installers.unreadable, needsFullDiskAccess: installers.needsFullDiskAccess,
+            crowded: installers.crowded.count
+        )
+        guard #available(macOS 27, *) else { return [unread, installers.keptElsewhere.isEmpty ? [] : [0]] }
+        return [unread, []] + SkeletonShapes.counted([installers.notSearched.count])
     }
 
     private func phase(_ filtered: [InstallerItem.Kind]) -> ScanPhase {

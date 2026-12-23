@@ -236,6 +236,7 @@ final class AppLibrary {
     @ObservationIgnored private var answerArrivals: [InstalledApp.ID: ContinuousClock.Instant] = [:]
     private let teamRegistry = TeamRegistry()
     private let systemExtensions: AppExtensions.SystemExtensionsAnswer
+    private let scan: @Sendable (AppFolders, URL) async -> AppScan
 
     init(
         defaults: UserDefaults = PeelPreferences.store,
@@ -245,9 +246,13 @@ final class AppLibrary {
         appMemory: AppMemory = AppMemory(),
         home: URL = .homeDirectory,
         systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS,
+        scanning scan: @escaping @Sendable (AppFolders, URL) async -> AppScan = {
+            await AppCatalog.scan(choices: $0, home: $1)
+        },
         answersWrittenEvery: Duration = .milliseconds(500)
     ) {
         self.defaults = defaults
+        self.scan = scan
         updateChecks = UpdateChecks(defaults: defaults)
         self.updateChecker = updateChecker
         self.answersWrittenEvery = answersWrittenEvery
@@ -316,9 +321,9 @@ final class AppLibrary {
         let changes = folderChanges
         askedForReading = true
         let shown = revealed.map(\.url)
-        let read = await scanRun.run { [appFolders, home] in
+        let read = await scanRun.run { [appFolders, home, scan] in
             (
-                await AppCatalog.scan(choices: appFolders, home: home), await AppCatalog.gone(shown),
+                await scan(appFolders, home), await AppCatalog.gone(shown),
                 await MicrosoftAutoUpdate.installedCopy()
             )
         }
@@ -438,9 +443,9 @@ final class AppLibrary {
         lastRead = .now
         let changes = folderChanges
         let shown = revealed.map(\.url)
-        let read = await scanRun.run { [appFolders, home] in
+        let read = await scanRun.run { [appFolders, home, scan] in
             (
-                await AppCatalog.scan(choices: appFolders, home: home), await AppCatalog.gone(shown),
+                await scan(appFolders, home), await AppCatalog.gone(shown),
                 await MicrosoftAutoUpdate.installedCopy()
             )
         }

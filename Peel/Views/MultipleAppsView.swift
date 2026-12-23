@@ -15,7 +15,11 @@ struct MultipleAppsView: View {
     @Environment(RemovalOutcome.self) private var outcome
 
     init(apps: [InstalledApp]) {
-        _plan = State(initialValue: BulkRemovalPlan(apps: apps))
+        self.init(plan: BulkRemovalPlan(apps: apps))
+    }
+
+    init(plan: BulkRemovalPlan) {
+        _plan = State(initialValue: plan)
     }
 
     var body: some View {
@@ -175,19 +179,15 @@ struct MultipleAppsView: View {
     private var skeletonShape: [[Int]]? {
         guard plan.bulk != nil else { return nil }
         let isOnlyToRead = Self.isOnlyToRead(plan)
-        var notices: [Int] = []
-        if !isOnlyToRead, !plan.unreadableLocations.isEmpty {
-            notices.append(
-                SkeletonNotice.kind(buttons: plan.bulk?.needsFullDiskAccess == true ? 2 : 1, isPadded: true)
-            )
-        }
-        notices += Array(
-            repeating: SkeletonNotice.kind(buttons: 1, isPadded: false),
-            count: plan.crowdedFolders.count + plan.cutShortLocations.count
+        let notices = SkeletonNotice.kinds(
+            unread: isOnlyToRead ? [] : plan.unreadableLocations.map(\.url),
+            needsFullDiskAccess: plan.bulk?.needsFullDiskAccess == true, crowded: plan.crowdedFolders.count,
+            cutShort: plan.cutShortLocations.count
         )
-        return [notices]
-            + SkeletonShapes.counted([plan.applications.count, plan.recommendedFiles.count, plan.filesToReview.count])
-            + [isOnlyToRead ? [1] : [], SkeletonShapes.total(plan.total)]
+        let tables = [plan.applications, plan.recommendedFiles, plan.filesToReview].map { items in
+            items.map { row($0, isFirst: false, isReadOnly: isOnlyToRead).skeletonKind }
+        }
+        return [notices] + tables + [isOnlyToRead ? [1] : [], SkeletonShapes.total(plan.total)]
     }
 
     /// True once the scan is in and a click can select none of its rows: the page is then a list to read.
@@ -340,7 +340,7 @@ struct MultipleAppsView: View {
         )
     }
 
-    private func row(_ item: BulkUninstallation.Item, isFirst: Bool, isReadOnly: Bool = false) -> some View {
+    private func row(_ item: BulkUninstallation.Item, isFirst: Bool, isReadOnly: Bool = false) -> RemovalRow {
         RemovalRow(
             url: item.url,
             insideListed: plan.itemsInsideOthers.holder(of: item.url)?.abbreviatedPath,
@@ -687,7 +687,8 @@ private struct ListJumpBadge: View {
 /// they leave behind and of what to review, as long as they were on the last such page.
 private struct SeveralAppsSkeleton: View {
     static let page = "severalApps"
-    static var files: [SkeletonRow] { SkeletonShapes.part(2, of: page, fresh: Array(repeating: 0, count: 8)) }
+    static let file = SkeletonRemovalRow.kind(note: true)
+    static var files: [SkeletonRow] { SkeletonShapes.part(2, of: page, fresh: Array(repeating: file, count: 14)) }
     static var review: [SkeletonRow] { SkeletonShapes.part(3, of: page, fresh: []) }
     /// Whether the page was a list to read the last time.
     static var readsOnly: Bool { !SkeletonShapes.part(4, of: page, fresh: []).isEmpty }
@@ -705,10 +706,10 @@ private struct SeveralAppsSkeleton: View {
         let commands: [CommandToRun]
 
         var body: some View {
-            let helper = needsHelper ? [SkeletonNotice.kind(buttons: 1, isPadded: true)] : []
+            let helper = needsHelper ? [SkeletonNotice.needsTheHelper.rawValue] : []
             let kept = SkeletonShapes.part(0, of: SeveralAppsSkeleton.page, fresh: []).map(\.kind)
             let notices = SkeletonRow.rows(kept + helper)
-            let apps = SkeletonShapes.part(1, of: SeveralAppsSkeleton.page, fresh: Array(repeating: 0, count: 2))
+            let apps = SkeletonShapes.part(1, of: SeveralAppsSkeleton.page, fresh: [1, 1])
             let files = SeveralAppsSkeleton.files
             let review = SeveralAppsSkeleton.review
             let readsOnly = SeveralAppsSkeleton.readsOnly
@@ -717,7 +718,7 @@ private struct SeveralAppsSkeleton: View {
                 CommandsToRunSection(commands: commands)
             }
             if readsOnly {
-                let found = SkeletonRow.rows(Array(repeating: 0, count: apps.count + files.count + review.count))
+                let found = SkeletonRow.rows((apps + files + review).map(\.kind), part: 1)
                 SkeletonTable(rows: found, selects: false, begins: notices.isEmpty) {
                     SkeletonText(String(localized: "Found on This Mac"))
                 }

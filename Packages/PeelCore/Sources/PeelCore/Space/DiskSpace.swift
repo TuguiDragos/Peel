@@ -12,6 +12,13 @@ public struct DiskSpace: Sendable, Hashable {
     /// The volume this disk's local snapshots are listed for: the startup disk's data, or the disk itself.
     public let snapshotVolume: String
 
+    public init(storage: DeviceInfo.Storage, purgeable: Int64?, name: String?, snapshotVolume: String) {
+        self.storage = storage
+        self.purgeable = purgeable
+        self.name = name
+        self.snapshotVolume = snapshotVolume
+    }
+
     /// The disks Space shows for `home`, the startup disk first when the home folder is on another disk.
     @concurrent
     public static func readEach(home: URL = .homeDirectory) async -> [DiskSpace] {

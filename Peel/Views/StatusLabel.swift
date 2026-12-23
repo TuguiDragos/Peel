@@ -11,9 +11,11 @@ struct StatusLabel: View {
         LeavesRowSeparatorAlone {
             Label {
                 title
+                    .barInSkeleton()
             } icon: {
                 Image(systemName: systemImage)
                     .rowTint(tint)
+                    .drawnInSkeleton(as: .circle)
             }
             .labelStyle(.inline)
         }

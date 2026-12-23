@@ -36,7 +36,11 @@ struct AppDetailView: View {
     @State private var resetChangedFiles = false
 
     init(app: InstalledApp) {
-        _plan = State(initialValue: RemovalPlan(app: app))
+        self.init(plan: RemovalPlan(app: app))
+    }
+
+    init(plan: RemovalPlan) {
+        _plan = State(initialValue: plan)
     }
 
     var body: some View {
@@ -305,22 +309,23 @@ struct AppDetailView: View {
     private var skeletonShape: [[Int]]? {
         guard let scan = plan.scan else { return nil }
         let isOnlyToRead = Self.isOnlyToRead(plan)
-        var notices: [Int] = []
-        if !isOnlyToRead, !scan.unreadableLocations.isEmpty {
-            notices.append(SkeletonNotice.kind(buttons: scan.needsFullDiskAccess ? 2 : 1, isPadded: true))
-        }
-        notices += Array(
-            repeating: SkeletonNotice.kind(buttons: 1, isPadded: false),
-            count: scan.crowdedFoldersOfTheApp.count + scan.cutShortLocations.count
+        let notices = SkeletonNotice.kinds(
+            unread: isOnlyToRead ? [] : scan.unreadableLocations.map(\.url),
+            needsFullDiskAccess: scan.needsFullDiskAccess, crowded: scan.crowdedFoldersOfTheApp.count,
+            cutShort: scan.cutShortLocations.count
         )
-        let review = isOnlyToRead ? 0 : plan.needsReview.count
-        let firstTable = 1 + plan.recommended.count + (isOnlyToRead ? plan.needsReview.count : 0)
+        let kinds = { (leftovers: [Leftover]) in
+            leftovers.map { row(for: $0, isReadOnly: isOnlyToRead).skeletonKind }
+        }
+        let files = [appRow(isReadOnly: isOnlyToRead).skeletonKind] + kinds(plan.recommended)
+        let review = kinds(plan.needsReview)
         let moreAbout = MoreAboutSection.rows(
             files: DefaultApps.handOvers(plan.defaultRoles, of: .fileKind),
             links: DefaultApps.handOvers(plan.defaultRoles, of: .link),
             receipts: plan.packageReceipts
         )
-        return [notices] + SkeletonShapes.counted([firstTable, review, moreAbout]) + [SkeletonShapes.total(plan.total)]
+        return (isOnlyToRead ? [notices, files + review, []] : [notices, files, review])
+            + SkeletonShapes.counted([moreAbout]) + [SkeletonShapes.total(plan.total)]
     }
 
     /// What the page's skeleton knows before the scan, from the app itself.
@@ -350,6 +355,7 @@ struct AppDetailView: View {
         return FoundOnThisMacSection(count: 1 + leftovers.count, size: plan.foundSize) {
             RemovalColumnHeaders()
             appRow(isReadOnly: true)
+                .tag(plan.app.url)
                 .listRowSeparator(.hidden)
             ForEach(leftovers) { leftover in
                 row(for: leftover, isReadOnly: true)
@@ -358,7 +364,7 @@ struct AppDetailView: View {
         }
     }
 
-    private func appRow(isReadOnly: Bool = false) -> some View {
+    private func appRow(isReadOnly: Bool = false) -> RemovalRow {
         RemovalRow(
             url: plan.app.url,
             insideListed: plan.itemsInsideOthers.holder(of: plan.app.url)?.abbreviatedPath,
@@ -376,13 +382,13 @@ struct AppDetailView: View {
             isReadOnly: isReadOnly,
             selection: plan, isSelected: plan.isSelected(plan.app.url)
         )
-        .tag(plan.app.url)
     }
 
     private var recommendedSection: some View {
         Section {
             RemovalColumnHeaders()
             appRow()
+                .tag(plan.app.url)
                 .listRowSeparator(.hidden)
             ForEach(plan.recommended) { leftover in
                 row(for: leftover)
@@ -525,7 +531,7 @@ struct AppDetailView: View {
         return result
     }
 
-    private func row(for leftover: Leftover, isReadOnly: Bool = false) -> some View {
+    private func row(for leftover: Leftover, isReadOnly: Bool = false) -> RemovalRow {
         RemovalRow(
             url: leftover.url,
             insideListed: plan.itemsInsideOthers.holder(of: leftover.url)?.abbreviatedPath,
@@ -753,6 +759,12 @@ private struct AppPageSkeleton: View {
     /// The page of the app itself, then that of the last app.
     static func pages(of app: InstalledApp) -> [String] { [page(of: app), page] }
 
+    static let file = SkeletonRemovalRow.kind(note: true)
+
+    static func table(files: Int) -> [Int] {
+        [SkeletonRemovalRow.kind(fileIcon: true, note: true)] + Array(repeating: file, count: files)
+    }
+
     /// What the skeleton knows before the scan: whether the page will be a list to read, with Found on This Mac in
     /// place of its two tables, whether moving the app needs the helper while it can't act, and the commands its going
     /// leaves to the person.
@@ -775,27 +787,27 @@ private struct AppPageSkeleton: View {
         let knowing: Facts
 
         var body: some View {
-            let helper = knowing.needsHelper ? [SkeletonNotice.kind(buttons: 1, isPadded: true)] : []
-            // A page that is only a list to read says nothing of the folders Peel couldn't read, the one padded notice.
+            let helper = knowing.needsHelper ? [SkeletonNotice.needsTheHelper.rawValue] : []
+            // A page that is only a list to read says nothing of the folders Peel did not read.
             let kept = SkeletonShapes.part(0, of: knowing.pages, fresh: []).map(\.kind).filter {
-                !knowing.readsOnly || !SkeletonNotice.isPadded($0)
+                !knowing.readsOnly || SkeletonNotice.of($0).notice?.isAboutUnreadFolders != true
             }
             let notices = SkeletonRow.rows(kept + helper)
-            let first = SkeletonShapes.part(1, of: knowing.pages, fresh: Array(repeating: 0, count: 6))
-            let review = SkeletonShapes.part(2, of: knowing.pages, fresh: Array(repeating: 0, count: 2))
+            let first = SkeletonShapes.part(1, of: knowing.pages, fresh: table(files: 8))
+            let review = SkeletonShapes.part(2, of: knowing.pages, fresh: Array(repeating: file, count: 6))
             let moreAbout = SkeletonShapes.part(3, of: knowing.pages, fresh: [0])
             SkeletonNotices(rows: notices, begins: true)
             CommandsToRunSection(commands: knowing.commands)
             if knowing.readsOnly {
-                SkeletonTable(rows: first, selects: false, begins: notices.isEmpty) {
+                SkeletonTable(rows: first, selects: false, linesItsHeadings: true, begins: notices.isEmpty) {
                     SkeletonText(String(localized: "Found on This Mac"))
                 }
             } else {
-                SkeletonTable(rows: first, begins: notices.isEmpty) {
+                SkeletonTable(rows: first, linesItsHeadings: true, begins: notices.isEmpty) {
                     heading("Recommended", AppDetailView.recommendedNote)
                 }
                 if !review.isEmpty {
-                    SkeletonTable(rows: review) {
+                    SkeletonTable(rows: review, linesItsHeadings: true) {
                         heading("Review Before Removing", AppDetailView.reviewNote)
                     }
                 }

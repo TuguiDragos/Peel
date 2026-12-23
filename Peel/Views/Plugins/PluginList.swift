@@ -229,13 +229,13 @@ private struct PluginSkeleton: View {
                             PluginRowLayout {
                                 SkeletonIcon(size: 24)
                             } name: {
-                                SkeletonText(SkeletonWords.name(row.id))
+                                SkeletonText(SkeletonWords.name(row.index))
                             } details: {
                                 if row.kind == 1 {
-                                    SkeletonText(SkeletonWords.caption(row.id))
+                                    SkeletonText(SkeletonWords.detail(row.index))
                                 }
                             } size: {
-                                SkeletonText(SkeletonWords.size(row.id))
+                                SkeletonText(SkeletonWords.size(row.index))
                             }
                         }
                     } header: {
@@ -251,8 +251,9 @@ private struct PluginSkeleton: View {
     /// the folders Peel did not read over them.
     static func shape(of plugins: [Plugin], unread: [URL], needsFullDiskAccess: Bool) -> [[Int]] {
         let forAllUsers = Plugin.sayingForAllUsers(plugins)
-        let notices = plugins.isEmpty || unread.isEmpty
-            ? [] : [SkeletonNotice.kind(buttons: needsFullDiskAccess ? 2 : 1, isPadded: true)]
+        let notices = SkeletonNotice.kinds(
+            unread: plugins.isEmpty ? [] : unread, needsFullDiskAccess: needsFullDiskAccess
+        )
         return Plugin.Category.allCases.map { category in
             plugins.filter { $0.category == category }.map { $0.details(forAllUsers: forAllUsers).isEmpty ? 0 : 1 }
         } + [notices]

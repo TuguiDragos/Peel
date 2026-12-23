@@ -18,8 +18,6 @@ struct SpaceList: View {
     @Environment(SpaceLibrary.self) private var space
     @Environment(HelperModel.self) private var helper
     @State private var searchText = ""
-    /// How tall the disk's strip at the top of the page is, for the page's skeleton.
-    @State private var stripHeight = 0.0
 
     private func listed(in category: SpaceItem.Category, of report: SpaceReport) -> [SpaceItem] {
         let items = report.items(in: category)
@@ -42,8 +40,7 @@ struct SpaceList: View {
 
         List(selection: $space.selection) {
             if let report = space.report {
-                storage(report)
-                    .onGeometryChange(for: Double.self) { $0.size.height } action: { stripHeight = $0 }
+                strip(of: report)
                     .listRowSeparator(.hidden)
                 ClosedPlacesNotice(
                     needsFullDiskAccess: report.needsFullDiskAccess,
@@ -92,13 +89,13 @@ struct SpaceList: View {
         .scrollBarBelowSectionHeaders(space.report?.items.isEmpty == false)
         .scanState(
             space.report != nil ? .content : space.scanRun.wasStopped ? .stopped : .scanning(.walk),
-            scan: space.scanRun, rows: space.report.map { Self.rows(of: $0, strip: stripShape) }
+            scan: space.scanRun, rows: space.report.map { Self.rows(of: $0, strip: strip(of: $0)) }
         ) {
             EmptyView()
         } skeleton: {
             SpaceSkeleton()
         }
-        .remembersSkeletonShape(of: .space) { space.report.map { SpaceSkeleton.shape(of: $0, strip: stripShape) } }
+        .remembersSkeletonShape(of: .space) { space.report.map { SpaceSkeleton.shape(of: $0, strip: strip(of: $0)) } }
         .columnSearch(
             text: $searchText, prompt: "Search Space",
             when: space.report?.items.isEmpty == false || space.report == nil && !space.scanRun.wasStopped
@@ -145,9 +142,8 @@ struct SpaceList: View {
 
     /// The areas and the notes that stand over them, each by its kind and never by its figure, so the column fades when
     /// one comes or goes.
-    static func rows(of report: SpaceReport, strip: [Int]) -> [AnyHashable] {
-        [AnyHashable(strip.dropFirst().map(SpaceSkeleton.kind(of:))), AnyHashable(closedPlaces(in: report))]
-            + report.items.map { AnyHashable($0.id) }
+    static func rows(of report: SpaceReport, strip: DiskStrip) -> [AnyHashable] {
+        [AnyHashable(strip.notes), AnyHashable(closedPlaces(in: report))] + report.items.map { AnyHashable($0.id) }
     }
 
     static func closedPlaces(in report: SpaceReport) -> [Int] {
@@ -156,51 +152,18 @@ struct SpaceList: View {
         )
     }
 
-    /// The disk's strip as its skeleton keeps it: how tall it was, then each note under it.
-    private var stripShape: [Int] {
-        var notes = [Int(stripHeight.rounded())]
-        if let disk = space.disks.first {
-            if let purgeable = disk.purgeable, purgeable > 0 {
-                notes.append(SpaceSkeleton.purgeable)
-            } else if disk.purgeable == nil {
-                notes.append(SpaceSkeleton.purgeableUnknown)
-            }
-            let kept = space.report?.snapshots.first { $0.volume == disk.snapshotVolume }
-            if let list = kept?.snapshots, !list.isEmpty {
-                notes.append(SpaceSkeleton.snapshots)
-            } else if let kept, kept.snapshots == nil {
-                notes.append(SpaceSkeleton.snapshotsUnknown)
-            }
+    private func strip(of report: SpaceReport) -> DiskStrip {
+        let appleIntelligence: Int64? = if #available(macOS 27, *), space.appleIntelligenceIsOn {
+            AppleIntelligence.onThisMac
+        } else {
+            nil
         }
-        if #available(macOS 27, *), space.appleIntelligenceIsOn, AppleIntelligence.onThisMac != nil {
-            notes.append(SpaceSkeleton.appleIntelligence)
-        }
-        if space.hasModels {
-            notes.append(SpaceSkeleton.models | SkeletonFigure.kept(space.models ?? SpaceSkeleton.modelsLastTime) << 3)
-        }
-        return notes
-    }
-
-    private func storage(_ report: SpaceReport) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            DiskBands(disks: space.disks, snapshots: report.snapshots)
-            if #available(macOS 27, *), space.appleIntelligenceIsOn, let size = AppleIntelligence.onThisMac {
-                RowLine.divider
-                SpaceFact(
-                    title: Text("Apple Intelligence"), figure: String(localized: "Up to \(size.byteCount)"),
-                    note: Text("Apple Intelligence can keep up to \(size.byteCount) on this Mac, by Apple’s figure."),
-                    link: Links.appleIntelligenceGuide,
-                    linkTitle: String(localized: "How to Turn Off Apple Intelligence Features, in the Mac User Guide")
-                )
-            }
-            if space.hasModels {
-                RowLine.divider
-                ModelsFact(
-                    models: space.models, lastTime: SpaceSkeleton.modelsLastTime, note: space.models.map(modelsLine)
-                )
-            }
-        }
-        .padding(.vertical, 6)
+        return DiskStrip(
+            disks: space.disks, snapshots: report.snapshots, appleIntelligence: appleIntelligence,
+            hasModels: space.hasModels, models: space.models,
+            modelsLastTime: space.models == nil ? SpaceSkeleton.modelsLastTime : nil,
+            aboutModels: space.models.map(modelsLine)
+        )
     }
 
     private static let whyNotMeasured: [HoldBack] = [.notMeasured, .couldNotBeRead, .closedByPermissions]
@@ -229,6 +192,49 @@ struct SpaceList: View {
     }
 }
 
+/// The strip at the head of the page: each disk, then how much Apple Intelligence can keep on this Mac while it is on,
+/// and what the AI models the Developer page lists take, whose size can come after the rest.
+struct DiskStrip: View {
+    let disks: [DiskSpace]
+    let snapshots: [DiskSnapshots]
+    var appleIntelligence: Int64?
+    var hasModels = false
+    var models: SizeTotal?
+    var modelsLastTime: SizeTotal?
+    var aboutModels: Text?
+
+    /// Which notes it holds, by their kinds alone.
+    var notes: [Int] {
+        var kinds = [appleIntelligence == nil ? 0 : 1, hasModels ? 1 : 0]
+        for disk in disks {
+            let listed = snapshots.first { $0.volume == disk.snapshotVolume }
+            kinds.append(disk.purgeable.map { $0 > 0 ? 1 : 0 } ?? 2)
+            kinds.append(listed.map { $0.snapshots.map { $0.isEmpty ? 0 : 1 } ?? 2 } ?? 0)
+        }
+        return kinds
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            DiskBands(disks: disks, snapshots: snapshots)
+            if let size = appleIntelligence {
+                RowLine.divider
+                SpaceFact(
+                    title: Text("Apple Intelligence"), figure: String(localized: "Up to \(size.byteCount)"),
+                    note: Text("Apple Intelligence can keep up to \(size.byteCount) on this Mac, by Apple’s figure."),
+                    link: Links.appleIntelligenceGuide,
+                    linkTitle: String(localized: "How to Turn Off Apple Intelligence Features, in the Mac User Guide")
+                )
+            }
+            if hasModels {
+                RowLine.divider
+                ModelsFact(models: models, lastTime: modelsLastTime, note: aboutModels)
+            }
+        }
+        .padding(.vertical, 6)
+    }
+}
+
 /// The line on the AI models and datasets. When it comes before their size it keeps the room of what they took last
 /// time, or of the widest a size gets, and the column fades in once for a size that needs more.
 struct ModelsFact: View {
@@ -236,10 +242,10 @@ struct ModelsFact: View {
     private let note: Text?
     @State private var room: SizeTotal?
 
-    init(models: SizeTotal?, lastTime: @autoclosure () -> SizeTotal?, note: Text?) {
+    init(models: SizeTotal?, lastTime: SizeTotal?, note: Text?) {
         self.models = models
         self.note = note
-        _room = State(initialValue: models == nil ? lastTime() ?? SizeTotal([888_880_000_000]) : nil)
+        _room = State(initialValue: models == nil ? lastTime ?? SizeTotal([888_880_000_000]) : nil)
     }
 
     /// Whether `models` can make the line wrap as it comes: it is wider than the room kept for it or, where the line
@@ -264,6 +270,7 @@ struct ModelsFact: View {
                 Navigator.shared.requestedTool = .developer
             } label: {
                 Text("Open Developer")
+                    .barInSkeleton()
                     .minimumTarget()
             }
             .buttonStyle(.link)
@@ -287,6 +294,7 @@ private struct SpaceFact<Leads: View>: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             title
                 .foregroundStyle(.secondary)
+                .barInSkeleton()
                 .wrapsInARow()
             InfoNote(about: title, detail: note, link: link, linkTitle: linkTitle, isAlbum: false)
             leads
@@ -294,9 +302,11 @@ private struct SpaceFact<Leads: View>: View {
             ZStack(alignment: .trailingFirstTextBaseline) {
                 if let room {
                     Text(verbatim: room)
+                        .unredacted()
                         .hidden()
                 }
                 Text(verbatim: figure ?? "")
+                    .barInSkeleton()
                     .animation(Motion.touch.animation) { $0.opacity(figure == nil ? 0 : 1) }
             }
             .monospacedDigit()
@@ -324,6 +334,7 @@ struct DiskBands: View {
                 VStack(alignment: .leading, spacing: 8) {
                     if disks.count > 1, let name = disk.name {
                         Text(verbatim: name)
+                            .barInSkeleton()
                             .font(.callout.weight(.semibold))
                     }
                     StorageStrip(storage: disk.storage)
@@ -345,6 +356,7 @@ struct DiskBands: View {
                         SnapshotNote(snapshots: list, volume: disk.snapshotVolume)
                     } else if let kept, kept.snapshots == nil {
                         Text("Peel couldn’t list the snapshots kept on this disk, which may hold some of its space.")
+                            .barInSkeleton()
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .wrapsInARow()
@@ -364,15 +376,18 @@ private struct SnapshotNote: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text("^[\(snapshots.count) snapshot](inflect: true) of this disk, kept on this disk")
+                .barInSkeleton()
                 .font(.callout.weight(.semibold))
             ForEach(explanations, id: \.key) { explanation in
                 Text(explanation)
+                    .barInSkeleton()
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(snapshots.prefix(3)) { snapshot in
                 Text(verbatim: describe(snapshot))
+                    .barInSkeleton()
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -384,6 +399,7 @@ private struct SnapshotNote: View {
             // there is one.
             if snapshots.contains(where: { $0.kind == .timeMachine }) {
                 Text(SpaceList.deleteNote(LocalSnapshots.deleteCommand(for: volume)))
+                    .barInSkeleton()
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -473,37 +489,18 @@ private extension View {
     }
 }
 
-/// Space while its first scan runs, drawn as it was last time.
-struct SpaceSkeleton: View {
+/// Space while its first scan runs, as it was last time: the strip of the disk with its notes, the note about closed
+/// places, then a section for each kind of area.
+private struct SpaceSkeleton: View {
     var body: some View {
-        let strip = SkeletonShapes.part(0, of: .space, fresh: [180])
         let categories = SpaceItem.Category.allCases
         let parts = categories.indices.map {
             SkeletonShapes.part($0 + 2, of: .space, fresh: $0 == 0 ? Array(repeating: 0, count: 8) : [])
         }
         SkeletonList {
-            VStack(alignment: .leading, spacing: 8) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .firstTextBaseline) {
-                        SkeletonText("115.6 GB available")
-                            .font(.title3.weight(.semibold))
-                        Spacer()
-                        SkeletonText("of 245.1 GB")
-                            .font(.callout)
-                    }
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(SkeletonInk())
-                        .frame(height: 24)
-                    SkeletonText("129.5 GB used")
-                        .font(.subheadline)
-                }
-                ForEach(strip.dropFirst()) { note in
-                    StripNote(kind: note.kind)
-                }
-            }
-            .frame(height: max(0, Double(strip.first?.kind ?? 180) - 12), alignment: .top)
-            .padding(.vertical, 6)
-            .listRowSeparator(.hidden)
+            let disks = categories.count + 3
+            Self.strip(disks: SkeletonShapes.parts(from: disks, of: .space, fresh: [[0]]))
+                .listRowSeparator(.hidden)
             ClosedPlacesNotice(shape: SkeletonShapes.part(1, of: .space, fresh: []))
             ForEach(categories.indices, id: \.self) { index in
                 if !parts[index].isEmpty {
@@ -515,82 +512,74 @@ struct SpaceSkeleton: View {
                     }
                 }
             }
+            NotSearchedSkeleton(places: SkeletonShapes.part(categories.count + 2, of: .space, fresh: [])) {
+                ToolRow(systemImage: "link") {
+                    NotSearched.SkeletonName()
+                } details: {
+                    NotSearched.SkeletonDetails()
+                } trailing: {
+                    ShowInFinderButton(url: SkeletonWords.folder)
+                }
+            }
         }
         .scrollBarBelowSectionHeaders(true)
     }
 
-    static let purgeable = 1
-    static let purgeableUnknown = 2
-    static let snapshots = 3
-    static let snapshotsUnknown = 4
-    static let appleIntelligence = 5
-    /// With what the models took, from its fourth bit on.
-    static let models = 6
+    private static let clearsAnUnknownSize = -1
 
-    static func kind(of note: Int) -> Int { note & 7 }
-
-    static var modelsLastTime: SizeTotal? {
-        SkeletonShapes.part(0, of: .space, fresh: []).dropFirst().last.flatMap {
-            kind(of: $0.kind) == models ? SkeletonFigure.of($0.kind >> 3) : nil
+    /// What is kept of a disk: the figure macOS clears, 0 for none, how many snapshots it had, -1 when not listed,
+    /// whether one of them cannot be cleared, then the kind of each one the strip tells of.
+    private static func kept(of disk: DiskSpace, in strip: DiskStrip) -> [Int] {
+        let clears = disk.purgeable.map { size in
+            size > 0 ? SkeletonFigure.kept(SizeTotal(known: size, isComplete: true)) : 0
+        } ?? clearsAnUnknownSize
+        guard let listed = strip.snapshots.first(where: { $0.volume == disk.snapshotVolume }) else { return [clears] }
+        guard let snapshots = listed.snapshots else { return [clears, -1] }
+        // The first three have a line each, and every kind a sentence.
+        let told = snapshots.enumerated().filter { index, snapshot in
+            index < 3 || !snapshots.prefix(index).contains { $0.kind == snapshot.kind }
+        }
+        let staysUntilDeleted = snapshots.contains { $0.isPurgeable == false } ? 1 : 0
+        return [clears, snapshots.count, staysUntilDeleted] + told.map { _, snapshot in
+            (kinds.firstIndex(of: snapshot.kind) ?? 0) << 1 | (snapshot.date == nil ? 0 : 1)
         }
     }
 
-    /// A note under the disk's strip, in the words it has, so its lines wrap where they did.
-    private struct StripNote: View {
-        let kind: Int
+    private static let kinds: [LocalSnapshot.Kind] = [.timeMachine, .systemUpdate, .other]
 
-        var body: some View {
-            switch SpaceSkeleton.kind(of: kind) {
-            case SpaceSkeleton.purgeable, SpaceSkeleton.purgeableUnknown:
-                fact(String(localized: "Cleared by macOS when needed"), figure: SkeletonWords.size(1))
-            case SpaceSkeleton.snapshots:
-                SkeletonText(String(inflecting: "^[\(2) snapshot](inflect: true) of this disk, kept on this disk"))
-                    .font(.callout.weight(.semibold))
-                    .padding(.top, 4)
-            case SpaceSkeleton.snapshotsUnknown:
-                caption(String(localized: "Peel couldn’t list the snapshots kept on this disk, which may hold some of its space."))
-            case SpaceSkeleton.appleIntelligence:
-                VStack(alignment: .leading, spacing: 8) {
-                    RowLine.divider
-                    fact(String(localized: "Apple Intelligence"), figure: String(localized: "Up to \(SkeletonWords.size(1))"))
-                }
-            case SpaceSkeleton.models:
-                VStack(alignment: .leading, spacing: 8) {
-                    RowLine.divider
-                    // Without its figure, which can come after the areas.
-                    fact(
-                        String(localized: "AI models and datasets"),
-                        figure: SkeletonFigure.of(kind >> 3)?.text ?? SkeletonWords.size(2), showsFigure: false,
-                        link: String(localized: "Open Developer")
-                    )
-                }
-            default:
-                EmptyView()
-            }
+    /// The strip with the facts and the notes it had, so its words wrap where they did.
+    private static func strip(disks kept: [[Int]]) -> DiskStrip {
+        // The startup disk comes first, and its path is in the command its note gives.
+        let volumes = kept.indices.map { $0 == 0 ? LocalSnapshots.volume : "/Volumes/\($0)" }
+        let disks = zip(volumes, kept).map { volume, disk in
+            DiskSpace(
+                storage: DeviceInfo.Storage(total: 245_100_000_000, free: 115_600_000_000),
+                purgeable: disk.first == clearsAnUnknownSize ? nil : disk.first.flatMap(SkeletonFigure.of)?.known ?? 0,
+                name: "Macintosh HD",
+                snapshotVolume: volume
+            )
         }
+        let snapshots = zip(volumes, kept).compactMap { volume, disk -> DiskSnapshots? in
+            guard disk.count > 1 else { return nil }
+            guard disk[1] >= 0 else { return DiskSnapshots(volume: volume, snapshots: nil) }
+            let told = disk.dropFirst(3)
+                + Array(repeating: disk.dropFirst(3).first ?? 0, count: max(0, disk[1] + 3 - disk.count))
+            return DiskSnapshots(volume: volume, snapshots: told.enumerated().map { index, snapshot in
+                LocalSnapshot(
+                    name: "com.example.snapshot.\(index)", kind: kinds[min(snapshot >> 1, kinds.count - 1)],
+                    date: snapshot & 1 == 1 ? .now : nil, isPurgeable: disk[2] == 1 ? false : nil
+                )
+            })
+        }
+        let facts = SkeletonShapes.part(0, of: .space, fresh: []).map(\.kind)
+        return DiskStrip(
+            disks: disks, snapshots: snapshots, appleIntelligence: facts.first == 1 ? 8_000_000_000 : nil,
+            hasModels: facts.dropFirst().first == 1, modelsLastTime: modelsLastTime
+        )
+    }
 
-        private func caption(_ words: String) -> some View {
-            SkeletonText(words)
-                .font(.caption)
-                .wrapsInARow()
-        }
-
-        /// A `SpaceFact` in the words it has, so its title wraps where it did.
-        private func fact(_ title: String, figure: String, showsFigure: Bool = true, link: String? = nil) -> some View {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                SkeletonText(title)
-                    .wrapsInARow()
-                InfoNote(about: Text(verbatim: title), detail: Text(verbatim: ""), isAlbum: false)
-                if let link {
-                    SkeletonText(link)
-                        .minimumTarget()
-                }
-                Spacer(minLength: 8)
-                SkeletonText(figure)
-                    .opacity(showsFigure ? 1 : 0)
-            }
-            .font(.callout)
-        }
+    static var modelsLastTime: SizeTotal? {
+        SkeletonShapes.part(0, of: .space, fresh: []).last.flatMap { SkeletonFigure.of($0.kind) }
     }
 
     private static let managed = 1
@@ -598,12 +587,14 @@ struct SpaceSkeleton: View {
     private static let unknown = 4
     private static let unknownWithWhy = 8
 
-    /// An area's row, with the words its row had where they make it wrap: what manages the area and why its size
-    /// isn't known.
+    /// The row of an area, with the words that can make it wrap: its title, what manages it, and that its size is not
+    /// known.
     private func row(_ row: SkeletonRow) -> some View {
-        ToolRow(systemImage: "circle") {
-            SkeletonText(SkeletonWords.name(row.id))
-                .lineLimit(2)
+        let area = (row.kind >> 4 & 255) - 1, ids = SpaceInventory.definitionIdentifiers
+        return ToolRow(systemImage: "circle") {
+            SkeletonTitle(
+                title: ids.indices.contains(area) ? SpaceItem.words(for: ids[area])?.title : nil, index: row.index
+            )
         } details: {
             if row.kind & Self.managed != 0 {
                 SkeletonText(String(localized: "Managed by its own app or tool"))
@@ -622,23 +613,31 @@ struct SpaceSkeleton: View {
                 SkeletonText(String(localized: "Unknown"))
                     .rowFigure()
             } else {
-                SkeletonText(SkeletonWords.size(row.id))
+                SkeletonText(SkeletonFigure.of(row.kind >> 12)?.text ?? SkeletonWords.size(row.index))
                     .rowFigure()
             }
         }
     }
 
-    /// The strip of the disk, the note about closed places, then the areas of each kind.
-    static func shape(of report: SpaceReport, strip: [Int]) -> [[Int]] {
-        [strip, SpaceList.closedPlaces(in: report)]
+    /// The shape of the page: the facts under the disks, the note about closed places, which areas of each kind it has
+    /// and what their rows say, the folders kept elsewhere, then each disk.
+    static func shape(of report: SpaceReport, strip: DiskStrip) -> [[Int]] {
+        [
+            [
+                strip.appleIntelligence == nil ? 0 : 1, strip.hasModels ? 1 : 0,
+                SkeletonFigure.kept(strip.models ?? strip.modelsLastTime),
+            ],
+            SpaceList.closedPlaces(in: report),
+        ]
             + SpaceItem.Category.allCases.map { category in
                 report.items(in: category).map { item in
                     let details = !item.isReadOnly || item.words.isFreedByPeel ? 0
                         : item.isRemovedByHand ? removedByHand : managed
                     let trailing = SpaceList.whyUnknown(of: item) != nil ? unknownWithWhy
                         : item.whyUnknown != nil ? unknown : 0
-                    return details | trailing
+                    let area = SpaceInventory.definitionIdentifiers.firstIndex(of: item.id).map { $0 + 1 } ?? 0
+                    return details | trailing | area << 4 | SkeletonFigure.kept(item.size) << 12
                 }
-            }
+            } + [Array(repeating: 0, count: report.keptElsewhere.count)] + strip.disks.map { kept(of: $0, in: strip) }
     }
 }

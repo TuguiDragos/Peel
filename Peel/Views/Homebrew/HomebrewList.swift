@@ -83,7 +83,12 @@ struct HomebrewList: View {
                 if let reason = cantChangeReason {
                     cantChange(reason)
                 }
-                installation(opensTheList: !asksToUpdate && cantChangeReason == nil)
+                InstallationSection(
+                    version: homebrew.installation?.version, location: homebrew.installation?.prefix.fullPath,
+                    isIntel: homebrew.installation?.isIntelOnAppleSilicon == true,
+                    formulae: homebrew.count(of: .formula), casks: homebrew.count(of: .cask),
+                    opensTheList: !asksToUpdate && cantChangeReason == nil
+                )
                 // On macOS 27 what Homebrew said, or didn't, comes right under its section, before maintenance.
                 if #available(macOS 27, *) {
                     empty
@@ -282,120 +287,54 @@ struct HomebrewList: View {
 
     // MARK: - Homebrew itself
 
-    private func installation(opensTheList: Bool) -> some View {
-        Section {
-            LabeledContent("Version") {
-                Text(verbatim: homebrew.installation?.version ?? String(localized: "Unknown (Homebrew version)", defaultValue: "Unknown"))
-                    .font(.callout.monospaced())
-                    .textSelection(.enabled)
-            }
-            .listRows(lineAbove: !opensTheList)
-            Group {
-                LabeledContent("Location") {
-                    let location =
-                        homebrew.installation?.prefix.fullPath
-                        ?? String(localized: "Unknown (Homebrew location)", defaultValue: "Unknown")
-                    Text(verbatim: location)
-                        .font(.callout.monospaced())
-                        .textSelection(.enabled)
-                        .help(Text(verbatim: location))
-                }
-                .labeledContentStyle(.oneLine)
-                if homebrew.installation?.isIntelOnAppleSilicon == true {
-                    LabeledContent("Built For") {
-                        Text(Rosetta.isInstalled
-                            ? "Intel. Peel runs it through Rosetta."
-                            : "Intel. Rosetta isn’t installed, so it can’t run.")
-                    }
-                }
-                LabeledContent("Formulae") {
-                    count(of: .formula)
-                }
-                LabeledContent("Casks") {
-                    count(of: .cask)
-                }
-            }
-            .listRows()
-        } header: {
-            heading(
-                "Homebrew",
-                Self.aboutHomebrew
-            )
-        }
-    }
-
     private var maintenance: some View {
         Section {
             if homebrew.showsUpgrades {
-                row(
-                    title: "Update Homebrew",
-                    detail: Text(Self.updateNote),
-                    systemImage: "arrow.triangle.2.circlepath",
-                    command: .update
-                ) {
-                    Button("Update") { start(.update) }
+                row(.update, detail: Text(Self.updateNote), command: .update) {
+                    button(.update) { start(.update) }
                 }
             }
-            row(
-                title: "Clean Up",
-                detail: cleanUpDetail,
-                systemImage: "sparkles",
-                command: .cleanup
-            ) {
+            row(.cleanUp, detail: cleanUpDetail, command: .cleanup) {
                 if let reclaimable = homebrew.reclaimable, reclaimable > 0 {
-                    Text(reclaimable.byteCount)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
+                    Reclaimable(size: reclaimable)
                 }
-                Button("Clean Up") { isConfirmingCleanUp = true }
+                button(.cleanUp) { isConfirmingCleanUp = true }
             }
             row(
-                title: "Clear Older Downloads",
+                .clearOlderDownloads,
                 detail: Text("Deletes every file in the Homebrew cache older than 30 days, as well as what Clean Up deletes."),
-                systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90",
                 command: .clearOlderDownloads
             ) {
-                Button("Clear") { confirming = .clearOlderDownloads }
+                button(.clearOlderDownloads) { confirming = .clearOlderDownloads }
                     .accessibilityLabel(Text("Clear Older Downloads"))
             }
             row(
-                title: "Clear Every Download",
+                .clearEveryDownload,
                 detail: Text("Deletes every download Homebrew keeps, even for the latest versions, as well as what Clean Up deletes. The downloads of what is installed now stay."),
-                systemImage: "tray.full",
                 command: .clearEveryDownload
             ) {
-                Button("Clear") { confirming = .clearEveryDownload }
+                button(.clearEveryDownload) { confirming = .clearEveryDownload }
                     .accessibilityLabel(Text("Clear Every Download"))
             }
             row(
-                title: "Repair Taps",
+                .repairTaps,
                 detail: Text("Adds the missing links to the manual pages and shell completions of your taps, and follows a tap whose main branch was renamed. It deletes nothing."),
-                systemImage: "wrench.adjustable",
                 command: .repairTaps
             ) {
-                Button("Repair") { confirming = .repairTaps }
+                button(.repairTaps) { confirming = .repairTaps }
+            }
+            row(.checkHealth, detail: Text(Self.healthNote), command: .health) {
+                button(.checkHealth) { start(.health) }
             }
             row(
-                title: "Check Health",
-                detail: Text(Self.healthNote),
-                systemImage: "stethoscope",
-                command: .health
-            ) {
-                Button("Check") { start(.health) }
-            }
-            row(
-                title: "Scan for Vulnerabilities",
+                .vulnerabilities,
                 detail: Text("Checks the installed formulae against the OSV.dev list of known vulnerabilities. Homebrew sends the source and version of each one to api.osv.dev, and only when you click Scan. Casks aren’t covered."),
-                systemImage: "shield",
                 command: .vulnerabilities
             ) {
                 if homebrew.installation?.checksVulnerabilities == true {
-                    Button("Scan") { start(.vulnerabilities) }
+                    button(.vulnerabilities) { start(.vulnerabilities) }
                 } else if homebrew.installation != nil {
-                    Text("Needs Homebrew 6.0.11 or later")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    NeedsANewerHomebrew()
                 }
             }
         } header: {
@@ -536,13 +475,6 @@ struct HomebrewList: View {
         CantChangeNotice(reason: reason)
     }
 
-    private func count(of kind: HomebrewPackage.Kind) -> Text {
-        guard let count = homebrew.count(of: kind) else {
-            return Text(verbatim: String(localized: "Unknown (Homebrew count)", defaultValue: "Unknown"))
-        }
-        return Text(count, format: .number).monospacedDigit()
-    }
-
     @ViewBuilder
     private var empty: some View {
         if let failure = homebrew.couldNotRead {
@@ -571,30 +503,8 @@ struct HomebrewList: View {
         if !outdated.isEmpty {
             Section {
                 ForEach(outdated) { package in
-                    HStack(spacing: 8) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(verbatim: package.name)
-                                .lineLimit(1)
-                            if let installed = package.outdatedFrom, let latest = package.latestVersion {
-                                Text(verbatim: "\(installed) → \(latest)")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .monospacedDigit()
-                            }
-                        }
-                        Spacer(minLength: 4)
-                        if package.isPinned {
-                            Badge(title: Text("Pinned"), systemImage: "pin")
-                        } else if homebrew.isExcluded(package) {
-                            Badge(title: Text("Excluded in Settings"), systemImage: "hand.raised.fill")
-                        } else if Self.saysItNeedsTerminal(
-                            package, everyChangeGoesThere: homebrew.leavesChangesToTerminal
-                        ) {
-                            Badge(title: Text("Needs Terminal"), systemImage: "terminal")
-                        }
-                    }
-                    .padding(.vertical, 2)
-                    .tag(HomebrewRow.package(package.id))
+                    UpdateRow(name: package.name, versions: versions(of: package), held: held(package))
+                        .tag(HomebrewRow.package(package.id))
                 }
                 .listRows()
             } header: {
@@ -624,15 +534,9 @@ struct HomebrewList: View {
             Section {
                 RemovalsHeldBanner()
                 ForEach(casks) { cask in
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: cask.name)
-                            .lineLimit(1)
-                        Text(verbatim: cask.installedVersion ?? "")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 2)
-                    .tag(HomebrewRow.package(cask.id))
+                    PackageNames(name: cask.name, caption: Text(verbatim: cask.installedVersion ?? ""))
+                        .padding(.vertical, 2)
+                        .tag(HomebrewRow.package(cask.id))
                 }
                 .listRows()
             } header: {
@@ -671,15 +575,9 @@ struct HomebrewList: View {
         if !packages.isEmpty {
             Section {
                 ForEach(packages) { package in
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: package.name)
-                            .lineLimit(1)
-                        package.retirement?.caption(now: .now)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 2)
-                    .tag(HomebrewRow.package(package.id))
+                    PackageNames(name: package.name, caption: package.retirement?.caption(now: .now))
+                        .padding(.vertical, 2)
+                        .tag(HomebrewRow.package(package.id))
                 }
                 .listRows()
             } header: {
@@ -699,22 +597,10 @@ struct HomebrewList: View {
         if !packages.isEmpty {
             Section {
                 SectionRows(data: packages, opensTheList: opensTheList) { package in
-                    HStack(spacing: 8) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(verbatim: package.name)
-                                .lineLimit(1)
-                            Text(verbatim: package.installedVersion ?? "")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 4)
-                        if homebrew.waitsForAnUpgrade(package) {
-                            Image(systemName: "arrow.down.circle.fill")
-                                .rowTint(.accentColor)
-                                .accessibilityLabel(Text("Update available"))
-                        }
-                    }
-                    .padding(.vertical, 2)
+                    InstalledRow(
+                        name: package.name, version: package.installedVersion ?? "",
+                        waits: homebrew.waitsForAnUpgrade(package)
+                    )
                     .tag(HomebrewRow.package(package.id))
                 }
             } header: {
@@ -726,32 +612,33 @@ struct HomebrewList: View {
     // MARK: - Pieces
 
     private func row(
-        title: LocalizedStringResource,
+        _ upkeep: Upkeep,
         detail: Text,
-        systemImage: String,
         command: HomebrewLibrary.Command,
         @ViewBuilder trailing: () -> some View
     ) -> some View {
-        HStack(spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Label { Text(title) } icon: { Image(systemName: systemImage) }
-                InfoNote(name: String(localized: title), detail: detail)
-            }
-            Spacer(minLength: 8)
-            BusyShown(isBusy: homebrew.commandHomebrewRuns == command) { isShown in
-                if isShown {
-                    ProgressView().controlSize(.small).transition(.opacity)
-                }
-            }
-            .motion(.step, .movement, value: homebrew.commandHomebrewRuns == command)
+        UpkeepRow(upkeep: upkeep, detail: detail, isRunning: homebrew.commandHomebrewRuns == command) {
             // Only the controls are disabled while Homebrew is busy, so the info note can still be opened.
             trailing()
-                .buttonStyle(.bordered)
-                .controlSize(.small)
                 .disabled(isBusy || !command.onlyLooks && !homebrew.mayChange)
         }
-        .padding(.vertical, 1)
         .listRows()
+    }
+
+    private func button(_ upkeep: Upkeep, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(upkeep.button) }
+    }
+
+    private func versions(of package: HomebrewPackage) -> String? {
+        guard let installed = package.outdatedFrom, let latest = package.latestVersion else { return nil }
+        return "\(installed) → \(latest)"
+    }
+
+    private func held(_ package: HomebrewPackage) -> UpdateRow.Held? {
+        if package.isPinned { return .pinned }
+        if homebrew.isExcluded(package) { return .excluded }
+        return Self.saysItNeedsTerminal(package, everyChangeGoesThere: homebrew.leavesChangesToTerminal)
+            ? .needsTerminal : nil
     }
 
     private func start(_ command: HomebrewLibrary.Command) {
@@ -779,28 +666,31 @@ struct HomebrewList: View {
         }
     }
 
-    /// The page's shape: whether it shows Homebrew's own sections, then the packages deprecated or disabled, the
-    /// updates, each whether it says its versions and has a badge, and the formulae and casks, each whether it waits
-    /// for an upgrade.
+    /// The shape of the page: what it says of Homebrew itself, then a part for each section of packages, one for its
+    /// notes, and the casks not found on this Mac last.
     private var skeletonShape: [[Int]] {
-        let packages = homebrew.packages ?? []
+        let packages = searchText.isEmpty ? listed : []
         let showsHomebrew = homebrew.isInstalled && !homebrew.needsDefinitions
         return [
-            showsHomebrew ? [0] : [],
+            showsHomebrew ? [
+                (homebrew.installation?.isIntelOnAppleSilicon == true ? HomebrewSkeleton.isIntel : 0)
+                    | (homebrew.installation?.checksVulnerabilities == true ? HomebrewSkeleton.scans : 0),
+                SkeletonFigure.kept(homebrew.reclaimable.map { SizeTotal(known: $0, isComplete: true) }),
+            ] : [],
             showsHomebrew ? homebrew.retired.map { _ in 0 } : [],
             showsHomebrew ? homebrew.outdated.map { package in
-                (package.installedVersion != nil && package.latestVersion != nil ? HomebrewSkeleton.hasVersions : 0)
-                    | (package.isPinned || homebrew.isExcluded(package)
-                        || Self.saysItNeedsTerminal(package, everyChangeGoesThere: homebrew.leavesChangesToTerminal)
-                        ? HomebrewSkeleton.hasBadge : 0)
+                (versions(of: package) == nil ? 0 : HomebrewSkeleton.hasVersions)
+                    | (held(package).map(\.rawValue) ?? 0) << 1
             } : [],
             packages.filter { $0.kind == .formula }.map { homebrew.waitsForAnUpgrade($0) ? HomebrewSkeleton.waits : 0 },
             packages.filter { $0.kind == .cask }.map { homebrew.waitsForAnUpgrade($0) ? HomebrewSkeleton.waits : 0 },
             // A note for each of Homebrew's own settings that changes how Peel runs it.
             showsHomebrew ? [
-                homebrew.overrides.isEmpty ? nil : 0, homebrew.leavesChangesToTerminal ? 0 : nil,
-                homebrew.unreadSettingsFile == nil ? nil : 0,
+                homebrew.overrides.isEmpty ? nil : HomebrewSkeleton.overrides,
+                homebrew.leavesChangesToTerminal ? HomebrewSkeleton.leavesChangesToTerminal : nil,
+                homebrew.unreadSettingsFile == nil ? nil : HomebrewSkeleton.unreadSettingsFile,
             ].compactMap(\.self) : [],
+            showsHomebrew ? homebrew.alreadyGone.map { _ in 0 } : [],
         ]
     }
 
@@ -978,137 +868,303 @@ private struct CantChangeNotice: View {
     }
 }
 
-/// Homebrew while its first scan runs: its own sections and its maintenance, with each button a shape, where they
-/// showed last time, then the packages deprecated or disabled, the updates, and the formulae and casks.
+private struct InstallationSection: View {
+    let version: String?
+    let location: String?
+    let isIntel: Bool
+    let formulae: Int?
+    let casks: Int?
+    let opensTheList: Bool
+
+    var body: some View {
+        Section {
+            LabeledContent {
+                Text(verbatim: version ?? String(localized: "Unknown (Homebrew version)", defaultValue: "Unknown"))
+                    .barInSkeleton()
+                    .font(.callout.monospaced())
+                    .textSelection(.enabled)
+            } label: {
+                Text("Version").barInSkeleton()
+            }
+            .listRows(lineAbove: !opensTheList)
+            Group {
+                LabeledContent {
+                    let location = location ?? String(localized: "Unknown (Homebrew location)", defaultValue: "Unknown")
+                    Text(verbatim: location)
+                        .barInSkeleton()
+                        .font(.callout.monospaced())
+                        .textSelection(.enabled)
+                        .help(Text(verbatim: location))
+                } label: {
+                    Text("Location").barInSkeleton()
+                }
+                .labeledContentStyle(.oneLine)
+                if isIntel {
+                    LabeledContent {
+                        Text(Rosetta.isInstalled
+                            ? "Intel. Peel runs it through Rosetta."
+                            : "Intel. Rosetta isn’t installed, so it can’t run.")
+                            .barInSkeleton()
+                    } label: {
+                        Text("Built For").barInSkeleton()
+                    }
+                }
+                LabeledContent { count(formulae) } label: { Text("Formulae").barInSkeleton() }
+                LabeledContent { count(casks) } label: { Text("Casks").barInSkeleton() }
+            }
+            .listRows()
+        } header: {
+            heading("Homebrew", HomebrewList.aboutHomebrew)
+        }
+    }
+
+    private func count(_ count: Int?) -> some View {
+        (count.map { Text($0, format: .number).monospacedDigit() }
+            ?? Text(verbatim: String(localized: "Unknown (Homebrew count)", defaultValue: "Unknown")))
+            .barInSkeleton()
+    }
+}
+
+/// What Homebrew does for itself when asked, as the page names it.
+private struct Upkeep {
+    let title: LocalizedStringResource
+    let systemImage: String
+    let button: LocalizedStringResource
+
+    static let update = Self(title: "Update Homebrew", systemImage: "arrow.triangle.2.circlepath", button: "Update")
+    static let cleanUp = Self(title: "Clean Up", systemImage: "sparkles", button: "Clean Up")
+    static let clearOlderDownloads = Self(
+        title: "Clear Older Downloads", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90", button: "Clear"
+    )
+    static let clearEveryDownload = Self(title: "Clear Every Download", systemImage: "tray.full", button: "Clear")
+    static let repairTaps = Self(title: "Repair Taps", systemImage: "wrench.adjustable", button: "Repair")
+    static let checkHealth = Self(title: "Check Health", systemImage: "stethoscope", button: "Check")
+    static let vulnerabilities = Self(title: "Scan for Vulnerabilities", systemImage: "shield", button: "Scan")
+}
+
+private struct UpkeepRow<Trailing: View>: View {
+    let upkeep: Upkeep
+    let detail: Text
+    var isRunning = false
+    @ViewBuilder let trailing: Trailing
+
+    var body: some View {
+        HStack(spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Label {
+                    Text(upkeep.title).barInSkeleton()
+                } icon: {
+                    Image(systemName: upkeep.systemImage).drawnInSkeleton(cornerRadius: 4)
+                }
+                InfoNote(name: String(localized: upkeep.title), detail: detail)
+            }
+            Spacer(minLength: 8)
+            BusyShown(isBusy: isRunning) { isShown in
+                if isShown {
+                    ProgressView().controlSize(.small).transition(.opacity)
+                }
+            }
+            .motion(.step, .movement, value: isRunning)
+            trailing
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+        }
+        .padding(.vertical, 1)
+    }
+}
+
+private struct Reclaimable: View {
+    let size: Int64
+
+    var body: some View {
+        Text(size.byteCount)
+            .monospacedDigit()
+            .barInSkeleton()
+            .font(.caption)
+            .foregroundStyle(.secondary)
+    }
+}
+
+private struct NeedsANewerHomebrew: View {
+    var body: some View {
+        Text("Needs Homebrew 6.0.11 or later")
+            .barInSkeleton()
+            .font(.caption)
+            .foregroundStyle(.secondary)
+    }
+}
+
+private struct PackageNames: View {
+    let name: String
+    let caption: Text?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(verbatim: name)
+                .barInSkeleton()
+                .lineLimit(1)
+            caption?
+                .barInSkeleton()
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+private struct UpdateRow: View {
+    /// What keeps the upgrade from Peel.
+    enum Held: Int {
+        case pinned = 1, excluded, needsTerminal
+
+        var badge: Badge {
+            switch self {
+            case .pinned: Badge(title: Text("Pinned"), systemImage: "pin")
+            case .excluded: Badge(title: Text("Excluded in Settings"), systemImage: "hand.raised.fill")
+            case .needsTerminal: Badge(title: Text("Needs Terminal"), systemImage: "terminal")
+            }
+        }
+    }
+
+    let name: String
+    let versions: String?
+    let held: Held?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            PackageNames(name: name, caption: versions.map { Text(verbatim: $0).monospacedDigit() })
+            Spacer(minLength: 4)
+            if let held {
+                held.badge
+                    .drawnInSkeleton(cornerRadius: .infinity)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+private struct InstalledRow: View {
+    let name: String
+    let version: String
+    let waits: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            PackageNames(name: name, caption: Text(verbatim: version))
+            Spacer(minLength: 4)
+            if waits {
+                Image(systemName: "arrow.down.circle.fill")
+                    .rowTint(.accentColor)
+                    .drawnInSkeleton(as: .circle)
+                    .accessibilityLabel(Text("Update available"))
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+/// Homebrew while its first scan runs: the sections it showed last time, each with as many rows as it had.
 private struct HomebrewSkeleton: View {
+    static let isIntel = 1
+    static let scans = 2
     static let hasVersions = 1
-    static let hasBadge = 2
     static let waits = 1
+    static let overrides = 1
+    static let leavesChangesToTerminal = 2
+    static let unreadSettingsFile = 3
     /// Why this account can't change Homebrew, which Peel knows before it reads the packages.
     let cantChange: HomebrewLibrary.CantChange?
     let showsUpgrades: Bool
 
-    private typealias Action = (title: LocalizedStringResource, symbol: String, button: LocalizedStringResource)
-
-    private static let update: Action = ("Update Homebrew", "arrow.triangle.2.circlepath", "Update")
-    private static let maintenance: [Action] = [
-        ("Clean Up", "sparkles", "Clean Up"),
-        ("Clear Older Downloads", "clock.arrow.trianglehead.counterclockwise.rotate.90", "Clear"),
-        ("Clear Every Download", "tray.full", "Clear"),
-        ("Repair Taps", "wrench.adjustable", "Repair"),
-        ("Check Health", "stethoscope", "Check"),
-        ("Scan for Vulnerabilities", "shield", "Scan"),
-    ]
-
     var body: some View {
-        let showsHomebrew = !SkeletonShapes.part(0, of: .homebrew, fresh: [0]).isEmpty
+        let homebrew = SkeletonShapes.part(0, of: .homebrew, fresh: [Self.scans, 0]).map(\.kind)
         let retired = SkeletonShapes.part(1, of: .homebrew, fresh: [])
         let updates = SkeletonShapes.part(2, of: .homebrew, fresh: [])
         let formulae = SkeletonShapes.part(3, of: .homebrew, fresh: Array(repeating: 0, count: 8))
         let casks = SkeletonShapes.part(4, of: .homebrew, fresh: Array(repeating: 0, count: 6))
-        let settingsNotes = SkeletonShapes.part(5, of: .homebrew, fresh: [])
+        let settingsNotes = SkeletonShapes.part(5, of: .homebrew, fresh: []).map(\.kind)
+        let alreadyGone = SkeletonShapes.part(6, of: .homebrew, fresh: [])
         SkeletonList {
-            if showsHomebrew {
+            if let itself = homebrew.first {
                 if let cantChange {
                     CantChangeNotice(reason: cantChange)
                 }
+                InstallationSection(
+                    version: "7.0.18", location: "/opt/homebrew", isIntel: itself & Self.isIntel != 0,
+                    formulae: 88, casks: 88, opensTheList: cantChange == nil
+                )
+                HomebrewSettingsNotes(
+                    overrides: settingsNotes.contains(Self.overrides) ? .cleansUp : [], settingsFolders: [],
+                    leavesChangesToTerminal: settingsNotes.contains(Self.leavesChangesToTerminal),
+                    unreadSettingsFile: settingsNotes.contains(Self.unreadSettingsFile) ? SkeletonWords.folder : nil
+                )
                 Section {
-                    ForEach(["Version", "Location", "Formulae", "Casks"] as [LocalizedStringResource], id: \.key) { label in
-                        LabeledContent {
-                            SkeletonText(label.key == "Location" ? "/opt/homebrew" : "7.0.18")
-                                .font(.callout.monospaced())
-                        } label: {
-                            SkeletonText(String(localized: label))
-                        }
-                        .listRows(lineAbove: label.key != "Version" || cantChange != nil)
-                    }
-                } header: {
-                    heading("Homebrew", HomebrewList.aboutHomebrew)
-                }
-                ForEach(settingsNotes) { _ in
-                    Section {
-                        SkeletonNotice(kind: SkeletonNotice.kind(buttons: 0, isPadded: false))
-                    }
-                }
-                Section {
-                    ForEach((showsUpgrades ? [Self.update] : []) + Self.maintenance, id: \.symbol) { action in
-                        HStack(spacing: 6) {
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Label {
-                                    SkeletonText(String(localized: action.title))
-                                } icon: {
-                                    Image(systemName: action.symbol)
-                                        .drawnInSkeleton(cornerRadius: 4)
-                                }
-                                InfoNote(name: String(localized: action.title), detail: Text(verbatim: ""))
-                            }
-                            Spacer(minLength: 8)
-                            Button {} label: {
-                                Text(action.button)
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
-                            .drawnInSkeleton(cornerRadius: .infinity)
-                        }
-                        .padding(.vertical, 1)
-                        .listRows()
-                    }
+                    if showsUpgrades { row(.update) }
+                    row(.cleanUp, reclaimable: SkeletonFigure.of(homebrew.last ?? 0)?.known)
+                    row(.clearOlderDownloads)
+                    row(.clearEveryDownload)
+                    row(.repairTaps)
+                    row(.checkHealth)
+                    row(.vulnerabilities, isOffered: itself & Self.scans != 0)
                 } header: {
                     heading("Maintenance", HomebrewList.maintenanceNote)
                 }
-                if !retired.isEmpty {
-                    Section {
-                        ForEach(retired) { row in
-                            VStack(alignment: .leading, spacing: 1) {
-                                SkeletonText(SkeletonWords.name(row.id))
-                                    .lineLimit(1)
-                                SkeletonText("Deprecated")
-                                    .font(.caption)
-                            }
-                            .padding(.vertical, 2)
-                        }
-                        .listRows()
-                    } header: {
-                        SectionHeaderLine {
-                            heading("Deprecated or Disabled", HomebrewList.retiredNote)
-                        } actions: {}
-                    }
+                named("Deprecated or Disabled", HomebrewList.retiredNote, retired) { row in
+                    PackageNames(name: SkeletonWords.name(row.index), caption: HomebrewRetirement.deprecated)
+                        .padding(.vertical, 2)
                 }
-                if !updates.isEmpty {
-                    Section {
-                        ForEach(updates) { row in
-                            HStack(spacing: 8) {
-                                VStack(alignment: .leading, spacing: 1) {
-                                    SkeletonText(SkeletonWords.name(row.id))
-                                        .lineLimit(1)
-                                    if row.kind & Self.hasVersions != 0 {
-                                        SkeletonText("3.1.1 → 3.1.2")
-                                            .font(.caption)
-                                    }
-                                }
-                                Spacer(minLength: 4)
-                                if row.kind & Self.hasBadge != 0 {
-                                    Badge(title: Text("Pinned"), systemImage: "pin")
-                                        .drawnInSkeleton(cornerRadius: .infinity)
-                                }
-                            }
-                            .padding(.vertical, 2)
-                        }
-                        .listRows()
-                    } header: {
-                        SectionHeaderLine {
-                            heading("Updates Available", HomebrewList.updatesNote)
-                        } actions: {
-                            SkeletonText(String(localized: "Upgrade All"))
-                                .minimumTarget()
-                        }
+                named("Updates Available", HomebrewList.updatesNote, updates, action: "Upgrade All") { row in
+                    UpdateRow(
+                        name: SkeletonWords.name(row.index),
+                        versions: row.kind & Self.hasVersions == 0 ? nil : "3.1.1 → 3.1.2",
+                        held: UpdateRow.Held(rawValue: row.kind >> 1)
+                    )
+                }
+                named("Not Found on This Mac", HomebrewList.alreadyGoneNote, alreadyGone, action: "Forget All") { row in
+                    PackageNames(name: SkeletonWords.name(row.index), caption: Text(verbatim: "7.0.18"))
+                        .padding(.vertical, 2)
+                }
+            }
+            packages("Formulae", formulae, opensTheList: homebrew.isEmpty)
+            packages("Casks", casks, opensTheList: homebrew.isEmpty && formulae.isEmpty)
+        }
+        .scrollBarBelowSectionHeaders(true)
+    }
+
+    private func row(_ upkeep: Upkeep, reclaimable: Int64? = nil, isOffered: Bool = true) -> some View {
+        UpkeepRow(upkeep: upkeep, detail: Text(verbatim: "")) {
+            if let reclaimable {
+                Reclaimable(size: reclaimable)
+            }
+            if isOffered {
+                Button {} label: { Text(upkeep.button) }
+                    .drawnInSkeleton(cornerRadius: .infinity)
+            } else {
+                NeedsANewerHomebrew()
+            }
+        }
+        .listRows()
+    }
+
+    @ViewBuilder
+    private func named(
+        _ title: LocalizedStringResource, _ note: LocalizedStringResource, _ rows: [SkeletonRow],
+        action: LocalizedStringResource? = nil, @ViewBuilder row: @escaping (SkeletonRow) -> some View
+    ) -> some View {
+        if !rows.isEmpty {
+            Section {
+                ForEach(rows, content: row)
+                    .listRows()
+            } header: {
+                SectionHeaderLine {
+                    heading(title, note)
+                } actions: {
+                    if let action {
+                        SkeletonText(String(localized: action))
+                            .minimumTarget()
                     }
                 }
             }
-            packages("Formulae", formulae, opensTheList: !showsHomebrew)
-            packages("Casks", casks, opensTheList: !showsHomebrew && formulae.isEmpty)
         }
-        .scrollBarBelowSectionHeaders(true)
     }
 
     @ViewBuilder
@@ -1116,20 +1172,9 @@ private struct HomebrewSkeleton: View {
         if !rows.isEmpty {
             Section {
                 SectionRows(data: rows, opensTheList: opensTheList) { row in
-                    HStack(spacing: 8) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            SkeletonText(SkeletonWords.name(row.id))
-                                .lineLimit(1)
-                            SkeletonText("7.0.18")
-                                .font(.caption)
-                        }
-                        Spacer(minLength: 4)
-                        if row.kind & Self.waits != 0 {
-                            Image(systemName: "arrow.down.circle.fill")
-                                .drawnInSkeleton(cornerRadius: .infinity)
-                        }
-                    }
-                    .padding(.vertical, 2)
+                    InstalledRow(
+                        name: SkeletonWords.name(row.index), version: "7.0.18", waits: row.kind & Self.waits != 0
+                    )
                 }
             } header: {
                 SkeletonText(String(localized: title))

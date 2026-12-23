@@ -1,9 +1,12 @@
+import PeelCore
 import SwiftUI
 
 struct RemovalRow: View {
     enum Icon {
         case symbol(String)
         case file(URL)
+        /// The room of the icon of a file, in a skeleton.
+        case anyFile
     }
 
     let url: URL
@@ -300,8 +303,8 @@ struct RemovalRow: View {
 
     /// Why a row can't be selected, which would otherwise look like a fault, as its badge says it, with the symbol that
     /// stands in place of its checkbox.
-    enum BadgeKind: CaseIterable {
-        case excluded, leftAlone, needsAnAdministrator
+    enum BadgeKind: Int, CaseIterable {
+        case excluded = 1, leftAlone, needsAnAdministrator
 
         var title: LocalizedStringResource {
             switch self {
@@ -434,12 +437,26 @@ struct RemovalRow: View {
         case .symbol(let name):
             Image(systemName: name)
                 .foregroundStyle(.secondary)
-                .drawnInSkeleton(cornerRadius: .infinity)
+                .drawnInSkeleton(as: .circle)
         case .file(let url):
             AppIcon(url: url)
                 .frame(width: 18, height: 18)
-                .drawnInSkeleton(cornerRadius: 4)
+        case .anyFile:
+            SkeletonIcon(size: 18)
         }
+    }
+}
+
+extension RemovalRow {
+    /// What a skeleton keeps of the row: its icon, since not all are as tall, whether it has a note, and its badge.
+    var skeletonKind: Int {
+        guard case .symbol(let name) = icon else {
+            return SkeletonRemovalRow.kind(fileIcon: true, note: hasExplanation, badge: badgeKind)
+        }
+        let place = SearchLocation.Kind.allCases.first {
+            $0.symbolName == name && (kind == nil || kind?.key == $0.title.key)
+        }
+        return SkeletonRemovalRow.kind(note: hasExplanation, badge: badgeKind, place: place)
     }
 }
 

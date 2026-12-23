@@ -24,6 +24,12 @@ struct NoticeRowLineTests {
         #expect(try Self.rowLines(under: notice) == 1)
     }
 
+    @Test func aNoticeThatBeginsASkeletonDrawsNoRowLineUnderItsBox() throws {
+        let notices = SkeletonNotices(rows: SkeletonRow.rows([SkeletonNotice.notLookedInside.rawValue]), begins: true)
+            .environment(\.skeletonBeginning, SkeletonBeginning(placement: SkeletonPlacement(), isShown: false))
+        #expect(try Self.rowLines(under: notices) == 1)
+    }
+
     /// The row lines of a list holding `notices` and then two rows, which draw the one line between them.
     private static func rowLines(under notices: some View) throws -> Int {
         let list = List {

@@ -14,6 +14,15 @@ final class DeveloperLibrary {
     var isRemoving = false
     var selection: DeveloperEnvironment.ID?
     var selectedURLs: Set<URL> = []
+    private let scan: @Sendable (Exclusions) async -> [DeveloperEnvironment]
+
+    init(
+        scanning scan: @escaping @Sendable (Exclusions) async -> [DeveloperEnvironment] = {
+            await DeveloperCaches.scan(exclusions: $0)
+        }
+    ) {
+        self.scan = scan
+    }
 
     func environment(_ id: DeveloperEnvironment.ID?) -> DeveloperEnvironment? {
         environments?.first { $0.id == id }
@@ -29,11 +38,8 @@ final class DeveloperLibrary {
     }
 
     func refresh() async {
-        guard
-            let result = await scanRun.run({
-                await DeveloperCaches.scan(exclusions: ExclusionsStore.shared.exclusions)
-            })
-        else { return }
+        let scan = scan
+        guard let result = await scanRun.run({ await scan(ExclusionsStore.shared.exclusions) }) else { return }
         searchable = SearchableList(result) { $0.searchKey }
         lastMatch = nil
         environments = result

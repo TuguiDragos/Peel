@@ -22,7 +22,11 @@ struct ResetSheet: View {
     @State private var putBack: PreferenceBackup.Restored?
 
     init(app: InstalledApp, changedFiles: Binding<Bool>) {
-        _plan = State(initialValue: ResetPlan(app: app))
+        self.init(plan: ResetPlan(app: app), changedFiles: changedFiles)
+    }
+
+    init(plan: ResetPlan, changedFiles: Binding<Bool>) {
+        _plan = State(initialValue: plan)
         _changedFiles = changedFiles
     }
 
@@ -166,15 +170,7 @@ struct ResetSheet: View {
                     if !items.isEmpty {
                         Section {
                             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                                RemovalRow(
-                                    url: item.url,
-                                    icon: .symbol(item.kind.symbolName),
-                                    detail: nil,
-                                    size: item.size,
-                                    isFirst: index == 0,
-                                    hasNoteColumn: false,
-                                    selection: plan, isSelected: plan.isSelected(item.url)
-                                )
+                                row(item, isFirst: index == 0)
                             }
                             .listRowSeparator(.hidden)
                         } header: {
@@ -231,13 +227,15 @@ struct ResetSheet: View {
         .remembersSkeletonShape(
             of: SkeletonShapes.page(ResetSkeleton.page, ofApp: plan.app.reference), kind: ResetSkeleton.page
         ) {
-            plan.reset == nil ? nil : SkeletonShapes.counted(AppReset.Group.allCases.map { plan.items(in: $0).count })
-                + [
-                    ClosedPlacesNotice.shape(
-                        needsFullDiskAccess: plan.needsFullDiskAccess, staysClosed: plan.staysClosedWithFullDiskAccess
-                    ),
-                    plan.keepsAppData ? [0] : [],
-                ]
+            plan.reset == nil ? nil
+                : AppReset.Group.allCases.map { plan.items(in: $0).map { row($0, isFirst: false).skeletonKind } }
+                    + [
+                        ClosedPlacesNotice.shape(
+                            needsFullDiskAccess: plan.needsFullDiskAccess,
+                            staysClosed: plan.staysClosedWithFullDiskAccess
+                        ),
+                        plan.keepsAppData ? [0] : [],
+                    ]
         }
         .announcesScan(
             plan.scanRun.isRunning,
@@ -246,6 +244,18 @@ struct ResetSheet: View {
             wasStopped: plan.scanRun.wasStopped
         )
         .edgeBar(.bottom, holdsWords: true) { bar }
+    }
+
+    private func row(_ item: AppReset.Item, isFirst: Bool) -> RemovalRow {
+        RemovalRow(
+            url: item.url,
+            icon: .symbol(item.kind.symbolName),
+            detail: nil,
+            size: item.size,
+            isFirst: isFirst,
+            hasNoteColumn: false,
+            selection: plan, isSelected: plan.isSelected(item.url)
+        )
     }
 
     /// What the sheet's skeleton knows before the scan, from the app itself.
@@ -582,7 +592,7 @@ private struct ResetSkeleton: View {
                 if !parts[index].isEmpty {
                     Section {
                         ForEach(parts[index]) { row in
-                            SkeletonRemovalRow(row: row, isFirst: row.id == 0, hasKind: false)
+                            SkeletonRemovalRow(row: row, isFirst: row.index == 0, hasKind: false)
                         }
                         .listRowSeparator(.hidden)
                     } header: {

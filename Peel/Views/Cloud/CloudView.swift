@@ -32,14 +32,7 @@ struct CloudView: View {
                 if Self.saysWhatItDidNotReadAboveTheList(files: cloud.files) {
                     UnreadableFoldersNotice(folders: cloud.notRead)
                     if !whyPartlyRead.isEmpty {
-                        Notice(
-                            title: Text(Self.partlyReadTitle), detail: partlyReadNote,
-                            kind: accessHelp == .onceTurnedOn ? .problem : .note
-                        ) {
-                            UnreadableFoldersActions(folders: [], needsFullDiskAccess: cloud.needsFullDiskAccess)
-                        }
-                        .padding(.vertical, 6)
-                        .listRowSeparator(.hidden)
+                        Self.partlyReadNotice(partlyReadNote, needsFullDiskAccess: accessHelp == .onceTurnedOn)
                     }
                 }
 
@@ -113,24 +106,7 @@ struct CloudView: View {
                             }
                         }
                         .listRowSeparator(.hidden)
-                        if cloud.cutShort != nil || cloud.sharedDownloads > 0 {
-                            ListNotes {
-                                switch cloud.cutShort {
-                                case .listIsFull:
-                                    Text("Peel lists the biggest downloads, up to \(CloudStorage.maximumFiles.formatted()). The next ones show once you remove some of these.")
-                                case .ranOutOfTime:
-                                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                                        Text(Self.tooBigTitle)
-                                        InfoNote(
-                                            about: Text(Self.tooBigTitle), detail: Text(Self.tooBigNote), isAlbum: false
-                                        )
-                                    }
-                                case nil:
-                                    EmptyView()
-                                }
-                                sharedDownloadsNote
-                            }
-                        }
+                        Self.notes(cutShort: cloud.cutShort, sharedDownloads: cloud.sharedDownloads)
                     } header: {
                         SectionHeaderLine {
                             heading("On This Mac and in iCloud", Self.onThisMacNote)
@@ -222,7 +198,7 @@ struct CloudView: View {
             CloudSkeleton()
         }
         .remembersSkeletonShape(of: .cloud) {
-            cloud.files.map { _ in SkeletonShapes.counted([cloud.folders.count]) + [skeletonNotices] }
+            cloud.files.map { _ in SkeletonShapes.counted([cloud.folders.count]) + skeletonNotices }
         }
         .columnSearch(
             text: $searchText, prompt: "Search iCloud Drive",
@@ -345,6 +321,32 @@ struct CloudView: View {
         }
     }
 
+    /// What the list of downloads leaves out, under its rows.
+    @ViewBuilder
+    fileprivate static func notes(cutShort: CloudScan.CutShort?, sharedDownloads: Int) -> some View {
+        if cutShort != nil || sharedDownloads > 0 {
+            ListNotes {
+                switch cutShort {
+                case .listIsFull:
+                    Text("Peel lists the biggest downloads, up to \(CloudStorage.maximumFiles.formatted()). The next ones show once you remove some of these.")
+                        .barInSkeleton()
+                case .ranOutOfTime:
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(tooBigTitle)
+                            .barInSkeleton()
+                        InfoNote(about: Text(tooBigTitle), detail: Text(tooBigNote), isAlbum: false)
+                    }
+                case nil:
+                    EmptyView()
+                }
+                if sharedDownloads > 0 {
+                    Text(verbatim: sharedDownloadsWords(sharedDownloads))
+                        .barInSkeleton()
+                }
+            }
+        }
+    }
+
     static func sharedDownloadsWords(_ count: Int) -> String {
         String(inflecting: "Not listed: ^[\(count) download](inflect: true) sharing space with another copy. Removing one would free nothing.")
     }
@@ -382,17 +384,24 @@ struct CloudView: View {
         return .content
     }
 
-    /// The notices over the downloads, as the page's skeleton keeps them.
-    private var skeletonNotices: [Int] {
+    fileprivate static func partlyReadNotice(_ why: Text, needsFullDiskAccess: Bool) -> some View {
+        Notice(title: Text(partlyReadTitle), detail: why, kind: needsFullDiskAccess ? .problem : .note) {
+            UnreadableFoldersActions(folders: [], needsFullDiskAccess: needsFullDiskAccess)
+        }
+        .padding(.vertical, 6)
+        .listRowSeparator(.hidden)
+    }
+
+    /// What stands around the downloads, for the skeleton: the notices on what Peel did not read and what it read in
+    /// part, the notes under the list, and whether its rows keep a column for notes.
+    private var skeletonNotices: [[Int]] {
         guard Self.saysWhatItDidNotReadAboveTheList(files: cloud.files) else { return [] }
-        var notices: [Int] = []
-        if !cloud.notRead.isEmpty {
-            notices.append(SkeletonNotice.kind(buttons: 1, isPadded: true))
-        }
-        if !whyPartlyRead.isEmpty {
-            notices.append(SkeletonNotice.kind(buttons: cloud.needsFullDiskAccess ? 1 : 0, isPadded: true))
-        }
-        return notices
+        return [
+            SkeletonNotice.kinds(unread: cloud.notRead, needsFullDiskAccess: false),
+            whyPartlyRead.isEmpty ? [] : [cloud.needsFullDiskAccess ? 1 : 0],
+            CloudSkeleton.notes(cutShort: cloud.cutShort, sharedDownloads: cloud.sharedDownloads),
+            Self.hasNoteColumn(cloud.files ?? []) ? [0] : [],
+        ]
     }
 
     /// Whether the notes on what Peel did not read stand above the list: only while it lists files, since with
@@ -445,6 +454,15 @@ extension CloudFile {
 
 /// iCloud Drive while its first scan runs: its folders, as many as last time, each closed.
 private struct CloudSkeleton: View {
+    private static let listIsFull = 1
+    private static let ranOutOfTime = 2
+
+    /// The notes under the downloads: why the list was cut short, and how many share their space.
+    static func notes(cutShort: CloudScan.CutShort?, sharedDownloads: Int) -> [Int] {
+        guard cutShort != nil || sharedDownloads > 0 else { return [] }
+        return [cutShort.map { $0 == .listIsFull ? listIsFull : ranOutOfTime } ?? 0, sharedDownloads]
+    }
+
     var body: some View {
         SkeletonList { Rows() }
             .scrollBarBelowSectionHeaders(true)
@@ -452,38 +470,50 @@ private struct CloudSkeleton: View {
 
     struct Rows: View {
         var body: some View {
-            let notices = SkeletonShapes.part(1, of: .cloud, fresh: [])
-            SkeletonNotices(rows: notices, begins: true)
+            let unread = SkeletonShapes.part(1, of: .cloud, fresh: [])
+            let partlyRead = SkeletonShapes.part(2, of: .cloud, fresh: []).first?.kind
+            let notes = SkeletonShapes.part(3, of: .cloud, fresh: []).map(\.kind)
+            let hasNoteColumn = !SkeletonShapes.part(4, of: .cloud, fresh: []).isEmpty
+            SkeletonNotices(rows: unread, begins: true)
+            if let partlyRead {
+                CloudView.partlyReadNotice(Text(verbatim: ""), needsFullDiskAccess: partlyRead == 1)
+                    .beginsSkeleton(unread.isEmpty)
+            }
             Section {
                 ForEach(SkeletonShapes.part(0, of: .cloud, fresh: Array(repeating: 0, count: 10))) { row in
                     HStack(alignment: .checkboxTitleLine, spacing: 5) {
                         NativeCheckbox(isOn: .constant(false), label: "")
                             .centeredOnALine()
                             .drawnInSkeleton(cornerRadius: 3.5)
-                        CloudFolderLine(hasNoteColumn: false) {
+                        CloudFolderLine(hasNoteColumn: hasNoteColumn) {
                             Image(systemName: "chevron.right")
                                 .accessibilityHidden(true)
                                 .drawnInSkeleton(cornerRadius: 2)
                         } icon: {
                             SkeletonIcon(size: 18)
                         } name: {
-                            SkeletonText(SkeletonWords.name(row.id))
+                            SkeletonText(SkeletonWords.name(row.index))
                         } count: {
-                            SkeletonText(SkeletonWords.detail(row.id))
+                            SkeletonText(SkeletonWords.detail(row.index))
                         } size: {
-                            SkeletonText(SkeletonWords.size(row.id))
+                            SkeletonText(SkeletonWords.size(row.index))
                         }
                     }
-                    .tableRow(isFirst: row.id == 0)
+                    .tableRow(isFirst: row.index == 0)
                 }
                 .listRowSeparator(.hidden)
+                CloudView.notes(
+                    cutShort: notes.first == listIsFull
+                        ? .listIsFull : notes.first == ranOutOfTime ? .ranOutOfTime : nil,
+                    sharedDownloads: notes.last ?? 0
+                )
             } header: {
                 SectionHeaderLine {
                     heading("On This Mac and in iCloud", CloudView.onThisMacNote)
                 } actions: {
                     SkeletonSelectMenu()
                 }
-                .beginsSkeleton(notices.isEmpty)
+                .beginsSkeleton(unread.isEmpty && partlyRead == nil)
             }
         }
     }

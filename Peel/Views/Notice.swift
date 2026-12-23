@@ -158,7 +158,7 @@ struct Notice<Actions: View>: View {
                 .font(.system(size: 16))
                 .foregroundStyle(tint)
                 .frame(width: 18)
-                .drawnInSkeleton(cornerRadius: .infinity)
+                .drawnInSkeleton(as: .circle)
                 .accessibilityRepresentation { Image(systemName: kindSymbol) }
         }
     }
@@ -238,7 +238,7 @@ private struct NoticeBackground: ViewModifier {
         if isAlbum {
             content.sticker()
         } else if isDrawn {
-            content.background(.quaternary, in: .rect(cornerRadius: 8))
+            content.background(KeptInSkeleton(style: .quaternary), in: .rect(cornerRadius: 8))
         } else {
             content
         }

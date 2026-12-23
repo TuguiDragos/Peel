@@ -8,7 +8,7 @@ enum RowLine {
     /// The line a table draws between its rows itself, as thick as a list's.
     static var divider: some View {
         Rectangle()
-            .fill(color)
+            .fill(KeptInSkeleton(style: color))
             .frame(height: 1)
     }
 }
@@ -21,7 +21,15 @@ extension View {
         padding(.vertical, 2)
             .listRowSeparator(lined && lineAbove ? .automatic : .hidden, edges: .top)
             .listRowSeparator(lined ? .automatic : .hidden, edges: .bottom)
-            .listRowSeparatorTint(RowLine.color)
+            .modifier(RowLineTint())
+    }
+}
+
+private struct RowLineTint: ViewModifier {
+    @Environment(\.strengthOfWhatASkeletonKeeps) private var strength
+
+    func body(content: Content) -> some View {
+        content.listRowSeparatorTint(RowLine.color.opacity(strength))
     }
 }
 

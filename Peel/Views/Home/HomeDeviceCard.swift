@@ -97,11 +97,13 @@ struct StorageStrip: View {
                     .font(isAlbum ? .system(size: 15, weight: .bold, design: .rounded) : .title3.weight(.semibold))
                     .foregroundStyle(isAlbum ? AnyShapeStyle(Album.ink) : AnyShapeStyle(.primary))
                     .monospacedDigit()
+                    .barInSkeleton(.title3.weight(.semibold))
                     .numberTransition(value: Double(storage.free))
                 Spacer(minLength: 8)
                 Text("of \(storage.total.byteCount)")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    .barInSkeleton(.callout)
             }
             GeometryReader { proxy in
                 let room = max(0, proxy.size.width - 8)
@@ -121,10 +123,12 @@ struct StorageStrip: View {
                 }
             }
             .frame(height: 24)
+            .drawnInSkeleton(cornerRadius: 7)
             Text("\(storage.used.byteCount) used")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
+                .barInSkeleton(.subheadline)
                 .numberTransition(value: Double(storage.used))
         }
         .motion(value: storage)

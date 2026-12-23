@@ -20,35 +20,7 @@ struct AppList: View {
         )
 
         List(selection: $library.selection) {
-            if let problem = library.teamRecordProblem {
-                TeamRecordNotice(problem: problem)
-            }
-            if library.listOfFoldersUnreadable {
-                Notice(
-                    title: Text("Peel cannot read its list of app folders"),
-                    detail: Text(verbatim: library.unreadableListOfFolders(saying: String(localized: "Orphaned Files lists nothing until it can. Starting over keeps the old list beside a new one."))),
-                    kind: .note
-                ) {
-                    StartOverButton(file: library.foldersFile, startedOver: "Started the list of app folders over.") {
-                        library.startFoldersOver()
-                    }
-                }
-                .padding(.vertical, 6)
-                .listRowSeparator(.hidden)
-            }
-            if !library.foldersLeftOut.isEmpty {
-                Notice(
-                    title: Text("Peel no longer looks in some app folders"),
-                    detail: Text(verbatim: RemovalFailureAlert.firstItems(
-                        library.foldersLeftOut.map(\.folder.abbreviatedPath)
-                    ).joined(separator: "\n")),
-                    kind: .note
-                ) {
-                    Button("Open Peel Settings") { SettingsPane.general.open(with: openSettings) }
-                }
-                .padding(.vertical, 6)
-                .listRowSeparator(.hidden)
-            }
+            ForEach(AppListNotice.shown(library), id: \.self) { AppListNotice(kind: $0) }
             if !unreadInstead {
                 UnreadableFoldersNotice(
                     folders: library.unreadable, needsFullDiskAccess: library.unreadableNeedsFullDiskAccess
@@ -163,26 +135,12 @@ struct AppList: View {
                 app, sort: library.sort, hasUpdate: library.hasUpdate(app), updateStatus: library.updateStatuses[app.id]
             ) ? 1 : 0
         }
-        var notices: [Int] = []
-        if let problem = library.teamRecordProblem {
-            if case .unreadable = problem {
-                notices.append(SkeletonNotice.kind(buttons: 1, isPadded: true))
-            } else {
-                notices.append(SkeletonNotice.kind(buttons: 0, isPadded: true))
-            }
-        }
-        if library.listOfFoldersUnreadable {
-            notices.append(SkeletonNotice.kind(buttons: 1, isPadded: true))
-        }
-        if !library.foldersLeftOut.isEmpty {
-            notices.append(SkeletonNotice.kind(buttons: 1, isPadded: true))
-        }
-        if !library.unreadable.isEmpty, !unreadInstead {
-            notices.append(
-                SkeletonNotice.kind(buttons: library.unreadableNeedsFullDiskAccess ? 2 : 1, isPadded: true)
-            )
-        }
-        return [visible.waiting.map(kind), visible.rest.map(kind), notices]
+        let unread = SkeletonNotice.kinds(
+            unread: unreadInstead ? [] : library.unreadable, needsFullDiskAccess: library.unreadableNeedsFullDiskAccess
+        )
+        return [
+            visible.waiting.map(kind), visible.rest.map(kind), AppListNotice.shown(library).map(\.rawValue), unread,
+        ]
     }
 
     /// Whether the page says in place of its list which folders Peel did not read: when it lists no app and some were
@@ -213,32 +171,80 @@ struct AppList: View {
     }
 }
 
-/// Says that Peel is not keeping its record of who signs each app, so no change of signer is being reported.
-private struct TeamRecordNotice: View {
+private struct AppListNotice: View {
+    enum Kind: Int {
+        case teamRecordUnreadable, teamRecordUnsaved, foldersUnreadable, foldersLeftOut
+    }
+
     @Environment(AppLibrary.self) private var library
-    let problem: TeamRegistry.Problem
+    @Environment(\.openSettings) private var openSettings
+    let kind: Kind
+
+    static func shown(_ library: AppLibrary) -> [Kind] {
+        let record: Kind? = switch library.teamRecordProblem {
+        case .unreadable?: .teamRecordUnreadable
+        case .unsaved?: .teamRecordUnsaved
+        case nil: nil
+        }
+        let folders: [Kind?] = [
+            library.listOfFoldersUnreadable ? .foldersUnreadable : nil,
+            library.foldersLeftOut.isEmpty ? nil : .foldersLeftOut,
+        ]
+        return ([record] + folders).compactMap(\.self)
+    }
 
     var body: some View {
-        Group {
-            switch problem {
-            case .unreadable(let why):
-                Notice(
-                    title: Text("Peel can’t read its record of who signs your apps"),
-                    detail: Text(verbatim: why.said(after: String(localized: "Until you start the record over, Peel can’t warn you when an app’s signer changes. Starting over keeps the old file beside a new one."), about: library.teamRecordFile))
-                ) {
-                    StartOverButton(file: library.teamRecordFile, startedOver: "Started the record of who signs your apps over.") {
-                        await library.startTeamRecordOver()
-                    }
+        notice
+            .padding(.vertical, 6)
+            .listRowSeparator(.hidden)
+    }
+
+    @ViewBuilder
+    private var notice: some View {
+        switch kind {
+        case .teamRecordUnreadable:
+            Notice(
+                title: Text("Peel can’t read its record of who signs your apps"),
+                detail: Text(verbatim: whyTheRecord(String(localized: "Until you start the record over, Peel can’t warn you when an app’s signer changes. Starting over keeps the old file beside a new one.")))
+            ) {
+                StartOverButton(file: library.teamRecordFile, startedOver: "Started the record of who signs your apps over.") {
+                    await library.startTeamRecordOver()
                 }
-            case .unsaved(let why):
-                Notice(
-                    title: Text("Peel couldn’t save its record of who signs your apps"),
-                    detail: Text(verbatim: why.said(after: String(localized: "Until it can, Peel may not warn you when an app’s signer changes."), about: library.teamRecordFile))
-                ) { EmptyView() }
+            }
+        case .teamRecordUnsaved:
+            Notice(
+                title: Text("Peel couldn’t save its record of who signs your apps"),
+                detail: Text(verbatim: whyTheRecord(String(localized: "Until it can, Peel may not warn you when an app’s signer changes.")))
+            ) {}
+        case .foldersUnreadable:
+            Notice(
+                title: Text("Peel cannot read its list of app folders"),
+                detail: Text(verbatim: library.unreadableListOfFolders(saying: String(localized: "Orphaned Files lists nothing until it can. Starting over keeps the old list beside a new one."))),
+                kind: .note
+            ) {
+                StartOverButton(file: library.foldersFile, startedOver: "Started the list of app folders over.") {
+                    library.startFoldersOver()
+                }
+            }
+        case .foldersLeftOut:
+            Notice(
+                title: Text("Peel no longer looks in some app folders"),
+                detail: Text(verbatim: RemovalFailureAlert.firstItems(
+                    library.foldersLeftOut.map(\.folder.abbreviatedPath)
+                ).joined(separator: "\n")),
+                kind: .note
+            ) {
+                Button("Open Peel Settings") { SettingsPane.general.open(with: openSettings) }
             }
         }
-        .padding(.vertical, 6)
-        .listRowSeparator(.hidden)
+    }
+
+    private func whyTheRecord(_ consequence: String) -> String {
+        switch library.teamRecordProblem {
+        case .unreadable(let why)?: why.said(after: consequence, about: library.teamRecordFile)
+        case .unsaved(let why)?: why.said(after: consequence, about: library.teamRecordFile)
+        case nil: ""
+        }
     }
 }
 
@@ -319,10 +325,6 @@ struct AppListMenuContent: View {
 }
 
 struct AppRow: View {
-    /// The size's minimum width, so the marks in front of it line up from row to row. 56 points fits the widest
-    /// size the list prints, such as "245,5 MB", and a wider one still shows in full rather than cut.
-    static let sizeColumn: CGFloat = 56
-
     /// Only written to, by the checkbox: everything the row draws is passed in. Observation tracks a whole
     /// stored property, not one key, so a row that read `library.sizes[app.id]` would be redrawn every time any
     /// app's size arrived.
@@ -394,12 +396,7 @@ struct AppRow: View {
                     .help(words)
                     .accessibilityLabel(Text("Shares storage"))
             }
-            // Always drawn, even before the sizes arrive, so nothing shifts when they do.
-            Text(size?.byteCount ?? (isUnmeasured ? String(localized: "Unknown") : ""))
-                .font(.subheadline)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(minWidth: Self.sizeColumn, alignment: .trailing)
+            AppRowSize(words: size?.byteCount ?? (isUnmeasured ? String(localized: "Unknown") : ""))
         }
     }
 
@@ -485,6 +482,21 @@ private struct AppRowLayout<Box: View, Icon: View, Name: View, Caption: View, Ma
     }
 }
 
+/// The size at the end of the row of an app, drawn even before it is known, so nothing shifts when it comes.
+private struct AppRowSize: View {
+    /// As wide as the widest size the list prints, so the marks in front of it line up from row to row.
+    private static let least: CGFloat = 56
+    let words: String
+
+    var body: some View {
+        Text(verbatim: words)
+            .font(.subheadline)
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+            .frame(minWidth: Self.least, alignment: .trailing)
+    }
+}
+
 /// Applications while it reads the apps for the first time: the apps waiting for an update, then the rest, as many as
 /// last time, each with its line under the name where it had one.
 private struct AppListSkeleton: View {
@@ -492,14 +504,18 @@ private struct AppListSkeleton: View {
         let waiting = SkeletonShapes.part(0, of: .applications, fresh: [])
         let rest = SkeletonShapes.part(1, of: .applications, fresh: Array(repeating: 1, count: 14))
         let notices = SkeletonShapes.part(2, of: .applications, fresh: [])
+        let unread = SkeletonShapes.part(3, of: .applications, fresh: [])
         SkeletonList {
-            SkeletonNotices(rows: notices)
+            ForEach(notices) { row in
+                AppListNotice.Kind(rawValue: row.kind).map(AppListNotice.init)
+            }
+            SkeletonNotices(rows: unread)
             if waiting.isEmpty {
                 ForEach(rest, content: row)
                     .listRows()
             } else {
                 Section {
-                    SectionRows(data: waiting, opensTheList: notices.isEmpty, row: row)
+                    SectionRows(data: waiting, opensTheList: notices.isEmpty && unread.isEmpty, row: row)
                 } header: {
                     SkeletonText(String(localized: "Updates Available"))
                 }
@@ -522,16 +538,14 @@ private struct AppListSkeleton: View {
         } icon: {
             SkeletonIcon(size: 32)
         } name: {
-            SkeletonText(SkeletonWords.name(row.id))
+            SkeletonText(SkeletonWords.name(row.index))
         } caption: {
             if row.kind == 1 {
-                SkeletonText(SkeletonWords.detail(row.id))
+                SkeletonText(SkeletonWords.detail(row.index))
             }
         } marks: {
-            SkeletonText(SkeletonWords.size(row.id))
-                .font(.subheadline)
-                .monospacedDigit()
-                .frame(minWidth: AppRow.sizeColumn, alignment: .trailing)
+            // The apps are measured once they are listed, so no figure waits here.
+            AppRowSize(words: "")
         }
     }
 }

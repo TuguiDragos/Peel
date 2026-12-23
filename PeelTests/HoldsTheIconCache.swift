@@ -1,16 +1,19 @@
 import Testing
 
-/// Runs a test that reads the icons `IconCache` holds, or empties them as a change of the icon style does, while no
-/// other such test runs: the cache is one for the whole process, and the tests of a run go in parallel.
-nonisolated struct HoldsTheIconCache: SuiteTrait, TestTrait, TestScoping {
+/// Runs a test that reads or changes something the whole process has one of, while no other test that holds the same
+/// runs: the tests of a run go in parallel.
+nonisolated struct HoldsInTurn: SuiteTrait, TestTrait, TestScoping {
+    fileprivate let turn: Turn
+
     func provideScope(
         for test: Test, testCase: Test.Case?, performing function: @concurrent @Sendable () async throws -> Void
     ) async throws {
-        try await Turn.shared.run(function)
+        try await turn.run(function)
     }
 
-    private actor Turn {
-        static let shared = Turn()
+    fileprivate actor Turn {
+        static let iconCache = Turn()
+        static let skeletonShapes = Turn()
         private var isTaken = false
         private var waiting: [CheckedContinuation<Void, Never>] = []
 
@@ -28,6 +31,9 @@ nonisolated struct HoldsTheIconCache: SuiteTrait, TestTrait, TestScoping {
     }
 }
 
-extension Trait where Self == HoldsTheIconCache {
-    static var holdsTheIconCache: Self { Self() }
+extension Trait where Self == HoldsInTurn {
+    /// The icons `IconCache` holds, for a test that reads them, or empties them as a change of the icon style does.
+    static var holdsTheIconCache: Self { Self(turn: .iconCache) }
+    /// The shapes pages keep for their skeletons, for a test that shows a whole page.
+    static var holdsTheSkeletonShapes: Self { Self(turn: .skeletonShapes) }
 }

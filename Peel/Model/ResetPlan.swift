@@ -22,13 +22,18 @@ final class ResetPlan {
     var selectedURLs: Set<URL> = []
     private var choices = KeptSelection()
     @ObservationIgnored private let announcing: (AttributedString) -> Void
+    private let preparing: @MainActor (InstalledApp, [InstalledApp], Exclusions) async -> AppReset
 
     init(
         app: InstalledApp,
-        announcing: @escaping (AttributedString) -> Void = { AccessibilityNotification.Announcement($0).post() }
+        announcing: @escaping (AttributedString) -> Void = { AccessibilityNotification.Announcement($0).post() },
+        preparing: @escaping @MainActor (InstalledApp, [InstalledApp], Exclusions) async -> AppReset = {
+            await AppReset.prepare($0, installedApps: $1, exclusions: $2)
+        }
     ) {
         self.app = app
         self.announcing = announcing
+        self.preparing = preparing
         refreshRunningState()
     }
 
@@ -132,9 +137,9 @@ final class ResetPlan {
     }
 
     func refresh(installedApps: [InstalledApp]) async {
-        let app = app
+        let app = app, preparing = preparing
         guard let result = await scanRun.run({
-            await AppReset.prepare(app, installedApps: installedApps, exclusions: ExclusionsStore.shared.exclusions)
+            await preparing(app, installedApps, ExclusionsStore.shared.exclusions)
         }) else { return }
         selectedURLs = choices.update(
             selectedURLs,

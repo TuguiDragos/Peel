@@ -289,6 +289,62 @@ struct ScanStateTests {
         #expect(opacity() == 1)
     }
 
+    /// A page whose header stays through its scan, over a list of rows.
+    private struct Headed: View {
+        let header: Double
+        let found: Found
+        let scan: ScanRun
+
+        var body: some View {
+            List {
+                Color.blue
+                    .frame(height: header)
+                ScanResults {
+                    ForEach(0..<4, id: \.self) { SkeletonText("Row \($0)").beginsSkeleton($0 == 0) }
+                } content: {
+                    ForEach(found.rows ?? [], id: \.self) { Text(verbatim: "Row \($0)") }
+                }
+            }
+            .scanState(keepingHeader: found.rows == nil ? .scanning(.walk) : .content, scan: scan) {
+                EmptyView()
+            } skeleton: {
+                SkeletonList {
+                    ForEach(0..<4, id: \.self) { SkeletonText("Row \($0)").beginsSkeleton($0 == 0) }
+                }
+            }
+        }
+    }
+
+    @Test(.untilItIsAHang, arguments: [1, 2], [40, 57.5, 84.25, 120.75])
+    func aSkeletonStandsOnThePixelsOfTheRowsThatTakeItsPlace(scale: Double, header: Double) async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let found = Found()
+        let window = ScaledWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 500, height: 500), styleMask: [.titled], backing: .buffered,
+            defer: true
+        )
+        window.scale = scale
+        window.contentView = NSHostingView(
+            rootView: Headed(header: header, found: found, scan: ScanRun())
+                .environment(HomeModel(helper: .notAsking(), defaults: madeUp.defaults))
+        )
+        let skeleton = { window.views(SkeletonLightView.self).first }
+        try await until("the skeleton stands in its place", pause: .milliseconds(10)) {
+            skeleton().map(window.opacity(of:)) == 1
+        }
+        let drawn = try #require(skeleton().flatMap { window.views(NSTableView.self, in: $0).first })
+        let rows = window.topsOfTheLastRows(4, of: drawn), sides = window.sides(of: drawn)
+
+        found.rows = [0, 1, 2, 3]
+        window.layoutIfNeeded()
+
+        #expect(skeleton() == nil)
+        let list = try #require(window.views(NSTableView.self).first)
+        #expect(window.topsOfTheLastRows(4, of: list) == rows)
+        #expect(window.sides(of: list) == sides)
+    }
+
     @Test func aScanAskedForHereCanBeStoppedFromThePressOnAndOneOfThePageOnceItIsLong() async throws {
         let scan = ScanRun()
         let asking = Task { await scan.run { try? await Task.sleep(for: .seconds(600)) } }
@@ -304,5 +360,20 @@ struct ScanStateTests {
         scan.stop()
         _ = await asking.value
         #expect(!RescanButton.offersStop(of: scan, askedHere: true, isDisabled: false))
+    }
+}
+
+private extension NSWindow {
+    /// The pixels `table` begins and ends on, from the left of the window.
+    func sides(of table: NSTableView) -> [Double] {
+        let place = table.convert(table.bounds, to: nil)
+        return [place.minX, place.maxX].map { ($0 * backingScaleFactor).rounded() }
+    }
+
+    /// The pixel each of the last rows of `table` begins on, from the top of the window.
+    func topsOfTheLastRows(_ count: Int, of table: NSTableView) -> [Double] {
+        (0..<table.numberOfRows).suffix(count).map { row in
+            ((frame.height - table.convert(table.rect(ofRow: row), to: nil).maxY) * backingScaleFactor).rounded()
+        }
     }
 }

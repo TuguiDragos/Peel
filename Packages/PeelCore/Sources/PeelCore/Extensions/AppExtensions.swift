@@ -62,7 +62,7 @@ public struct AppExtension: Sendable, Hashable, Identifiable {
     /// elected to ignore, `!` elected for debugger use, `=` superseded by another plug-in, and `?` unknown. No
     /// tag (`asItCame`) means the user has not chosen, so macOS decides. For a system extension, it comes from
     /// the state `systemextensionsctl list` prints.
-    public enum Election: String, Sendable, Hashable {
+    public enum Election: String, Sendable, Hashable, CaseIterable {
         case on
         case off
         case asItCame

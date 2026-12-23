@@ -30,7 +30,14 @@ final class OrphanLibrary {
     /// The commands in the tool folders a group can be given to, as the last scan read them.
     private(set) var offeredCommands: [CommandLineTools.Command] = []
 
-    init() {
+    typealias Found = (scan: OrphanScan, tools: InstalledTools)
+    private let scanFor: @Sendable ([InstalledApp], [String: OrphanOwner], Exclusions) async -> Found
+
+    init(
+        scanning scanFor: @escaping @Sendable ([InstalledApp], [String: OrphanOwner], Exclusions) async -> Found =
+            OrphanLibrary.scan
+    ) {
+        self.scanFor = scanFor
         readOwners()
     }
 
@@ -74,6 +81,29 @@ final class OrphanLibrary {
         group.items.filter { selectedURLs.contains($0.url) }
     }
 
+    private static func scan(
+        for installedApps: [InstalledApp], owners: [String: OrphanOwner], exclusions: Exclusions
+    ) async -> Found {
+        let remembered = await AppMemory().remember(installedApps)
+        // What is currently running is better evidence than anything worked out from what is installed: a helper or an
+        // agent can keep a folder that no app bundle claims.
+        let running = RunningCopies.current
+        // Read right before the scan, so a group given to a tool follows the tool.
+        let tools = await InstalledTools.read()
+        let scan = await OrphanScanner(exclusions: exclusions).scan(
+            installedApps: installedApps,
+            remembered: remembered,
+            running: running,
+            owners: owners,
+            tools: tools,
+            leftForAnAdministrator: await LeftForAnAdministrator().load()
+        )
+        if !scan.appsOnOtherDisks.isEmpty {
+            await AppMemory().remember(scan.appsOnOtherDisks)
+        }
+        return (scan: scan, tools: tools)
+    }
+
     func refresh(from library: AppLibrary) async {
         // An app that could not be read is missing from the list, and its files would look orphaned, so nothing is
         // listed until every app can be read.
@@ -90,26 +120,9 @@ final class OrphanLibrary {
         guard !library.apps.isEmpty else { return }
         let installedApps = library.apps
         readOwners()
-        let owners = owners
+        let owners = owners ?? [:], scanFor = scanFor
         guard let found = await scanRun.run({
-            let remembered = await AppMemory().remember(installedApps)
-            // What is currently running is better evidence than anything worked out from what is installed: a
-            // helper or an agent can keep a folder that no app bundle claims.
-            let running = RunningCopies.current
-            // Read right before the scan, so a group given to a tool follows the tool.
-            let tools = await InstalledTools.read()
-            let scan = await OrphanScanner(exclusions: ExclusionsStore.shared.exclusions).scan(
-                installedApps: installedApps,
-                remembered: remembered,
-                running: running,
-                owners: owners ?? [:],
-                tools: tools,
-                leftForAnAdministrator: await LeftForAnAdministrator().load()
-            )
-            if !scan.appsOnOtherDisks.isEmpty {
-                await AppMemory().remember(scan.appsOnOtherDisks)
-            }
-            return (scan: scan, tools: tools)
+            await scanFor(installedApps, owners, ExclusionsStore.shared.exclusions)
         }), library.readEverything else { return }
         // The owners this scan began with may have grown while it ran.
         let result = found.scan.leavingOut(given: self.owners ?? [:], installedApps: library.apps, tools: found.tools)

@@ -21,6 +21,13 @@ public struct LocalSnapshot: Sendable, Hashable, Identifiable {
     public let isPurgeable: Bool?
 
     public var id: String { name }
+
+    public init(name: String, kind: Kind, date: Date?, isPurgeable: Bool?) {
+        self.name = name
+        self.kind = kind
+        self.date = date
+        self.isPurgeable = isPurgeable
+    }
 }
 
 public enum LocalSnapshots {

@@ -21,7 +21,7 @@ struct HistorySelectFocusTests {
         }
     }
 
-    @Test func editSelectActsOnTheListThatHasTheKeyboardFocus() async throws {
+    @Test(.holdsTheSkeletonShapes) func editSelectActsOnTheListThatHasTheKeyboardFocus() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         let trash = folder.appending(path: "Trash", directoryHint: .isDirectory)

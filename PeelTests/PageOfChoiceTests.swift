@@ -176,7 +176,8 @@ struct PageOfChoiceTests {
         #expect(result == .stopped)
     }
 
-    @Test(.untilItIsAHang) func theListFollowsTheSearchWhileTheChoiceStays() async throws {
+    @Test(.untilItIsAHang, .holdsTheSkeletonShapes)
+    func theListFollowsTheSearchWhileTheChoiceStays() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         let madeUp = try MadeUpDefaults()
@@ -198,7 +199,8 @@ struct PageOfChoiceTests {
         #expect(library.apps(library.shown).map(\.name) == ["Atlas"])
     }
 
-    @Test(.untilItIsAHang) func theListOfAppsKeepsOneChosenRow() async throws {
+    @Test(.untilItIsAHang, .holdsTheSkeletonShapes)
+    func theListOfAppsKeepsOneChosenRow() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         let madeUp = try MadeUpDefaults()

@@ -25,19 +25,6 @@ struct SpaceDetailView: View {
             header
                 .listRowSeparator(.hidden)
             RemovalsHeldBanner()
-            // What the plan says over the area's steps keeps its place, unseen, while the plan is made.
-            ScanResults(skeleton: { SpaceAreaSkeleton.Notices(area: item.id) }) {
-                if let plan {
-                    let locked = plan.removable.count { plan.isLocked($0, canUseHelper: helper.canAct) }
-                    if locked > 0 {
-                        HelperRequiredBanner(need: .moving(locked))
-                    }
-                }
-                if !item.isReadOnly, let plan, Self.showsDeveloperNotice(for: plan) {
-                    Self.developerNotice(plan.leftToDeveloper, sizes: plan.developerSizes ?? [:])
-                        .listRowSeparator(.hidden)
-                }
-            }
 
             if item.howToFreeIt != nil || !item.commands.isEmpty {
                 Section {
@@ -58,36 +45,18 @@ struct SpaceDetailView: View {
                 .listRowSeparator(.hidden)
             }
 
-            ScanResults(skeleton: { SpaceAreaSkeleton.Rows(area: item.id) }) {
+            ScanResults(skeleton: { SpaceAreaSkeleton.Rows(area: item) }) {
                 if !item.isReadOnly, let plan {
+                    let locked = plan.removable.count { plan.isLocked($0, canUseHelper: helper.canAct) }
+                    if locked > 0 {
+                        HelperRequiredBanner(need: .moving(locked))
+                    }
+                    if Self.showsDeveloperNotice(for: plan) {
+                        Self.developerNotice(plan.leftToDeveloper, sizes: plan.developerSizes ?? [:])
+                    }
                     contents(of: plan)
                 }
-            }
-
-            Section {
-                ForEach(item.listedPlaces, id: \.self) { url in
-                    Self.place(url, size: item.placeSizes[url]) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(url.abbreviatedPath)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                            if let note = item.placeNotes[url] {
-                                Text(note.words)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                }
-                .listRowSeparator(.hidden)
-                ForEach(item.inContainers, id: \.self) { folders in
-                    Self.place(folders.parent) {
-                        Text(verbatim: Self.sentence(for: folders))
-                    }
-                }
-                .listRowSeparator(.hidden)
-            } header: {
-                Text("Where")
+                Self.places(of: item)
             }
         }
         .scrollBarBelowSectionHeaders()
@@ -98,7 +67,7 @@ struct SpaceDetailView: View {
         ) {
             EmptyView()
         } skeleton: {
-            SpaceAreaSkeleton(area: item.id)
+            SpaceAreaSkeleton(area: item)
         }
         .remembersSkeletonShape(of: SpaceAreaSkeleton.page(item.id)) { skeletonShape }
         .dimmed(whileRescanning: space.scanRun)
@@ -130,12 +99,45 @@ struct SpaceDetailView: View {
         .toolbar(removing: .title)
     }
 
+    fileprivate static func places(of item: SpaceItem) -> some View {
+        Section {
+            ForEach(item.listedPlaces, id: \.self) { url in
+                place(url, size: item.placeSizes[url]) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(url.abbreviatedPath)
+                            .barInSkeleton()
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        if let note = item.placeNotes[url] {
+                            Text(note.words)
+                                .barInSkeleton(.caption)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            .listRowSeparator(.hidden)
+            ForEach(item.inContainers, id: \.self) { folders in
+                place(folders.parent) {
+                    Text(verbatim: sentence(for: folders))
+                        .barInSkeleton()
+                }
+            }
+            .listRowSeparator(.hidden)
+        } header: {
+            Text("Where")
+                .barInSkeleton()
+        }
+    }
+
     static func place(_ url: URL, size: SizeTotal? = nil, @ViewBuilder named name: () -> some View) -> some View {
         MarksAfterLines(spacing: 8) {
             HStack(spacing: 8) {
                 MarkBeforeLines(spacing: 8) {
                     Image(systemName: "folder")
                         .foregroundStyle(.secondary)
+                        .drawnInSkeleton(as: .circle)
                         .accessibilityHidden(true)
                 } lines: {
                     name()
@@ -145,6 +147,7 @@ struct SpaceDetailView: View {
         } marks: {
             if let size {
                 Text(size.text)
+                    .barInSkeleton()
                     .rowFigure()
             }
             ShowInFinderButton(url: url)
@@ -158,20 +161,24 @@ struct SpaceDetailView: View {
             : String(inflecting: "\(folders) inside ^[\(place.containers) app container](inflect: true)")
     }
 
-    /// The page's shape, as its skeleton keeps it: the notices over the area's steps, the one over what is inside it,
-    /// how many rows that has, whether it was a list to read, and whether its rows had notes.
+    /// The shape of the page: its notices, the rows inside the area, whether it was a list to read, whether its rows
+    /// had notes, the notes under them, and whether its total was whole.
     private var skeletonShape: [[Int]]? {
         guard !item.isReadOnly, let plan else { return nil }
         let isOnlyToRead = Self.isOnlyToRead(plan, canUseHelper: helper.canAct)
         let locked = plan.removable.count { plan.isLocked($0, canUseHelper: helper.canAct) }
-        let over: [Int] = (locked > 0 ? [SkeletonNotice.kind(buttons: 1, isPadded: true)] : [])
-            + (Self.showsDeveloperNotice(for: plan) ? [SkeletonNotice.kind(buttons: 2, isPadded: false)] : [])
-        let unread: [Int] = isOnlyToRead || plan.unreadable.isEmpty
-            ? [] : [SkeletonNotice.kind(buttons: plan.needsFullDiskAccess ? 2 : 1, isPadded: true)]
-        let listed = [Int](repeating: 0, count: min(rows.count, SkeletonShapes.most))
+        let helper = locked > 0 ? [SkeletonNotice.needsTheHelper.rawValue] : []
+        let unread = SkeletonNotice.kinds(
+            unread: isOnlyToRead ? [] : plan.unreadable, needsFullDiskAccess: plan.needsFullDiskAccess
+        )
+        let listed = rows.map { row($0, in: plan, isFirst: false, isReadOnly: isOnlyToRead).skeletonKind }
         let readsOnly: [Int] = isOnlyToRead ? [1] : []
         let notes: [Int] = plan.heldBack.isEmpty ? [] : [1]
-        return [over, unread, listed, readsOnly, notes, SkeletonShapes.total(figure.total)]
+        return [
+            helper, unread, listed, readsOnly, notes, Self.showsDeveloperNotice(for: plan) ? [1] : [],
+            [SkeletonNames.kept(plan.appsToQuit), plan.refused.count],
+            SkeletonShapes.total(figure.total),
+        ]
     }
 
     /// True when the area lists folders and a click can select none of them: the page is then a list to read.
@@ -216,48 +223,55 @@ struct SpaceDetailView: View {
     @ViewBuilder
     private func inside(_ plan: SpaceRemoval.Plan, isReadOnly: Bool) -> some View {
         ForEach(Array(rows.enumerated()), id: \.element) { index, url in
-            RemovalRow(
-                url: url,
-                icon: .file(url),
-                detail: nil,
-                warning: plan.heldBack[url].map {
-                    String(localized: $0.explanation(mayNeedFullDiskAccess: home.fullDiskAccessMayBeMissing))
-                },
-                size: plan.sizes[url] ?? 0,
-                isMeasured: plan.sizes[url] != nil,
-                isLocked: plan.isLocked(url, canUseHelper: helper.canAct),
-                isLeftAlone: plan.heldBack[url]?.cannotBeMoved == true,
-                isFirst: index == 0,
-                hasNoteColumn: !plan.heldBack.isEmpty,
-                isReadOnly: isReadOnly,
-                selection: space, isSelected: space.isSelected(url)
-            )
+            row(url, in: plan, isFirst: index == 0, isReadOnly: isReadOnly)
         }
         .listRowSeparator(.hidden)
-        if !plan.appsToQuit.isEmpty || !plan.refused.isEmpty {
+        let keepingWork = plan.refused.values.count { $0 == .holdsWorkKeptInACache }
+        Self.notes(quitting: plan.appsToQuit, keepingWork: keepingWork, protected: plan.refused.count - keepingWork)
+    }
+
+    /// What the rows inside an area leave out: the folders of the apps that run, and those Peel leaves alone.
+    @ViewBuilder
+    fileprivate static func notes(quitting apps: [String], keepingWork: Int, protected: Int) -> some View {
+        let stay = keepingWork + protected
+        if !apps.isEmpty || stay > 0 {
             ListNotes {
-                if !plan.appsToQuit.isEmpty {
-                    let title = Self.quitToInclude(plan.appsToQuit)
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text(title)
-                        InfoNote(about: Text(title), detail: Text(Self.openAppsNote), isAlbum: false)
-                    }
+                if !apps.isEmpty {
+                    note(quitToInclude(apps), Text(openAppsNote))
                 }
-                if !plan.refused.isEmpty {
-                    let title = Self.leftAlone(plan.refused.count)
-                    let keepingWork = plan.refused.values.count { $0 == .holdsWorkKeptInACache }
-                    let why = Self.whyLeftAlone(keepingWork: keepingWork, protected: plan.refused.count - keepingWork)
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text(title)
-                        InfoNote(
-                            about: Text(title),
-                            detail: why.dropFirst().reduce(Text(why[0])) { Text("\($0)\n\n\(Text($1))") },
-                            isAlbum: false
-                        )
-                    }
+                if stay > 0 {
+                    let why = whyLeftAlone(keepingWork: keepingWork, protected: protected)
+                    note(leftAlone(stay), why.dropFirst().reduce(Text(why[0])) { Text("\($0)\n\n\(Text($1))") })
                 }
             }
         }
+    }
+
+    private static func note(_ title: LocalizedStringResource, _ detail: Text) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(title)
+                .barInSkeleton()
+            InfoNote(about: Text(title), detail: detail, isAlbum: false)
+        }
+    }
+
+    private func row(_ url: URL, in plan: SpaceRemoval.Plan, isFirst: Bool, isReadOnly: Bool) -> RemovalRow {
+        RemovalRow(
+            url: url,
+            icon: .file(url),
+            detail: nil,
+            warning: plan.heldBack[url].map {
+                String(localized: $0.explanation(mayNeedFullDiskAccess: home.fullDiskAccessMayBeMissing))
+            },
+            size: plan.sizes[url] ?? 0,
+            isMeasured: plan.sizes[url] != nil,
+            isLocked: plan.isLocked(url, canUseHelper: helper.canAct),
+            isLeftAlone: plan.heldBack[url]?.cannotBeMoved == true,
+            isFirst: isFirst,
+            hasNoteColumn: !plan.heldBack.isEmpty,
+            isReadOnly: isReadOnly,
+            selection: space, isSelected: space.isSelected(url)
+        )
     }
 
     static func quitToInclude(_ apps: [String]) -> LocalizedStringResource {
@@ -305,6 +319,7 @@ struct SpaceDetailView: View {
             DeveloperFoldersButton(folders: folders, sizes: sizes)
             Button("Open Developer") { Navigator.shared.requestedTool = .developer }
         }
+        .listRowSeparator(.hidden)
     }
 
     /// What the developer tools' folders hold, once Peel has measured any of them.
@@ -415,50 +430,46 @@ private struct SpaceAreaSkeleton: View {
     static func page(_ area: String) -> String { "spaceArea." + area }
 
     private static func inside(_ area: String) -> [SkeletonRow] {
-        SkeletonShapes.part(2, of: page(area), fresh: Array(repeating: 0, count: 6))
+        SkeletonShapes.part(2, of: page(area), fresh: Array(repeating: 1, count: 6))
     }
 
     private static func readsOnly(_ area: String) -> Bool {
         !SkeletonShapes.part(3, of: page(area), fresh: []).isEmpty
     }
 
-    static func hadItsWholeTotal(_ area: String) -> Bool { SkeletonShapes.hadItsWholeTotal(5, of: [page(area)]) }
+    static func hadItsWholeTotal(_ area: String) -> Bool { SkeletonShapes.hadItsWholeTotal(7, of: [page(area)]) }
 
     /// Whether the area had something to select the last time.
     static func hasItsBar(_ area: String) -> Bool { !inside(area).isEmpty && !readsOnly(area) }
 
-    let area: String
+    let area: SpaceItem
 
     var body: some View {
-        SkeletonList {
-            Notices(area: area)
-            Rows(area: area)
-        }
-        .scrollBarBelowSectionHeaders(true)
+        SkeletonList { Rows(area: area) }
+            .scrollBarBelowSectionHeaders(true)
     }
 
-    /// The notices over the area's steps.
-    struct Notices: View {
-        let area: String
-
-        var body: some View {
-            SkeletonNotices(rows: SkeletonShapes.part(0, of: SpaceAreaSkeleton.page(area), fresh: []), begins: true)
-        }
-    }
-
-    /// What is inside the area, and the notice over it.
     struct Rows: View {
-        let area: String
+        let area: SpaceItem
 
         var body: some View {
-            let page = SpaceAreaSkeleton.page(area)
-            let begins = SkeletonShapes.part(0, of: page, fresh: []).isEmpty
+            let page = SpaceAreaSkeleton.page(area.id)
+            let helper = SkeletonShapes.part(0, of: page, fresh: [])
+            let hasDeveloperNotice = !SkeletonShapes.part(5, of: page, fresh: []).isEmpty
+            let begins = helper.isEmpty && !hasDeveloperNotice
             let unread = SkeletonShapes.part(1, of: page, fresh: [])
-            let rows = SpaceAreaSkeleton.inside(area)
-            let readsOnly = SpaceAreaSkeleton.readsOnly(area)
+            let rows = SpaceAreaSkeleton.inside(area.id)
+            let readsOnly = SpaceAreaSkeleton.readsOnly(area.id)
             let notes = !SkeletonShapes.part(4, of: page, fresh: []).isEmpty
+            SkeletonNotices(rows: helper, begins: true)
+            if hasDeveloperNotice {
+                SpaceDetailView.developerNotice([SkeletonWords.folder], sizes: [:])
+                    .beginsSkeleton(helper.isEmpty)
+            }
             if readsOnly {
                 SkeletonTable(rows: rows, selects: false, hasColumns: false, hasNotes: notes, begins: begins) {
+                    under
+                } title: {
                     SkeletonText(String(localized: "Found on This Mac"))
                 }
             } else {
@@ -466,9 +477,19 @@ private struct SpaceAreaSkeleton: View {
                 SkeletonTable(
                     rows: rows, counts: false, hasColumns: false, hasNotes: notes, begins: begins && unread.isEmpty
                 ) {
+                    under
+                } title: {
                     heading("Inside", "What is selected goes to the Trash, and History can put it back. The folders it sits in stay, since macOS expects to find them.")
                 }
             }
+            SpaceDetailView.places(of: area)
+        }
+
+        private var under: some View {
+            let left = SkeletonShapes.part(6, of: SpaceAreaSkeleton.page(area.id), fresh: [0, 0]).map(\.kind)
+            return SpaceDetailView.notes(
+                quitting: SkeletonNames.of(left.first ?? 0), keepingWork: 0, protected: left.last ?? 0
+            )
         }
     }
 }

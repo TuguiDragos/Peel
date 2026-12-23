@@ -26,23 +26,10 @@ struct IntelList: View {
         let firstKind = IntelFinding.Kind.allCases.first { byKind[$0] != nil }
         List(selection: $intel.selection) {
             if !HostArchitecture.isAppleSilicon, !intel.findings.isEmpty {
-                // On an Intel Mac the findings are still listed, because they matter on a future Apple silicon Mac.
-                Notice(
-                    title: Text("Intel software runs natively here"),
-                    detail: Text("This Mac has an Intel processor, so nothing listed needs Rosetta."),
-                    kind: .note
-                ) {}
-                .listRowSeparator(.hidden)
+                Self.runsNativelyNotice
             }
             if !intel.findings.isEmpty, let unread = unreadParts {
-                Notice(
-                    title: Text("Not everything could be read"), detail: unread,
-                    kind: accessHelp == .onceTurnedOn ? .problem : .note
-                ) {
-                    unreadActions
-                }
-                .padding(.vertical, 6)
-                .listRowSeparator(.hidden)
+                IntelUnreadNotice(why: unread, actions: unreadActions)
             }
             ForEach(IntelFinding.Kind.allCases, id: \.self) { kind in
                 if let findings = byKind[kind] {
@@ -105,7 +92,9 @@ struct IntelList: View {
             IntelSkeleton()
         }
         .remembersSkeletonShape(of: .intel) {
-            IntelSkeleton.shape(of: intel.scan?.findings).map { $0 + [skeletonNotices] }
+            IntelSkeleton.shape(of: intel.scan?.findings).map {
+                $0 + [intel.findings.isEmpty || unreadParts == nil ? [] : [unreadActions.kind]]
+            }
         }
         .columnSearch(
             text: $searchText, prompt: "Search Intel Software",
@@ -171,12 +160,14 @@ struct IntelList: View {
         intel.scan?.closedJobs.compactMap(\.plistURL) ?? []
     }
 
-    /// The notice about what Peel could not read, as the page's skeleton keeps it.
-    private var skeletonNotices: [Int] {
-        guard !intel.findings.isEmpty, unreadParts != nil else { return [] }
-        let buttons = (library.listOfFoldersUnreadable ? 1 : 0) + (unread.isEmpty && closedJobFiles.isEmpty ? 0 : 1)
-            + (accessHelp == .onceTurnedOn ? 1 : 0) + (intel.scan?.closedJobs.isEmpty == false ? 1 : 0)
-        return [SkeletonNotice.kind(buttons: buttons, isPadded: true)]
+    /// On an Intel Mac the findings are still listed, because they matter on a future Apple silicon Mac.
+    fileprivate static var runsNativelyNotice: some View {
+        Notice(
+            title: Text("Intel software runs natively here"),
+            detail: Text("This Mac has an Intel processor, so nothing listed needs Rosetta."),
+            kind: .note
+        ) {}
+        .listRowSeparator(.hidden)
     }
 
     private var needsFullDiskAccess: Bool {
@@ -242,20 +233,67 @@ struct IntelList: View {
         }
     }
 
-    @ViewBuilder
-    private var unreadActions: some View {
-        if library.listOfFoldersUnreadable {
+    private var unreadActions: IntelUnreadActions {
+        IntelUnreadActions(
+            startsOver: library.listOfFoldersUnreadable, folders: unread + closedJobFiles,
+            needsFullDiskAccess: accessHelp == .onceTurnedOn, job: intel.scan?.closedJobs.first?.id
+        )
+    }
+}
+
+private struct IntelUnreadNotice: View {
+    var why = Text(verbatim: "")
+    let actions: IntelUnreadActions
+
+    var body: some View {
+        Notice(
+            title: Text("Not everything could be read"), detail: why,
+            kind: actions.needsFullDiskAccess ? .problem : .note
+        ) { actions }
+        .padding(.vertical, 6)
+        .listRowSeparator(.hidden)
+    }
+}
+
+private struct IntelUnreadActions: View {
+    @Environment(AppLibrary.self) private var library
+    @Environment(BackgroundItemLibrary.self) private var backgroundItems
+    /// Whether the list of app folders cannot be read.
+    let startsOver: Bool
+    let folders: [URL]
+    let needsFullDiskAccess: Bool
+    /// The first job whose file Peel did not read.
+    let job: BackgroundItem.ID?
+
+    /// Which buttons it has, for the skeleton.
+    var kind: Int {
+        [startsOver, !folders.isEmpty, needsFullDiskAccess, job != nil].enumerated().reduce(0) {
+            $0 | ($1.element ? 1 << $1.offset : 0)
+        }
+    }
+
+    var body: some View {
+        if startsOver {
             StartOverButton(file: library.foldersFile, startedOver: "Started the list of app folders over.") {
                 library.startFoldersOver()
             }
         }
-        UnreadableFoldersActions(folders: unread + closedJobFiles, needsFullDiskAccess: accessHelp == .onceTurnedOn)
-        if let job = intel.scan?.closedJobs.first {
+        UnreadableFoldersActions(folders: folders, needsFullDiskAccess: needsFullDiskAccess)
+        if let job {
             Button("Review in Background Items") {
-                backgroundItems.selection = job.id
+                backgroundItems.selection = job
                 Navigator.shared.requestedTool = .backgroundItems
             }
         }
+    }
+}
+
+private extension IntelUnreadActions {
+    init(kind: Int) {
+        self.init(
+            startsOver: kind & 1 != 0, folders: kind & 2 != 0 ? [SkeletonWords.folder] : [],
+            needsFullDiskAccess: kind & 4 != 0, job: kind & 8 != 0 ? "" : nil
+        )
     }
 }
 
@@ -321,9 +359,9 @@ private struct IntelSkeleton: View {
         let notices = SkeletonShapes.part(kinds.count, of: .intel, fresh: [])
         SkeletonList {
             if intelMac {
-                SkeletonNotice(kind: SkeletonNotice.kind(buttons: 0, isPadded: false))
+                IntelList.runsNativelyNotice
             }
-            SkeletonNotices(rows: notices)
+            ForEach(notices) { IntelUnreadNotice(actions: IntelUnreadActions(kind: $0.kind)) }
             ForEach(kinds.indices, id: \.self) { index in
                 if !parts[index].isEmpty {
                     Section {
@@ -333,13 +371,13 @@ private struct IntelSkeleton: View {
                             IntelRowLayout {
                                 SkeletonIcon(size: 28)
                             } name: {
-                                SkeletonText(SkeletonWords.name(row.id))
+                                SkeletonText(SkeletonWords.name(row.index))
                             } caption: {
                                 if row.kind == 1 {
-                                    SkeletonText(SkeletonWords.caption(row.id))
+                                    SkeletonText(SkeletonWords.caption(row.index))
                                 }
                             } size: {
-                                SkeletonText(SkeletonWords.size(row.id))
+                                SkeletonText(SkeletonWords.size(row.index))
                             }
                         }
                     } header: {

@@ -52,6 +52,7 @@ final class ProjectLibrary {
     private let defaults: UserDefaults
     private let mark: @Sendable (Bool, [URL]) async -> [URL: TimeMachineExclusion.Refusal]
     private let readMarks: @Sendable ([URL]) async -> [URL: TimeMachineExclusion.Standing]
+    private let scan: @Sendable ([URL], Exclusions) async -> ProjectArtifacts.Scan
     /// What was clicked for each project whose marks are being written.
     private var backupsBeingChanged: [URL: Bool] = [:]
     @ObservationIgnored private var ownMarkChanges = TimeMachineExclusion.OwnChanges()
@@ -65,9 +66,13 @@ final class ProjectLibrary {
         markingForBackups mark: @escaping @Sendable (Bool, [URL]) async -> [URL: TimeMachineExclusion.Refusal] =
             TimeMachineExclusion.marking,
         readingBackupMarks readMarks: @escaping @Sendable ([URL]) async -> [URL: TimeMachineExclusion.Standing] =
-            TimeMachineExclusion.standings(of:)
+            TimeMachineExclusion.standings(of:),
+        scanning scan: @escaping @Sendable ([URL], Exclusions) async -> ProjectArtifacts.Scan = {
+            await ProjectArtifacts.scan(roots: $0, exclusions: $1)
+        }
     ) {
         self.defaults = defaults
+        self.scan = scan
         self.mark = mark
         self.readMarks = readMarks
         folders = (defaults.array(forKey: Self.foldersKey) as? [String] ?? [])
@@ -97,8 +102,8 @@ final class ProjectLibrary {
     /// older scan of a folder just removed from the list, whose results then never land.
     func refresh() async {
         let folders = folders
-        guard let (scan, read, readFrom) = await scanRun.run({ [readMarks] in
-            let scan = await ProjectArtifacts.scan(roots: folders, exclusions: ExclusionsStore.shared.exclusions)
+        guard let (scan, read, readFrom) = await scanRun.run({ [readMarks, scan] in
+            let scan = await scan(folders, ExclusionsStore.shared.exclusions)
             let start = ContinuousClock.now
             return (scan, await readMarks(scan.artifacts.map(\.url)), start)
         }) else { return }

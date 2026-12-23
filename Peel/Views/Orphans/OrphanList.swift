@@ -30,6 +30,12 @@ struct OrphanList: View {
     static let otherAccountsNote: LocalizedStringResource =
         "An app one of them keeps in its own Applications folder is not visible from here, so check what you move from /Library."
 
+    fileprivate static var otherAccountsNotice: some View {
+        Notice(title: Text(otherAccounts), detail: Text(otherAccountsNote), kind: .note) {}
+            .padding(.vertical, 6)
+            .listRowSeparator(.hidden)
+    }
+
     static func placesUnread(_ count: Int) -> LocalizedStringResource {
         "It did not read ^[\(count) place](inflect: true) where apps are. Nothing is listed, since the files of an app it cannot see would look orphaned."
     }
@@ -54,19 +60,10 @@ struct OrphanList: View {
 
         List(selection: $orphans.selection) {
             if Self.saysOwnersCannotBeRead(owners: orphans.owners) {
-                Notice(
-                    title: Text(Self.ownersUnreadable),
-                    detail: Text(verbatim: ownersUnreadableDetail)
-                ) {
-                    Button("Open Peel Settings") { SettingsPane.exclusions.open(with: openSettings) }
-                }
-                    .padding(.vertical, 6)
-                    .listRowSeparator(.hidden)
+                OwnersUnreadableNotice(why: ownersUnreadableDetail)
             }
             if orphans.scan?.otherAccountsMayOwn == true {
-                Notice(title: Text(Self.otherAccounts), detail: Text(Self.otherAccountsNote), kind: .note) {}
-                    .padding(.vertical, 6)
-                    .listRowSeparator(.hidden)
+                Self.otherAccountsNotice
             }
             if let scan = orphans.scan {
                 SkippedFolderNotices(
@@ -538,6 +535,19 @@ private struct OrphanNamesLayout<Title: View, Identifier: View>: View {
     }
 }
 
+private struct OwnersUnreadableNotice: View {
+    @Environment(\.openSettings) private var openSettings
+    let why: String
+
+    var body: some View {
+        Notice(title: Text(OrphanList.ownersUnreadable), detail: Text(verbatim: why)) {
+            Button("Open Peel Settings") { SettingsPane.exclusions.open(with: openSettings) }
+        }
+        .padding(.vertical, 6)
+        .listRowSeparator(.hidden)
+    }
+}
+
 /// Orphaned Files while its first scan runs: the note about the Mac's other accounts and the row of what needs an
 /// administrator where they showed last time, then the groups, each with its mark, second line and figure where it
 /// had them.
@@ -556,16 +566,13 @@ private struct OrphanSkeleton: View {
         let keepsAMarksPlace = groups.contains { $0.kind & Self.hasMark != 0 }
         SkeletonList {
             if ownersUnreadable {
-                SkeletonNotice(kind: SkeletonNotice.kind(buttons: 1, isPadded: true))
+                OwnersUnreadableNotice(why: "")
             }
             if !notes.isEmpty {
-                Notice(
-                    title: Text(OrphanList.otherAccounts), detail: Text(OrphanList.otherAccountsNote), kind: .note
-                ) {}
-                    .padding(.vertical, 6)
-                    .listRowSeparator(.hidden)
+                OrphanList.otherAccountsNotice
             }
             SkeletonNotices(rows: skipped)
+                .padding(.vertical, 6)
             if !administrator.isEmpty {
                 OrphanListRow(keepsAMarksPlace: keepsAMarksPlace) {
                     NativeCheckbox(isOn: .constant(false), label: "")
@@ -592,27 +599,43 @@ private struct OrphanSkeleton: View {
                         .opacity(row.kind & Self.hasMark == 0 ? 0 : 1)
                 } names: {
                     OrphanNamesLayout {
-                        SkeletonText(SkeletonWords.identifier(row.id))
+                        SkeletonText(SkeletonWords.identifier(row.index))
                     } identifier: {
                         if row.kind & Self.hasSecondLine != 0 {
-                            SkeletonText(SkeletonWords.identifier(row.id + 7))
+                            SkeletonText(SkeletonWords.identifier(row.index + 7))
                         }
                     }
                 } figure: {
                     if row.kind & Self.hasFigure != 0 {
-                        SkeletonText(SkeletonWords.size(row.id))
+                        SkeletonText(SkeletonWords.size(row.index))
                             .rowFigure()
                     }
                 }
             }
             .listRows()
+            NotSearchedSkeleton(places: SkeletonShapes.part(4, of: .orphans, fresh: [])) {
+                OrphanListRow(keepsAMarksPlace: keepsAMarksPlace) {
+                    ExplainingCheckbox(isOn: .constant(false), label: "")
+                } mark: {
+                    Image(systemName: "exclamationmark.triangle")
+                        .hidden()
+                } names: {
+                    VStack(alignment: .leading, spacing: 1) {
+                        NotSearched.SkeletonName()
+                        NotSearched.SkeletonDetails()
+                            .font(.caption)
+                    }
+                } figure: {
+                    ShowInFinderButton(url: SkeletonWords.folder)
+                }
+            }
         }
     }
 
-    /// The page's shape: whether the note about other accounts shows, whether anything needs an administrator, for
-    /// each group in the order the page lists it, whether its row has a second line, a mark and a figure, and a notice
-    /// for each folder the scan did not read whole.
+    /// The shape of the page: a part for each section, in their order, and for each group what its row shows. With
+    /// nothing found it has none, since a message then stands over the places the scan did not search.
     static func shape(of scan: OrphanScan, canUseHelper: Bool) -> [[Int]] {
+        guard !OrphanList.opensWithNothingFound(scan) else { return [] }
         let groups = OrphanGroup.listed(scan.groups) { $0.movable(canUseHelper: canUseHelper) }
         return [
             scan.otherAccountsMayOwn ? [0] : [],
@@ -621,10 +644,11 @@ private struct OrphanSkeleton: View {
                 (group.rememberedApp == nil ? 0 : hasSecondLine) | (group.confidence.tint == nil ? 0 : hasMark)
                     | (group.figure(canUseHelper: canUseHelper) == nil ? 0 : hasFigure)
             },
-            Array(
-                repeating: SkeletonNotice.kind(buttons: 1, isPadded: true),
-                count: scan.crowdedFolders.count + scan.cutShortLocations.count
+            SkeletonNotice.kinds(
+                unread: [], needsFullDiskAccess: false, crowded: scan.crowdedFolders.count,
+                cutShort: scan.cutShortLocations.count
             ),
+            Array(repeating: 0, count: scan.keptElsewhere.count),
         ]
     }
 }

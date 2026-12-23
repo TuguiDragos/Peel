@@ -34,9 +34,12 @@ extension HomebrewRetirement {
             return Text(LocalizedStringResource("Disabled (Homebrew)", defaultValue: "Disabled", comment: "Status under a Homebrew package's name: Homebrew has stopped offering the package."))
         case .deprecated:
             if let date = upcomingDisableDate(now: now) { return Text("Will be disabled on \(date.formatted(Self.day))") }
-            return Text(LocalizedStringResource("Deprecated (Homebrew)", defaultValue: "Deprecated", comment: "Status under a Homebrew package's name: Homebrew plans to stop offering the package."))
+            return Self.deprecated
         }
     }
+
+    /// The line under a deprecated package that has no date yet.
+    static let deprecated = Text(LocalizedStringResource("Deprecated (Homebrew)", defaultValue: "Deprecated", comment: "Status under a Homebrew package's name: Homebrew plans to stop offering the package."))
 
     /// The explanation on the package's page: the reason, what it means for the installed package, and what
     /// Homebrew suggests instead, one paragraph each.

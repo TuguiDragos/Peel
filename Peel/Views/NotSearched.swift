@@ -61,3 +61,37 @@ struct NotSearchedRow: View {
         .help(Text(verbatim: NotSearched.whyNot(place).detail))
     }
 }
+
+/// The places left out, in the skeleton of a list, each as `row` lays it out.
+struct NotSearchedSkeleton<Row: View>: View {
+    let places: [SkeletonRow]
+    @ViewBuilder let row: Row
+
+    var body: some View {
+        if !places.isEmpty {
+            Section {
+                ForEach(places) { _ in row }
+                    .listRows()
+            } header: {
+                SkeletonText(String(localized: NotSearched.heading))
+            }
+        }
+    }
+}
+
+extension NotSearched {
+    struct SkeletonName: View {
+        var body: some View {
+            SkeletonText(SkeletonWords.folder.abbreviatedPath)
+                .lineLimit(1)
+        }
+    }
+
+    struct SkeletonDetails: View {
+        var body: some View {
+            SkeletonText(String(localized: "A link to \(SkeletonWords.folder.abbreviatedPath)"))
+                .lineLimit(1)
+            SkeletonText(String(localized: NotSearched.reason))
+        }
+    }
+}

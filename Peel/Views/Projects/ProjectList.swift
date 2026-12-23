@@ -37,13 +37,7 @@ struct ProjectList: View {
                 SkippedFolderNotices(crowded: projects.crowded, cutShort: [], subject: .files)
             }
             if !projects.unsearchable.isEmpty, !filtered.isEmpty {
-                Notice(
-                    title: Text("Some folders couldn’t be searched"),
-                    detail: Text(verbatim: Self.reasons(projects.unsearchable)),
-                    kind: .note
-                ) {}
-                .padding(.vertical, 6)
-                .listRowSeparator(.hidden)
+                Self.unsearchableNotice(Self.reasons(projects.unsearchable))
             }
             ForEach(filtered) { group in
                 ProjectRow(group: group)
@@ -95,6 +89,9 @@ struct ProjectList: View {
         } skeleton: {
             SkeletonList {
                 SkeletonNotices(rows: SkeletonShapes.part(1, of: .projects, fresh: []))
+                if !SkeletonShapes.part(2, of: .projects, fresh: []).isEmpty {
+                    Self.unsearchableNotice("")
+                }
                 ForEach(SkeletonShapes.part(0, of: .projects, fresh: Array(repeating: 1, count: 12))) { row in
                     SkeletonToolRow(row: row, hasDetails: row.kind == 1)
                 }
@@ -102,7 +99,7 @@ struct ProjectList: View {
             }
         }
         .remembersSkeletonShape(of: .projects) {
-            projects.groups.map { [$0.prefix(SkeletonShapes.most).map(Self.skeletonKind), skeletonNotices] }
+            projects.groups.map { [$0.prefix(SkeletonShapes.most).map(Self.skeletonKind)] + skeletonNotices }
         }
         .columnSearch(
             text: $searchText, prompt: "Search Build Artifacts",
@@ -209,18 +206,22 @@ struct ProjectList: View {
             .joined(separator: "\n\n")
     }
 
-    /// The notices over the projects, as the page's skeleton keeps them.
-    private var skeletonNotices: [Int] {
+    private static func unsearchableNotice(_ reasons: String) -> some View {
+        Notice(
+            title: Text("Some folders couldn’t be searched"), detail: Text(verbatim: reasons), kind: .note
+        ) {}
+        .padding(.vertical, 6)
+        .listRowSeparator(.hidden)
+    }
+
+    /// For the skeleton: the notices on folders Peel did not read, then the one on those it could not search.
+    private var skeletonNotices: [[Int]] {
         guard projects.groups?.isEmpty == false else { return [] }
-        var notices: [Int] = []
-        if !projects.unreadable.isEmpty {
-            notices.append(SkeletonNotice.kind(buttons: projects.needsFullDiskAccess ? 2 : 1, isPadded: true))
-        }
-        notices += Array(repeating: SkeletonNotice.kind(buttons: 1, isPadded: false), count: projects.crowded.count)
-        if !projects.unsearchable.isEmpty {
-            notices.append(SkeletonNotice.kind(buttons: 0, isPadded: true))
-        }
-        return notices
+        let unread = SkeletonNotice.kinds(
+            unread: projects.unreadable, needsFullDiskAccess: projects.needsFullDiskAccess,
+            crowded: projects.crowded.count
+        )
+        return [unread, projects.unsearchable.isEmpty ? [] : [0]]
     }
 
     /// What a project's row is like, for the page's skeleton: whether it has a line of details.

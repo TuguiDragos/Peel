@@ -6,10 +6,19 @@ import SwiftUI
 /// A page's list drawn as a placeholder of itself while the page's first scan runs: every word a bar and every symbol
 /// and box a shape, in `SkeletonInk`. It is not clicked, read or scrolled.
 struct SkeletonList<Rows: View>: View {
+    @Environment(\.skeletonBeginning) private var beginning
+    /// Whether the list of the page opens with these rows, with nothing of the page over them.
+    var opensThePage = false
     @ViewBuilder let rows: Rows
 
     var body: some View {
         List {
+            // Under the heading a list opens with, macOS leaves more room than under a later one.
+            if beginning != nil, !opensThePage {
+                Color.clear
+                    .frame(height: 1)
+                    .listRowSeparator(.hidden)
+            }
             rows
         }
         .redacted(reason: .placeholder)
@@ -56,10 +65,15 @@ private struct BeginsSkeleton: ViewModifier {
 
     func body(content: Content) -> some View {
         if begins, let beginning {
-            // In the window: a coordinate space named outside a list doesn't reach the rows macOS hosts for it.
-            content.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                beginning.report(frame, pixel: 1 / displayScale)
-            }
+            // In the window: a coordinate space named outside a list does not reach the rows macOS hosts for it. Behind
+            // the row, since asked of the row itself it brings back the line the row hides.
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background {
+                    Color.clear.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                        beginning.report(frame, pixel: 1 / displayScale)
+                    }
+                }
         } else {
             content
         }
@@ -68,11 +82,13 @@ private struct BeginsSkeleton: ViewModifier {
 
 /// One row of a skeleton, of the kind its page gave it, such as whether the row had a second line.
 struct SkeletonRow: Identifiable {
+    /// Of its own in the whole skeleton: a list draws two rows with one id alike, whatever sections they are in.
     let id: Int
+    let index: Int
     let kind: Int
 
-    static func rows(_ kinds: [Int]) -> [SkeletonRow] {
-        kinds.enumerated().map { SkeletonRow(id: $0.offset, kind: $0.element) }
+    static func rows(_ kinds: [Int], part: Int = 0) -> [SkeletonRow] {
+        kinds.enumerated().map { SkeletonRow(id: part * 1_000 + $0.offset, index: $0.offset, kind: $0.element) }
     }
 }
 
@@ -94,6 +110,9 @@ struct SkeletonText: View {
 /// A figure as a number of its page's shape, 0 where there was none: how many digits it had and in what unit, each
 /// digit an 8, never the figure itself.
 enum SkeletonFigure {
+    /// The one a page that was never read draws.
+    static let fresh = kept(SizeTotal(known: 888_800_000, isComplete: true))
+
     static func kept(_ figure: SizeTotal?) -> Int {
         figure.map { Int(eights(for: $0.known)) << 2 | ($0.isComplete ? 3 : 1) } ?? 0
     }
@@ -117,22 +136,60 @@ enum SkeletonFigure {
 /// A `ToolRow` of a skeleton: its symbol, a name, a line of details where it had one, and a figure where it had one.
 struct SkeletonToolRow: View {
     let row: SkeletonRow
+    /// The title its page gives the row, and a figure as wide as the one it had, so the title wraps as it does there.
+    var title: LocalizedStringResource?
+    var figure: SizeTotal?
     var hasDetails = true
     var hasFigure = true
 
     var body: some View {
         ToolRow(systemImage: "circle") {
-            SkeletonText(SkeletonWords.name(row.id))
-                .lineLimit(1)
+            SkeletonTitle(title: title, index: row.index)
         } details: {
             if hasDetails {
-                SkeletonText(SkeletonWords.detail(row.id))
+                SkeletonText(SkeletonWords.detail(row.index))
             }
         } trailing: {
             if hasFigure {
-                SkeletonText(SkeletonWords.size(row.id))
+                SkeletonText(figure?.text ?? SkeletonWords.size(row.index))
                     .rowFigure()
             }
+        }
+    }
+}
+
+/// Names in a sentence, kept as a number: how many, and how wide together, so the sentence wraps where it did.
+enum SkeletonNames {
+    private static let letter = "s"
+
+    static func kept(_ names: [String]) -> Int { names.count | names.reduce(0) { $0 + letters(asWideAs: $1) } << 8 }
+
+    static func of(_ kept: Int) -> [String] {
+        let count = kept & 255, letters = kept >> 8
+        return (0..<count).map { name(of: letters / count + ($0 < letters % count ? 1 : 0)) }
+    }
+
+    static func letters(asWideAs name: String) -> Int { Int((width(of: name) / width(of: letter)).rounded()) }
+
+    static func name(of letters: Int) -> String { String(repeating: letter, count: letters) }
+
+    private static func width(of text: String) -> Double {
+        (text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]).width
+    }
+}
+
+/// The title of a row of a skeleton: the one its page gives, on up to two lines, or a made-up name.
+struct SkeletonTitle: View {
+    let title: LocalizedStringResource?
+    let index: Int
+
+    var body: some View {
+        if let title {
+            SkeletonText(String(localized: title))
+                .lineLimit(2)
+        } else {
+            SkeletonText(SkeletonWords.name(index))
+                .lineLimit(1)
         }
     }
 }
@@ -142,22 +199,44 @@ struct SkeletonRemovalRow: View {
     let row: SkeletonRow
     let isFirst: Bool
     var hasKind = true
-    /// Whether the row says, under its path, when its file was last modified.
-    var hasDetail = false
     var hasNoteColumn = false
-    private static let kinds: [SearchLocation.Kind] = [
+    var isReadOnly = false
+
+    /// `place` is where the item of the row sits, whose symbol and words the row takes.
+    static func kind(
+        fileIcon: Bool = false, note: Bool = false, badge: RemovalRow.BadgeKind? = nil,
+        place: SearchLocation.Kind? = nil
+    ) -> Int {
+        let place = place.flatMap(SearchLocation.Kind.allCases.firstIndex).map { $0 + 1 } ?? 0
+        return (fileIcon ? 1 : 0) | (note ? 2 : 0) | (badge?.rawValue ?? 0) << 2 | place << 4
+    }
+
+    private static let places: [SearchLocation.Kind] = [
         .applicationSupport, .caches, .preferences, .containers, .logs, .savedApplicationState, .httpStorages,
     ]
 
+    private var place: SearchLocation.Kind {
+        let kept = (row.kind >> 4) - 1
+        return SearchLocation.Kind.allCases.indices.contains(kept)
+            ? SearchLocation.Kind.allCases[kept] : Self.places[row.index % Self.places.count]
+    }
+
     var body: some View {
+        let hasFileIcon = row.kind & 1 == 1
+        let kind = hasFileIcon ? "Application" : place.title
+        let badge = RemovalRow.BadgeKind(rawValue: row.kind >> 2 & 3)
         RemovalRow(
-            url: URL(filePath: "/Users/you/Library/Caches").appending(path: SkeletonWords.identifier(row.id)),
-            icon: .symbol("doc"),
-            detail: hasDetail ? "Modified \(Date.now.addingTimeInterval(-2 * 86_400), format: .sinceNow)" : nil,
-            kind: hasKind ? Self.kinds[row.id % Self.kinds.count].title : nil,
-            size: Int64(row.id % 7 + 1) * 4_096_000,
+            url: URL(filePath: "/Users/you/Library/Caches").appending(path: SkeletonWords.identifier(row.index)),
+            icon: hasFileIcon ? .anyFile : .symbol(place.symbolName),
+            detail: row.kind & 2 == 2 ? kind : nil,
+            kind: hasKind ? kind : nil,
+            size: Int64(row.index % 7 + 1) * 4_096_000,
+            isLocked: badge == .needsAnAdministrator,
+            isExcluded: badge == .excluded,
+            isLeftAlone: badge == .leftAlone,
             isFirst: isFirst,
             hasNoteColumn: hasNoteColumn,
+            isReadOnly: isReadOnly,
             selection: SkeletonSelection(),
             isSelected: false
         )
@@ -165,17 +244,21 @@ struct SkeletonRemovalRow: View {
 }
 
 /// A table of a skeleton: its heading with a count and, where its rows can be chosen, a Select menu at its other end,
-/// its columns' headings, and its rows.
-struct SkeletonTable<Title: View>: View {
+/// the headings of its columns, its rows, and the notes under them.
+struct SkeletonTable<Title: View, Notes: View>: View {
     let rows: [SkeletonRow]
     /// Whether its heading counts its rows and their size.
     var counts = true
+    /// Whether its rows can be selected, which gives them checkboxes and its heading a Select menu.
     var selects = true
     /// Whether its columns have headings and its rows a kind, and whether its rows keep room for a note.
     var hasColumns = true
     var hasNotes = true
+    /// Whether a line stands between those headings and its first row.
+    var linesItsHeadings = false
     /// True for the table a skeleton under a page's header begins with.
     var begins = false
+    @ViewBuilder let notes: Notes
     @ViewBuilder let title: Title
 
     var body: some View {
@@ -184,9 +267,13 @@ struct SkeletonTable<Title: View>: View {
                 RemovalColumnHeaders()
             }
             ForEach(rows) { row in
-                SkeletonRemovalRow(row: row, isFirst: row.id == 0, hasKind: hasColumns, hasNoteColumn: hasNotes)
+                SkeletonRemovalRow(
+                    row: row, isFirst: row.index == 0 && !linesItsHeadings, hasKind: hasColumns,
+                    hasNoteColumn: hasNotes, isReadOnly: !selects
+                )
             }
             .listRowSeparator(.hidden)
+            notes
         } header: {
             SectionHeaderLine {
                 title
@@ -205,6 +292,18 @@ struct SkeletonTable<Title: View>: View {
     }
 }
 
+extension SkeletonTable where Notes == EmptyView {
+    init(
+        rows: [SkeletonRow], counts: Bool = true, selects: Bool = true, hasColumns: Bool = true, hasNotes: Bool = true,
+        linesItsHeadings: Bool = false, begins: Bool = false, @ViewBuilder title: () -> Title
+    ) {
+        self.init(
+            rows: rows, counts: counts, selects: selects, hasColumns: hasColumns, hasNotes: hasNotes,
+            linesItsHeadings: linesItsHeadings, begins: begins, notes: { EmptyView() }, title: title
+        )
+    }
+}
+
 /// The Select menu at the end of a table's heading, as a shape of its own frame.
 struct SkeletonSelectMenu: View {
     var body: some View {
@@ -217,32 +316,27 @@ struct SkeletonSelectMenu: View {
     }
 }
 
-/// A notice a page showed over what it found, in its skeleton: drawn as a notice, so it is as tall, with a circled i
-/// where it had one, as many buttons, and the room the page gives it above and below.
-struct SkeletonNotice: View {
-    let kind: Int
+/// The notices several pages share, each drawn in a skeleton as on the page, with a made-up folder.
+enum SkeletonNotice: Int, CaseIterable {
+    case unread = 1
+    case unreadWithoutFullDiskAccess
+    case notLookedInside
+    case lookedInsidePart
+    case needsTheHelper
 
-    static func kind(hasDetail: Bool = true, buttons: Int, isPadded: Bool) -> Int {
-        (hasDetail ? 1 : 0) | min(buttons, 3) << 1 | (isPadded ? 8 : 0)
+    /// What a page keeps of its notices on the folders not read, or not whole. The first keeps how many it counts,
+    /// since its words follow the number.
+    static func kinds(unread: [URL], needsFullDiskAccess: Bool, crowded: Int = 0, cutShort: Int = 0) -> [Int] {
+        let folders: Self = needsFullDiskAccess ? .unreadWithoutFullDiskAccess : .unread
+        let skipped: [Self] = Array(repeating: .notLookedInside, count: crowded)
+            + Array(repeating: .lookedInsidePart, count: cutShort)
+        return (unread.isEmpty ? [] : [folders.rawValue | unread.count << 3]) + skipped.map(\.rawValue)
     }
 
-    static func isPadded(_ kind: Int) -> Bool {
-        kind & 8 == 8
-    }
+    /// The notice of a row of `kinds`, and how many folders it counts.
+    static func of(_ kind: Int) -> (notice: Self?, count: Int) { (Self(rawValue: kind & 7), max(1, kind >> 3)) }
 
-    var body: some View {
-        Notice(
-            title: Text(verbatim: SkeletonWords.noticeTitle),
-            detail: kind & 1 == 1 ? Text(verbatim: "") : nil,
-            kind: .note
-        ) {
-            ForEach(0..<(kind >> 1 & 3), id: \.self) { index in
-                Button {} label: { Text(verbatim: SkeletonWords.button(index)) }
-            }
-        }
-        .padding(.vertical, kind & 8 == 8 ? 6 : 0)
-        .listRowSeparator(.hidden)
-    }
+    var isAboutUnreadFolders: Bool { self == .unread || self == .unreadWithoutFullDiskAccess }
 }
 
 /// The notices a page showed over what it found, in its skeleton, the first marked with `begins`.
@@ -252,8 +346,25 @@ struct SkeletonNotices: View {
 
     var body: some View {
         ForEach(rows) { row in
-            SkeletonNotice(kind: row.kind)
-                .beginsSkeleton(begins && row.id == 0)
+            let (kind, count) = SkeletonNotice.of(row.kind)
+            notice(kind, folders: Array(repeating: SkeletonWords.folder, count: count))
+                .beginsSkeleton(begins && row.index == 0)
+        }
+    }
+
+    @ViewBuilder
+    private func notice(_ kind: SkeletonNotice?, folders: [URL]) -> some View {
+        switch kind {
+        case .unread: UnreadFolders(folders: folders, needsFullDiskAccess: false)
+        case .unreadWithoutFullDiskAccess: UnreadFolders(folders: folders, needsFullDiskAccess: true)
+        case .notLookedInside:
+            SkippedFolderNotices(
+                crowded: [CrowdedFolder(url: SkeletonWords.folder, entries: nil)], cutShort: [], subject: .files
+            )
+        case .lookedInsidePart:
+            SkippedFolderNotices(crowded: [], cutShort: [SkeletonWords.folder], subject: .files)
+        case .needsTheHelper: HelperRequiredBanner(need: .moving(1))
+        case nil: EmptyView()
         }
     }
 }
@@ -263,14 +374,17 @@ private final class SkeletonSelection: RowSelection {
     var selectedURLs: Set<URL> = []
 }
 
-/// An icon drawn as a shape of its size: rounded, as macOS draws an app's icon, or a circle.
+/// An icon drawn as a shape: the rounded square of the icon of an app, inside the margin macOS leaves around it.
 struct SkeletonIcon: View {
+    @Environment(\.displayScale) private var displayScale
     let size: CGFloat
-    var isRound = false
 
     var body: some View {
-        RoundedRectangle(cornerRadius: isRound ? size / 2 : size * 0.22, style: .continuous)
+        // In the template Apple gives for these icons the square is 824 of 1024 points wide, its corners 185.4.
+        let margin = (size * 100 / 1024 * displayScale).rounded(.down) / displayScale
+        RoundedRectangle(cornerRadius: (size - 2 * margin) * 0.225, style: .continuous)
             .fill(SkeletonInk())
+            .padding(margin)
             .frame(width: size, height: size)
     }
 }
@@ -278,7 +392,12 @@ struct SkeletonIcon: View {
 extension View {
     /// This, or in a skeleton a shape of its very frame in `SkeletonInk`, rounded by `cornerRadius`.
     func drawnInSkeleton(cornerRadius: CGFloat) -> some View {
-        modifier(SkeletonShape(cornerRadius: cornerRadius))
+        drawnInSkeleton(as: .rect(cornerRadius: cornerRadius, style: .continuous))
+    }
+
+    /// The same as `shape`, such as a circle for a symbol, which is rarely as wide as it is tall.
+    func drawnInSkeleton(as shape: some Shape) -> some View {
+        modifier(SkeletonShape(shape: shape))
     }
 }
 
@@ -286,13 +405,13 @@ extension Text {
     /// This text, or in a skeleton a bar for each of its lines, as wide as the line and as tall as its capitals.
     /// `font` is the one the text sets on itself, when it does: a bar reads the font around it otherwise.
     func barInSkeleton(_ font: Font? = nil) -> some View {
-        modifier(SkeletonBar(always: false, font: font))
+        modifier(SkeletonBar(always: false, font: font, isEmpty: self == Text(verbatim: "")))
     }
 }
 
-private struct SkeletonShape: ViewModifier {
+private struct SkeletonShape<Drawn: Shape>: ViewModifier {
     @Environment(\.redactionReasons) private var redaction
-    let cornerRadius: CGFloat
+    let shape: Drawn
 
     func body(content: Content) -> some View {
         if redaction.contains(.placeholder) {
@@ -300,10 +419,7 @@ private struct SkeletonShape: ViewModifier {
             content
                 .unredacted()
                 .hidden()
-                .overlay {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(SkeletonInk())
-                }
+                .overlay { shape.fill(SkeletonInk()) }
         } else {
             content
         }
@@ -316,9 +432,11 @@ private struct SkeletonBar: ViewModifier {
     @Environment(\.fontResolutionContext) private var context
     let always: Bool
     var font: Font?
+    /// An empty text has no bar, and with a renderer it would lose its baseline, which places what is beside it.
+    var isEmpty = false
 
     func body(content: Content) -> some View {
-        if always || redaction.contains(.placeholder) {
+        if always || (redaction.contains(.placeholder) && !isEmpty) {
             let capitals = CTFontGetCapHeight((font ?? around ?? .body).resolve(in: context).ctFont)
             // SwiftUI draws selectable text without its renderer, so a bar is never selectable.
             content
@@ -356,6 +474,23 @@ struct SkeletonInk: ShapeStyle {
     }
 }
 
+/// What a skeleton draws as its page does, such as the line between two rows or the box of a notice. In the dark the
+/// light dims it with the rest, so there it is drawn as much stronger, and it stays the same when the page comes.
+struct KeptInSkeleton<Style: ShapeStyle>: ShapeStyle {
+    let style: Style
+
+    func resolve(in environment: EnvironmentValues) -> some ShapeStyle {
+        style.opacity(environment.strengthOfWhatASkeletonKeeps)
+    }
+}
+
+extension EnvironmentValues {
+    /// By how much `KeptInSkeleton` draws stronger here.
+    nonisolated var strengthOfWhatASkeletonKeeps: Double {
+        redactionReasons.contains(.placeholder) && colorScheme == .dark ? 1 / SkeletonLightView.restInTheDark : 1
+    }
+}
+
 /// Words of the lengths a page's own words have, for the width of a skeleton's bars. Never shown.
 enum SkeletonWords {
     private static let names = [
@@ -387,17 +522,7 @@ enum SkeletonWords {
         "352 kB", "242 kB", "57 kB", "8 kB",
     ]
 
-    /// The words of a page's usual notice and of its buttons, in the language Peel speaks.
-    static var noticeTitle: String { String(localized: "Full Disk Access is off") }
-
-    static func button(_ index: Int) -> String {
-        let buttons = [
-            String(localized: "Show Folders"),
-            String(localized: "Turn On Full Disk Access"),
-            String(localized: "Open Peel Settings"),
-        ]
-        return buttons[index % buttons.count]
-    }
+    static let folder = URL(filePath: "/Users/you/Library/Application Support", directoryHint: .isDirectory)
 
     static func name(_ index: Int) -> String { names[index % names.count] }
     static func identifier(_ index: Int) -> String { identifiers[index % identifiers.count] }
@@ -474,6 +599,13 @@ enum SkeletonShapes {
         return parts.allSatisfy(\.isEmpty)
     }
 
+    /// The parts of the page of `tool` from `first` on, where it keeps one for each thing it has.
+    static func parts(from first: Int, of tool: Tool, fresh: [[Int]]) -> [[Int]] {
+        guard let all = PeelPreferences.store.dictionary(forKey: SettingsKey.skeletonShapes)?[tool.rawValue] as? [[Int]]
+        else { return fresh }
+        return Array(all.dropFirst(first))
+    }
+
     /// The last part of a page with a total in its header: whether that total was only a lower bound.
     static func total(_ total: SizeTotal) -> [Int] { total.isComplete ? [] : [1] }
 
@@ -499,9 +631,9 @@ enum SkeletonShapes {
     ) -> [SkeletonRow] {
         let all = defaults.dictionary(forKey: SettingsKey.skeletonShapes)
         guard let parts = pages.lazy.compactMap({ all?[$0] as? [[Int]] }).first else {
-            return SkeletonRow.rows(fresh)
+            return SkeletonRow.rows(fresh, part: index)
         }
-        return SkeletonRow.rows(index < parts.count ? Array(parts[index].prefix(most)) : [])
+        return SkeletonRow.rows(index < parts.count ? Array(parts[index].prefix(most)) : [], part: index)
     }
 }
 

@@ -18,9 +18,7 @@ struct BackgroundItemList: View {
         List(selection: $backgroundItems.selection) {
             RemovalsHeldBanner(recordsInHistory: false)
             if let note = backgroundItems.missingNote, !filtered.isEmpty {
-                Notice(title: Text("Part of this list may be missing"), detail: Text(verbatim: note), kind: .note) {}
-                    .padding(.vertical, 6)
-                    .listRowSeparator(.hidden)
+                Self.missingNotice(note)
             }
             section(Text("Agents"), items: agents, opensTheList: nothingAbove)
             section(
@@ -135,10 +133,14 @@ struct BackgroundItemList: View {
             items.filter { $0.kind == kind }.map { item in
                 BackgroundItemRow.linesUnderTheLabel(of: item, ownerName: ownerName(of: item))
             }
-        } + [backgroundItems.missingNote == nil || items.isEmpty ? [] : [Self.missingNote]]
+        } + [backgroundItems.missingNote == nil || items.isEmpty ? [] : [0]]
     }
 
-    private static let missingNote = SkeletonNotice.kind(buttons: 0, isPadded: true)
+    fileprivate static func missingNotice(_ why: String) -> some View {
+        Notice(title: Text("Part of this list may be missing"), detail: Text(verbatim: why), kind: .note) {}
+            .padding(.vertical, 6)
+            .listRowSeparator(.hidden)
+    }
 
     private func phase(_ filtered: [BackgroundItem]) -> ScanPhase {
         if backgroundItems.items == nil { return backgroundItems.scanRun.wasStopped ? .stopped : .scanning(.walk) }
@@ -451,7 +453,9 @@ private struct BackgroundItemSkeleton: View {
         let nothingAbove = !isHeld && notices.isEmpty
         SkeletonList {
             RemovalsHeldBanner(recordsInHistory: false)
-            SkeletonNotices(rows: notices)
+            if !notices.isEmpty {
+                BackgroundItemList.missingNotice("")
+            }
             section("Agents", agents, opensTheList: nothingAbove)
             section("Daemons", daemons, opensTheList: nothingAbove && agents.isEmpty)
         }
@@ -468,10 +472,10 @@ private struct BackgroundItemSkeleton: View {
                             .imageScale(.small)
                             .drawnInSkeleton(cornerRadius: .infinity)
                     } lines: {
-                        SkeletonText(SkeletonWords.identifier(row.id))
+                        SkeletonText(SkeletonWords.identifier(row.index))
                             .lineLimit(1)
                         ForEach(0..<row.kind, id: \.self) { line in
-                            SkeletonText(SkeletonWords.caption(row.id + line))
+                            SkeletonText(SkeletonWords.caption(row.index + line))
                                 .font(.caption)
                         }
                     }

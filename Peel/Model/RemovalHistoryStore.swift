@@ -141,6 +141,7 @@ final class RemovalHistoryStore {
     private let knowsTheExclusions: () -> Bool
     private let removesPeel: () -> Bool
     private let restoring: ([TrashedItem], Bool) async -> TrashService.Restored
+    private let reading: @Sendable (RemovalLog) async -> RemovalLogOutcome
     private let announcing: (AttributedString) -> Void
     /// Read again here once History has counted a removal, rather than by each tool.
     var stats: LifetimeStats?
@@ -239,10 +240,12 @@ final class RemovalHistoryStore {
         restoring: @escaping ([TrashedItem], Bool) async -> TrashService.Restored = { items, canUseHelper in
             await TrashService(exclusions: ExclusionsStore.shared.exclusions).restore(items, canUseHelper: canUseHelper)
         },
+        reading: @escaping @Sendable (RemovalLog) async -> RemovalLogOutcome = { await $0.loadForgettingWhatIsBack() },
         announcing: @escaping (AttributedString) -> Void = { AccessibilityNotification.Announcement($0).post() },
         defaults: UserDefaults = PeelPreferences.store
     ) {
         self.log = log
+        self.reading = reading
         self.defaults = defaults
         self.refusals = refusals
         self.deletions = deletions ?? HomebrewDeletionLog(url: HomebrewDeletionLog.url(beside: log.url))
@@ -254,7 +257,7 @@ final class RemovalHistoryStore {
     }
 
     func load() async {
-        await apply(await log.loadForgettingWhatIsBack())
+        await apply(await reading(log))
         await loadRefusals()
         await loadHomebrewDeletions()
         hasLoaded = true

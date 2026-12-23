@@ -342,7 +342,7 @@ struct MoreAboutSkeleton: View {
             ForEach(rows) { row in
                 OpeningRow(
                     symbol: "circle", title: MoreAboutSection.title(files: 2, links: 0), note: "",
-                    detail: SkeletonWords.name(row.id), isFirst: row.id == 0, isOpen: false
+                    detail: SkeletonWords.name(row.index), isFirst: row.index == 0, isOpen: false
                 ) {}
                 .listRowSeparator(.hidden)
             }

@@ -31,6 +31,7 @@ struct RowSymbolButton: View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
                 .labelStyle(.iconOnly)
+                .drawnInSkeleton(as: .circle)
                 .padding(3)
                 .contentShape(.rect)
         }

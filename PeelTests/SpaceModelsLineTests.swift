@@ -60,15 +60,14 @@ struct SpaceModelsLineTests {
     }
 
     @Test func theColumnFadesWhenTheLineComesOrGoesAndNeverForItsFigure() {
-        func rows(models size: Int64?, tall: Int = 180, needsFullDiskAccess: Bool = false) -> [AnyHashable] {
-            let line = size.map { SpaceSkeleton.models | SkeletonFigure.kept(Self.size($0)) << 3 }
-            return SpaceList.rows(
+        func rows(models size: Int64?, needsFullDiskAccess: Bool = false) -> [AnyHashable] {
+            SpaceList.rows(
                 of: SpaceReport(items: [], snapshots: [], needsFullDiskAccess: needsFullDiskAccess),
-                strip: [tall, SpaceSkeleton.purgeable] + [line].compactMap(\.self)
+                strip: DiskStrip(disks: [], snapshots: [], hasModels: size != nil, models: size.map { Self.size($0) })
             )
         }
 
-        #expect(rows(models: 3_000) == rows(models: 40_000_000_000, tall: 200))
+        #expect(rows(models: 3_000) == rows(models: 40_000_000_000))
         #expect(rows(models: 3_000) != rows(models: nil))
         #expect(rows(models: nil) != rows(models: nil, needsFullDiskAccess: true))
     }

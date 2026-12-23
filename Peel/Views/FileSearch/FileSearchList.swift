@@ -6,6 +6,7 @@ struct FileSearchList: View {
     @Environment(SelectionCarrier.self) private var carrier
     @Environment(FileSearchLibrary.self) private var search
     @Environment(ExclusionsStore.self) private var exclusions
+    @Environment(RemovalHistoryStore.self) private var history
     @State private var isShowingFilters = false
 
     static var capWords: String {
@@ -21,10 +22,7 @@ struct FileSearchList: View {
                 // Says the limit rather than counting the rows, since exclusions added after the search take files
                 // out of the list, and can empty it, while the rest stays unlisted.
                 if search.results?.isTruncated == true {
-                    Label(Self.capWords, systemImage: "exclamationmark.magnifyingglass")
-                        .labelStyle(.inline)
-                        .foregroundStyle(.secondary)
-                        .listRowSeparator(.hidden)
+                    FileSearchNote(kind: .limit)
                 }
             }
             if !search.selection.outside.isEmpty {
@@ -35,33 +33,16 @@ struct FileSearchList: View {
                 .listRowSeparator(.hidden)
             }
             ScanResults(skeleton: { FileSearchSkeleton.Rows() }) {
-                if let results = search.results, !results.files.isEmpty, !results.leftOut.isEmpty {
-                    Label {
-                        LeftOutLines(leftOut: results.leftOut, syncedBy: results.syncedBy, alignment: .leading)
-                    } icon: {
-                        Image(systemName: "eye.slash")
+                if let results = search.results, !results.files.isEmpty {
+                    if !results.leftOut.isEmpty {
+                        FileSearchNote(kind: .leftOut(results.leftOut, syncedBy: results.syncedBy))
                     }
-                    .labelStyle(.inline)
-                    .foregroundStyle(.secondary)
-                    .listRowSeparator(.hidden)
-                }
-                if let results = search.results, !results.files.isEmpty, !results.unindexedDisks.isEmpty {
-                    Label(
-                        "Spotlight isn’t indexing \(results.unindexedDisks.formatted(.list(type: .and))), so File Search can’t find anything there.",
-                        systemImage: "magnifyingglass"
-                    )
-                    .labelStyle(.inline)
-                    .foregroundStyle(.secondary)
-                    .listRowSeparator(.hidden)
-                }
-                if let results = search.results, !results.files.isEmpty, !results.staleDisks.isEmpty {
-                    Label(
-                        "Spotlight has stopped updating its index of \(results.staleDisks.formatted(.list(type: .and))), as it does when a disk is full, so files added or changed since may be missing here.",
-                        systemImage: "magnifyingglass"
-                    )
-                    .labelStyle(.inline)
-                    .foregroundStyle(.secondary)
-                    .listRowSeparator(.hidden)
+                    if !results.unindexedDisks.isEmpty {
+                        FileSearchNote(kind: .notIndexed(results.unindexedDisks))
+                    }
+                    if !results.staleDisks.isEmpty {
+                        FileSearchNote(kind: .stale(results.staleDisks))
+                    }
                 }
                 if let results = search.results, !results.files.isEmpty {
                     let list = search.selection.rows(showing: results.files, recommended: search.recommendedURLs)
@@ -156,7 +137,7 @@ struct FileSearchList: View {
                 }
             }
         } skeleton: {
-            SkeletonList {
+            SkeletonList(opensThePage: MovesHeld.reason(exclusions: exclusions, history: history) == nil) {
                 FileSearchSkeleton.Limit()
                 // Keeps the room of the line the page shows between them, which shows through the skeleton.
                 if !search.selection.outside.isEmpty {
@@ -173,8 +154,9 @@ struct FileSearchList: View {
         .remembersSkeletonShape(of: .fileSearch) {
             search.results.map { results in
                 let list = search.selection.rows(showing: results.files, recommended: search.recommendedURLs)
-                let isOnlyToRead = Self.isOnlyToRead(list, files: results.files)
-                return FileSearchSkeleton.shape(of: results) + [isOnlyToRead ? [1] : []]
+                return FileSearchSkeleton.shape(
+                    of: results, isOnlyToRead: Self.isOnlyToRead(list, files: results.files)
+                )
             }
         }
         .edgeBar(.bottom) {
@@ -249,7 +231,7 @@ struct FileSearchList: View {
                     icon: .file(file.url),
                     detail: nil,
                     kind: "\(file.modificationDate, format: .dateTime.day().month(.abbreviated).year())",
-                    warning: warning(for: file),
+                    warning: Self.warning(for: file),
                     size: file.size,
                     isLeftAlone: file.isLeftAlone,
                     isFirst: file.id == files.first?.id,
@@ -263,7 +245,7 @@ struct FileSearchList: View {
                     url: file.url,
                     icon: .file(file.url),
                     detail: "Modified \(file.modificationDate, format: .sinceNow)",
-                    warning: warning(for: file),
+                    warning: Self.warning(for: file),
                     size: file.size,
                     isLeftAlone: file.isLeftAlone,
                     isFirst: file.id == files.first?.id,
@@ -277,7 +259,7 @@ struct FileSearchList: View {
         .listRowSeparator(.hidden)
     }
 
-    private func warning(for file: FoundFile) -> String? {
+    static func warning(for file: FoundFile) -> String? {
         let lines = [
             file.isOnAReadOnlyDisk
                 ? String(localized: "This disk cannot be changed, so nothing on it can be moved.")
@@ -326,6 +308,7 @@ struct LeftOutLines: View {
                     ForEach(syncedBy, id: \.self) { keeper in
                         if case .app(let app, let marker) = keeper {
                             Text("\(app.name) syncs some of them to your other devices (its marker is \(marker.abbreviatedPath)).")
+                                .barInSkeleton()
                         }
                     }
                 }
@@ -339,10 +322,12 @@ struct LeftOutLines: View {
         if let note = Self.note(for: reason) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(title)
+                    .barInSkeleton()
                 InfoNote(about: Text(title), detail: Text(note), isAlbum: false)
             }
         } else {
             Text(title)
+                .barInSkeleton()
         }
     }
 
@@ -399,31 +384,109 @@ struct OutsideTheSearchLine: View {
     }
 }
 
+private struct FileSearchNote: View {
+    enum Kind {
+        case limit
+        case leftOut([FileSearch.LeftOut: Int], syncedBy: [SyncKeeper])
+        case notIndexed([String])
+        case stale([String])
+    }
+
+    let kind: Kind
+
+    private var symbol: String {
+        switch kind {
+        case .limit: "exclamationmark.magnifyingglass"
+        case .leftOut: "eye.slash"
+        case .notIndexed, .stale: "magnifyingglass"
+        }
+    }
+
+    var body: some View {
+        Label {
+            switch kind {
+            case .limit:
+                Text(verbatim: FileSearchList.capWords)
+                    .barInSkeleton()
+            case .leftOut(let leftOut, let syncedBy):
+                LeftOutLines(leftOut: leftOut, syncedBy: syncedBy, alignment: .leading)
+            case .notIndexed(let disks):
+                Text("Spotlight isn’t indexing \(disks.formatted(.list(type: .and))), so File Search can’t find anything there.")
+                    .barInSkeleton()
+            case .stale(let disks):
+                Text("Spotlight has stopped updating its index of \(disks.formatted(.list(type: .and))), as it does when a disk is full, so files added or changed since may be missing here.")
+                    .barInSkeleton()
+            }
+        } icon: {
+            Image(systemName: symbol)
+                .drawnInSkeleton(as: .circle)
+        }
+        .labelStyle(.inline)
+        .foregroundStyle(.secondary)
+        .listRowSeparator(.hidden)
+    }
+}
+
 /// The files a search will list, as a skeleton: the limit and the notes over them where the last search had them, the
 /// section of files with its heading and Select at its end, and the files as many as the last search listed.
 private enum FileSearchSkeleton {
-    /// The search's shape: how many files it listed, whether it said the limit, and how many lines each of its notes
-    /// over the files had.
-    static func shape(of results: FileSearchResults) -> [[Int]] {
-        guard !results.files.isEmpty else { return [[], [], []] }
-        let leftOut = results.leftOut.isEmpty ? [] : [results.leftOut.count + results.syncedBy.count]
-        let disks = (results.unindexedDisks.isEmpty ? [] : [1]) + (results.staleDisks.isEmpty ? [] : [1])
-        return [SkeletonShapes.counted([results.files.count])[0], results.isTruncated ? [1] : [], leftOut + disks]
+    /// The shape of the search: its files, whether it said the limit, why it left files out, its notes on the disks
+    /// Spotlight does not index, whether it could only be read, and the apps that sync what it left out.
+    static func shape(of results: FileSearchResults, isOnlyToRead: Bool) -> [[Int]] {
+        guard !results.files.isEmpty else { return [] }
+        let reasons = FileSearch.LeftOut.allCases
+        return [
+            results.files.map { row(note: FileSearchList.warning(for: $0) != nil, isLeftAlone: $0.isLeftAlone) },
+            results.isTruncated ? [1] : [],
+            reasons.indices.compactMap { index in results.leftOut[reasons[index]].map { index | $0 << 3 } },
+            [(notIndexed, results.unindexedDisks), (stale, results.staleDisks)].compactMap { note, disks in
+                disks.isEmpty ? nil : note | SkeletonNames.kept(disks) << 2
+            },
+            isOnlyToRead ? [1] : [],
+            results.syncedBy.compactMap { keeper in
+                guard case .app(let app, let marker) = keeper else { return nil }
+                return (SyncApp.allCases.firstIndex(of: app) ?? 0)
+                    | SkeletonNames.letters(asWideAs: marker.abbreviatedPath) << 3
+            },
+        ]
+    }
+
+    private static let notIndexed = 1
+    private static let stale = 2
+
+    private static var syncedBy: [SyncKeeper] {
+        SkeletonShapes.part(5, of: .fileSearch, fresh: []).compactMap { row in
+            guard SyncApp.allCases.indices.contains(row.kind & 7) else { return nil }
+            let marker = URL(filePath: "/" + SkeletonNames.name(of: row.kind >> 3))
+            return .app(SyncApp.allCases[row.kind & 7], marker: marker)
+        }
+    }
+
+    /// The kind of the row of a file. On macOS 26 every row has a note, which tells the day its file was modified.
+    private static func row(note: Bool = false, isLeftAlone: Bool = false) -> Int {
+        let badge: RemovalRow.BadgeKind? = isLeftAlone ? .leftAlone : nil
+        return if #available(macOS 27, *) {
+            SkeletonRemovalRow.kind(fileIcon: true, note: note, badge: badge)
+        } else {
+            SkeletonRemovalRow.kind(fileIcon: true, note: true, badge: badge)
+        }
+    }
+
+    private static var files: [SkeletonRow] {
+        SkeletonShapes.part(0, of: .fileSearch, fresh: Array(repeating: row(), count: 12))
     }
 
     private static var limits: Bool { !SkeletonShapes.part(1, of: .fileSearch, fresh: []).isEmpty }
+    private static var readsOnly: Bool { !SkeletonShapes.part(4, of: .fileSearch, fresh: []).isEmpty }
 
     /// Whether the last search found something to select.
-    static var hasItsBar: Bool {
-        !SkeletonShapes.part(0, of: .fileSearch, fresh: [0]).isEmpty
-            && SkeletonShapes.part(3, of: .fileSearch, fresh: []).isEmpty
-    }
+    static var hasItsBar: Bool { !files.isEmpty && !readsOnly }
 
     /// The limit over the list, where the last search said it.
     struct Limit: View {
         var body: some View {
             if FileSearchSkeleton.limits {
-                Note(lines: 1)
+                FileSearchNote(kind: .limit)
                     .beginsSkeleton()
             }
         }
@@ -431,52 +494,48 @@ private enum FileSearchSkeleton {
 
     struct Rows: View {
         var body: some View {
-            let notes = SkeletonShapes.part(2, of: .fileSearch, fresh: [])
+            // Why, and how many, since the words follow the number.
+            let leftOut = SkeletonShapes.part(2, of: .fileSearch, fresh: []).filter {
+                FileSearch.LeftOut.allCases.indices.contains($0.kind & 7)
+            }
+            let disks = SkeletonShapes.part(3, of: .fileSearch, fresh: [])
             let limits = FileSearchSkeleton.limits
-            ForEach(notes) { note in
-                Note(lines: note.kind)
-                    .beginsSkeleton(!limits && note.id == 0)
+            let readsOnly = FileSearchSkeleton.readsOnly
+            if !leftOut.isEmpty {
+                let counts = leftOut.map { (FileSearch.LeftOut.allCases[$0.kind & 7], $0.kind >> 3) }
+                FileSearchNote(kind: .leftOut(Dictionary(counts) { first, _ in first }, syncedBy: syncedBy))
+                    .beginsSkeleton(!limits)
+            }
+            ForEach(disks) { note in
+                let names = SkeletonNames.of(note.kind >> 2)
+                FileSearchNote(kind: note.kind & 3 == notIndexed ? .notIndexed(names) : .stale(names))
+                    .beginsSkeleton(!limits && leftOut.isEmpty && note.index == 0)
             }
             Section {
-                ForEach(SkeletonShapes.part(0, of: .fileSearch, fresh: Array(repeating: 0, count: 12))) { row in
-                    // On macOS 27 the day a file was modified stands in the kind's column, on 26 under its path.
+                ForEach(FileSearchSkeleton.files) { row in
+                    // On macOS 27 the day a file was modified stands in the column of its kind.
                     if #available(macOS 27, *) {
-                        SkeletonRemovalRow(row: row, isFirst: row.id == 0, hasNoteColumn: true)
+                        SkeletonRemovalRow(
+                            row: row, isFirst: row.index == 0, hasNoteColumn: true, isReadOnly: readsOnly
+                        )
                     } else {
                         SkeletonRemovalRow(
-                            row: row, isFirst: row.id == 0, hasKind: false, hasDetail: true, hasNoteColumn: true
+                            row: row, isFirst: row.index == 0, hasKind: false, hasNoteColumn: true,
+                            isReadOnly: readsOnly
                         )
                     }
                 }
                 .listRowSeparator(.hidden)
             } header: {
                 SectionHeaderLine {
-                    SkeletonText(String(localized: "Files"))
+                    SkeletonText(String(localized: readsOnly ? "Found on This Mac" : "Files"))
                 } actions: {
-                    SkeletonSelectMenu()
-                }
-                .beginsSkeleton(!limits && notes.isEmpty)
-            }
-        }
-    }
-
-    /// A note over the files, of as many lines as it had.
-    private struct Note: View {
-        let lines: Int
-
-        var body: some View {
-            Label {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(0..<max(lines, 1), id: \.self) { _ in
-                        SkeletonText(String(localized: "Spotlight isn’t indexing \(SkeletonWords.name(0)), so File Search can’t find anything there."))
+                    if !readsOnly {
+                        SkeletonSelectMenu()
                     }
                 }
-            } icon: {
-                Image(systemName: "magnifyingglass")
-                    .drawnInSkeleton(cornerRadius: .infinity)
+                .beginsSkeleton(!limits && leftOut.isEmpty && disks.isEmpty)
             }
-            .labelStyle(.inline)
-            .listRowSeparator(.hidden)
         }
     }
 }

@@ -20,9 +20,7 @@ struct ExtensionList: View {
         List(selection: $extensions.selection) {
             // A list to show means macOS answered about at least one kind, so at most one is missing.
             if let missing = extensions.unanswered.first, !filtered.isEmpty {
-                Notice(title: Text("Part of this list is missing"), detail: Text(missing.unansweredNote), kind: .note) {}
-                    .padding(.vertical, 6)
-                    .listRowSeparator(.hidden)
+                Self.missingNotice(missing.unansweredNote)
             }
             let versioned = Self.versioned(extensions.extensions ?? [])
             ForEach(filtered) { item in
@@ -52,16 +50,26 @@ struct ExtensionList: View {
             }
         } skeleton: {
             SkeletonList {
-                SkeletonNotices(rows: SkeletonShapes.part(1, of: .extensions, fresh: []))
+                if !SkeletonShapes.part(1, of: .extensions, fresh: []).isEmpty {
+                    Self.missingNotice(AppExtension.Kind.appExtension.unansweredNote)
+                }
                 ForEach(SkeletonShapes.part(0, of: .extensions, fresh: Array(repeating: 1, count: 12))) { row in
-                    SkeletonToolRow(row: row, hasDetails: row.kind & 1 != 0, hasFigure: row.kind & 2 != 0)
+                    ToolRow(systemImage: "circle") {
+                        SkeletonText(SkeletonWords.name(row.index))
+                            .lineLimit(1)
+                    } details: {
+                        if row.kind & 1 != 0 { SkeletonText(SkeletonWords.detail(row.index)) }
+                    } trailing: {
+                        let states = AppExtension.Election.allCases, state = (row.kind >> 1) - 1
+                        if states.indices.contains(state) { ExtensionState(election: states[state]) }
+                    }
                 }
                 .listRows()
             }
         }
         .remembersSkeletonShape(of: .extensions) {
             extensions.extensions.map { items in
-                Self.shape(of: items) + [extensions.unanswered.isEmpty || items.isEmpty ? [] : [Self.missingNote]]
+                Self.shape(of: items) + [extensions.unanswered.isEmpty || items.isEmpty ? [] : [0]]
             }
         }
         .columnSearch(
@@ -124,14 +132,20 @@ struct ExtensionList: View {
         Set(Dictionary(grouping: items, by: \.identifier).filter { $0.value.count > 1 }.keys)
     }
 
-    /// The page's shape: for each extension, whether its row has a line of details and a state at its end.
-    private static let missingNote = SkeletonNotice.kind(buttons: 0, isPadded: true)
+    private static func missingNotice(_ why: LocalizedStringResource) -> some View {
+        Notice(title: Text("Part of this list is missing"), detail: Text(why), kind: .note) {}
+            .padding(.vertical, 6)
+            .listRowSeparator(.hidden)
+    }
 
+    /// The shape of the page: for each extension, whether its row has a line of details, and the state at its end.
     private static func shape(of items: [AppExtension]) -> [[Int]] {
         let versioned = versioned(items)
         return [items.map { item in
-            (item.rowDetail(showingVersion: versioned.contains(item.identifier)) == nil ? 0 : 1)
-                | (ExtensionRow.showsAState(item) ? 2 : 0)
+            let state = ExtensionRow.showsAState(item)
+                ? AppExtension.Election.allCases.firstIndex(of: item.election) : nil
+            return (item.rowDetail(showingVersion: versioned.contains(item.identifier)) == nil ? 0 : 1)
+                | (state.map { $0 + 1 } ?? 0) << 1
         }]
     }
 
@@ -161,16 +175,24 @@ private struct ExtensionRow: View {
             }
         } trailing: {
             if Self.showsAState(item) {
-                Group {
-                    if let mark = item.shownElection.mark {
-                        StatusLabel(title: Text(item.shownElection.title), systemImage: mark, tint: .accentColor)
-                    } else {
-                        Text(item.shownElection.title)
-                    }
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                ExtensionState(election: item.shownElection)
             }
         }
+    }
+}
+
+private struct ExtensionState: View {
+    let election: AppExtension.Election
+
+    var body: some View {
+        Group {
+            if let mark = election.mark {
+                StatusLabel(title: Text(election.title), systemImage: mark, tint: .accentColor)
+            } else {
+                Text(election.title)
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
     }
 }

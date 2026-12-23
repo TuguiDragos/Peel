@@ -42,21 +42,14 @@ struct UnreadableFoldersNotice: View {
         let question = ClosedFolders.Question(folders: folders, access: home.fullDiskAccess)
         let closed = counted.closed(for: question)
         let help = home.fullDiskAccessHelp(isNeeded: needsFullDiskAccess, closed: closed)
-        Notice(
-            title: Text("Peel did not read ^[\(folders.count) folder](inflect: true)"),
-            detail: Text(
-                verbatim: Self.detail(
-                    count: folders.count, closed: closed, help: help,
-                    reopens: help == .onceTurnedOn && home.needsRelaunchForFullDiskAccess,
-                    steps: HomeModel.fullDiskAccessSteps
-                )
-            ),
-            kind: help == .onceTurnedOn ? .problem : .note
-        ) {
-            UnreadableFoldersActions(folders: folders, needsFullDiskAccess: help == .onceTurnedOn)
-        }
-        .padding(.vertical, 6)
-        .listRowSeparator(.hidden)
+        UnreadFolders(
+            folders: folders, needsFullDiskAccess: help == .onceTurnedOn,
+            detail: Self.detail(
+                count: folders.count, closed: closed, help: help,
+                reopens: help == .onceTurnedOn && home.needsRelaunchForFullDiskAccess,
+                steps: HomeModel.fullDiskAccessSteps
+            )
+        )
         .task(id: question) { counted = await .counting(question) }
     }
 
@@ -118,6 +111,24 @@ struct UnreadableFoldersNotice: View {
         return count == 1
             ? String(localized: "Its own permissions keep your account out.")
             : String(localized: "Their own permissions keep your account out.")
+    }
+}
+
+/// How many folders Peel did not read, as a page and its skeleton both draw it.
+struct UnreadFolders: View {
+    let folders: [URL]
+    let needsFullDiskAccess: Bool
+    var detail = ""
+
+    var body: some View {
+        Notice(
+            title: Text("Peel did not read ^[\(folders.count) folder](inflect: true)"), detail: Text(verbatim: detail),
+            kind: needsFullDiskAccess ? .problem : .note
+        ) {
+            UnreadableFoldersActions(folders: folders, needsFullDiskAccess: needsFullDiskAccess)
+        }
+        .padding(.vertical, 6)
+        .listRowSeparator(.hidden)
     }
 }
 

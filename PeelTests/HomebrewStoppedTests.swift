@@ -6,7 +6,8 @@ import Testing
 
 @MainActor
 struct HomebrewStoppedTests {
-    @Test(.untilItIsAHang) func listsNothingBehindTheMessageThatItsFirstReadingWasStopped() async throws {
+    @Test(.untilItIsAHang, .holdsTheSkeletonShapes)
+    func listsNothingBehindTheMessageThatItsFirstReadingWasStopped() async throws {
         // Lists no packages while its file is there, so only Stop ends the reading.
         let brew = try StandInBrew(info: #"while [ -e "$0" ]; do sleep 0.05; done"#)
         defer { brew.goAway() }

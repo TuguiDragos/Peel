@@ -228,7 +228,7 @@ struct NothingUnreadTests {
         #expect(ClosedPlacesNotice(needsFullDiskAccess: false, staysClosed: false) == nil)
         for (needs, stays) in [(true, false), (false, true), (false, false)] {
             let kept = ClosedPlacesNotice.shape(needsFullDiskAccess: needs, staysClosed: stays)
-            let drawn = ClosedPlacesNotice(shape: kept.map { SkeletonRow(id: 0, kind: $0) })
+            let drawn = ClosedPlacesNotice(shape: kept.map { SkeletonRow(id: 0, index: 0, kind: $0) })
             #expect((drawn != nil) == (needs || stays))
         }
         #expect(ClosedPlacesNotice.shape(needsFullDiskAccess: true, staysClosed: false)

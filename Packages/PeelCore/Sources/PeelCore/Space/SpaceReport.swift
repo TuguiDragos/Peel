@@ -112,6 +112,11 @@ public struct DiskSnapshots: Sendable, Hashable {
     public let volume: String
     /// Nil when `diskutil` did not say.
     public let snapshots: [LocalSnapshot]?
+
+    public init(volume: String, snapshots: [LocalSnapshot]?) {
+        self.volume = volume
+        self.snapshots = snapshots
+    }
 }
 
 public struct SpaceReport: Sendable {

@@ -89,7 +89,8 @@ final class SkeletonLightView: NSView {
 
     override func viewDidMoveToWindow() {
         isUnderASheet = window?.attachedSheet != nil
-        light()
+        needsLayout = true
+        arranged()
     }
 
     override func viewDidChangeEffectiveAppearance() {
@@ -99,7 +100,9 @@ final class SkeletonLightView: NSView {
 
     override func layout() {
         super.layout()
-        host.frame = bounds
+        // A split view lays this out before it is in a window, where the list would measure fewer rows than the one
+        // that takes its place, and so have a scroll bar of another length.
+        if window != nil { host.frame = bounds }
         if bounds.size != mask.frame.size { arranged() }
     }
 

@@ -246,12 +246,12 @@ private struct PackageSkeleton: View {
 
     private func row(_ row: SkeletonRow) -> some View {
         PackageRowLayout {
-            SkeletonText(SkeletonWords.identifier(row.id))
+            SkeletonText(SkeletonWords.identifier(row.index))
         } details: {
-            SkeletonText(SkeletonWords.caption(row.id))
+            SkeletonText(SkeletonWords.caption(row.index))
         } figure: {
             if row.kind == 1 {
-                SkeletonText(SkeletonWords.size(row.id))
+                SkeletonText(SkeletonWords.size(row.index))
                     .rowFigure()
             }
         }

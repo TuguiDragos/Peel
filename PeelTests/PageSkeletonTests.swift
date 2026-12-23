@@ -22,6 +22,15 @@ struct PageSkeletonTests {
         #expect(SkeletonShapes.part(2, of: "org.example.page", fresh: [0], in: made.defaults).isEmpty)
     }
 
+    @Test func noTwoRowsOfASkeletonHaveOneIdentity() throws {
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        SkeletonShapes.remember([[3, 2], [2, 2, 2], [0]], of: "org.example.page", in: made.defaults)
+        let rows = (0..<3).flatMap { SkeletonShapes.part($0, of: "org.example.page", fresh: [], in: made.defaults) }
+        #expect(rows.count == 6)
+        #expect(Set(rows.map(\.id)).count == 6)
+    }
+
     @Test func aPartKeepsTheKindsOfItsFirstRowsOnly() throws {
         let made = try MadeUpDefaults()
         defer { made.forget() }
@@ -136,6 +145,53 @@ struct PageSkeletonTests {
         #expect(try abs(light(over: 365) - light(over: 720)) < 0.5)
     }
 
+    @Observable
+    final class Column {
+        var showsItsPage = false
+    }
+
+    private struct Split<Page: View>: View {
+        let column: Column
+        let page: Page
+
+        var body: some View {
+            NavigationSplitView {
+                EmptyView()
+            } detail: {
+                if column.showsItsPage { page }
+            }
+        }
+    }
+
+    @Test(.untilItIsAHang) func theListOfASkeletonIsAsLongAsTheListOfItsPage() async throws {
+        let rows = SkeletonRow.rows(Array(repeating: 0, count: 60))
+        let list = SkeletonList { ForEach(rows) { SkeletonToolRow(row: $0) } }
+        func table(in view: NSView?) -> NSTableView? {
+            view as? NSTableView ?? view?.subviews.lazy.compactMap { table(in: $0) }.first
+        }
+        func length(of page: some View) async throws -> Double {
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 900, height: 620), styleMask: [.titled], backing: .buffered,
+                defer: true
+            )
+            let column = Column()
+            window.contentViewController = NSHostingController(rootView: Split(column: column, page: page))
+            window.setContentSize(NSSize(width: 900, height: 620))
+            window.layoutIfNeeded()
+            column.showsItsPage = true
+            var length = 0.0
+            try await until("the rows are measured", pause: .milliseconds(10)) {
+                window.layoutIfNeeded()
+                let before = length
+                length = Double(table(in: window.contentView)?.frame.height ?? 0)
+                return length > 60 * 24 + 100 && length == before
+            }
+            return length
+        }
+
+        #expect(try await length(of: SkeletonLight(hasScrollBar: true) { list }) == length(of: list))
+    }
+
     /// The light of a skeleton `left` points into a window, seen or not.
     private func light(at left: Double, width: Double, in window: NSWindow, isSeen: Bool = true) -> SkeletonLightView {
         let view = SkeletonLightView(rootView: AnyView(Color.gray), isSeen: { _ in isSeen })
@@ -204,7 +260,7 @@ struct PageSkeletonTests {
         #expect(isTheSameLight(again, as: began))
     }
 
-    @Test func theLightOfAPageRestsUnderASheetWhichMayHaveOneOfItsOwn() async throws {
+    @Test func theLightOfAPageRestsUnderASheetWhichMayHaveOneOfItsOwn() {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered,
             defer: true
@@ -293,11 +349,127 @@ struct PageSkeletonTests {
         }
     }
 
-    @Test func aNoticeInASkeletonTakesTheRoomOfTheNoticeItStandsFor() async throws {
-        let notice = SkeletonNotice(kind: SkeletonNotice.kind(buttons: 3, isPadded: true)).frame(width: 300)
+    @Test func aSymbolInASkeletonIsAsWideAsItIsTall() throws {
+        let symbol = Image(systemName: "doc").font(.system(size: 40)).drawnInSkeleton(as: .circle)
+        let shape = try Rendered(of: symbol.redacted(reason: .placeholder), width: 100)
+        let inked = (0..<shape.lines).flatMap { y in (0..<shape.columns).filter { shape.gray($0, y) < 250 } }
+        let tall = try #require(bands(in: shape) { $0 < 250 }.first).count
+        let wide = try #require(inked.max()) - #require(inked.min()) + 1
+        #expect(abs(wide - tall) <= 1)
+    }
+
+    /// Where a heading and the row under it stand in a list.
+    private final class Stands {
+        var heading: CGRect?
+        var row: CGRect?
+        var between: Double? {
+            guard let heading, let row else { return nil }
+            return row.minY - heading.maxY
+        }
+    }
+
+    /// Where the light is not: it brightens them as it passes, with everything else in the skeleton.
+    @Test func theLinesAndTheBoxesOfAPageLookTheSameInItsSkeletonInTheDark() throws {
+        func drawn(_ view: some View, inASkeleton: Bool) throws -> Rendered {
+            try Rendered(
+                inAWindowOf: view
+                    .redacted(reason: inASkeleton ? .placeholder : [])
+                    .opacity(inASkeleton ? SkeletonLightView.restInTheDark : 1)
+                    .background(.black)
+                    .environment(\.colorScheme, .dark),
+                width: 200
+            )
+        }
+        let rows = List {
+            ForEach(0..<3, id: \.self) { _ in Color.clear.frame(height: 30) }
+                .listRows()
+        }
+        .scrollContentBackground(.hidden)
+        .frame(height: 140)
+        #expect(try drawn(RowLine.divider, inASkeleton: true).looksLike(drawn(RowLine.divider, inASkeleton: false)))
+        #expect(try drawn(rows, inASkeleton: true).looksLike(drawn(rows, inASkeleton: false)))
+
+        let notice = Notice(title: Text(verbatim: "Words"), detail: nil) { EmptyView() }
+        let grays = try [true, false].map { inASkeleton in
+            // Inside the box, before its symbol.
+            try drawn(notice, inASkeleton: inASkeleton).gray(2 * 26, 2 * 32)
+        }
+        #expect(grays[1] > 10 && abs(grays[0] - grays[1]) <= 1, "\(grays)")
+    }
+
+    @Test(.untilItIsAHang) func aSkeletonUnderAHeaderKeepsItsRowsAsFarFromTheirHeadingAsThePage() async throws {
+        func rows(_ stands: Stands) -> some View {
+            Section {
+                Text(verbatim: "Row")
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { stands.row = $0 }
+            } header: {
+                Text(verbatim: "Heading")
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { stands.heading = $0 }
+            }
+        }
+        func between(_ list: some View, _ stands: Stands) async throws -> Double {
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered,
+                defer: true
+            )
+            window.contentView = NSHostingView(rootView: list)
+            try await until("the rows are laid out", pause: .milliseconds(10)) {
+                window.layoutIfNeeded()
+                return stands.between != nil
+            }
+            return try #require(stands.between)
+        }
+        let inThePage = Stands(), inTheSkeleton = Stands()
+        let page = List {
+            Text(verbatim: "Header")
+            rows(inThePage)
+        }
+        let skeleton = SkeletonList { rows(inTheSkeleton) }
+            .environment(\.skeletonBeginning, SkeletonBeginning(placement: SkeletonPlacement(), isShown: true))
+
+        #expect(try await between(skeleton, inTheSkeleton) == between(page, inThePage))
+    }
+
+    @Test func aRowInASkeletonIsAsTallAsTheRowItStandsFor() async throws {
+        func row(_ icon: RemovalRow.Icon, note: LocalizedStringResource?) async throws -> Double {
+            try await OwnSize.of(
+                RemovalRow(
+                    url: URL(filePath: "/Library/Caches/org.example.atlas"), icon: icon, detail: note, kind: "Caches",
+                    size: 4_096, selection: NothingSelected(), isSelected: false
+                ).frame(width: 600)
+            ).height
+        }
+        func inASkeleton(fileIcon: Bool, note: Bool) async throws -> Double {
+            let kind = SkeletonRemovalRow.kind(fileIcon: fileIcon, note: note)
+            let row = SkeletonRemovalRow(row: SkeletonRow.rows([kind])[0], isFirst: false, hasNoteColumn: true)
+            return try await OwnSize.of(row.redacted(reason: .placeholder).frame(width: 600)).height
+        }
+        let app = RemovalRow.Icon.file(URL(filePath: "/System/Applications/Calculator.app"))
+
+        #expect(try await inASkeleton(fileIcon: true, note: true) == row(app, note: "Caches"))
+        #expect(try await inASkeleton(fileIcon: true, note: false) == row(app, note: nil))
+        #expect(try await inASkeleton(fileIcon: false, note: true) == row(.symbol("folder"), note: "Caches"))
+        #expect(try await inASkeleton(fileIcon: false, note: false) == row(.symbol("folder"), note: nil))
+        #expect(try await row(app, note: nil) > row(.symbol("folder"), note: nil))
+    }
+
+    private final class NothingSelected: RowSelection {
+        var selectedURLs: Set<URL> = []
+    }
+
+    @Test(arguments: SkeletonNotice.allCases, [300, 480, 720])
+    func aNoticeInASkeletonTakesTheRoomOfTheNoticeItStandsFor(kind: SkeletonNotice, width: Double) async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let helper = HelperModel.notAsking()
+        await helper.checkConnection()
+        let notice = SkeletonNotices(rows: SkeletonRow.rows([kind.rawValue]))
+            .frame(width: width)
+            .environment(helper)
+            .environment(HomeModel(helper: helper, defaults: madeUp.defaults))
         let shown = try await OwnSize.of(notice)
         let skeleton = try await OwnSize.of(notice.redacted(reason: .placeholder))
-        #expect(shown.height > 40)
+        #expect(shown.height > 30)
         #expect(skeleton == shown)
     }
 

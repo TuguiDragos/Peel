@@ -37,6 +37,7 @@ struct ExplainingCheckbox: View {
             Button { isExplaining = true } label: {
                 Image(systemName: symbol)
                     .foregroundStyle(.secondary)
+                    .drawnInSkeleton(as: .circle)
                     .frame(width: size.width, height: size.height)
                     .padding(.trailing, missing.width)
                     .padding(.vertical, missing.height / 2)
