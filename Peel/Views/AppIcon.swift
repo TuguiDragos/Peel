@@ -144,7 +144,7 @@ enum IconCache {
     /// a second, and its rows draw what is left.
     @concurrent
     static func warm(files: [URL], side: CGFloat) async {
-        await IconDrawing(sides: [side]).draw(shownFirst(of: files), within: 1) { Self.files.icon(for: $0) }
+        await IconDrawing(sides: [side]).draw(shownFirst(of: files), within: 1, into: Self.files)
     }
 
     /// The files whose icons a list asks for first: its first rows, more than a screen holds, and one of each kind

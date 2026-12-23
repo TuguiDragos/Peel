@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-import PeelCore
+@testable import PeelCore
 import Synchronization
 import Testing
 
@@ -32,6 +32,34 @@ struct FileIconCacheTests {
         #expect(built.count.withLock(\.self) == 3)
     }
 
+    @Test func anIconIsHeldByNothingElseWhileItIsDrawn() {
+        let cache = Built().cache()
+        var drawn: [NSImage] = [], ofARow: NSImage?
+        cache.keep(Self.file) { icon in
+            drawn.append(icon)
+            ofARow = cache.icon(for: Self.file)
+        }
+        #expect(drawn.count == 1)
+        #expect(ofARow !== drawn.first, "a row got an image another thread was drawing")
+        #expect(cache.icon(for: Self.file) === ofARow)
+    }
+
+    @Test func anIconIsKeptOnceItIsDrawn() {
+        let cache = Built().cache()
+        var drawn: NSImage?
+        cache.keep(Self.file) { drawn = $0 }
+        #expect(cache.icon(for: Self.file) === drawn)
+    }
+
+    @Test func theIconARowHoldsIsNeverDrawnBeforehand() {
+        let cache = Built().cache()
+        let ofARow = cache.icon(for: Self.file)
+        var drawn: NSImage?
+        cache.keep(Self.file) { drawn = $0 }
+        #expect(drawn !== ofARow)
+        #expect(cache.icon(for: Self.file) === ofARow)
+    }
+
     @Test func anIconBeingBuiltAsTheStyleChangesIsNotKept() {
         let built = Built(), cache = built.cache()
         built.meanwhile.withLock { $0 = { cache.forgetAll() } }
@@ -41,5 +69,9 @@ struct FileIconCacheTests {
         cache.forgetAll()
         let replaced = cache.icon(for: Self.file)
         #expect(cache.icon(for: Self.file) !== replaced)
+        cache.forgetAll()
+        var drawn: NSImage?
+        cache.keep(Self.file) { drawn = $0; cache.forgetAll() }
+        #expect(cache.icon(for: Self.file) !== drawn)
     }
 }

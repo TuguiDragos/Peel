@@ -2,8 +2,8 @@ public import AppKit
 public import Foundation
 internal import UniformTypeIdentifiers
 
-/// Draws icons before a row asks for them on the main thread. macOS draws an icon once for each size, on the thread
-/// that asks first, and all threads share the drawing (Apple, Threading Programming Guide, NSImage Restrictions).
+/// Draws icons before a row asks for them on the main thread. macOS draws an icon once for each size, whichever image
+/// of it is asked, and all threads share the drawing (Apple, Threading Programming Guide, NSImage Restrictions).
 public struct IconDrawing: Sendable {
     let sides: [CGFloat]
     let scales: Set<CGFloat>
@@ -31,13 +31,11 @@ public struct IconDrawing: Sendable {
         }
     }
 
-    /// Draws the icon `icon` gives for each of `files`, on a thread of its own, for no longer than `budget`: macOS
-    /// draws one at a time, and a disk may not answer.
-    public func draw(
-        _ files: [URL], within budget: TimeInterval, icon: @escaping @Sendable (URL) -> NSImage
-    ) async {
+    /// Draws the icon of each of `files` and keeps it in `icons`, on a thread of its own, for no longer than `budget`:
+    /// macOS draws one at a time, and a disk may not answer.
+    public func draw(_ files: [URL], within budget: TimeInterval, into icons: FileIconCache) async {
         _ = await SlowRead.answer(within: budget, quality: .userInitiated) { isGivenUp in
-            for file in files where !isGivenUp() { draw(icon(file)) }
+            for file in files where !isGivenUp() { icons.keep(file, drawnBy: draw) }
         }
     }
 

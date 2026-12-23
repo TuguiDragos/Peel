@@ -25,6 +25,18 @@ public final class FileIconCache: Sendable {
         return icon
     }
 
+    /// Keeps an icon of `url` once `draw` has drawn it, unless one is kept. `draw` gets an image that nothing else
+    /// holds, since only one thread at a time may use one.
+    func keep(_ url: URL, drawnBy draw: (NSImage) -> Void) {
+        let key = Self.key(of: url)
+        let times = timesForgotten.withLock(\.self)
+        let icon = make(url)
+        draw(icon)
+        timesForgotten.withLock {
+            if $0 == times, held.object(forKey: key) == nil { held.setObject(icon, forKey: key) }
+        }
+    }
+
     public func forget(_ urls: some Sequence<URL>) {
         timesForgotten.withLock { times in
             times += 1
