@@ -52,8 +52,8 @@ The Peel app and this site are both in English and the same 17 other languages. 
 
 Real figures, counted by GitHub itself. A workflow of the repository writes them here and on the site once a month:
 
-- Stars: 812 on 2026-12-16
-- Downloads: 27,654 on 2026-12-16, counting the disk image and the zip of every release, without the update feed that installed copies read
+- Stars: 863 on 2026-12-23
+- Downloads: 30,279 on 2026-12-23, counting the disk image and the zip of every release, without the update feed that installed copies read
 
 The stars of today are the `stargazers_count` field of [what GitHub answers about the repository](https://api.github.com/repos/TuguiDragos/Peel). The downloads are counted only by that workflow, which also keeps them in [the file behind the badge of the README](https://raw.githubusercontent.com/TuguiDragos/Peel/main/.github/downloads.json).
 
