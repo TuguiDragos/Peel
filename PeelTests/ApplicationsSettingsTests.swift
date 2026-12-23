@@ -7,16 +7,20 @@ import Testing
 @MainActor
 struct ApplicationsSettingsTests {
     /// Reads and changes the preferences of the whole run, so it never waits in between.
-    @Test func aMoveIsAskedAboutUntilThePersonTurnsItOffAndAgainOnceRestored() {
+    @Test func everyQuestionIsAskedUntilThePersonTurnsItOffAndAgainOnceRestored() {
         defer { SettingsKey.restoreApplicationsDefaults() }
-        let keys = [SettingsKey.asksBeforeMoving, SettingsKey.asksBeforeQuitting, SettingsKey.asksBeforeSelectingAll]
-        #expect(UninstallQuestions.chosen == UninstallQuestions())
-        for key in keys { PeelPreferences.store.set(false, forKey: key) }
-        #expect(UninstallQuestions.chosen == UninstallQuestions(beforeMoving: false))
+        let store = PeelPreferences.store
+        #expect(UninstallQuestions.chosen == UninstallQuestions(beforeQuitting: true, beforeMoving: true))
+
+        store.set(false, forKey: SettingsKey.asksBeforeMoving)
+        #expect(UninstallQuestions.chosen == UninstallQuestions(beforeQuitting: true, beforeMoving: false))
+        store.set(false, forKey: SettingsKey.asksBeforeQuitting)
+        #expect(UninstallQuestions.chosen == UninstallQuestions(beforeQuitting: false, beforeMoving: false))
+        store.set(false, forKey: SettingsKey.asksBeforeSelectingAll)
 
         SettingsKey.restoreApplicationsDefaults()
-        #expect(UninstallQuestions.chosen == UninstallQuestions())
-        #expect(keys.allSatisfy { PeelPreferences.store.object(forKey: $0) == nil })
+        #expect(UninstallQuestions.chosen == UninstallQuestions(beforeQuitting: true, beforeMoving: true))
+        #expect(store.object(forKey: SettingsKey.asksBeforeSelectingAll) == nil)
     }
 
     @Test(arguments: [640.0, 300])

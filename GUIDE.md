@@ -102,6 +102,8 @@ Restore Defaults brings them back.
   the privacy permissions of the app, and removes it from the Dock. The page then names what went to the Trash, with
   Undo beside it. Peel still asks about an app it has a warning for, such as one that deletes files of its own once
   it moves.
+- **Ask before quitting an open app.** Turn it off, and Peel asks an open app to quit as soon as you press Move to
+  Trash, as Quit in its menu does. If the app opens itself again, Peel asks you. Force Quit is always your choice.
 
 Every other page asks as before, and so does the `peel` command. While Peel waits for an app to quit, or looks again
 at what it left, you can still change your mind: leave the page, and nothing moves.

@@ -893,9 +893,10 @@ Homebrew installed, by the Homebrew command Settings shows in its place.
 
 #### With the questions turned off
 
-Settings > Applications can turn off the question before a move, for the page of an app and the page of several apps
-alone.
+Settings > Applications can turn off the question before a move and the question before an open app quits. Each holds
+for the page of an app and the page of several apps alone.
 
+- **What is asked whatever you turned off.** Force Quit, and an app that opens itself again once Peel had it quit.
 - **What is shown whatever you turned off.** What to know about an app that deletes something of its own once it
   moves, leaves a root certificate trusted, has a command to run first, or leaves something in `/etc` or `/opt`. Peel
   shows it before the move, and nothing moves until you answer.

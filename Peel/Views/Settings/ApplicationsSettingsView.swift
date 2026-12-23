@@ -66,6 +66,10 @@ struct ApplicationsSettingsView: View {
 extension UninstallQuestions {
     /// As Settings > Applications has them at this moment.
     static var chosen: UninstallQuestions {
-        UninstallQuestions(beforeMoving: PeelPreferences.store.isOn(SettingsKey.asksBeforeMoving, whenNeverSet: true))
+        let store = PeelPreferences.store
+        return UninstallQuestions(
+            beforeQuitting: store.isOn(SettingsKey.asksBeforeQuitting, whenNeverSet: true),
+            beforeMoving: store.isOn(SettingsKey.asksBeforeMoving, whenNeverSet: true)
+        )
     }
 }
