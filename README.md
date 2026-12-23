@@ -108,7 +108,8 @@ people who lost important files, so Peel moves what it removes to the Trash, and
 
 - **5 things cannot be undone, and Peel asks before each one.** 3 are from Homebrew: its own uninstall, its
   cleanups, and the upgrade of a cask, which deletes the version it replaces. The other 2 are a reset of the
-  privacy permissions of an app, and Force Quit for an app that will not quit.
+  privacy permissions of an app, and Force Quit for an app that will not quit. An uninstall resets those permissions
+  without asking only if you turned its question off in Settings > Applications.
   [SAFETY.md](SAFETY.md#what-peel-changes-besides-moving-files) lists what else Peel changes.
 - **Some places are off limits, whatever you select.** Peel never moves iCloud Drive or anything else that syncs to
   your other devices. Your keychains, SSH and signing keys, and the keys of crypto wallets stay where they are. Mail,

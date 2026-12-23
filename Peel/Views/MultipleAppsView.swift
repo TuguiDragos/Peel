@@ -535,12 +535,14 @@ struct MultipleAppsView: View {
     }
 
     private func requestRemoval(again: Bool = false) {
-        plan.requestRemoval(quitting: quitting, again: again) { await rescan() } move: { await remove($0) }
+        plan.requestRemoval(quitting: quitting, again: again) { await rescan() } move: { request in
+            await remove(request, unasked: true)
+        }
     }
 
     /// One removal, from the privacy reset before the move to the scan after it, with the page busy throughout.
     /// An app opened since the press moves nothing, and quits first, as at the press.
-    private func remove(_ request: RemovalRequest) async {
+    private func remove(_ request: RemovalRequest, unasked: Bool = false) async {
         let plan = plan
         defer { plan.question.finish() }
         guard await plan.processesToQuit().isEmpty else { return requestRemoval(again: true) }
@@ -553,7 +555,9 @@ struct MultipleAppsView: View {
                 let result = await history.moving(
                     plan.part(naming: []), sizes: request.sizes, sharingStorage: request.sharingStorage
                 ) { await plan.move(request, using: service) }
-                await plan.record(result, sizes: request.sizes, sharingStorage: request.sharingStorage, in: history)
+                await plan.record(
+                    result, sizes: request.sizes, sharingStorage: request.sharingStorage, unasked: unasked, in: history
+                )
                 let kept = plan.bulk?.appsThatKeptTheirFiles(after: result, selection: request.urls) ?? []
                 let left = plan.bulk?.leftForAnAdministrator(after: result) ?? []
                 await LeftForAnAdministrator().record(left)

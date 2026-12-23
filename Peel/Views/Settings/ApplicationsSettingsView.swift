@@ -62,3 +62,10 @@ struct ApplicationsSettingsView: View {
         ].allSatisfy { key, isAtItsDefault in isAtItsDefault || SettingsKey.isForced(key) }
     }
 }
+
+extension UninstallQuestions {
+    /// As Settings > Applications has them at this moment.
+    static var chosen: UninstallQuestions {
+        UninstallQuestions(beforeMoving: PeelPreferences.store.isOn(SettingsKey.asksBeforeMoving, whenNeverSet: true))
+    }
+}

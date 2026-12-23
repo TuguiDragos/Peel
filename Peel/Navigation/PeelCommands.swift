@@ -61,6 +61,11 @@ struct MenuCommand {
     }
 }
 
+extension NSEvent {
+    /// Whether the keyboard sent this for a key still held down. Only the event of a key can be asked.
+    var isRepeatedKey: Bool { type == .keyDown && isARepeat }
+}
+
 struct PeelCommands: Commands {
     /// What the Applications toolbar's two menus act on, so the menu bar can offer them as well.
     let library: AppLibrary
@@ -151,9 +156,12 @@ struct PeelCommands: Commands {
 
         CommandGroup(after: .newItem) {
             Divider()
-            Button(String(localized: moveToTrash?.title ?? "Move to Trash")) { moveToTrash?.perform() }
-                .keyboardShortcut(.delete, modifiers: .command)
-                .disabled(moveToTrash?.isEnabled != true || textEditing.isEditing || sheetInFront.isShowing)
+            Button(String(localized: moveToTrash?.title ?? "Move to Trash")) {
+                // A key held down is one press. The page that comes after the move would take the next as its own.
+                if NSApp.currentEvent?.isRepeatedKey != true { moveToTrash?.perform() }
+            }
+            .keyboardShortcut(.delete, modifiers: .command)
+            .disabled(moveToTrash?.isEnabled != true || textEditing.isEditing || sheetInFront.isShowing)
             let fromHeadings = MenuCommand.shown(
                 [forgetReceipt, forgetAllReceipts, upgradeAllPackages, forgetAllCasks, openStorageSettings],
                 isOff: textEditing.isEditing || sheetInFront.isShowing

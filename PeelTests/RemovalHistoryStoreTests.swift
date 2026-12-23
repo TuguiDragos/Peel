@@ -42,6 +42,50 @@ struct RemovalHistoryStoreTests {
         #expect(history.batches.first?.records.count == 3)
     }
 
+    @Test func whatWentWithoutAQuestionIsNamedWhileAllOfItCanComeBack() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let trash = folder.appending(path: "Trash", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
+        let url = folder.appending(path: "removals.json")
+        let history = RemovalHistoryStore(
+            log: RemovalLog(url: url),
+            refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
+            knowsTheExclusions: { true }
+        )
+        func remove(_ names: [String], unasked apps: [String] = []) async throws {
+            let items = try names.map { name in
+                let place = trash.appending(path: "\(UUID().uuidString) \(name)")
+                try Data().write(to: place)
+                return TrashedItem(originalURL: folder.appending(path: name), trashedURL: place, date: .now)
+            }
+            await history.record(
+                TrashResult(trashed: items), tool: .applications, source: "Tide", sizes: [:], unasked: apps
+            )
+        }
+
+        try await remove(["Tide.app", "tide.plist"])
+        #expect(history.movedUnasked == nil, "its question named it")
+        // What an app leaves can be named as an app too, such as an input method.
+        try await remove(["Tide.app", "Tide Input.app", "tide.plist"], unasked: ["Tide"])
+        await history.readAgainIfInUse()
+        let moved = try #require(history.movedUnasked)
+        #expect(moved.apps == ["Tide"] && moved.files == 2)
+        try await remove(["Ebb.app"])
+        #expect(history.movedUnasked == nil, "another removal followed")
+
+        try await remove(["Tide.app", "tide.plist"], unasked: ["Tide"])
+        _ = await RemovalLog(url: url).remove([try #require(history.batches.first?.records.last).id])
+        await history.readAgainIfInUse()
+        #expect(history.movedUnasked == nil, "some of it is back")
+
+        try await remove(["Tide.app", "tide.plist"], unasked: ["Tide"])
+        try FileManager.default.removeItem(at: try #require(history.batches.first?.records.last).trashedURL)
+        #expect(history.movedUnasked != nil)
+        await history.readAgainIfInUse()
+        #expect(history.movedUnasked == nil, "some of it left the Trash")
+    }
+
     @Test func readsWhatPeelChangedBeforeTheRemovalsPageLooksInTheTrashAgain() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }

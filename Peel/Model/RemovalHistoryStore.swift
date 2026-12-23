@@ -149,6 +149,8 @@ final class RemovalHistoryStore {
     private(set) var undoable: (records: [RemovalRecord], title: String)?
     /// The last batch moved in this session, which the removal bar briefly reports.
     private(set) var justMoved: RemovalBatch?
+    /// The apps that batch took without a question, so nothing named them to the person.
+    private var unaskedApps: [String] = []
     /// Whether the helper can act. The window keeps this current, so Undo in the Edit menu can use the helper.
     var canUseHelper = false
     private(set) var records: [RemovalRecord] = []
@@ -277,6 +279,11 @@ final class RemovalHistoryStore {
         // What left History meanwhile, `peel restore` may have put back.
         if !listed.isSubset(of: records.map(\.id)) { putBacks += 1 }
         trashLooks += 1
+        // The Trash may have been emptied since.
+        if movedUnasked != nil, let moved = justMoved,
+           await !RemovalStanding.stillGone(moved.records).isEmpty, moved.id == justMoved?.id {
+            unaskedApps = []
+        }
     }
 
     /// Whether History was read and lists nothing. One that can't be read now isn't known to be empty.
@@ -417,7 +424,8 @@ final class RemovalHistoryStore {
         source: String,
         sourceKey: String? = nil,
         sizes: [URL: Int64],
-        sharingStorage: Set<URL> = []
+        sharingStorage: Set<URL> = [],
+        unasked apps: [String] = []
     ) async {
         var removal = RemovalInProgress()
         await record(
@@ -427,7 +435,7 @@ final class RemovalHistoryStore {
             sharingStorage: sharingStorage,
             in: &removal
         )
-        await finish(removal)
+        await finish(removal, unasked: apps)
     }
 
     /// Runs `move` as one removal of `part`, whose items the journal keeps with the `sizes` the page measured, so a
@@ -476,13 +484,14 @@ final class RemovalHistoryStore {
         await checkReadability()
     }
 
-    /// Tells what `removal` moved once every part of it is recorded: the bar's "Moved", VoiceOver, the lifetime
-    /// totals, and Undo.
-    func finish(_ removal: RemovalInProgress) async {
+    /// Tells what `removal` moved once every part of it is recorded: the "Moved" of the bar, VoiceOver, the lifetime
+    /// totals, and Undo. `unasked` names the apps among it that went without a question.
+    func finish(_ removal: RemovalInProgress, unasked apps: [String] = []) async {
         guard await write(removal) else { return }
         let parts = RemovalPart.of(removal.records.map { ($0.date, $0.part) })
         let moved = RemovalBatch(id: removal.batch, parts: parts, date: .now, records: removal.records)
         justMoved = moved
+        unaskedApps = apps
         announcing(moved.movedAnnouncement)
         stats?.reload()
         registerUndo(
@@ -504,6 +513,15 @@ final class RemovalHistoryStore {
     /// Edit menu names it. Put Back in History does the same, and both refuse an item that has since left the Trash.
     private func registerUndo(of records: [RemovalRecord], title: String) {
         undoable = records.isEmpty ? nil : (records, title)
+    }
+
+    /// The apps the last removal took without a question, and how many files went with them, while Undo can bring back
+    /// all of it.
+    var movedUnasked: (apps: [String], files: Int)? {
+        guard !unaskedApps.isEmpty, let records = justMoved?.records, undoable?.records.count == records.count else {
+            return nil
+        }
+        return (unaskedApps, records.count - unaskedApps.count)
     }
 
     /// What the Edit menu shows, and nil when there is nothing to undo.

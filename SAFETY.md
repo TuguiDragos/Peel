@@ -387,7 +387,8 @@ The list of refusals, with any copy of it set aside because it could not be read
 
 ### What History cannot undo
 
-5 things Peel starts cannot be undone by History, and Peel asks before each of them:
+5 things Peel starts cannot be undone by History, and Peel asks before each of them. Only the reset that goes with an
+uninstall can happen without a question, once you turn that question off in Settings > Applications:
 
 - **The uninstall Homebrew does,** which deletes what it removes.
 - **The upgrade of a cask,** which deletes the version of the app it replaces. The upgrade of a formula keeps its
@@ -398,7 +399,8 @@ The list of refusals, with any copy of it set aside because it could not be read
   settings files of Homebrew (`brew.env`) turns that cleanup back on, the Homebrew page says so and Peel leaves
   upgrades to Terminal.
 - **Resetting the privacy permissions of an app:** when you uninstall it, unless you deselect Reset privacy
-  permissions in the question Move to Trash asks, and from its page or the Reset sheet when you choose it.
+  permissions in the question Move to Trash asks, and from its page or the Reset sheet when you choose it. With that
+  question turned off, every uninstall resets them.
 - **Force Quit,** which Peel offers when an app it has to quit is still open after 10 seconds, and which loses what
   that app had not saved.
 
@@ -539,7 +541,8 @@ Peel left alone, stays as it was.
 ### The icon of an uninstalled app leaves the Dock
 
 Peel takes the icon of the app out of the Dock, where it would stay as a question mark, unless you deselect Remove
-from the Dock in the question Move to Trash asks.
+from the Dock in the question Move to Trash asks. With that question turned off in Settings > Applications, every
+uninstall takes the icon out.
 
 - Taking an icon out, or putting it back, restarts the Dock, which brings minimized windows back onto the screen.
 - Putting the app back from History puts its icon back where it was.
@@ -887,6 +890,20 @@ network extension. Moved by Peel, the app would leave the extension installed.
 Peel itself is listed on its own page with what it keeps, and nothing of it can be selected there or among other apps.
 It is removed only from Settings: by Remove Peel, which takes its helper and login item away first, or, for a copy
 Homebrew installed, by the Homebrew command Settings shows in its place.
+
+#### With the questions turned off
+
+Settings > Applications can turn off the question before a move, for the page of an app and the page of several apps
+alone.
+
+- **What is shown whatever you turned off.** What to know about an app that deletes something of its own once it
+  moves, leaves a root certificate trusted, has a command to run first, or leaves something in `/etc` or `/opt`. Peel
+  shows it before the move, and nothing moves until you answer.
+- **A press counts for its page.** When you leave the page while Peel waits for an app to quit, or while it looks again
+  at what the app left, nothing moves. A key held down is one press, and a second press does nothing while the first
+  still moves.
+- **What went is named.** The page of Applications names what went to the Trash, with Undo beside it, until you undo it,
+  another removal follows, or some of it has left the Trash when you come back to Peel.
 
 #### Around the removal
 

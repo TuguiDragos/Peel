@@ -444,6 +444,16 @@
         }
       }
     },
+    "%@ and its ^[%lld file](inflect: true) are in the Trash" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ and its ^[%2$lld file](inflect: true) are in the Trash"
+          }
+        }
+      }
+    },
     "%@ and other apps that use it may stop working." : {
       "comment" : "In the question before a plug-in moves to the Trash. %@ is the installed app the plug-in came with.",
       "localizations" : {
@@ -320802,6 +320812,17 @@
         }
       }
     },
+    "^[%lld app](inflect: true) and their ^[%lld file](inflect: true) are in the Trash" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld app](inflect: true) and their ^[%2$lld file](inflect: true) are in the Trash"
+          }
+        }
+      }
+    },
+    "^[%lld app](inflect: true) are in the Trash" : {},
     "^[%lld app](inflect: true) have new updates" : {
       "localizations" : {
         "cs" : {

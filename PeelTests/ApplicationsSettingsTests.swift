@@ -1,17 +1,21 @@
 import Foundation
 @testable import Peel
+import PeelCore
 import SwiftUI
 import Testing
 
 @MainActor
 struct ApplicationsSettingsTests {
-    /// Changes the preferences of the whole run, so it never waits in between.
-    @Test func restoreDefaultsForgetsEveryChoice() {
+    /// Reads and changes the preferences of the whole run, so it never waits in between.
+    @Test func aMoveIsAskedAboutUntilThePersonTurnsItOffAndAgainOnceRestored() {
         defer { SettingsKey.restoreApplicationsDefaults() }
         let keys = [SettingsKey.asksBeforeMoving, SettingsKey.asksBeforeQuitting, SettingsKey.asksBeforeSelectingAll]
+        #expect(UninstallQuestions.chosen == UninstallQuestions())
         for key in keys { PeelPreferences.store.set(false, forKey: key) }
+        #expect(UninstallQuestions.chosen == UninstallQuestions(beforeMoving: false))
 
         SettingsKey.restoreApplicationsDefaults()
+        #expect(UninstallQuestions.chosen == UninstallQuestions())
         #expect(keys.allSatisfy { PeelPreferences.store.object(forKey: $0) == nil })
     }
 

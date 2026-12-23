@@ -44,6 +44,11 @@ Every change is below, in detail.
 
 #### Applications
 
+- Settings > Applications is new, and lets Peel ask less when you uninstall. Turn off the question before a move, and
+  Move to Trash moves what is selected right away, resets the privacy permissions of the app, and takes it out of the
+  Dock. Peel still shows what to know about an app before it goes, such as a root certificate it leaves trusted. The
+  page of Applications then names what went to the Trash, with Undo beside it. Restore Defaults brings the question
+  back.
 - The uninstall of a browser built on Chromium, such as Chrome, lists as Copy of the App the copy of itself it keeps
   while it runs and can leave behind when it is stopped abruptly. It stays unselected while the browser runs, and the
   Shares storage note says that this copy is why moving the app alone frees much less than its size.

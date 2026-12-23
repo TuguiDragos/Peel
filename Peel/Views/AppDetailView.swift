@@ -664,7 +664,9 @@ struct AppDetailView: View {
     }
 
     private func requestRemoval(again: Bool = false) {
-        plan.requestRemoval(quitting: quitting, again: again) { await rescan() } move: { await remove($0) }
+        plan.requestRemoval(quitting: quitting, again: again) { await rescan() } move: { request in
+            await remove(request, unasked: true)
+        }
     }
 
     /// Quitting the app before removing it, or only its files when it stays.
@@ -676,7 +678,7 @@ struct AppDetailView: View {
 
     /// One removal, from the privacy reset before the move to the scan after it, with the page busy throughout.
     /// An app opened since the press moves nothing, and quits first, as at the press.
-    private func remove(_ request: RemovalRequest) async {
+    private func remove(_ request: RemovalRequest, unasked: Bool = false) async {
         let plan = plan
         defer { plan.question.finish() }
         guard await plan.processesToQuit().isEmpty else { return requestRemoval(again: true) }
@@ -691,14 +693,14 @@ struct AppDetailView: View {
                 ) {
                     await plan.move(request, using: service)
                 }
+                let movedTheApp = result.trashed.contains(where: { $0.originalURL == plan.app.url })
                 await history.record(
                     result, tool: .applications, source: plan.app.name, sizes: request.sizes,
-                    sharingStorage: request.sharingStorage
+                    sharingStorage: request.sharingStorage, unasked: unasked && movedTheApp ? [plan.app.name] : []
                 )
                 let keptItsFiles = plan.uninstallation?.keptItsFiles(after: result, selection: request.urls) == true
                 let left = plan.uninstallation?.leftForAnAdministrator(after: result) ?? []
                 await LeftForAnAdministrator().record(left)
-                let movedTheApp = result.trashed.contains(where: { $0.originalURL == plan.app.url })
                 var dockIcons: RemovalOutcome.DockIcons?
                 if request.removesFromTheDock, movedTheApp || plan.isAppInTheTrash && !result.trashed.isEmpty {
                     let forgotten: Set<URL> = plan.isAppInTheTrash ? [plan.app.url] : []

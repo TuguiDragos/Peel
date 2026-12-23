@@ -174,9 +174,10 @@ The page shows every match with its reason.
 ### 5. Move
 
 - **One way leads from the press to the move,** for the page of an app and the page of several apps alike
-  (`UninstallPlan.requestRemoval`). `UninstallQuestions` decides whether Peel asks before an open app quits, and
-  whether it asks, only warns, or moves at once (`RemovalQuestion.goOn`). What makes it warn is
-  `Uninstallation.warns(moving:)`. A press moves nothing once its page is gone.
+  (`UninstallPlan.requestRemoval`). The questions the person left on in Settings > Applications (`UninstallQuestions`)
+  decide whether Peel asks before an open app quits, and whether it asks, only warns, or moves at once
+  (`RemovalQuestion.goOn`). What makes it warn is `Uninstallation.warns(moving:)`. A press moves nothing once its page
+  is gone.
 - **The question freezes what it asks about,** and the move takes exactly that (`RemovalQuestion`). `RemovalQuestion`
   also runs one removal at a time, and holds the scans of the page until the removal is over.
 - **The app has to quit first** (`RunningCopies.toQuit`). Its extensions do not have to quit, since they run on for
@@ -430,7 +431,8 @@ The list of refusals, with any copy of it set aside because it could not be read
 
 ### What History cannot undo
 
-5 actions cannot be undone by History, and each is asked about where it is confirmed:
+5 actions cannot be undone by History, and each is asked about where it is confirmed. Only the reset that goes with an
+uninstall can happen without its question, once the person turned that question off (`UninstallQuestions`):
 
 - the uninstall Homebrew does itself
 - the cleanups Homebrew does itself

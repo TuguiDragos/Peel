@@ -45,7 +45,8 @@ the app, and moves the app and what you leave selected to the Trash. History can
 1. Choose the app in Applications. Peel lists the app and the files it found for it.
 2. Look through the list. What Peel is sure of is already selected, and what it is unsure of waits under Review
    Before Removing.
-3. Click Move to Trash. Peel asks first. If the app is open, Peel has it quit before anything moves.
+3. Click Move to Trash. Peel asks first, unless you [turned that question off](#make-peel-ask-less). If the app is
+   open, Peel has it quit before anything moves.
 
 Once the app has quit, Peel looks again at what it left. If the app is still open after 10 seconds, Peel offers Force
 Quit, which loses what the app has not saved.
@@ -91,6 +92,19 @@ and asks first when it does. Command-A does what Select All does.
 
 A link or a Finder alias to the app goes with it too, when it is in `/Applications` or in the Applications folder in
 your home folder.
+
+### Make Peel ask less
+
+Settings > Applications has choices for the pages of Applications. I recommend leaving them as they start, and
+Restore Defaults brings them back.
+
+- **Ask before moving an app to the Trash.** Turn it off, and Move to Trash moves what is selected right away, resets
+  the privacy permissions of the app, and removes it from the Dock. The page then names what went to the Trash, with
+  Undo beside it. Peel still asks about an app it has a warning for, such as one that deletes files of its own once
+  it moves.
+
+Every other page asks as before, and so does the `peel` command. While Peel waits for an app to quit, or looks again
+at what it left, you can still change your mind: leave the page, and nothing moves.
 
 ### What Peel tells you along the way
 
@@ -579,7 +593,8 @@ Control-click a row and choose Exclude from Peel.
 </p>
 
 Settings > General holds the choices for Peel, among them which tools the sidebar shows. Settings also has
-Exclusions, Helper, and Privacy, which says what Peel sends and every place it may contact.
+Exclusions, Helper, Applications, where you can [make Peel ask less](#make-peel-ask-less), and Privacy, which says
+what Peel sends and every place it may contact.
 
 - **Export List of Apps,** in the File menu and in the toolbar of Applications, saves what is installed and where
   each app came from. It writes JSON, a spreadsheet, plain text, or, with Homebrew 4.4.25 or later installed, a

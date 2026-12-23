@@ -16,7 +16,7 @@ extension UninstallPlan {
     func requestRemoval(
         quitting: QuitBeforeRemoving,
         again: Bool = false,
-        asking questions: UninstallQuestions = UninstallQuestions(),
+        asking questions: UninstallQuestions = .chosen,
         rescan: @escaping () async -> Void,
         move: @escaping (RemovalRequest) async -> Void
     ) {

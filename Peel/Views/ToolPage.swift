@@ -245,6 +245,7 @@ struct ToolPage: View {
                     .id(apps.map(Self.page))
             } else {
                 DetailPlaceholder(tool: .applications, summary: library.summary, instruction: "Choose an app to see what it leaves behind.")
+                    .overlay(alignment: .bottom) { MovedUnaskedBar() }
             }
         }
     }

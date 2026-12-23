@@ -1,4 +1,4 @@
-/// The questions Peel asks before an uninstall.
+/// The questions Peel asks before an uninstall, each until the person turns it off in Settings > Applications.
 public struct UninstallQuestions: Sendable, Equatable {
     public var beforeQuitting: Bool
     public var beforeMoving: Bool
