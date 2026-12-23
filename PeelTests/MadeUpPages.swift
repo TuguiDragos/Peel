@@ -212,6 +212,13 @@ final class MadeUpPages {
         }
     }
 
+    /// The sidebar, with Home chosen.
+    func sidebar() -> some View {
+        ToolSidebar(tool: .constant(.home), page: .constant(nil), width: .constant(ToolSidebar.minimumWidth))
+            .environment(home).environment(exclusions).environment(homebrew).environment(PeelUpdater())
+            .environment(history(empty: true, gate: nil))
+    }
+
     /// The page beside the list of `tool`, with a choice made there and nothing read.
     func pageChosenFromAnUnreadList(of tool: Tool) -> some View {
         let library = Self.library(in: folder, defaults: madeUp.defaults), space = SpaceLibrary()

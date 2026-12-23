@@ -856,6 +856,8 @@ Every change is below, in detail.
 - A list of apps or files no longer holds the window still while macOS draws its icons. macOS draws an icon once for
   each size, display, and icon style, so the window stood still the first time a list opened, on a new display, and
   after the icon style changed.
+- On a Mac whose scroll bars stay on screen, the scroll bar of the sidebar no longer flashes as you go between a page
+  such as Home and a tool.
 - Peel opens even while macOS does not answer about the helper, and a removal or a Put Back no longer waits for that
   answer without end. The window did not show until it came.
 - In Romanian and Swedish, a text that sends you to View > Background Items names the View menu as macOS does,

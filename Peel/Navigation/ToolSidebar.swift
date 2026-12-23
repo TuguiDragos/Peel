@@ -69,6 +69,14 @@ struct ToolSidebar: View {
     }
 
     var body: some View {
+        // In a stack, because a new column tells a list at its root that it stands on a material, and the list is
+        // drawn vibrant until the column takes that back (`backgroundMaterial`).
+        VStack(spacing: 0) {
+            list.environment(\.backgroundMaterial, nil)
+        }
+    }
+
+    private var list: some View {
         List(selection: selection) {
             Section {
                 ForEach(shown(Tool.Group.home.tools), content: row)
