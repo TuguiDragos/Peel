@@ -88,22 +88,18 @@ struct CommandsToRunTests {
         )
 
         let above = [first.noteAboveItsCommand(for: "battery"), CommandToRun.homebrewKeepsListingIt]
-        let drawn = try commands.map { try Self.pixels(of: $0.said) }
-        #expect(drawn == [
-            try Self.pixels(of: Text(verbatim: String(localized: above[0]))),
-            try Self.pixels(of: left.whatStays(after: "battery")),
-            try Self.pixels(of: Text(verbatim: String(localized: above[1]))),
-        ])
+        let wanted = [
+            Text(verbatim: String(localized: above[0])), left.whatStays(after: "battery"),
+            Text(verbatim: String(localized: above[1])),
+        ]
+        #expect(commands.count == wanted.count)
+        for (command, words) in zip(commands, wanted) {
+            let saysIt = try Rendered(of: command.said).looksLike(Rendered(of: words))
+            #expect(saysIt, "\(command.command)")
+        }
         #expect(!String(localized: above[0]).contains(first.command))
         #expect(!String(localized: above[1]).contains("uninstall --cask"))
         #expect(!String(localized: TrustedRoot.stepAboveItsCommand).contains("`"))
-    }
-
-    /// What a sentence draws, so two sentences are told apart by their words.
-    private static func pixels(of text: Text) throws -> Data {
-        let renderer = ImageRenderer(content: text.font(.callout).fixedSize().background(.white))
-        renderer.scale = 2
-        return try #require(renderer.cgImage?.dataProvider?.data as Data?)
     }
 
     @Test func anAppLeftToItsMakerGivesWhatItsUninstallerLeaves() throws {

@@ -19,7 +19,7 @@ struct MovedUnaskedBarTests {
             try Rendered(of: words.environment(\.locale, Locale(identifier: "en")))
         }
         let words = try drawn(MovedUnaskedBar.words(apps: apps, files: files))
-        let areAsWritten = try words == drawn(Text(verbatim: english))
+        let areAsWritten = try words.looksLike(drawn(Text(verbatim: english)))
         #expect(areAsWritten)
     }
 

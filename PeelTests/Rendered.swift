@@ -4,7 +4,7 @@ import Testing
 
 /// A view drawn on white at twice its size, or `scale` times, in the light appearance, read pixel by pixel.
 @MainActor
-struct Rendered: Equatable {
+struct Rendered {
     let columns: Int
     let lines: Int
     let scale: CGFloat
@@ -48,6 +48,13 @@ struct Rendered: Equatable {
         ))
         context.draw(image, in: CGRect(x: 0, y: 0, width: columns, height: lines))
         self.bytes = bytes
+    }
+
+    /// Whether both show the same. The same words drawn again can come a level of gray apart: macOS 26 does so from
+    /// the fourth time on.
+    func looksLike(_ other: Rendered) -> Bool {
+        (columns, lines) == (other.columns, other.lines)
+            && zip(bytes, other.bytes).allSatisfy { abs(Int($0) - Int($1)) <= 1 }
     }
 
     func gray(_ x: Int, _ y: Int) -> Int {
