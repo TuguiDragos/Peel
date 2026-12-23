@@ -113,6 +113,10 @@ public struct BulkUninstallation: Sendable {
         rowsWaitingForTheHelper = privilegedURLs.intersection(selectableWithTheHelper).count
     }
 
+    public func warns(moving urls: Set<URL>) -> Bool {
+        uninstallations.contains { $0.warns(moving: urls) }
+    }
+
     @concurrent
     public static func prepare(
         _ apps: [InstalledApp],

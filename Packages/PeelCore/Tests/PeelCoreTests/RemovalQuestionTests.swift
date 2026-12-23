@@ -68,6 +68,66 @@ struct RemovalQuestionTests {
         #expect(question.mayScan())
     }
 
+    @Test func whatTheOptionsSayGoesWithTheRemoval() {
+        let question = RemovalQuestion()
+        question.ask(first)
+        #expect(question.start() == first, "both start selected")
+        question.finish()
+
+        question.resetsPrivacy = false
+        question.ask(first)
+        let request = question.start()
+        #expect(request?.resetsPrivacy == false && request?.removesFromTheDock == true)
+    }
+
+    @Test func aQuestionWithoutOptionsDoesWhatBothWould() {
+        let question = RemovalQuestion()
+        question.ask(first)
+        question.resetsPrivacy = false
+        question.removesFromTheDock = false
+        question.isAsking = false
+
+        question.ask(first, offeringOptions: false)
+        #expect(!question.offersOptions)
+        #expect(question.start() == first)
+    }
+
+    @Test(arguments: [(true, false), (true, true), (false, true), (false, false)])
+    func aPressAsksOrOnlyWarnsOrMovesAtOnce(asks: Bool, warns: Bool) {
+        let question = RemovalQuestion()
+        func goesOn() -> Bool {
+            question.goOn(with: first, asking: UninstallQuestions(beforeMoving: asks), warns: warns, pressedAt: 0)
+        }
+        #expect(!goesOn() && !question.isAsking && !question.isRemoving, "its page is not on screen")
+
+        question.isOnScreen = true
+        #expect(goesOn() == (!asks && !warns) && question.isRemoving == (!asks && !warns))
+        #expect(question.isAsking == (asks || warns) && question.offersOptions == (asks || !warns))
+        #expect(question.request == first)
+    }
+
+    @Test func aRemovalNobodyIsAskedAboutRunsAlone() {
+        let question = RemovalQuestion()
+        question.isOnScreen = true
+        func starts(_ request: RemovalRequest, pressedAt started: Int) -> Bool {
+            question.goOn(
+                with: request, asking: UninstallQuestions(beforeMoving: false), warns: false, pressedAt: started
+            )
+        }
+        question.ask(first)
+        #expect(!starts(first, pressedAt: question.started), "a question is up")
+        question.isAsking = false
+
+        let pressed = question.started
+        #expect(!starts(RemovalRequest(urls: [], sizes: [:]), pressedAt: pressed), "nothing is selected")
+        #expect(starts(first, pressedAt: pressed))
+        #expect(question.isRemoving && question.request == first && !question.mayScan())
+        #expect(!starts(first, pressedAt: pressed), "one runs")
+        question.finish()
+        #expect(!starts(first, pressedAt: pressed), "pressed before the one that has ended")
+        #expect(starts(first, pressedAt: question.started))
+    }
+
     @Test func totalsWhatWasMeasuredAndSaysWhenSomethingWasNot() {
         let measured = URL(filePath: "/Users/me/Library/Caches/measured")
         let unknown = URL(filePath: "/Users/me/Library/Caches/unknown")

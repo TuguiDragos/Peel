@@ -3,7 +3,10 @@ import AppKit
 import Synchronization
 import Testing
 
+/// One at a time, `UninstallPlanTests` included, since a wait for an app to quit holds back every request in the one
+/// navigator.
 @MainActor
+@Suite(.serialized)
 struct NavigatorTests {
     @Test func aRequestFromOutsideWaitsUnderASheetAndWhileSomethingWaitsForAQuit() {
         let navigator = Navigator.shared

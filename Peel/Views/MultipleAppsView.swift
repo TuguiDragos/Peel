@@ -11,7 +11,6 @@ struct MultipleAppsView: View {
     @State private var quitting = QuitBeforeRemoving()
     @State private var progress = MoveProgress()
     @State private var isRescanning = false
-    @State private var quitTitle = Text(verbatim: "")
     /// The row the keyboard stands on, which the arrow keys move and Space checks.
     @State private var keyboardRow: URL?
     @Environment(RemovalOutcome.self) private var outcome
@@ -84,7 +83,7 @@ struct MultipleAppsView: View {
                     isScanning: plan.isScanning,
                     scan: plan.scanRun,
                     isEnabled: !plan.selectedURLs.isEmpty && !plan.isRemoving && !quitting.isWaiting,
-                    onRemove: requestRemoval,
+                    onRemove: { requestRemoval() },
                     progress: progress,
                     waitingToQuit: quitting.isWaiting ? quitting.names : nil
                 )
@@ -110,7 +109,7 @@ struct MultipleAppsView: View {
         .uninstallQuestion(plan.question, content: questionContent) { request in
             Task { await remove(request) }
         }
-        .alert(quitTitle, isPresented: Bindable(quitting).isAsking) {
+        .alert(Text(plan.quitTitle), isPresented: Bindable(quitting).isAsking) {
             Button(quitting.namesSeveral ? "Quit Apps" : "Quit \(quitting.names)") { quitting.quit() }
             Button("Cancel", role: .cancel) { quitting.giveUp() }
         } message: {
@@ -430,7 +429,7 @@ struct MultipleAppsView: View {
         return lines.isEmpty ? nil : lines.joined(separator: "\n\n")
     }
 
-    /// The question's content. Each option shows only where it acts on what moves.
+    /// The content of the question. An option shows only where the question offers them and it acts on what moves.
     private func questionContent() -> UninstallQuestion.Content {
         let request = plan.question.request
         let urls = request?.urls ?? []
@@ -444,14 +443,15 @@ struct MultipleAppsView: View {
         case 1: UninstallQuestion.words(app: names(going)[0], files: files, total: total)
         default: UninstallQuestion.words(apps: names(going), files: files, total: total)
         }
+        let offers = plan.question.offersOptions
         let resets = !PrivacyReset.apps(among: plan.apps, moving: urls, copies: plan.otherCopies(of:)).isEmpty
         let takesOutTiles = !plan.appsInTheDock.isDisjoint(with: urls)
             || plan.appsInTheTrash(withFilesAmong: urls).contains { plan.appsInTheDock.contains($0.url) }
         return UninstallQuestion.Content(
             words: words,
             icon: going.count == 1 ? IconCache.icon(for: going[0].url) : nil,
-            privacy: resets ? Bindable(plan).resetsPrivacy : nil,
-            dock: takesOutTiles ? Bindable(plan).removesDockTiles : nil,
+            privacy: offers && resets ? Bindable(plan.question).resetsPrivacy : nil,
+            dock: offers && takesOutTiles ? Bindable(plan.question).removesFromTheDock : nil,
             notes: notes(about: urls)
         )
     }
@@ -528,45 +528,28 @@ struct MultipleAppsView: View {
         }
     }
 
-    /// The apps whose privacy permissions a removal of `urls` resets.
-    private func resetting(_ urls: Set<URL>) -> [InstalledApp] {
-        guard !urls.isEmpty, plan.resetsPrivacy else { return [] }
-        return PrivacyReset.apps(among: plan.apps, moving: urls, copies: plan.otherCopies(of:))
+    /// The apps whose privacy permissions the removal resets.
+    private func resetting(_ request: RemovalRequest) -> [InstalledApp] {
+        guard !request.urls.isEmpty, request.resetsPrivacy else { return [] }
+        return PrivacyReset.apps(among: plan.apps, moving: request.urls, copies: plan.otherCopies(of:))
     }
 
-    /// Asks the question once the apps have quit, since none of their files moves while they run, and after scanning
-    /// again if any had to quit: what they wrote until then was not there when the page scanned.
-    private func requestRemoval() {
-        let plan = plan
-        Task {
-            let (apps, running) = await plan.toQuit()
-            if !running.isEmpty {
-                quitTitle = Text(BulkRemovalPlan.quitTitle(running: apps, going: plan.selectedURLs))
-            }
-            quitting.check(running) {
-                Task {
-                    if !running.isEmpty {
-                        await rescan()
-                        guard !plan.scanRun.wasStopped else { return }
-                    }
-                    plan.question.ask(plan.request)
-                }
-            }
-        }
+    private func requestRemoval(again: Bool = false) {
+        plan.requestRemoval(quitting: quitting, again: again) { await rescan() } move: { await remove($0) }
     }
 
     /// One removal, from the privacy reset before the move to the scan after it, with the page busy throughout.
-    /// An app opened since the question moves nothing: it is asked to quit again.
+    /// An app opened since the press moves nothing, and quits first, as at the press.
     private func remove(_ request: RemovalRequest) async {
         let plan = plan
         defer { plan.question.finish() }
-        guard await plan.toQuit().processes.isEmpty else { return requestRemoval() }
+        guard await plan.processesToQuit().isEmpty else { return requestRemoval(again: true) }
         let result = await library.whileRemovingApps { await progress.run(toMove: request.urls.count) {
             await QuitGuard.shared.run {
                 // The privacy reset runs before the move, because `tccutil` only finds an app that is still in its
                 // place.
                 let service = TrashService(exclusions: ExclusionsStore.shared.exclusions)
-                let privacy = await PrivacyReset.reset(resetting(request.urls), beforeMovingWith: service)
+                let privacy = await PrivacyReset.reset(resetting(request), beforeMovingWith: service)
                 let result = await history.moving(
                     plan.part(naming: []), sizes: request.sizes, sharingStorage: request.sharingStorage
                 ) { await plan.move(request, using: service) }
@@ -575,7 +558,7 @@ struct MultipleAppsView: View {
                 let left = plan.bulk?.leftForAnAdministrator(after: result) ?? []
                 await LeftForAnAdministrator().record(left)
                 var dockIcons: RemovalOutcome.DockIcons?
-                if plan.removesDockTiles {
+                if request.removesFromTheDock {
                     let moved = Set(result.trashed.map(\.originalURL))
                     // Asked of every app that moved, since one opened after the last scan has a tile now, and of every
                     // app already in the Trash whose own files moved.

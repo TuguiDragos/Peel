@@ -173,6 +173,10 @@ The page shows every match with its reason.
 
 ### 5. Move
 
+- **One way leads from the press to the move,** for the page of an app and the page of several apps alike
+  (`UninstallPlan.requestRemoval`). `UninstallQuestions` decides whether Peel asks before an open app quits, and
+  whether it asks, only warns, or moves at once (`RemovalQuestion.goOn`). What makes it warn is
+  `Uninstallation.warns(moving:)`. A press moves nothing once its page is gone.
 - **The question freezes what it asks about,** and the move takes exactly that (`RemovalQuestion`). `RemovalQuestion`
   also runs one removal at a time, and holds the scans of the page until the removal is over.
 - **The app has to quit first** (`RunningCopies.toQuit`). Its extensions do not have to quit, since they run on for
@@ -292,11 +296,11 @@ Node.js was given to run.
 #### The privacy permissions
 
 The privacy permissions of the app are reset just before the move, unless that was deselected in the question
-(`PrivacyReset`). They are reset only once the checks the move makes first (the guard, History, and the programs
-holding the app) say the app will go. macOS keeps one set of permissions for all the copies of an app. So an app is
-reset only when its other copies go with it, no copy is reset while one stays, and copies that go together are reset
-once. When Launch Services knows no copy of the app, Peel registers the app there first, since `tccutil` finds an app
-only through Launch Services.
+(`PrivacyReset`, `RemovalRequest.resetsPrivacy`). They are reset only once the checks the move makes first (the
+guard, History, and the programs holding the app) say the app will go. macOS keeps one set of permissions for all the
+copies of an app. So an app is reset only when its other copies go with it, no copy is reset while one stays, and
+copies that go together are reset once. When Launch Services knows no copy of the app, Peel registers the app there
+first, since `tccutil` finds an app only through Launch Services.
 
 ### 6. Finish
 

@@ -526,6 +526,14 @@ public struct Uninstallation: Sendable {
             || (appRequiresPrivileges && !canUseHelper)
     }
 
+    /// Whether the app goes with `urls` and does or leaves something History cannot undo, or the person has a step to
+    /// do first. Peel says so before the move even with its question turned off.
+    public func warns(moving urls: Set<URL>) -> Bool {
+        urls.contains(app.url) && (
+            uninstallsItself != nil || TrustedRoot.of(app) != nil || commandToRunFirst != nil || leftInTheSystem != nil
+        )
+    }
+
     /// What is selected for the user at first: the app and the recommended leftovers that can move. Empty for
     /// an app that would stay (`appStays(canUseHelper:)`).
     public func suggestedSelection(canUseHelper: Bool) -> Set<URL> {

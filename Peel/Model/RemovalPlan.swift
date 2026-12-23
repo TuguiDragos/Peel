@@ -5,7 +5,7 @@ import Observation
 import PeelCore
 
 @Observable
-final class RemovalPlan {
+final class RemovalPlan: UninstallPlan {
     let app: InstalledApp
     private(set) var uninstallation: Uninstallation?
     /// The scan this page runs, which a newer one or the Stop button ends.
@@ -14,9 +14,6 @@ final class RemovalPlan {
     /// The question before a removal, and the removal it starts.
     let question = RemovalQuestion()
     var isRemoving: Bool { question.isRemoving }
-    /// The removal's options, which its question shows, both selected until deselected.
-    var resetsPrivacy = true
-    var removesDockTile = true
     /// The kinds of files and links this app opens by default, so the page can say which app opens them once
     /// it is gone.
     private(set) var defaultRoles: [DefaultRole] = []
@@ -276,6 +273,10 @@ final class RemovalPlan {
         // These paths are about to hold something else, or nothing, so their cached icons are dropped.
         IconCache.forget(uninstallation.removalOrder(of: request.urls))
         return await uninstallation.move(request.urls, using: service)
+    }
+
+    func warns(moving urls: Set<URL>) -> Bool {
+        uninstallation?.warns(moving: urls) == true
     }
 
     /// The app's processes that run now and quit before any of its files move, the helpers it ships included

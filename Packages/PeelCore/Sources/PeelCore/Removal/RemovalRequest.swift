@@ -7,6 +7,9 @@ public struct RemovalRequest: Sendable, Equatable {
     /// The size of each item the scan measured. An item missing here was not measured.
     public let sizes: [URL: Int64]
     public let sharingStorage: Set<URL>
+    /// What else the removal does for the apps that go, unless the person deselected it in the question.
+    public var resetsPrivacy = true
+    public var removesFromTheDock = true
 
     public init(urls: Set<URL>, sizes: [URL: Int64], sharingStorage: Set<URL> = []) {
         self.urls = urls

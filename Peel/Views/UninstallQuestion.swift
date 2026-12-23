@@ -146,10 +146,12 @@ private struct UninstallQuestionAlert: ViewModifier {
             .onChange(of: question.isAsking) { _, isAsking in
                 if isAsking { ask() } else { close() }
             }
+            .onAppear { question.isOnScreen = true }
             // The question goes with its page, as a dialog of the page would.
             .onDisappear {
                 close()
                 question.isAsking = false
+                question.isOnScreen = false
             }
     }
 

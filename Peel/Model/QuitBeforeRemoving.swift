@@ -26,6 +26,8 @@ final class QuitBeforeRemoving {
     /// The window in front when the person asked, where the page goes on to ask its question.
     @ObservationIgnored private weak var window: NSWindow?
     @ObservationIgnored private var following: Task<Void, Never>?
+    /// Whether apps were asked to quit without the alert since the press.
+    @ObservationIgnored private var hasQuitUnasked = false
 
     /// How long a quitting app is given before forcing it is offered. An app takes a moment to quit, and one still
     /// open after this is most likely waiting for the person.
@@ -65,8 +67,12 @@ final class QuitBeforeRemoving {
         return RemovalFailureAlert.listed(names.filter { seen.insert($0).inserted })
     }
 
-    /// Goes on at once when none of `processes` runs, and otherwise asks the person to quit them first.
-    func check(_ processes: [NSRunningApplication], then goOn: @escaping () -> Void) {
+    /// Goes on at once when none of `processes` runs. Otherwise asks the person to quit them first, or without `asking`
+    /// quits them right away, once: an app found open `again` after that may be one that always opens itself.
+    func check(
+        _ processes: [NSRunningApplication], asking: Bool = true, again: Bool = false, then goOn: @escaping () -> Void
+    ) {
+        if !again { hasQuitUnasked = false }
         let open = processes.filter { !$0.isTerminated }
         guard !open.isEmpty else { return goOn() }
         running = open
@@ -74,7 +80,12 @@ final class QuitBeforeRemoving {
         ended = []
         self.goOn = goOn
         window = NSApp.keyWindow
-        isAsking = true
+        if asking || hasQuitUnasked {
+            isAsking = true
+        } else {
+            hasQuitUnasked = true
+            quit()
+        }
     }
 
     /// Asks each process to quit, as Quit in its menu would, and goes on once none runs.

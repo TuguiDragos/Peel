@@ -5,7 +5,7 @@ import PeelCore
 
 /// Several apps reviewed and removed in one go.
 @Observable
-final class BulkRemovalPlan {
+final class BulkRemovalPlan: UninstallPlan {
     let apps: [InstalledApp]
     private(set) var bulk: BulkUninstallation?
     /// The scan this page runs, which a newer one or the Stop button ends.
@@ -14,9 +14,6 @@ final class BulkRemovalPlan {
     /// The question before a removal, and the removal it starts.
     let question = RemovalQuestion()
     var isRemoving: Bool { question.isRemoving }
-    /// The removal's options, which its question shows, both selected until deselected.
-    var resetsPrivacy = true
-    var removesDockTiles = true
     /// Every installed app as of the last scan, to tell a chosen app's processes from another installed app's.
     private var installedApps: [InstalledApp] = []
     var selectedURLs: Set<URL> = [] {
@@ -104,11 +101,24 @@ final class BulkRemovalPlan {
         return running.allSatisfy { going.contains($0.url) } ? "Quit these apps before removing them." : "Quit these apps first."
     }
 
+    /// The title of the alert about the apps `processesToQuit` last found open.
+    private(set) var quitTitle: LocalizedStringResource = "Quit these apps first."
+
+    func processesToQuit() async -> [NSRunningApplication] {
+        let (apps, processes) = await toQuit()
+        if !processes.isEmpty { quitTitle = Self.quitTitle(running: apps, going: selectedURLs) }
+        return processes
+    }
+
+    func warns(moving urls: Set<URL>) -> Bool {
+        bulk?.warns(moving: urls) == true
+    }
+
     /// The chosen apps with anything of theirs selected that have a process to quit, and those processes, helpers
     /// included, each once: two copies of an app share their helpers. Files never move out from under a running app,
     /// so an app that stays still quits before a file of its own moves. What quits is what `RunningCopies.toQuit` says,
     /// with the jobs of all these apps left running, since the move stops them.
-    func toQuit() async -> (apps: [InstalledApp], processes: [NSRunningApplication]) {
+    private func toQuit() async -> (apps: [InstalledApp], processes: [NSRunningApplication]) {
         let running = RunningCopies.current
         let owners = owningSelected.filter { app in
             !RunningCopies.belonging(to: app, among: running, installedApps: installedApps).isEmpty

@@ -16,12 +16,22 @@ public final class RemovalQuestion {
     /// What the question asks about, as it was when it appeared.
     public private(set) var request: RemovalRequest?
     public private(set) var isRemoving = false
+    /// The options the question offers.
+    public var resetsPrivacy = true
+    public var removesFromTheDock = true
+    /// False for a question that only warns: its removal does what both options would.
+    public private(set) var offersOptions = true
+    /// Whether its page is on screen: a press goes with its page, as its question does.
+    @ObservationIgnored public var isOnScreen = false
+    /// How many removals have started, so a press can tell whether one started since.
+    @ObservationIgnored public private(set) var started = 0
     @ObservationIgnored private var isScanWaiting = false
 
     public init() {}
 
-    public func ask(_ request: RemovalRequest) {
+    public func ask(_ request: RemovalRequest, offeringOptions: Bool = true) {
         self.request = request
+        offersOptions = offeringOptions
         isAsking = true
     }
 
@@ -34,9 +44,36 @@ public final class RemovalQuestion {
 
     /// Starts the removal the question asked about, or answers nil while one is running.
     public func start() -> RemovalRequest? {
-        guard !isRemoving, let request else { return nil }
-        isRemoving = true
+        guard !isRemoving, var request else { return nil }
+        if offersOptions {
+            request.resetsPrivacy = resetsPrivacy
+            request.removesFromTheDock = removesFromTheDock
+        }
+        begin()
         return request
+    }
+
+    /// Goes on from a press of Move to Trash: asks, only warns, or starts the removal at once and answers true, so the
+    /// page moves. `started` is as it was at the press: a removal that started since leaves a page nobody looked at.
+    public func goOn(
+        with request: RemovalRequest, asking questions: UninstallQuestions, warns: Bool, pressedAt started: Int
+    ) -> Bool {
+        guard isOnScreen else { return false }
+        switch questions.moving(warns: warns) {
+        case .asks: ask(request)
+        case .onlyWarns: ask(request, offeringOptions: false)
+        case .movesAtOnce:
+            guard !isAsking, !isRemoving, started == self.started, !request.urls.isEmpty else { return false }
+            self.request = request
+            begin()
+            return true
+        }
+        return false
+    }
+
+    private func begin() {
+        isRemoving = true
+        started += 1
     }
 
     /// Ends the removal once it has moved, recorded and scanned again.

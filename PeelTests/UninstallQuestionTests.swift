@@ -1,6 +1,6 @@
 import AppKit
 @testable import Peel
-import PeelCore
+@testable import PeelCore
 import SwiftUI
 import Testing
 
@@ -26,15 +26,6 @@ struct UninstallQuestionTests {
                 } move: { _ in }
             }
         }
-    }
-
-    @Test func bothOptionsStartSelected() {
-        let one = RemovalPlan(app: example)
-        let several = BulkRemovalPlan(apps: [example])
-        #expect(one.resetsPrivacy)
-        #expect(one.removesDockTile)
-        #expect(several.resetsPrivacy)
-        #expect(several.removesDockTiles)
     }
 
     @Test func theDockOptionSaysWhatTakingAnIconOutDoes() {
