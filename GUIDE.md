@@ -397,7 +397,8 @@ receipts list it, for every account or for yours alone. You can move it to the T
   something else put there.
 - **Forget Receipt** moves the receipt itself to the Trash, through the helper when that is needed, so macOS
   no longer counts the package as installed. Peel offers it right away once nothing the receipt lists is left on
-  your disk.
+  your disk. While something may be left of a package that a Homebrew cask installed, the question says that Homebrew
+  can no longer uninstall it without the receipt.
 - **Forget All** does so at once for every package listed under Receipt Only, whose receipt lists nothing still on
   your Mac. Without the helper, it forgets those installed for your account alone. Both commands are in the File
   menu too, where the keyboard reaches them.
