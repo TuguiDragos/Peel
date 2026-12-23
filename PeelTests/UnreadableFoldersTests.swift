@@ -109,6 +109,8 @@ struct UnreadableFoldersTests {
 @Observable
 private final class ShownFolders {
     var folders: [URL] = []
+    /// Raised by a test to have the view worked out again.
+    var turn = 0
 }
 
 @MainActor
@@ -153,6 +155,90 @@ struct UnreadableFoldersReasonTests {
         host.layoutSubtreeIfNeeded()
 
         #expect(host.fittingSize.height == withoutAReason)
+    }
+
+    /// Holds the answer to a question until the test lets it go, whatever becomes of the task that waits for it.
+    @MainActor
+    private final class HeldAnswer {
+        private(set) var isHeld = false
+        private(set) var isBack = false
+        private var waiting: CheckedContinuation<Void, Never>?
+
+        func hold() async {
+            isHeld = true
+            await withCheckedContinuation { waiting = $0 }
+            isBack = true
+        }
+
+        func letGo() {
+            waiting?.resume()
+            waiting = nil
+        }
+    }
+
+    @MainActor
+    private final class Seen {
+        var closed = FileAccess.Closed()
+        var turn = 0
+
+        func note(_ closed: FileAccess.Closed, at turn: Int) {
+            (self.closed, self.turn) = (closed, turn)
+        }
+    }
+
+    private struct Count: View {
+        let asked: ShownFolders
+        let seen: Seen
+        let counting: @MainActor (ClosedFolders.Question) async -> ClosedFolders
+        @State private var counted = ClosedFolders()
+
+        var body: some View {
+            let question = ClosedFolders.Question(folders: asked.folders, access: .unknown)
+            let _ = seen.note(counted.closed(for: question), at: asked.turn)
+            Color.clear
+                .frame(width: 10, height: 10)
+                .countsClosedFolders(of: question, into: $counted, counting: counting)
+        }
+    }
+
+    @Test func aCountThatEndsAfterItsQuestionChangedIsDropped() async throws {
+        let parent = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        let closed = parent.appending(path: "Folder A", directoryHint: .isDirectory)
+        let open = parent.appending(path: "Folder B", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: closed, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: open, withIntermediateDirectories: true)
+        chmod(closed.path(percentEncoded: false), 0)
+        defer {
+            chmod(closed.path(percentEncoded: false), 0o755)
+            try? FileManager.default.removeItem(at: parent)
+        }
+        let (asked, seen, first) = (ShownFolders(), Seen(), HeldAnswer())
+        defer { first.letGo() }
+        asked.folders = [open]
+        let host = NSHostingView(rootView: Count(asked: asked, seen: seen) { question in
+            let answer = await ClosedFolders.counting(question)
+            if question.folders == [open] { await first.hold() }
+            return answer
+        })
+        try await until("the first count is held", pause: .milliseconds(5)) {
+            host.layoutSubtreeIfNeeded()
+            return first.isHeld
+        }
+
+        asked.folders = [closed]
+        try await until("the count of the closed folder shows", pause: .milliseconds(5)) {
+            host.layoutSubtreeIfNeeded()
+            return seen.closed.byPermissions == 1
+        }
+        first.letGo()
+        try await until("the first count comes back") { first.isBack }
+        asked.turn += 1
+        try await until("the view is worked out again", pause: .milliseconds(5)) {
+            host.layoutSubtreeIfNeeded()
+            return seen.turn == asked.turn
+        }
+
+        #expect(seen.closed.byPermissions == 1, "the count of the folders asked about before took its place")
     }
 }
 

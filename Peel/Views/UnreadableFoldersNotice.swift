@@ -50,7 +50,7 @@ struct UnreadableFoldersNotice: View {
                 steps: HomeModel.fullDiskAccessSteps
             )
         )
-        .task(id: question) { counted = await .counting(question) }
+        .countsClosedFolders(of: question, into: $counted)
     }
 
     /// Why Peel did not read the folders, when that is known, and what that means for the list.
@@ -216,7 +216,7 @@ struct UnreadableFoldersDetail: View {
                 text
             }
         }
-        .task(id: question) { counted = await .counting(question) }
+        .countsClosedFolders(of: question, into: $counted)
     }
 }
 
@@ -236,6 +236,30 @@ struct ClosedFolders {
 
     static func counting(_ question: Question) async -> ClosedFolders {
         ClosedFolders(question: question, closed: await FileAccess.closed(among: question.folders))
+    }
+}
+
+extension View {
+    /// Counts the closed folders of `question` into `counted`, again whenever the question changes. A count that ends
+    /// after that is dropped, or it would take the place of the answer to the newer question.
+    func countsClosedFolders(
+        of question: ClosedFolders.Question, into counted: Binding<ClosedFolders>,
+        counting: @escaping @MainActor (ClosedFolders.Question) async -> ClosedFolders = ClosedFolders.counting
+    ) -> some View {
+        modifier(ClosedFoldersCount(question: question, counted: counted, counting: counting))
+    }
+}
+
+private struct ClosedFoldersCount: ViewModifier {
+    let question: ClosedFolders.Question
+    @Binding var counted: ClosedFolders
+    let counting: @MainActor (ClosedFolders.Question) async -> ClosedFolders
+
+    func body(content: Content) -> some View {
+        content.task(id: question) {
+            let answer = await counting(question)
+            if !Task.isCancelled { counted = answer }
+        }
     }
 }
 
@@ -293,6 +317,6 @@ struct UnreadableFoldersList: View {
 
     var body: some View {
         FolderListPopover(folders: folders, notes: notes)
-            .task(id: question) { counted = await .counting(question) }
+            .countsClosedFolders(of: question, into: $counted)
     }
 }

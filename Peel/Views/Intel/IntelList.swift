@@ -115,7 +115,7 @@ struct IntelList: View {
                 }
             }
         }
-        .task(id: closedNow) { counted = await .counting(closedNow) }
+        .countsClosedFolders(of: closedNow, into: $counted)
         // What the page lists can change from other pages and other apps, and a scan costs little, so once read it
         // looks again, quietly, each time it is shown and each time Peel comes forward.
         .task(id: library.revision) {

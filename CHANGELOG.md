@@ -938,6 +938,9 @@ Every change is below, in detail.
 - With Full Disk Access on, Peel no longer asks you to turn it on for a folder macOS keeps closed anyway. The note on
   what Peel could not read says that macOS keeps the folder closed even with it, without the warning sign and the
   button. Turned on while a page is open, it says to Rescan.
+- The note on what Peel could not read keeps its reason when the folders it names change while Peel is still checking
+  the earlier ones. The answer about those could come last and take the place of the newer one, and the note then
+  left out why the folders were closed until the list changed again.
 - On macOS 27.3, where System Settings shows the helper under Background App Activity and the Finder extension in a
   window that may say File Providers, Peel says so wherever it asks you to allow them.
 - An item locked in Finder that the helper could not move is said to be locked, with how to unlock it, instead of with
