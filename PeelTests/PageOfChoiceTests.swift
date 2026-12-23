@@ -181,18 +181,64 @@ struct PageOfChoiceTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let madeUp = try MadeUpDefaults()
         defer { madeUp.forget() }
-        let bundles = try ["Atlas", "Beacon"].map { try Self.app($0, in: folder) }
+        let library = try await Self.library(of: ["Atlas", "Beacon"], in: folder, defaults: madeUp.defaults)
+        library.selection = library.apps.first { $0.name == "Atlas" }?.id
+        let searched = Beside()
+        searched.words = ""
+        let window = Self.list(of: library, searching: searched, in: folder, defaults: madeUp.defaults)
+        try await until("the list shows both apps", pause: .milliseconds(20)) {
+            window.shownList?.numberOfRows == library.apps.count
+        }
+
+        searched.words = "Beacon"
+
+        try await until("the list shows the app searched for", pause: .milliseconds(20)) {
+            window.shownList?.numberOfRows == 1
+        }
+        #expect(library.apps(library.shown).map(\.name) == ["Atlas"])
+    }
+
+    @Test(.untilItIsAHang) func theListOfAppsKeepsOneChosenRow() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let library = try await Self.library(of: ["Atlas", "Beacon"], in: folder, defaults: madeUp.defaults)
+        let searched = Beside()
+        searched.words = ""
+        let window = Self.list(of: library, searching: searched, in: folder, defaults: madeUp.defaults)
+        try await until("the list shows both apps", pause: .milliseconds(20)) {
+            window.shownList?.numberOfRows == library.apps.count
+        }
+        let list = try #require(window.shownList)
+
+        list.selectAll(nil)
+        #expect(list.numberOfSelectedRows == 0)
+
+        for row in [1, 0] {
+            list.selectRowIndexes([row], byExtendingSelection: true)
+            try #require(list.numberOfSelectedRows == 1)
+            try await until("the row reaches the library") { library.selection == library.apps[row].id }
+        }
+    }
+
+    private static func library(
+        of names: [String], in folder: URL, defaults: UserDefaults
+    ) async throws -> AppLibrary {
         let library = AppLibrary(
-            defaults: madeUp.defaults,
+            defaults: defaults,
             releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "release-notes.json")),
             appFolders: AppFolders(url: folder.appending(path: "app-folders.json")),
             appMemory: AppMemory(url: folder.appending(path: "apps.json")),
             home: folder
         )
-        #expect(await library.reveal(bundles))
-        library.selection = Set(library.apps.filter { $0.name == "Atlas" }.map(\.id))
-        let searched = Beside()
-        searched.words = ""
+        #expect(await library.reveal(try names.map { try app($0, in: folder) }))
+        return library
+    }
+
+    private static func list(
+        of library: AppLibrary, searching searched: Beside, in folder: URL, defaults: UserDefaults
+    ) -> NSWindow {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 400, height: 500), styleMask: [.titled], backing: .buffered,
             defer: true
@@ -202,19 +248,10 @@ struct PageOfChoiceTests {
                 .environment(library)
                 .environment(ExclusionsStore(store: ExclusionStore(url: folder.appending(path: "exclusions.json"))))
                 .environment(HomebrewLibrary())
-                .environment(HomeModel(helper: .notAsking(), defaults: madeUp.defaults))
+                .environment(HomeModel(helper: .notAsking(), defaults: defaults))
                 .environment(ListColumn())
         )
-        let rows = {
-            window.layoutIfNeeded()
-            return window.contentView?.firstList()?.numberOfRows
-        }
-        try await until("the list shows both apps", pause: .milliseconds(20)) { rows() == library.apps.count }
-
-        searched.words = "Beacon"
-
-        try await until("the list shows the app searched for", pause: .milliseconds(20)) { rows() == 1 }
-        #expect(library.apps(library.shown).map(\.name) == ["Atlas"])
+        return window
     }
 
     private static func app(_ name: String, in folder: URL) throws -> URL {
@@ -225,5 +262,13 @@ struct PageOfChoiceTests {
         try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
             .write(to: contents.appending(path: "Info.plist"))
         return bundle
+    }
+}
+
+private extension NSWindow {
+    /// The list it shows, once its views are laid out.
+    var shownList: NSTableView? {
+        layoutIfNeeded()
+        return contentView?.firstList()
     }
 }

@@ -165,16 +165,22 @@ final class AppLibrary {
     private var appsInTheCatalog: Set<InstalledApp.ID> = []
     /// The same, by cask, since the Homebrew page asks about every outdated cask each time it is drawn.
     private var appsOfCasks: [HomebrewPackage.ID: [InstalledApp]] = [:]
-    /// The rows chosen in the list, which the page beside it shows.
-    var selection: Set<InstalledApp.ID> = []
+    /// The row chosen in the list, which the page beside it shows.
+    var selection: InstalledApp.ID?
     /// An app something asked to show that Peel couldn't read, and why, which the window says.
     var couldNotShow: CouldNotShow?
     /// The apps selected with their checkboxes, to be removed together. Kept apart from `selection`, so
     /// choosing a row to look at never clears the batch.
-    var picked: Set<InstalledApp.ID> = []
+    var picked: Set<InstalledApp.ID> = [] {
+        didSet { if picked != oldValue { askedWithTheBatch = [] } }
+    }
+    /// The apps asked for with the batch that Peel never moves: its page lists them until the batch changes.
+    private var askedWithTheBatch: Set<InstalledApp.ID> = []
     /// The apps no page of Peel's moves, whose checkboxes can't be selected (`InstalledApp.isNeverMovedByPeel`).
     private(set) var neverMoved: Set<InstalledApp.ID> = []
     @ObservationIgnored private var neverMovedAsked = 0
+    @ObservationIgnored private var revealsAsked = 0
+    @ObservationIgnored private var newestRevealShown = 0
     private(set) var ignoredApps: Set<String> {
         didSet { updatesRevision += 1 }
     }
@@ -263,9 +269,9 @@ final class AppLibrary {
         }
     }
 
-    /// The apps the page beside the list shows: the chosen rows, or the selected batch when no row is chosen.
+    /// The apps the page beside the list shows: the chosen row, or the batch and what was asked for with it.
     var shown: Set<InstalledApp.ID> {
-        selection.isEmpty ? picked : selection
+        selection.map { [$0] } ?? picked.union(askedWithTheBatch)
     }
 
     func apps(_ ids: Set<InstalledApp.ID>) -> [InstalledApp] {
@@ -473,11 +479,15 @@ final class AppLibrary {
     func readNeverMoved() async {
         neverMovedAsked += 1
         let asked = neverMovedAsked
-        let found = await InstalledApp.neverMovedByPeel(among: apps, asking: systemExtensions)
+        let among = apps
+        let found = await InstalledApp.neverMovedByPeel(among: among, asking: systemExtensions)
         // A question asked meanwhile, for a newer list or as Peel came forward again, answers in its place.
         guard asked == neverMovedAsked else { return }
         if neverMoved != found { neverMoved = found }
         if !picked.isDisjoint(with: found) { picked.subtract(found) }
+        // One that can go by now leaves the page, since its checkbox is not selected.
+        let movable = Set(among.map(\.id)).subtracting(found)
+        if !askedWithTheBatch.isDisjoint(with: movable) { askedWithTheBatch.subtract(movable) }
     }
 
     /// Checks again what a reading found at another build: whether it has an update and who signs it, since what
@@ -560,7 +570,7 @@ final class AppLibrary {
         updateStatuses = updateStatuses.filter { keeps($0.key) }
         lastUpdateChecks = lastUpdateChecks.filter { keeps($0.key) }
         updateFailures = updateFailures.filter { keeps($0.key) }
-        selection.formIntersection(present)
+        if let selection, !present.contains(selection) { self.selection = nil }
         picked.formIntersection(present)
 
         // Forgets what was learned about a build that was replaced, including when to check it again.
@@ -1301,11 +1311,12 @@ final class AppLibrary {
         return await reveal(urls)
     }
 
-    /// Selects the apps together, adding each first when it lives outside the scanned folders, for example in
-    /// the Trash. The first Peel can't read is left for the window to say (`couldNotShow`), and false means none
-    /// could be read.
+    /// Shows apps from anywhere, one as the chosen row, several as the batch, beside those Peel never moves. The first
+    /// it could not read is left in `couldNotShow`, and false means it read none.
     @discardableResult
     func reveal(_ urls: [URL]) async -> Bool {
+        revealsAsked += 1
+        let asked = revealsAsked
         var chosen: Set<InstalledApp.ID> = []
         var unread: [CouldNotShow] = []
         for url in urls {
@@ -1318,8 +1329,20 @@ final class AppLibrary {
         if let first = unread.first {
             couldNotShow = first
         }
-        guard !chosen.isEmpty else { return false }
-        selection = chosen
+        guard let first = chosen.first else { return false }
+        let staying = chosen.count == 1 ? [] : await InstalledApp.neverMovedByPeel(
+            among: apps(chosen), asking: systemExtensions
+        )
+        // A request that ends late gives way to a newer one already shown.
+        guard asked > newestRevealShown else { return true }
+        newestRevealShown = asked
+        if chosen.count == 1 {
+            selection = first
+        } else {
+            picked = chosen.subtracting(staying)
+            askedWithTheBatch = staying
+            selection = nil
+        }
         return true
     }
 

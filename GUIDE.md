@@ -53,7 +53,7 @@ Quit, which loses what the app has not saved.
 There are other ways to start:
 
 - Drop one or more apps on the Peel icon in the Dock.
-- Select several apps at once in the list.
+- Select the checkboxes of several apps in the list to remove them together.
 - Control-click an app in Finder and choose Uninstall with Peel, once the Finder extension is on in System Settings.
 - Turn on Watch the Trash. Peel then notices when you drag an app to the Trash yourself, and offers to clear what it
   left behind. Watch the Trash needs Full Disk Access.

@@ -449,7 +449,7 @@ struct AppRow: View {
                 } else {
                     library.picked.remove(app.id)
                 }
-                library.selection = []
+                library.selection = nil
             }
         )
     }

@@ -273,7 +273,8 @@ private nonisolated final class TestClock: Sendable {
         clock: TestClock? = nil,
         answeredBy answering: URLProtocol.Type = AppcastProtocol.self,
         writingAnswersEvery every: Duration = .milliseconds(500),
-        listingAppsIn listed: URL? = nil
+        listingAppsIn listed: URL? = nil,
+        systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS
     ) -> AppLibrary {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [answering]
@@ -285,6 +286,7 @@ private nonisolated final class TestClock: Sendable {
             releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "release-notes.json")),
             appFolders: appFolders(listing: listed, in: folder),
             appMemory: AppMemory(url: folder.appending(path: "apps.json")),
+            systemExtensions: systemExtensions,
             answersWrittenEvery: every
         )
     }
@@ -312,6 +314,25 @@ private nonisolated final class TestClock: Sendable {
             .write(to: bundle.appending(path: "Contents/Info.plist"))
         return bundle
     }
+
+    /// An app no page of Peel moves while macOS has `filter`, the system extension it carries.
+    private func filteredApp(in folder: URL) throws -> URL {
+        let bundle = try caskApp("Filtered", in: folder)
+        let filter = bundle.appending(path: "Contents/Library/SystemExtensions/\(Self.filter.identifier).systemextension")
+        try FileManager.default.createDirectory(
+            at: filter.appending(path: "Contents"), withIntermediateDirectories: true
+        )
+        try PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleIdentifier": Self.filter.identifier, "CFBundleName": Self.filter.name],
+            format: .xml, options: 0
+        ).write(to: filter.appending(path: "Contents/Info.plist"))
+        return bundle
+    }
+
+    private nonisolated static let filter = AppExtension(
+        identifier: "org.example.filter", name: "Example Filter", kind: .systemExtension, point: nil, owner: nil,
+        url: nil, election: .on, teamIdentifier: nil, reportedState: nil, category: nil
+    )
 
     private func cask(_ name: String, latest: String = "1.0", checked: Date?) -> HomebrewPackage {
         HomebrewPackage(
@@ -447,32 +468,13 @@ private nonisolated final class TestClock: Sendable {
 
     @Test func anAppNoPageMovesStaysOutOfTheBatch() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
-        let filtered = try caskApp("Filtered", in: folder)
+        _ = try filteredApp(in: folder)
         _ = try caskApp("Plain", in: folder)
         defer { try? FileManager.default.removeItem(at: folder) }
-        let filter = filtered.appending(path: "Contents/Library/SystemExtensions/org.example.filter.systemextension")
-        try FileManager.default.createDirectory(
-            at: filter.appending(path: "Contents"), withIntermediateDirectories: true
-        )
-        try PropertyListSerialization.data(
-            fromPropertyList: ["CFBundleIdentifier": "org.example.filter", "CFBundleName": "Example Filter"],
-            format: .xml, options: 0
-        ).write(to: filter.appending(path: "Contents/Info.plist"))
         let made = try MadeUpDefaults()
         defer { made.forget() }
-        let appFolders = AppFolders(url: folder.appending(path: "app-folders.json"))
-        appFolders.add([folder])
-        let library = AppLibrary(
-            defaults: made.defaults,
-            releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "release-notes.json")),
-            appFolders: appFolders,
-            appMemory: AppMemory(url: folder.appending(path: "apps.json")),
-            systemExtensions: {
-                [AppExtension(
-                    identifier: "org.example.filter", name: "Example Filter", kind: .systemExtension, point: nil,
-                    owner: nil, url: nil, election: .on, teamIdentifier: nil, reportedState: nil, category: nil
-                )]
-            }
+        let library = library(
+            with: made.defaults, notesIn: folder, listingAppsIn: folder, systemExtensions: { [Self.filter] }
         )
         await library.load()
         let filteredApp = try #require(library.apps.first { $0.bundleIdentifier == "org.example.filtered" })
@@ -486,32 +488,98 @@ private nonisolated final class TestClock: Sendable {
         #expect(library.picked == [plainApp.id])
     }
 
-    @Test func theNewestQuestionAboutAppsNoPageMovesAnswers() async throws {
+    @Test func oneAppAskedForIsTheChosenRowAndSeveralAreTheBatch() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
-        let filtered = try caskApp("Filtered", in: folder)
+        let bundles = try ["First", "Second", "Third"].map { try caskApp($0, in: folder) }
         defer { try? FileManager.default.removeItem(at: folder) }
-        let filter = filtered.appending(path: "Contents/Library/SystemExtensions/org.example.filter.systemextension")
-        try FileManager.default.createDirectory(
-            at: filter.appending(path: "Contents"), withIntermediateDirectories: true
-        )
-        try PropertyListSerialization.data(
-            fromPropertyList: ["CFBundleIdentifier": "org.example.filter", "CFBundleName": "Example Filter"],
-            format: .xml, options: 0
-        ).write(to: filter.appending(path: "Contents/Info.plist"))
         let made = try MadeUpDefaults()
         defer { made.forget() }
-        let appFolders = AppFolders(url: folder.appending(path: "app-folders.json"))
-        appFolders.add([folder])
-        let answers = HeldFirstAnswer(installed: [AppExtension(
-            identifier: "org.example.filter", name: "Example Filter", kind: .systemExtension, point: nil, owner: nil,
-            url: nil, election: .on, teamIdentifier: nil, reportedState: nil, category: nil
-        )])
-        let library = AppLibrary(
-            defaults: made.defaults,
-            releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "release-notes.json")),
-            appFolders: appFolders,
-            appMemory: AppMemory(url: folder.appending(path: "apps.json")),
-            systemExtensions: { await answers.answer() }
+        let library = library(with: made.defaults, notesIn: folder)
+        let names = { (ids: Set<InstalledApp.ID>) in library.apps(ids).map(\.name) }
+
+        #expect(await library.reveal([bundles[0], bundles[1]]))
+        #expect(library.selection == nil && names(library.picked) == ["First", "Second"])
+
+        #expect(await library.reveal([bundles[2]]))
+        #expect(names(library.shown) == ["Third"] && names(library.picked) == ["First", "Second"])
+
+        #expect(await library.reveal([bundles[1], bundles[2]]))
+        #expect(library.selection == nil && names(library.picked) == ["Second", "Third"])
+    }
+
+    @Test func anAppNoPageMovesAskedForWithOthersIsOnlyShownOnTheirPage() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        let filtered = try filteredApp(in: folder)
+        let plain = try caskApp("Plain", in: folder)
+        let kept = URL(filePath: "/System/Applications/Calculator.app", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let library = library(with: made.defaults, notesIn: folder, systemExtensions: { [Self.filter] })
+        let names = { (ids: Set<InstalledApp.ID>) in library.apps(ids).map(\.name) }
+
+        #expect(await library.reveal([filtered, plain]))
+        #expect(library.selection == nil && names(library.picked) == ["Plain"])
+        #expect(names(library.shown) == ["Filtered", "Plain"])
+
+        library.picked = []
+        #expect(library.shown.isEmpty, "it was listed only beside the apps asked for with it")
+
+        #expect(await library.reveal([filtered, kept]))
+        #expect(library.selection == nil && library.picked.isEmpty)
+        #expect(library.shown.count == 2, "none of these can go, and their page says why for each")
+    }
+
+    @Test func anAppThatCanGoByNowLeavesThePageOfTheBatch() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        let filtered = try filteredApp(in: folder)
+        let plain = try caskApp("Plain", in: folder)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let installed = Mutex([Self.filter])
+        let library = library(
+            with: made.defaults, notesIn: folder, systemExtensions: { installed.withLock { $0 } }
+        )
+        #expect(await library.reveal([filtered, plain]))
+
+        await library.readNeverMoved()
+        #expect(library.shown.count == 2)
+
+        installed.withLock { $0 = [] }
+        await library.readNeverMoved()
+        #expect(library.shown == library.picked && library.picked.count == 1)
+    }
+
+    @Test(.untilItIsAHang, arguments: [true, false])
+    func aRequestThatEndsLateGivesWayToANewerOneShown(newerIsRead: Bool) async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        let bundles = try ["First", "Second", "Third"].map { try caskApp($0, in: folder) }
+        let gone = folder.appending(path: "Gone.app", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let answers = HeldFirstAnswer(installed: [])
+        let library = library(with: made.defaults, notesIn: folder, systemExtensions: { await answers.answer() })
+
+        async let older = library.reveal([bundles[0], bundles[1]])
+        await answers.untilTheFirstIsHeld()
+        #expect(await library.reveal([newerIsRead ? bundles[2] : gone]) == newerIsRead)
+        await answers.letTheFirstGo()
+
+        #expect(await older)
+        #expect(library.apps(library.shown).map(\.name) == (newerIsRead ? ["Third"] : ["First", "Second"]))
+    }
+
+    @Test func theNewestQuestionAboutAppsNoPageMovesAnswers() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        _ = try filteredApp(in: folder)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let answers = HeldFirstAnswer(installed: [Self.filter])
+        let library = library(
+            with: made.defaults, notesIn: folder, listingAppsIn: folder, systemExtensions: { await answers.answer() }
         )
         await library.load()
         let filteredApp = try #require(library.apps.first { $0.bundleIdentifier == "org.example.filtered" })
@@ -617,11 +685,11 @@ private nonisolated final class TestClock: Sendable {
 
         await library.reveal([bundle])
         #expect(library.couldNotShow == nil)
-        #expect(library.selection.count == 1)
+        #expect(library.selection != nil)
 
         await library.reveal([gone])
         #expect(library.couldNotShow == CouldNotShow(url: gone, reason: .gone))
-        #expect(library.selection.count == 1)
+        #expect(library.selection != nil)
 
         let broken = folder.appending(path: "Broken.app/Contents", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: broken, withIntermediateDirectories: true)
@@ -645,7 +713,7 @@ private nonisolated final class TestClock: Sendable {
         let library = library(with: made.defaults, notesIn: folder)
 
         #expect(await library.reveal([URL(filePath: link.path(percentEncoded: false), directoryHint: .isDirectory)]))
-        let shown = try #require(library.apps.first { library.selection.contains($0.id) })
+        let shown = try #require(library.apps(library.shown).first)
         #expect(shown.url.deletingLastPathComponent().lastPathComponent == "Elsewhere")
         #expect(await !library.reveal([plain]))
         #expect(library.couldNotShow == CouldNotShow(url: plain, reason: .notAnApp))
@@ -665,7 +733,7 @@ private nonisolated final class TestClock: Sendable {
         let throughTheLink = folder.appending(path: "Link").path(percentEncoded: false) + "/../Sold.app"
 
         #expect(await library.reveal([URL(filePath: throughTheLink, directoryHint: .isDirectory)]))
-        let shown = try #require(library.apps.first { library.selection.contains($0.id) })
+        let shown = try #require(library.apps(library.shown).first)
         #expect(shown.url.deletingLastPathComponent().lastPathComponent == "Real")
     }
 

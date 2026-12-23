@@ -1,7 +1,7 @@
 import AppKit
 
 /// Command-A outside a text field is the page's Select All while the page offers its Select commands, even with that
-/// Select All off; otherwise it stays macOS's Select All, which selects the words of a field or the rows of a list.
+/// Select All off; otherwise it stays the Select All of macOS, which selects the words of a field.
 @MainActor
 enum SelectAllKey {
     static func install() {

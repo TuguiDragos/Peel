@@ -885,9 +885,9 @@ Homebrew installed, by the Homebrew command Settings shows in its place.
 #### Around the removal
 
 - **The keyboard.** Command-A does what Select All does, and nothing once everything is selected. While you type in a
-  text field, it selects the words. Where a page has nothing to select, Command-A works as in any Mac app: in the list
-  of apps, it chooses every app. On the page of an app and on the page of several apps, the arrow keys choose a row
-  and Space selects or deselects it, as a click on the row does.
+  text field, it selects the words. The list of apps keeps one chosen row, so no key and no drag takes every app at
+  once: several apps go together only while their checkboxes are selected. On the page of an app and on the page of
+  several apps, the arrow keys choose a row and Space selects or deselects it, as a click on the row does.
 - **Reset privacy permissions** cannot be undone by History: the app asks again for each permission. An app keeps its
   permissions while another copy of it stays on this Mac, since all copies of an app share one set of permissions.
 - **Remove from the Dock** is under [What Peel changes besides moving files](#what-peel-changes-besides-moving-files)

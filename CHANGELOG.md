@@ -265,6 +265,10 @@ Every change is below, in detail.
 - In the list, an app that no page of Peel moves can no longer be selected to remove with others: Peel itself, an
   app its maker's or your organization's uninstaller removes, an app with a system extension macOS installed, and an
   app macOS keeps. Its own page still says how it is removed.
+- The list keeps one chosen row, as every other list of Peel does, so Command-A, a drag, and a click with Command or
+  Shift held no longer choose more. Select the checkboxes of several apps to remove them together.
+- Several apps dropped on Peel at once come with their checkboxes selected, and the page beside the list still says
+  which of them stay.
 - The page of several apps no longer names every app under its title, since the list beside it shows them. Under
   the title, a badge for Files They Leave Behind and one for Review Before Removing say how many items each list
   holds, and scroll down to it.

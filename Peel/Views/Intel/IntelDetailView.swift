@@ -167,7 +167,7 @@ struct IntelDetailView: View {
     private func review(of app: InstalledApp?) -> some View {
         if let app {
             let button = Button("Review in Applications") {
-                library.selection = [app.id]
+                library.selection = app.id
                 // Selecting the app does not switch tools by itself, so Applications is requested too.
                 Navigator.shared.requestedTool = .applications
             }
