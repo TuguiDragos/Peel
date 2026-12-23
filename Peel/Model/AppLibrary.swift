@@ -166,7 +166,9 @@ final class AppLibrary {
     /// The same, by cask, since the Homebrew page asks about every outdated cask each time it is drawn.
     private var appsOfCasks: [HomebrewPackage.ID: [InstalledApp]] = [:]
     /// The row chosen in the list, which the page beside it shows.
-    var selection: InstalledApp.ID?
+    var selection: InstalledApp.ID? {
+        didSet { if selection != nil, picked.isEmpty { askedWithTheBatch = [] } }
+    }
     /// An app something asked to show that Peel couldn't read, and why, which the window says.
     var couldNotShow: CouldNotShow?
     /// The apps selected with their checkboxes, to be removed together. Kept apart from `selection`, so
@@ -174,7 +176,8 @@ final class AppLibrary {
     var picked: Set<InstalledApp.ID> = [] {
         didSet { if picked != oldValue { askedWithTheBatch = [] } }
     }
-    /// The apps asked for with the batch that Peel never moves: its page lists them until the batch changes.
+    /// The apps asked for with the batch that Peel never moves: its page lists them until the batch changes or, with
+    /// no app in it, until a row is chosen.
     private var askedWithTheBatch: Set<InstalledApp.ID> = []
     /// The apps no page of Peel's moves, whose checkboxes can't be selected (`InstalledApp.isNeverMovedByPeel`).
     private(set) var neverMoved: Set<InstalledApp.ID> = []

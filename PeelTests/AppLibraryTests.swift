@@ -528,6 +528,10 @@ private nonisolated final class TestClock: Sendable {
         #expect(await library.reveal([filtered, kept]))
         #expect(library.selection == nil && library.picked.isEmpty)
         #expect(library.shown.count == 2, "none of these can go, and their page says why for each")
+
+        library.selection = library.apps(library.shown).first?.id
+        library.selection = nil
+        #expect(library.shown.isEmpty, "their page is answered once another row is chosen")
     }
 
     @Test func anAppThatCanGoByNowLeavesThePageOfTheBatch() async throws {
@@ -544,7 +548,9 @@ private nonisolated final class TestClock: Sendable {
         #expect(await library.reveal([filtered, plain]))
 
         await library.readNeverMoved()
-        #expect(library.shown.count == 2)
+        library.selection = library.picked.first
+        library.selection = nil
+        #expect(library.shown.count == 2, "it stays with the batch, whatever row is chosen meanwhile")
 
         installed.withLock { $0 = [] }
         await library.readNeverMoved()
