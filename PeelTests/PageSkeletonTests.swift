@@ -124,6 +124,140 @@ struct PageSkeletonTests {
         #expect(light.accessibilityChildren() == nil)
     }
 
+    @Test func theLightIsAsWideOverANarrowColumnAsOverAWidePage() throws {
+        func light(over width: Double) throws -> Double {
+            let view = SkeletonLightView(rootView: AnyView(Color.gray))
+            view.frame = CGRect(x: 0, y: 0, width: width, height: 100)
+            view.layoutSubtreeIfNeeded()
+            let wave = try #require(view.layer?.mask?.sublayers?.first?.sublayers?.first as? CAGradientLayer)
+            let places = try #require(wave.locations).map(\.doubleValue)
+            return (places[3] - places[1]) * wave.bounds.width
+        }
+        #expect(try abs(light(over: 365) - light(over: 720)) < 0.5)
+    }
+
+    /// The light of a skeleton `left` points into a window, seen or not.
+    private func light(at left: Double, width: Double, in window: NSWindow, isSeen: Bool = true) -> SkeletonLightView {
+        let view = SkeletonLightView(rootView: AnyView(Color.gray), isSeen: { _ in isSeen })
+        view.frame = CGRect(x: left, y: 0, width: width, height: 300)
+        window.contentView?.addSubview(view)
+        view.layoutSubtreeIfNeeded()
+        return view
+    }
+
+    private func crossing(of view: SkeletonLightView) -> CABasicAnimation? {
+        view.layer?.mask?.sublayers?.first?.sublayers?.first?.animation(forKey: "across") as? CABasicAnimation
+    }
+
+    @Test func theLightCrossesEverySkeletonAtOneSpeedOnceItIsIn() throws {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1_000, height: 300), styleMask: [.titled], backing: .buffered,
+            defer: true
+        )
+        for width in [366.0, 713] {
+            let before = CACurrentMediaTime()
+            let move = try #require(crossing(of: light(at: 0, width: width, in: window)))
+            let from = try #require(move.fromValue as? Double), to = try #require(move.toValue as? Double)
+            #expect(abs((to - from) / move.duration - SkeletonLightView.speed) < 0.001)
+            #expect((before...CACurrentMediaTime()).contains(move.beginTime - SkeletonLightView.pause))
+        }
+    }
+
+    @Test func theLightGoesOnFromWhereItIsWhenItsSkeletonIsLaidOutAgain() throws {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered,
+            defer: true
+        )
+        let view = light(at: 0, width: 400, in: window)
+        let began = try #require(crossing(of: view)).beginTime
+
+        view.setFrameSize(NSSize(width: 385, height: 300))
+        view.layoutSubtreeIfNeeded()
+
+        #expect(crossing(of: view)?.beginTime == began)
+    }
+
+    @Test func theLightEndsItsCrossingWhenItIsSeenNoLongerAndGoesOnWhenItIsSeenAgain() async throws {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered,
+            defer: true
+        )
+        final class Person { var sees = true }
+        let person = Person()
+        let view = SkeletonLightView(rootView: AnyView(Color.gray), isSeen: { _ in person.sees })
+        view.frame = CGRect(x: 0, y: 0, width: 400, height: 300)
+        window.contentView?.addSubview(view)
+        view.layoutSubtreeIfNeeded()
+        let began = try #require(crossing(of: view))
+        try await Task.sleep(for: .seconds(SkeletonLightView.pause + 0.1))
+
+        person.sees = false
+        NotificationCenter.default.post(name: NSApplication.didResignActiveNotification, object: nil)
+        let ends = try #require(crossing(of: view))
+        #expect(ends.repeatCount == 1)
+        #expect(isTheSameLight(ends, as: began))
+
+        person.sees = true
+        NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: nil)
+        let again = try #require(crossing(of: view))
+        #expect(again.repeatCount == .infinity)
+        #expect(isTheSameLight(again, as: began))
+    }
+
+    @Test func theLightOfAPageRestsUnderASheetWhichMayHaveOneOfItsOwn() async throws {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered,
+            defer: true
+        )
+        let view = light(at: 0, width: 400, in: window)
+        #expect(crossing(of: view) != nil)
+
+        NotificationCenter.default.post(name: NSWindow.willBeginSheetNotification, object: window)
+        #expect(crossing(of: view) == nil)
+
+        NotificationCenter.default.post(name: NSWindow.didEndSheetNotification, object: window)
+        #expect(crossing(of: view)?.repeatCount == .infinity)
+    }
+
+    @Test func theLightStaysWhereItIsWhenTheWidthOfItsSkeletonChanges() async throws {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered,
+            defer: true
+        )
+        let view = light(at: 0, width: 200, in: window)
+        let before = try #require(crossing(of: view))
+        // Past its first crossing, where a new width would move a light counted from its beginning.
+        try await Task.sleep(for: .seconds(SkeletonLightView.pause + before.duration + 0.05))
+
+        view.setFrameSize(NSSize(width: 330, height: 300))
+        view.layoutSubtreeIfNeeded()
+
+        let after = try #require(crossing(of: view))
+        #expect(after.duration > before.duration)
+        #expect(after.beginTime > before.beginTime)
+        #expect(isTheSameLight(after, as: before))
+    }
+
+    /// Whether `after` begins where a crossing of `before` did, so the light is in one place in both.
+    private func isTheSameLight(_ after: CABasicAnimation, as before: CABasicAnimation) -> Bool {
+        let crossings = (after.beginTime - before.beginTime) / before.duration
+        return abs(crossings - crossings.rounded()) < 0.001
+    }
+
+    @Test func theLightHoldsStillWhereItIsNotSeenAndUnderReduceMotion() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled], backing: .buffered,
+            defer: true
+        )
+        let seen = light(at: 0, width: 400, in: window)
+        #expect(crossing(of: seen) != nil)
+
+        seen.isStill = true
+
+        #expect(crossing(of: seen) == nil)
+        #expect(crossing(of: light(at: 0, width: 400, in: window, isSeen: false)) == nil)
+    }
+
     @Test func eachLineOfWordsInASkeletonIsABarOfItsCapitalsOnItsBaseline() throws {
         let words = "Read the folders and then the files in them and those inside the shared ones too"
         let text = try Rendered(of: Text(verbatim: words).font(.body), width: 160)

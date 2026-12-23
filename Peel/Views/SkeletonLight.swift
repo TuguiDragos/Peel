@@ -1,9 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// The light that passes over a skeleton: a wave Core Animation moves across it, so Peel draws nothing for it frame by
-/// frame. In the dark it brightens what it passes and in the light it lightens it. A scroll bar beside the rows stays
-/// out of it. It rests while its window can't be seen, while another app is active, and under Reduce Motion.
+/// The light that passes over a skeleton once it is in, moved by Core Animation, so Peel draws nothing for it frame by
+/// frame. It rests while nobody can see it, and under Reduce Motion it never passes.
 struct SkeletonLight<Content: View>: NSViewRepresentable {
     /// Whether the skeleton's list has a scroll bar of its own beside its rows.
     let hasScrollBar: Bool
@@ -26,7 +25,15 @@ final class SkeletonLightView: NSView {
     private let rows = CALayer()
     private let wave = CAGradientLayer()
     private let scrollBar = CALayer()
-    private static let period = 1.6
+    /// How wide the light is, in points, and how far it goes in a second.
+    private static let band = 300.0
+    static let speed = 600.0
+    /// How long the skeleton stands before the light first passes, longer than it takes to come in.
+    static let pause = 0.3
+    /// How much of the skeleton shows in the dark where the light is not.
+    nonisolated static let restInTheDark = 0.55
+    /// The crossing the light is in or waits to begin, and whether others follow it. Nil while it rests.
+    private var crossing: (begin: CFTimeInterval, length: CFTimeInterval, goesOn: Bool)?
     var isStill = false {
         didSet { if isStill != oldValue { light() } }
     }
@@ -34,7 +41,15 @@ final class SkeletonLightView: NSView {
         didSet { if hasScrollBar != oldValue { arranged() } }
     }
 
-    init(rootView: AnyView) {
+    /// Whether the person can see a light in the window.
+    private let isSeen: (NSWindow?) -> Bool
+    private var isUnderASheet = false
+
+    init(
+        rootView: AnyView,
+        isSeen: @escaping (NSWindow?) -> Bool = { NSApp.isActive && $0?.occlusionState.contains(.visible) == true }
+    ) {
+        self.isSeen = isSeen
         host = NSHostingView(rootView: rootView)
         host.sizingOptions = []
         host.safeAreaRegions = []
@@ -61,14 +76,19 @@ final class SkeletonLightView: NSView {
 
     override func viewWillMove(toWindow newWindow: NSWindow?) {
         let center = NotificationCenter.default
-        let occlusion = NSWindow.didChangeOcclusionStateNotification
-        center.removeObserver(self, name: occlusion, object: window)
-        if let newWindow {
-            center.addObserver(self, selector: #selector(changed), name: occlusion, object: newWindow)
+        let changes: [(Notification.Name, Selector)] = [
+            (NSWindow.didChangeOcclusionStateNotification, #selector(changed)),
+            (NSWindow.willBeginSheetNotification, #selector(goesUnderASheet)),
+            (NSWindow.didEndSheetNotification, #selector(leavesASheet)),
+        ]
+        for (name, selector) in changes {
+            center.removeObserver(self, name: name, object: window)
+            if let newWindow { center.addObserver(self, selector: selector, name: name, object: newWindow) }
         }
     }
 
     override func viewDidMoveToWindow() {
+        isUnderASheet = window?.attachedSheet != nil
         light()
     }
 
@@ -93,15 +113,24 @@ final class SkeletonLightView: NSView {
         light()
     }
 
+    @objc private func goesUnderASheet() {
+        isUnderASheet = true
+        light()
+    }
+
+    @objc private func leavesASheet() {
+        isUnderASheet = window?.attachedSheet != nil
+        light()
+    }
+
     /// Lays the mask out for the view's size, its appearance, and the scroll bar macOS shows beside a list.
     @objc private func arranged() {
         let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        let rest: CGFloat = isDark ? 0.55 : 1
+        let rest = isDark ? Self.restInTheDark : 1
         let crest: CGFloat = isDark ? 1 : 0.45
         let scrollBarWidth = hasScrollBar && NSScroller.preferredScrollerStyle == .legacy
             ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
         let width = max(0, bounds.width - scrollBarWidth)
-        let band = width * 0.6
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         mask.frame = bounds
@@ -109,31 +138,42 @@ final class SkeletonLightView: NSView {
         scrollBar.frame = CGRect(x: width, y: 0, width: scrollBarWidth, height: bounds.height)
         let edge = NSColor.black.withAlphaComponent(rest).cgColor
         wave.colors = [edge, edge, NSColor.black.withAlphaComponent(crest).cgColor, edge, edge]
-        let span = 2 * (width + band)
-        let half = band / 2 / max(span, 1)
+        // Covers the rows wherever the light is.
+        let span = 2 * (width + Self.band)
+        let half = Self.band / 2 / span
         wave.locations = [0, NSNumber(value: 0.5 - half), 0.5, NSNumber(value: 0.5 + half), 1]
         wave.bounds = CGRect(x: 0, y: 0, width: span, height: bounds.height)
         // At rest the light waits before the rows, so a skeleton that holds still is one gray.
-        wave.position = CGPoint(x: -band, y: bounds.height / 2)
-        wave.removeAnimation(forKey: "across")
+        wave.position = CGPoint(x: -Self.band / 2, y: bounds.height / 2)
         CATransaction.commit()
         light()
     }
 
+    /// Sends the light across, or lets it rest once it has crossed, so it neither jumps nor goes out over the rows.
     private func light() {
-        let moves = !isStill && NSApp.isActive && window?.occlusionState.contains(.visible) == true && bounds.width > 0
-        guard moves != (wave.animation(forKey: "across") != nil) else { return }
-        wave.removeAnimation(forKey: "across")
-        guard moves else { return }
-        let band = rows.bounds.width * 0.6
+        let now = CACurrentMediaTime()
+        let length = (rows.bounds.width + Self.band) / Self.speed
+        let before = crossing.flatMap { crossing in
+            let passed = max(0, ((now - crossing.begin) / crossing.length).rounded(.down))
+            return passed == 0 || crossing.goesOn ? crossing.begin + passed * crossing.length : nil
+        }
+        if isStill || bounds.width == 0 {
+            crossing = nil
+        } else if isSeen(window), !isUnderASheet {
+            crossing = (before ?? now + Self.pause, length, true)
+        } else {
+            crossing = before.flatMap { $0 < now ? ($0, length, false) : nil }
+        }
+        guard let crossing else {
+            wave.removeAnimation(forKey: "across")
+            return
+        }
         let move = CABasicAnimation(keyPath: "position.x")
-        move.fromValue = -band
-        move.toValue = rows.bounds.width + band
-        move.duration = Self.period
-        move.repeatCount = .infinity
-        // Where the wave is follows the clock, so a skeleton SwiftUI makes again goes on from the same place.
-        move.timeOffset = CACurrentMediaTime().truncatingRemainder(dividingBy: Self.period)
-        move.preferredFrameRateRange = CAFrameRateRange(minimum: 20, maximum: 30, preferred: 30)
+        move.fromValue = -Self.band / 2
+        move.toValue = rows.bounds.width + Self.band / 2
+        move.duration = length
+        move.repeatCount = crossing.goesOn ? .infinity : 1
+        move.beginTime = wave.convertTime(crossing.begin, from: nil)
         wave.add(move, forKey: "across")
     }
 }
