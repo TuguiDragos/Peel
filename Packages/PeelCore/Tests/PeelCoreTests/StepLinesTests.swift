@@ -86,7 +86,7 @@ struct StepLinesTests {
     }
 
     @Test func aCommandAfterAColonGoesToALineOfItsOwn() {
-        let command = "sudo\u{00A0}chown\u{00A0}-R\u{00A0}dragos\u{00A0}/opt/homebrew"
+        let command = "sudo\u{00A0}chown\u{00A0}-R\u{00A0}gardos\u{00A0}/opt/homebrew"
         #expect(lines("Give it back to this account by running this in Terminal: \(command)", room: 60) == [
             "Give it back to this account by running this in Terminal:", command,
         ])

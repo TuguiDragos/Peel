@@ -102,7 +102,7 @@ struct StepLinesInEveryLanguageTests {
         Note(key: administratorKey, buttons: ["Show in Finder"], title: "Needs an Administrator"),
         Note(
             key: "Give it back to this account by running this in Terminal: %@",
-            fills: [.whole("sudo chown -R 'dragos' '/opt/homebrew'")], buttons: [.copy("Copy")],
+            fills: [.whole("sudo chown -R 'gardos' '/opt/homebrew'")], buttons: [.copy("Copy")],
             title: "Homebrew cannot change %@", titleFills: [.whole("/opt/homebrew")], hasACircledI: true
         ),
         Note(
@@ -112,7 +112,7 @@ struct StepLinesInEveryLanguageTests {
         ),
         Note(
             key: "An administrator runs this in Terminal, or you run it after `su` and the short name of an administrator: %@",
-            fills: [.whole("sudo chown -R 'dragos' '/opt/homebrew'")], buttons: [.copy("Copy")],
+            fills: [.whole("sudo chown -R 'gardos' '/opt/homebrew'")], buttons: [.copy("Copy")],
             title: "Homebrew cannot change %@", titleFills: [.whole("/opt/homebrew")], hasACircledI: true
         ),
     ]
@@ -222,11 +222,11 @@ struct StepLinesInEveryLanguageTests {
             ]),
             (giveBack, "it", [
                 "Restituiscila a questo account eseguendo questo comando in Terminale:",
-                "sudo chown -R 'dragos' '/opt/homebrew'",
+                "sudo chown -R 'gardos' '/opt/homebrew'",
             ]),
             (giveBack, "pl", [
                 "Oddaj go temu kontu, uruchamiając w Terminalu to polecenie:",
-                "sudo chown -R 'dragos' '/opt/homebrew'",
+                "sudo chown -R 'gardos' '/opt/homebrew'",
             ]),
         ]
         for (note, language, lines) in notes {
