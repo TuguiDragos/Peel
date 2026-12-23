@@ -4,7 +4,7 @@ import Testing
 
 /// A view drawn on white at twice its size, or `scale` times, in the light appearance, read pixel by pixel.
 @MainActor
-struct Rendered {
+struct Rendered: Equatable {
     let columns: Int
     let lines: Int
     let scale: CGFloat

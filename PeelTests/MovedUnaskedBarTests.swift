@@ -8,15 +8,19 @@ struct MovedUnaskedBarTests {
     @Test(arguments: [
         (["Tide"], 0, "Tide is in the Trash"),
         (["Tide"], 1, "Tide and its 1 file are in the Trash"),
-        (["Tide [2] *new*"], 4, "Tide [2] *new* and its 4 files are in the Trash"),
+        (["Tide [2](x) *new*"], 0, "Tide [2](x) *new* is in the Trash"),
+        (["Tide [2](x) *new*"], 4, "Tide [2](x) *new* and its 4 files are in the Trash"),
         (["Ebb", "Tide"], 0, "2 apps are in the Trash"),
         (["Ebb", "Tide"], 1, "2 apps and their 1 file are in the Trash"),
         (["Ebb", "Reef", "Tide"], 12, "3 apps and their 12 files are in the Trash"),
     ])
-    func namesOneAppAndCountsSeveralAndTheirFiles(apps: [String], files: Int, english: String) {
-        var environment = EnvironmentValues()
-        environment.locale = Locale(identifier: "en")
-        #expect(MovedUnaskedBar.words(apps: apps, files: files)._resolveText(in: environment) == english)
+    func namesOneAppAndCountsSeveralAndTheirFiles(apps: [String], files: Int, english: String) throws {
+        func drawn(_ words: Text) throws -> Rendered {
+            try Rendered(of: words.environment(\.locale, Locale(identifier: "en")))
+        }
+        let words = try drawn(MovedUnaskedBar.words(apps: apps, files: files))
+        let areAsWritten = try words == drawn(Text(verbatim: english))
+        #expect(areAsWritten)
     }
 
     @Test func aKeyHeldDownIsNoNewPress() throws {
