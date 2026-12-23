@@ -823,6 +823,8 @@ Every change is below, in detail.
   in German.
 - In a table, an item's kind stands on the baseline of its path when the row is one line, and the count beside a
   list's heading stands on the baseline of the heading.
+- While Peel waits for an app to quit, the bar at the foot of the page names the app from the first moment. It could
+  read "Waiting for to quit", with no name, until something else on the page changed, and VoiceOver heard it so.
 - In the bar at the foot of a page, Selected and Moved stand on the baseline of the figure before them, and the arrow
   after Selected on N pages sits on the middle of their lowercase letters.
 - A symbol beside a few words, as in Installed, a badge, or a notice, stands close to them.

@@ -167,6 +167,8 @@ struct RemovalBar: View {
         let isEnabled = reading.isEnabled && Self.mayAct(
             recordsInHistory: recordsInHistory, history: history, exclusionsAreKnown: exclusions.exclusions.isKnown
         )
+        // Read here, so the bar is drawn again when they change: its words read them only once the spinner shows.
+        let names = waitingToQuit ?? waitingNames
         BusyShown(isBusy: moving?.isMoving == true) { isShowingMove in
             BusyShown(isBusy: waitingToQuit != nil) { isShowingWait in
                 BusyShown(isBusy: isScanning) { isShowingScan in
@@ -220,7 +222,7 @@ struct RemovalBar: View {
                             } else if isShowingWait {
                                 ProgressView()
                                     .controlSize(.small)
-                                Text("Waiting for \(waitingNames) to quit")
+                                Text("Waiting for \(names) to quit")
                                     .foregroundStyle(.secondary)
                             } else if let pages = reading.pages, let page {
                                 // The pages go under the figure rather than beside it, so the capsule stays as wide

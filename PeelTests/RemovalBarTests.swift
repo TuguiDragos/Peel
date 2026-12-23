@@ -1,7 +1,14 @@
-import Foundation
+import AppKit
+import Observation
 @testable import Peel
-import PeelCore
+@testable import PeelCore
+import SwiftUI
 import Testing
+
+@Observable
+private final class Waited {
+    var names: String?
+}
 
 @MainActor
 struct RemovalBarTests {
@@ -64,5 +71,76 @@ struct RemovalBarTests {
         #expect(RemovalBar.words(for: empty, hasSelection: true) == .selected(empty), "an empty file read as none")
         let page = SizeTotal(known: 4_096, isComplete: true)
         #expect(RemovalBar.words(for: page, hasSelection: true) == .selected(page))
+    }
+
+    private struct Bar: View {
+        let waited: Waited
+
+        var body: some View {
+            RemovalBar(
+                selectedSize: 0, hasSelection: false, isScanning: false, isEnabled: false, onRemove: {},
+                waitingToQuit: waited.names
+            )
+        }
+    }
+
+    /// A window nobody sees, where SwiftUI lays `view` out on the pixels of the display.
+    private func window(showing view: some View) -> NSWindow {
+        let window = NSWindow(contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: true)
+        window.contentView = NSHostingView(rootView: view)
+        return window
+    }
+
+    private func width(in window: NSWindow) -> CGFloat? {
+        window.layoutIfNeeded()
+        return window.contentView?.fittingSize.width
+    }
+
+    /// How wide the bar is while it says that Peel waits for `names`.
+    private func width(naming names: String) -> CGFloat? {
+        width(in: window(showing: FloatingBar {
+            ProgressView().controlSize(.small)
+            Text("Waiting for \(names) to quit")
+        } action: {
+            Button("Move to Trash", systemImage: "trash") {}
+        }))
+    }
+
+    @Test(.untilItIsAHang) func namesTheAppsItWaitsForAsLongAsItSaysSo() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let history = RemovalHistoryStore(
+            log: RemovalLog(url: folder.appending(path: "removals.json")),
+            refusals: RefusalLog(url: folder.appending(path: "refusals.json")), knowsTheExclusions: { true }
+        )
+        let apps = AppLibrary(
+            defaults: made.defaults, releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "notes.json")),
+            appMemory: AppMemory(url: folder.appending(path: "apps.json"))
+        )
+        let waited = Waited()
+        let window = self.window(
+            showing: Bar(waited: waited)
+                .environment(history)
+                .environment(ExclusionsStore(store: ExclusionStore(url: folder.appending(path: "exclusions.json"))))
+                .environment(SelectionCarrier(tools: [:], apps: apps, history: history, outcome: RemovalOutcome()))
+        )
+        var seen: [CGFloat?] = []
+        let width = {
+            let width = self.width(in: window)
+            if seen.last != width { seen.append(width) }
+            return width
+        }
+        let atRest = width()
+
+        waited.names = "Reef and Tide"
+        try await until("the bar says that it waits", pause: .milliseconds(5)) { width() != atRest }
+        waited.names = "Tide"
+        try await until("one of the two has quit", pause: .milliseconds(5)) { _ = width(); return seen.count == 3 }
+        waited.names = nil
+        try await until("the bar is back at rest", pause: .milliseconds(5)) { width() == atRest }
+
+        #expect(seen == [atRest, self.width(naming: "Reef and Tide"), self.width(naming: "Tide"), atRest])
     }
 }
