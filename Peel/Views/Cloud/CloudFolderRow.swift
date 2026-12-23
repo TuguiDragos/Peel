@@ -91,7 +91,7 @@ struct CloudFolderLine<Chevron: View, Icon: View, Name: View, Count: View, Size:
                 .besideWords(in: .body)
                 .accessibilityHidden(true)
             icon
-                .frame(width: 18, height: 18)
+                .frame(width: AppIcon.inATable, height: AppIcon.inATable)
                 .besideWords(in: .body)
                 .frame(width: 20)
             name

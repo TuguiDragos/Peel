@@ -299,7 +299,7 @@ private struct DuplicateGroupRow: View {
     var body: some View {
         HStack(spacing: 10) {
             AppIcon(url: group.files[0].url)
-                .frame(width: 28, height: 28)
+                .frame(width: AppIcon.inAList, height: AppIcon.inAList)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: group.files[0].url.lastPathComponent)
                     .lineLimit(1)

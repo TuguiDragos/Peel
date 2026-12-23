@@ -52,13 +52,14 @@ final class IntelLibrary {
         show(result)
     }
 
-    /// What `read` finds, with the icons of the apps among it built too, away from the main thread: a row of an app
-    /// inside another, which no list of apps holds, would otherwise start with any app's icon.
+    /// What `read` finds, with the icons of its rows built too, away from the main thread: a row of an app inside
+    /// another, which no list of apps holds, would otherwise start with the icon of any app.
     private static func reading(
         _ read: Read, _ installedApps: [InstalledApp], _ knownSizes: [URL: Int64]
     ) async -> IntelScan {
         let found = await read(installedApps, knownSizes, ExclusionsStore.shared.exclusions)
-        await IconCache.warm(found.findings.map(\.url).filter(\.isNamedAsAnApp))
+        await IconCache.warm(found.findings.map(\.url))
+        await IconCache.warm(files: found.findings.map(\.url), side: AppIcon.inAList)
         return found
     }
 

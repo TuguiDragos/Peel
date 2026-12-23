@@ -194,7 +194,7 @@ private struct PluginRowLayout<Icon: View, Name: View, Details: View, Size: View
     var body: some View {
         HStack(spacing: 10) {
             icon
-                .frame(width: 24, height: 24)
+                .frame(width: AppIcon.inPlugIns, height: AppIcon.inPlugIns)
             VStack(alignment: .leading, spacing: 1) {
                 name
                     .lineLimit(1)
@@ -227,7 +227,7 @@ private struct PluginSkeleton: View {
                     Section {
                         SectionRows(data: parts[index], opensTheList: index == first && notices.isEmpty) { row in
                             PluginRowLayout {
-                                SkeletonIcon(size: 24)
+                                SkeletonIcon(size: AppIcon.inPlugIns)
                             } name: {
                                 SkeletonText(SkeletonWords.name(row.index))
                             } details: {

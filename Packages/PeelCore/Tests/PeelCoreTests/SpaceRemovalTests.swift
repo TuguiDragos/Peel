@@ -1162,6 +1162,14 @@ struct SpaceRemovalTests {
         #expect(again.selection(keeping: selected, canUseHelper: true) == [kept, chosenByHand, noLongerMeasured])
     }
 
+    @Test func thePageOfAnAreaListsUnknownSizesFirstThenTheLargest() {
+        let items = ["small", "unknown", "large"].map { URL(filePath: "/org.example/\($0)") }
+        let plan = SpaceRemoval.Plan(
+            removable: items, inUse: [], leftToDeveloper: [], sizes: [items[0]: 1, items[2]: 9]
+        )
+        #expect(plan.rows == [items[1], items[2], items[0]])
+    }
+
     @Test func anAreaSelectsNothingUntilThePersonDoes() {
         let caches = URL(filePath: "/Users/x/Library/Caches", directoryHint: .isDirectory)
         let (measured, chosen) = (caches.appending(path: "com.a"), caches.appending(path: "com.b"))

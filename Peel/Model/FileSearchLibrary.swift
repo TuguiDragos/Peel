@@ -82,7 +82,11 @@ final class FileSearchLibrary {
         }
         let exclusions = exclusionsNow()
         let run = run
-        guard let found = await scanRun.run({ await run(criteria, exclusions) }) else {
+        guard let found = await scanRun.run({
+            let found = await run(criteria, exclusions)
+            await IconCache.warm(files: found.files.map(\.url), side: AppIcon.inATable)
+            return found
+        }) else {
             // Canceled with the task that asked for it, as when the page goes away, the search answered nothing,
             // so the page asks again when it comes back. Stopped or replaced by a newer search, it counts as asked.
             if !scanRun.wasStopped, current == generation { searchedCriteria = nil }

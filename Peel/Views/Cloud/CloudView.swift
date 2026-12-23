@@ -490,7 +490,7 @@ private struct CloudSkeleton: View {
                                 .accessibilityHidden(true)
                                 .drawnInSkeleton(cornerRadius: 2)
                         } icon: {
-                            SkeletonIcon(size: 18)
+                            SkeletonIcon(size: AppIcon.inATable)
                         } name: {
                             SkeletonText(SkeletonWords.name(row.index))
                         } count: {

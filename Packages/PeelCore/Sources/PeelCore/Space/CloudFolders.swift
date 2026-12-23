@@ -25,6 +25,11 @@ public struct CloudFolder: Sendable, Hashable, Identifiable {
         folders.sorted { $0.size != $1.size ? $0.size > $1.size : $0.names.lexicographicallyPrecedes($1.names) }
     }
 
+    /// What the page lists: the folders, which start closed, before the files in them.
+    public static func rows(of folders: [CloudFolder]) -> [URL] {
+        folders.map(\.url) + folders.flatMap { $0.files.map(\.url) }
+    }
+
     /// A search over `files` that reads only what their rows and their folders' rows show, never the part of the path
     /// every file shares. A line end keeps a query from matching across two names.
     public static func searchable(_ files: [CloudFile], in folders: [CloudFolder]) -> SearchableList<CloudFile> {

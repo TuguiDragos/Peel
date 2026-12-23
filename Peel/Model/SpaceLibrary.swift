@@ -99,6 +99,7 @@ final class SpaceLibrary: RowSelection {
     /// Makes the area's plan from what is on disk now, keeping what was chosen in it.
     func plan(_ item: SpaceItem) async {
         let made = await newPlan(for: item)
+        await IconCache.warm(files: made.plan.rows, side: AppIcon.inATable)
         // A plan cut short measured only part of the area, and would read the rest as unknown.
         guard !Task.isCancelled else { return }
         keep(made, for: item)

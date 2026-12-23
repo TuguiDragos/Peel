@@ -325,7 +325,7 @@ private struct IntelRowLayout<Icon: View, Name: View, Caption: View, Size: View>
     var body: some View {
         HStack(spacing: 10) {
             icon
-                .frame(width: 28, height: 28)
+                .frame(width: AppIcon.inAList, height: AppIcon.inAList)
             VStack(alignment: .leading, spacing: 1) {
                 name
                     .lineLimit(1)
@@ -369,7 +369,7 @@ private struct IntelSkeleton: View {
                             data: parts[index], opensTheList: index == first && !intelMac && notices.isEmpty
                         ) { row in
                             IntelRowLayout {
-                                SkeletonIcon(size: 28)
+                                SkeletonIcon(size: AppIcon.inAList)
                             } name: {
                                 SkeletonText(SkeletonWords.name(row.index))
                             } caption: {

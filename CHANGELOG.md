@@ -853,6 +853,9 @@ Every change is below, in detail.
 
 - The row you choose in a list lights up at once, and its page comes right after. The row waited for its page before,
   so a click or an arrow key seemed to do nothing for a moment.
+- A list of apps or files no longer holds the window still while macOS draws its icons. macOS draws an icon once for
+  each size, display, and icon style, so the window stood still the first time a list opened, on a new display, and
+  after the icon style changed.
 - Peel opens even while macOS does not answer about the helper, and a removal or a Put Back no longer waits for that
   answer without end. The window did not show until it came.
 - In Romanian and Swedish, a text that sends you to View > Background Items names the View menu as macOS does,

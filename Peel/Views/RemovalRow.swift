@@ -440,9 +440,9 @@ struct RemovalRow: View {
                 .drawnInSkeleton(as: .circle)
         case .file(let url):
             AppIcon(url: url)
-                .frame(width: 18, height: 18)
+                .frame(width: AppIcon.inATable, height: AppIcon.inATable)
         case .anyFile:
-            SkeletonIcon(size: 18)
+            SkeletonIcon(size: AppIcon.inATable)
         }
     }
 }

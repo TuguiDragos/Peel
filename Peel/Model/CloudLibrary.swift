@@ -101,7 +101,11 @@ final class CloudLibrary {
         let pictures = Set(NSScreen.screens.compactMap { NSWorkspace.shared.desktopImageURL(for: $0) })
         let (home, scan) = (home, scan)
         guard
-            let found = await scanRun.run({ await scan(home, ExclusionsStore.shared.exclusions, pictures) })
+            let found = await scanRun.run({
+                let found = await scan(home, ExclusionsStore.shared.exclusions, pictures)
+                await IconCache.warm(files: CloudFolder.rows(of: found.folders), side: AppIcon.inATable)
+                return found
+            })
         else { return }
         folders = found.folders
         searchable = CloudFolder.searchable(found.files, in: found.folders)

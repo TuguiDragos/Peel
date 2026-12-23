@@ -15,9 +15,8 @@ struct SpaceDetailView: View {
         space.plans[item.id]
     }
 
-    /// The plan's removable children, in the order every list uses: unknown sizes first, then the largest.
     private var rows: [URL] {
-        plan.map(Self.ordered) ?? []
+        plan?.rows ?? []
     }
 
     var body: some View {
@@ -384,12 +383,6 @@ struct SpaceDetailView: View {
             return (item.size, Text("in here"), isWhole)
         }
         return (movable, Text("to remove"), movable.isComplete)
-    }
-
-    private static func ordered(_ plan: SpaceRemoval.Plan) -> [URL] {
-        plan.removable.sorted { first, second in
-            SizeTotal([plan.sizes[second]]) < SizeTotal([plan.sizes[first]])
-        }
     }
 }
 

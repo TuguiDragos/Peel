@@ -464,7 +464,7 @@ private struct AppRowLayout<Box: View, Icon: View, Name: View, Caption: View, Ma
             HStack(spacing: 10) {
                 box
                 icon
-                    .frame(width: 32, height: 32)
+                    .frame(width: AppIcon.inApplications, height: AppIcon.inApplications)
                 VStack(alignment: .leading, spacing: 1) {
                     name
                         .lineLimit(1)
@@ -536,7 +536,7 @@ private struct AppListSkeleton: View {
         AppRowLayout {
             ExplainingCheckbox(isOn: .constant(false), label: "")
         } icon: {
-            SkeletonIcon(size: 32)
+            SkeletonIcon(size: AppIcon.inApplications)
         } name: {
             SkeletonText(SkeletonWords.name(row.index))
         } caption: {

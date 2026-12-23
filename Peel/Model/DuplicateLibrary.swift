@@ -228,6 +228,7 @@ final class DuplicateLibrary {
         }
         do {
             let result = try await scanning(options, exclusions) { continuation.yield($0) }
+            await IconCache.warm(files: result.groups.map(\.files[0].url), side: AppIcon.inAList)
             guard current == generation else { return }
             scan = result
             filteredBy = exclusions

@@ -33,6 +33,7 @@ final class PluginLibrary {
         guard let result = await scanRun.run({
             let found = await scan(ExclusionsStore.shared.exclusions)
             await IconCache.warm(found.plugins.map(\.url))
+            await IconCache.warm(files: found.plugins.map(\.url), side: AppIcon.inPlugIns)
             return found
         }) else { return }
         plugins = result.plugins

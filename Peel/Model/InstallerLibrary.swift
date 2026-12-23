@@ -99,7 +99,9 @@ final class InstallerLibrary {
     func refresh(installedApps: [InstalledApp]) async {
         guard
             let result = await scanRun.run({ [scanning] in
-                await scanning(installedApps, ExclusionsStore.shared.exclusions)
+                let found = await scanning(installedApps, ExclusionsStore.shared.exclusions)
+                await IconCache.warm(files: found.items.map(\.url), side: AppIcon.inATable)
+                return found
             })
         else { return }
         scannedAt = .now

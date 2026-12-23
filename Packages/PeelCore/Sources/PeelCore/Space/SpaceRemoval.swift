@@ -32,6 +32,11 @@ public enum SpaceRemoval {
         public var unreadable: [URL] = []
         public var needsFullDiskAccess = false
 
+        /// What the page lists, in its order: unknown sizes first, then the largest.
+        public var rows: [URL] {
+            removable.sorted { SizeTotal([sizes[$1]]) < SizeTotal([sizes[$0]]) }
+        }
+
         /// The open apps whose folders are left alone, each named once and sorted, by the names the user knows, not
         /// the folder names. One app can write to several folders, by its name and by its identifier.
         public var appsToQuit: [String] {
