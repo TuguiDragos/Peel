@@ -56,7 +56,7 @@ final class DuplicateLibrary {
     /// The exclusions the list is filtered by: those the scan ran under, or those it was narrowed to since.
     private var filteredBy = Exclusions.none
 
-    private var finder: DuplicateFinder { DuplicateFinder(exclusions: ExclusionsStore.shared.exclusions) }
+    private var finder: DuplicateFinder { DuplicateFinder(exclusions: exclusionsStore.exclusions) }
     private var scanTask: Task<Void, Never>?
     /// Numbers each scan, so a stopped scan that finishes late can't replace a newer scan's results.
     private var generation = 0
@@ -65,15 +65,18 @@ final class DuplicateLibrary {
         DuplicateScanOptions, Exclusions, @escaping @Sendable (DuplicateScanProgress) -> Void
     ) async throws -> DuplicateScan
     @ObservationIgnored private let scanning: Scanning
+    @ObservationIgnored private let exclusionsStore: ExclusionsStore
 
     init(
         defaults: UserDefaults = PeelPreferences.store,
+        exclusions: ExclusionsStore = .shared,
         scanning: @escaping Scanning = {
             try await DuplicateFinder(exclusions: $1, digestMemory: DigestMemory()).scan($0, progress: $2)
         }
     ) {
         self.defaults = defaults
         self.scanning = scanning
+        exclusionsStore = exclusions
         let saved = { (key: String) in defaults.stringArray(forKey: key)?.map(Self.folder(atPath:)) }
         let folders = saved(Self.foldersKey) ?? DuplicateFinder().defaultFolders
         self.folders = folders
@@ -204,11 +207,11 @@ final class DuplicateLibrary {
         isOnFiles = kind != .any
         let options = scanOptions
         // Read at launch, so only a scan asked for in its first moments waits for them.
-        if !ExclusionsStore.shared.exclusions.isKnown, !ExclusionsStore.shared.exclusions.isUnreadable {
-            await ExclusionsStore.shared.load()
+        if !exclusionsStore.exclusions.isKnown, !exclusionsStore.exclusions.isUnreadable {
+            await exclusionsStore.load()
             guard current == generation else { return }
         }
-        let exclusions = ExclusionsStore.shared.exclusions
+        let exclusions = exclusionsStore.exclusions
 
         let (updates, continuation) = AsyncStream.makeStream(
             of: DuplicateScanProgress.self,
@@ -240,7 +243,7 @@ final class DuplicateLibrary {
         progress = nil
         isScanning = false
         // The scan ran under the exclusions as they were when it started, so leave out anything excluded since.
-        await leaveOut(ExclusionsStore.shared.exclusions)
+        await leaveOut(exclusionsStore.exclusions)
     }
 
     func isSelected(_ file: DuplicateFile) -> Bool {
@@ -371,7 +374,7 @@ extension DuplicateLibrary: CarriesSelection {
             selectedURLs.filter { part.sizes.keys.contains($0) },
             folders: selectedFolders.filter { part.sizes.keys.contains($0) },
             from: scan,
-            using: TrashService(exclusions: ExclusionsStore.shared.exclusions),
+            using: TrashService(exclusions: exclusionsStore.exclusions),
             correcting: DigestMemory()
         )
         // What turned out not to hold the bytes it was kept with is no copy of it either.

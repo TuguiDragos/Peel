@@ -11,11 +11,12 @@ struct DuplicateRescanTests {
         defer { madeUp.forget() }
         let (answers, answer) = AsyncStream<Void>.makeStream()
         defer { answer.finish() }
-        let duplicates = DuplicateLibrary(defaults: madeUp.defaults) { _, _, _ in
+        let exclusions = ExclusionsStore(store: ExclusionStore(url: URL(filePath: "/nowhere/exclusions.json")))
+        let duplicates = DuplicateLibrary(defaults: madeUp.defaults, exclusions: exclusions) { _, _, _ in
             for await _ in answers { break }
             return DuplicateScan(groups: [], unreadableLocations: [])
         }
-        let window = window(over: duplicates, defaults: madeUp.defaults)
+        let window = window(over: duplicates, exclusions: exclusions, defaults: madeUp.defaults)
         duplicates.startScan()
         answer.yield()
         try await until("the list of the first scan shows", pause: .milliseconds(5)) {
@@ -32,9 +33,12 @@ struct DuplicateRescanTests {
             return views(in: window).contains { $0 is NSProgressIndicator }
         }
         #expect(drawn.isEmpty, "lines at \(drawn.sorted()) from the top of the window")
+        #expect(!ExclusionsStore.shared.exclusions.isKnown, "a test read the exclusions of whoever runs it")
     }
 
-    private func window(over duplicates: DuplicateLibrary, defaults: UserDefaults) -> NSWindow {
+    private func window(
+        over duplicates: DuplicateLibrary, exclusions: ExclusionsStore, defaults: UserDefaults
+    ) -> NSWindow {
         let columns = NavigationSplitView {
             List { Text(verbatim: "Duplicates") }
         } content: {
@@ -50,7 +54,7 @@ struct DuplicateRescanTests {
             .environment(duplicates)
             .environment(ListColumn())
             .environment(HomeModel(helper: .notAsking(), defaults: defaults))
-            .environment(ExclusionsStore(store: ExclusionStore(url: URL(filePath: "/nowhere/exclusions.json")))))
+            .environment(exclusions))
         host.sceneBridgingOptions = .all
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1_307, height: 756),

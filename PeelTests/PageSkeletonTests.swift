@@ -192,9 +192,11 @@ struct PageSkeletonTests {
         #expect(try await length(of: SkeletonLight(hasScrollBar: true) { list }) == length(of: list))
     }
 
-    /// The light of a skeleton `left` points into a window, seen or not.
+    /// The light of a skeleton `left` points into a window, seen or not, with no scroll bar beside it: a Mac can change
+    /// how it shows scroll bars while a test runs.
     private func light(at left: Double, width: Double, in window: NSWindow, isSeen: Bool = true) -> SkeletonLightView {
         let view = SkeletonLightView(rootView: AnyView(Color.gray), isSeen: { _ in isSeen })
+        view.hasScrollBar = false
         view.frame = CGRect(x: left, y: 0, width: width, height: 300)
         window.contentView?.addSubview(view)
         view.layoutSubtreeIfNeeded()
@@ -241,6 +243,7 @@ struct PageSkeletonTests {
         final class Person { var sees = true }
         let person = Person()
         let view = SkeletonLightView(rootView: AnyView(Color.gray), isSeen: { _ in person.sees })
+        view.hasScrollBar = false
         view.frame = CGRect(x: 0, y: 0, width: 400, height: 300)
         window.contentView?.addSubview(view)
         view.layoutSubtreeIfNeeded()

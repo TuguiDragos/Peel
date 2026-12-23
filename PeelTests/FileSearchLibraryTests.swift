@@ -18,13 +18,13 @@ struct FileSearchLibraryTests {
                 url: invoice, size: 4_096, length: 4_096, modificationDate: .distantPast, requiresPrivileges: false
             )
         ])
-        let library = FileSearchLibrary { _, _ in
+        let library = FileSearchLibrary(run: { _, _ in
             let call = calls.withLock { $0 += 1; return $0 }
             starting.yield(call)
             if call == 1 { return found }
             try? await Task.sleep(for: .seconds(3_600))
             return FileSearchResults()
-        }
+        }, exclusionsNow: { .none })
         return (library, started.makeAsyncIterator())
     }
 
@@ -40,7 +40,7 @@ struct FileSearchLibraryTests {
             FoundFile(url: invoice, size: 1, length: 1, modificationDate: .distantPast, requiresPrivileges: false),
             FoundFile(url: locked, size: 1, length: 1, modificationDate: .distantPast, requiresPrivileges: true),
         ])
-        let library = FileSearchLibrary { _, _ in results }
+        let library = FileSearchLibrary(run: { _, _ in results }, exclusionsNow: { .none })
         library.criteria.name = "report"
         await library.search()
 
@@ -192,7 +192,7 @@ struct FileSearchLibraryTests {
         let records = [kept, gone].map {
             FoundFile(url: $0, size: 4_096, length: 16, modificationDate: .distantPast, requiresPrivileges: false)
         }
-        let library = FileSearchLibrary { _, _ in FileSearchResults(files: records) }
+        let library = FileSearchLibrary(run: { _, _ in FileSearchResults(files: records) }, exclusionsNow: { .none })
         library.criteria.name = "dmg"
         await library.search()
         library.selectedURLs = [kept, gone]
@@ -240,10 +240,10 @@ struct FileSearchLibraryTests {
             FoundFile(url: $0, size: 4_096, length: 16, modificationDate: .distantPast, requiresPrivileges: false)
         }
         let calls = OSAllocatedUnfairLock(initialState: 0)
-        let library = FileSearchLibrary { _, _ in
+        let library = FileSearchLibrary(run: { _, _ in
             let call = calls.withLock { $0 += 1; return $0 }
             return FileSearchResults(files: call == 1 ? records : [records[1]])
-        }
+        }, exclusionsNow: { .none })
         library.criteria.name = "dmg"
         await library.search()
         library.selectedURLs = [first, second]
