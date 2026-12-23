@@ -42,15 +42,15 @@ struct DiskImageToolTests {
 
     @Test func aRecordOfADiskThatLeftIsNotTakenForALeftover() {
         let gone: [String: Any] = [
-            "image-path": "/tmp/gone/disk.dmg",
+            "image-path": "/tmp/gone/\(ScratchVolume.imageName)",
             "system-entities": [["dev-entry": "/dev/disk12"], ["dev-entry": "/dev/disk12s1"]],
         ]
         let left: [String: Any] = [
-            "image-path": "/tmp/left/disk.dmg",
+            "image-path": "/tmp/left/\(ScratchVolume.imageName)",
             "system-entities": [["dev-entry": "/dev/disk14"], ["dev-entry": "/dev/disk15s1", "mount-point": "/tmp/left/Disk"]],
         ]
         let alive: [String: Any] = [
-            "image-path": "/tmp/alive/disk.dmg",
+            "image-path": "/tmp/alive/\(ScratchVolume.imageName)",
             "system-entities": [["dev-entry": "/dev/disk16s1", "mount-point": "/tmp/alive/Disk"]],
         ]
 
@@ -76,11 +76,11 @@ struct DiskImageToolTests {
             return (list, Data(complaint.utf8))
         }
         let mounted: [String: Any] = [
-            "image-path": "/tmp/left/disk.dmg",
+            "image-path": "/tmp/left/\(ScratchVolume.imageName)",
             "system-entities": [["dev-entry": "/dev/disk15s1", "mount-point": "/tmp/left/Disk"]],
         ]
         let answers = Mutex([
-            try answer(["image-path": "/tmp/left/disk.dmg"], complaint: "hdiutil: info: cannot find IO media\n"),
+            try answer(["image-path": "/tmp/left/\(ScratchVolume.imageName)"], complaint: "hdiutil: info: cannot find IO media\n"),
             try answer(mounted, complaint: ""),
         ])
 
@@ -129,6 +129,21 @@ struct DiskImageToolTests {
         try DiskImageTool.eject(elsewhere.path)
         // Said here, so the disk's own end has nothing left to report.
         _ = try? disk.eject()
+    }
+
+    @Test(arguments: ["APFS", "Case-sensitive APFS", "HFS+", "ExFAT", "MS-DOS FAT32"])
+    func aDiskTakesRoomOnlyForWhatItHoldsAndComesBackWithIt(fileSystem: String) async throws {
+        let directory = try TemporaryDirectory()
+        let disk = try await ScratchVolume(fileSystem: fileSystem, mountedAt: directory.url.appending(path: "First"))
+        #expect(try disk.roomTaken() < 16 << 20)
+        try Data("kept".utf8).write(to: disk.url.appending(path: "note.txt"))
+        let kept = { try String(contentsOf: disk.url.appending(path: "note.txt"), encoding: .utf8) }
+
+        try await disk.remount(at: directory.url.appending(path: "Second"), readOnly: true)
+        #expect(try kept() == "kept")
+        try disk.eject()
+        try await disk.attach(at: directory.url.appending(path: "Third"))
+        #expect(try kept() == "kept")
     }
 
     @Test func disksMadeTogetherHaveVolumesOfTheirOwn() async throws {

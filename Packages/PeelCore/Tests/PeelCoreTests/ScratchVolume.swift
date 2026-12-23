@@ -7,6 +7,9 @@ import Testing
 /// A small disk of its own for a test, formatted with a file system the startup disk does not use, made with `hdiutil`
 /// and mounted at a folder the test chooses, out of Finder's sight. It is detached when the test lets go of it.
 final class ScratchVolume {
+    /// The image is sparse, so it takes room only for what is written on it, and `hdiutil` ends such a name so.
+    static let imageName = "disk.sparseimage"
+
     private(set) var url: URL
     private let image: TemporaryDirectory
     /// True from when the disk is mounted for its test until the test takes it away itself, or leaves it to the
@@ -29,11 +32,11 @@ final class ScratchVolume {
         image = try TemporaryDirectory()
         self.url = url
         try Data((Self.identity(of: getpid()) ?? "").utf8).write(to: image.url.appending(path: Self.ownerFile))
-        let file = image.url.appending(path: "disk.dmg")
+        let file = image.url.appending(path: Self.imageName)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         try await DiskImageTool.hdiutil(
             ["create", "-size", size, "-fs", fileSystem] + Self.serial(for: fileSystem, given: serial)
-                + ["-volname", "Scratch", "-type", "UDIF", file.path]
+                + ["-volname", "Scratch", "-type", "SPARSE", file.path]
         )
         try await DiskImageTool.hdiutil(
             ["attach", "-nobrowse", "-noautoopen", "-noverify"] + (owners ? ["-owners", "on"] : [])
@@ -77,6 +80,12 @@ final class ScratchVolume {
             serial = serials.wrappingAdd(1, ordering: .relaxed).newValue
         }
         return ["-fsargs", "-I \(serial)"]
+    }
+
+    /// The room the image takes on this Mac now.
+    func roomTaken() throws -> Int {
+        let file = image.url.appending(path: Self.imageName)
+        return try #require(try file.resourceValues(forKeys: [.totalFileAllocatedSizeKey]).totalFileAllocatedSize)
     }
 
     /// True when the disk went away while its test still counted on it.
@@ -134,7 +143,7 @@ final class ScratchVolume {
         among images: [[String: Any]], owner: (URL) -> String?, identity: (pid_t) -> String?
     ) -> [String] {
         images.flatMap { image -> [String] in
-            guard let path = image["image-path"] as? String, path.hasSuffix("/disk.dmg"),
+            guard let path = image["image-path"] as? String, path.hasSuffix("/" + imageName),
                   let recorded = owner(URL(filePath: path).deletingLastPathComponent().appending(path: ownerFile)),
                   let pid = pid_t(recorded.prefix { $0 != " " }), identity(pid) != recorded
             else { return [] }
@@ -232,7 +241,7 @@ final class ScratchVolume {
     /// The disk plugged in again at `place`, once something took it away.
     func attach(at place: URL) async throws {
         try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
-        let file = image.url.appending(path: "disk.dmg")
+        let file = image.url.appending(path: Self.imageName)
         try await DiskImageTool.hdiutil(
             ["attach", "-nobrowse", "-noautoopen", "-noverify", "-mountpoint", place.path, file.path]
         )
