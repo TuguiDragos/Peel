@@ -96,11 +96,10 @@ struct PluginDetailView: View {
                 Button("Move to Trash") {
                     isConfirmingRemoval = true
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(
-                    isLocked || plugin.refusal != nil || plugins.isRemoving || plugins.isScanning
-                        || !history.mayMove
-                )
+                .buttonStyle(keptAtRest: .borderedProminent)
+                .disabled(isLocked || plugin.refusal != nil || plugins.isRemoving || !history.mayMove)
+                // Off from the start of a scan, it dims only once the page does.
+                .rests(while: plugins.isScanning)
             }
         }
         .groupedForm()

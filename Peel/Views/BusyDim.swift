@@ -64,8 +64,9 @@ extension View {
     func dimmedWhileBusy(_ isBusy: Bool) -> some View {
         BusyShown(isBusy: isBusy) { isShown in
             self
+                .buttonStyle(keptAtRest: .automatic)
                 .opacity(isShown ? Busy.dimmed : 1)
-                .disabled(isShown)
+                .rests(while: isShown)
                 .motion(value: isShown)
         }
     }
@@ -78,8 +79,9 @@ private struct DimmedWhileRescanning: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.scanAnswer, ScanAnswer(asked: scan.askedAnswers))
+            .buttonStyle(keptAtRest: .automatic)
             .opacity(scan.saysItRuns ? Busy.dimmed : 1)
-            .disabled(scan.saysItRuns)
+            .rests(while: scan.saysItRuns)
             // It goes at once, with what the scan found.
             .animation(scan.saysItRuns ? Motion.touch.animation : nil, value: scan.saysItRuns)
     }

@@ -9,25 +9,30 @@ struct PrivacyResetRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
-            Toggle(isOn: $isOn) {
-                Text("Also reset privacy permissions")
-            }
-            .toggleStyle(.checkbox)
-            // In a skeleton, the checkbox and its words as a box and a bar, where they stand.
-            .opacity(redaction.contains(.placeholder) ? 0 : 1)
-            .overlay(alignment: .leading) {
-                if redaction.contains(.placeholder) {
-                    HStack(spacing: 6) {
-                        NativeCheckbox(isOn: .constant(false), label: "")
-                            .drawnInSkeleton(cornerRadius: 3.5)
-                        SkeletonText(String(localized: "Also reset privacy permissions"))
+            checkbox($isOn)
+                .looksAtRest(like: checkbox(.constant(isOn)))
+                // In a skeleton, the checkbox and its words as a box and a bar, where they stand.
+                .opacity(redaction.contains(.placeholder) ? 0 : 1)
+                .overlay(alignment: .leading) {
+                    if redaction.contains(.placeholder) {
+                        HStack(spacing: 6) {
+                            NativeCheckbox(isOn: .constant(false), label: "")
+                                .drawnInSkeleton(cornerRadius: 3.5)
+                            SkeletonText(String(localized: "Also reset privacy permissions"))
+                        }
                     }
                 }
-            }
             InfoNote(name: String(localized: "Reset privacy permissions"), detail: detail)
             Spacer(minLength: 0)
         }
         .padding(.vertical, 8)
         .listRowSeparator(.hidden)
+    }
+
+    private func checkbox(_ isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            Text("Also reset privacy permissions")
+        }
+        .toggleStyle(.checkbox)
     }
 }

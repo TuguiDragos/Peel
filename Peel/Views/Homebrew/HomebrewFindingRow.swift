@@ -40,7 +40,7 @@ struct HomebrewFindingRow: View {
                             .background(.quaternary, in: .rect(cornerRadius: 6))
                     } marks: {
                         CopyButton(text: command)
-                            .buttonStyle(.bordered)
+                            .buttonStyle(keptAtRest: .bordered)
                             .controlSize(.small)
                     }
                 }

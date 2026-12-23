@@ -42,3 +42,10 @@ extension UninstallPlan {
         }
     }
 }
+
+extension UninstallPlan where Self: RowSelection {
+    /// Space on the row the keyboard stands on. Nothing on a page that rests takes a press, and neither does this.
+    func takesSpace(on row: URL?, among selectable: Set<URL>) -> Bool {
+        !question.isRemoving && !scanRun.saysItRuns && toggle(row, among: selectable)
+    }
+}

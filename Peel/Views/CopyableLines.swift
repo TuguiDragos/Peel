@@ -29,7 +29,7 @@ struct CopyableLines: View {
                         .buttonStyle(StickerButtonStyle(fill: Album.quietFill, size: 11.5, ink: Album.ink))
                 } else {
                     CopyButton(text: lines.joined(separator: "\n"))
-                        .buttonStyle(.bordered)
+                        .buttonStyle(keptAtRest: .bordered)
                         .controlSize(.small)
                         .drawnInSkeleton(cornerRadius: .infinity)
                 }

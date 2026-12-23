@@ -186,7 +186,7 @@ private struct WhereSeenNote: View {
                 .padding(4)
                 .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(keptAtRest: .plain)
         .padding(-4)
         .accessibilityLabel(Text("Where Peel saw it"))
         .popover(isPresented: $isOpen, arrowEdge: .bottom) {
@@ -207,6 +207,7 @@ private struct WhereSeenNote: View {
                 .padding([.horizontal, .bottom], 14)
             }
             .frame(width: NoteCard.width)
+            .environment(\.isAtRest, false)
             .task(id: app.lastPath) {
                 isStillThere = await URL.present(among: [URL(filePath: app.lastPath)])?.isEmpty == false
             }

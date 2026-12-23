@@ -246,14 +246,12 @@ struct AppDetailView: View {
                     }
                     .dimmed(whileRescanning: plan.scanRun)
                     .dimmedWhileBusy(plan.isRemoving)
-                    .disabled(plan.isRemoving)
+                    .rests(while: plan.isRemoving)
                 }
             }
         }
         .scrollBarBelowSectionHeaders()
-        .onKeyPress(.space) {
-            !plan.isRemoving && plan.toggle(keyboardRow, among: plan.selectable) ? .handled : .ignored
-        }
+        .onKeyPress(.space) { plan.takesSpace(on: keyboardRow, among: plan.selectable) ? .handled : .ignored }
         .scanState(keepingHeader: phase, scan: plan.scanRun) {
             EmptyView()
         } skeleton: {

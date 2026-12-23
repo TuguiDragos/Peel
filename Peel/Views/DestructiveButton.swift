@@ -4,7 +4,7 @@ import SwiftUI
 /// like any other button that is off: SwiftUI draws a destructive button's red the same whether it can be pressed or
 /// not, on macOS 26 and 27 alike.
 struct DestructiveButton: View {
-    @Environment(\.isEnabled) private var isEnabled
+    @LooksOn private var looksOn
     let title: LocalizedStringKey
     let action: () -> Void
 
@@ -14,6 +14,6 @@ struct DestructiveButton: View {
     }
 
     var body: some View {
-        Button(title, role: isEnabled ? .destructive : nil, action: action)
+        Button(title, role: looksOn ? .destructive : nil, action: action)
     }
 }

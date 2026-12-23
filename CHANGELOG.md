@@ -858,6 +858,8 @@ Every change is below, in detail.
   after the icon style changed.
 - On a Mac whose scroll bars stay on screen, the scroll bar of the sidebar no longer flashes as you go between a page
   such as Home and a tool.
+- While Peel scans a page again or moves what you chose on it, all of the page dims together. Its buttons and
+  checkboxes dimmed first, and the rest of the page a moment after them.
 - Peel opens even while macOS does not answer about the helper, and a removal or a Put Back no longer waits for that
   answer without end. The window did not show until it came.
 - In Romanian and Swedish, a text that sends you to View > Background Items names the View menu as macOS does,

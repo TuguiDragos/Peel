@@ -31,6 +31,7 @@ struct FolderListPopover: View {
         }
         .padding(14)
         .frame(width: 400)
+        .environment(\.isAtRest, false)
     }
 
     static func row(of folder: URL, size: Int64?) -> some View {

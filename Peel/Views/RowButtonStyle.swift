@@ -12,12 +12,13 @@ struct RowButtonStyle: PrimitiveButtonStyle {
 private struct PressableLabel: View {
     let configuration: RowButtonStyle.Configuration
     @Environment(\.isEnabled) private var isEnabled
+    @LooksOn private var looksOn
     @State private var isPressed = false
     @State private var bounds = CGRect.zero
 
     var body: some View {
         configuration.label
-            .opacity(isEnabled ? (isPressed ? 0.75 : 1) : 0.5)
+            .opacity(looksOn ? (isPressed ? 0.75 : 1) : 0.5)
             .onGeometryChange(for: CGRect.self) { CGRect(origin: .zero, size: $0.size) } action: { bounds = $0 }
             .gesture(
                 DragGesture(minimumDistance: 0)

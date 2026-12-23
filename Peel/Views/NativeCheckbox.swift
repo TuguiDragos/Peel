@@ -20,6 +20,7 @@ struct NativeCheckbox: NSViewRepresentable {
         host.button.target = context.coordinator
         host.button.action = #selector(Coordinator.toggle(_:))
         host.showNow(state)
+        host.rests(context.environment.isAtRest)
         update(host.button, in: context)
         return host
     }
@@ -27,6 +28,8 @@ struct NativeCheckbox: NSViewRepresentable {
     func updateNSView(_ host: Host, context: Context) {
         context.coordinator.isOn = $isOn
         host.show(state)
+        // It looks at rest as it did before `update` turns it off.
+        host.rests(context.environment.isAtRest)
         update(host.button, in: context)
     }
 
@@ -40,6 +43,8 @@ struct NativeCheckbox: NSViewRepresentable {
     final class Host: NSView {
         let button = NativeCheckbox.checkbox()
         private var waitingState: NSControl.StateValue?
+        /// The look of the button at rest, under the button itself, which is off then and out of sight.
+        private var look: NSButton?
 
         init() {
             super.init(frame: .zero)
@@ -60,9 +65,34 @@ struct NativeCheckbox: NSViewRepresentable {
             if !isShown { needsLayout = true }
         }
 
+        func rests(_ isAtRest: Bool) {
+            guard isAtRest == (look == nil) else { return }
+            look?.removeFromSuperview()
+            look = isAtRest ? lookOfTheButton() : nil
+            // A view with no opacity stays there for VoiceOver.
+            button.alphaValue = isAtRest ? 0 : 1
+        }
+
+        private func lookOfTheButton() -> NSButton {
+            let look = NativeCheckbox.checkbox()
+            look.controlSize = button.controlSize
+            look.allowsMixedState = button.allowsMixedState
+            look.state = button.state
+            look.isEnabled = button.isEnabled
+            look.refusesFirstResponder = true
+            look.setAccessibilityElement(false)
+            look.cell?.setAccessibilityElement(false)
+            look.frame = bounds
+            look.autoresizingMask = [.width, .height]
+            addSubview(look, positioned: .below, relativeTo: button)
+            return look
+        }
+
         func showNow(_ state: NSControl.StateValue) {
-            if button.allowsMixedState != (state == .mixed) { button.allowsMixedState = state == .mixed }
-            if button.state != state { button.state = state }
+            for button in [button, look].compactMap({ $0 }) {
+                if button.allowsMixedState != (state == .mixed) { button.allowsMixedState = state == .mixed }
+                if button.state != state { button.state = state }
+            }
         }
 
         override func layout() {
@@ -144,10 +174,10 @@ extension View {
 }
 
 private struct CheckboxTitleStyle: ViewModifier {
-    @Environment(\.isEnabled) private var isEnabled
+    @LooksOn private var looksOn
 
     func body(content: Content) -> some View {
-        if isEnabled {
+        if looksOn {
             content
         } else {
             content.foregroundStyle(.tertiary, .quaternary, .quinary)

@@ -241,7 +241,7 @@ private extension View {
         if isInRow {
             buttonStyle(RowButtonStyle())
         } else {
-            buttonStyle(.plain)
+            buttonStyle(keptAtRest: .plain)
         }
     }
 }

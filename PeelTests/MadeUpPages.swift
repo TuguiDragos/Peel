@@ -2,6 +2,7 @@ import AppKit
 @testable import Peel
 @testable import PeelCore
 import SwiftUI
+import Testing
 
 /// The pages of Peel over models of their own, whose scans find made-up things of every kind once a gate opens. Nothing
 /// of the Mac is changed, and its apps and disks are only read.
@@ -99,6 +100,102 @@ final class MadeUpPages {
             .environment(helper).environment(home).environment(homebrew).environment(exclusions)
             .environment(BackgroundItemLibrary()).environment(ListColumn()).environment(LifetimeStats())
         return Made(view: AnyView(view), begin: made.begin, hasAnswer: made.hasAnswer)
+    }
+
+    /// The page of one thing a list found, with the scan it rests for: none for a page that rests while Peel changes
+    /// something.
+    struct OneThing {
+        var view: AnyView
+        let scan: ScanRun?
+        let hasAnswer: () -> Bool
+
+        init(_ view: some View, scan: ScanRun?, hasAnswer: @escaping () -> Bool = { true }) {
+            (self.view, self.scan, self.hasAnswer) = (AnyView(view), scan, hasAnswer)
+        }
+    }
+
+    func pageOfOneThing(_ page: PageAtRestTests.Page) async throws -> OneThing {
+        let history = history(empty: true, gate: nil)
+        let carrier = SelectionCarrier(tools: [:], apps: apps, history: history, outcome: outcome)
+        var made = try await oneThing(page)
+        made.view = AnyView(made.view
+            .environment(history).environment(carrier).environment(outcome).environment(apps)
+            .environment(helper).environment(home).environment(homebrew).environment(exclusions)
+            .environment(PeelUpdater()).environment(BackgroundItemLibrary()).environment(ListColumn())
+            .environment(LifetimeStats()))
+        return made
+    }
+
+    private func oneThing(_ page: PageAtRestTests.Page) async throws -> OneThing {
+        let open = Gate()
+        open.open()
+        switch page {
+        case .developer:
+            let library = DeveloperLibrary { _ in [] }
+            var tool = DeveloperEnvironment(
+                id: "tool", name: "Tool", systemImage: "hammer", appBundleIdentifiers: [],
+                locations: Self.tools.prefix(4).flatMap(\.locations)
+            )
+            tool.cacheCommands = ["tool cache clean"]
+            tool.modelCommands = ["tool list", "tool rm <model>"]
+            return OneThing(DeveloperDetailView(environment: tool).environment(library), scan: library.scanRun)
+        case .plugin:
+            let library = PluginLibrary()
+            let plugin = Plugin(
+                url: Self.library("Audio/Plug-Ins/Components/Echo.component"), name: "Echo",
+                bundleIdentifier: "org.example.echo", version: "1.2", category: .audioUnits,
+                isInstalledForAllUsers: true, size: 4_096_000, requiresPrivileges: false, refusal: nil
+            )
+            return OneThing(PluginDetailView(plugin: plugin).environment(library), scan: library.scanRun)
+        case .project:
+            let library = ProjectLibrary(defaults: madeUp.defaults)
+            let built = Array(Self.projects.artifacts.prefix(3))
+            let group = ProjectGroup(project: built[0].project, name: "project0", artifacts: built)
+            return OneThing(ProjectDetailView(group: group).environment(library), scan: library.scanRun)
+        case .package:
+            let library = PackageLibrary()
+            let receipt = Self.receipts.receipts[4]
+            return OneThing(PackageDetailView(receipt: receipt).environment(library), scan: library.scanRun)
+        case .orphans:
+            let library = OrphanLibrary()
+            let group = Self.orphans(in: folder).groups[0]
+            return OneThing(OrphanDetailView(group: group).environment(library), scan: library.scanRun)
+        case .administrator:
+            let library = OrphanLibrary()
+            let items = Self.orphans(in: folder).forAnAdministrator
+            return OneThing(AdministratorItemsView(items: items).environment(library), scan: library.scanRun)
+        case .installers, .backups:
+            let found = Self.installers(in: folder)
+            let library = InstallerLibrary { _, _ in found }
+            await library.refresh(installedApps: [])
+            let kind = page == .backups ? InstallerItem.Kind.deviceBackup : .appInstaller
+            return OneThing(InstallerDetailView(kind: kind).environment(library), scan: library.scanRun)
+        case .spaceArea:
+            let plan = Self.plan, area = Self.areas[0]
+            let library = SpaceLibrary(makingPlans: { _, _, _ in plan })
+            return OneThing(SpaceDetailView(item: area).environment(library), scan: library.scanRun) {
+                library.plans[area.id] != nil
+            }
+        case .appPage:
+            let plan = RemovalPlan(app: app("Atlas"), environment: environment, jobsKeptRunning: { _ in [] }) { [] }
+            return OneThing(AppDetailView(plan: plan), scan: plan.scanRun) { plan.scan != nil && !plan.isScanning }
+        case .severalApps:
+            let plan = BulkRemovalPlan(apps: [app("Atlas"), app("Beacon")], environment: environment) { [] }
+            return OneThing(MultipleAppsView(plan: plan), scan: plan.scanRun) { plan.bulk != nil && !plan.isScanning }
+        case .homebrew:
+            let library = homebrew(answeringAt: open)
+            try await until("Homebrew answers") { library.packages != nil }
+            let package = try #require(library.packages?.first { $0.homepage != nil })
+            return OneThing(HomebrewDetailView(package: package).environment(library), scan: nil)
+        case .reset:
+            let environment = environment
+            let plan = ResetPlan(app: app("Atlas"), announcing: { _ in }) { app, installed, exclusions in
+                await AppReset.prepare(app, installedApps: installed, exclusions: exclusions, environment: environment)
+            }
+            return OneThing(ResetSheet(plan: plan, changedFiles: .constant(false)), scan: nil) {
+                plan.reset != nil && !plan.scanRun.isRunning
+            }
+        }
     }
 
     private func made(_ page: SkeletonMatrixTests.Page, history: RemovalHistoryStore, gate: Gate) -> Made {
@@ -241,7 +338,8 @@ final class MadeUpPages {
             #"{"name":"\#(name)","installed":[{"version":"1.0","installed_on_request":true}],"versions":{"stable":"2.0"},"dependencies":[],"\#(more)}"#
         }
         let formulae = [
-            formula("atlas", #"outdated":true"#), formula("beacon", #"outdated":true,"pinned":true"#),
+            formula("atlas", #"outdated":true,"homepage":"https://example.org/atlas""#),
+            formula("beacon", #"outdated":true,"pinned":true"#),
             formula("cinder", #"outdated":false,"deprecated":true"#),
         ] + (0..<12).map { formula("ember\($0)", #"outdated":false"#) }
         let casks = [

@@ -30,7 +30,7 @@ private struct ButtonDisclosure: View {
                 .minimumTarget()
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(keptAtRest: .plain)
             if configuration.isExpanded {
                 configuration.content
             }

@@ -57,15 +57,13 @@ struct MultipleAppsView: View {
             }
         }
         .scrollBarBelowSectionHeaders()
-        .onKeyPress(.space) {
-            !plan.isRemoving && plan.toggle(keyboardRow, among: plan.selectable) ? .handled : .ignored
-        }
+        .onKeyPress(.space) { plan.takesSpace(on: keyboardRow, among: plan.selectable) ? .handled : .ignored }
         .selectCommandsOfApps(
             list: list(of: plan.applications + plan.recommendedFiles + plan.filesToReview), place: Text("Apps"),
             selection: plan
         )
         .dimmedWhileBusy(plan.isRemoving)
-        .disabled(plan.isRemoving)
+        .rests(while: plan.isRemoving)
         .scanState(keepingHeader: phase, scan: plan.scanRun) {
             EmptyView()
         } skeleton: {
@@ -677,7 +675,7 @@ private struct ListJumpBadge: View {
             )
             .minimumTarget()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(keptAtRest: .plain)
         .accessibilityLabel(Text(title))
         .accessibilityValue(Text("^[\(count) item](inflect: true)"))
     }

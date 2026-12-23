@@ -35,7 +35,7 @@ struct RowSymbolButton: View {
                 .padding(3)
                 .contentShape(.rect)
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(keptAtRest: .borderless)
         .padding(-3)
     }
 }

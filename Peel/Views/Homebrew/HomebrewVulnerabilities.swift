@@ -80,6 +80,7 @@ private struct HomebrewVulnerabilityRow: View {
                             .font(.caption.monospaced())
                             .minimumTarget()
                     }
+                    .buttonStyle(keptAtRest: .link)
                     .help(Text(verbatim: Links.vulnerability(identifier).absoluteString))
                 }
                 vulnerability.fix.words

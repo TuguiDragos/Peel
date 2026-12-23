@@ -74,7 +74,7 @@ struct NoteBadge: View {
             Badge(title: title, systemImage: systemImage, tint: isOpen ? .accentColor : tint)
                 .minimumTarget()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(keptAtRest: .plain)
         .pointerStyle(.link)
         .accessibilityLabel(label ?? title)
         .popover(isPresented: $isOpen, arrowEdge: .bottom) {

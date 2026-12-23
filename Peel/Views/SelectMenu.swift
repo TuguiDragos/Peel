@@ -68,11 +68,8 @@ struct SelectMenu: View {
             switch scope {
             case .list:
                 if !list.selectable.isEmpty {
-                    Menu("Select") { commands }
-                        .menuStyle(.button)
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .fixedSize()
+                    menu { commands }
+                        .looksAtRest(like: menu { Button("Select All") {}.disabled(true) })
                         .focusedSceneValue(\.selectRows, offersItsCommands ? menuBarCommands.from(standing) : nil)
                 }
             case .pages:
@@ -94,6 +91,14 @@ struct SelectMenu: View {
             waiting = nil
             run(command)
         }
+    }
+
+    private func menu(@ViewBuilder of commands: () -> some View) -> some View {
+        Menu("Select", content: commands)
+            .menuStyle(.button)
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .fixedSize()
     }
 
     /// Until the list is whole, what the commands would do is not known, so they stay offered.

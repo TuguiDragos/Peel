@@ -170,6 +170,7 @@ struct HomebrewDetailView: View {
                             Text(verbatim: homepage.host() ?? homepage.absoluteString)
                                 .minimumTarget()
                         }
+                        .buttonStyle(keptAtRest: .link)
                     }
                 }
                 if !package.dependencies.isEmpty {
@@ -394,7 +395,7 @@ struct HomebrewDetailView: View {
         HStack {
             if package.isMissingWhatItInstalled, !homebrew.waitsForAnUpgrade(package) {
                 Button("Forget Cask") { casksToForget = [package] }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(keptAtRest: .borderedProminent)
                     .disabled(!history.mayMove || homebrew.forgettable([package]).isEmpty)
                     .help(homebrew.exclusionRefusal(of: package).map { Text($0) }
                         ?? Text(verbatim: history.holdingReason?.explanation ?? ""))
@@ -402,7 +403,7 @@ struct HomebrewDetailView: View {
                 Button("Check for Updates…") {
                     updater.checkForUpdates()
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(keptAtRest: .borderedProminent)
                 .disabled(!updater.canCheckForUpdates)
             } else if homebrew.waitsForAnUpgrade(package) {
                 if upgradeRefusal == nil,
@@ -413,7 +414,7 @@ struct HomebrewDetailView: View {
                     Button("Upgrade") {
                         isConfirmingUpgrade = true
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(keptAtRest: .borderedProminent)
                     // A cask's apps, which have to quit first, are known only once they are matched.
                     .disabled(
                         package.isPinned || package.kind == .cask && !library.knowsHomebrewsApps

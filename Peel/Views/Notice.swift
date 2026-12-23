@@ -88,14 +88,15 @@ struct Notice<Actions: View>: View {
     /// is a shape of its own frame.
     @ViewBuilder
     private var buttons: some View {
+        let bordered = actions.buttonStyle(keptAtRest: .bordered)
         if isAlbum {
             actions
         } else if redaction.contains(.placeholder) {
-            Group(subviews: actions.buttonStyle(.bordered)) { buttons in
+            Group(subviews: bordered) { buttons in
                 ForEach(buttons) { $0.drawnInSkeleton(cornerRadius: .infinity) }
             }
         } else {
-            actions.buttonStyle(.bordered)
+            bordered
         }
     }
 

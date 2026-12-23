@@ -75,11 +75,12 @@ private struct AllReleaseNotesButton: View {
             Text(title)
                 .minimumTarget()
         }
-        .buttonStyle(.link)
+        .buttonStyle(keptAtRest: .link)
         // A popover, not a sheet: a sheet dims the window, which makes SwiftUI measure every row on screen again as it
         // opens and again as it closes.
         .popover(isPresented: $isShowing, arrowEdge: .bottom) {
             AllReleaseNotes(version: version, blocks: blocks)
+                .environment(\.isAtRest, false)
         }
     }
 }

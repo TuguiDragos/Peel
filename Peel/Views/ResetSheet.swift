@@ -204,7 +204,7 @@ struct ResetSheet: View {
             }
         }
         .dimmedWhileBusy(plan.isResetting)
-        .disabled(plan.isResetting)
+        .rests(while: plan.isResetting)
         .scrollBarBelowSectionHeaders()
         .scanState(keepingHeader: phase, scan: plan.scanRun) {
             if plan.isExcluded {
@@ -521,7 +521,7 @@ private struct AppIsOpenSection: View {
                     .font(.callout)
                 Spacer(minLength: 8)
                 Button("Quit \(app)", action: quit)
-                    .buttonStyle(.bordered)
+                    .buttonStyle(keptAtRest: .bordered)
                     .drawnInSkeleton(cornerRadius: .infinity)
             }
             .listRowSeparator(.hidden)
