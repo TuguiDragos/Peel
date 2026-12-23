@@ -32,8 +32,6 @@ struct AppDetailView: View {
     @State private var isShowingReset = false
     @State private var receiptToForget: PackageReceipt?
     @State private var isForgettingReceipt = false
-    @AppStorage(SettingsKey.asksBeforeSelectingAll, store: PeelPreferences.store)
-    private var asksBeforeSelectingAll = true
     /// The row the keyboard stands on, which the arrow keys move and Space checks.
     @State private var keyboardRow: URL?
     @State private var resetChangedFiles = false
@@ -72,9 +70,9 @@ struct AppDetailView: View {
             Text(verbatim: quitting.names)
         }
         .forceQuitOffer(quitting)
-        .selectCommands(
+        .selectCommandsOfApps(
             list: plan.selectableRows(recommendedRows + plan.needsReview.map(\.url)),
-            place: Text(verbatim: plan.app.name), selection: plan, asksFirst: asksBeforeSelectingAll
+            place: Text(verbatim: plan.app.name), selection: plan
         )
         .onDisappear { quitting.giveUp() }
         .sheet(isPresented: $isShowingReset, onDismiss: {
@@ -492,10 +490,7 @@ struct AppDetailView: View {
                 .monospacedDigit()
         } actions: {
             if let list, let place {
-                SelectMenu(
-                    list: list, place: place, selection: plan, offersItsCommands: false,
-                    asksFirst: asksBeforeSelectingAll
-                )
+                SelectMenuOfApps(list: list, place: place, selection: plan)
             }
         }
     }

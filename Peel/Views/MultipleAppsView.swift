@@ -11,8 +11,6 @@ struct MultipleAppsView: View {
     @State private var quitting = QuitBeforeRemoving()
     @State private var progress = MoveProgress()
     @State private var isRescanning = false
-    @AppStorage(SettingsKey.asksBeforeSelectingAll, store: PeelPreferences.store)
-    private var asksBeforeSelectingAll = true
     /// The row the keyboard stands on, which the arrow keys move and Space checks.
     @State private var keyboardRow: URL?
     @Environment(RemovalOutcome.self) private var outcome
@@ -56,9 +54,9 @@ struct MultipleAppsView: View {
         .onKeyPress(.space) {
             !plan.isRemoving && plan.toggle(keyboardRow, among: plan.selectable) ? .handled : .ignored
         }
-        .selectCommands(
+        .selectCommandsOfApps(
             list: list(of: plan.applications + plan.recommendedFiles + plan.filesToReview), place: Text("Apps"),
-            selection: plan, asksFirst: asksBeforeSelectingAll
+            selection: plan
         )
         .dimmedWhileBusy(plan.isRemoving)
         .disabled(plan.isRemoving)
@@ -220,10 +218,7 @@ struct MultipleAppsView: View {
             SectionHeaderLine {
                 Text("Apps")
             } actions: {
-                SelectMenu(
-                    list: list(of: plan.applications), place: Text("Apps"), selection: plan,
-                    offersItsCommands: false, asksFirst: asksBeforeSelectingAll
-                )
+                SelectMenuOfApps(list: list(of: plan.applications), place: Text("Apps"), selection: plan)
             }
         }
 
@@ -238,12 +233,8 @@ struct MultipleAppsView: View {
                 SectionHeaderLine {
                     Text("Files They Leave Behind")
                 } actions: {
-                    SelectMenu(
-                        list: list(of: plan.recommendedFiles),
-                        place: Text("Files They Leave Behind"),
-                        selection: plan,
-                        offersItsCommands: false,
-                        asksFirst: asksBeforeSelectingAll
+                    SelectMenuOfApps(
+                        list: list(of: plan.recommendedFiles), place: Text("Files They Leave Behind"), selection: plan
                     )
                 }
             }
@@ -263,12 +254,8 @@ struct MultipleAppsView: View {
                         AppDetailView.reviewNote
                     )
                 } actions: {
-                    SelectMenu(
-                        list: list(of: plan.filesToReview),
-                        place: Text("Review Before Removing"),
-                        selection: plan,
-                        offersItsCommands: false,
-                        asksFirst: asksBeforeSelectingAll
+                    SelectMenuOfApps(
+                        list: list(of: plan.filesToReview), place: Text("Review Before Removing"), selection: plan
                     )
                 }
             }

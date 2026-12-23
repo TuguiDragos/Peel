@@ -76,13 +76,14 @@ struct InflectionMarkupTests {
     @Test func onlyThePagesOfApplicationsFollowTheirSettings() throws {
         let followers: Set = [
             "SettingsView.swift", "ApplicationsSettingsView.swift", "UninstallPlan.swift", "RemovalPlan.swift",
-            "BulkRemovalPlan.swift", "AppDetailView.swift", "MultipleAppsView.swift",
+            "BulkRemovalPlan.swift", "AppDetailView.swift", "MultipleAppsView.swift", "SelectCommandsOfApps.swift",
         ]
         let app = LineLengthTests.repository.appending(path: "Peel").path(percentEncoded: false)
         let readers = try LineLengthTests.swiftFiles().filter { file in
             guard file.path(percentEncoded: false).hasPrefix(app + "/") else { return false }
-            return try String(contentsOf: file, encoding: .utf8)
-                .contains(/asksBefore(Moving|Quitting|SelectingAll)|selectsEverything|UninstallQuestions/)
+            let text = try String(contentsOf: file, encoding: .utf8)
+            return text.contains(/asksBefore(Moving|Quitting|SelectingAll)|selectsEverything|UninstallQuestions/)
+                || text.contains(/(Menu|Commands)OfApps/)
         }.map(\.lastPathComponent)
         #expect(!readers.isEmpty)
         #expect(Set(readers).subtracting(followers) == [])
@@ -180,6 +181,19 @@ struct InflectionMarkupTests {
             }
         }
         #expect(found.isEmpty, "A fixed blue follows no theme; use Color.accentColor: \(found)")
+    }
+
+    /// SwiftUI works out a view that reads a setting again whenever any setting is written, and its rows with it.
+    @Test func noPageOfRowsReadsASettingItself() throws {
+        let rows = try Regex(#"\b(RemovalRow|ToolRow)\("#)
+        let pages = try LineLengthTests.swiftFiles().filter { file in
+            guard file.path(percentEncoded: false).contains("/Peel/Views/") else { return false }
+            return try String(contentsOf: file, encoding: .utf8).contains(rows)
+        }
+        let reading = try pages.filter { try String(contentsOf: $0, encoding: .utf8).contains("@AppStorage") }
+
+        #expect(pages.count > 10)
+        #expect(reading.isEmpty, "Read it in a small view of its own: \(reading.map(\.lastPathComponent))")
     }
 
     @Test func everyPageBesideAListIsBuiltOnceItsRowHasLitUp() throws {
