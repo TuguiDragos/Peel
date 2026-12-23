@@ -44,7 +44,8 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     public let uninstallPatterns: [String]
     /// Those of them it deletes for good (`delete`), not to the Trash (`trash`) or only while empty (`rmdir`).
     public let uninstallDeletes: [String]
-    /// Bundle identifiers the cask tells macOS to quit, which prove a cask really is a given app.
+    /// Bundle identifiers the cask tells macOS to quit, which help prove a cask really is a given app. One may hold a
+    /// `*`, which `quits(_:)` reads.
     public let quitIdentifiers: [String]
     /// Installer receipts the cask forgets, which can prove the cask for an app installed from a `.pkg`.
     public let packageIdentifiers: [String]
@@ -141,10 +142,29 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         kind == .cask && packageIdentifiers.contains { $0.lowercased() == identifier.lowercased() }
     }
 
+    /// Whether Homebrew quits the app of `identifier` with this cask.
+    func quits(_ identifier: String) -> Bool {
+        quitIdentifiers.contains { Self.quitting($0, quits: identifier) }
+    }
+
+    /// As `expand_bundle_id` of Homebrew does (`abstract_uninstall.rb`, brew at 32a8866f): the whole identifier,
+    /// whatever its case, with only a `*` in the name standing for other characters.
+    static func quitting(_ name: String, quits identifier: String) -> Bool {
+        // `fnmatch` alone reads more in a `?`, a `[` or a backslash, which no identifier holds.
+        guard holdsAWildcard(name), !name.utf8.contains(where: "?[\\".utf8.contains) else {
+            return name.lowercased() == identifier.lowercased()
+        }
+        return fnmatch(name, identifier, FNM_CASEFOLD) == 0
+    }
+
+    static func holdsAWildcard(_ name: String) -> Bool {
+        name.utf8.contains(UInt8(ascii: "*"))
+    }
+
     /// True for Peel's own cask: its definition quits Peel or one of its parts, or the code that runs is in one of its
     /// apps. Peel never runs Homebrew on it, since Homebrew would have to quit Peel first.
     public var isPeelItself: Bool {
-        quitIdentifiers.contains(where: Identifier.isPeels)
+        quitIdentifiers.contains(where: Identifier.isPeels) || quits(HelperIdentity.appIdentifier)
             || appTargets.contains { target in
                 let app = PathPattern.comparablePath(of: URL(filePath: target, directoryHint: .isDirectory))
                 return PathComponents.isPath(InstalledApp.runningBundle, atOrInside: app)

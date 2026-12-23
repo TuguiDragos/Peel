@@ -311,7 +311,7 @@ public struct Exclusions: Sendable, Codable, Hashable {
     ) -> Bool? {
         guard isKnown else { return true }
         if apps.contains(where: { $0.bundleIdentifier.map(excludes(bundleIdentifier:)) == true }) { return true }
-        if package.quitIdentifiers.contains(where: { excludes(bundleIdentifier: $0) }) { return true }
+        if bundleIdentifiers.contains(where: package.quits) { return true }
         let own = installation.map {
             (package.kind == .cask ? $0.caskroom : $0.cellar).appending(path: package.name, directoryHint: .isDirectory)
         }

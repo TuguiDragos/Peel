@@ -193,6 +193,20 @@ struct HomebrewTests {
         #expect(answer(Exclusions()) == false, "other exclusions were answered as the ones before")
     }
 
+    @Test(arguments: [
+        ("org.example.app*", "org.example.app", true),
+        ("org.example.app*", "org.example.app.helper", true),
+        ("org.*.app", "org.example.app", true),
+        ("org.example.app", "ORG.Example.App", true),
+        ("org.example.app", "org.example.app2", false),
+        ("example.app*", "org.example.app", false),
+        ("org.example.app?*", "org.example.app2", false),
+        ("org.example.[a-z]pp*", "org.example.app", false),
+    ])
+    func whatACaskQuitsIsReadAsHomebrewReadsIt(named: String, identifier: String, quits: Bool) {
+        #expect(HomebrewPackage(name: "example", kind: .cask, quitIdentifiers: [named]).quits(identifier) == quits)
+    }
+
     @Test func peelsOwnCaskIsLeftToPeelsOwnUpdates() {
         func cask(quitting identifiers: [String] = [], apps: [String] = []) -> HomebrewPackage {
             HomebrewPackage(
@@ -205,6 +219,7 @@ struct HomebrewTests {
         let other = cask(quitting: ["org.example.app"], apps: ["/Applications/Example.app"])
 
         #expect(peels.isPeelItself && running.isPeelItself && !other.isPeelItself)
+        #expect(cask(quitting: ["com.tuguidragos.Peel*"]).isPeelItself)
         #expect(peels.waitsForAnUpgrade)
         #expect(!peels.joinsUpgradeAll, "Upgrade All would have Peel quit itself first")
         #expect(!running.joinsUpgradeAll)

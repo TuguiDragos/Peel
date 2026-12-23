@@ -223,6 +223,29 @@ struct KnownCasksTests {
         #expect(!CaskEvidence.proves(anotherApp, isThe: atlas))
     }
 
+    @Test func aWildcardProvesTheAppTheCaskNamesAndNoOlderOneItAlsoQuits() {
+        let named = HomebrewPackage(
+            name: "atlas", kind: .cask, appNames: ["Atlas.app"], quitIdentifiers: ["com.electron.atlas*"]
+        )
+        let newest = HomebrewPackage(
+            name: "atlas", kind: .cask, appNames: ["Atlas 4.app"], quitIdentifiers: ["org.example.Atlas*"]
+        )
+
+        #expect(CaskEvidence.proves(named, isThe: app("Atlas", "com.electron.atlas")))
+        #expect(!CaskEvidence.proves(named, isThe: app("Atlas", "com.electron.other")))
+        #expect(CaskEvidence.proves(newest, isThe: app("Atlas 4", "org.example.Atlas4")))
+        #expect(!CaskEvidence.proves(newest, isThe: app("Atlas 3", "org.example.Atlas3")), "sold as an app of its own")
+    }
+
+    @Test func aWildcardProvesTheAppOfACaskThatNamesNoneButNotEveryAppOfAMaker() {
+        let package = HomebrewPackage(name: "tide", kind: .cask, quitIdentifiers: ["org.example.tide*"])
+        let everything = HomebrewPackage(name: "tide", kind: .cask, quitIdentifiers: ["org.example.*"])
+
+        #expect(CaskEvidence.proves(package, isThe: app("Tide", "org.example.tide.app")))
+        #expect(!CaskEvidence.proves(package, isThe: app("Ebb", "org.example.ebb")))
+        #expect(!CaskEvidence.proves(everything, isThe: app("Tide", "org.example.tide")))
+    }
+
     /// Two makers can give their apps one name, and Homebrew keeps the plain token for the one that came first:
     /// here the `scribe` cask is one maker's editor, which ships `Scribe 2.app`, while another maker's app is
     /// `Scribe.app`. The token guessed from the name points to the wrong cask, and only the proof keeps Peel from

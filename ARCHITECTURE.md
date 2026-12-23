@@ -86,8 +86,10 @@ more. It then adds 4 things:
 - **The paths the Homebrew cask of the app names** in its `uninstall` and `zap` stanzas, whether or not Homebrew
   installed the app (`CaskEvidence`). A cask found by the name of the bundle counts unless every identifier it goes by
   belongs to another maker. Those identifiers are what the cask quits or, when it quits nothing, what its paths are
-  named for. When a product has several lines, such as `firefox@esr`, the cask that counts is the one whose line the
-  version of the copy is on.
+  named for. A cask can quit by a wildcard, such as `com.example.app*`, which Peel reads as Homebrew does
+  (`HomebrewPackage.quits`). A wildcard also takes in older versions, sold as apps of their own, so for a cask that
+  names the apps it installs, it counts only for an app of that name. When a product has several lines, such as
+  `firefox@esr`, the cask that counts is the one whose line the version of the copy is on.
 - **The installer receipt that proves the app:** its 2 files in `/private/var/db/receipts`, or in `Library/Receipts`
   in the home folder, for a package installed for one account. What the package installed stays with the Package
   Receipts page, which lists it only while the receipt is there. So a receipt whose package left more outside the app

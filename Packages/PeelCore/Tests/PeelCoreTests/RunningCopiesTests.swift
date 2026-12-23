@@ -142,6 +142,24 @@ struct RunningCopiesTests {
         #expect(quit.map(\.identifier) == [1, 2, 3])
     }
 
+    @Test func whatACaskQuitsByAWildcardIsQuitFirstAndItsAppsOpenAgain() {
+        let cask = HomebrewPackage(name: "atlas", kind: .cask, quitIdentifiers: ["org.example.atlas*"])
+        let places = ["Atlas 3", "Atlas 4", "Tide"].map { "/Applications/\($0).app" }
+        let apps = zip(places, ["org.example.atlas3", "org.example.atlas4", "org.example.tide"]).map {
+            InstalledApp(url: URL(filePath: $0, directoryHint: .isDirectory), bundleIdentifier: $1, name: $0)
+        }
+        let running = [
+            process("org.example.Atlas3", at: places[0], pid: 1),
+            process("org.example.atlas4.helper", at: places[1] + "/Contents/Helper.app", pid: 2),
+            process("org.example.tide", at: places[2], pid: 3),
+        ]
+
+        let quit = RunningCopies.belonging(toCask: cask, apps: [], among: running, installedApps: apps)
+
+        #expect(quit.map(\.identifier) == [1, 2])
+        #expect(RunningCopies.toReopen(afterQuitting: quit, apps: apps) == [apps[0].url], "a helper opens with its app")
+    }
+
     /// What runs from inside the app counts whatever its name begins with. A slash and a combining mark after it
     /// are one `Character`, so to a comparison of characters a helper named that way ran from nowhere, and the
     /// app's files could move while it ran.

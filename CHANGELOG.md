@@ -646,6 +646,9 @@ Every change is below, in detail.
 - The symbol beside what brew doctor found sits on the middle of the capitals of its first line.
 - The note of Clean Up names the first formulae it would uninstall and counts the others, as its question does, so with
   many of them it no longer runs off the screen.
+- A cask that names the app it quits by a wildcard, as the cask of Wispr Flow does, counts as the cask of that app. An
+  uninstall lists the folder Homebrew keeps for it, so Homebrew stops listing the app. An upgrade from Peel asks the
+  app to quit first and opens it again after, where it used to replace the app while it was open.
 - A cask that installs a package and whose receipt was forgotten shows its update like any cask, since Homebrew upgrades
   it and writes the receipt again. The casks Homebrew lists while Peel finds nothing of them are under Not Found on This
   Mac, and Forget Receipt says when Homebrew needs the receipt to uninstall a cask.

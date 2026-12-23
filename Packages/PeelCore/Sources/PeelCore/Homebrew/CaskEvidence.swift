@@ -148,7 +148,7 @@ public struct CaskEvidence: Sendable, Hashable {
         if cask.appNames.contains(where: { $0.caseInsensitiveCompare(bundleName) == .orderedSame }) {
             let maker = identifier.flatMap(Identifier.vendor(of:))
             let isTheAppsOrItsMakers = { (named: String) in
-                identifier.map { named == $0 || named.hasPrefix($0 + ".") } == true
+                identifier.map { HomebrewPackage.quitting(named, quits: $0) || named.hasPrefix($0 + ".") } == true
                     || maker != nil && Identifier.vendor(of: named) == maker
             }
             let goesBy = quits.isEmpty ? identifiers(namingThePathsOf: cask) : quits
@@ -163,8 +163,15 @@ public struct CaskEvidence: Sendable, Hashable {
     /// Whether `cask` quits `app` by its identifier, or an installer receipt on this Mac names that identifier.
     static func provesByItsIdentifier(_ cask: HomebrewPackage, isThe app: InstalledApp) -> Bool {
         guard cask.kind == .cask, let identifier = app.bundleIdentifier?.lowercased() else { return false }
-        if cask.quitIdentifiers.contains(where: { $0.lowercased() == identifier }) { return true }
-        return cask.receiptsOnThisMac.contains { PackageReceipts.proves($0, isThe: identifier) }
+        let isProof = { (named: String) in
+            guard HomebrewPackage.holdsAWildcard(named) else { return named.lowercased() == identifier }
+            // A `*` also takes in older versions of an app, sold as apps of their own, so it proves nothing for a cask
+            // that names the apps it installs, nor right after the name of a maker (`com.example.*`).
+            return cask.appNames.isEmpty && HomebrewPackage.quitting(named, quits: identifier)
+                && Identifier.componentCount(of: String(named.prefix { $0 != "*" })) > 2
+        }
+        return cask.quitIdentifiers.contains(where: isProof)
+            || cask.receiptsOnThisMac.contains { PackageReceipts.proves($0, isThe: identifier) }
     }
 
     /// The installed cask whose place for an app now in the Trash is empty, on a connected disk: a place Peel remembers

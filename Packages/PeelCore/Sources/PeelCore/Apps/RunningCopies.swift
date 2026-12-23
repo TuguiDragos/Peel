@@ -168,11 +168,16 @@ public enum RunningCopies {
         among running: [Process],
         installedApps: [InstalledApp]
     ) -> [Process] {
-        let named = Set(cask.quitIdentifiers.map { $0.lowercased() })
         let own = Set(apps.flatMap { belonging(to: $0, among: running, installedApps: installedApps) })
         return running.filter { process in
-            own.contains(process)
-                || (process.mayBeQuit && process.bundleIdentifier.map { named.contains($0.lowercased()) } == true)
+            own.contains(process) || (process.mayBeQuit && process.bundleIdentifier.map(cask.quits) == true)
         }
+    }
+
+    /// The apps among `apps` that quit with `processes`, which open again once an upgrade is done, as Homebrew opens
+    /// again what it quits itself.
+    public static func toReopen(afterQuitting processes: [Process], apps: [InstalledApp]) -> [URL] {
+        let quit = Set(processes.compactMap { $0.bundleURL.map(PathPattern.comparablePath) })
+        return apps.map(\.url).filter { quit.contains(PathPattern.comparablePath(of: $0)) }
     }
 }
