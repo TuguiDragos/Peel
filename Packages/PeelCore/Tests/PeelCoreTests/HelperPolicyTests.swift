@@ -77,7 +77,8 @@ struct HelperPolicyTests {
         let read = {
             var code: SecCode?
             let process = [kSecGuestAttributePid: program.processIdentifier] as CFDictionary
-            #expect(SecCodeCopyGuestWithAttributes(nil, process, [], &code) == errSecSuccess)
+            // Once the file is another one, macOS 27 can refuse to name the code at all.
+            SecCodeCopyGuestWithAttributes(nil, process, [], &code)
             return code.flatMap(CodeSigning.signer(ofRunning:))
         }
         let other = directory.url.appending(path: "other")
