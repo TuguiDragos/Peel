@@ -10,6 +10,9 @@ public struct OrphanScanner: Sendable {
 
     public let environment: SearchEnvironment
     public let exclusions: Exclusions
+    /// The casks Homebrew knows for the installed apps, asked for only once something looks orphaned, since `peel` runs
+    /// Homebrew for them.
+    private let casks: @Sendable () async -> [HomebrewPackage]
     private let isRegisteredApp: @Sendable (String) -> Bool
     private let knownPlaces: @Sendable (String) -> [URL]
     private let isOnAnotherDisk: @Sendable (URL) -> Bool
@@ -32,10 +35,14 @@ public struct OrphanScanner: Sendable {
     private let readOpenFiles: @Sendable () -> OpenFiles
     private let hasFullDiskAccess: @Sendable (_ home: URL) -> Bool
 
-    public init(environment: SearchEnvironment = .current, exclusions: Exclusions = .none) {
+    public init(
+        environment: SearchEnvironment = .current, exclusions: Exclusions = .none,
+        casks: @escaping @Sendable () async -> [HomebrewPackage]
+    ) {
         self.init(
             environment: environment,
             exclusions: exclusions,
+            casks: casks,
             isRegisteredApp: AppOwnership.launchServicesKnowsApp(withBundleIdentifier:)
         )
     }
@@ -43,6 +50,7 @@ public struct OrphanScanner: Sendable {
     init(
         environment: SearchEnvironment,
         exclusions: Exclusions = .none,
+        casks: @escaping @Sendable () async -> [HomebrewPackage] = { [] },
         isRegisteredApp: @escaping @Sendable (String) -> Bool,
         systemApps: [InstalledApp]? = nil,
         walk: @escaping LeftoverScanner.Measure = LeftoverScanner.walk,
@@ -64,6 +72,7 @@ public struct OrphanScanner: Sendable {
         readOpenFiles = openFiles
         self.environment = environment
         self.exclusions = exclusions
+        self.casks = casks
         self.isRegisteredApp = isRegisteredApp
         self.knownPlaces = knownPlaces
         self.isOnAnotherDisk = isOnAnotherDisk
@@ -228,7 +237,8 @@ public struct OrphanScanner: Sendable {
         let loadedByOtherApps = Plugins.LoadedByOtherApps(environment: environment)
         let openFiles = readOpenFiles()
         let given = OrphanOwners.given(owners, installedApps: installedApps, tools: tools)
-        let kept = found.compactMap { entry -> (identifier: String, item: OrphanItem, holds: ProtectedData.Finding)? in
+        let rest = await leavingOutWhatCasksName(found, installedApps: installedApps, gone: gone)
+        let kept = rest.compactMap { entry -> (identifier: String, item: OrphanItem, holds: ProtectedData.Finding)? in
             guard !exclusions.excludes(entry.item.url), !exclusions.excludes(bundleIdentifier: entry.identifier),
                   !Self.isInAGroup(entry.identifier, among: given),
                   !Self.servesAProgram(entry.item.url, in: folders), !jobs.needs(entry.item.url)
@@ -303,6 +313,20 @@ public struct OrphanScanner: Sendable {
                 .compactMap { AppInspector.inspect($0) },
             foldersOfThisAccountAlone: OtherAccounts.exist(in: users) ? environment.foldersOfThisAccountAlone : nil
         )
+    }
+
+    /// `found` without what the casks of the installed apps name. What an app Peel saw go was named for stays that
+    /// app's, though the cask of a suite names it for the apps still here, and so does what leads into a gone app.
+    private func leavingOutWhatCasksName(
+        _ found: [(identifier: String, item: OrphanItem)], installedApps: [InstalledApp], gone: [RememberedApp]
+    ) async -> [(identifier: String, item: OrphanItem)] {
+        let isAGoneApps = { (entry: (identifier: String, item: OrphanItem)) in
+            entry.item.kind.isForLinks || entry.item.kind == .nativeMessagingHosts
+                || AppMemory.app(for: entry.identifier, in: gone) != nil
+        }
+        guard !found.allSatisfy(isAGoneApps) else { return found }
+        let named = NamedByCasks(await casks(), installedApps: installedApps)
+        return found.filter { isAGoneApps($0) || !named.names($0.identifier) }
     }
 
     /// What the scan set apart, each item an uninstall recorded with that uninstall's apps and claim, unless the claim
@@ -518,30 +542,32 @@ public struct OrphanScanner: Sendable {
         )
         let linkedApps = LinkedApps(remembered, gone: gone)
         var kept: [OrphanItem] = []
+        var named: [(identifier: String, item: OrphanItem)] = []
         for item in items where !Self.servesAProgram(item.url, in: folders) && !jobs.needs(item.url) {
-            let isStillOrphaned = if ofAppsThatLeft.contains(PathPattern.comparablePath(of: item.url)) {
-                true
+            if ofAppsThatLeft.contains(PathPattern.comparablePath(of: item.url)) {
+                kept.append(item)
             } else if item.kind == .nativeMessagingHosts {
-                NativeMessagingManifest.startsNothing(at: item.url)
+                if NativeMessagingManifest.startsNothing(at: item.url) { kept.append(item) }
             } else if item.productFolder != nil {
-                Self.goneApp(owningFolder: item.url, kind: item.kind, among: goneFolders, ownership: ownership) != nil
+                let app = Self.goneApp(
+                    owningFolder: item.url, kind: item.kind, among: goneFolders, ownership: ownership
+                )
+                if app != nil { kept.append(item) }
             } else if let app = item.namedAfter {
-                await Self.goneApp(
+                let listing = await Self.goneApp(
                     named: item.url,
                     kind: item.kind,
                     goneNames: Self.nameKey(of: item.url.lastPathComponent).map { [$0: app] } ?? [:],
                     ownership: ownership
-                ) == .listed(app)
-            } else if case .listed = await Self.orphanIdentifier(
+                )
+                if listing == .listed(app) { named.append((app, item)) }
+            } else if case .listed(let identifier) = await Self.orphanIdentifier(
                 of: item.url, kind: item.kind, ownership: ownership, jobs: jobs, linkedApps: linkedApps
             ) {
-                true
-            } else {
-                false
+                named.append((identifier, item))
             }
-            if isStillOrphaned { kept.append(item) }
         }
-        return kept
+        return kept + (await leavingOutWhatCasksName(named, installedApps: installedApps, gone: gone)).map(\.item)
     }
 
     /// Files that hold a paid license, or a game library worth hundreds of gigabytes, are never reported.

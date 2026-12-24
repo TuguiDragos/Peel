@@ -157,11 +157,11 @@ final class MadeUpPages {
             let receipt = Self.receipts.receipts[4]
             return OneThing(PackageDetailView(receipt: receipt).environment(library), scan: library.scanRun)
         case .orphans:
-            let library = OrphanLibrary()
+            let library = OrphanLibrary(homebrew: homebrew)
             let group = Self.orphans(in: folder).groups[0]
             return OneThing(OrphanDetailView(group: group).environment(library), scan: library.scanRun)
         case .administrator:
-            let library = OrphanLibrary()
+            let library = OrphanLibrary(homebrew: homebrew)
             let items = Self.orphans(in: folder).forAnAdministrator
             return OneThing(AdministratorItemsView(items: items).environment(library), scan: library.scanRun)
         case .installers, .backups:
@@ -239,7 +239,10 @@ final class MadeUpPages {
             return Made(view: AnyView(IntelList().environment(library)), hasAnswer: { library.scan != nil })
         case .orphans:
             let orphans = Self.orphans(in: folder)
-            let library = OrphanLibrary { _, _, _ in await gate.pass(); return (orphans, InstalledTools()) }
+            let library = OrphanLibrary(homebrew: homebrew) { _, _, _, _ in
+                await gate.pass()
+                return (orphans, InstalledTools())
+            }
             return Made(view: AnyView(OrphanList().environment(library)), hasAnswer: { library.scan != nil })
         case .packages:
             let receipts = Self.receipts
@@ -322,7 +325,8 @@ final class MadeUpPages {
         library.selection = URL(filePath: "/System/Applications/Calculator.app", directoryHint: .isDirectory)
         space.selection = Self.areas[0].id
         return ToolPage(tool: tool)
-            .environment(library).environment(space).environment(OrphanLibrary()).environment(ProjectLibrary())
+            .environment(library).environment(space).environment(OrphanLibrary(homebrew: homebrew))
+            .environment(ProjectLibrary())
             .environment(InstallerLibrary()).environment(ExtensionLibrary()).environment(BackgroundItemLibrary())
             .environment(PackageLibrary()).environment(DeveloperLibrary()).environment(DuplicateLibrary())
             .environment(FileSearchLibrary()).environment(PluginLibrary()).environment(IntelLibrary())

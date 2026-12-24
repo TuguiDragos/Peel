@@ -1042,6 +1042,8 @@ struct FileCommandTests {
             ["10 bytes", Output.path(hinted.url), "found for Synth, developer, review: possible match"],
         ])
         #expect(OrphansCommand.notes(for: scan, ownersUnreadable: false) == [OrphansCommand.byHand])
+        #expect(OrphansCommand.notes(for: scan, ownersUnreadable: false, homebrewFailed: true)
+            == [OrphansCommand.homebrewSilent, OrphansCommand.byHand])
         #expect(OrphansCommand.notes(for: scan, ownersUnreadable: true).first?.hasPrefix(
             "Peel can't read the list of orphaned files you said belong to an app or a command-line tool, so it lists them too."
         ) == true)

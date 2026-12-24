@@ -522,7 +522,8 @@ struct OrphanScannerTests {
         systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = { [] },
         teams: [String: String] = [:],
         programReading: ProgramReading = ProgramReading(),
-        openFiles: @escaping @Sendable () -> OpenFiles = { OpenFiles() }
+        openFiles: @escaping @Sendable () -> OpenFiles = { OpenFiles() },
+        casks: @escaping @Sendable () async -> [HomebrewPackage] = { [] }
     ) -> OrphanScanner {
         let environment = SearchEnvironment(
             homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
@@ -530,6 +531,7 @@ struct OrphanScannerTests {
         )
         return OrphanScanner(
             environment: environment,
+            casks: casks,
             isRegisteredApp: { registered.contains($0) },
             systemApps: systemApps,
             nestedFolderLimit: nestedFolderLimit,
@@ -751,6 +753,47 @@ struct OrphanScannerTests {
 
         let withoutTide = try #require(await scanner.scan(installedApps: installed).groups.first)
         #expect(withoutTide.confidence.level == .certain)
+    }
+
+    /// The cask of an app lists what the app leaves behind, so its settings are the app's under any name.
+    @Test func whatTheCaskOfAnInstalledAppNamesIsNotOrphaned() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Preferences/com.former.shoal.plist")
+        try directory.file("home/Library/Caches/com.former.shoal/list.json")
+        try directory.file("home/Library/Caches/com.former.sandbar/list.json")
+        let tide = InstalledApp(
+            url: URL(filePath: "/Applications/Tide.app"), bundleIdentifier: "net.tidemakers.tide", name: "Tide"
+        )
+        let cask = HomebrewPackage(
+            name: "tide", kind: .cask, appNames: ["Tide.app"],
+            leftoverPatterns: ["~/Library/Preferences/com.former.shoal.plist"], quitIdentifiers: ["net.tidemakers.tide"]
+        )
+        let items = await scanner(in: directory).scan(installedApps: [tide]).groups.flatMap(\.items)
+        #expect(items.count == 3)
+
+        let asked = Mutex(0)
+        let knowing = scanner(in: directory, casks: { asked.withLock { $0 += 1 }; return [cask] })
+        #expect(await knowing.scan(installedApps: [tide]).groups.map(\.identifier) == ["com.former.sandbar"])
+        let still = await knowing.stillOrphaned(items, installedApps: [tide], remembered: [])
+        #expect(still.map(\.url.lastPathComponent) == ["com.former.sandbar"])
+        #expect(asked.withLock { $0 } == 2)
+
+        // Peel saw it go as an app of its own, and the cask of a suite can name what each of its apps leaves.
+        let gone = RememberedApp(
+            bundleIdentifier: "com.former.shoal", name: "Shoal", teamIdentifier: nil, lastSeen: .now,
+            lastPath: "/Applications/Shoal \(UUID().uuidString).app"
+        )
+        let remembering = await knowing.scan(installedApps: [tide], remembered: [gone])
+        #expect(Set(remembering.groups.map(\.identifier)) == ["com.former.sandbar", "com.former.shoal"])
+    }
+
+    @Test func homebrewIsAskedOnlyOnceSomethingLooksOrphaned() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Preferences/\(installed[0].bundleIdentifier ?? "").plist")
+        let asked = Mutex(false)
+        let scanner = scanner(in: directory, casks: { asked.withLock { $0 = true }; return [] })
+        #expect(await scanner.scan(installedApps: installed).groups.isEmpty)
+        #expect(asked.withLock { $0 } == false)
     }
 
     @Test func holdsBackTheFolderWhereTheLlmCommandKeepsItsKeys() async throws {
@@ -1597,7 +1640,7 @@ struct OrphanScannerTests {
         let scanner = OrphanScanner(environment: SearchEnvironment(
             homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
             rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
-        ))
+        )) { [] }
 
         let groups = await scanner.scan(installedApps: installed + [news], remembered: [wiki]).groups
 

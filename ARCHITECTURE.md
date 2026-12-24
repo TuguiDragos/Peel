@@ -864,6 +864,9 @@ selects nothing for the person.
   match leaves the group unsure (`OrphanConfidence`), so nothing in it is recommended.
 - **An identifier an update changed.** A remembered app whose place now holds an app with the same name, signed by no
   other maker, has not left (`RememberedApp.isNow`). It keeps what is named for the identifier it had.
+- **Named by a cask.** The cask of an installed app lists what the app leaves behind, so what is named for one of its
+  identifiers is that app's and is not listed (`NamedByCasks`). What Peel saw go as an app of its own stays listed.
+  Homebrew answers slowly, so `peel orphans` asks it while the folders are read, and the page scans once it was asked.
 - **Apps on other disks.** An app macOS knows on another disk that claims something is remembered too
   (`OrphanScan.appsOnOtherDisks`, `Disks`). So its files stay its own while that disk is not connected, and a link
   into an app on such a disk is not a link into an app that is gone.

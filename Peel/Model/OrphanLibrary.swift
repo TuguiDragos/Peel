@@ -20,8 +20,14 @@ final class OrphanLibrary {
     var groupToGive: OrphanGroup?
     var selectedURLs: Set<URL> = []
 
-    /// The apps list the scan was checked against. The page scans again when the list changes.
-    private(set) var scannedAgainst: AppLibrary.Listing?
+    /// What a scan is checked against: the apps listed, and what Homebrew's casks say of them.
+    struct Basis: Equatable {
+        let apps: AppLibrary.Listing
+        let evidence: Int
+    }
+
+    /// What the scan was checked against. The page scans again when it changes.
+    private(set) var scannedAgainst: Basis?
     /// The groups the person said belong to an app or a command-line tool, by identifier, or nil when that list can't
     /// be read.
     private(set) var owners: [String: OrphanOwner]?
@@ -31,14 +37,26 @@ final class OrphanLibrary {
     private(set) var offeredCommands: [CommandLineTools.Command] = []
 
     typealias Found = (scan: OrphanScan, tools: InstalledTools)
-    private let scanFor: @Sendable ([InstalledApp], [String: OrphanOwner], Exclusions) async -> Found
+    typealias Scanning = @Sendable (
+        [InstalledApp], [HomebrewPackage], [String: OrphanOwner], Exclusions
+    ) async -> Found
+    private let scanFor: Scanning
+    private let homebrew: HomebrewLibrary
 
-    init(
-        scanning scanFor: @escaping @Sendable ([InstalledApp], [String: OrphanOwner], Exclusions) async -> Found =
-            OrphanLibrary.scan
-    ) {
+    init(homebrew: HomebrewLibrary, scanning scanFor: @escaping Scanning = OrphanLibrary.scan) {
+        self.homebrew = homebrew
         self.scanFor = scanFor
         readOwners()
+    }
+
+    /// Whether the apps are read and Homebrew was asked about them. Before that, files of an installed app would be
+    /// listed and then go.
+    func canScan(_ library: AppLibrary) -> Bool {
+        library.hasLoaded && homebrew.hasLookedForEvidence
+    }
+
+    func basis(of library: AppLibrary) -> Basis {
+        Basis(apps: library.listing, evidence: homebrew.evidenceRevision)
     }
 
     func group(of page: OrphanPage?) -> OrphanGroup? {
@@ -82,7 +100,8 @@ final class OrphanLibrary {
     }
 
     private static func scan(
-        for installedApps: [InstalledApp], owners: [String: OrphanOwner], exclusions: Exclusions
+        for installedApps: [InstalledApp], casks: [HomebrewPackage], owners: [String: OrphanOwner],
+        exclusions: Exclusions
     ) async -> Found {
         let remembered = await AppMemory().remember(installedApps)
         // What is currently running is better evidence than anything worked out from what is installed: a helper or an
@@ -90,7 +109,7 @@ final class OrphanLibrary {
         let running = RunningCopies.current
         // Read right before the scan, so a group given to a tool follows the tool.
         let tools = await InstalledTools.read()
-        let scan = await OrphanScanner(exclusions: exclusions).scan(
+        let scan = await OrphanScanner(exclusions: exclusions) { casks }.scan(
             installedApps: installedApps,
             remembered: remembered,
             running: running,
@@ -107,29 +126,29 @@ final class OrphanLibrary {
     func refresh(from library: AppLibrary) async {
         // An app that could not be read is missing from the list, and its files would look orphaned, so nothing is
         // listed until every app can be read.
-        let listing = library.listing
-        guard listing.readEverything else {
+        let basis = basis(of: library)
+        guard basis.apps.readEverything else {
             scan = nil
             selection = nil
             selectedURLs = []
-            scannedAgainst = listing
+            scannedAgainst = basis
             return
         }
         // Until the apps are read, no folder has an owner, so every folder would look orphaned. The callers
         // check this too; checking here keeps a new caller from getting it wrong.
-        guard !library.apps.isEmpty else { return }
-        let installedApps = library.apps
+        guard !library.apps.isEmpty, homebrew.hasLookedForEvidence else { return }
+        let installedApps = library.apps, casks = homebrew.caskEvidence
         readOwners()
         let owners = owners ?? [:], scanFor = scanFor
         guard let found = await scanRun.run({
-            await scanFor(installedApps, owners, ExclusionsStore.shared.exclusions)
+            await scanFor(installedApps, casks, owners, ExclusionsStore.shared.exclusions)
         }), library.readEverything else { return }
         // The owners this scan began with may have grown while it ran.
         let result = found.scan.leavingOut(given: self.owners ?? [:], installedApps: library.apps, tools: found.tools)
         offeredCommands = found.tools.offeredCommands
         let remainingURLs = Set(result.groups.flatMap(\.items).filter { $0.leftAlone == nil }.map(\.url))
         scan = result
-        scannedAgainst = listing
+        scannedAgainst = basis
         selectedURLs.formIntersection(remainingURLs)
         if let selection, !pages.contains(selection) {
             self.selection = Self.settled(selection, in: result)
@@ -199,13 +218,13 @@ extension OrphanLibrary: CarriesSelection {
 
     func move(_ part: CarriedSelection.Part, apps: AppLibrary) async -> TrashResult? {
         guard let group = scan?.groups.first(where: { $0.page == part.page }) else { return TrashResult() }
-        let exclusions = ExclusionsStore.shared.exclusions
+        let exclusions = ExclusionsStore.shared.exclusions, casks = homebrew.caskEvidence
         return await OrphanRemoval.trash(
             selected(in: group).filter { part.sizes.keys.contains($0.url) },
             installedApps: apps.apps,
             remembered: await AppMemory().load(),
             tools: await InstalledTools.read(),
-            scanner: OrphanScanner(exclusions: exclusions),
+            scanner: OrphanScanner(exclusions: exclusions) { casks },
             using: TrashService(exclusions: exclusions),
             mayUseHelper: true
         )

@@ -992,6 +992,9 @@ Peel is unsure of a group named like an app you have installed, and recommends n
 a name other than their own identifier, such as settings named for the organization that makes the app, the saves of a
 game named for its company, or a folder from before the app changed its identifier.
 
+What the Homebrew cask of an installed app names as left by that app is not listed at all, under any identifier. For
+this Peel asks the Homebrew on your Mac, also about the apps you installed without it.
+
 #### What Peel holds back
 
 What Peel holds back moves only when you select it yourself in the app:

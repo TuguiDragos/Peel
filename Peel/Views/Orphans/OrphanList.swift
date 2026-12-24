@@ -193,7 +193,7 @@ struct OrphanList: View {
             }
             ToolbarItem {
                 RescanButton(
-                    isDisabled: !library.hasLoaded || orphans.isRemoving,
+                    isDisabled: !orphans.canScan(library) || orphans.isRemoving,
                     scan: orphans.scanRun
                 ) {
                     // What could not be read may be readable now, so the apps are read again first.
@@ -204,10 +204,10 @@ struct OrphanList: View {
                 }
             }
         }
-        // Scans again whenever the installed apps change, or what could not be read of them, since a list made before
-        // an app was installed would call that app's files orphaned. It never restarts a first scan the user stopped.
-        .task(id: library.listing) {
-            guard library.hasLoaded, orphans.scannedAgainst != library.listing,
+        // Scans again when the apps, what could not be read of them, or what Homebrew's casks say of them changes: an
+        // older list would call an installed app's files orphaned. It never restarts a first scan the user stopped.
+        .task(id: orphans.canScan(library) ? orphans.basis(of: library) : nil) {
+            guard orphans.canScan(library), orphans.scannedAgainst != orphans.basis(of: library),
                   !(orphans.scan == nil && orphans.scanRun.wasStopped)
             else { return }
             await orphans.refresh(from: library)

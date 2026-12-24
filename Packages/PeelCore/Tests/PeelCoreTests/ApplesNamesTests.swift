@@ -62,7 +62,7 @@ struct ApplesNamesTests {
                 bundleIdentifier: "com.apple.quarry", name: "Quarry", teamIdentifier: app.teamIdentifier,
                 lastSeen: .now, lastPath: "/Applications/Quarry.app", isSignedByTheAppStore: app.isSignedByTheAppStore
             )
-            let orphans = await OrphanScanner(environment: environment(in: directory))
+            let orphans = await OrphanScanner(environment: environment(in: directory)) { [] }
                 .scan(installedApps: [], remembered: [gone])
             let isFromTheAppStore = app.isSignedByTheAppStore
             #expect(orphans.groups.map(\.identifier) == (isFromTheAppStore ? ["com.apple.quarry"] : []))

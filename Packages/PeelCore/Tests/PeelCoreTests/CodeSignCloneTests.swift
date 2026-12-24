@@ -111,7 +111,7 @@ struct CodeSignCloneTests {
             bundleIdentifier: "org.example.browser", name: "Browser", teamIdentifier: nil, lastSeen: .now,
             lastPath: "/Applications/Browser.app"
         )
-        let orphans = await OrphanScanner(environment: environment(in: directory))
+        let orphans = await OrphanScanner(environment: environment(in: directory)) { [] }
             .scan(installedApps: [], remembered: [gone])
         #expect(clones(orphans.groups.flatMap(\.items).map(\.url)) == ["org.example.browser.code_sign_clone"])
     }
@@ -130,7 +130,7 @@ struct CodeSignCloneTests {
         let plan = await Uninstallation.prepare(
             Self.browser, installedApps: [Self.browser], environment: environment(in: directory)
         )
-        let orphans = await OrphanScanner(environment: environment(in: directory))
+        let orphans = await OrphanScanner(environment: environment(in: directory)) { [] }
             .scan(installedApps: [], remembered: [gone])
 
         #expect(clones(plan.scan.leftovers.map(\.url)) == ["org.example.browser.code_sign_clone"])

@@ -1,6 +1,7 @@
 import ArgumentParser
 import Foundation
 import PeelCore
+import Synchronization
 
 struct OrphansCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
@@ -203,7 +204,14 @@ struct OrphansCommand: AsyncParsableCommand {
         let remembered = await AppMemory().load()
         let running = await RunningCopies.current
         let exclusions = await UnreadableExclusions.load()
-        let scanner = OrphanScanner(exclusions: exclusions)
+        // Homebrew answers while the folders are read, and the scan waits for it only once something looks orphaned.
+        let homebrew = Task { await CaskLookup.evidence(for: apps) }
+        let homebrewFailed = Mutex(false)
+        let scanner = OrphanScanner(exclusions: exclusions) {
+            let answer = await homebrew.value
+            homebrewFailed.withLock { $0 = answer.failure != nil }
+            return answer.casks
+        }
         let owners = OrphanOwners().load()
         let tools = await InstalledTools.read()
         let scan = await ProgressLine.counting {
@@ -216,7 +224,9 @@ struct OrphansCommand: AsyncParsableCommand {
                 leftForAnAdministrator: await LeftForAnAdministrator().load()
             )
         }
+        let isWithoutCasks = homebrewFailed.withLock { $0 }
         if let group {
+            if isWithoutCasks { Output.note(Self.homebrewSilent) }
             return try await clean(
                 group,
                 in: scan,
@@ -244,19 +254,26 @@ struct OrphansCommand: AsyncParsableCommand {
                 Output.table(Self.administratorRows(for: scan), indent: "  ")
             }
         }
-        for note in Self.notes(for: scan, ownersUnreadable: owners == nil) {
+        homebrew.cancel()
+        for note in Self.notes(for: scan, ownersUnreadable: owners == nil, homebrewFailed: isWithoutCasks) {
             Output.note(note)
         }
     }
+
+    static let homebrewSilent = "Homebrew did not answer, so files that only its casks tie to an installed app may be listed."
 
     /// What the list could not cover, the groups the person said belong to an app or a tool when that list can't be
     /// read, the folders Peel could not read and the places with more folders inside than Peel looks into, and how to
     /// remove what only an administrator can move, with what a kernel extension needs: a restart, and on Apple silicon
     /// the startup disk's security set back.
     static func notes(
-        for scan: OrphanScan, ownersUnreadable: Bool, onAppleSilicon: Bool = HostArchitecture.isAppleSilicon
+        for scan: OrphanScan, ownersUnreadable: Bool, homebrewFailed: Bool = false,
+        onAppleSilicon: Bool = HostArchitecture.isAppleSilicon
     ) -> [String] {
         var notes: [String] = []
+        if homebrewFailed {
+            notes.append(homebrewSilent)
+        }
         if ownersUnreadable {
             notes.append("Peel can't read the list of orphaned files you said belong to an app or a command-line tool, so it lists them too. Start the list over in Peel's Settings > Exclusions.")
         }

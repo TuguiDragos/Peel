@@ -117,14 +117,13 @@ struct PeelApp: App {
         let library = AppLibrary()
         // One list for both, so History says when the last command could not be written down.
         let deletions = HomebrewDeletionLog()
-        _homebrew = State(initialValue: HomebrewLibrary(
-            appsOfCask: { [library] in library.apps(of: $0) }, deletions: deletions
-        ))
+        let homebrew = HomebrewLibrary(appsOfCask: { [library] in library.apps(of: $0) }, deletions: deletions)
+        _homebrew = State(initialValue: homebrew)
         let history = RemovalHistoryStore(
             deletions: deletions, outcome: outcome, removesPeel: { selfUninstall.isRunning }
         )
         let (orphans, space, developer, projects) = (
-            OrphanLibrary(), SpaceLibrary(), DeveloperLibrary(), ProjectLibrary()
+            OrphanLibrary(homebrew: homebrew), SpaceLibrary(), DeveloperLibrary(), ProjectLibrary()
         )
         let (installers, duplicates, fileSearch) = (InstallerLibrary(), DuplicateLibrary(), FileSearchLibrary())
         _library = State(initialValue: library)

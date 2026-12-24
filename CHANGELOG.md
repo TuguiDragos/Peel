@@ -648,6 +648,8 @@ Every change is below, in detail.
   took those for leftovers, and was sure of it after six months without a change. `peel orphans` says the same.
 - An app whose update changed its identifier no longer counts as gone, so what it still keeps under the old one is not
   listed as left behind, here, in Background Items, and in Plug-ins.
+- With Homebrew on your Mac, Peel also asks its casks what your installed apps keep under other names, and leaves those
+  files out of the list. Until now only the page of the app showed them.
 - Seeing an app go with the clock set ahead no longer makes Peel sure its files are orphans.
 - On the page of a group, Show in Finder and This Belongs To sit side by side instead of one under the other.
 - Groups are listed by the size their rows show, what can be moved now, so the sizes go from the largest down, and
