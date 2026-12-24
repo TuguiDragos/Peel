@@ -231,6 +231,14 @@ struct GeneralSettingsView: View {
     static let removePeelNote: LocalizedStringResource = "Peel removes its helper and login item, moves itself, its own files, and its folder in Application Support to the Trash, clears its settings, and quits. That folder holds History and your exclusions. What you set in Tweaks and on the Terminal page stays."
     static let removePeelQuestion: LocalizedStringResource = "Peel, its own files, and its folder in Application Support go to the Trash, and its settings are cleared. That folder holds History, your exclusions, and your saved settings. What you set in Tweaks and on the Terminal page stays as it is."
 
+    static let turnOnlyRunningAppsOffFirst: LocalizedStringResource = "While Only apps that are running is on, Peel holds what you keep in the Dock. Turn it off in Tweaks first, or that does not come back."
+
+    /// What the question before Remove Peel says, a paragraph each.
+    static func removePeelMessage(first: String?, files: String, holdsWhatIsKeptInTheDock: Bool) -> String {
+        [first, files, holdsWhatIsKeptInTheDock ? String(localized: turnOnlyRunningAppsOffFirst) : nil]
+            .compactMap(\.self).joined(separator: "\n\n")
+    }
+
     /// What the question before Remove Peel says goes, by what the exclusions keep of the folder of Peel.
     static func removePeelFiles(keeping exclusions: Exclusions, folder: URL = PeelFolder.url) -> String {
         if exclusions.excludes(folder) {
@@ -296,6 +304,7 @@ struct GeneralSettingsView: View {
     @Environment(StandingWork.self) private var background
     @Environment(HomeModel.self) private var home
     @Environment(SelfUninstall.self) private var selfUninstall
+    @Environment(TweakLibrary.self) private var tweaks
     @State private var isChoosingSidebarTools = false
     // The widest tool symbol at the body size, so the titles of the tools line up.
     @ScaledMetric(relativeTo: .body) private var toolSymbolWidth = 20.0
@@ -546,6 +555,12 @@ struct GeneralSettingsView: View {
                 if case .homebrew(let command) = way {
                     titled("Remove Peel", Self.removedWithHomebrewNote)
                     CopyableLines(caption: Text(Self.removedWithHomebrew), lines: [command])
+                    if tweaks.holdsWhatIsKeptInTheDock {
+                        Text(Self.turnOnlyRunningAppsOffFirst)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 } else {
                     // The button is taller than a row, and `LabeledContent` would align the title with its top
                     // edge. An `HStack` centers the title and the button vertically.
@@ -655,14 +670,13 @@ struct GeneralSettingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            let files = Text(verbatim: Self.removePeelFiles(keeping: exclusions.exclusions))
-            if let first = SelfUninstall.whatGoesFirst(
-                helperIsRegistered: helper.isRegistered, opensAtLogin: home.loginItem.isOn
-            ) {
-                Text("\(first)\n\n\(files)")
-            } else {
-                files
-            }
+            Text(verbatim: Self.removePeelMessage(
+                first: SelfUninstall.whatGoesFirst(
+                    helperIsRegistered: helper.isRegistered, opensAtLogin: home.loginItem.isOn
+                ),
+                files: Self.removePeelFiles(keeping: exclusions.exclusions),
+                holdsWhatIsKeptInTheDock: tweaks.holdsWhatIsKeptInTheDock
+            ))
         }
     }
 }

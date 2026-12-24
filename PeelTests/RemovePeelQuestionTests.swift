@@ -33,6 +33,18 @@ struct RemovePeelQuestionTests {
             == String(localized: GeneralSettingsView.removePeelQuestion) + " Your exclusions keep removals.json where it is.")
     }
 
+    @Test func theQuestionSaysToTurnOnlyRunningAppsOffFirstWhilePeelHoldsTheDocksLists() {
+        let dock = String(localized: GeneralSettingsView.turnOnlyRunningAppsOffFirst)
+        let message = { (first: String?, holds: Bool) in
+            GeneralSettingsView.removePeelMessage(first: first, files: "Files.", holdsWhatIsKeptInTheDock: holds)
+        }
+
+        #expect(message("First.", true) == "First.\n\nFiles.\n\n\(dock)")
+        #expect(message(nil, true) == "Files.\n\n\(dock)")
+        #expect(message("First.", false) == "First.\n\nFiles.")
+        #expect(message(nil, false) == "Files.")
+    }
+
     @Test func whatAnExcludedFolderKeptIsNamedOnceByThatFolder() {
         let folder = URL(filePath: "/Users/someone/Library/Application Support/Peel")
         let cache = URL(filePath: "/Users/someone/Library/Caches/com.tuguidragos.Peel")
@@ -74,6 +86,7 @@ struct RemovePeelRowTests {
             .environment(TrashMonitor()).environment(library).environment(HomebrewLibrary(exclusions: { Exclusions() }))
             .environment(helper).environment(history).environment(exclusions).environment(StandingWork())
             .environment(HomeModel(helper: helper, defaults: madeUp.defaults)).environment(selfUninstall)
+            .environment(TweakLibrary(store: FakeTweakStore(), defaults: madeUp.defaults, restart: { _ in }))
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 640, height: 2400), styleMask: [.titled], backing: .buffered,
             defer: false

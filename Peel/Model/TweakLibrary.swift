@@ -133,9 +133,12 @@ final class TweakLibrary {
         }
     }
 
+    /// True while only Peel has the lists of what the person keeps in the Dock, which would go with its settings.
+    var holdsWhatIsKeptInTheDock: Bool { !keptDockLists.isEmpty }
+
     /// False only for a switch turned on outside Peel whose lists the Dock emptied before Peel could save them.
     func givesBackWhatItEmpties(_ tweak: Tweak, state: TweakState) -> Bool {
-        tweak.empties.isEmpty || !isOn(tweak, state: state) || !keptDockLists.isEmpty
+        tweak.empties.isEmpty || !isOn(tweak, state: state) || holdsWhatIsKeptInTheDock
     }
 
     /// Saves the lists of the Dock that `tweak` empties before the Dock can empty them.

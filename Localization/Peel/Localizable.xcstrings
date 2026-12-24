@@ -30975,6 +30975,7 @@
       }
     },
     "Apps you keep in the Dock are remembered, and come back when you turn this off." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -314997,6 +314998,7 @@
         }
       }
     },
+    "What you keep in the Dock is remembered, and comes back when you turn this off." : {},
     "What you move to the Trash with Peel shows up here, and can be put back while it’s still in the Trash." : {
       "localizations" : {
         "cs" : {
@@ -317547,6 +317549,7 @@
         }
       }
     },
+    "While Only apps that are running is on, Peel holds what you keep in the Dock. Turn it off in Tweaks first, or that does not come back." : {},
     "While Peel Runs" : {
       "localizations" : {
         "cs" : {

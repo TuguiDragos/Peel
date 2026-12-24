@@ -797,6 +797,9 @@ Peel leaves the shell and ssh settings in its folder, in `Terminal`, where the l
 2 at the end of `~/.ssh/config` read them. Turn these off first if you want them gone, or afterward delete those
 lines and that folder.
 
+While Only apps that are running is on in Tweaks, Peel holds what you keep in the Dock. Turn it off before you remove
+Peel, or that does not come back.
+
 ### If you installed Peel with Homebrew
 
 Settings shows this command in place of Remove Peel, with a button that copies it. Run it in Terminal:

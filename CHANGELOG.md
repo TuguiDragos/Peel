@@ -488,6 +488,8 @@ Every change is below, in detail.
 - In Exclusions, an app's identifier stands on the baseline of its name.
 - A setting a configuration profile sets, such as Check for app updates, says Locked by a profile and can no longer be
   changed there. It looked as if it could.
+- While Only apps that are running is on, the question before Remove Peel says to turn it off first, since Peel holds
+  what you keep in the Dock until then. Settings says the same where Homebrew installed Peel.
 - Once Remove Peel has moved Peel to the Trash, its last alert says to drag what stayed to the Trash in Finder, where it
   sent you to Home, to Settings, or to try again.
 - With the folder of Peel in Application Support excluded, the question before Remove Peel says that the folder stays,

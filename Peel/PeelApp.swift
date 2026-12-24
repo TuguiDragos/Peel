@@ -578,6 +578,7 @@ struct PeelApp: App {
                 .environment(background)
                 .environment(orphans)
                 .environment(selfUninstall)
+                .environment(tweaks)
         }
         .windowResizability(.contentSize)
 
