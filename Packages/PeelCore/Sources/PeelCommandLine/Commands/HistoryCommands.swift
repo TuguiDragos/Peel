@@ -470,7 +470,7 @@ struct RestoreCommand: AsyncParsableCommand {
         // only once the person says so to the question below, never with --yes.
         let guarded = asked.filter { record in !guardRefused.contains { $0.record.id == record.id } }
             .compactMap { record in
-                record.refusalBySeal(nil, guardedPlacesConfirmed: false, home: service.homeDirectory)
+                record.refusalBySeal(.unsealed, on: batch.disks, home: service.homeDirectory)
                     .map { (record: record, failure: $0) }
             }
         let refused = guardRefused + (yes ? guarded : [])
@@ -509,9 +509,11 @@ struct RestoreCommand: AsyncParsableCommand {
         for (record, failure) in refused {
             Output.note("\(Output.plain(Output.path(record.originalURL))) stays: \(failure.summary)")
         }
+        var confirmed: Set<GuardedPlace> = []
         if !yes {
             for (record, failure) in guarded {
                 guard case .guardedPlace(let place) = failure else { continue }
+                confirmed.insert(place)
                 Output.note("\(Output.plain(Output.path(record.originalURL))) goes back into \(place.inEnglish), which macOS guards, and peel can't check History's record of it: answer yes only if Peel moved it.")
             }
         }
@@ -543,7 +545,10 @@ struct RestoreCommand: AsyncParsableCommand {
             var failures: [(RemovalRecord, RestoreFailure)] = []
             let ordered = going.inPutBackOrder
             // `peel` never uses the helper: items that need administrator access are left for the Peel app.
-            let answers = await putter.restore(ordered.map(\.trashedItem), canUseHelper: false)
+            let items = ordered.map(\.trashedItem)
+            let answers = await putter.restore(
+                items, canUseHelper: false, unchecked: UncheckedItems(items, confirmed: confirmed)
+            )
             for (record, answer) in zip(ordered, answers.failures) {
                 if let failure = answer {
                     failures.append((record, failure))

@@ -289,7 +289,7 @@ struct RemovalHistoryStoreTests {
             log: RemovalLog(url: folder.appending(path: "removals.json")),
             refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
             knowsTheExclusions: { true },
-            restoring: { items, _ in
+            restoring: { items, _, _ in
                 // Back in place, and History's folder closed before History is told.
                 try? FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: path)
                 return TrashService.Restored(failures: items.map { _ in nil }, movedAside: items.map { _ in nil })
@@ -333,7 +333,7 @@ struct RemovalHistoryStoreTests {
             let history = RemovalHistoryStore(
                 log: log, refusals: RefusalLog(url: folder.appending(path: "\(isForged)/refusals.json")),
                 knowsTheExclusions: { true },
-                restoring: { items, _ in
+                restoring: { items, _, _ in
                     asked.withLock { $0 = items.map(\.originalURL.lastPathComponent) }
                     return TrashService.Restored(failures: items.map { _ in nil }, movedAside: items.map { _ in nil })
                 }
@@ -348,6 +348,46 @@ struct RemovalHistoryStoreTests {
         }
     }
 
+    @Test func asksAboutThePlaceALinkLeadsToAndPassesOnTheOneAllowed() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let link = folder.appending(path: "link")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: .documentsDirectory)
+        let name = "\(UUID().uuidString).txt"
+        let item = TrashedItem(
+            originalURL: link.appending(path: name), trashedURL: folder.appending(path: name), date: .now
+        )
+        let log = RemovalLog(url: folder.appending(path: "removals.json"))
+        _ = await log.add([
+            RemovalRecord(batch: UUID(), item: item, size: 4, source: "Example", tool: Tool.applications.rawValue)
+        ])
+        let passedOn = Mutex<[UncheckedItems]>([])
+        let history = RemovalHistoryStore(
+            log: log, refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
+            knowsTheExclusions: { true },
+            restoring: { items, _, unchecked in
+                passedOn.withLock { $0.append(unchecked) }
+                return TrashService.Restored(
+                    failures: items.map { _ in .needsHelper }, movedAside: items.map { _ in nil }
+                )
+            }
+        )
+        await history.load()
+        let records = history.records
+
+        let asked = await history.guardedPlaces(among: records)
+        let unasked = await history.restore(records, canUseHelper: false)
+        await history.restore(records, canUseHelper: false, confirmed: Set(asked.places))
+
+        #expect(asked.places == [.documents])
+        #expect(asked.items == 1)
+        #expect(unasked.map(\.failure) == [.guardedPlace(.documents)])
+        let told = try #require(passedOn.withLock { $0.last })
+        #expect(told.refusal(of: item, into: .documents) == nil)
+        #expect(told.refusal(of: item, into: .downloads) == .guardedPlace(.downloads))
+    }
+
     @Test func aPutBackWritesDownTheEditItMovedAsideUnderTheSamePart() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -360,7 +400,7 @@ struct RemovalHistoryStoreTests {
             log: RemovalLog(url: folder.appending(path: "removals.json")),
             refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
             knowsTheExclusions: { true },
-            restoring: { items, _ in
+            restoring: { items, _, _ in
                 TrashService.Restored(failures: items.map { _ in nil }, movedAside: items.map { _ in aside })
             }
         )
@@ -388,7 +428,7 @@ struct RemovalHistoryStoreTests {
             refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
             outcome: outcome,
             knowsTheExclusions: { true },
-            restoring: { items, _ in
+            restoring: { items, _, _ in
                 TrashService.Restored(failures: items.map { _ in .needsHelper }, movedAside: items.map { _ in nil })
             }
         )
@@ -416,7 +456,7 @@ struct RemovalHistoryStoreTests {
             refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
             outcome: outcome,
             knowsTheExclusions: { true },
-            restoring: { items, _ in
+            restoring: { items, _, _ in
                 TrashService.Restored(failures: items.map { _ in .needsHelper }, movedAside: items.map { _ in nil })
             }
         )

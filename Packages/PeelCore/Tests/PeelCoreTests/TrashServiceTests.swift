@@ -1597,7 +1597,7 @@ struct TrashServiceTests {
         )
 
         try TrashService.putBack(record) { held in
-            let answer = removalGuard.refusal(of: held)
+            let answer = removalGuard.refusal(of: held).map(RestoreFailure.notAllowed)
             try? FileManager.default.moveItem(at: caches.appending(path: "Vendor"), to: caches.appending(path: "Vendor.real"))
             try? FileManager.default.createSymbolicLink(
                 atPath: caches.appending(path: "Vendor").path(percentEncoded: false),
@@ -1704,10 +1704,10 @@ struct TrashServiceTests {
         let record = TrashedItem(originalURL: caches.appending(path: "Vendor/Deep/x.pdf"), trashedURL: trashed, date: .now)
         var asked: [URL] = []
 
-        #expect(throws: TrashService.RefusedOnceHeld.self) {
+        #expect(throws: TrashService.StaysOnceHeld.self) {
             try TrashService.putBack(record) { held in
                 asked.append(held)
-                return .protectedLocation
+                return .notAllowed(.protectedLocation)
             }
         }
 
@@ -1723,12 +1723,12 @@ struct TrashServiceTests {
         let record = TrashedItem(originalURL: caches.appending(path: "Vendor/Deep/x.pdf"), trashedURL: trashed, date: .now)
         var asked = 0
 
-        #expect(throws: TrashService.RefusedOnceHeld.self) {
+        #expect(throws: TrashService.StaysOnceHeld.self) {
             try TrashService.putBack(record) { _ in
                 asked += 1
                 guard asked == 2 else { return nil }
                 #expect(caches.appending(path: "Vendor/Deep").isThere, "the folders were not made before the move")
-                return .protectedLocation
+                return .notAllowed(.protectedLocation)
             }
         }
 

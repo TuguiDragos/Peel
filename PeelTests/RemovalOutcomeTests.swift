@@ -55,7 +55,7 @@ struct RemovalOutcomeTests {
             refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
             outcome: outcome,
             knowsTheExclusions: { true },
-            restoring: { items, _ in
+            restoring: { items, _, _ in
                 TrashService.Restored(
                     failures: items.map { $0.originalURL.lastPathComponent == staying ? failure : nil },
                     movedAside: items.map { _ in nil }
@@ -82,7 +82,7 @@ struct RemovalOutcomeTests {
             log: RemovalLog(url: folder.appending(path: "removals.json")),
             refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
             knowsTheExclusions: { asked.knowsTheExclusions },
-            restoring: { items, _ in
+            restoring: { items, _, _ in
                 asked.count += 1
                 if waits, asked.count == 1 { await withCheckedContinuation { asked.release = $0 } }
                 return TrashService.Restored(failures: items.map { _ in nil }, movedAside: items.map { _ in nil })

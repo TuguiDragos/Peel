@@ -473,8 +473,9 @@ The record is also a file any process running as you can rewrite. So Put Back re
   one whose seal does not match moves nothing.
 - **A record with no seal** was written by an earlier version, or by the `peel` command, which never reads that key.
   It goes back into your Desktop, Documents, Downloads, iCloud Drive, or the container of another app only once you
-  say so, and `peel restore --yes` leaves it in the Trash. A seal made with an earlier key, such as one a new keychain
-  no longer holds, counts as no seal.
+  say so, and `peel restore --yes` leaves it in the Trash. Peel asks about the place the path leads to, through any link
+  on the way, and looks again as the item moves, so your yes counts for that place alone. A seal made with an earlier
+  key, such as one a new keychain no longer holds, counts as no seal.
 - **An empty folder** Put Back brings back on the way to an item is judged by the seal of its own record.
 - **Forgetting a record.** History offers to forget a record only once its item has certainly left the Trash, or is on
   a disk you say will not come back. It asks first, and looks again just before. An item Peel is not allowed to look

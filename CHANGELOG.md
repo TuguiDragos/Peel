@@ -475,6 +475,9 @@ Every change is below, in detail.
   has the move, and its words say that what stayed where it was can be moved again.
 - An exclusion saved while Peel is in front, as by `peel exclusions add`, or while a removal runs, leaves alone what
   has not moved yet and keeps Put Back out of that place.
+- When Peel cannot check the record of an item, Put Back asks before it takes the item into Desktop, Documents,
+  Downloads, iCloud Drive, or the container of another app also when a link on its path leads there, and your yes
+  counts only for the places the question names.
 - Putting back thousands of items the Peel helper moved takes seconds, as the move did. The helper read and wrote its
   whole record once for every item, so it took minutes and slowed down with each item.
 - Put Back from a Trash macOS keeps closed without Full Disk Access says it needs Full Disk Access, before anything

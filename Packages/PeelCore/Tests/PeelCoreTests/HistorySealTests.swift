@@ -26,13 +26,14 @@ struct HistorySealTests {
         let readBack = try JSONDecoder().decode(RemovalRecord.self, from: written)
 
         #expect(seal.trust(of: readBack) == .sealed)
-        #expect(readBack.refusalBySeal(seal, guardedPlacesConfirmed: false, home: home) == nil)
+        #expect(readBack.refusalBySeal(.sealed, on: .now(), home: home) == nil)
 
         var text = try #require(String(data: written, encoding: .utf8))
         text = text.replacingOccurrences(of: "Projects", with: "Library\\/Containers\\/org.example.other\\/Data")
         let changed = try JSONDecoder().decode(RemovalRecord.self, from: Data(text.utf8))
         #expect(seal.trust(of: changed) == .forged)
-        #expect(changed.refusalBySeal(seal, guardedPlacesConfirmed: true, home: home) == .changedOutsidePeel)
+        let confirmed: Set<GuardedPlace> = [.container("org.example.other")]
+        #expect(changed.refusalBySeal(.forged, on: .now(), confirmed: confirmed, home: home) == .changedOutsidePeel)
     }
 
     @Test func aSealAnEarlierKeyMadeIsNoSealAndNeverAForgedOne() throws {
@@ -43,9 +44,10 @@ struct HistorySealTests {
         let guarded = try record(going: "home/Documents/notes.txt", in: directory).sealed(by: earlier)
 
         #expect(seal.trust(of: kept) == .unsealed)
-        #expect(kept.refusalBySeal(seal, guardedPlacesConfirmed: false, home: home) == nil)
-        #expect(guarded.refusalBySeal(seal, guardedPlacesConfirmed: false, home: home) == .guardedPlace(.documents))
-        #expect(guarded.refusalBySeal(seal, guardedPlacesConfirmed: true, home: home) == nil)
+        #expect(seal.trust(of: guarded) == .unsealed)
+        #expect(kept.refusalBySeal(.unsealed, on: .now(), home: home) == nil)
+        #expect(guarded.refusalBySeal(.unsealed, on: .now(), home: home) == .guardedPlace(.documents))
+        #expect(guarded.refusalBySeal(.unsealed, on: .now(), confirmed: [.documents], home: home) == nil)
     }
 
     @Test func aRecordWithoutASealGoesIntoAGuardedPlaceOnlyOnTheWordOfThePerson() throws {
@@ -53,11 +55,13 @@ struct HistorySealTests {
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
         let container = try record(going: "home/Library/Containers/org.example.other/Data/notes.txt", in: directory)
 
-        #expect(container.refusalBySeal(seal, guardedPlacesConfirmed: false, home: home)
-            == .guardedPlace(.container("org.example.other")))
-        #expect(container.refusalBySeal(seal, guardedPlacesConfirmed: true, home: home) == nil)
+        let place = GuardedPlace.container("org.example.other")
+        #expect(container.refusalBySeal(.unsealed, on: .now(), home: home) == .guardedPlace(place))
+        #expect(container.refusalBySeal(.unsealed, on: .now(), confirmed: [place], home: home) == nil)
+        let toAnother = container.refusalBySeal(.unsealed, on: .now(), confirmed: [.documents], home: home)
+        #expect(toAnother == .guardedPlace(place))
         #expect(try record(going: "home/Projects/a.txt", in: directory)
-            .refusalBySeal(seal, guardedPlacesConfirmed: false, home: home) == nil)
+            .refusalBySeal(.unsealed, on: .now(), home: home) == nil)
         for (place, expected) in [("Desktop", GuardedPlace.desktop), ("Documents", .documents), ("Downloads", .downloads)] {
             let url = home.appending(path: "\(place)/a.txt")
             #expect(GuardedPlace(of: url, home: home) == expected)
@@ -65,6 +69,114 @@ struct HistorySealTests {
         #expect(GuardedPlace(of: home.appending(path: "Library/Mobile Documents/x"), home: home) == .iCloudDrive)
         #expect(GuardedPlace(of: home.appending(path: "Library/Group Containers/group.org.example/x"), home: home)
             == .groupContainer("group.org.example"))
+    }
+
+    /// Another name of the startup disk, as the link to it in `/Volumes` gives every path on it.
+    private static let startupDisk = "/Volumes/" + (try! FileManager.default.contentsOfDirectory(atPath: "/Volumes"))
+        .first { (try? FileManager.default.destinationOfSymbolicLink(atPath: "/Volumes/\($0)")) == "/" }!
+
+    @Test func aPlaceIsAskedAboutByWhereItsPathLeadsAndNotByItsName() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let documents = try directory.directory("home/Documents")
+        let data = try directory.directory("home/Library/Containers/org.example.other/Data")
+        let projects = try directory.directory("home/Projects")
+        for (link, folder) in [("notes", documents), ("data", data), ("elsewhere", directory.url)] {
+            try FileManager.default.createSymbolicLink(at: projects.appending(path: link), withDestinationURL: folder)
+        }
+        let real = PathPattern.canonicalWithoutOpening(documents).path(percentEncoded: false)
+        let trashed = try directory.file("home/.Trash/a.txt", bytes: 4)
+
+        for (path, place) in [
+            (projects.appending(path: "notes/a.txt").path(percentEncoded: false), GuardedPlace.documents),
+            (projects.appending(path: "notes/Deep/a.txt").path(percentEncoded: false), .documents),
+            (projects.appending(path: "data/a.txt").path(percentEncoded: false), .container("org.example.other")),
+            ("\(Self.startupDisk)\(real)/a.txt", .documents),
+        ] {
+            let handwritten = RemovalRecord(
+                batch: UUID(), item: TrashedItem(originalURL: URL(filePath: path), trashedURL: trashed, date: .now),
+                size: 4, source: "Editor", tool: "applications"
+            )
+            #expect(handwritten.refusalBySeal(.unsealed, on: .now(), home: home) == .guardedPlace(place), "\(path)")
+        }
+        #expect(try record(going: "home/Projects/elsewhere/a.txt", in: directory)
+            .refusalBySeal(.unsealed, on: .now(), home: home) == nil)
+    }
+
+    @Test func aRecordIsAskedAboutThePlaceOnItsDiskItGoesBackTo() async throws {
+        let directory = try TemporaryDirectory()
+        let mounted = directory.url.appending(path: "Disk", directoryHint: .isDirectory)
+        let disk = try await ScratchVolume(fileSystem: "APFS", mountedAt: mounted)
+        let home = mounted.appending(path: "home", directoryHint: .isDirectory)
+        for folder in ["Documents", ".Trash"] {
+            try FileManager.default.createDirectory(at: home.appending(path: folder), withIntermediateDirectories: true)
+        }
+        let trashed = home.appending(path: ".Trash/notes.txt")
+        try Data("note".utf8).write(to: trashed)
+        let volume = try #require(DiskPlace.disk(of: trashed))
+        let handwritten = RemovalRecord(
+            batch: UUID(),
+            item: TrashedItem(originalURL: home.appending(path: "Projects/notes.txt"), trashedURL: trashed, date: .now),
+            size: 4, source: "Editor", tool: "applications",
+            disk: TrashedDisk(
+                volume: volume.volume, path: "home/.Trash/notes.txt", originalPath: "home/Documents/notes.txt"
+            )
+        )
+
+        #expect(handwritten.refusalBySeal(.unsealed, on: .now(), home: home) == .guardedPlace(.documents))
+        withExtendedLifetime(disk) {}
+    }
+
+    /// The names macOS answers to that `realpath` keeps, and a link put there once the person was asked, are only known
+    /// from the folder that is held for the move.
+    @Test func anItemPeelCannotCheckGoesIntoNoGuardedPlaceWhateverItsFolderIsCalled() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let documents = try directory.directory("home/Documents")
+        let projects = try directory.directory("home/Projects")
+        try FileManager.default.createSymbolicLink(
+            at: projects.appending(path: "notes"), withDestinationURL: documents
+        )
+        // The folder's whole name, so nothing on the way is missing and made outside the test's own folder.
+        let real = PathPattern.canonicalWithoutOpening(documents).path(percentEncoded: false)
+        var info = stat()
+        try #require(stat(real, &info) == 0)
+        let service = TrashService(environment: SearchEnvironment(
+            homeDirectory: home, rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        ))
+
+        for folder in [
+            projects.appending(path: "notes").path(percentEncoded: false), "\(Self.startupDisk)\(real)",
+            "/System/Volumes/Data\(real)", "/.nofollow\(real)", "/.resolve/0\(real)",
+            "/.vol/\(info.st_dev)/\(info.st_ino)",
+        ] {
+            let trashed = try directory.file("home/.Trash/a.txt", bytes: 4)
+            let item = TrashedItem(originalURL: URL(filePath: "\(folder)/a.txt"), trashedURL: trashed, date: .now)
+            let unchecked = UncheckedItems([item])
+
+            let answer = await service.restore([item], unchecked: unchecked)
+            // The rule alone, without what else keeps an item out of such a folder.
+            #expect(throws: (any Error).self, "\(folder)") {
+                try TrashService.putBack(item) { held in
+                    unchecked.refusal(
+                        of: item, into: GuardedPlace(of: held, home: PathPattern.canonicalWithoutOpening(home))
+                    )
+                }
+            }
+
+            #expect(answer.failures.first != .some(nil), "\(folder)")
+            #expect(trashed.isThere, "\(folder)")
+            #expect(!documents.appending(path: "a.txt").isThere, "\(folder)")
+        }
+
+        let trashed = try directory.file("home/.Trash/a.txt", bytes: 4)
+        let item = TrashedItem(originalURL: projects.appending(path: "notes/a.txt"), trashedURL: trashed, date: .now)
+        let allowed = await service.restore([item], unchecked: UncheckedItems([item], confirmed: [.documents]))
+        #expect(allowed.failures == [nil])
+        #expect(documents.appending(path: "a.txt").isThere)
+        let another = try directory.file("home/.Trash/b.txt", bytes: 4)
+        let other = TrashedItem(originalURL: projects.appending(path: "b.txt"), trashedURL: another, date: .now)
+        #expect(await service.restore([other], unchecked: UncheckedItems([other])).failures == [nil])
     }
 
     @Test func onlyAJournalLinePeelSealedComesBackAsARecordPeelVouchesFor() async throws {
@@ -214,10 +326,15 @@ struct HistorySealTests {
         #expect(reads.value == 1)
     }
 
-    @Test func peelPutsNothingBackIntoAGuardedPlaceWithoutAskingFirst() async throws {
+    @Test(arguments: ["Library/Containers/org.example.other/Data", "Projects/link"])
+    func peelPutsNothingBackIntoAGuardedPlaceWithoutAskingFirst(folder: String) async throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
-        let handwritten = try record(going: "home/Library/Containers/org.example.other/Data/notes.txt", in: directory)
+        let data = try directory.directory("home/Library/Containers/org.example.other/Data")
+        try FileManager.default.createSymbolicLink(
+            at: try directory.directory("home/Projects").appending(path: "link"), withDestinationURL: data
+        )
+        let handwritten = try record(going: "home/\(folder)/notes.txt", in: directory)
         let log = RemovalLog(url: directory.url.appending(path: "Peel/removals.json"))
         _ = await log.add([handwritten])
         let service = TrashService(
@@ -237,7 +354,7 @@ struct HistorySealTests {
         }
 
         #expect(handwritten.trashedURL.isThere)
-        #expect(!handwritten.originalURL.isThere)
+        #expect(!data.appending(path: "notes.txt").isThere)
         #expect((collected.output + collected.notes).contains("which macOS guards"), "\(collected.notes)")
     }
 }

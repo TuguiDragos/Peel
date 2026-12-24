@@ -93,7 +93,9 @@ struct HistoryDetailView: View {
         ) { asked in
             Button("Put Back") {
                 Task {
-                    await history.restore(asked.records, canUseHelper: helper.canAct, guardedPlacesConfirmed: true)
+                    await history.restore(
+                        asked.records, canUseHelper: helper.canAct, confirmed: Set(asked.places)
+                    )
                 }
             }
             Button("Cancel", role: .cancel) {}

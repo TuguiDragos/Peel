@@ -140,7 +140,7 @@ final class RemovalHistoryStore {
     private let outcome: RemovalOutcome?
     private let knowsTheExclusions: () -> Bool
     private let removesPeel: () -> Bool
-    private let restoring: ([TrashedItem], Bool) async -> TrashService.Restored
+    private let restoring: ([TrashedItem], Bool, UncheckedItems) async -> TrashService.Restored
     private let reading: @Sendable (RemovalLog) async -> RemovalLogOutcome
     private let announcing: (AttributedString) -> Void
     /// Read again here once History has counted a removal, rather than by each tool.
@@ -237,8 +237,9 @@ final class RemovalHistoryStore {
         outcome: RemovalOutcome? = nil,
         knowsTheExclusions: @escaping () -> Bool = { ExclusionsStore.shared.exclusions.isKnown },
         removesPeel: @escaping () -> Bool = { false },
-        restoring: @escaping ([TrashedItem], Bool) async -> TrashService.Restored = { items, canUseHelper in
-            await TrashService(exclusions: ExclusionsStore.shared.exclusions).restore(items, canUseHelper: canUseHelper)
+        restoring: @escaping ([TrashedItem], Bool, UncheckedItems) async -> TrashService.Restored = {
+            await TrashService(exclusions: ExclusionsStore.shared.exclusions)
+                .restore($0, canUseHelper: $1, unchecked: $2)
         },
         reading: @escaping @Sendable (RemovalLog) async -> RemovalLogOutcome = { await $0.loadForgettingWhatIsBack() },
         announcing: @escaping (AttributedString) -> Void = { AccessibilityNotification.Announcement($0).post() },
@@ -628,7 +629,7 @@ final class RemovalHistoryStore {
     /// is by then, since a Put Back can outlast the page that asked, and each reason stays under its row.
     @discardableResult
     func restore(
-        _ records: [RemovalRecord], canUseHelper: Bool, guardedPlacesConfirmed: Bool = false,
+        _ records: [RemovalRecord], canUseHelper: Bool, confirmed: Set<GuardedPlace> = [],
         checkingSeals: Bool = true
     ) async -> [(record: RemovalRecord, failure: RestoreFailure)] {
         // One restore at a time, however often it is asked for: two rounds over the same records would each
@@ -643,27 +644,29 @@ final class RemovalHistoryStore {
             let disks = await MountedDisks.read()
             await HistorySeal.answered()
             let seal = HistorySeal.current
-            // A record Peel didn't write moves nothing, before anything is asked of the disk.
-            let held = checkingSeals ? records.compactMap { record in
-                record.refusalBySeal(seal, guardedPlacesConfirmed: guardedPlacesConfirmed).map { (record, $0) }
-            } : []
-            let heldIDs = Set(held.map(\.0.id))
+            // A record Peel didn't write moves nothing.
+            let seals = checkingSeals
+                ? await SealAnswers.of(records, by: seal, on: disks, confirmed: confirmed) : SealAnswers()
+            let held = records.compactMap { record in seals.refusals[record.id].map { (record, $0) } }
             for (record, failure) in held {
                 problems[record.id] = failure
                 stayed.append((record, failure))
             }
-            let asked = records.filter { !heldIDs.contains($0.id) }
-            let askedIDs = Set(asked.map(\.id))
+            let history = self.records
+            let asked = records.filter { seals.refusals[$0.id] == nil }
+            let going = asked.map { $0.located(on: disks) }
+                .withTheFoldersTheyLeft(in: history.map { $0.located(on: disks) })
             // A folder taken along is read from History's file, so it comes only when its own seal lets it.
-            let ordered = asked.map { $0.located(on: disks) }
-                .withTheFoldersTheyLeft(in: self.records.map { $0.located(on: disks) })
-                .filter { taken in
-                    askedIDs.contains(taken.id) || self.records.first { $0.id == taken.id }.map {
-                        $0.refusalBySeal(seal, guardedPlacesConfirmed: guardedPlacesConfirmed) == nil
-                    } ?? false
-                }
-                .inPutBackOrder
-            let answers = await restoring(ordered.map(\.trashedItem), canUseHelper)
+            let along = Set(going.map(\.id)).subtracting(asked.map(\.id))
+            let theirSeals = await SealAnswers.of(
+                history.filter { along.contains($0.id) }, by: seal, on: disks, confirmed: confirmed
+            )
+            let ordered = going.filter { theirSeals.refusals[$0.id] == nil }.inPutBackOrder
+            let unchecked = seals.unchecked.union(theirSeals.unchecked)
+            let answers = await restoring(
+                ordered.map(\.trashedItem), canUseHelper,
+                UncheckedItems(ordered.filter { unchecked.contains($0.id) }.map(\.trashedItem), confirmed: confirmed)
+            )
             for (record, answer) in zip(ordered, answers.failures) {
                 if let failure = answer {
                     problems[record.id] = failure
@@ -706,11 +709,9 @@ final class RemovalHistoryStore {
     /// those are, which the person is asked about first.
     func guardedPlaces(among records: [RemovalRecord]) async -> (places: [GuardedPlace], items: Int) {
         await HistorySeal.answered()
-        let seal = HistorySeal.current
+        let seals = await SealAnswers.of(records, by: HistorySeal.current, on: MountedDisks.read())
         let places = records.compactMap { record -> GuardedPlace? in
-            guard case .guardedPlace(let place)? = record.refusalBySeal(seal, guardedPlacesConfirmed: false) else {
-                return nil
-            }
+            guard case .guardedPlace(let place)? = seals.refusals[record.id] else { return nil }
             return place
         }
         var seen: Set<GuardedPlace> = []

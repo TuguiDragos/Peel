@@ -380,16 +380,19 @@ public enum RestoreFailure: Sendable, Hashable {
 
 extension RemovalRecord {
     /// Why Put Back leaves this item in the Trash before anything moves, by what its seal says: a record something
-    /// else wrote moves nothing, and one Peel can't check goes back into a place macOS guards only once the person said
-    /// so (`guardedPlacesConfirmed`).
+    /// else wrote moves nothing, and one Peel can't check goes back into a place macOS guards only when the person said
+    /// so of that place (`confirmed`). The place is the one the item reaches with `disks` mounted, asked of the disk.
     public func refusalBySeal(
-        _ seal: HistorySeal?, guardedPlacesConfirmed: Bool, home: URL = .homeDirectory
+        _ trust: HistorySeal.Trust, on disks: MountedDisks, confirmed: Set<GuardedPlace> = [],
+        home: URL = .homeDirectory
     ) -> RestoreFailure? {
-        switch seal?.trust(of: self) ?? .unsealed {
+        switch trust {
         case .sealed: return nil
         case .forged: return .changedOutsidePeel
         case .unsealed:
-            guard !guardedPlacesConfirmed, let place = GuardedPlace(of: originalURL, home: home) else { return nil }
+            guard let place = GuardedPlace.reached(by: located(on: disks).originalURL, home: home),
+                  !confirmed.contains(place)
+            else { return nil }
             return .guardedPlace(place)
         }
     }
@@ -1340,11 +1343,15 @@ public struct TrashService: Sendable {
     /// back, so the apps among them are registered again, but only once every item is back: a registered app starts
     /// its extensions, which would make their containers again before the ones in the Trash went back.
     @concurrent
-    public func restore(_ items: [TrashedItem], canUseHelper: Bool = false) async -> Restored {
-        await PrivilegedHelper.withOneConsent { await putBack(items, canUseHelper: canUseHelper) }
+    public func restore(
+        _ items: [TrashedItem], canUseHelper: Bool = false, unchecked: UncheckedItems = UncheckedItems()
+    ) async -> Restored {
+        await PrivilegedHelper.withOneConsent {
+            await putBack(items, canUseHelper: canUseHelper, unchecked: unchecked)
+        }
     }
 
-    private func putBack(_ items: [TrashedItem], canUseHelper: Bool) async -> Restored {
+    private func putBack(_ items: [TrashedItem], canUseHelper: Bool, unchecked: UncheckedItems) async -> Restored {
         var restored = Restored()
         var helper = HelperOfThePutBack(isEnabled: canUseHelper ? await putBackThroughHelper.isEnabled() : false)
         // Items the helper puts back one after another go in one request, which reads and writes its ledger once.
@@ -1381,7 +1388,7 @@ public struct TrashService: Sendable {
                 continue
             }
             await sendRun()
-            note(await putBack(item, canUseHelper: canUseHelper, helper: &helper))
+            note(await putBack(item, canUseHelper: canUseHelper, unchecked: unchecked, helper: &helper))
         }
         await sendRun()
         let back = zip(items, restored.failures).filter { $0.1 == nil }.map(\.0.originalURL)
@@ -1416,9 +1423,15 @@ public struct TrashService: Sendable {
     /// Puts `item` back, first moving to the Trash the version in its place, which comes back as the item moved
     /// aside. Should `item` not go back after all, that version goes back to its place.
     private func putBack(
-        _ item: TrashedItem, canUseHelper: Bool, helper: inout HelperOfThePutBack
+        _ item: TrashedItem, canUseHelper: Bool, unchecked: UncheckedItems = UncheckedItems(),
+        helper: inout HelperOfThePutBack
     ) async -> PutBackAnswer {
         var movedAside: TrashedItem?
+        if let refusal = unchecked.refusal(
+            of: item, into: .reached(by: item.originalURL, home: environment.homeDirectory)
+        ) {
+            return (refusal, nil, nil)
+        }
         if item.replacementStandsInItsPlace {
             if let refusal = refusal(ofPuttingBack: item, canUseHelper: canUseHelper) { return (refusal, nil, nil) }
             let moved = await trash([item.originalURL])
@@ -1428,7 +1441,7 @@ public struct TrashService: Sendable {
             replacement.replacedBy = item.identity
             movedAside = replacement
         }
-        let failure = await moveBack(item, canUseHelper: canUseHelper, helper: &helper)
+        let failure = await moveBack(item, canUseHelper: canUseHelper, unchecked: unchecked, helper: &helper)
         guard failure == nil else {
             guard let movedAside else { return (failure, nil, nil) }
             let replacementBack = await putBack(movedAside, canUseHelper: canUseHelper, helper: &helper)
@@ -1559,16 +1572,22 @@ public struct TrashService: Sendable {
     }
 
     private func moveBack(
-        _ item: TrashedItem, canUseHelper: Bool, helper: inout HelperOfThePutBack
+        _ item: TrashedItem, canUseHelper: Bool, unchecked: UncheckedItems, helper: inout HelperOfThePutBack
     ) async -> RestoreFailure? {
         if let refusal = refusal(ofPuttingBack: item, canUseHelper: canUseHelper) { return refusal }
 
         if !Self.needsTheHelper(toPutBack: item) {
             do {
-                try Self.putBack(item) { removalGuard.refusal(ofPuttingBack: item.trashedURL, at: $0) }
+                try Self.putBack(item) { held in
+                    // Asked again of the folder that is held, since a link on the way can change after the question.
+                    removalGuard.refusal(ofPuttingBack: item.trashedURL, at: held).map(RestoreFailure.notAllowed)
+                        ?? unchecked.refusal(of: item, into: GuardedPlace(
+                            of: held, home: PathPattern.canonicalWithoutOpening(environment.homeDirectory)
+                        ))
+                }
                 return nil
-            } catch let refused as RefusedOnceHeld {
-                return .notAllowed(refused.refusal)
+            } catch let stays as StaysOnceHeld {
+                return stays.why
             } catch is NotTheItemThatMoved {
                 return .missingFromTrash
             } catch POSIXError.EEXIST {
@@ -1602,9 +1621,9 @@ public struct TrashService: Sendable {
     }
 
     /// Moves `item` back from the Trash through a descriptor for its folder, making the folders gone on the way
-    /// through descriptors too, never through a link. The guard judges the place as the kernel names it before any
+    /// through descriptors too, never through a link. `refusal` judges the place as the kernel names it before any
     /// folder is made and again before the move, which never replaces an item there; a refused Put Back's go again.
-    static func putBack(_ item: TrashedItem, refusal: (URL) -> GuardRefusal?) throws {
+    static func putBack(_ item: TrashedItem, refusal: (URL) -> RestoreFailure?) throws {
         let trashed = try OpenItem.at(item.trashedURL.path(percentEncoded: false)).get()
         if let identity = item.identity {
             guard let now = trashed.identity, let mode = trashed.mode, let size = trashed.size,
@@ -1628,7 +1647,7 @@ public struct TrashService: Sendable {
                 folder.parent.removeFolder(folder.name, if: folder.identity)
             }
         }
-        func refused(below rest: [String]) throws -> GuardRefusal? {
+        func refused(below rest: [String]) throws -> RestoreFailure? {
             guard let held = folder.currentPath else { throw POSIXError(.ENOENT) }
             var destination = URL(filePath: held, directoryHint: .isDirectory)
             for part in rest {
@@ -1636,7 +1655,7 @@ public struct TrashService: Sendable {
             }
             return refusal(destination.appending(path: name))
         }
-        if !missing.isEmpty, let refusal = try refused(below: missing) { throw RefusedOnceHeld(refusal: refusal) }
+        if !missing.isEmpty, let refusal = try refused(below: missing) { throw StaysOnceHeld(why: refusal) }
         do {
             for part in missing {
                 let next = try folder.child(part, makingIfMissing: true).get()
@@ -1645,7 +1664,7 @@ public struct TrashService: Sendable {
                 }
                 folder = next.folder
             }
-            if let refusal = try refused(below: []) { throw RefusedOnceHeld(refusal: refusal) }
+            if let refusal = try refused(below: []) { throw StaysOnceHeld(why: refusal) }
             try TrashMover.rename(trashed, to: name, in: folder).get()
         } catch {
             takeBack()
@@ -1738,6 +1757,11 @@ public struct TrashService: Sendable {
     /// The guard refused the item once its folder was held open and named by the kernel.
     struct RefusedOnceHeld: Error {
         let refusal: GuardRefusal
+    }
+
+    /// The same for an item on its way back, which stays in the Trash.
+    struct StaysOnceHeld: Error {
+        let why: RestoreFailure
     }
 
     /// What sits where an item went in the Trash is another item: the Trash was emptied, and something of the same

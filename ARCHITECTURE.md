@@ -350,7 +350,8 @@ These steps happen only for what really moved:
   beside the rest.
   - Only what writes History or judges a seal waits for that read (`HistorySeal.answered`).
   - Put Back moves nothing for a record whose seal does not match. For a record without a seal, it puts an item back
-    into a place macOS guards (`GuardedPlace`) only once the person says so.
+    into a place macOS guards (`GuardedPlace`) only once the person says so. The place is the one the path leads to on
+    the disk, and it is asked again of the folder held for the move (`UncheckedItems`).
   - `peel` never reads the key.
   - A seal begins with a mark of the key that made it. So a seal an earlier key made reads as no seal, never as one
     something else wrote.

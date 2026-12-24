@@ -247,8 +247,17 @@ public enum GuardedPlace: Sendable, Hashable {
     /// A group container, named by its group.
     case groupContainer(String)
 
-    /// The guarded place `url` is in, if any.
-    public init?(of url: URL, home: URL = .homeDirectory) {
+    /// The guarded place something put at `url` lands in, also when a link or another name of the disk leads there. The
+    /// disk is asked without opening a folder, since macOS asks the person before Peel opens one in another app's data.
+    static func reached(by url: URL, home: URL) -> GuardedPlace? {
+        let located = PathPattern.locatedWithoutOpening(url.path(percentEncoded: false)).flatMap {
+            GuardedPlace(of: URL(filePath: $0), home: PathPattern.canonicalWithoutOpening(home))
+        }
+        return located ?? GuardedPlace(of: url, home: home)
+    }
+
+    /// The guarded place `url` names as it is written.
+    init?(of url: URL, home: URL) {
         let names = PathComponents.of(PathPattern.comparablePath(of: url).lowercased())
         let homeNames = PathComponents.of(PathPattern.comparablePath(of: home).lowercased())
         let original = PathComponents.of(PathPattern.comparablePath(of: url))
@@ -264,5 +273,46 @@ public enum GuardedPlace: Sendable, Hashable {
         case "library" where inside.count > 1 && inside[1] == "mobile documents": self = .iCloudDrive
         default: return nil
         }
+    }
+}
+
+/// What the seals of some records say before their items go back.
+public struct SealAnswers: Sendable {
+    /// Why each item that stays in the Trash does, by its record.
+    public private(set) var refusals: [RemovalRecord.ID: RestoreFailure] = [:]
+    /// The records Peel can't check.
+    public private(set) var unchecked: Set<RemovalRecord.ID> = []
+
+    public init() {}
+
+    /// Away from the main actor, since asking where an item goes back to can wait on a disk.
+    @concurrent
+    public static func of(
+        _ records: [RemovalRecord], by seal: HistorySeal?, on disks: MountedDisks, confirmed: Set<GuardedPlace> = []
+    ) async -> SealAnswers {
+        var answers = SealAnswers()
+        for record in records {
+            let trust = seal?.trust(of: record) ?? .unsealed
+            answers.refusals[record.id] = record.refusalBySeal(trust, on: disks, confirmed: confirmed)
+            if trust != .sealed { answers.unchecked.insert(record.id) }
+        }
+        return answers
+    }
+}
+
+/// The items of a Put Back whose records Peel can't check, which go into a place macOS guards only where the person
+/// said so.
+public struct UncheckedItems: Sendable {
+    private let items: Set<TrashedItem>
+    private let confirmed: Set<GuardedPlace>
+
+    public init(_ items: [TrashedItem] = [], confirmed: Set<GuardedPlace> = []) {
+        self.items = Set(items)
+        self.confirmed = confirmed
+    }
+
+    func refusal(of item: TrashedItem, into place: @autoclosure () -> GuardedPlace?) -> RestoreFailure? {
+        guard items.contains(item), let place = place(), !confirmed.contains(place) else { return nil }
+        return .guardedPlace(place)
     }
 }
