@@ -463,7 +463,10 @@ enum KeptOnlyHere {
 
     static func reason(for path: String, home: String, root: String) -> HoldBack? {
         let item = PathComponents.of((path as NSString).standardizingPath.lowercased())
-        if let rest = names(of: item, past: home), let held = heldWhileItHolds(Array(rest), home: home) { return held }
+        if let rest = names(of: item, past: home) {
+            if let held = heldWhileItHolds(Array(rest), home: home) { return held }
+            if isAUnityGames(Array(rest)) { return .holdsWorkMadeWithTheApp }
+        }
         for (base, places) in [(home, placesByFolder), (root, localPlacesByFolder)] {
             guard let rest = names(of: item, past: base) else { continue }
             // An item at or inside several places takes the one listed first.
@@ -483,6 +486,13 @@ enum KeptOnlyHere {
         let base = PathComponents.of((base as NSString).standardizingPath.lowercased())
         guard item.starts(with: base), item.count > base.count else { return nil }
         return item.dropFirst(base.count)
+    }
+
+    /// Unity's `Application.persistentDataPath`: a game made with it keeps its saves in
+    /// `~/Library/Application Support/unity.<company>.<product>`.
+    private static func isAUnityGames(_ rest: [String]) -> Bool {
+        guard rest.count >= 3, rest.starts(with: ["library", "application support"]) else { return false }
+        return rest[2].hasPrefix("unity.") && Identifier.componentCount(of: rest[2]) >= 3
     }
 
     /// The reason of a place among `placesWhileTheyHold` for `rest`, a path in the home: for the folder itself only

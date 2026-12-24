@@ -755,6 +755,15 @@ struct OrphanScannerTests {
         #expect(withoutTide.confidence.level == .certain)
     }
 
+    /// Unity names the folder of a game's saves for its company, and nothing brings them back.
+    @Test func theSavesOfAGameThatIsGoneAreListedAndNeverRecommended() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Application Support/unity.ExampleGames.Tide/save1.dat")
+        let group = try #require(await scanner(in: directory).scan(installedApps: installed).groups.first)
+        #expect(group.items.map(\.heldBack) == [.holdsWorkMadeWithTheApp])
+        #expect(group.selectableRows(canUseHelper: true).recommended.isEmpty)
+    }
+
     /// The cask of an app lists what the app leaves behind, so its settings are the app's under any name.
     @Test func whatTheCaskOfAnInstalledAppNamesIsNotOrphaned() async throws {
         let directory = try TemporaryDirectory()

@@ -650,6 +650,8 @@ Every change is below, in detail.
   listed as left behind, here, in Background Items, and in Plug-ins.
 - With Homebrew on your Mac, Peel also asks its casks what your installed apps keep under other names, and leaves those
   files out of the list. Until now only the page of the app showed them.
+- The saves of a game made with Unity are never selected for you, here or when you uninstall the game. They stay on
+  this Mac alone, and the folder is named for the company that made the game, so Peel did not know what it held.
 - Seeing an app go with the clock set ahead no longer makes Peel sure its files are orphans.
 - On the page of a group, Show in Finder and This Belongs To sit side by side instead of one under the other.
 - Groups are listed by the size their rows show, what can be moved now, so the sizes go from the largest down, and

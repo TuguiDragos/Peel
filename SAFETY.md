@@ -611,7 +611,7 @@ page.
 - the saved passwords of a browser or of a remote access app, and the ID a remote access app gave the Mac
 - VPN connections and identities
 - the list of torrents of a torrent client
-- the saves of a game
+- the saves of a game, those of any game made with Unity among them
 - virtual machines and Windows bottles: the packages of VirtualBuddy, Parallels, VMware Fusion, UTM, and Viable, a
   Wine prefix with its `drive_c`, an 86Box machine, and the disks of Docker, OrbStack, and Rancher Desktop
 - a database, and the saved connections of a database client

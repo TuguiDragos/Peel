@@ -226,6 +226,8 @@ struct KeptOnlyHereTests {
             ("Library/Application Support/Viscosity", .holdsVPNConnections),
             ("Library/Application Support/Steam", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/Steam/userdata/123/570/remote", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/unity.ExampleGames.Tide", .holdsWorkMadeWithTheApp),
+            ("Library/Application Support/unity.Example Games.Tide Pools/save1.dat", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/minecraft", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/minecraft/saves/New World/level.dat", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/minecraft/screenshots/2026-10-25_21.04.12.png", .holdsWorkMadeWithTheApp),
@@ -482,6 +484,8 @@ struct KeptOnlyHereTests {
 
     @Test func leavesWhatSitsBesideOrAroundThem() {
         let free = [
+            "Library/Application Support/unity.tide", "Library/Application Support/unityhub/downloads",
+            "Library/Preferences/unity.ExampleGames.Tide.plist", "Library/Caches/unity.ExampleGames.Tide",
             "Library/Application Support", "Library/Group Containers", "Library", "Library/Caches/Signal",
             ".duckdb/extensions", ".gitlab-runner/builds", ".mc/certs", ".gemini/settings.json",
             ".config/configstore/update-notifier-npm.json", "Library/Application Support/ngrok/logs",
