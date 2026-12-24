@@ -51,6 +51,18 @@ struct TemporaryDirectory: ~Copyable {
         return directoryURL
     }
 
+    /// Writes at `path`, in rclone's `vfsMeta`, what rclone notes of a file in its cache, as its JSON encoder does.
+    @discardableResult
+    func rcloneKnows(_ path: String, hasToUpload: Bool) throws -> URL {
+        let lines = [
+            "{", "\t\"ModTime\": \"2026-12-24T10:00:00.123456789+01:00\",",
+            "\t\"ATime\": \"2026-12-24T10:00:01.123456789+01:00\",", "\t\"Size\": 4096,", "\t\"Rs\": [", "\t\t{",
+            "\t\t\t\"Pos\": 0,", "\t\t\t\"Size\": 4096", "\t\t}", "\t],",
+            "\t\"Fingerprint\": \"4096,2026-12-24 09:00:00 +0000 UTC\",", "\t\"Dirty\": \(hasToUpload)", "}", "",
+        ]
+        return try file(path, contents: Data(lines.joined(separator: "\n").utf8))
+    }
+
     /// Writes 240 KB of text at `path`, compressed into its resource fork by `ditto`, as macOS compresses a file.
     @discardableResult
     func compressedTextFile(_ path: String) throws -> URL {

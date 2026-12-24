@@ -352,18 +352,29 @@ public enum ProtectedData: Sendable {
 
     /// Whether a path under a `Caches` folder is at or inside one of those folders, or holds one a level or two
     /// down, and whether a Library's `Caches` folder holds one three levels down, which is how deep they sit
-    /// (`Caches/JetBrains/<product>/LocalHistory`). It reads the disk, so it needs the path as spelled on disk.
+    /// (`Caches/JetBrains/<product>/LocalHistory`). In the cache folder of rclone, whether it holds what rclone has not
+    /// uploaded yet. It reads the disk, so it needs the path as spelled on disk.
     public static func holdsWorkKeptInACache(_ path: String) -> Finding {
         guard let whole = WholeLook.current else { return workKeptInACache(path) }
         return whole.remembered("work", in: path) { workKeptInACache(path) }
     }
 
     private static func workKeptInACache(_ path: String) -> Finding {
-        let components = PathComponents.of(path).map { $0.lowercased() }
+        let names = PathComponents.of(path)
+        let components = names.map { $0.lowercased() }
+        let inRclone = components.indices.first { components[$0...].starts(with: ["library", "caches", "rclone"]) }
+        if let inRclone {
+            let cache = "/" + names[...(inRclone + 2)].joined(separator: "/")
+            return rcloneKeepsWork(in: cache, at: names[(inRclone + 3)...])
+        }
         guard let caches = components.lastIndex(of: "caches") else { return .nothing }
         if caches + 1 == components.count {
             guard caches > 0, components[caches - 1] == "library" else { return .nothing }
-            return holdsWorkKeptInACache(path, levels: 3)
+            var finding = holdsWorkKeptInACache(path, levels: 3)
+            guard finding != .found else { return .found }
+            let inside = rcloneKeepsWork(in: path + "/rclone", at: [])
+            if inside == .found { finding = .found } else { finding.note(inside) }
+            return finding
         }
         if components[(caches + 1)...].contains(where: workKeptInCaches.contains) { return .found }
         return holdsWorkKeptInACache(path, levels: 2)

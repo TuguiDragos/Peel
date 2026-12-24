@@ -928,6 +928,18 @@ struct SpaceRemovalTests {
         #expect(plan.removable.map(\.lastPathComponent) == ["com.gone.app"])
     }
 
+    @Test func takesTheCacheOfRcloneOnlyOnceEverythingInItIsUploaded() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Caches/rclone/vfs/drive/notes.txt", bytes: 4_096)
+        for hasToUpload in [true, false] {
+            try directory.rcloneKnows("home/Library/Caches/rclone/vfsMeta/drive/notes.txt", hasToUpload: hasToUpload)
+            let plan = await SpaceRemoval.plan(for: item(directory), environment: environment(directory), running: [:])
+
+            #expect(plan.removable.map(\.lastPathComponent) == (hasToUpload ? [] : ["rclone"]))
+            #expect(Array(plan.refused.values) == (hasToUpload ? [.holdsWorkKeptInACache] : []))
+        }
+    }
+
     @Test func leavesTheModelsBuzzKeepsInCachesToDeveloper() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Caches/Buzz/models/whisper/base.pt")

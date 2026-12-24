@@ -178,9 +178,12 @@ Work that an app keeps inside a *cache* folder and nowhere else is refused too:
 
 - A JetBrains IDE and Android Studio keep a history of your changes, which no repository may hold, in `LocalHistory`,
   beside their caches.
-- Deno keeps `localStorage` and its key-value databases in `location_data`
+- Deno keeps `localStorage` and its key-value databases in `location_data`.
 - Raycast keeps the images of your clipboard history in `Clipboard`, inside its cache folder.
 - Zellij keeps the sessions it can bring back after you quit in `session_info`, inside its own cache folder.
+- rclone keeps in its cache folder each file you wrote to a mounted remote until it is uploaded, and the listings
+  `rclone bisync` starts its next run from. Peel reads what rclone notes of each file, so a cache whose files are all
+  uploaded can go like any other.
 
 Those folders stay. Any cache folder that holds one stays too: emptying "App Caches" in Space leaves them where they
 are.

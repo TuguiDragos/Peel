@@ -1000,6 +1000,51 @@ struct AttackRemovalGuardTests {
         }
     }
 
+    /// What `rclone mount` wrote and could not upload before it stopped waits in its cache folder alone.
+    @Test func filesRcloneHasNotUploadedYetStay() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let rclone = home.appending(path: "Library/Caches/rclone", directoryHint: .isDirectory)
+        for name in ["new.mov", "old.mov"] {
+            try directory.file("home/Library/Caches/rclone/vfs/drive/Movies/\(name)")
+            try directory.rcloneKnows("home/Library/Caches/rclone/vfsMeta/drive/Movies/\(name)", hasToUpload: name == "new.mov")
+        }
+        try directory.file("home/Library/Caches/rclone/webgui/current/build/index.html")
+        let guardian = RemovalGuard(
+            environment: SearchEnvironment(homeDirectory: home, rootDirectory: directory.url.appending(path: "root"))
+        )
+        func refusal(_ path: String) -> GuardRefusal? { guardian.refusal(of: rclone.appending(path: path)) }
+
+        #expect(guardian.refusal(of: home.appending(path: "Library/Caches")) != nil)
+        for path in ["", "vfs", "vfs/drive", "vfs/drive/Movies/new.mov", "vfsMeta", "vfsMeta/drive/Movies/new.mov"] {
+            #expect(refusal(path) == .holdsWorkKeptInACache, "rclone/\(path) may be removed")
+        }
+        #expect(refusal("vfs/drive/Movies/old.mov") == nil)
+        #expect(refusal("webgui") == nil)
+
+        try directory.rcloneKnows("home/Library/Caches/rclone/vfsMeta/drive/Movies/new.mov", hasToUpload: false)
+        for path in ["", "vfs", "vfs/drive/Movies/new.mov"] { #expect(refusal(path) == nil, "rclone/\(path)") }
+        try directory.file("home/Library/Caches/rclone/vfsMeta/drive/Movies/new.mov", bytes: 0)
+        #expect(refusal("") == .couldNotLookInside, "rclone was stopped while it wrote what it knows of a file")
+    }
+
+    @Test func theListingsRcloneBisyncStartsFromStay() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let rclone = home.appending(path: "Library/Caches/rclone", directoryHint: .isDirectory)
+        let guardian = RemovalGuard(
+            environment: SearchEnvironment(homeDirectory: home, rootDirectory: directory.url.appending(path: "root"))
+        )
+        let lock = try directory.file("home/Library/Caches/rclone/bisync/home..drive_.lck")
+        #expect(guardian.refusal(of: rclone) == nil)
+
+        let listing = try directory.file("home/Library/Caches/rclone/bisync/home..drive_.path1.lst")
+        for kept in [rclone, rclone.appending(path: "bisync"), listing] {
+            #expect(guardian.refusal(of: kept) == .holdsWorkKeptInACache, "\(kept.lastPathComponent) may be removed")
+        }
+        #expect(guardian.refusal(of: lock) == nil)
+    }
+
     /// On macOS 26 a path can name a file in ways no list of spellings covers: `/.vol/<device>/<inode>` reaches a
     /// folder by its numbers, `/.nofollow/` and `/.resolve/<flags>/` take any whole path after them, and
     /// `realpath` resolves none of the three. So the guard asks the disk what a path names and compares that with
