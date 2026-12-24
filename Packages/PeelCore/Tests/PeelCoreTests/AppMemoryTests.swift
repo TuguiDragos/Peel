@@ -224,6 +224,45 @@ struct AppMemoryTests {
         #expect(gone.stillInstalled() == nil)
     }
 
+    /// An update can change an app's identifier, and the app goes on using what it kept under the one it had.
+    @Test func anAppWhoseUpdateChangedItsIdentifierHasNotLeft() async throws {
+        let directory = try TemporaryDirectory()
+        let place = try directory.file(
+            "Applications/Tide.app/Contents/Info.plist",
+            contents: PropertyListSerialization.data(
+                fromPropertyList: ["CFBundleIdentifier": "org.tidehome.tide", "CFBundleName": "Tide"],
+                format: .xml, options: 0
+            )
+        ).deletingLastPathComponent().deletingLastPathComponent()
+        let remembered = { (name: String) in
+            RememberedApp(
+                bundleIdentifier: "com.former.tide", name: name, teamIdentifier: nil, lastSeen: .now,
+                lastPath: PathPattern.comparablePath(of: place)
+            )
+        }
+        let now = try #require(AppInspector.inspect(place))
+
+        let split = await RememberedApp.split([remembered("Tide")], installedApps: [now])
+        #expect(split.outOfSight.map(\.bundleIdentifier) == ["com.former.tide"] && split.gone.isEmpty)
+        let another = await RememberedApp.split([remembered("Reef")], installedApps: [now])
+        #expect(another.gone.map(\.name) == ["Reef"], "another app took its place")
+    }
+
+    @Test(arguments: [
+        (nil, nil, true), ("ABCDE12345", nil, true), ("ABCDE12345", "ABCDE12345", true),
+        ("ABCDE12345", "FGHIJ67890", false),
+    ])
+    func anAppOfAnotherMakerWithTheSameNameIsNotTheOneThatLeft(before: String?, now: String?, isTheSame: Bool) {
+        let place = "/Applications/Tide.app"
+        let remembered = RememberedApp(
+            bundleIdentifier: "com.former.tide", name: "Tide", teamIdentifier: before, lastSeen: .now, lastPath: place
+        )
+        let app = InstalledApp(
+            url: URL(filePath: place), bundleIdentifier: "org.tidehome.tide", name: "Tide", teamIdentifier: now
+        )
+        #expect(remembered.isNow(app) == isTheSame)
+    }
+
     @Test func keepsTheFoldersAnAppsProductFileNames() async throws {
         let directory = try TemporaryDirectory()
         let memory = AppMemory(url: directory.url.appending(path: "apps.json"))

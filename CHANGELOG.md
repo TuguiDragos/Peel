@@ -646,6 +646,8 @@ Every change is below, in detail.
 - Files named like an app you have installed are no longer recommended, and their group names that app. Some apps keep
   files under a name other than their own identifier, such as settings named for the organization that makes them. Peel
   took those for leftovers, and was sure of it after six months without a change. `peel orphans` says the same.
+- An app whose update changed its identifier no longer counts as gone, so what it still keeps under the old one is not
+  listed as left behind, here, in Background Items, and in Plug-ins.
 - Seeing an app go with the clock set ahead no longer makes Peel sure its files are orphans.
 - On the page of a group, Show in Finder and This Belongs To sit side by side instead of one under the other.
 - Groups are listed by the size their rows show, what can be moved now, so the sizes go from the largest down, and

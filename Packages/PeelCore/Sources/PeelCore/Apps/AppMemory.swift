@@ -44,9 +44,9 @@ extension RememberedApp {
             || temporary.contains { PathComponents.isPath(lastPath, inside: $0) }
     }
 
-    /// The app as it is now, when Peel cannot tell that it left: its bundle is still where Peel last saw it, the disk
-    /// it was on is not connected, or macOS will not let Peel read its Info.plist. Nil once the place can be looked at
-    /// and the app is not there.
+    /// The app as it is now, when Peel cannot tell that it left: its bundle is still where Peel last saw it, under the
+    /// same identifier or another one, the disk it was on is not connected, or macOS will not let Peel read its
+    /// Info.plist. Nil once the place can be looked at and the app is not there.
     /// A place on another disk is known by that disk's volume: while no disk mounted has it, or more than one does, the
     /// app is out of sight, and once one has it, the app is looked for there, wherever that disk is mounted now.
     func stillInstalled(on mounted: MountedDisks = .now()) -> InstalledApp? {
@@ -57,13 +57,21 @@ extension RememberedApp {
                 ?? (url: url, isOutOfSight: true)
         }
         for place in places where !place.isOutOfSight {
-            if let app = AppInspector.inspect(place.url), app.bundleIdentifier == bundleIdentifier { return app }
+            guard let app = AppInspector.inspect(place.url) else { continue }
+            if app.bundleIdentifier == bundleIdentifier { return app }
+            if isNow(app) { return asRemembered(at: place.url) }
         }
-        return places.first { $0.isOutOfSight || AppInspector.isClosed($0.url) }.map(\.url).map(outOfSight(at:))
+        return places.first { $0.isOutOfSight || AppInspector.isClosed($0.url) }.map(\.url).map(asRemembered(at:))
     }
 
-    /// The app as Peel remembers it, at a place it cannot look at now.
-    func outOfSight(at url: URL) -> InstalledApp {
+    /// Whether `app`, found where this one was, is this one under an identifier an update changed: it has the same
+    /// name, and no other maker signs it. It goes on using what it kept under the identifier it had.
+    func isNow(_ app: InstalledApp) -> Bool {
+        Naming.normalized(app.name) == Naming.normalized(name)
+            && (teamIdentifier == nil || app.teamIdentifier == nil || teamIdentifier == app.teamIdentifier)
+    }
+
+    func asRemembered(at url: URL) -> InstalledApp {
         InstalledApp(
             url: url, bundleIdentifier: bundleIdentifier, name: name, teamIdentifier: teamIdentifier,
             applicationGroups: applicationGroups ?? [], embeddedBundleIdentifiers: embeddedBundleIdentifiers ?? [],
@@ -106,12 +114,12 @@ extension RememberedApp {
                 while let index = pending.next() {
                     let app = apps[index]
                     guard !stalled.contains(app.folder), !Task.isCancelled else {
-                        found[index] = app.outOfSight(at: app.lastPlace)
+                        found[index] = app.asRemembered(at: app.lastPlace)
                         continue
                     }
                     group.addTask {
                         let answer = await SlowRead.answer(within: budget) { _ in lookUp(app, mounted) }
-                        return answer.map { (index, $0, true) } ?? (index, app.outOfSight(at: app.lastPlace), false)
+                        return answer.map { (index, $0, true) } ?? (index, app.asRemembered(at: app.lastPlace), false)
                     }
                     return
                 }
