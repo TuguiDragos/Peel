@@ -13,7 +13,7 @@ struct HomebrewDetailView: View {
     @State private var inUse: FormulaInUse?
     @State private var leftInTheSystem: LeftInTheSystem?
     @State private var commandToRunFirst: CommandToRunFirst?
-    @State private var deletesForGood: [URL] = []
+    @State private var deletesForGood = HomebrewPackage.DeletedForGood()
     @State private var isConfirmingUpgrade = false
     @State private var casksToForget: [HomebrewPackage]?
     /// What macOS said of the system extensions the cask's apps carry, with the apps it was asked about.
@@ -222,11 +222,9 @@ struct HomebrewDetailView: View {
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
-                    if isUninstalledInTerminal, let stays = Self.besideTheCommand(
-                        package, commandToRunFirst: commandToRunFirst, leftInTheSystem: leftInTheSystem,
-                        deletesForGood: deletesForGood
-                    )?.text {
-                        stays
+                    // Nothing asks in Terminal, so what the question of Uninstall says stands beside its command.
+                    if isUninstalledInTerminal {
+                        uninstallMessage
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
@@ -301,9 +299,9 @@ struct HomebrewDetailView: View {
             HomebrewUpgradeWarning.text(deletesAnApp: package.kind == .cask)
         }
         .forgetCasksDialog(for: $casksToForget)
-        .task(id: package.fullName) { readWhatItLeaves() }
+        .task(id: package.fullName) { await readWhatTheCommandDoes() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            readWhatItLeaves()
+            Task { await readWhatTheCommandDoes() }
             Task { await readExtensions() }
         }
         .task(id: library.apps(of: package).map(\.url)) { await readExtensions() }
@@ -426,13 +424,18 @@ struct HomebrewDetailView: View {
         }
     }
 
-    /// Read as the page shows, as Peel comes forward, and before Uninstall asks, so what it says matches the Mac.
+    /// Read as the page shows and as Peel comes forward, so what the page says matches the Mac.
+    private func readWhatTheCommandDoes() async {
+        readWhatItLeaves()
+        if homebrew.leavesChangesToTerminal { await readWhatUsesIt() }
+    }
+
     private func readWhatItLeaves() {
         leftInTheSystem = LeftInTheSystem.of(package)
         commandToRunFirst = CommandToRunFirst.of(package, apps: library.apps)
         let theMakerWarnsOf = package.kind == .cask ? MakersUninstaller.deletesForGood(ofCask: package.fullName) : []
-        deletesForGood = package.deletesWhatMayBeOnlyHere()
-            + theMakerWarnsOf.map { URL(filePath: $0) }
+        deletesForGood = package.deletesForGood()
+        deletesForGood.places += theMakerWarnsOf.map { URL(filePath: $0) }
     }
 
     private func readWhatUsesIt() async {
@@ -444,54 +447,53 @@ struct HomebrewDetailView: View {
     }
 
     private var uninstallMessage: Text {
-        let deletes = homebrew.overrides.contains(.keepsDependencies)
-            ? Text("Homebrew deletes the package for good: nothing goes to the Trash, and History can’t put it back. It won’t do this while another package needs it.")
-            : Text("Homebrew deletes the package for good: nothing goes to the Trash, and History cannot put it back. It will not do this while another package needs it, and it also deletes every formula nothing needs anymore, whichever package brought it in.")
-        let deletesAndLeaves = whatStays.map { Text("\(deletes)\n\n\($0)") } ?? deletes
-        return whatUsesIt.map { Text("\($0)\n\n\(deletesAndLeaves)") } ?? deletesAndLeaves
+        let lines = Self.whatUninstallDoes(
+            keepsDependencies: homebrew.overrides.contains(.keepsDependencies), whatUsesIt: whatUsesIt, stays: whatStays
+        )
+        return lines.dropFirst().reduce(lines[0]) { Text("\($0)\n\n\($1)") }
     }
 
-    private var whatStays: Text? {
+    /// What the question of Uninstall says, a paragraph each.
+    static func whatUninstallDoes(keepsDependencies: Bool, whatUsesIt: Text?, stays: WhatStays) -> [Text] {
+        let deletes = keepsDependencies
+            ? Text("Homebrew deletes the package for good: nothing goes to the Trash, and History can’t put it back. It won’t do this while another package needs it.")
+            : Text("Homebrew deletes the package for good: nothing goes to the Trash, and History cannot put it back. It will not do this while another package needs it, and it also deletes every formula nothing needs anymore, whichever package brought it in.")
+        return [whatUsesIt, deletes].compactMap(\.self) + stays.lines
+    }
+
+    private var whatStays: WhatStays {
         WhatStays(
             name: package.name, deletesForGood: deletesForGood, dataFolders: inUse?.dataFolders ?? [],
             trustedRoot: TrustedRoot.of(package), commandToRunFirst: commandToRunFirst,
-            leftInTheSystem: leftInTheSystem, loginItems: package.uninstallLoginItems
-        ).text
+            leftInTheSystem: leftInTheSystem,
+            loginItems: Self.loginItemsLeft(by: package, inTerminal: isUninstalledInTerminal)
+        )
     }
 
-    /// What stays of a cask whose uninstall goes to Terminal, said beside its command, since nothing asks there.
-    static func besideTheCommand(
-        _ package: HomebrewPackage,
-        commandToRunFirst: CommandToRunFirst?,
-        leftInTheSystem: LeftInTheSystem?,
-        deletesForGood: [URL]
-    ) -> WhatStays? {
-        guard package.uninstallNeedsAnAdministrator else { return nil }
-        let stays = WhatStays(
-            name: package.name, deletesForGood: deletesForGood, trustedRoot: TrustedRoot.of(package),
-            commandToRunFirst: commandToRunFirst, leftInTheSystem: leftInTheSystem
-        )
-        return stays.text == nil ? nil : stays
+    /// The login items Homebrew cannot remove from Peel: only Terminal may ask macOS to let it script System Events.
+    static func loginItemsLeft(by package: HomebrewPackage, inTerminal: Bool) -> [String] {
+        inTerminal ? [] : package.uninstallLoginItems
     }
 
     /// What Homebrew leaves of a package, which it says nothing of before it deletes the rest, and what of the
     /// person's it deletes with it.
     struct WhatStays: Equatable {
         let name: String
-        var deletesForGood: [URL] = []
+        var deletesForGood = HomebrewPackage.DeletedForGood()
         var dataFolders: [URL] = []
         var trustedRoot: TrustedRoot?
         var commandToRunFirst: CommandToRunFirst?
         var leftInTheSystem: LeftInTheSystem?
-        /// The login items the cask removes, which Homebrew can't remove from Peel: only Terminal may ask macOS to let
-        /// it script System Events.
         var loginItems: [String] = []
 
-        var text: Text? {
+        var lines: [Text] {
             var lines: [Text] = []
-            if !deletesForGood.isEmpty {
-                let places = deletesForGood.map(\.abbreviatedPath).formatted(.list(type: .and))
+            if !deletesForGood.places.isEmpty {
+                let places = deletesForGood.places.map(\.abbreviatedPath).formatted(.list(type: .and))
                 lines.append(Text("Homebrew also deletes \(places) for good, which may hold what you made with the app."))
+            }
+            if !deletesForGood.environments.isEmpty {
+                lines.append(Text(Self.environmentsNote(deletesForGood.environments)))
             }
             if !dataFolders.isEmpty {
                 let places = dataFolders.map(\.abbreviatedPath).formatted(.list(type: .and))
@@ -511,8 +513,12 @@ struct HomebrewDetailView: View {
             if !loginItems.isEmpty {
                 lines.append(Text(Self.loginItemsNote(loginItems)))
             }
-            guard let first = lines.first else { return nil }
-            return lines.dropFirst().reduce(first) { Text("\($0)\n\n\($1)") }
+            return lines
+        }
+
+        static func environmentsNote(_ folders: [URL]) -> LocalizedStringResource {
+            let places = folders.map(\.abbreviatedPath).formatted(.list(type: .and))
+            return "Homebrew also deletes the environments in \(places) for good. To keep one, save the list of its packages first, for example with `conda env export`."
         }
 
         static func loginItemsNote(_ items: [String]) -> String {

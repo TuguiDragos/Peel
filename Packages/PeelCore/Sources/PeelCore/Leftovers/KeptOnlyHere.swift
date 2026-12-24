@@ -352,7 +352,7 @@ enum KeptOnlyHere {
         ),
     ]
 
-    /// The same, in the Library every account on the Mac shares.
+    /// The same, for what every account on the Mac shares.
     static let localPlaces: [(folder: String, inside: String?, reason: HoldBack)] = [
         // ZeroTier's "How to clear or reset your ZeroTier address": the node's identity is in this working folder,
         // and a new one has to be authorized again on every network.
@@ -367,11 +367,17 @@ enum KeptOnlyHere {
         ("Library/Application Support/appsolute/MAMP PRO", "db", .holdsWorkMadeWithTheApp),
         // CrashPlan's "Uninstall the CrashPlan app": this folder may hold backups another computer sent here.
         ("Library/Application Support/CrashPlan", "backupArchives", .holdsWorkMadeWithTheApp),
+        // MAMP's "First Steps" and "Upgrade MAMP": the sites are in `htdocs`, and the databases in its folder too.
+        ("Applications/MAMP", "htdocs", .holdsWorkMadeWithTheApp),
+        // XAMPP's "FAQs for OS X users": its backup is of `htdocs` and the databases, all in its folder.
+        ("Applications/XAMPP", "xamppfiles/htdocs", .holdsWorkMadeWithTheApp),
     ]
 
     /// Places in the home that hold what may exist only on this Mac while one item of theirs is there: the folder is
     /// held then, and of what is in it, only that item.
     static let placesWhileTheyHold: [(folder: String, inside: String, reason: HoldBack)] = [
+        // JupyterLab Desktop's "Python environment management": the environments made there, not the one it installs.
+        ("Library/jupyterlab-desktop", "envs", .holdsWorkMadeWithTheApp),
         // AnyDesk's "Back up AnyDesk ID and Settings": service.conf keeps the ID and alias, in ~/.anydesk for an
         // AnyDesk that is not installed, and in /etc/anydesk for an installed one.
         (".anydesk", "service.conf", .holdsTheIDOfThisMac),

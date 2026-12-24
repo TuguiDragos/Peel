@@ -184,7 +184,12 @@ public enum ProjectArtifacts {
     }
 
     enum Proof: Sendable {
-        /// A file the tool always writes inside, as `venv` writes `pyvenv.cfg`.
+        /// The settings `venv` and virtualenv write in an environment.
+        static let venv = Proof.holds("pyvenv.cfg")
+        /// Where conda keeps the history of an environment.
+        static let conda = Proof.holds("conda-meta/history")
+
+        /// A file the tool always writes inside.
         case holds(String)
         /// That file, inside or in a folder directly inside: tox and Nox tag the folder that holds their environments.
         case holdsAtOrOneLevelDown(String)
@@ -606,7 +611,7 @@ public enum ProjectArtifacts {
         ),
         Definition(
             name: "env", markers: pythonProjectFiles, tool: "Python", isGeneric: true, isEnvironment: true,
-            source: "https://docs.python.org/3/library/venv.html", proof: .holds("pyvenv.cfg")
+            source: "https://docs.python.org/3/library/venv.html", proof: .venv
         ),
         // uv and virtualenv tag every environment they make as a cache, whatever it is called.
         Definition(
@@ -617,13 +622,13 @@ public enum ProjectArtifacts {
         // And any folder holding `pyvenv.cfg` is one, whatever it is called and wherever it is.
         Definition(
             name: "*", markers: [], tool: "Python", isGeneric: false, isEnvironment: true,
-            source: "https://peps.python.org/pep-0405/", proof: .holds("pyvenv.cfg")
+            source: "https://peps.python.org/pep-0405/", proof: .venv
         ),
         // A conda environment made in a folder (`conda create -p ./env`) keeps its history in `conda-meta`.
         Definition(
             name: "*", markers: [], tool: "conda", isGeneric: false, isEnvironment: true,
             source: "https://github.com/conda/conda/blob/7a36b1bb51517df7afad108e05bfc70e0a5e1a19/conda/history.py#L93-L94",
-            proof: .holds("conda-meta/history")
+            proof: .conda
         ),
         Definition(
             name: "__pycache__", markers: [], tool: "Python", isGeneric: false,
@@ -1939,6 +1944,11 @@ public enum ProjectArtifacts {
         }
         guard case .holdsTooMany(let count) = ScanReads.listing(of: folder, limit: limit) else { return nil }
         return CrowdedFolder(url: folder, entries: count)
+    }
+
+    /// Whether a folder directly inside `folder` is a Python environment.
+    static func holdsPythonEnvironments(_ folder: URL) -> Bool {
+        (contents(of: folder) ?? []).contains { Proof.venv.holds(at: $0) || Proof.conda.holds(at: $0) }
     }
 
     static func contents(of folder: URL) -> [URL]? {

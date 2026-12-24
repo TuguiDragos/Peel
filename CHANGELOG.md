@@ -119,6 +119,9 @@ Every change is below, in detail.
   removes ChmodBPF, while it is on the Mac.
 - Beside the command that uninstalls the cask of a product whose removal deletes for good what you keep there, such
   as Flox with everything in `/nix`, the Homebrew page says so.
+- A cask whose uninstall deletes your Python environments for good, as Miniconda, Miniforge, and Anaconda do with the
+  ones in their `envs`, names that folder and says how to save the packages of one first. The casks of MAMP and XAMPP
+  name the folder your sites are in.
 
 #### Space
 
@@ -724,6 +727,8 @@ Every change is below, in detail.
 - The symbol beside what brew doctor found sits on the middle of the capitals of its first line.
 - The note of Clean Up names the first formulae it would uninstall and counts the others, as its question does, so with
   many of them it no longer runs off the screen.
+- Beside Copy Uninstall Command, the page says all that the question of Uninstall says. It did not say there that
+  Homebrew deletes for good and that History cannot put the package back.
 - A cask that names the app it quits by a wildcard, as the cask of Wispr Flow does, counts as the cask of that app. An
   uninstall lists the folder Homebrew keeps for it, so Homebrew stops listing the app. An upgrade from Peel asks the
   app to quit first and opens it again after, where it used to replace the app while it was open.

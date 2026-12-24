@@ -446,7 +446,8 @@ Upgrade, and Uninstall. Clean Up has 2 deeper cleanups: downloads older than 30 
 - **Homebrew deletes for good.** Uninstall and the cleanups delete for good, as Homebrew does. A cask upgrade
   does too, since it deletes the version of the app it replaces. Peel says so before you confirm each, on the
   page of an app too.
-- **A cask that asks for an administrator password.** The page gives the command to run in Terminal instead.
+- **A cask that asks for an administrator password.** The page gives the command to run in Terminal instead, and says
+  beside it what Homebrew deletes for good.
 - **Apps quit first.** Homebrew replaces or deletes the app of a cask even while it runs. So Peel asks the app to
   quit first, and opens it again after an upgrade.
 - **When Uninstall stays off,** the reason is beside it. Uninstall and Upgrade both stay off for a package you

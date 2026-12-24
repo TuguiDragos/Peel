@@ -714,9 +714,35 @@ struct HomebrewTests {
             "~/Library/Application Support/org.example.missing",
         ])
 
-        let deleted = cask.deletesWhatMayBeOnlyHere(home: home, root: directory.url)
+        let deleted = cask.deletesForGood(home: home, root: directory.url)
 
-        #expect(deleted.map(\.lastPathComponent) == ["GPT4All"])
+        #expect(deleted.places.map(\.lastPathComponent) == ["GPT4All"])
+        #expect(deleted.environments.isEmpty)
+    }
+
+    /// A new Miniconda already has its `envs`, with a file of conda's own.
+    @Test func namesTheEnvironmentsACasksUninstallDeletesOnce() throws {
+        let directory = try TemporaryDirectory()
+        for file in [
+            "miniconda/base/envs/.conda_envs_dir_test", "miniconda/base/envs/thesis/conda-meta/history",
+            "anaconda3/envs/.conda_envs_dir_test", "home/Library/jupyterlab-desktop/envs/maps/pyvenv.cfg",
+        ] {
+            try directory.file(file)
+        }
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let deleted = { (place: String) in
+            HomebrewPackage(name: "example", kind: .cask, uninstallDeletes: [place])
+                .deletesForGood(home: home, root: directory.url)
+        }
+        let inside = { (path: String) in PathPattern.comparablePath(of: directory.url.appending(path: path)) }
+
+        let miniconda = deleted(inside("miniconda/base"))
+        #expect(miniconda.environments.map(PathPattern.comparablePath) == [inside("miniconda/base/envs")])
+        #expect(miniconda.places.isEmpty)
+        #expect(deleted(inside("anaconda3")) == .init(), "one with no environment holds nothing of the person's")
+        let jupyter = deleted("~/Library/jupyterlab-desktop")
+        #expect(jupyter.environments.map(PathPattern.comparablePath) == [inside("home/Library/jupyterlab-desktop/envs")])
+        #expect(jupyter.places.isEmpty, "the folder around them is not named again")
     }
 
     /// Homebrew is the account's own: any of its programs can rewrite it. A command that only reads must not reach

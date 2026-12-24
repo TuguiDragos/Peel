@@ -186,17 +186,38 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         retirement?.stage != .disabled
     }
 
-    /// The places the cask's `uninstall` stanza deletes for good that may hold what exists only on this Mac
-    /// (`KeptOnlyHere`), as they are on the disk now. `brew uninstall` deletes them with the app.
-    public func deletesWhatMayBeOnlyHere(
-        home: URL = .homeDirectory, root: URL = URL(filePath: "/", directoryHint: .isDirectory)
-    ) -> [URL] {
-        uninstallDeletes.flatMap { CaskEvidence.expand($0, home: home) }.filter {
-            KeptOnlyHere.reason(
-                for: $0.path(percentEncoded: false), home: home.path(percentEncoded: false),
-                root: root.path(percentEncoded: false)
-            ) != nil
+    /// What the cask's `uninstall` stanza deletes for good that may be the person's own work, as it is on the disk now.
+    public struct DeletedForGood: Sendable, Equatable {
+        /// The places that may hold what exists only on this Mac (`KeptOnlyHere`).
+        public var places: [URL] = []
+        /// The folders of Python environments, as Miniconda, Miniforge, and Anaconda keep theirs in their own `envs`.
+        public var environments: [URL] = []
+
+        public init(places: [URL] = [], environments: [URL] = []) {
+            self.places = places
+            self.environments = environments
         }
+
+        public var isEmpty: Bool { places.isEmpty && environments.isEmpty }
+    }
+
+    /// A place around environments is named by them alone.
+    public func deletesForGood(
+        home: URL = .homeDirectory, root: URL = URL(filePath: "/", directoryHint: .isDirectory)
+    ) -> DeletedForGood {
+        var deleted = DeletedForGood()
+        for place in uninstallDeletes.flatMap({ CaskEvidence.expand($0, home: home) }) {
+            let environments = place.appending(path: "envs", directoryHint: .isDirectory)
+            if ProjectArtifacts.holdsPythonEnvironments(environments) {
+                deleted.environments.append(environments)
+            } else if KeptOnlyHere.reason(
+                for: place.path(percentEncoded: false), home: home.path(percentEncoded: false),
+                root: root.path(percentEncoded: false)
+            ) != nil {
+                deleted.places.append(place)
+            }
+        }
+        return deleted
     }
 
     /// Returns a copy that notes whether what the installed cask put on the Mac is all gone, asked of the disk now: its

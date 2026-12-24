@@ -307,6 +307,10 @@ struct KeptOnlyHereTests {
             ("Library/Application Support/appsolute/MAMP PRO/db/mysql80/shop", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/CrashPlan", .holdsWorkMadeWithTheApp),
             ("Library/Application Support/CrashPlan/backupArchives/671234567890", .holdsWorkMadeWithTheApp),
+            ("Applications/MAMP", .holdsWorkMadeWithTheApp),
+            ("Applications/MAMP/htdocs/shop/index.php", .holdsWorkMadeWithTheApp),
+            ("Applications/XAMPP", .holdsWorkMadeWithTheApp),
+            ("Applications/XAMPP/xamppfiles/htdocs", .holdsWorkMadeWithTheApp),
         ]
         for (path, reason) in heldOnTheMac {
             #expect(KeptOnlyHere.reason(for: "/\(path)", home: home, root: "/") == reason, "\(path)")
@@ -324,6 +328,19 @@ struct KeptOnlyHereTests {
         #expect(KeptOnlyHere.reason(for: "\(home)/.anydesk", home: home, root: "/") == .holdsTheIDOfThisMac)
         #expect(KeptOnlyHere.reason(for: "\(home)/.anydesk/service.conf", home: home, root: "/") == .holdsTheIDOfThisMac)
         #expect(KeptOnlyHere.reason(for: "\(home)/.anydesk/user.conf", home: home, root: "/") == nil)
+    }
+
+    @Test func holdsTheEnvironmentsMadeInJupyterLabAndNotTheOneItInstalls() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.path(percentEncoded: false)
+        try directory.file("Library/jupyterlab-desktop/jlab_server/conda-meta/history")
+        let reason = { (path: String) in KeptOnlyHere.reason(for: "\(home)/\(path)", home: home, root: "/") }
+
+        #expect(reason("Library/jupyterlab-desktop") == nil)
+        try directory.file("Library/jupyterlab-desktop/envs/maps/pyvenv.cfg")
+        #expect(reason("Library/jupyterlab-desktop") == .holdsWorkMadeWithTheApp)
+        #expect(reason("Library/jupyterlab-desktop/envs/maps") == .holdsWorkMadeWithTheApp)
+        #expect(reason("Library/jupyterlab-desktop/jlab_server") == nil)
     }
 
     @Test func holdsTheConversationsAndCheckpointsOfGeminiCLI() throws {
@@ -554,7 +571,7 @@ struct KeptOnlyHereTests {
             "Library/Application Support/appsolute/MAMP PRO/templates", "Library/Application Support/appsolute",
             "Library/Application Support/ZeroTier/Other", "Library/Application Support/Tunnelblick/Logs",
             "Library/Application Support/Tunnelblick/Users/me", "Library/Application Support/Signal",
-            "Library/Application Support/CrashPlan/log",
+            "Library/Application Support/CrashPlan/log", "Applications/MAMP/MAMP.app", "Applications/MAMP PRO.app",
         ]
         for path in freeOnTheMac {
             #expect(KeptOnlyHere.reason(for: "/\(path)", home: home, root: "/") == nil, "\(path)")

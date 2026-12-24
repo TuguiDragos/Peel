@@ -615,6 +615,7 @@ page.
 - virtual machines and Windows bottles: the packages of VirtualBuddy, Parallels, VMware Fusion, UTM, and Viable, a
   Wine prefix with its `drive_c`, an 86Box machine, and the disks of Docker, OrbStack, and Rancher Desktop
 - a database, and the saved connections of a database client
+- the sites in the folder of MAMP or XAMPP, and the Python environments made in JupyterLab Desktop
 - the connections and recordings of a remote desktop app
 - the rules of a debugging proxy
 - the projects of a video editor
@@ -1123,6 +1124,9 @@ These are never listed either:
   too, since an upgrade replaces what is installed.
 - **A formula in use.** Homebrew deletes a formula from under what runs from it too, and leaves its `brew services`
   job behind. So the question before Uninstall names what uses the formula and the command that stops the job.
+- **What you made.** Some casks delete a folder with your work in it, such as the Python environments in the `envs` of
+  Miniconda, or the sites of MAMP. The page names that folder first.
+- **An uninstall that goes to Terminal** has no question, so what the question says stands beside the command to copy.
 - **An Intel Homebrew.** On a Mac with Apple silicon, a Homebrew in `/usr/local` is an Intel one, so Peel runs it
   through Rosetta and the page says so.
 - **Not Found on This Mac** lists apart 2 kinds of casks. One is a cask Homebrew still lists though its app is not

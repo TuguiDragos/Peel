@@ -80655,6 +80655,7 @@
         }
       }
     },
+    "Homebrew also deletes the environments in %@ for good. To keep one, save the list of its packages first, for example with `conda env export`." : {},
     "Homebrew belongs to another account" : {
       "localizations" : {
         "cs" : {
