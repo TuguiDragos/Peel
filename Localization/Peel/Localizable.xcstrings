@@ -146226,6 +146226,7 @@
         }
       }
     },
+    "No app installed on this Mac claims these files. A tool, or an app under another name, may still use them." : {},
     "No app is on this list yet." : {
       "localizations" : {
         "cs" : {

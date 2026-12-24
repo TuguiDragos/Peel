@@ -109,6 +109,16 @@ struct OrphanDetailView: View {
         return lines.isEmpty ? nil : lines.joined(separator: "\n\n")
     }
 
+    /// What the page says of a group no app Peel saw left behind, or nil when its badge names what may still use it.
+    static func nobodyClaims(_ group: OrphanGroup) -> LocalizedStringResource? {
+        switch group.confidence.reasons.first {
+        case .running, .namedLikeAnInstalledApp, .loadedByOtherApps: nil
+        case .nothingClaimsIt:
+            "No app installed on this Mac claims these files. A tool, or an app under another name, may still use them."
+        default: "No app installed on this Mac claims these files."
+        }
+    }
+
     static func whyNothingMoves(in group: OrphanGroup, mayNeedFullDiskAccess: Bool = false) -> String? {
         guard group.isLeftAlone else { return nil }
         guard let reason = group.sharedReason else {
@@ -145,10 +155,11 @@ struct OrphanDetailView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-            } else {
-                Text("No app installed on this Mac claims these files.")
+            } else if let nobody = Self.nobodyClaims(group) {
+                Text(nobody)
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             let why = Self.whyNothingMoves(in: group, mayNeedFullDiskAccess: home.fullDiskAccessMayBeMissing)
             if let why {
