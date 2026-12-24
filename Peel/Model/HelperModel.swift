@@ -83,7 +83,7 @@ final class HelperModel {
         reading: @escaping () async -> Reading = HelperModel.read,
         whenMacOSAnswers: @escaping () async -> Void = PrivilegedHelper.whenStatusAnswered,
         approving: @escaping () async -> PrivilegedHelper.ChangeApproval = PrivilegedHelper.approvalToChange,
-        openingLoginItems: @escaping () -> Void = PrivilegedHelper.openLoginItemsSettings,
+        openingLoginItems: @escaping () -> Void = { SystemSettings.loginItems.open() },
         asksMacOSFirst: @escaping (Bool, PrivilegedHelper.Status) -> Bool = PrivilegedHelper.macOSAsksFirst
     ) {
         self.performing = performing

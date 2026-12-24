@@ -412,8 +412,9 @@ Every change is below, in detail.
 #### Home
 
 - The name of a permission no longer grows under the pointer.
-- Reopen Peel shows once System Settings has come to the front since Peel opened. With System Settings in front as
-  Peel opened, it showed from the first second.
+- Reopen Peel shows once System Settings has come to the front since Peel opened, for anything but what Peel opened it
+  for, such as to allow the helper. With System Settings in front as Peel opened, it showed from the first second. On
+  Home, Full Disk Access keeps its button to System Settings beside it.
 - On macOS 27, Peel no longer offers Reopen Peel for Full Disk Access, nor says that access reaches only an app opened
   after it: macOS 27 gives the access to Peel while it runs.
 - The App Management row says there is nothing to do until Peel uninstalls an app, since Peel cannot see that switch

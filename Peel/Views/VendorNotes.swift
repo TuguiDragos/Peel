@@ -1,6 +1,5 @@
 import AppKit
 import PeelCore
-import ServiceManagement
 import SwiftUI
 
 /// The note on the page of an app carrying system extensions macOS installed, which Peel leaves to Finder.
@@ -66,7 +65,7 @@ struct SystemExtensionInsideNotice: View {
 
     var body: some View {
         Notice(title: Text(Self.title(of: extensions)), detail: detail, kind: .note) {
-            Button("Open Login Items & Extensions") { SMAppService.openSystemSettingsLoginItems() }
+            Button("Open Login Items & Extensions") { SystemSettings.loginItems.open() }
         }
     }
 

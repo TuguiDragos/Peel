@@ -21,7 +21,7 @@ struct InstallerDetailView: View {
         let isOnlyToRead = Self.isOnlyToRead(rows, of: kind, canUseHelper: helper.canAct)
         // The button sits in the heading of a list, where Tab never goes, so File offers it too.
         let storageSettings = kind == .deviceBackup ? MenuCommand(title: "Open Storage Settings", isEnabled: true) {
-            NSWorkspace.shared.open(Installers.storageSettingsURL)
+            SystemSettings.page(Installers.storageSettingsURL).open()
         } : nil
 
         List {

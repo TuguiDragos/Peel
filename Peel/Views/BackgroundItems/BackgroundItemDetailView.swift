@@ -1,6 +1,5 @@
 import AppKit
 import PeelCore
-import ServiceManagement
 import SwiftUI
 
 struct BackgroundItemDetailView: View {
@@ -108,7 +107,7 @@ struct BackgroundItemDetailView: View {
                             Text(status.words)
                                 .foregroundStyle(.secondary)
                             Button {
-                                PrivilegedHelper.openLoginItemsSettings()
+                                SystemSettings.loginItems.open()
                             } label: {
                                 Text("Open System Settings")
                                     .minimumTarget()
@@ -229,7 +228,7 @@ struct BackgroundItemDetailView: View {
                         kind: .note
                     ) {
                         Button("Open Extensions") { Navigator.shared.requestedTool = .extensions }
-                        Button("Open Login Items & Extensions") { SMAppService.openSystemSettingsLoginItems() }
+                        Button("Open Login Items & Extensions") { SystemSettings.loginItems.open() }
                     }
                 }
             }
@@ -241,7 +240,7 @@ struct BackgroundItemDetailView: View {
                         detail: Text("Its app registered it with macOS, so it is turned on or off in System Settings > General > Login Items & Extensions."),
                         kind: .note
                     ) {
-                        Button("Open Login Items & Extensions") { SMAppService.openSystemSettingsLoginItems() }
+                        Button("Open Login Items & Extensions") { SystemSettings.loginItems.open() }
                     }
                 }
             }

@@ -1,6 +1,5 @@
 import AppKit
 import PeelCore
-import ServiceManagement
 import SwiftUI
 
 /// The alert every tool shows when a removal fails for some items: which ones, and why, with a button that
@@ -99,15 +98,15 @@ struct RemovalFailureAlert: ViewModifier {
     func body(content: Content) -> some View {
         content.alert(Self.title(for: outcome), isPresented: isPresented) {
             if Self.needsAppManagement(outcome) {
-                Button("Open System Settings") { NSWorkspace.shared.open(AppManagement.settingsURL) }
+                Button("Open System Settings") { SystemSettings.page(AppManagement.settingsURL).open() }
             } else if outcome.putBackFailures.contains(where: { $0.failure == .needsFullDiskAccess }) {
-                Button("Open System Settings") { NSWorkspace.shared.open(FullDiskAccess.settingsURL) }
+                Button("Open System Settings") { SystemSettings.fullDiskAccess.open() }
             }
             if Self.needsHelper(outcome) {
                 Button("Open Peel Settings") { SettingsPane.helper.open(with: openSettings) }
             }
             if !outcome.appsStartingFromTheTrash.isEmpty {
-                Button("Open Login Items & Extensions") { SMAppService.openSystemSettingsLoginItems() }
+                Button("Open Login Items & Extensions") { SystemSettings.loginItems.open() }
             }
             if Self.needsBackgroundItems(outcome) {
                 Button("Open Background Items") { Navigator.shared.requestedTool = .backgroundItems }

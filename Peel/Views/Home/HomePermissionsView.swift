@@ -410,8 +410,10 @@ extension HomeModel {
 
     func action(for permission: Permission) -> LocalizedStringResource? {
         guard hasChecked else { return nil }
-        // The card's button acts for the permission it is about.
-        if let step, step.button != nil, Permission(step.subject) == permission { return nil }
+        // The card's button acts for the permission it is about, but reopening Peel leads to no list.
+        if let step, step.button != nil, step != .reopenForFullDiskAccess, Permission(step.subject) == permission {
+            return nil
+        }
         let state = state(of: permission)
         switch permission {
         case .fullDiskAccess: return state == .on ? nil : "Open System Settings"

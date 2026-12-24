@@ -1,7 +1,5 @@
 import AppKit
-import FinderSync
 import PeelCore
-import ServiceManagement
 import SwiftUI
 
 /// The tabs of Settings. The one open is remembered under `SettingsKey.pane`, which is also how another page
@@ -442,7 +440,7 @@ struct GeneralSettingsView: View {
                         StatusLabel(title: Text("Peel is turned off in Login Items & Extensions, so macOS won’t start it."))
                         Spacer()
                         Button("Open System Settings") {
-                            SMAppService.openSystemSettingsLoginItems()
+                            SystemSettings.loginItems.open()
                         }
                     }
                 }
@@ -455,7 +453,7 @@ struct GeneralSettingsView: View {
             Section("Elsewhere on This Mac") {
                 LabeledContent {
                     Button("Open System Settings") {
-                        FIFinderSyncController.showExtensionManagementInterface()
+                        SystemSettings.finderExtensions.open()
                     }
                 } label: {
                     // Uses `HomeModel`'s state, so Home and Settings can't show different answers.
@@ -923,7 +921,7 @@ struct HelperSettingsView: View {
                 // Opens System Settings instead of registering again, which returns an error in this state
                 // (`SMAppService.h`).
                 Button("Open Login Items & Extensions") {
-                    PrivilegedHelper.openLoginItemsSettings()
+                    SystemSettings.loginItems.open()
                 }
                 .buttonStyle(.borderedProminent)
             case .ready:

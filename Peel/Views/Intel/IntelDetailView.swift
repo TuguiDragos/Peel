@@ -71,7 +71,7 @@ struct IntelDetailView: View {
                                 .foregroundStyle(.secondary)
                             Spacer(minLength: 8)
                             Button("Open System Settings") {
-                                NSWorkspace.shared.open(DeviceInfo.aboutURL)
+                                SystemSettings.page(DeviceInfo.aboutURL).open()
                             }
                         }
                     }

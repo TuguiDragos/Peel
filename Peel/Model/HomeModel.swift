@@ -390,9 +390,9 @@ final class HomeModel {
         let fullDisk = await access
         let reachesARunningApp = if #available(macOS 27, *) { true } else { false }
         fullDiskAccess = fullDisk
-        systemSettingsCameForwardAtRead = frontmost.hasShownSystemSettings
+        systemSettingsCameForwardAtRead = frontmost.mayHaveTurnedOnFullDiskAccess
         needsRelaunchForFullDiskAccess = FullDiskAccess.offersReopen(
-            fullDisk, systemSettingsWasInFront: frontmost.hasShownSystemSettings, reachesARunningApp: reachesARunningApp
+            fullDisk, systemSettingsWasInFront: systemSettingsCameForwardAtRead, reachesARunningApp: reachesARunningApp
         )
         await loginItemRead
         followSystemSettings()
@@ -477,7 +477,7 @@ final class HomeModel {
     }
 
     func openFullDiskAccessSettings() {
-        NSWorkspace.shared.open(FullDiskAccess.settingsURL)
+        SystemSettings.fullDiskAccess.open(telling: frontmost)
     }
 
     /// A refusal stands until System Settings has come forward, by whichever button or by hand: only a removal updates
@@ -499,20 +499,20 @@ final class HomeModel {
             defaults.removeObject(forKey: Self.appManagementKey)
             found[.appManagement] = state(for: .unknown)
         }
-        NSWorkspace.shared.open(AppManagement.settingsURL)
+        SystemSettings.page(AppManagement.settingsURL).open(telling: frontmost)
     }
 
     func openAboutThisMac() {
-        NSWorkspace.shared.open(DeviceInfo.aboutURL)
+        SystemSettings.page(DeviceInfo.aboutURL).open(telling: frontmost)
     }
 
     func openLoginItemsSettings() {
-        PrivilegedHelper.openLoginItemsSettings()
+        SystemSettings.loginItems.open(telling: frontmost)
     }
 
     func openNotificationSettings() {
         guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.notifications") else { return }
-        NSWorkspace.shared.open(url)
+        SystemSettings.page(url).open(telling: frontmost)
     }
 
     func requestNotifications() async {
@@ -526,7 +526,7 @@ final class HomeModel {
     }
 
     func openFinderExtensionSettings() {
-        FIFinderSyncController.showExtensionManagementInterface()
+        SystemSettings.finderExtensions.open(telling: frontmost)
     }
 
     /// It may never return, so it is asked only through `finderExtension`.

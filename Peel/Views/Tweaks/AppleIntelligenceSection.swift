@@ -51,7 +51,7 @@ struct AppleIntelligenceRow: View {
         switch feature.place {
         case .settings(let address):
             Button("Open System Settings") {
-                NSWorkspace.shared.open(address)
+                SystemSettings.page(address).open()
             }
             .buttonStyle(.bordered)
             .controlSize(.small)

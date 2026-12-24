@@ -204,6 +204,37 @@ struct HomeBannerTests {
         }
     }
 
+    /// Install, which Home offers first beside Full Disk Access, takes the person to Login Items & Extensions.
+    @Test func aVisitPeelAskedForSomethingElseLeavesFullDiskAccessToTurnOn() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        for release in [PermissionStep.Release.macOS26, .macOS27Point3] {
+            let frontmost = FrontmostApp(observing: false)
+            let model = HomeModel(
+                helper: .answering(), defaults: madeUp.defaults, frontmost: frontmost,
+                readsFullDiskAccess: { .missing }, readsModelName: { nil }, release: release
+            )
+            frontmost.peelOpens(.loginItems)
+            frontmost.note("com.apple.systempreferences")
+            await model.refresh()
+            #expect(model.step == .turnOnFullDiskAccess)
+        }
+    }
+
+    @Test func theRowKeepsTheWayToTheListWhileTheCardOffersToReopen() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let frontmost = FrontmostApp(observing: false)
+        frontmost.note("com.apple.systempreferences")
+        let model = HomeModel(
+            helper: .answering(), defaults: madeUp.defaults, frontmost: frontmost,
+            readsFullDiskAccess: { .missing }, readsModelName: { nil }, release: .macOS26
+        )
+        await model.refresh()
+        #expect(model.step == .reopenForFullDiskAccess)
+        #expect(model.action(for: .fullDiskAccess)?.key == "Open System Settings")
+    }
+
     private func home(_ helper: HelperModel, fullDiskAccess: AccessState, defaults: UserDefaults) -> HomeModel {
         HomeModel(
             helper: helper, defaults: defaults, frontmost: FrontmostApp(observing: false),

@@ -84,7 +84,7 @@ struct IntelList: View {
                     Text("Peel looked at your apps, what they carry, and your command-line tools.")
                 } actions: {
                     if DeviceInfo.listsIntelBasedApps {
-                        Button("Open System Settings") { NSWorkspace.shared.open(DeviceInfo.aboutURL) }
+                        Button("Open System Settings") { SystemSettings.page(DeviceInfo.aboutURL).open() }
                     }
                 }
             }

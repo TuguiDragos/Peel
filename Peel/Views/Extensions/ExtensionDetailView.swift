@@ -162,7 +162,7 @@ struct ExtensionDetailView: View {
         switch item.turnedOnAndOffIn {
         case .systemSettings:
             Button("Open System Settings") {
-                NSWorkspace.shared.open(AppExtensions.settingsURL)
+                SystemSettings.page(AppExtensions.settingsURL).open()
             }
         case .safari:
             Button("Open Safari") {
