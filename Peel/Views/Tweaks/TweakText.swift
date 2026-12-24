@@ -59,7 +59,7 @@ extension Tweak {
         "dock-static-only": Words(
             title: "Only apps that are running",
             detail: "The Dock shows what is open and nothing else, unless a configuration profile keeps apps in it.",
-            aside: "Apps you keep in the Dock are remembered, and come back when you turn this off."
+            aside: "What you keep in the Dock is remembered, and comes back when you turn this off."
         ),
         "dock-show-recents": Words(
             title: "No recent apps in the Dock",

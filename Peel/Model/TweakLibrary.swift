@@ -133,6 +133,11 @@ final class TweakLibrary {
         }
     }
 
+    /// False only for a switch turned on outside Peel whose lists the Dock emptied before Peel could save them.
+    func givesBackWhatItEmpties(_ tweak: Tweak, state: TweakState) -> Bool {
+        tweak.empties.isEmpty || !isOn(tweak, state: state) || !keptDockLists.isEmpty
+    }
+
     /// Saves the lists of the Dock that `tweak` empties before the Dock can empty them.
     private func switchOn(_ tweak: Tweak) -> TweakLedger.Outcome {
         guard !tweak.empties.isEmpty else { return ledger.turnOn(tweak, in: store) }

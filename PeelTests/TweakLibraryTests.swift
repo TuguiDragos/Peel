@@ -174,6 +174,24 @@ struct TweakLibraryTests {
         #expect(reopened.putBackWhatTheDockEmptied() == nil, "nothing is kept once it is back")
     }
 
+    @Test func theNotePromisesTheDockBackOnlyWhilePeelCanGiveItBack() async throws {
+        let onlyRunning = try #require(TweakCatalog.all.first { !$0.empties.isEmpty })
+        let (store, made, dock) = (FakeTweakStore(), try MadeUpDefaults(), StandInDock(Self.keptInTheDock))
+        defer { made.forget() }
+        let library = Self.overAStandInDock(store: store, made: made, dock: dock)
+        let promise = String(localized: try #require(onlyRunning.words.aside))
+        let note = { TweakRow(tweak: onlyRunning).note(for: library.state(of: onlyRunning), in: library) }
+        #expect(note().contains(promise))
+
+        store.values[onlyRunning.id] = true
+        library.refresh()
+        #expect(!note().contains(promise), "it was turned on outside Peel")
+
+        store.values[onlyRunning.id] = nil
+        await library.set(onlyRunning, on: true).value
+        #expect(note().contains(promise))
+    }
+
     @Test func aSwitchThatIsStillOnOrWasRefusedRestartsNothing() async throws {
         let onlyRunning = try #require(TweakCatalog.all.first { !$0.empties.isEmpty })
         let (store, made, dock) = (FakeTweakStore(), try MadeUpDefaults(), StandInDock(Self.keptInTheDock))
