@@ -356,6 +356,32 @@ struct TerminalLibrariesTests {
         #expect(library.opensWith == nil)
     }
 
+    @Test func putBackStandsOnEveryCardOnceNoThemeIsInUse() throws {
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let themes = TerminalThemeCatalog.all
+        let terminal = FakeTerminalSettings()
+        terminal.names = [.newWindows: "Pro", .startup: "Pro"]
+        terminal.storedProfiles = ["Basic": ["name": "Basic"], "Pro": ["name": "Pro"]]
+        let library = TerminalLibrary(settings: terminal, defaults: made.defaults)
+        let says = { ThemeBookActions.state(of: themes[1], in: library).map { String(localized: $0) } }
+        #expect(!library.offersPutBack(on: themes[0]))
+
+        library.perform(.use(themes[0]))
+        #expect(library.offersPutBack(on: themes[0]) && !library.offersPutBack(on: themes[1]))
+
+        terminal.names[.newWindows] = "Basic"
+        library.refresh()
+        #expect(library.offersPutBack(on: themes[0]) && library.offersPutBack(on: themes[1]))
+        #expect(library.puttingBack == .givesBackAProfile)
+        #expect(says() == "New Terminal windows use Basic, while Terminal opens with \(themes[0].name).")
+
+        library.perform(.putBack)
+        #expect(terminal.names == [.newWindows: "Basic", .startup: "Pro"])
+        #expect(!library.offersPutBack(on: themes[0]))
+        #expect(says() == "New Terminal windows use Basic.")
+    }
+
     @Test func aRefusalIsForgottenWhenThePageGoes() throws {
         let home = try madeUpHome()
         defer { try? FileManager.default.removeItem(at: home) }

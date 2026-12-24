@@ -87,7 +87,7 @@ struct TerminalThemeLedgerTests {
 
         #expect(Set(terminal.storedProfiles.keys) == ["Basic", "Pro", theme.profileName])
         #expect(terminal.names[.newWindows] == theme.profileName, "a Put Back that could not finish put the names back")
-        #expect(ledger.canPutBack)
+        #expect(ledger.puttingBack(in: terminal) == .givesBackAProfile)
     }
 
     @Test func putsBackWhatWasThereBeforeOnceTerminalMovedOffAThemeDeletedThere() throws {
@@ -115,7 +115,7 @@ struct TerminalThemeLedgerTests {
         #expect(terminal.storedProfiles["Basic"] != nil)
         #expect(terminal.names == [.newWindows: theme.profileName, .startup: theme.profileName])
         #expect(ledger.theme(in: terminal) == theme)
-        #expect(ledger.canPutBack)
+        #expect(ledger.puttingBack(in: terminal) == .givesBackAProfile)
     }
 
     @Test func puttingBackGivesTerminalItsProfilesBackAndTakesPeelsAway() throws {
@@ -129,7 +129,7 @@ struct TerminalThemeLedgerTests {
         #expect(terminal.names == [.newWindows: "Basic", .startup: "Pro"])
         #expect(Set(terminal.storedProfiles.keys) == ["Basic", "Pro"])
         #expect(ledger.theme(in: terminal) == nil)
-        #expect(!ledger.canPutBack)
+        #expect(ledger.puttingBack(in: terminal) == nil)
     }
 
     @Test func puttingBackLeavesNoChoiceWhereTerminalHadNone() throws {
@@ -150,14 +150,14 @@ struct TerminalThemeLedgerTests {
         #expect(try ledger.use(theme, in: terminal) == .terminalIsOpen)
         #expect(terminal.storedProfiles[theme.profileName] == nil)
         #expect(terminal.names == [.newWindows: "Basic", .startup: "Basic"])
-        #expect(!ledger.canPutBack)
+        #expect(ledger.puttingBack(in: terminal) == nil)
 
         terminal.isTerminalOpen = false
         _ = try ledger.use(theme, in: terminal)
         terminal.isTerminalOpen = true
         #expect(ledger.putBack(in: terminal) == .terminalIsOpen)
         #expect(terminal.names[.newWindows] == theme.profileName)
-        #expect(ledger.canPutBack)
+        #expect(ledger.puttingBack(in: terminal) == .givesBackAProfile)
     }
 
     @Test func nothingChangesWhileAProfileManagesTerminal() throws {
@@ -194,6 +194,26 @@ struct TerminalThemeLedgerTests {
         #expect(terminal.storedProfiles[theme.profileName] == nil)
     }
 
+    @Test func saysWhatPutBackWouldDoOnceThePersonLeftTheTheme() throws {
+        let terminal = InMemoryTerminalSettings()
+        var ledger = TerminalThemeLedger()
+        #expect(ledger.puttingBack(in: terminal) == nil)
+        _ = try ledger.use(theme, in: terminal)
+        #expect(ledger.puttingBack(in: terminal) == .givesBackAProfile)
+
+        terminal.names[.newWindows] = "Pro"
+        #expect(ledger.puttingBack(in: terminal) == .givesBackAProfile, "Terminal still opens with the theme")
+
+        terminal.names[.startup] = "Pro"
+        #expect(ledger.puttingBack(in: terminal) == .onlyTakesThemesOut)
+
+        terminal.storedProfiles[theme.profileName] = nil
+        #expect(ledger.puttingBack(in: terminal) == .givesBackAProfile, "Terminal moves a role off a deleted theme")
+
+        terminal.names = [.newWindows: "Basic", .startup: "Basic"]
+        #expect(ledger.puttingBack(in: terminal) == nil)
+    }
+
     @Test func aPeelThemeStillInUseIsKept() throws {
         let terminal = InMemoryTerminalSettings()
         var ledger = TerminalThemeLedger()
@@ -213,7 +233,7 @@ struct TerminalThemeLedgerTests {
         var ledger = TerminalThemeLedger()
 
         #expect(try ledger.use(theme, in: terminal) == .refused)
-        #expect(!ledger.canPutBack)
+        #expect(ledger.puttingBack(in: terminal) == nil)
         #expect(ledger.written.isEmpty)
         #expect(terminal.names == [.newWindows: "Basic", .startup: "Basic"])
     }

@@ -94,7 +94,7 @@ private struct ThemeBookTitle: View {
     }
 }
 
-private struct ThemeBookActions: View {
+struct ThemeBookActions: View {
     @Environment(TerminalLibrary.self) private var terminal
     let book: ThemeBookModel
     let themes: [TerminalTheme]
@@ -122,18 +122,18 @@ private struct ThemeBookActions: View {
                         terminal.openTerminal()
                     }
                     .buttonStyle(.glass)
-                    if terminal.canPutBack {
-                        Button("Put Back") {
-                            terminal.perform(.putBack)
-                        }
-                        .buttonStyle(.glass)
-                        .disabled(terminal.isManaged)
-                        .transition(.opacity)
+                }
+                if terminal.offersPutBack(on: theme) {
+                    Button("Put Back") {
+                        terminal.perform(.putBack)
                     }
+                    .buttonStyle(.glass)
+                    .disabled(terminal.isManaged)
+                    .transition(.opacity)
                 }
             }
-            .motion(.step, .movement, value: terminal.canPutBack)
-            sentence(isInUse: isInUse)
+            .motion(.step, .movement, value: terminal.puttingBack)
+            sentence(on: theme)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -161,16 +161,34 @@ private struct ThemeBookActions: View {
         .disabled(terminal.isQuittingTerminal)
     }
 
-    private func sentence(isInUse: Bool) -> Text {
-        if isInUse, let startup = terminal.opensWith {
-            return Text("Every new window uses this theme, while Terminal opens with \(startup). Use it again to open with it too.")
+    private func sentence(on theme: TerminalTheme) -> Text {
+        guard let state = Self.state(of: theme, in: terminal) else { return Text(verbatim: "") }
+        guard terminal.themeInUse == nil, let puttingBack = terminal.puttingBack else { return Text(state) }
+        return Text("\(Text(state)) \(Text(puttingBack.sentence))")
+    }
+
+    static func state(of theme: TerminalTheme, in terminal: TerminalLibrary) -> LocalizedStringResource? {
+        let isInUse = terminal.themeInUse == theme
+        switch (terminal.themeInUse?.name ?? terminal.profileInUse, terminal.opensWith) {
+        case (_, let startup?) where isInUse:
+            return "Every new window uses this theme, while Terminal opens with \(startup). Use it again to open with it too."
+        case _ where isInUse:
+            return "Terminal opens with this theme, and every new window uses it."
+        case (let current?, let startup?):
+            return "New Terminal windows use \(current), while Terminal opens with \(startup)."
+        case (let current?, nil):
+            return "New Terminal windows use \(current)."
+        case (nil, _):
+            return nil
         }
-        if isInUse {
-            return Text("Terminal opens with this theme, and every new window uses it.")
+    }
+}
+
+extension TerminalThemeLedger.PuttingBack {
+    var sentence: LocalizedStringResource {
+        switch self {
+        case .givesBackAProfile: "Put Back gives Terminal the profile it used before."
+        case .onlyTakesThemesOut: "Put Back takes the Peel profiles out of Terminal."
         }
-        if let current = terminal.themeInUse?.name ?? terminal.profileInUse {
-            return Text("New Terminal windows use \(current).")
-        }
-        return Text(verbatim: "")
     }
 }

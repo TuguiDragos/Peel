@@ -36,8 +36,18 @@ public struct TerminalThemeLedger {
         return stored
     }
 
-    public var canPutBack: Bool {
-        before != nil
+    public enum PuttingBack: Sendable, Equatable {
+        case givesBackAProfile
+        case onlyTakesThemesOut
+    }
+
+    /// What Put Back would do now, or nil when it would change nothing. Profiles that can't be read may hold anything.
+    public func puttingBack(in terminal: some TerminalSettingsStoring) -> PuttingBack? {
+        guard before != nil else { return nil }
+        guard let profiles = terminal.profiles() else { return .givesBackAProfile }
+        let given = rolesToPutBack(among: profiles, in: terminal)
+        if given.contains(where: { terminal.profileName(for: $0.key) != $0.value }) { return .givesBackAProfile }
+        return themesToTakeOut(among: profiles, leaving: given, in: terminal).isEmpty ? nil : .onlyTakesThemesOut
     }
 
     public func theme(in terminal: some TerminalSettingsStoring) -> TerminalTheme? {
@@ -100,30 +110,49 @@ public struct TerminalThemeLedger {
     }
 
     public mutating func putBack(in terminal: some TerminalSettingsStoring) -> Outcome {
-        guard let before else { return .unchanged }
+        guard before != nil else { return .unchanged }
         guard !terminal.isTerminalOpen else { return .terminalIsOpen }
         guard !terminal.isManaged else { return .managed }
         guard var profiles = terminal.profiles() else { return .unreadable }
-        // A role on another profile was changed by the person and stays, unless the theme is gone: Terminal itself
-        // moves a role off a profile deleted there, which is no choice of a profile.
-        let isGone = chosen.map { profiles[$0] == nil } ?? false
-        // Terminal names its own initial profile for a role that names none only once, as it first opens, so a role
-        // that named nothing before gets that profile back once Terminal has set itself up.
-        let initial = terminal.initialProfileName.flatMap { terminal.hasSetItselfUp && profiles[$0] != nil ? $0 : nil }
-        for role in TerminalProfileRole.allCases where isGone || terminal.profileName(for: role) == chosen {
-            guard terminal.setProfileName(before[role] ?? initial, for: role) else { return .refused }
+        let given = rolesToPutBack(among: profiles, in: terminal)
+        let themes = themesToTakeOut(among: profiles, leaving: given, in: terminal)
+        for role in TerminalProfileRole.allCases {
+            guard let profile = given[role] else { continue }
+            guard terminal.setProfileName(profile, for: role) else { return .refused }
         }
-        let inUse = Set(TerminalProfileRole.allCases.compactMap { terminal.profileName(for: $0) })
-        let untouched = written.filter { name, fingerprint in
-            !inUse.contains(name) && profiles[name].flatMap(TerminalProfile.fingerprint(of:)) == fingerprint
-        }
-        if !untouched.isEmpty {
-            untouched.keys.forEach { profiles[$0] = nil }
+        if !themes.isEmpty {
+            themes.forEach { profiles[$0] = nil }
             guard terminal.setProfiles(profiles) else { return .refused }
         }
         self.before = nil
         chosen = nil
         written = [:]
         return .changed
+    }
+
+    /// The profile each role gets back. A role on another profile was changed by the person and stays, unless the theme
+    /// is gone: Terminal itself moves a role off a profile deleted there, which is no choice of a profile.
+    private func rolesToPutBack(
+        among profiles: [String: [String: Any]], in terminal: some TerminalSettingsStoring
+    ) -> [TerminalProfileRole: String?] {
+        let isGone = chosen.map { profiles[$0] == nil } ?? false
+        // Terminal names its own initial profile for a role that names none only once, as it first opens, so a role
+        // that named nothing before gets that profile back once Terminal has set itself up.
+        let initial = terminal.initialProfileName.flatMap { terminal.hasSetItselfUp && profiles[$0] != nil ? $0 : nil }
+        return TerminalProfileRole.allCases.reduce(into: [:]) { given, role in
+            guard isGone || terminal.profileName(for: role) == chosen else { return }
+            given.updateValue(before?[role] ?? initial, forKey: role)
+        }
+    }
+
+    /// The themes of Peel still as Peel wrote them that no role is on once the roles have what they get back.
+    private func themesToTakeOut(
+        among profiles: [String: [String: Any]], leaving given: [TerminalProfileRole: String?],
+        in terminal: some TerminalSettingsStoring
+    ) -> [String] {
+        let inUse = Set(TerminalProfileRole.allCases.compactMap { given[$0] ?? terminal.profileName(for: $0) })
+        return written.filter { name, fingerprint in
+            !inUse.contains(name) && profiles[name].flatMap(TerminalProfile.fingerprint(of:)) == fingerprint
+        }.map(\.key)
     }
 }

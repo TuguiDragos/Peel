@@ -19,11 +19,12 @@ final class TerminalLibrary {
     private let home: URL
     private var ledger: TerminalThemeLedger
     private(set) var themeInUse: TerminalTheme?
-    /// The profile Terminal's first window opens with when it isn't the theme new windows use: Terminal keeps the two
-    /// apart, in Settings > General.
+    /// The profile Terminal's first window opens with when it isn't the one new windows use and either is a theme of
+    /// Peel: Terminal keeps the two apart, in Settings > General.
     private(set) var opensWith: String?
     private(set) var profileInUse: String?
-    private(set) var canPutBack = false
+    /// What Put Back would do, or nil when there is nothing to put back.
+    private(set) var puttingBack: TerminalThemeLedger.PuttingBack?
     private(set) var isTerminalOpen = false
     private(set) var isQuittingTerminal = false
     private(set) var quietsLogin = false
@@ -53,8 +54,10 @@ final class TerminalLibrary {
         profileInUse = settings.profileName(for: .newWindows)
         themeInUse = ledger.theme(in: settings)
         let startup = settings.profileName(for: .startup)
-        opensWith = themeInUse != nil && startup != themeInUse?.profileName ? startup : nil
-        canPutBack = ledger.canPutBack
+        let opensWithATheme = TerminalThemeCatalog.all.first { $0.profileName == startup }
+        opensWith = startup != profileInUse && (themeInUse ?? opensWithATheme) != nil
+            ? opensWithATheme?.name ?? startup : nil
+        puttingBack = ledger.puttingBack(in: settings)
         isTerminalOpen = settings.isTerminalOpen
         quietsLogin = HushLogin.isOn(in: home)
         shellSessions = ShellSessions.inTerminal(settings, home: home)
@@ -62,6 +65,12 @@ final class TerminalLibrary {
         options = ledger.options(in: settings)
         isManaged = settings.isManaged
         showsWindowSwitch = TerminalWindows.switchMatters()
+    }
+
+    /// Put Back stands on the card of the theme in use, and on every card once none is, as after you chose another
+    /// profile in Terminal or deleted the theme there.
+    func offersPutBack(on theme: TerminalTheme) -> Bool {
+        puttingBack != nil && (themeInUse == nil || themeInUse == theme)
     }
 
     func forgetRefusal() {

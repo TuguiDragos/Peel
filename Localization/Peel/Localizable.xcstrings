@@ -143683,6 +143683,16 @@
         }
       }
     },
+    "New Terminal windows use %@, while Terminal opens with %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "New Terminal windows use %1$@, while Terminal opens with %2$@."
+          }
+        }
+      }
+    },
     "New Terminal windows use %@." : {
       "localizations" : {
         "cs" : {
@@ -216891,6 +216901,8 @@
         }
       }
     },
+    "Put Back gives Terminal the profile it used before." : {},
+    "Put Back takes the Peel profiles out of Terminal." : {},
     "Put Settings Back" : {
       "localizations" : {
         "cs" : {

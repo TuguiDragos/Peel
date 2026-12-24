@@ -235,6 +235,8 @@ Every change is below, in detail.
 #### Terminal
 
 - Themes shows the themes as cards you turn with the mouse, the trackpad, or the arrow keys.
+- Themes says when Terminal still opens with a Peel theme while new windows use another profile. Once you choose
+  another profile in Terminal or delete the theme there, it also says what Put Back does.
 - In Tools, each tool has its circled i before its name and says Installed right after it.
 - In Shell and SSH, the line about the settings file has its circled i first and its check after the words, and
   Ask zsh sits on the middle of that line and the one under it.
