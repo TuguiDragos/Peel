@@ -808,7 +808,7 @@ struct PackageReceiptsTests {
         #expect(items["Plain.app"]?.isLeftAlone == false)
     }
 
-    @Test(arguments: ["Vendor/Guard.app", "Vendor/Tools/Guard.app"])
+    @Test(arguments: ["Vendor/Guard.app", "Vendor/Tools/Guard.app", "Vendor/Tools/2.0/Suite/Guard.app"])
     func anAppInAPackagesOwnFolderKeepsItsRules(place: String) async throws {
         let directory = try TemporaryDirectory()
         let volume = PathPattern.canonical(directory.url)

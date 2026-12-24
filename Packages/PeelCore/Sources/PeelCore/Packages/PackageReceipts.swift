@@ -560,12 +560,14 @@ public enum PackageReceipts {
         )
         // An app's own rules reach the rest of its package, as they reach its files on its page, and a folder an app
         // sits in moves that app too. What else a folder holds isn't this package's, even when the folder is.
-        let inspected = { (paths: [String]) in
-            paths.compactMap { AppInspector.inspect(URL(filePath: PathPattern.located($0) ?? $0)) }
+        let listedApps = appsListed(in: files, at: installLocation.path(percentEncoded: false))
+        let inspected = { (offered: [String]) in
+            offered.flatMap { appPaths(in: $0, listed: listedApps) }
+                .compactMap { AppInspector.inspect(URL(filePath: PathPattern.located($0) ?? $0)) }
         }
-        let apps = inspected(found.offered.flatMap { appPaths(in: $0) })
+        let apps = inspected(found.offered)
         let ownApps = found.othersFilled.isEmpty
-            ? apps : inspected(found.offered.filter { !found.othersFilled.contains($0) }.flatMap { appPaths(in: $0) })
+            ? apps : inspected(found.offered.filter { !found.othersFilled.contains($0) })
         var removedApps: [String: RemovedElsewhere] = [:]
         for app in apps {
             let carried = await AppExtensions.installed(carriedBy: app) { await installed.answer() }
@@ -813,17 +815,38 @@ public enum PackageReceipts {
     }
 
     /// `path` when it is an app, or else the apps a level or two inside it, as far as the guard looks for an excluded
-    /// one. An app inside another bundle is that bundle's own.
-    static func appPaths(in path: String) -> [String] {
+    /// one, and those the receipt lists deeper. An app inside another bundle is that bundle's own.
+    static func appPaths(in path: String, listed: [String] = []) -> [String] {
+        let exists = { (path: String) in URL(filePath: path).isThere }
         guard !PathComponents.isNamedAsAnApp(path) else { return [path] }
-        guard !isBundle(path, exists: { URL(filePath: $0).isThere }), let names = namesInside(path) else { return [] }
-        return names.sorted().flatMap { name -> [String] in
+        guard !isBundle(path, exists: exists), let names = namesInside(path) else { return [] }
+        let near = names.sorted().flatMap { name -> [String] in
             let inside = (path as NSString).appendingPathComponent(name)
             if PathComponents.isNamedAsAnApp(inside) { return URL(filePath: inside).isRealFolder ? [inside] : [] }
-            guard !isBundle(inside, exists: { URL(filePath: $0).isThere }) else { return [] }
+            guard !isBundle(inside, exists: exists) else { return [] }
             return (namesInside(inside) ?? []).sorted().map { (inside as NSString).appendingPathComponent($0) }
                 .filter { PathComponents.isNamedAsAnApp($0) && URL(filePath: $0).isRealFolder }
         }
+        return near + listed.filter { app in
+            guard PathComponents.isPath(app, inside: path), URL(filePath: app).isRealFolder,
+                  !near.contains(where: { $0.caseInsensitiveCompare(app) == .orderedSame })
+            else {
+                return false
+            }
+            var folder = (app as NSString).deletingLastPathComponent
+            while folder.count > path.count {
+                if isBundle(folder, exists: exists) { return false }
+                folder = (folder as NSString).deletingLastPathComponent
+            }
+            return true
+        }
+    }
+
+    /// The outermost apps whose `Info.plist` a receipt lists, for a package installed at `root`.
+    private static func appsListed(in files: [String], at root: String) -> [String] {
+        Set(files.lazy.filter { $0.hasSuffix(".app/Contents/Info.plist") }.compactMap { file in
+            PathComponents.outermostApp(of: installedPath(of: file, at: root))
+        }).sorted()
     }
 
     /// What is inside a folder, or nil for a file or a link, which is one item whatever it leads to.

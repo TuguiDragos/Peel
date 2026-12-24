@@ -696,6 +696,8 @@ Every change is below, in detail.
 
 - What another package of an app put on your Mac follows the rules of that app. Peel recommended the background jobs of
   Munki and the licensing agent of iLok License Manager, while the page of each app left it alone.
+- An app deep in a folder of its package is found too, so the page says it is still installed, and Peel asks you to quit
+  it first.
 - Move to Trash moves what its question asked about, and nothing else. When you chose another package while an app was
   quitting, Peel could move what you had selected on the page of that package instead, and History named the first
   package.
