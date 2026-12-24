@@ -741,7 +741,7 @@ Peel brings its new helper with it.
 - On macOS 27.3, once such an account turns the helper off in Login Items & Extensions, its switch there shows it
   on but no longer turns it on from that account. From that account, run `sfltool resetbtm` in Terminal, without
   `sudo`, enter an administrator name and password when macOS asks, then restart. It resets what macOS
-  records for the login and background items of every app.
+  records for the login and background items of every app, and turns on every background item you turned off.
 
 </details>
 
@@ -911,8 +911,8 @@ each app, and Peel cannot change that record.
 1. While the app is in the Trash, macOS still starts its items from there, so empty the Trash.
 2. Restart your Mac, then open System Settings again.
 3. If the app still shows, `sudo sfltool resetbtm` resets what macOS records for the login and background items of
-   every app, as the deployment guide from Apple describes it, so each app asks again for what it needs. Restart
-   once more after it.
+   every app, as the deployment guide from Apple describes it. It also turns on every background item you turned off,
+   for every app. Restart once more after it, then look through the list again.
 
 A job whose file stays in a `LaunchAgents` or `LaunchDaemons` folder is listed in Background Items, which says so
 when no app of the maker that signed its program is installed. It is listed in Orphaned Files once its program is
@@ -973,16 +973,17 @@ Run `spctl -a -vv /Applications/Peel.app` in Terminal.
 
 <br>
 
-Restart your Mac first. If Settings > Helper in Peel still asks you to allow Peel after that, run this in Terminal,
-then restart again, as the [deployment guide from Apple](https://support.apple.com/guide/deployment/depdca572563/web)
-recommends:
+Look first whether the switch beside Peel is on, in System Settings > General > Login Items & Extensions. If it is,
+restart your Mac. If Settings > Helper in Peel still asks you to allow Peel after that, run this in Terminal, then
+restart again, as the [deployment guide from Apple](https://support.apple.com/guide/deployment/depdca572563/web)
+describes:
 
 ```bash
 sudo sfltool resetbtm
 ```
 
-It resets the login and background item data of every app, not only of Peel, so other apps may ask for approval
-again.
+It resets the login and background item data of every app, not only of Peel, and turns on every background item you
+turned off. Look through the list in Login Items & Extensions after it.
 
 It happens because macOS keeps the approval of a background item by its developer and its identifier. A record left
 by an earlier copy of Peel can keep the helper waiting, even while Login Items & Extensions in System Settings

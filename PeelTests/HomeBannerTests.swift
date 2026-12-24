@@ -67,12 +67,48 @@ struct HomeBannerTests {
 
         let administrator = PermissionStep.helperWaitingAfterARestart(isAdministrator: true)
         #expect(administrator.title.key == "Still waiting after a restart")
-        #expect(administrator.line(on: .macOS26)?.key == "Run this in Terminal, then restart again. Other apps may then ask again for this approval.")
-        #expect(administrator.button == nil)
+        #expect(administrator.line(on: .macOS26)?.key == "If the switch beside Peel is on, run this in Terminal, then restart.\nIt also turns on every background item you turned off.")
+        #expect(administrator.button?.key == "Open Login Items & Extensions")
+        #expect(administrator.isButtonQuiet)
         #expect(administrator.command == "sudo sfltool resetbtm")
         let standard = PermissionStep.helperWaitingAfterARestart(isAdministrator: false)
-        #expect(standard.line(on: .macOS27Point3)?.key == "Run this in Terminal, enter an administrator name and password, then restart.\nOther apps may then ask again for this approval.")
+        #expect(standard.line(on: .macOS27Point3)?.key == "If the switch beside Peel is on, run this in Terminal, enter an administrator name and password, then restart.\nIt also turns on every background item you turned off.")
         #expect(standard.command == "sfltool resetbtm")
+    }
+
+    /// A switch left off and one macOS does not follow read alike (`SMAppService.h`), so after a restart for anything
+    /// at all the card still leads to the switch, and says for whom its command is.
+    @Test func aSwitchLeftOffStillLeadsToItAfterARestart() async throws {
+        let madeUp = try MadeUpDefaults()
+        defer { madeUp.forget() }
+        let status = StatusOfAHelper(.requiresApproval)
+        func opened(_ frontmost: FrontmostApp, bootedAt: Date) -> HomeModel {
+            HomeModel(
+                helper: status.helper(), defaults: madeUp.defaults, frontmost: frontmost,
+                readsFullDiskAccess: { .granted }, readsModelName: { nil }, bootedAt: bootedAt
+            )
+        }
+        let frontmost = FrontmostApp(observing: false)
+        let before = opened(frontmost, bootedAt: .distantPast)
+        await before.refresh()
+        frontmost.note("com.apple.systempreferences")
+        await before.refresh()
+
+        let after = opened(FrontmostApp(observing: false), bootedAt: .now)
+        await after.refresh()
+        let step = try #require(after.step)
+        #expect(step == .helperWaitingAfterARestart(isAdministrator: true))
+        #expect(step.button != nil)
+        #expect(String(localized: try #require(step.line(on: after.release))).hasPrefix("If the switch beside Peel is on"))
+        #expect(after.action(for: .helper) == nil, "the card holds the button of its permission")
+    }
+
+    /// macOS says so itself before it runs the command, and so do the card and the guide.
+    @Test func theCommandTurnsOnEveryBackgroundItemAsMacOSSays() throws {
+        let table = URL(filePath: "/System/Library/Frameworks/CoreServices.framework/Frameworks/SharedFileList.framework/Resources/Localizable.loctable")
+        let words = try #require(NSDictionary(contentsOf: table) as? [String: Any])
+        let english = try #require(words["en"] as? [String: String])
+        #expect(try #require(english["RESET_BTM_PROMPT"]).contains("enable all"))
     }
 
     @Test func aHelperStillWaitingClimbsFromSystemSettingsToARestartAndIsForgottenOnceAllowed() async throws {

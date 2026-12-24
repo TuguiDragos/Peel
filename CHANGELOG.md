@@ -186,8 +186,9 @@ Every change is below, in detail.
 - Each row says its state in a few words, and a row that is off has a button, the optional rows included. App
   Management says there is nothing to do until Peel uninstalls an app, or, on an account that is not an
   administrator, that the helper moves its apps. The circled i of a row says why Peel needs that permission.
-- When the helper still waits after you allowed it, Home says to restart your Mac, and after a restart gives the
-  command that resets the approvals of background items, with Copy.
+- When the helper still waits after System Settings was open, Home says to restart your Mac if its switch is on
+  already. After a restart it gives the command that resets what macOS records for background items, with Copy, says
+  that it also turns on the items you turned off, and still leads to the switch.
 - After Copy Command, the row of the command line tool says to paste it in Terminal and press Return.
 - On macOS 27.3, the row of the Finder extension says that the window it opens lists Peel under File Providers.
 - The button for Full Disk Access opens System Settings at the address Apple gives for macOS 13 and later, since
@@ -417,10 +418,9 @@ Every change is below, in detail.
   after it: macOS 27 gives the access to Peel while it runs.
 - The App Management row says there is nothing to do until Peel uninstalls an app, since Peel cannot see that switch
   before then, and offers to open System Settings only once macOS refuses a move.
-- After macOS refuses to move an app for want of App Management, Home names that app and the day and says that Peel
-  checks again at the next uninstall, instead of asking at every launch to check System Settings. A refused move
-  counts as App Management only for an app another team signs, on Home, in the alert after a removal, and in
-  `peel uninstall`.
+- After macOS refuses to move an app for want of App Management, Home names that app, with the day behind the circled
+  i of the row, instead of asking at every launch to check System Settings. A refused move counts as App Management
+  only for an app another team signs, on Home, in the alert after a removal, and in `peel uninstall`.
 - Home no longer slides into place when Peel opens, at the moment the window learns its title bar.
 - While macOS does not answer whether the Finder extension, the helper, or Open Peel at Login is on, only that row says
   Checking, and Home reads it again once macOS answers. Every row stayed at Checking, and Rescan never ended.

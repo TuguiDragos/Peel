@@ -250,9 +250,9 @@ extension PermissionStep {
         case .allowTheHelper: "In the list that opens, turn on the switch beside Peel."
         case .helperStillWaiting: "If the switch beside Peel is already on, restart your Mac."
         case .helperWaitingAfterARestart(isAdministrator: true):
-            "Run this in Terminal, then restart again. Other apps may then ask again for this approval."
+            "If the switch beside Peel is on, run this in Terminal, then restart.\nIt also turns on every background item you turned off."
         case .helperWaitingAfterARestart(isAdministrator: false):
-            "Run this in Terminal, enter an administrator name and password, then restart.\nOther apps may then ask again for this approval."
+            "If the switch beside Peel is on, run this in Terminal, enter an administrator name and password, then restart.\nIt also turns on every background item you turned off."
         case .repairTheHelper: "Repair installs the helper that matches this version of Peel."
         case .helperOfAnotherCopy: "This copy cannot use it. Open the copy that installed it."
         case .appManagementRefused:
@@ -266,18 +266,21 @@ extension PermissionStep {
         case .turnOnFullDiskAccess, .fullDiskAccessStillOff, .appManagementRefused: "Open System Settings"
         case .reopenForFullDiskAccess: "Reopen Peel"
         case .installTheHelper: "Install"
-        case .allowTheHelper, .helperStillWaiting: "Open Login Items & Extensions"
+        case .allowTheHelper, .helperStillWaiting, .helperWaitingAfterARestart: "Open Login Items & Extensions"
         case .repairTheHelper: "Repair"
-        case .checkFullDiskAccess, .helperOfAnotherCopy, .helperWaitingAfterARestart: nil
+        case .checkFullDiskAccess, .helperOfAnotherCopy: nil
         }
     }
 
     /// A button that offers again what the person may have done already, so it does not stand out.
     var isButtonQuiet: Bool {
-        self == .helperStillWaiting
+        switch self {
+        case .helperStillWaiting, .helperWaitingAfterARestart: true
+        default: false
+        }
     }
 
-    /// The command to copy into Terminal, under the line, which resets the approvals of every app's background items.
+    /// The command to copy into Terminal, under the line, which turns on the background items of every app.
     var command: String? {
         switch self {
         case .helperWaitingAfterARestart(let isAdministrator): isAdministrator ? "sudo sfltool resetbtm" : "sfltool resetbtm"

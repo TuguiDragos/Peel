@@ -237,10 +237,10 @@ final class HomeModel {
         case .turnOnFullDiskAccess, .fullDiskAccessStillOff: openFullDiskAccessSettings()
         case .reopenForFullDiskAccess: relaunch()
         case .installTheHelper: return await helper.install()
-        case .allowTheHelper, .helperStillWaiting: openLoginItemsSettings()
+        case .allowTheHelper, .helperStillWaiting, .helperWaitingAfterARestart: openLoginItemsSettings()
         case .repairTheHelper: return await helper.repair()
         case .appManagementRefused: openAppManagementSettings()
-        case .checkFullDiskAccess, .helperOfAnotherCopy, .helperWaitingAfterARestart: break
+        case .checkFullDiskAccess, .helperOfAnotherCopy: break
         }
         return nil
     }
