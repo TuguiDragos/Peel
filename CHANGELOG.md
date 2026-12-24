@@ -700,6 +700,12 @@ Every change is below, in detail.
   it first.
 - Nothing of a package is recommended while an app it installed is still there, since the app may use the rest. Select
   All asks first.
+- With two versions of Python from python.org, the receipt of each shows its own version. Peel listed the whole
+  framework for both, and Needs an Administrator said how to drag it to the Trash, with the other version in it.
+- Needs an Administrator leaves out what another package lists too, or what Peel holds back for any other reason, and
+  the note of such an item says both.
+- An item another package lists too is held back also when it sits inside a folder of that package. An older version of a
+  product could recommend files the newer one uses.
 - Move to Trash moves what its question asked about, and nothing else. When you chose another package while an app was
   quitting, Peel could move what you had selected on the page of that package instead, and History named the first
   package.

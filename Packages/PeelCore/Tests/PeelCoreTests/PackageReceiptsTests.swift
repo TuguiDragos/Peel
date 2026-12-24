@@ -1594,6 +1594,134 @@ struct PackageReceiptsTests {
         #expect(items.first { $0.url.lastPathComponent == "Vendor Own" }?.heldBack == nil)
     }
 
+    /// A maker names each version of a product a package of its own, and the newer one adds a file.
+    @Test func anItemInsideWhatAnotherPackageListsIsHeldBackInBoth() async throws {
+        let directory = try TemporaryDirectory()
+        let volume = PathPattern.canonical(directory.url)
+        for file in ["engine.dylib", "effects.dylib"] { try directory.file("Vendor Suite/\(file)") }
+        let files = [
+            "org.example.suite.1": "Vendor Suite\nVendor Suite/engine.dylib\n",
+            "org.example.suite.2": "Vendor Suite\nVendor Suite/engine.dylib\nVendor Suite/effects.dylib\n",
+        ]
+        let scan = await PackageReceipts.list(
+            exclusions: .none, pkgutil: Self.packages(files, on: volume, at: "/"),
+            environment: SearchEnvironment(homeDirectory: volume.appending(path: "home"), rootDirectory: volume)
+        )
+
+        let items = scan.receipts.flatMap(\.items)
+        #expect(items.map(\.url.lastPathComponent) == ["engine.dylib", "Vendor Suite"])
+        #expect(items.allSatisfy { $0.heldBack == .listedByAnotherPackage })
+    }
+
+    /// Each version of Python from python.org is a package of its own that writes into the same framework.
+    @Test(arguments: [["1.0"], ["1.0", "2.0"]])
+    func aFrameworkIsAPackagesOnlyWithEveryVersionInIt(versions: [String]) async throws {
+        let directory = try TemporaryDirectory()
+        let volume = PathPattern.canonical(directory.url)
+        let framework = "Library/Frameworks/Example.framework"
+        for version in versions {
+            try directory.file("\(framework)/Versions/\(version)/Example")
+            try directory.file("\(framework)/Versions/\(version)/Resources/Info.plist")
+            try directory.file("\(framework)/Versions/\(version)/lib/added-later.py")
+        }
+        for (link, place) in [("Versions/Current", versions[0]), ("Resources", "Versions/Current/Resources")] {
+            try FileManager.default.createSymbolicLink(
+                atPath: directory.url.appending(path: "\(framework)/\(link)").path(percentEncoded: false),
+                withDestinationPath: place
+            )
+        }
+        // An installer leaves them to root.
+        let closed = ["\(framework)/Versions", framework, "Library/Frameworks"].map { directory.url.appending(path: $0) }
+        for folder in closed { try directory.setPermissions(0o555, of: folder) }
+        defer { for folder in closed.reversed() { try? directory.setPermissions(0o755, of: folder) } }
+        let files = Dictionary(uniqueKeysWithValues: versions.map { version in
+            let own = "Versions/\(version)"
+            return ("org.example.framework-\(version)", [
+                "Resources", "Versions", "Versions/Current", own, "\(own)/Example", "\(own)/Resources",
+                "\(own)/Resources/Info.plist", "\(own)/lib",
+            ].joined(separator: "\n"))
+        })
+
+        let scan = await PackageReceipts.list(
+            exclusions: .none, pkgutil: Self.packages(files, on: volume, at: framework),
+            environment: SearchEnvironment(homeDirectory: volume.appending(path: "home"), rootDirectory: volume)
+        )
+
+        #expect(scan.receipts.count == versions.count)
+        for receipt in scan.receipts {
+            let own = String(receipt.identifier.suffix(3))
+            #expect(receipt.itemsLeftForAnAdministrator.map(\.url.lastPathComponent)
+                == [versions.count == 1 ? "Example.framework" : own])
+            for item in receipt.items where versions.count > 1 && item.url.lastPathComponent != own {
+                #expect(item.isLeftAlone && item.alsoHeldBack == .listedByAnotherPackage, "\(item.url.path)")
+            }
+        }
+    }
+
+    /// The documentation of Python goes inside its framework, from a package of its own.
+    @Test func whatAPackageAddsInsideTheFrameworkOfAnotherIsItsOwn() async throws {
+        let directory = try TemporaryDirectory()
+        let volume = PathPattern.canonical(directory.url)
+        let framework = "Library/Frameworks/Example.framework"
+        for file in ["Example", "Resources/Info.plist", "Resources/Manual/index.html"] {
+            try directory.file("\(framework)/\(file)")
+        }
+        let files = [
+            "org.example.framework": "Example\nResources\nResources/Info.plist\n",
+            "org.example.manual": "index.html\n",
+        ]
+        let scan = await PackageReceipts.list(
+            exclusions: .none,
+            pkgutil: Self.packages(
+                files, on: volume, at: framework, elsewhere: ["org.example.manual": "\(framework)/Resources/Manual"]
+            ),
+            environment: SearchEnvironment(homeDirectory: volume.appending(path: "home"), rootDirectory: volume)
+        )
+
+        let items = scan.receipts.flatMap(\.items)
+        #expect(items.map(\.url.lastPathComponent) == ["Example.framework", "index.html"])
+        #expect(items.allSatisfy { $0.heldBack == nil && $0.alsoHeldBack == nil })
+    }
+
+    /// A patch lists only the parts of an app it replaced.
+    @Test func aPartOfAnAppThatAPatchReplacedIsHeldBackInBoth() async throws {
+        let directory = try TemporaryDirectory()
+        let volume = PathPattern.canonical(directory.url)
+        let app = "Applications/Example.app"
+        for file in ["Info.plist", "MacOS/Example"] { try directory.file("\(app)/Contents/\(file)") }
+        let patch = "Example.app\nExample.app/Contents\nExample.app/Contents/MacOS\nExample.app/Contents/MacOS/Example\n"
+        let files = [
+            "org.example.app": patch + "Example.app/Contents/Info.plist\n",
+            "org.example.app.patch": patch,
+        ]
+        let scan = await PackageReceipts.list(
+            exclusions: .none, pkgutil: Self.packages(files, on: volume, at: "Applications"),
+            environment: SearchEnvironment(homeDirectory: volume.appending(path: "home"), rootDirectory: volume)
+        )
+
+        let items = scan.receipts.flatMap(\.items)
+        #expect(items.map(\.url.lastPathComponent) == ["Example.app", "MacOS"])
+        #expect(items.allSatisfy { $0.heldBack == .listedByAnotherPackage })
+    }
+
+    /// `elsewhere` gives the install location of a package that is not at `location`.
+    private static func packages(
+        _ files: [String: String], on volume: URL, at location: String, elsewhere: [String: String] = [:]
+    ) -> PackageReceipts.Pkgutil {
+        { arguments in
+            switch arguments.first {
+            case "--pkgs-plist": PkgutilAnswer.packages(files.keys.sorted())
+            case "--pkg-info-plist":
+                PkgutilAnswer.packageInfo(
+                    arguments[1], volume: volume.path(percentEncoded: false),
+                    location: elsewhere[arguments[1]] ?? location
+                )
+            case "--files": files[arguments[1]]
+            default: nil
+            }
+        }
+    }
+
     @Test func readsTheProductVersionFromTheInstallHistory() throws {
         let directory = try TemporaryDirectory()
         let entries: [[String: Any]] = [

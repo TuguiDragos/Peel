@@ -4,6 +4,10 @@ import Foundation
 enum PkgutilAnswer {
     /// `pkgutil --pkgs-plist`: the identifiers of the installed packages.
     static func packages(_ identifiers: String...) -> String {
+        packages(identifiers)
+    }
+
+    static func packages(_ identifiers: [String]) -> String {
         xml(identifiers)
     }
 

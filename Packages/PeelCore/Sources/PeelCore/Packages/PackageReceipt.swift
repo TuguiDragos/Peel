@@ -20,6 +20,8 @@ public struct PackageReceipt: Sendable, Hashable, Identifiable {
         /// or a repository), or `/Users/Shared`, which every account on the Mac uses. Or why it cannot be moved at
         /// all: it needs an administrator, and the helper would refuse it.
         public var heldBack: HoldBack?
+        /// The other reason the item stays, when `heldBack` is that the helper can't move it.
+        public var alsoHeldBack: HoldBack? = nil
         /// How an app the package installed is removed instead, by the rules its own page follows.
         public var removedElsewhere: RemovedElsewhere?
         /// An app whose own uninstaller runs once it moves, which the question before the move warns about.
@@ -35,6 +37,15 @@ public struct PackageReceipt: Sendable, Hashable, Identifiable {
         }
 
         public var id: URL { url }
+
+        /// Adds a reason the item stays, unless it has one beside the helper not reaching it.
+        mutating func holdBack(_ reason: HoldBack) {
+            if heldBack == nil {
+                heldBack = reason
+            } else if heldBack == .beyondTheHelper, alsoHeldBack == nil {
+                alsoHeldBack = reason
+            }
+        }
 
         /// True while only the helper can move the item and the helper can't act: its checkbox is off then.
         public func isLocked(canUseHelper: Bool) -> Bool {
@@ -139,12 +150,12 @@ public struct PackageReceipt: Sendable, Hashable, Identifiable {
     public var itemsWaitingForTheHelper: Int { items.count { $0.requiresPrivileges && !$0.isLeftAlone } }
 
     /// The items an administrator can remove by hand in Finder: the helper can't move them from where they are, and
-    /// neither the guard nor the rules of an app keep them in place, but for `/usr/local`, where Peel moves only links.
+    /// nothing else keeps them there, but for the guard in `/usr/local`, where Peel moves only links.
     /// None when the maker's uninstaller removes what the package left.
     public var itemsLeftForAnAdministrator: [Item] {
         guard makersUninstaller == nil else { return [] }
         return items.filter { item in
-            item.heldBack == .beyondTheHelper && item.removedElsewhere == nil
+            item.heldBack == .beyondTheHelper && item.alsoHeldBack == nil && item.removedElsewhere == nil
                 && (item.refusal == nil || item.refusal == .inUsrLocal)
         }
     }

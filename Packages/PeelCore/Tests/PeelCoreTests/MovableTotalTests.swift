@@ -101,13 +101,15 @@ struct MovableTotalTests {
             item.heldBack = .beyondTheHelper
             return item
         }
+        var ofTwoPackages = item("/Library/Frameworks/Example.framework", nil)
+        ofTwoPackages.alsoHeldBack = .listedByAnotherPackage
         let receipt = PackageReceipt(
             identifier: "org.example.pkg", version: nil, installDate: nil, volume: URL(filePath: "/"),
             items: [
                 item("/Library/Security/SecurityAgentPlugins", .staysItself),
                 item("/usr/bin/org.example.tool", .protectedLocation),
                 item("/usr/local/org.example.tool", .inUsrLocal),
-                item("/Library/Extensions/Example.kext", nil),
+                item("/Library/Extensions/Example.kext", nil), ofTwoPackages,
             ]
         )
 

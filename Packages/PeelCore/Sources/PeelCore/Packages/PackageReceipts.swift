@@ -168,7 +168,7 @@ public enum PackageReceipts {
         let asked: [(identifier: String, volume: URL?, pkgutil: Pkgutil)] =
             packages.map { ($0, nil, pkgutil) } + forTheAccount.map { ($0, environment.homeDirectory, account) }
 
-        typealias Read = (receipt: PackageReceipt, signed: [SignedPart])
+        typealias Read = (found: Found, signed: [SignedPart])
         let read: @Sendable ((identifier: String, volume: URL?, pkgutil: Pkgutil)) async -> Read = { package in
             let found = await Self.receipt(
                 package.identifier,
@@ -182,7 +182,7 @@ public enum PackageReceipts {
                 installed: installed,
                 environment: environment
             )
-            return (found.receipt, Self.signedParts(of: found, teamOf: teamOf))
+            return (found, Self.signedParts(of: found, teamOf: teamOf))
         }
         let found = await withTaskGroup(of: Read.self) { group in
             var pending = asked.filter { !$0.identifier.hasPrefix("com.apple.") }.makeIterator()
@@ -200,10 +200,10 @@ public enum PackageReceipts {
             }
             return results
         }
-        let receipts = await withMakersSteps(found, environment: environment, installedApps: installedApps)
+        let settled = await withMakersSteps(found, environment: environment, installedApps: installedApps)
         let history = InstallHistory.entries(onVolume: environment.rootDirectory)
         return PackageScan(
-            receipts: heldBackWhereShared(receipts)
+            receipts: heldBackWhereShared(settled)
                 .map { receipt in
                     var named = receipt
                     named.name = history[receipt.identifier]?.name
@@ -218,18 +218,18 @@ public enum PackageReceipts {
     /// Every item of a product with no app is left to that step, since moving one would leave the rest behind, and so
     /// is each part of an agent or of an app that Peel never moves, whichever package put it there.
     private static func withMakersSteps(
-        _ found: [(receipt: PackageReceipt, signed: [SignedPart])], environment: SearchEnvironment,
+        _ packages: [(found: Found, signed: [SignedPart])], environment: SearchEnvironment,
         installedApps: (@Sendable () async -> [InstalledApp])?
-    ) async -> [PackageReceipt] {
-        guard found.contains(where: { !$0.signed.isEmpty }), !Task.isCancelled else { return found.map(\.receipt) }
+    ) async -> [Found] {
+        guard packages.contains(where: { !$0.signed.isEmpty }), !Task.isCancelled else { return packages.map(\.found) }
         let apps = if let installedApps {
             await installedApps()
         } else {
             await AppCatalog.installedApps(in: await AppCatalog.directories(in: environment))
         }
-        return found.map { read in
-            var receipt = read.receipt
-            for part in read.signed {
+        return packages.map { package in
+            var found = package.found, receipt = found.receipt
+            for part in package.signed {
                 var rule = RemovedElsewhere.of(part: part.name, signedBy: part.team, installed: apps)
                 if part.item == nil {
                     receipt.makersUninstaller = MakersUninstaller.ofWhatIsLeft(
@@ -243,7 +243,8 @@ public enum PackageReceipts {
                     receipt.items[index].removedElsewhere = rule
                 }
             }
-            return receipt
+            found.receipt = receipt
+            return found
         }
     }
 
@@ -289,21 +290,33 @@ public enum PackageReceipts {
         return info.st_mode & S_IFMT == S_IFREG && info.st_mode & 0o111 != 0 && info.st_size > 0
     }
 
-    /// `receipts` with each item two of them list held back in both: moved from one package's page, it would leave
-    /// the other package without it.
-    private static func heldBackWhereShared(_ receipts: [PackageReceipt]) -> [PackageReceipt] {
-        var listings: [String: Int] = [:]
-        for item in receipts.flatMap(\.items) {
-            listings[PathPattern.comparablePath(of: item.url), default: 0] += 1
-        }
-        return receipts.map { receipt in
-            var receipt = receipt
-            for index in receipt.items.indices where receipt.items[index].heldBack == nil
-                && listings[PathPattern.comparablePath(of: receipt.items[index].url), default: 0] > 1 {
-                receipt.items[index].heldBack = .listedByAnotherPackage
+    /// The receipts `found`, each item another package lists too held back in both. What a package adds inside a bundle
+    /// another made, as the documentation of Python in its framework, is its own.
+    private static func heldBackWhereShared(_ found: [Found]) -> [PackageReceipt] {
+        var receipts = found.map(\.receipt)
+        var places: [String: [(package: Int, item: Int)]] = [:]
+        for (package, receipt) in receipts.enumerated() {
+            for (index, item) in receipt.items.enumerated() {
+                places[PathPattern.comparablePath(of: item.url).lowercased(), default: []].append((package, index))
             }
-            return receipt
         }
+        var listed: [Int: Set<String>] = [:]
+        for (path, items) in places {
+            for place in PathComponents.andTheFoldersAround(path) {
+                for around in places[place, default: []] {
+                    for item in items where item.package != around.package {
+                        if place != path {
+                            let lists = listed[around.package] ?? found[around.package].listed
+                            listed[around.package] = lists
+                            guard lists.contains(path) else { continue }
+                        }
+                        receipts[item.package].items[item.item].holdBack(.listedByAnotherPackage)
+                        receipts[around.package].items[around.item].holdBack(.listedByAnotherPackage)
+                    }
+                }
+            }
+        }
+        return receipts
     }
 
     /// Returns the receipts of the packages that installed `url`, asking `pkgutil` about that one path instead
@@ -495,10 +508,16 @@ public enum PackageReceipts {
 
     /// A receipt and everything it lists, so `installs(_:)` can tell whether it installed a path.
     struct Found {
-        let receipt: PackageReceipt
+        var receipt: PackageReceipt
         let files: [String]
         /// Where the package put what it lists. One installed into a bundle, an app's own folder, made that bundle.
         var installLocation: URL?
+
+        /// Where everything it lists is, in lowercase.
+        var listed: Set<String> {
+            guard let root = installLocation?.path(percentEncoded: false) else { return [] }
+            return Set(files.map { installedPath(of: $0, at: root).lowercased() })
+        }
 
         func installs(_ path: String) -> Bool {
             guard let installLocation, !files.isEmpty else { return false }
@@ -597,20 +616,20 @@ public enum PackageReceipts {
             let isShared = shared.contains { PathComponents.isPath(place, atOrInside: $0) }
             let isFilledByOthers = found.othersFilled.contains(path)
             let app = apps.first { PathComponents.isPath(PathPattern.comparablePath(of: $0.url), atOrInside: place) }
+            let seen = uninstaller?.holdBack(for: url)
+                ?? KeptOnlyHere.reason(
+                    for: url.path(percentEncoded: false), home: environment.homeDirectory.path(percentEncoded: false),
+                    root: volume.path(percentEncoded: false)
+                ) ?? HoldBack.seen(in: contents) ?? contents.flatMap(KeptOnlyHere.reason(seenIn:))
+                ?? (isShared ? .sharedWithEveryone : nil) ?? (isFilledByOthers ? .holdsWhatOthersPut : nil)
             let heldBack: HoldBack? = if SignInPlugIns.isOne(url, root: volume) {
                 .signInPlugIn
             } else if parent.isOnAReadOnlyDisk {
                 .onAReadOnlyDisk
             } else if requiresPrivileges && reach.isBeyond(url) {
                 .beyondTheHelper
-            } else if let held = uninstaller?.holdBack(for: url) {
-                held
             } else {
-                KeptOnlyHere.reason(
-                    for: url.path(percentEncoded: false), home: environment.homeDirectory.path(percentEncoded: false),
-                    root: volume.path(percentEncoded: false)
-                ) ?? HoldBack.seen(in: contents) ?? contents.flatMap(KeptOnlyHere.reason(seenIn:))
-                    ?? (isShared ? .sharedWithEveryone : nil) ?? (isFilledByOthers ? .holdsWhatOthersPut : nil)
+                seen
             }
             items.append(PackageReceipt.Item(
                 url: url,
@@ -618,6 +637,7 @@ public enum PackageReceipts {
                 requiresPrivileges: requiresPrivileges,
                 refusal: removalGuard.refusal(of: url),
                 heldBack: heldBack,
+                alsoHeldBack: heldBack == .beyondTheHelper ? seen : nil,
                 removedElsewhere: url.isNamedAsAnApp
                     ? removedApps[place]
                     : apps.lazy.filter { PathComponents.isPath(PathPattern.comparablePath(of: $0.url), inside: place) }
@@ -857,18 +877,25 @@ public enum PackageReceipts {
     }
 
     /// Whether the package made `bundle`, rather than writing only inside it: its receipt lists the bundle's own
-    /// `Info.plist`, or a framework's `Resources` link, which `pkgutil` lists as one line with nothing through it.
+    /// `Info.plist`, or a framework's `Resources` link, which `pkgutil` lists as one line with nothing through it, and
+    /// every version a framework holds.
     private static func made(_ bundle: String, listed: Set<String>, namesInside: (String) -> [String]?) -> Bool {
         let inside = { (bundle as NSString).appendingPathComponent($0) }
         let lists = { listed.contains(inside($0).lowercased()) }
-        return lists("Contents/Info.plist") || lists("Resources/Info.plist")
+        guard lists("Contents/Info.plist") || lists("Resources/Info.plist")
             || lists("Resources") && namesInside(inside("Resources")) == nil
+        else { return false }
+        return (namesInside(inside("Versions")) ?? []).map { "Versions/\($0)" }
+            .allSatisfy { lists($0) || namesInside(inside($0)) == nil }
     }
 
-    /// A folder with an extension and an `Info.plist` in `Contents`, or in `Resources` for a framework. A dot alone
-    /// is no bundle: `Logitech.localized` is a plain folder.
+    /// A folder with an extension and an `Info.plist` in `Contents`, or in `Resources` for a framework or for one of
+    /// its versions. A dot alone is no bundle: `Logitech.localized` is a plain folder.
     private static func isBundle(_ path: String, exists: (String) -> Bool) -> Bool {
-        guard !(path as NSString).pathExtension.isEmpty else { return false }
+        let versions = (path as NSString).deletingLastPathComponent as NSString
+        let isAVersion = versions.lastPathComponent == "Versions"
+            && (versions.deletingLastPathComponent as NSString).pathExtension == "framework"
+        guard !(path as NSString).pathExtension.isEmpty || isAVersion else { return false }
         return ["Contents/Info.plist", "Resources/Info.plist"].contains {
             exists((path as NSString).appendingPathComponent($0))
         }

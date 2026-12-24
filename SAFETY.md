@@ -1065,6 +1065,10 @@ These are never listed either:
 
 - **A folder a package made that now holds what something else put there** is never selected for you, since that may
   be the files of another program or yours.
+- **What another package lists too** is never selected for you, also when it is inside a folder that package lists whole.
+  A framework two packages write into, such as Python with two versions from python.org, is not listed whole: each
+  package shows its own version.
+- **Needs an Administrator** gives the steps in Finder only for what nothing else holds back.
 - **What holds on the page of an app holds here too.** An authorization plug-in is never moved, an app with a system
   extension is left to Finder, and the receipt of a product names the uninstaller of its maker once its app is gone.
   [Uninstalling an app](#uninstalling-an-app) says each in full.

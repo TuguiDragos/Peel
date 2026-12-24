@@ -18,6 +18,9 @@ struct PackageDetailView: View {
     @State private var quitting = QuitBeforeRemoving()
     let receipt: PackageReceipt
 
+    /// The page can also list what only an administrator can move and Peel leaves alone for another reason.
+    static let howToRemove: LocalizedStringResource = "Only an administrator can move what Show in Finder selects, and the Peel\u{00A0}helper cannot. To remove it, drag it from there to the Trash, and enter an administrator name and password."
+
     /// What runs from `apps` and is asked to quit before they move, each once, by the rule an app's own page follows.
     static func toQuit(
         _ apps: [InstalledApp], among running: [RunningCopies.Process], installedApps: [InstalledApp]
@@ -126,7 +129,7 @@ struct PackageDetailView: View {
                     detail: nil,
                     kind: .note,
                     systemImage: "lock.shield",
-                    step: AdministratorItemsView.howToRemove
+                    step: Self.howToRemove
                 ) {
                     Button("Show in Finder") {
                         NSWorkspace.shared.activateFileViewerSelecting(forAnAdministrator.map(\.url))
@@ -336,7 +339,8 @@ struct PackageDetailView: View {
                 url: item.url,
                 icon: item.url.isNamedAsAnApp ? .file(item.url) : .symbol("doc"),
                 detail: item.refusal?.explanation,
-                warning: item.refusal == nil ? note(for: item) : nil,
+                warning: item.refusal == nil
+                    ? Self.note(for: item, mayNeedFullDiskAccess: home.fullDiskAccessMayBeMissing) : nil,
                 size: item.size ?? 0,
                 isMeasured: item.size != nil,
                 isLocked: isLocked(item),
@@ -371,14 +375,14 @@ struct PackageDetailView: View {
         item.isLocked(canUseHelper: helper.canAct)
     }
 
-    private func note(for item: PackageReceipt.Item) -> String? {
+    static func note(for item: PackageReceipt.Item, mayNeedFullDiskAccess: Bool) -> String? {
         if let removedElsewhere = item.removedElsewhere { return String(localized: removedElsewhere.explanation) }
         guard let heldBack = item.heldBack else { return nil }
-        let why = String(
-            localized: heldBack.explanation(mayNeedFullDiskAccess: home.fullDiskAccessMayBeMissing)
-        )
-        guard heldBack == .beyondTheHelper, item.url.isKernelExtension else { return why }
-        return ([why] + KernelExtensionNotes.lines()).joined(separator: "\n\n")
+        let why = [heldBack, item.alsoHeldBack].compactMap(\.self).map {
+            String(localized: $0.explanation(mayNeedFullDiskAccess: mayNeedFullDiskAccess))
+        }
+        let steps = heldBack == .beyondTheHelper && item.url.isKernelExtension ? KernelExtensionNotes.lines() : []
+        return (why + steps).joined(separator: "\n\n")
     }
 
 }

@@ -171237,6 +171237,7 @@
         }
       }
     },
+    "Only an administrator can move what Show in Finder selects, and the Peel helper cannot. To remove it, drag it from there to the Trash, and enter an administrator name and password." : {},
     "Only an administrator can put it on the path. Settings gives a line for your shell instead." : {
       "localizations" : {
         "cs" : {

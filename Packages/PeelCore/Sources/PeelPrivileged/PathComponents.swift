@@ -22,6 +22,12 @@ public enum PathComponents {
         return names.count > folderNames.count && names.starts(with: folderNames)
     }
 
+    /// The absolute `path` and each folder around it, the nearest first, but for the root of the disk.
+    public static func andTheFoldersAround(_ path: some StringProtocol) -> [String] {
+        let names = of(path)
+        return names.indices.reversed().map { "/" + names[...$0].joined(separator: "/") }
+    }
+
     /// Whether `name` is an app's, as macOS reads it: its extension is `app` in any case, so `Tool.APP` is an app and
     /// a folder named only `.app` is not. A path is read by its last name.
     public static func isNamedAsAnApp(_ name: String) -> Bool {
