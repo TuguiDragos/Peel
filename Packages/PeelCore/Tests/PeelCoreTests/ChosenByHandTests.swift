@@ -166,6 +166,48 @@ struct ChosenByHandTests {
         #expect(started == [Self.reef.url])
     }
 
+    @Test func aPageMadeWhileTheHelperIsAwayStartsFromTheChoicesOnceItIsBack() {
+        let (caches, logs) = (Self.file("Tide"), Self.file("Tide Logs"))
+        let ofTide = Self.uninstallation(Self.tide, [caches, logs], needsTheHelper: true)
+        let two = Self.bulk(ofTide, Self.uninstallation(Self.reef, []))
+        var first = UninstallSelection()
+        let selected = first.update([], in: ofTide, canUseHelper: true).subtracting([caches.url])
+        let chosen = first.chosenByHand(selected, in: ofTide)
+
+        var own = UninstallSelection()
+        let without = own.start(with: own.update([], in: ofTide, canUseHelper: false), changedBy: chosen, in: ofTide)
+        #expect(without.isEmpty)
+        #expect(own.update(without, in: ofTide, canUseHelper: true) == selected)
+
+        var several = UninstallSelection()
+        let started = several.start(
+            with: several.update([], in: two, canUseHelper: false), changedBy: [Self.tide.url: chosen], in: two
+        )
+        #expect(started == [Self.reef.url])
+        #expect(several.update(started, in: two, canUseHelper: true) == selected.union([Self.reef.url]))
+    }
+
+    /// Reef was changed while the helper was away, so nothing of Tide comes back on this page. The next one suggests
+    /// it again, as it was left.
+    @Test func whatWasDeselectedStaysSoOnTheNextPageThoughAnotherAppWasChangedMeanwhile() {
+        let (caches, logs) = (Self.file("Tide"), Self.file("Tide Logs"))
+        let ofReef = Self.uninstallation(Self.reef, [Self.file("Reef")])
+        let two = Self.bulk(Self.uninstallation(Self.tide, [caches, logs], needsTheHelper: true), ofReef)
+        var first = UninstallSelection()
+        let suggested = first.update([], in: two, canUseHelper: true)
+        let selected = first.personChanged(from: suggested, to: suggested.subtracting([caches.url]), in: two)
+        let without = first.update(selected, in: two, canUseHelper: false)
+        let changed = first.personChanged(from: without, to: [Self.reef.url], in: two)
+        #expect(first.update(changed, in: two, canUseHelper: true) == [Self.reef.url])
+
+        var second = UninstallSelection()
+        let started = second.start(
+            with: second.update([], in: two, canUseHelper: true),
+            changedBy: first.chosenByHand([Self.reef.url], in: two), in: two
+        )
+        #expect(started == [Self.reef.url, Self.tide.url, logs.url])
+    }
+
     @Test func aFileChosenForAnAppThatStayedThenIsStillSelected() {
         let (caches, review) = (Self.file("Tide"), Self.file("Tides", confidence: .possible))
         let ofTide = Self.uninstallation(Self.tide, [caches, review], needsTheHelper: true)

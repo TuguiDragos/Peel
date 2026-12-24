@@ -176,6 +176,9 @@ The page shows every match with its reason.
 - The page is made again when the batch changes, when the app updates, and when the person comes back from another
   page. While the checkbox or the row of an app is chosen in the list, each new page starts from what the person changed
   of the suggestion for it (`ChosenByHand`). A row left as suggested follows the suggestion of the new page.
+- An app that needs the helper has to stay while the helper does not answer, so nothing of it stays selected. Once the
+  helper is back, the suggestion for it comes back with what the person had changed, unless they changed something on
+  the page meanwhile.
 
 ### 5. Move
 

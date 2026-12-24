@@ -155,6 +155,39 @@ struct UninstallSelectionTests {
         #expect(changed.update([possible.url], in: plan, canUseHelper: true) == [possible.url])
     }
 
+    /// What the person changed before the helper went is still theirs once it is back and the app can go again.
+    @Test func whatThePersonChangedBeforeTheHelperWentIsAsTheyLeftItOnceItIsBack() {
+        let (own, logs) = (leftover("com.example.app"), leftover("com.example.app.logs"))
+        let possible = leftover("Example", confidence: .possible)
+        let plan = uninstallation(appRequiresPrivileges: true, [own, logs, possible])
+        var choices = UninstallSelection()
+        let suggested = choices.update([], in: plan, canUseHelper: true)
+        let selected = suggested.subtracting([own.url]).union([possible.url])
+
+        for _ in 0..<2 {
+            let without = choices.update(selected, in: plan, canUseHelper: false)
+            #expect(without.isEmpty)
+            #expect(choices.update(without, in: plan, canUseHelper: true) == selected)
+        }
+    }
+
+    @Test func oneOfSeveralAppsIsAsThePersonLeftItOnceTheHelperIsBack() {
+        let (own, logs) = (leftover("com.example.app"), leftover("com.example.app.logs"))
+        let others = leftover("com.example.other")
+        let bulk = BulkUninstallation(uninstallations: [
+            uninstallation(appRequiresPrivileges: true, [own, logs]), uninstallation(of: other, [others]),
+        ])
+        for leaves in [own.url, app.url] {
+            var choices = UninstallSelection()
+            let suggested = choices.update([], in: bulk, canUseHelper: true)
+            let selected = choices.personChanged(from: suggested, to: suggested.subtracting([leaves]), in: bulk)
+
+            let without = choices.update(selected, in: bulk, canUseHelper: false)
+            #expect(without == [other.url, others.url])
+            #expect(choices.update(without, in: bulk, canUseHelper: true) == selected)
+        }
+    }
+
     /// Several apps' page keeps what the person deselected through its scans, as an app's own page does.
     @Test func severalAppsKeepWhatThePersonDeselectedWhenTheyScanAgain() {
         let own = leftover("com.example.app")

@@ -4,10 +4,11 @@ public import Foundation
 /// helper comes and goes.
 ///
 /// When an app comes to stay, what it holds was chosen for it going, so none of it stays selected: its files would
-/// go and leave it without them. When it can go again, Peel's suggestion comes back for it only if the person left
-/// the selection as Peel made it. On several apps' page, an app whose bundle the person deselects stays too, and
-/// selecting the bundle again brings back its files as they were (`personChanged(from:to:in:)`). Two copies of an
-/// app share its files, which stay while either copy does, and each copy's bundle goes or stays on its own.
+/// go and leave it without them. When it can go again, Peel's suggestion comes back for it as the person had changed
+/// it, but only if they left the selection as Peel made it meanwhile. On several apps' page, an app whose bundle the
+/// person deselects stays too, and selecting the bundle again brings back its files as they were
+/// (`personChanged(from:to:in:)`). Two copies of an app share its files, which stay while either copy does, and each
+/// copy's bundle goes or stays on its own.
 public struct UninstallSelection: Sendable {
     /// Whether an app stays, and what it holds: its files, and the bundle of each chosen copy.
     private struct App {
@@ -22,6 +23,10 @@ public struct UninstallSelection: Sendable {
     /// The files that left the selection as apps came to stay, each with the apps keeping it out, by
     /// `InstalledApp.reference`: those that came to stay after it was selected.
     private var setAside: [URL: Set<String>] = [:]
+    /// The apps that had to stay at the last update, by where each is, and what the person had changed of an app before
+    /// it had to, until the suggestion for it comes back.
+    var hadToStay: Set<URL> = []
+    var changedBefore: [URL: ChosenByHand] = [:]
     /// What a checkbox can select as of the last update.
     public private(set) var selectable: Set<URL> = []
     /// Whether the last update suggested everything a checkbox can select, rather than what Peel recommends.
@@ -41,13 +46,17 @@ public struct UninstallSelection: Sendable {
             bundles: [uninstallation.app.url]
         )
         let selectable = uninstallation.selectable(canUseHelper: canUseHelper)
-        return update(
+        let (chosen, isAsMade) = (chosenByHand(selected, in: uninstallation), selected == kept.made)
+        let updated = update(
             selected,
             apps: [uninstallation.app.reference: app],
             selectable: selectable,
             suggested: everything ? selectable : uninstallation.suggestedSelection(canUseHelper: canUseHelper),
             everything: everything
         )
+        let staying = app.stays ? app.bundles : []
+        let back = changed([uninstallation.app.url: chosen], nowStaying: staying, isAsMade: isAsMade)
+        return back.first.map { start(with: updated, changedBy: $0.value, in: uninstallation) } ?? updated
     }
 
     public mutating func update(
@@ -58,22 +67,39 @@ public struct UninstallSelection: Sendable {
     ) -> Set<URL> {
         let selectable = bulk.selectable(canUseHelper: canUseHelper)
         var apps: [String: App] = [:]
+        var haveToStay: Set<URL> = []
         for uninstallation in bulk.uninstallations {
             let reference = uninstallation.app.reference
             let bundle = uninstallation.app.url
             let isKept = kept.hasOffered(bundle) && selectable.contains(bundle) && !selected.contains(bundle)
             var app = apps[reference] ?? App(stays: false, files: bulk.files(of: reference), bundles: [])
-            app.stays = app.stays || uninstallation.appStays(canUseHelper: canUseHelper) || isKept
+            if uninstallation.appStays(canUseHelper: canUseHelper) { haveToStay.insert(bundle) }
+            app.stays = app.stays || haveToStay.contains(bundle) || isKept
             app.bundles.insert(bundle)
             apps[reference] = app
         }
-        return update(
+        let (chosen, isAsMade) = (chosenByHand(selected, in: bulk), selected == kept.made)
+        let updated = update(
             selected,
             apps: apps,
             selectable: selectable,
             suggested: everything ? selectable : bulk.suggestedSelection(canUseHelper: canUseHelper),
             everything: everything
         )
+        let back = changed(chosen, nowStaying: haveToStay, isAsMade: isAsMade)
+        return back.isEmpty ? updated : start(with: updated, changedBy: back, in: bulk)
+    }
+
+    /// Keeps what was `chosen` for the apps that have to stay from now on, and answers what was kept for those whose
+    /// suggestion just came back.
+    private mutating func changed(
+        _ chosen: [URL: ChosenByHand], nowStaying staying: Set<URL>, isAsMade: Bool
+    ) -> [URL: ChosenByHand] {
+        for app in staying.subtracting(hadToStay) { changedBefore[app] = chosen[app] }
+        let back = isAsMade ? changedBefore.filter { hadToStay.contains($0.key) && !staying.contains($0.key) } : [:]
+        for app in back.keys { changedBefore[app] = nil }
+        hadToStay = staying
+        return back
     }
 
     /// Carries a change the person made on several apps' page from `previous` to `selected` over to the files of
