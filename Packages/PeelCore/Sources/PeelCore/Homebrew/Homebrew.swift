@@ -201,7 +201,8 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         public var isEmpty: Bool { places.isEmpty && environments.isEmpty }
     }
 
-    /// A place around environments is named by them alone.
+    /// What of the person's an uninstall by Homebrew deletes. Of a place that keeps environments, only the folder they
+    /// are in is named, since the rest of it is what Homebrew installed.
     public func deletesForGood(
         home: URL = .homeDirectory, root: URL = URL(filePath: "/", directoryHint: .isDirectory)
     ) -> DeletedForGood {
