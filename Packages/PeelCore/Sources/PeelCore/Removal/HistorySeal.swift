@@ -85,7 +85,7 @@ public struct HistorySeal: Sendable {
         return [errSecSuccess, errSecDuplicateItem].contains(KeychainKey.add(seal.key))
     }
 
-    /// The one read of the key, made once it is allowed, on a thread of its own: the Keychain may wait for the person.
+    /// The one read of the key, made once it is allowed, on a thread of its own: the Keychain may keep it waiting.
     final class Reading: Sendable {
         private struct State {
             var read: (@Sendable () -> HistorySeal?)?
@@ -194,8 +194,8 @@ public struct HistorySeal: Sendable {
     }
 }
 
-/// The key of History's seal, a generic password in the Keychain that only the app that made it reads without
-/// macOS asking the person.
+/// The key of History's seal, a generic password in the account's login keychain that only the app that made it reads
+/// without macOS asking the person.
 enum KeychainKey {
     /// The item, by its class, service, and account alone, so an item another program named alike is never it.
     static var query: [String: Any] {
@@ -206,19 +206,48 @@ enum KeychainKey {
         ]
     }
 
+    /// The one keychain the key is read from. Any program of the account can put a keychain of its own first among
+    /// those macOS searches, with an item there under the same names.
+    @diagnose(DeprecatedDeclaration, as: ignored, reason: "Nothing newer names one keychain kept in a file (TN3137)")
+    static var loginKeychain: SecKeychain? {
+        let file = URL.homeDirectory.appending(path: "Library/Keychains/login.keychain-db")
+        var keychain: SecKeychain?
+        return SecKeychainOpen(file.path(percentEncoded: false), &keychain) == errSecSuccess ? keychain : nil
+    }
+
+    static func asking(_ keychain: SecKeychain) -> [String: Any] {
+        var item = query
+        item[kSecMatchSearchList as String] = [keychain]
+        item[kSecReturnData as String] = true
+        return item
+    }
+
     static func read() -> SymmetricKey? {
-        var found: CFTypeRef?
-        var asked = query
-        asked[kSecReturnData as String] = true
-        switch SecItemCopyMatching(asked as CFDictionary, &found) {
-        case errSecSuccess:
-            guard let data = found as? Data, data.count == 32 else { return nil }
-            return SymmetricKey(data: data)
-        case errSecItemNotFound:
-            return make()
-        default:
-            return nil
+        guard let loginKeychain else { return nil }
+        return withNoQuestion {
+            var found: CFTypeRef?
+            switch SecItemCopyMatching(asking(loginKeychain) as CFDictionary, &found) {
+            case errSecSuccess:
+                guard let data = found as? Data, data.count == 32 else { return nil }
+                return SymmetricKey(data: data)
+            case errSecItemNotFound:
+                return make()
+            default:
+                return nil
+            }
         }
+    }
+
+    /// Before it gives an app an item another program made, macOS asks for the person's password in the name of that
+    /// app. Such an item is no key of Peel's, so it counts as none. No option of `SecItemCopyMatching` keeps macOS from
+    /// asking about a keychain kept in a file, only this switch, which is the whole process's while the key is read.
+    @diagnose(DeprecatedDeclaration, as: ignored, reason: "The only switch for a keychain kept in a file")
+    private static func withNoQuestion<Answer>(_ read: () -> Answer) -> Answer {
+        var mayAsk: DarwinBoolean = true
+        SecKeychainGetUserInteractionAllowed(&mayAsk)
+        SecKeychainSetUserInteractionAllowed(false)
+        defer { SecKeychainSetUserInteractionAllowed(mayAsk.boolValue) }
+        return read()
     }
 
     static func delete() -> Bool {
@@ -231,10 +260,16 @@ enum KeychainKey {
     }
 
     static func add(_ key: SymmetricKey) -> OSStatus {
+        guard let loginKeychain else { return errSecNoSuchKeychain }
+        return SecItemAdd(adding(key, to: loginKeychain) as CFDictionary, nil)
+    }
+
+    static func adding(_ key: SymmetricKey, to keychain: SecKeychain) -> [String: Any] {
         var item = query
+        item[kSecUseKeychain as String] = keychain
         item[kSecAttrLabel as String] = "Peel History"
         item[kSecValueData as String] = key.withUnsafeBytes { Data($0) }
-        return SecItemAdd(item as CFDictionary, nil)
+        return item
     }
 }
 

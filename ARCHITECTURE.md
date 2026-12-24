@@ -348,6 +348,8 @@ These steps happen only for what really moved:
 - **Each record and journal line the app writes carries a seal** (`HistorySeal`), since any program of the account can
   write the History files. The seal is an HMAC with a key the app keeps in the keychain and reads once, at launch,
   beside the rest.
+  - The key is asked of the login keychain alone, since any program can put a keychain of its own before it, and with the
+    questions of macOS off, since macOS asks only about an item another program made (`KeychainKey`).
   - Only what writes History or judges a seal waits for that read (`HistorySeal.answered`).
   - Put Back moves nothing for a record whose seal does not match. For a record without a seal, it puts an item back
     into a place macOS guards (`GuardedPlace`) only once the person says so, and so for any record when only a link on

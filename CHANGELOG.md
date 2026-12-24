@@ -478,6 +478,9 @@ Every change is below, in detail.
 - When Peel cannot check the record of an item, Put Back asks before it takes the item into Desktop, Documents,
   Downloads, iCloud Drive, or the container of another app also when a link on its path leads there, and your yes
   counts only for the places the question names.
+- Peel reads the key that seals History from your login keychain alone, and macOS no longer asks for your password in
+  the name of Peel over a key another program or another copy of Peel made. History goes on without the seal then, and
+  Put Back asks before it takes an item into one of those places.
 - Put Back asks the same about any item when a link put on its path since the move leads into one of those places, and
   Undo leaves such an item in the Trash. The question now says what to decide by: whether the item was there before.
 - Putting back thousands of items the Peel helper moved takes seconds, as the move did. The helper read and wrote its

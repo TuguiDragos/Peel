@@ -3,6 +3,7 @@ import CryptoKit
 import Foundation
 @testable import PeelCommandLine
 @testable import PeelCore
+import Security
 import Synchronization
 import Testing
 
@@ -328,6 +329,24 @@ struct HistorySealTests {
         let lines = journal.entries().filter { $0.isBeforeTheMove != true }
         #expect(!lines.isEmpty)
         #expect(lines.map { seal.trust(of: $0) }.allSatisfy { $0 == .sealed })
+    }
+
+    /// Any program can put a keychain of its own first among those macOS searches.
+    @Test func theKeyIsAskedOfTheLoginKeychainAlone() throws {
+        let login = try #require(KeychainKey.loginKeychain)
+        let added = KeychainKey.adding(SymmetricKey(size: .bits256), to: login)
+
+        #expect(path(of: login).hasSuffix("/Library/Keychains/login.keychain-db"))
+        #expect(KeychainKey.asking(login)[kSecMatchSearchList as String] as? [SecKeychain] == [login])
+        #expect(CFEqual(added[kSecUseKeychain as String] as CFTypeRef, login))
+    }
+
+    @diagnose(DeprecatedDeclaration, as: ignored, reason: "Nothing newer says where a keychain kept in a file is")
+    private func path(of keychain: SecKeychain) -> String {
+        var length = UInt32(PATH_MAX)
+        var path = [CChar](repeating: 0, count: Int(length))
+        guard SecKeychainGetPath(keychain, &length, &path) == errSecSuccess else { return "" }
+        return String(decoding: path.prefix(Int(length)).map { UInt8(bitPattern: $0) }, as: UTF8.self)
     }
 
     @Test func theKeyIsReadOnceAndOnlyWhereItIsAllowed() async {

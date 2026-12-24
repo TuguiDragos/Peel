@@ -471,6 +471,9 @@ The record is also a file any process running as you can rewrite. So Put Back re
 - **The seal.** Each record, and each line of the journal Peel writes, carries a seal: an HMAC made with a key the app
   keeps in your keychain as Peel History. So a record another program wrote or changed cannot send Put Back anywhere:
   one whose seal does not match moves nothing.
+- **The key.** Peel reads it from your login keychain alone, where macOS gives an item back without a question only to
+  the app that made it. A key in any other keychain is not looked for, and one macOS would ask you about, as it does for
+  a key another program put there, counts as no key.
 - **A record with no seal** was written by an earlier version, or by the `peel` command, which never reads that key.
   It goes back into your Desktop, Documents, Downloads, iCloud Drive, or the container of another app only once you
   say so, and `peel restore --yes` leaves it in the Trash. Peel asks about the place the path leads to, through any link
