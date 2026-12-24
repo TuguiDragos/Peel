@@ -532,6 +532,7 @@ Every change is below, in detail.
   move could take a file you had kept. What you change on the page of one app also holds once you select a second.
 - When the Peel helper stops answering for a moment, an app that needs it comes back as you had left it: what you
   deselected stays deselected, and an app you chose to keep stays out. Peel put its own suggestion back over both.
+- On the page of several apps, a file you select of an app you keep stays selected when Peel scans the page again.
 - An app that opens at login through a launch agent of its own is asked to quit before an uninstall, as any open app
   is, so it can save what is open. Peel used to stop it with its launch job, without asking. `peel uninstall` asks you
   to quit it first too.

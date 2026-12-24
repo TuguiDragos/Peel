@@ -24,9 +24,9 @@ public struct UninstallSelection: Sendable {
     /// `InstalledApp.reference`: those that came to stay after it was selected.
     private var setAside: [URL: Set<String>] = [:]
     /// The apps that had to stay at the last update, by where each is, and what the person had changed of an app before
-    /// it had to, until the suggestion for it comes back.
+    /// it had to, but for what stayed selected, until the suggestion for it comes back.
     var hadToStay: Set<URL> = []
-    var changedBefore: [URL: ChosenByHand] = [:]
+    var changedBefore: [URL: ChosenByHand.Changes] = [:]
     /// What a checkbox can select as of the last update.
     public private(set) var selectable: Set<URL> = []
     /// Whether the last update suggested everything a checkbox can select, rather than what Peel recommends.
@@ -55,7 +55,7 @@ public struct UninstallSelection: Sendable {
             everything: everything
         )
         let staying = app.stays ? app.bundles : []
-        let back = changed([uninstallation.app.url: chosen], nowStaying: staying, isAsMade: isAsMade)
+        let back = changed([uninstallation.app.url: chosen], nowStaying: staying, isAsMade: isAsMade, now: updated)
         return back.first.map { start(with: updated, changedBy: $0.value, in: uninstallation) } ?? updated
     }
 
@@ -86,17 +86,17 @@ public struct UninstallSelection: Sendable {
             suggested: everything ? selectable : bulk.suggestedSelection(canUseHelper: canUseHelper),
             everything: everything
         )
-        let back = changed(chosen, nowStaying: haveToStay, isAsMade: isAsMade)
+        let back = changed(chosen, nowStaying: haveToStay, isAsMade: isAsMade, now: updated)
         return back.isEmpty ? updated : start(with: updated, changedBy: back, in: bulk)
     }
 
-    /// Keeps what was `chosen` for the apps that have to stay from now on, and answers what was kept for those whose
-    /// suggestion just came back.
+    /// Keeps what was `chosen` for the apps that have to stay from now on and is not `selected` any more, and answers
+    /// what was chosen for those whose suggestion just came back.
     private mutating func changed(
-        _ chosen: [URL: ChosenByHand], nowStaying staying: Set<URL>, isAsMade: Bool
+        _ chosen: [URL: ChosenByHand], nowStaying staying: Set<URL>, isAsMade: Bool, now selected: Set<URL>
     ) -> [URL: ChosenByHand] {
-        for app in staying.subtracting(hadToStay) { changedBefore[app] = chosen[app] }
-        let back = isAsMade ? changedBefore.filter { hadToStay.contains($0.key) && !staying.contains($0.key) } : [:]
+        for app in staying.subtracting(hadToStay) { changedBefore[app] = chosen[app]?.changes.leavingOut(selected) }
+        let back = isAsMade ? chosen.filter { hadToStay.contains($0.key) && !staying.contains($0.key) } : [:]
         for app in back.keys { changedBefore[app] = nil }
         hadToStay = staying
         return back
@@ -160,7 +160,11 @@ public struct UninstallSelection: Sendable {
             if app.stays {
                 suggested.subtract(app.files)
             }
-            guard let before = stayed[reference], before != app.stays else { continue }
+            guard let before = stayed[reference], before != app.stays else {
+                // Every file of an app that stays left the selection with it, so one selected since is the person's.
+                if app.stays { kept.keepAsChosen(selected.intersection(app.files)) }
+                continue
+            }
             let holds = app.files.union(app.bundles)
             if app.stays || isAsMade {
                 kept.forget(holds)

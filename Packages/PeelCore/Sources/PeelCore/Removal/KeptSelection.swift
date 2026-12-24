@@ -35,6 +35,13 @@ public struct KeptSelection: Sendable {
         offered[url] != nil
     }
 
+    /// Takes `urls` as chosen by the person, so they stay selected though Peel no longer suggests them.
+    mutating func keepAsChosen(_ urls: Set<URL>) {
+        for url in urls where hasOffered(url) {
+            offered[url] = false
+        }
+    }
+
     /// Forgets what was chosen for `urls`, so the next update gives them Peel's suggestion as if they were new.
     public mutating func forget(_ urls: Set<URL>) {
         for url in urls {
