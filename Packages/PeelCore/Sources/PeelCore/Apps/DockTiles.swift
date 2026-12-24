@@ -24,9 +24,8 @@ public protocol DockTileStore: Sendable {
 }
 
 extension DockTileStore {
-    /// Restarts the Dock on what `change` wrote. As it quits the Dock can save its own lists over that, so `change`
-    /// runs again on what it left, and says whether it had to write. The Dock that started before that write is ended
-    /// too.
+    /// Restarts the Dock on what `change` wrote. The Dock can save its own lists over that as it quits, so `change`
+    /// runs again on what it left, and answers whether it wrote.
     func restartTheDock(on change: () -> Bool) async {
         await endTheDock(withoutSaving: false)
         for _ in 0..<3 {
@@ -253,7 +252,7 @@ public struct DockTiles: Sendable {
             guard !wanted.isEmpty, var tiles = store.tiles(in: list) else { continue }
             let there = Set(tiles.compactMap(Self.path(of:)))
             let entries = wanted.filter { !there.contains($0.key) }.flatMap(\.entries).filter { $0.list == list }
-            // The tile of an app the person moved keeps the place it had before.
+            // A tile can still name the place its app had before the person moved it, so that path is looked for too.
             let missing = entries.sorted { $0.index < $1.index }.compactMap { entry in
                 (try? PropertyListSerialization.propertyList(from: entry.tile, format: nil)).map { (entry, $0) }
             }.filter { _, tile in Self.path(of: tile).map(there.contains) != true }

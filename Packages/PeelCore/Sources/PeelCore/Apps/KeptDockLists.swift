@@ -57,11 +57,8 @@ extension DockTiles {
         }
     }
 
-    /// Puts what is `kept` back in `lists`, before the tiles added meanwhile, and restarts the Dock, once the setting
-    /// that emptied them is off. Answers what stays kept, for a list macOS didn't save.
-    ///
-    /// A setting turned off `elsewhere` may have been off for long: a list with anything in it is the person's by now,
-    /// and only an empty one is filled.
+    /// Puts what is `kept` back in `lists`, before the tiles added meanwhile, and answers what stays kept: a list macOS
+    /// didn't save. For a setting turned off `elsewhere`, maybe long ago, only an empty list is filled.
     @concurrent
     public func putBack(_ kept: KeptDockLists, in lists: [DockList], elsewhere: Bool = false) async -> KeptDockLists {
         let still = await whatIsStillThere(of: kept)
