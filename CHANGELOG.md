@@ -590,9 +590,14 @@ Every change is below, in detail.
 - A reset no longer offers a folder of a container that holds backups or a virtual machine, nor anything in a
   container where an app may keep what exists only on this Mac anywhere inside it, as BBEdit does, and it no longer
   asks for Full Disk Access to look inside such a container.
-- An uninstall takes the file of a launch job the app carries in its own bundle, and of a job that names the app and
-  runs a program its team signed, with that program, whatever maker their labels name. Uninstalling Pritunl or Clash
-  Party left a service running as root.
+- An uninstall takes the file of a launch job that names the app, or has the label of a job the app carries, when the
+  team of the app signed the program it runs. That program goes too, whatever maker their names say. Uninstalling
+  Pritunl or Clash Party left a service running as root.
+- What an app only carries inside it under the identifier of another maker, such as a helper, no longer selects the
+  files named after it, which are listed for you to review. The app that identifier belongs to lists them on its own
+  page too, where they were missing.
+- The files of a helper inside Google Chrome Canary, or inside any app whose identifier begins with that of another, are
+  selected with that app. Peel counted them as shared with the other one.
 - While Spotlight does not answer, does not index the disk your home folder is on, or has stopped updating its index,
   as on a nearly full disk, an uninstall leaves unselected what only the name of the app claims, and says that
   Spotlight could not name the other apps of its maker. Such a folder was selected though one of those apps may use

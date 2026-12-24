@@ -1077,6 +1077,54 @@ struct LeftoverScannerTests {
         #expect(ofAnother["net.helpers.tunnel"] != true)
     }
 
+    /// As a VPN client installs its job: only the copy of the file inside the app names the app, and the one on the
+    /// Mac has nothing but the label the app carries.
+    @Test func aJobUnderALabelTheAppCarriesIsTheAppsOnlyWhenItsTeamSignedTheProgram() async throws {
+        let directory = try TemporaryDirectory()
+        let program = try directory.file("root/Library/PrivilegedHelperTools/tunnel-client/tunnel")
+        func install(naming named: [String]) throws {
+            var job: [String: Any] = [
+                "Label": "org.exampleservice.daemon", "ProgramArguments": [program.path(percentEncoded: false)],
+            ]
+            if !named.isEmpty { job["AssociatedBundleIdentifiers"] = named }
+            _ = try directory.file(
+                "root/Library/LaunchDaemons/tunnel.plist",
+                contents: PropertyListSerialization.data(fromPropertyList: job, format: .xml, options: 0)
+            )
+        }
+        try install(naming: [])
+        func matches(signedBy team: String, beside others: [InstalledApp] = []) async -> [String: LeftoverMatch] {
+            let app = InstalledApp(
+                url: URL(filePath: "/Applications/VPN.app"), bundleIdentifier: "org.example.vpn", name: "VPN",
+                teamIdentifier: "ABCDE12345", embeddedBundleIdentifiers: ["org.exampleservice.daemon"]
+            )
+            let scanner = LeftoverScanner(
+                environment: environment(in: directory), measure: LeftoverScanner.walk, teamOf: { _ in team }
+            )
+            let leftovers = await scanner.scan(app, installedApps: [app] + others).leftovers
+            return Dictionary(uniqueKeysWithValues: leftovers.map { ($0.url.lastPathComponent, $0.match) })
+        }
+
+        let ofItsTeam = await matches(signedBy: "ABCDE12345")
+        let ofAnother = await matches(signedBy: "ZZZZZ99999")
+        for item in ["tunnel.plist", "tunnel-client"] {
+            #expect(ofItsTeam[item]?.isRecommended == true, "\(item)")
+            #expect(ofAnother[item]?.isRecommended != true, "\(item)")
+        }
+
+        let sibling = InstalledApp(
+            url: URL(filePath: "/Applications/Router.app"), bundleIdentifier: "org.example.router", name: "Router",
+            teamIdentifier: "ABCDE12345", embeddedBundleIdentifiers: ["org.exampleservice.daemon"]
+        )
+        let shared = await matches(signedBy: "ABCDE12345", beside: [sibling])
+        try install(naming: ["org.example.router"])
+        let namingTheOther = await matches(signedBy: "ABCDE12345")
+        for item in ["tunnel.plist", "tunnel-client"] {
+            #expect(shared[item]?.sharedWith == ["org.example.router"], "\(item)")
+            #expect(namingTheOther[item]?.isRecommended != true, "\(item)")
+        }
+    }
+
     @Test func aJobThatNamesTheAppStaysSharedWithWhatElseAnswersToIt() async throws {
         let directory = try TemporaryDirectory()
         let helper = try directory.file("root/Library/PrivilegedHelperTools/net.helpers.tunnel")

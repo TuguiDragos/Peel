@@ -152,7 +152,7 @@ struct AppOwnership: Sendable {
                     + profile.applicationGroups {
                     exact[key, default: []].append(index)
                 }
-                for beginning in profile.prefixes + [profile.teamPrefix].compactMap(\.self) {
+                for beginning in profile.prefixes.map(\.text) + [profile.teamPrefix].compactMap(\.self) {
                     beginnings[beginning, default: []].append(index)
                 }
                 if let maker = profile.vendorPrefix { makers[maker, default: []].append(index) }

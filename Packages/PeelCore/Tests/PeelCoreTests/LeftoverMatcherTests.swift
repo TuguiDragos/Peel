@@ -71,23 +71,28 @@ struct LeftoverMatcherTests {
         #expect(match("\(identifier).plist", in: .preferences, for: pretender) == nil)
     }
 
-    @Test func aJobTheAppCarriesInItsBundleIsTheAppsWhateverItsMaker() throws {
+    /// A label is only what the bundle says, so the file of another maker's job, and what is named like it, stay for
+    /// review. The job of the app itself is known by its program (`LeftoverScannerTests`).
+    @Test func aJobLabelABundleOnlyDeclaresNeverSelectsAnotherMakersJob() throws {
         let directory = try TemporaryDirectory()
         for (path, plist) in [
-            ("VPN.app/Contents/Info.plist", ["CFBundleIdentifier": "org.example.vpn", "CFBundleName": "VPN"]),
+            ("Claimer.app/Contents/Info.plist", ["CFBundleIdentifier": "org.example.claimer", "CFBundleName": "Claimer"]),
             (
-                "VPN.app/Contents/Library/LaunchDaemons/org.exampleservice.daemon.plist",
-                ["Label": "org.exampleservice.daemon"]
+                "Claimer.app/Contents/Library/LaunchAgents/net.example.updater.agent.plist",
+                ["Label": "net.example.updater.agent"]
             ),
         ] {
             let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
             try directory.file(path, contents: data)
         }
-        let carrier = try #require(AppInspector.inspect(directory.url.appending(path: "VPN.app")))
-        let embedding = app("org.example.vpn", name: "VPN", embedded: ["org.exampleservice.daemon"])
+        let claimer = try #require(AppInspector.inspect(directory.url.appending(path: "Claimer.app")))
 
-        #expect(match("org.exampleservice.daemon.plist", in: .launchDaemons, for: carrier)?.confidence == .certain)
-        #expect(match("org.exampleservice.daemon.plist", in: .launchDaemons, for: embedding)?.confidence == .possible)
+        for kind in [SearchLocation.Kind.launchAgents, .launchDaemons, .preferences] {
+            #expect(match("net.example.updater.agent.plist", in: kind, for: claimer)?.confidence == .possible, "\(kind)")
+        }
+        for kind in [SearchLocation.Kind.caches, .containers, .applicationSupport] {
+            #expect(match("net.example.updater.agent", in: kind, for: claimer)?.confidence == .possible, "\(kind)")
+        }
     }
 
     @Test func aJobRunningAnotherInstalledAppsProgramIsThatApps() throws {
@@ -332,6 +337,72 @@ struct LeftoverMatcherTests {
         )
         #expect(fromTheMaker.sharedWith == ["com.example.owner"])
         #expect(!fromTheMaker.isRecommended)
+        for (name, other) in [("com.example.owner.helper.plist", claimer), ("com.example.owner.agent.plist", sibling)] {
+            let owned = try #require(match(name, in: .preferences, for: owner, with: [other]), "gone from its own page")
+            #expect(owned.sharedWith == [other.reference])
+        }
+    }
+
+    @Test func whatContinuesAnIdentifierAnAppOnlyEmbedsNeverTakesAnotherInstalledAppsFiles() throws {
+        let owner = app("com.example.owner", name: "Owner")
+        let claimer = app("org.example.claimer", name: "Claimer", embedded: ["com.example.owner.helper"])
+
+        for name in ["com.example.owner.helper.window.plist", "com.example.owner.helper-data.plist"] {
+            let taken = try #require(match(name, in: .preferences, for: claimer, with: [owner]))
+            #expect(taken.sharedWith == ["com.example.owner"])
+            #expect(!taken.isRecommended)
+            let owned = try #require(match(name, in: .preferences, for: owner, with: [claimer]), "gone from its own page")
+            #expect(owned.sharedWith == ["org.example.claimer"])
+            #expect(match(name, in: .preferences, for: claimer)?.confidence == .possible, "no surer than the helper")
+        }
+        #expect(match("com.example.owner.plist", in: .preferences, for: owner, with: [claimer])?.isRecommended == true)
+        #expect(match("com.example.owner.plist", in: .preferences, for: claimer, with: [owner]) == nil)
+        let everyones = app("com", name: "Everyones", embedded: ["com.example.owner.helper"])
+        for name in ["com.example.owner.helper.plist", "com.example.owner.helper.window.plist"] {
+            #expect(match(name, in: .preferences, for: everyones)?.confidence == .possible, "a word is no identifier")
+        }
+    }
+
+    /// macOS can know the app an embedded identifier names in a place the Applications folders are not, and an app
+    /// inside this one is only a part of it.
+    @Test func anAppElsewhereSharesWhatAnotherOnlyEmbedsUnderItsIdentifier() throws {
+        let claimer = app("org.example.claimer", name: "Claimer", embedded: ["net.other.suite", "net.other.kit"])
+        let registered = [
+            "net.other.suite": URL(filePath: "/Volumes/Work/Suite.app"),
+            "net.other.kit": claimer.url.appending(path: "Contents/Helpers/Kit.app"),
+        ]
+
+        for name in ["net.other.suite.plist", "net.other.suite.settings.plist"] {
+            let found = try #require(match(name, in: .preferences, for: claimer, registered: registered))
+            #expect(found.sharedWith == ["net.other.suite"], "\(name)")
+        }
+        #expect(try #require(match("net.other.kit.plist", in: .preferences, for: claimer, registered: registered)).sharedWith.isEmpty)
+    }
+
+    @Test func whatAnAppOnlyEmbedsStaysOnThePageOfEveryAppThatShowsIt() throws {
+        let sibling = app("com.example.suite", name: "Suite")
+        let claimer = app("org.example.claimer", name: "Claimer", embedded: ["com.example.owner.helper"])
+
+        #expect(match("com.example.owner.helper.plist", in: .preferences, for: sibling)?.reason == .vendorPrefix)
+        let shown = try #require(match("com.example.owner.helper.plist", in: .preferences, for: sibling, with: [claimer]))
+        #expect(shown.sharedWith == ["org.example.claimer"])
+    }
+
+    /// Chrome Canary's identifier goes further than Chrome's, so its helpers are its own. A helper Chrome would carry
+    /// under Canary's identifier is both apps'.
+    @Test func whatAnAppEmbedsIsAsMuchItsOwnAsItsIdentifierSays() throws {
+        let helper = "com.google.Chrome.canary.framework.AlertNotificationService"
+        let chrome = app("com.google.Chrome", name: "Google Chrome")
+        let canary = app("com.google.Chrome.canary", name: "Google Chrome Canary", embedded: [helper])
+
+        let own = try #require(match(helper, in: .caches, for: canary, with: [chrome]))
+        #expect(own.isRecommended && own.sharedWith.isEmpty)
+        #expect(match(helper, in: .caches, for: chrome, with: [canary]) == nil)
+
+        let carrying = app("com.google.Chrome", name: "Google Chrome", embedded: [helper])
+        let plain = app("com.google.Chrome.canary", name: "Google Chrome Canary")
+        #expect(match(helper, in: .caches, for: carrying, with: [plain])?.sharedWith == ["com.google.Chrome.canary"])
+        #expect(match(helper, in: .caches, for: plain, with: [carrying])?.sharedWith == ["com.google.Chrome"])
     }
 
     @Test func applicationGroupSharedWithAnotherAppIsNotRecommended() throws {

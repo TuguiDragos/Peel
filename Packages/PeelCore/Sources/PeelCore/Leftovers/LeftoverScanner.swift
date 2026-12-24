@@ -155,7 +155,7 @@ public struct LeftoverScanner: Sendable {
     func scan(_ app: InstalledApp, matcher: LeftoverMatcher) async -> LeftoverScan {
         // Spelled as on disk, as the end of a link is, so the two compare.
         let bundle = PathPattern.comparablePath(of: PathPattern.canonicalWithoutOpening(app.url))
-        let jobsNamingTheApp = Self.jobsNaming(app, in: environment.locations, teamOf: teamOf)
+        let jobsNamingTheApp = Self.jobsNaming(app, in: environment.locations, matcher: matcher, teamOf: teamOf)
         let results = await withTaskGroup(of: (location: SearchLocation, result: LocationResult).self) { group in
             // Safari's web app container is read only for one of its web apps: anything inside another app's
             // container makes macOS ask for its data unless Peel has Full Disk Access.
@@ -316,7 +316,7 @@ public struct LeftoverScanner: Sendable {
         installedByApple: @escaping InstalledByApple,
         nestedFolderLimit: Int,
         nestedEntryLimit: Int,
-        jobsNamingTheApp: JobsNamingTheApp
+        jobsNamingTheApp: [JobNamingTheApp]
     ) async -> LocationResult {
         let entries: [String]
         if location.kind == .codeSignClones {
@@ -709,7 +709,7 @@ public struct LeftoverScanner: Sendable {
         matcher: LeftoverMatcher,
         bundle: String,
         home: String,
-        jobs: JobsNamingTheApp
+        jobs: [JobNamingTheApp]
     ) -> LeftoverMatch? {
         guard !kind.isForLinks else { return leadsInside(bundle, link: url) }
         guard kind != .nativeMessagingHosts else { return runsSomethingInside(bundle, manifest: url) }
@@ -770,19 +770,22 @@ public struct LeftoverScanner: Sendable {
         return LeftoverMatch(reason: .launchdJob, confidence: .certain, sharedWith: [])
     }
 
-    /// The jobs whose file names the app in `AssociatedBundleIdentifiers`, as `launchd.plist(5)` asks of a plist an
-    /// app installs, and whose program the app's team signed, with the programs they run.
-    struct JobsNamingTheApp: Sendable {
-        var files: Set<String> = []
-        var programs: [String] = []
+    /// A job whose file names the app in `AssociatedBundleIdentifiers`, as `launchd.plist(5)` asks of a plist an app
+    /// installs, or, naming none, has a label the app carries, and whose program the app's team signed.
+    struct JobNamingTheApp: Sendable {
+        let file: String
+        let program: String
+        let reason: MatchReason
+        /// The other apps that answer to a label this one only carries.
+        let sharedWith: [String]
     }
 
     private static func jobsNaming(
-        _ app: InstalledApp, in locations: [SearchLocation], teamOf: (URL) -> String?
-    ) -> JobsNamingTheApp {
-        guard let identifier = app.bundleIdentifier?.lowercased(), let team = app.teamIdentifier else { return .init() }
+        _ app: InstalledApp, in locations: [SearchLocation], matcher: LeftoverMatcher, teamOf: (URL) -> String?
+    ) -> [JobNamingTheApp] {
+        guard let identifier = app.bundleIdentifier?.lowercased(), let team = app.teamIdentifier else { return [] }
         let own = Set([identifier] + app.embeddedBundleIdentifiers.map { $0.lowercased() })
-        var found = JobsNamingTheApp()
+        var found: [JobNamingTheApp] = []
         for location in locations where location.kind == .launchDaemons || location.kind == .launchAgents {
             let plists = try? FileManager.default.contentsOfDirectory(at: location.url, includingPropertiesForKeys: nil)
             for plist in plists ?? [] where plist.pathExtension == "plist" {
@@ -790,10 +793,17 @@ public struct LeftoverScanner: Sendable {
                 guard let job = JobDefinition(contentsOf: plist), let program = job.program, program.hasPrefix("/"),
                       PathComponents.outermostApp(of: program) == nil,
                       case let named = Set(job.associated.map { $0.lowercased() }),
-                      named.contains(identifier), named.isSubset(of: own), teamOf(URL(filePath: program)) == team
+                      named.isEmpty ? own.contains(job.label.lowercased())
+                          : named.contains(identifier) && named.isSubset(of: own),
+                      teamOf(URL(filePath: program)) == team
                 else { continue }
-                found.files.insert(PathPattern.comparablePath(of: plist))
-                found.programs.append(PathPattern.comparablePath(of: URL(filePath: program)))
+                found.append(JobNamingTheApp(
+                    file: PathPattern.comparablePath(of: plist),
+                    program: PathPattern.comparablePath(of: URL(filePath: program)),
+                    reason: named.isEmpty ? .embeddedBundleIdentifier : .jobNamingTheApp,
+                    sharedWith: named.isEmpty ? matcher.othersClaiming(fileName: job.label, kind: location.kind).apps
+                        + (matcher.match(fileName: job.label, kind: location.kind, at: plist)?.sharedWith ?? []) : []
+                ))
             }
         }
         return found
@@ -802,23 +812,18 @@ public struct LeftoverScanner: Sendable {
     /// A job `jobsNaming` found is the app's, and so is the entry of `PrivilegedHelperTools` holding its program. The
     /// job names an identifier, so every copy of the app uses it, and another app that answers to its name shares it.
     private static func namedByItsJob(
-        _ name: String, at url: URL, kind: SearchLocation.Kind, jobs: JobsNamingTheApp, matcher: LeftoverMatcher
+        _ name: String, at url: URL, kind: SearchLocation.Kind, jobs: [JobNamingTheApp], matcher: LeftoverMatcher
     ) -> LeftoverMatch? {
         let path = PathPattern.comparablePath(of: url)
-        let reason: MatchReason
-        if jobs.files.contains(path) {
-            reason = .jobNamingTheApp
-        } else if kind == .privilegedHelperTools,
-                  jobs.programs.contains(where: { PathComponents.isPath($0, atOrInside: path) }) {
-            reason = .programOfTheAppsJob
-        } else {
-            return nil
-        }
+        let jobs = kind == .privilegedHelperTools
+            ? jobs.filter { PathComponents.isPath($0.program, atOrInside: path) } : jobs.filter { $0.file == path }
+        guard let job = jobs.first else { return nil }
         let byName = matcher.match(fileName: name, kind: kind, at: url)
         if let byName, byName.confidence == .certain { return byName }
         let others = matcher.othersClaiming(fileName: name, kind: kind)
         return LeftoverMatch(
-            reason: reason, confidence: .certain, sharedWith: Set(others.apps).union(byName?.sharedWith ?? []).sorted(),
+            reason: kind == .privilegedHelperTools ? .programOfTheAppsJob : job.reason, confidence: .certain,
+            sharedWith: Set(others.apps + (byName?.sharedWith ?? []) + jobs.flatMap(\.sharedWith)).sorted(),
             otherCopies: matcher.otherCopies
         )
     }

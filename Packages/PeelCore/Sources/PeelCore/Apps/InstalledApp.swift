@@ -20,9 +20,6 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
     public let developer: String?
     public let applicationGroups: [String]
     public let embeddedBundleIdentifiers: [String]
-    /// The labels of the jobs the app carries in its own `Contents/Library/LaunchAgents` and `LaunchDaemons`, which
-    /// it registers itself, also among `embeddedBundleIdentifiers`.
-    public let jobLabels: [String]
     public let architectures: Set<Architecture>
     /// Whether its Info.plist puts Intel first in `LSArchitecturePriority`, so macOS runs a universal app under
     /// Rosetta on Apple silicon.
@@ -99,7 +96,6 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
         developer: String? = nil,
         applicationGroups: [String] = [],
         embeddedBundleIdentifiers: [String] = [],
-        jobLabels: [String] = [],
         architectures: Set<Architecture> = [.arm64],
         asksForIntelFirst: Bool = false,
         isFromAppStore: Bool = false,
@@ -129,7 +125,6 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
         self.developer = developer
         self.applicationGroups = applicationGroups
         self.embeddedBundleIdentifiers = embeddedBundleIdentifiers
-        self.jobLabels = jobLabels
         self.architectures = architectures
         self.asksForIntelFirst = asksForIntelFirst
         self.isFromAppStore = isFromAppStore

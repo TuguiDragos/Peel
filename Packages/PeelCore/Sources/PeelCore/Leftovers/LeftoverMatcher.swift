@@ -179,13 +179,17 @@ struct LeftoverMatcher: Sendable {
                 }
                 continue
             }
-            // A likely claim by name against one by identifier: neither wins, whatever their ranks, and the item
-            // is shared, as it is when what this app says it embeds extends the other's identifier. Otherwise the
-            // stronger claim wins, as with Chrome and Chrome Canary, and equal ones share.
-            if evidence.reason == .embeddedBundleIdentifier, rival.reason == .bundleIdentifierPrefix,
-               !other.isACopy(of: target) {
-                share(with: other)
-            } else if rival.family != evidence.family, rival.confidence >= .likely, evidence.confidence >= .likely {
+            if rival.family == .identifier, evidence.family == .identifier {
+                // The app whose own identifier names all that the other claims through keeps the item, as Chrome Canary
+                // does beside Chrome. Otherwise one of them only carries what names it, and they share it.
+                let isOurs = !runsItsProgram && evidence.own >= rival.specificity
+                let isTheirs = runsItsProgram || rival.own >= evidence.specificity
+                if isTheirs, !isOurs { return nil }
+                if isOurs == isTheirs { share(with: other) }
+            } else if evidence.isAnotherMakers || rival.isAnotherMakers
+                || rival.family != evidence.family && rival.confidence >= .likely && evidence.confidence >= .likely {
+                // What a bundle carries of another maker takes nothing from anyone, and of a likely claim by name and
+                // one by identifier neither wins, whatever their ranks.
                 share(with: other)
             } else if rival.rank > evidence.rank {
                 return nil
@@ -193,7 +197,9 @@ struct LeftoverMatcher: Sendable {
                 share(with: other)
             }
         }
-        if evidence.reason == .bundleIdentifierPrefix, let identifier = target.identifier {
+        if evidence.isAnotherMakers {
+            sharedWith.formUnion(appsElsewhere(answeringTo: key, longerThan: 1, besides: item))
+        } else if evidence.reason == .bundleIdentifierPrefix, let identifier = target.identifier {
             let components = Identifier.componentCount(of: identifier)
             sharedWith.formUnion(appsElsewhere(answeringTo: key, longerThan: components, besides: item))
         }
@@ -380,12 +386,21 @@ extension LeftoverMatcher {
         let family: Family
         /// An identifier that is only a word, such as `notes`, which a folder of anybody's could be called.
         let isAWord: Bool
+        /// How much of the key the app's own identifier names, whatever longer one the claim is through.
+        let own: Int
+        /// True for a claim through an identifier of another maker, which the bundle only says it carries.
+        let isAnotherMakers: Bool
 
-        init(_ reason: MatchReason, _ confidence: MatchConfidence, specificity: Int) {
+        init(
+            _ reason: MatchReason, _ confidence: MatchConfidence, specificity: Int, own: Int = 0,
+            isAnotherMakers: Bool = false
+        ) {
             self.reason = reason
             self.confidence = confidence
             isAWord = false
             self.specificity = specificity
+            self.own = own
+            self.isAnotherMakers = isAnotherMakers
             rank = Self.tier(of: reason) * 10_000 + specificity
             family = switch reason {
             case .bundleIdentifier, .embeddedBundleIdentifier, .applicationGroup, .bundleIdentifierPrefix,
@@ -404,6 +419,8 @@ extension LeftoverMatcher {
             self.reason = reason
             confidence = .likely
             isAWord = !candidate.key.contains(".")
+            own = 0
+            isAnotherMakers = false
             specificity = candidate.normalized.count
             rank = Self.tier(of: .name) * 10_000 + specificity
             family = .name
@@ -429,12 +446,19 @@ extension LeftoverMatcher {
 
     struct EmbeddedIdentifier {
         let value: String
-        let isTheAppsOrItsMakers: Bool
+        let isAnotherMakers: Bool
+    }
+
+    /// How a name begins that continues an identifier of the app or of something inside it.
+    struct Prefix {
+        let text: String
+        let isAnotherMakers: Bool
     }
 
     struct Profile {
         /// The team Apple signs some of its own apps with, Xcode among them.
         static let appleTeam = "59gab85efg."
+        private static let separators = [".", "-", "_"]
 
         let url: URL
         /// Where the bundle is, spelled to be compared (`PathPattern.comparablePath`).
@@ -442,7 +466,7 @@ extension LeftoverMatcher {
         let reference: String
         let identifier: String?
         let embeddedIdentifiers: [EmbeddedIdentifier]
-        let prefixes: [String]
+        let prefixes: [Prefix]
         let applicationGroups: Set<String>
         let teamPrefix: String?
         let vendorPrefix: String?
@@ -468,21 +492,22 @@ extension LeftoverMatcher {
             reference = app.reference
             identifier = app.bundleIdentifier?.lowercased()
             let vendor = identifier.flatMap(Identifier.vendor(of:))
-            let ownPrefix = identifier.map { $0 + "." }
-            // A job the app carries in its own bundle is one it registers itself, whatever maker its label names.
-            let jobLabels = Set(app.jobLabels.map { $0.lowercased() })
+            let ownPrefix = identifier.flatMap { Identifier.isValid($0) ? $0 + "." : nil }
             embeddedIdentifiers = app.embeddedBundleIdentifiers.map {
                 let embedded = $0.lowercased()
-                return EmbeddedIdentifier(
-                    value: embedded,
-                    isTheAppsOrItsMakers: ownPrefix.map(embedded.hasPrefix) == true
-                        || vendor != nil && Identifier.vendor(of: embedded) == vendor || jobLabels.contains(embedded)
-                )
+                let isItsMakers = ownPrefix.map(embedded.hasPrefix) == true
+                    || vendor != nil && Identifier.vendor(of: embedded) == vendor
+                return EmbeddedIdentifier(value: embedded, isAnotherMakers: !isItsMakers)
             }
             // A name continues an identifier after a dot, a dash, or an underscore, as a package's receipt does.
-            prefixes = ([identifier].compactMap(\.self) + embeddedIdentifiers.map(\.value))
-                .filter { Identifier.componentCount(of: $0) >= 3 }
-                .flatMap { [$0 + ".", $0 + "-", $0 + "_"] }
+            let itself = identifier.map { EmbeddedIdentifier(value: $0, isAnotherMakers: false) }
+            prefixes = ([itself].compactMap(\.self) + embeddedIdentifiers)
+                .filter { Identifier.componentCount(of: $0.value) >= 3 }
+                .flatMap { identifier in
+                    Self.separators.map {
+                        Prefix(text: identifier.value + $0, isAnotherMakers: identifier.isAnotherMakers)
+                    }
+                }
             applicationGroups = Set(app.applicationGroups.map { $0.lowercased() })
             teamPrefix = app.teamIdentifier.map { $0.lowercased() + "." }
             // What carries on from a two-part identifier is shown as the maker's, never selected.
@@ -537,6 +562,14 @@ extension LeftoverMatcher {
             Naming.isSignificant(candidate.key) ? Evidence(unproven: reason, for: candidate) : nil
         }
 
+        /// How much of `key` this app's own identifier names, with the separator after it.
+        private func own(in key: String) -> Int {
+            guard let identifier, key.hasPrefix(identifier), Identifier.isValid(identifier) else { return 0 }
+            let separator = String(key.dropFirst(identifier.count).prefix(1))
+            if separator.isEmpty { return key.count }
+            return Self.separators.contains(separator) ? identifier.count + 1 : 0
+        }
+
         /// The app's own claim on the item: its evidence, or, with none, a name of its without the channel word,
         /// which claims only for review, since the release the folder belongs to may be installed elsewhere.
         func claim(for candidate: Candidate) -> Evidence? {
@@ -563,14 +596,13 @@ extension LeftoverMatcher {
 
             if key == identifier {
                 guard Identifier.isValid(key) else { return unproven(.bundleIdentifier, candidate) }
-                return Evidence(.bundleIdentifier, .certain, specificity: key.count)
+                return Evidence(.bundleIdentifier, .certain, specificity: key.count, own: key.count)
             }
             if let embedded = embeddedIdentifiers.first(where: { $0.value == key }) {
                 guard Identifier.isValid(key) else { return unproven(.embeddedBundleIdentifier, candidate) }
                 return Evidence(
-                    .embeddedBundleIdentifier,
-                    embedded.isTheAppsOrItsMakers ? .certain : .possible,
-                    specificity: key.count
+                    .embeddedBundleIdentifier, embedded.isAnotherMakers ? .possible : .certain,
+                    specificity: key.count, own: own(in: key), isAnotherMakers: embedded.isAnotherMakers
                 )
             }
             if applicationGroups.contains(key) {
@@ -579,8 +611,11 @@ extension LeftoverMatcher {
             }
             guard !candidate.isApple else { return nil }
 
-            if let prefix = prefixes.filter({ key.hasPrefix($0) }).max(by: { $0.count < $1.count }) {
-                return Evidence(.bundleIdentifierPrefix, .likely, specificity: prefix.count)
+            if let prefix = prefixes.filter({ key.hasPrefix($0.text) }).max(by: { $0.text.count < $1.text.count }) {
+                return Evidence(
+                    .bundleIdentifierPrefix, prefix.isAnotherMakers ? .possible : .likely,
+                    specificity: prefix.text.count, own: own(in: key), isAnotherMakers: prefix.isAnotherMakers
+                )
             }
             if normalizedNames.contains(candidate.normalized) {
                 return Evidence(.name, .likely, specificity: candidate.normalized.count)

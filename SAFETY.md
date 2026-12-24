@@ -740,6 +740,10 @@ never selects for you, and what it tells you along the way.
   the last of the Microsoft apps, and `/Users/Shared/Epic Games` for the launcher of Epic. A folder macOS keeps under
   the name of a maker, or one every Mac gets from Apple, such as `/Library/Google` or
   `/Library/Application Support/Mozilla`, belongs to no maker.
+- **What an app only carries.** An app can hold a helper, or a launch job, under the identifier of another maker. What
+  is named after that identifier is listed and not selected, and an app the identifier belongs to shares it. The file
+  of a job is selected when its program is in the app, or when the team of the app signed the program and the file
+  names the app or has the label of a job the app carries.
 - **A name another app carries.** What only the name of the app matches is left unselected while another installed
   app, whoever makes it, holds that name as whole words in its own name, as Epic Games Launcher holds Epic. 2 things
   do not count: a word in the name of an app that comes with macOS, and the name of another app for what sits in the
