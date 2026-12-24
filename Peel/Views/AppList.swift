@@ -434,19 +434,8 @@ struct AppRow: View {
         }
     }
 
-    /// Adds the app to the batch or removes it, and clears the chosen row so the page shows the batch again.
     private var pick: Binding<Bool> {
-        Binding(
-            get: { isPicked },
-            set: { isPicked in
-                if isPicked {
-                    library.picked.insert(app.id)
-                } else {
-                    library.picked.remove(app.id)
-                }
-                library.selection = nil
-            }
-        )
+        Binding(get: { isPicked }, set: { library.setPicked($0, app.id) })
     }
 }
 

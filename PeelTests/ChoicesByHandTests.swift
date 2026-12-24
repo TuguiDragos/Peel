@@ -102,13 +102,12 @@ struct ChoicesByHandTests {
         let plan = await apps.page(of: apps.tide, library.choicesByHand)
         plan.setSelected(false, for: try Self.row(apps.caches(of: apps.tide), among: plan.selectable))
 
-        library.picked = [apps.tide.id]
-        library.selection = nil
-        library.picked.insert(apps.reef.id)
+        library.setPicked(true, apps.tide.id)
+        library.setPicked(true, apps.reef.id)
         library.selection = apps.dune.id
         #expect(library.choicesByHand[apps.tide.id] != nil, "it is still selected in the list")
 
-        library.picked = []
+        library.setPicked(false, apps.tide.id)
         #expect(library.choicesByHand[apps.tide.id] == nil)
     }
 }
