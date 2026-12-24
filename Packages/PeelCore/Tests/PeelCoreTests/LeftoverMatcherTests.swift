@@ -294,6 +294,21 @@ struct LeftoverMatcherTests {
         #expect(result.isRecommended)
     }
 
+    /// The agent of a sandboxed app is named with the app's group, whose name `group.` or the app's team begins.
+    @Test func anAgentNamedWithTheGroupOfItsAppIsOfTheSameMaker() throws {
+        let labels = ["group.com.example-maker.tide.helper", "AAAAAAAAAA.com.example-maker.sync", "group.net.other.sync"]
+        let tide = app("com.example-maker.tide", name: "Tide", embedded: labels)
+        let short = app("example.tide", name: "Tide", embedded: ["group.example.tide", "group.example.tide.helper"])
+        func confidence(_ label: String, for app: InstalledApp) -> [MatchConfidence?] {
+            let matcher = LeftoverMatcher(app: app, installedApps: [app])
+            return [label + ".plist", label + ".tools.plist"].map { matcher.match(fileName: $0, kind: .launchAgents)?.confidence }
+        }
+
+        for label in labels.dropLast() { #expect(confidence(label, for: tide) == [.certain, .likely], "\(label)") }
+        #expect(confidence("group.net.other.sync", for: tide) == [.possible, .possible])
+        for label in short.embeddedBundleIdentifiers { #expect(confidence(label, for: short) == [.certain, .likely], "\(label)") }
+    }
+
     @Test func embeddedIdentifierConfidenceDependsOnVendor() throws {
         let docker = app("com.docker.docker", name: "Docker", embedded: ["com.docker.helper", "com.github.Electron.helper"])
 

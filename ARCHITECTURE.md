@@ -121,8 +121,9 @@ identifiers of what the app embeds, its application groups, its signing team, an
 - **A launch job is weighed by the program it runs,** since anyone can name its file. A job that runs a program inside
   the app belongs to the app, and a job that runs a program inside another installed app belongs to that app.
 - **What an app only carries,** a helper or the label of a job under the identifier of another maker, is only a possible
-  match, and so is every name that continues it. Between 2 apps that claim a file by an identifier, the one whose own
-  identifier names all that the other claims through keeps it. When neither does, they share it.
+  match, and so is every name that continues it. A team or `group.` in front says nothing of the maker, since the agent
+  of a sandboxed app is named with the group of the app. Between 2 apps that claim a file by an identifier, the one
+  whose own identifier names all that the other claims through keeps it. When neither does, they share it.
 - **A job whose file names the app** in `AssociatedBundleIdentifiers`, as `launchd.plist(5)` asks of a plist an app
   installs, belongs to the app too when its program sits outside any app and the team of the app signed it. So does a
   job whose file names no app and has a label the app carries. The program in `PrivilegedHelperTools` goes with the job

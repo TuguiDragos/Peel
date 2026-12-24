@@ -645,8 +645,7 @@ public struct OrphanScanner: Sendable {
     /// The identifier without a team ID or `group.` in front, when what is left is reverse DNS. For example,
     /// "S8EX82NJP6.group.com.example.app" and "group.com.example.app" both group under "com.example.app".
     static func groupingKey(for identifier: String) -> String {
-        let scoped = Identifier.teamScoped(identifier)?.remainder ?? identifier
-        let key = Identifier.withoutGroupPrefix(scoped) ?? scoped
+        let key = Identifier.unscoped(identifier)
         return Identifier.isReverseDNS(key) ? key : identifier
     }
 

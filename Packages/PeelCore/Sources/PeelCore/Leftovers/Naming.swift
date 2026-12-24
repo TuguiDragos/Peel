@@ -214,6 +214,13 @@ enum Identifier {
         return (String(team), String(remainder))
     }
 
+    /// `name` without the team identifier or `group.` a group begins with, or both. The agent of a sandboxed app is
+    /// named with its group as well, since macOS lets the app reach only a service named so.
+    static func unscoped(_ name: String) -> String {
+        let scoped = teamScoped(name)?.remainder ?? name
+        return withoutGroupPrefix(scoped) ?? scoped
+    }
+
     /// The maker's domain a two-part identifier is shaped like, such as `md.obsidian`, read after any
     /// `catalystPrefix`, or nil for one of more parts, one that isn't valid, or a domain many makers share.
     static func twoPartDomain(_ identifier: String) -> String? {

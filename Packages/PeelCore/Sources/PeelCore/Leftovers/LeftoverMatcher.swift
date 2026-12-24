@@ -494,10 +494,10 @@ extension LeftoverMatcher {
             let vendor = identifier.flatMap(Identifier.vendor(of:))
             let ownPrefix = identifier.flatMap { Identifier.isValid($0) ? $0 + "." : nil }
             embeddedIdentifiers = app.embeddedBundleIdentifiers.map {
-                let embedded = $0.lowercased()
-                let isItsMakers = ownPrefix.map(embedded.hasPrefix) == true
-                    || vendor != nil && Identifier.vendor(of: embedded) == vendor
-                return EmbeddedIdentifier(value: embedded, isAnotherMakers: !isItsMakers)
+                let unscoped = Identifier.unscoped($0).lowercased()
+                let isItsMakers = ownPrefix.map((unscoped + ".").hasPrefix) == true
+                    || vendor != nil && Identifier.vendor(of: unscoped) == vendor
+                return EmbeddedIdentifier(value: $0.lowercased(), isAnotherMakers: !isItsMakers)
             }
             // A name continues an identifier after a dot, a dash, or an underscore, as a package's receipt does.
             let itself = identifier.map { EmbeddedIdentifier(value: $0, isAnotherMakers: false) }

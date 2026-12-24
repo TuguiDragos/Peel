@@ -33,7 +33,6 @@ struct NamedByCasks: Sendable {
             .replacing(/\.(plist|savedState|binarycookies|sfl[0-9]*)\*?$/.ignoresCase(), with: "")
             .replacing(/\.\*$/, with: "")
             .replacing(/^\*\.?/, with: "")
-        let scoped = Identifier.teamScoped(name)?.remainder ?? name
-        return (Identifier.withoutGroupPrefix(scoped) ?? scoped).lowercased()
+        return Identifier.unscoped(name).lowercased()
     }
 }
