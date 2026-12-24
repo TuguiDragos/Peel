@@ -724,6 +724,35 @@ struct OrphanScannerTests {
         #expect(items.contains { $0.url.lastPathComponent == "org.example.inkpot" && $0.heldBack == nil })
     }
 
+    /// Qt names an app's settings for its organization (`QSettings`), a Unity player its data for the company
+    /// (`Application.persistentDataPath`), and an app can keep a folder named for an identifier it no longer has.
+    @Test(arguments: [
+        ("Library/Preferences/org.example-group.Tide.plist", "net.tidemakers.tide"),
+        ("Library/Application Support/unity.ExampleGames.Tide/save1.dat", "com.ExampleGames.Tide"),
+        ("Library/Application Support/com.formermakers.TideApp/list.json", "org.tidehome.tideapp"),
+    ])
+    func whatAnInstalledAppNamesDifferentlyIsNeverRecommended(file: String, identifier: String) async throws {
+        let directory = try TemporaryDirectory()
+        let written = try directory.file("home/\(file)")
+        for url in [written, written.deletingLastPathComponent()] {
+            try FileManager.default.setAttributes(
+                [.modificationDate: Date.now.addingTimeInterval(-300 * 24 * 60 * 60)],
+                ofItemAtPath: url.path(percentEncoded: false)
+            )
+        }
+        let tide = InstalledApp(
+            url: URL(filePath: "/Applications/Tide.app"), bundleIdentifier: identifier, name: "Tide"
+        )
+        let scanner = scanner(in: directory)
+
+        let group = try #require(await scanner.scan(installedApps: [tide]).groups.first)
+        #expect(group.confidence.reasons == [.namedLikeAnInstalledApp(name: "Tide")])
+        #expect(group.selectableRows(canUseHelper: true).recommended.isEmpty)
+
+        let withoutTide = try #require(await scanner.scan(installedApps: installed).groups.first)
+        #expect(withoutTide.confidence.level == .certain)
+    }
+
     @Test func holdsBackTheFolderWhereTheLlmCommandKeepsItsKeys() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Application Support/io.datasette.llm/keys.json", bytes: 64)

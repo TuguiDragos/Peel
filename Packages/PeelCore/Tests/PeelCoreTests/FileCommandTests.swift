@@ -1147,6 +1147,11 @@ struct FileCommandTests {
         #expect(OrphanConfidence(level: .certain, reasons: [.untouched(months: 7)]).summary == "not modified in 7 months")
     }
 
+    @Test func namesTheInstalledAppAnOrphanGroupIsNamedLike() {
+        let named = OrphanConfidence(level: .unsure, reasons: [.namedLikeAnInstalledApp(name: "Tide")]).summary
+        #expect(named == "named like Tide, which is installed and may still use these files")
+    }
+
     @Test func namesWhatIsRunningUnderAnOrphanGroupsIdentifier() {
         let running = OrphanConfidence(level: .unsure, reasons: [.running("Example Helper")]).summary
         #expect(running == "Example Helper is running now, so these may still be in use")

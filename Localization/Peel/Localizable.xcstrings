@@ -141769,6 +141769,7 @@
         }
       }
     },
+    "Named like %@, which is installed and may still use these files" : {},
     "Names the app and runs a program its maker signed" : {
       "localizations" : {
         "cs" : {

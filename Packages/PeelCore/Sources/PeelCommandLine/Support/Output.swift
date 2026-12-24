@@ -725,6 +725,8 @@ extension OrphanConfidence {
         case .running(let name): "\(Output.plain(name)) is running now, so these may still be in use"
         case .leadsIntoAnAppThatIsGone: "these links lead into an app that is no longer there"
         case .onlyTheName(let name): "only the name ties these to \(Output.plain(name)), which Peel saw installed"
+        case .namedLikeAnInstalledApp(let name):
+            "named like \(Output.plain(name)), which is installed and may still use these files"
         case .writtenRecently(let date): "modified on \(Output.day(date)), so something may still use these files"
         case .writtenAfterItLeft(let name, let written):
             "modified on \(Output.day(written)), after Peel last saw \(Output.plain(name)) installed, so something may still use these files"

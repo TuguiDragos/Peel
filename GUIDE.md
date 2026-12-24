@@ -241,7 +241,7 @@ Orphaned Files lists what apps you already removed left behind, one group for ea
 - **How a group finds its app.** By the identifier of the app, or by the name of an app Peel once saw on this Mac
   and that is now gone. What only a name ties to an app is shown and never selected for you.
 - **The checkbox of a group** selects what Peel recommends of it. A group Peel is unsure of has a warning sign
-  before its name, and its checkbox asks first.
+  before its name, and its checkbox asks first. One such group is named like an app you still have.
 - **Needs an Administrator** lists apart what only an administrator can move and the helper is not allowed to move,
   with how to remove it in Finder.
 - **What Peel does not list.** Peel lists nothing that only a guess could tie to an app, such as a folder named only

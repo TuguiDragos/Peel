@@ -159,6 +159,21 @@ struct OrphanConfidenceTests {
         #expect(judged.reasons == [.sameMakerStillInstalled])
     }
 
+    @Test func whatIsNamedLikeAnInstalledAppIsDoubtedHoweverOldItIs() {
+        let tide = InstalledApp(
+            url: URL(filePath: "/Applications/Tide.app"), bundleIdentifier: "org.example.tide", name: "Tide"
+        )
+        let old = group(identifier: "com.former.Tide", written: 400 * 24 * 60 * 60)
+        #expect(OrphanConfidence.judge(old, now: now).level == .certain)
+        for group in [old, group(written: 40 * 24 * 60 * 60, remembered: left("Tide"))] {
+            let judged = OrphanConfidence.judge(
+                OrphanGroup(identifier: old.identifier, items: group.items, rememberedApp: group.rememberedApp),
+                installedNames: InstalledNames([tide]), now: now
+            )
+            #expect(judged == OrphanConfidence(level: .unsure, reasons: [.namedLikeAnInstalledApp(name: "Tide")]))
+        }
+    }
+
     @Test func aHelperOfATwoPartAppRunningMakesItsGroupUnsure() {
         let gone = RememberedApp(
             bundleIdentifier: "md.example",

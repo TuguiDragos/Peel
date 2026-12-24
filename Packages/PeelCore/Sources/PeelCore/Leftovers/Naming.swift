@@ -24,6 +24,19 @@ enum Naming {
         return normalized(name.lowercased().hasSuffix(suffix) ? String(name.dropLast(suffix.count)) : name)
     }
 
+    /// Words real identifiers hold for a platform, a build, or a kind of program, which name no app, as the last ones
+    /// of `com.spotify.client`, `com.figma.Desktop`, and `com.postmanlabs.mac`.
+    private static let identifierWords: Set<String> = [
+        "android", "arm64", "client", "com", "darwin", "desktop", "dist", "ios", "ipad", "iphone", "linux", "mac",
+        "macos", "macosx", "main", "mobile", "native", "net", "org", "osx", "prod", "product", "production",
+        "release", "script", "server", "stable", "standalone", "studio", "toolbox", "widget", "windows", "www", "x64",
+    ]
+
+    /// Whether `word`, normalized, can name an app where an identifier holds it.
+    static func namesAnApp(_ word: String) -> Bool {
+        isSignificant(word) && !channelWords.contains(word) && !identifierWords.contains(word)
+    }
+
     static func isSignificant(_ name: String) -> Bool {
         let normalized = normalized(name)
         return isLongEnough(normalized) && !genericNames.contains(normalized)
@@ -89,6 +102,20 @@ enum Naming {
         var base = String(name[..<separator])
         while let last = base.last, separators.contains(last) { base.removeLast() }
         return isSignificant(base) ? base : nil
+    }
+
+    /// Splits words written together: "AltTab" becomes "Alt Tab".
+    static func separatingWords(in name: String) -> String {
+        var separated = ""
+        var previous: Character?
+        for character in name {
+            if let previous, previous.isLowercase || previous.isNumber, character.isUppercase {
+                separated.append(" ")
+            }
+            separated.append(character)
+            previous = character
+        }
+        return separated
     }
 
     /// True when `key` begins with `name`'s words, whatever separates them, and goes on after them: `tide-pool-sdk`
@@ -201,6 +228,13 @@ enum Identifier {
         let domain = components.prefix(2).joined(separator: ".")
         guard sharedDomains.contains(domain) else { return domain }
         return components.count >= 4 ? components.prefix(3).joined(separator: ".") : nil
+    }
+
+    /// The parts after the domain an identifier begins with, or after a domain many makers share: `example` and `Tide`
+    /// in `com.example.Tide`, and `tide` in `com.electron.tide`.
+    static func partsAfterTheDomain(_ identifier: String) -> ArraySlice<Substring> {
+        let parts = withoutCatalystPrefix(identifier).split(separator: ".")
+        return parts.dropFirst(sharedDomains.contains(parts.prefix(2).joined(separator: ".").lowercased()) ? 2 : 1)
     }
 
     static func withoutCatalystPrefix(_ identifier: String) -> Substring {

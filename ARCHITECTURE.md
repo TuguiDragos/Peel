@@ -858,6 +858,10 @@ selects nothing for the person.
 - **Learned names.** Once every location is read, the identifiers the scanner found teach it the names of their apps
   (`learnedNames`). It looks for those names in the places an app keeps a folder under its name. A name, remembered or
   learned, is compared without case, spaces, or punctuation (`nameKey`).
+- **Named like an installed app.** An identifier no app claims is compared, part by part, with the names of the
+  installed apps and with what their own identifiers call them (`InstalledNames`). Qt names settings for an organization
+  (`QSettings`), Unity a data folder for a company, and an app can keep a folder from an identifier it had before. A
+  match leaves the group unsure (`OrphanConfidence`), so nothing in it is recommended.
 - **Apps on other disks.** An app macOS knows on another disk that claims something is remembered too
   (`OrphanScan.appsOnOtherDisks`, `Disks`). So its files stay its own while that disk is not connected, and a link
   into an app on such a disk is not a link into an app that is gone.

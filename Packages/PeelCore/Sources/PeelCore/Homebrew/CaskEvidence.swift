@@ -93,7 +93,7 @@ public struct CaskEvidence: Sendable, Hashable {
         for name in app.names {
             let plain = tokenize(name)
             let candidates = [
-                plain, tokenize(separatingWords(in: name)), plain.replacingOccurrences(of: "-", with: ""),
+                plain, tokenize(Naming.separatingWords(in: name)), plain.replacingOccurrences(of: "-", with: ""),
                 plain + "-app",
             ]
             for candidate in candidates where candidate.count >= 2 && !tokens.contains(candidate) {
@@ -117,20 +117,6 @@ public struct CaskEvidence: Sendable, Hashable {
         }
         while token.hasSuffix("-") { token.removeLast() }
         return token
-    }
-
-    /// Splits words written together ("AltTab" becomes "Alt Tab"), so the token matches Homebrew's `alt-tab`.
-    private static func separatingWords(in name: String) -> String {
-        var separated = ""
-        var previous: Character?
-        for character in name {
-            if let previous, previous.isLowercase || previous.isNumber, character.isUppercase {
-                separated.append(" ")
-            }
-            separated.append(character)
-            previous = character
-        }
-        return separated
     }
 
     /// Returns whether `cask` really is this app's cask. A wrong match would hand one app's files to another,

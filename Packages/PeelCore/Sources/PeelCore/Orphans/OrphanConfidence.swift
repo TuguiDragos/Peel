@@ -7,7 +7,7 @@ public import Foundation
 public struct OrphanConfidence: Sendable, Hashable {
     public enum Level: Int, Sendable, Hashable, Comparable {
         /// Something may still use the files: it is running, it wrote here recently or after the app was gone, or
-        /// another app by the same maker is installed.
+        /// an app with the same name or by the same maker is installed.
         case unsure
         /// Nothing installed claims it.
         case likely
@@ -32,6 +32,8 @@ public struct OrphanConfidence: Sendable, Hashable {
         case writtenAfterItLeft(name: String, written: Date)
         /// An app by the same maker is still installed, and apps by one maker can share group folders.
         case sameMakerStillInstalled
+        /// The files are named like this installed app, which may keep them under a name other than its identifier.
+        case namedLikeAnInstalledApp(name: String)
         /// Something with this identifier, by this name, is running right now.
         case running(String)
         /// Links into an app that is gone, so they lead nowhere.
@@ -63,9 +65,10 @@ public struct OrphanConfidence: Sendable, Hashable {
     /// A sign that something still uses the files outranks a sign that nothing does. Helpers, agents, and
     /// command-line tools keep folders that no app bundle claims, and another app by the same maker may still
     /// read what the two apps shared.
-    public static func judge(
+    static func judge(
         _ group: OrphanGroup,
         installedTeams: Set<String> = [],
+        installedNames: InstalledNames = InstalledNames(),
         running: [String: RunningCopies.Process] = [:],
         now: Date = .now
     ) -> OrphanConfidence {
@@ -101,6 +104,10 @@ public struct OrphanConfidence: Sendable, Hashable {
         if group.items.allSatisfy({ $0.namedAfter != nil }) {
             let name = group.rememberedApp?.name ?? group.identifier.split(separator: ".").last.map(String.init)
             return OrphanConfidence(level: .unsure, reasons: [.onlyTheName(of: name ?? group.identifier)])
+        }
+        // An app reads what it keeps without changing a date, so no date says the app with this name is done with it.
+        if let name = installedNames.app(namedLike: group.identifier) {
+            return OrphanConfidence(level: .unsure, reasons: [.namedLikeAnInstalledApp(name: name)])
         }
         let makerIsStillHere = group.rememberedApp?.teamIdentifier.map(installedTeams.contains) ?? false
         // What a developer tool keeps, such as a store projects link into, is used by reading it, which changes no

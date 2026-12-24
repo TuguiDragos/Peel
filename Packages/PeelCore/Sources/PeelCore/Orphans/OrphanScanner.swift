@@ -267,7 +267,10 @@ public struct OrphanScanner: Sendable {
             $0.url.path(percentEncoded: false) < $1.url.path(percentEncoded: false)
         }
         let (grouped, apart) = Self.settingApart(
-            Self.group(kept, remembered: gone, installedTeams: teams, running: RunningCopies.byIdentifier(running))
+            Self.group(
+                kept, remembered: gone, installedTeams: teams, installedNames: InstalledNames(installedApps),
+                running: RunningCopies.byIdentifier(running)
+            )
         )
         let groups = grouped.map { grouped in
             var group = grouped
@@ -580,6 +583,7 @@ public struct OrphanScanner: Sendable {
         _ found: [(identifier: String, item: OrphanItem)],
         remembered: [RememberedApp] = [],
         installedTeams: Set<String> = [],
+        installedNames: InstalledNames = InstalledNames(),
         running: [String: RunningCopies.Process] = [:],
         now: Date = .now
     ) -> [OrphanGroup] {
@@ -597,7 +601,9 @@ public struct OrphanScanner: Sendable {
                 items: items,
                 rememberedApp: AppMemory.app(for: identifier, in: remembered)
             )
-            group.confidence = OrphanConfidence.judge(group, installedTeams: installedTeams, running: running, now: now)
+            group.confidence = OrphanConfidence.judge(
+                group, installedTeams: installedTeams, installedNames: installedNames, running: running, now: now
+            )
             return group
         }
         return OrphanGroup.listed(groups, bySize: \.total)
@@ -767,10 +773,6 @@ public struct OrphanScanner: Sendable {
     /// Where a name an identifier taught (`learnedNames`) is looked for.
     static let learnedPlaces = namedPlaces.subtracting([.library])
 
-    /// Words real identifiers end with that name no app, as in `com.spotify.client`, `com.figma.Desktop` and
-    /// `com.postmanlabs.mac`: a folder bearing one says nothing of the app that left.
-    static let wordsNamingNoApp: Set<String> = ["client", "desktop", "mac", "macos", "main"]
-
     /// The name an item bears for an app, compared without case, spaces, or punctuation, so `rancher-desktop` is
     /// Rancher Desktop's. Nil for a name too short or too generic to tell.
     static func nameKey(of fileName: String) -> String? {
@@ -793,7 +795,7 @@ public struct OrphanScanner: Sendable {
         var twice: Set<String> = []
         for identifier in identifiers {
             let parts = identifier.split(separator: ".")
-            guard parts.count == 3, let key = nameKey(of: String(parts[2])), !wordsNamingNoApp.contains(key),
+            guard parts.count == 3, let key = nameKey(of: String(parts[2])), Naming.namesAnApp(key),
                   !makers.contains(key), known[key] == nil
             else { continue }
             if let other = names[key], other.lowercased() != identifier.lowercased() { twice.insert(key) }

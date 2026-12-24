@@ -988,6 +988,10 @@ does not recommend what a program has open, runs from, or listens at a socket in
 warning sign before its name, which says why under the pointer, and its checkbox asks first, as Select All does.
 Groups are listed from the largest down, those Peel is unsure of last.
 
+Peel is unsure of a group named like an app you have installed, and recommends nothing in it. Some apps keep files under
+a name other than their own identifier, such as settings named for the organization that makes the app, the saves of a
+game named for its company, or a folder from before the app changed its identifier.
+
 #### What Peel holds back
 
 What Peel holds back moves only when you select it yourself in the app:

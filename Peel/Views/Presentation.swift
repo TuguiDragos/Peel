@@ -1356,6 +1356,8 @@ extension OrphanConfidence {
             Text("These links lead into an app that is no longer there")
         case .onlyTheName(let name):
             Text("Only the name ties these to \(name), which Peel saw installed")
+        case .namedLikeAnInstalledApp(let name):
+            Text("Named like \(name), which is installed and may still use these files")
         case .writtenRecently(let date):
             modified(date)
         case .writtenAfterItLeft(let name, let written):
