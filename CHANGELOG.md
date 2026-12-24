@@ -698,6 +698,8 @@ Every change is below, in detail.
   Munki and the licensing agent of iLok License Manager, while the page of each app left it alone.
 - An app deep in a folder of its package is found too, so the page says it is still installed, and Peel asks you to quit
   it first.
+- Nothing of a package is recommended while an app it installed is still there, since the app may use the rest. Select
+  All asks first.
 - Move to Trash moves what its question asked about, and nothing else. When you chose another package while an app was
   quitting, Peel could move what you had selected on the page of that package instead, and History named the first
   package.

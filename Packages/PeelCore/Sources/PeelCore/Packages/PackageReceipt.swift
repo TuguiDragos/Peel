@@ -119,12 +119,13 @@ public struct PackageReceipt: Sendable, Hashable, Identifiable {
         return SizeTotal(items.filter { selectable.contains($0.url) }.map(\.size))
     }
 
+    /// Nothing is recommended while an app the package put there is still installed, since the app may use the rest.
     public func selectableRows(canUseHelper: Bool) -> SelectableRows<URL> {
         let selectable = items.filter { !$0.isLocked(canUseHelper: canUseHelper) && !$0.isLeftAlone }
         return SelectableRows(
             rows: items.map(\.url),
             selectable: selectable.map(\.url),
-            recommended: selectable.filter { $0.heldBack == nil }.map(\.url)
+            recommended: apps.isEmpty ? selectable.filter { $0.heldBack == nil }.map(\.url) : []
         )
     }
 

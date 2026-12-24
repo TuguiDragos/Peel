@@ -861,6 +861,19 @@ struct PackageReceiptsTests {
         #expect(!selectable.recommended.contains(vendor.url))
     }
 
+    @Test func nothingOfAPackageIsRecommendedWhileItsAppIsInstalled() {
+        let tool = URL(filePath: "/usr/local/lib/example"), app = URL(filePath: "/Applications/Example.app")
+        let items = [tool, app].map { PackageReceipt.Item(url: $0, size: 1, requiresPrivileges: false) }
+        var receipt = PackageReceipt(
+            identifier: "org.example.pkg", version: "1", installDate: nil, volume: URL(filePath: "/"), items: items
+        )
+        #expect(receipt.selectableRows(canUseHelper: true).recommended == [tool, app])
+
+        receipt.apps = [InstalledApp(url: app, bundleIdentifier: "org.example", name: "Example")]
+        #expect(receipt.selectableRows(canUseHelper: true).recommended.isEmpty)
+        #expect(receipt.selectableRows(canUseHelper: true).selectable == [tool, app])
+    }
+
     @Test func anAppInAFolderOthersFilledIsNotThePackagesOwn() async throws {
         let directory = try TemporaryDirectory()
         let volume = PathPattern.canonical(directory.url)

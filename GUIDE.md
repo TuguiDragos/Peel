@@ -395,7 +395,7 @@ Package Receipts shows what installer packages other than those from Apple put o
 receipts list it, for every account or for yours alone. You can move it to the Trash item by item.
 
 - **Nothing is selected for you.** Select Recommended leaves out a folder a package made that now holds what
-  something else put there.
+  something else put there, and all of a package while an app it installed is still there.
 - **Forget Receipt** moves the receipt itself to the Trash, through the helper when that is needed, so macOS
   no longer counts the package as installed. Peel offers it right away once nothing the receipt lists is left on
   your disk. While something may be left of a package that a Homebrew cask installed, the question says that Homebrew
