@@ -339,7 +339,7 @@ struct MarksKeepTheirPixelTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let made = try MadeUpDefaults()
         defer { made.forget() }
-        let ends = try Self.ends(of: row, keepingFilesIn: folder, defaults: made.defaults)
+        let ends = try Self.ends(of: row, keepingFilesIn: folder, made: made)
         try Self.expectMarksAfterTheWordsKeepTheirPixel(ends, scale: scale)
     }
 
@@ -373,7 +373,7 @@ struct MarksKeepTheirPixelTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let made = try MadeUpDefaults()
         defer { made.forget() }
-        let ends = try Self.ends(of: row, keepingFilesIn: folder, defaults: made.defaults)
+        let ends = try Self.ends(of: row, keepingFilesIn: folder, made: made)
         let gaps = try Self.gaps(
             ofInkIn: Columns(0, ends.words.from - 4), .symbol, beside: ends.words, width: ends.width, scale: scale
         ) { ends.view.padding(.top, $0) }
@@ -454,7 +454,8 @@ struct MarksKeepTheirPixelTests {
         }
     }
 
-    private static func ends(of row: RowWithAnEnd, keepingFilesIn folder: URL, defaults: UserDefaults) throws -> Ends {
+    private static func ends(of row: RowWithAnEnd, keepingFilesIn folder: URL, made: MadeUpDefaults) throws -> Ends {
+        let defaults = made.defaults
         switch row {
         case .copyThatStays, .copy:
             let (file, other) = try copies(in: folder, staying: row == .copyThatStays)
@@ -546,8 +547,7 @@ struct MarksKeepTheirPixelTests {
                 guard case .aSwitch = tweak.kind else { return false }
                 return tweak.restart == .dock && tweak.onlyWhile == nil
             })
-            let library = TweakLibrary(store: FakeTweakStore(), defaults: defaults, restart: { _ in })
-            let view = TweakRow(tweak: tweak).environment(library)
+            let view = TweakRow(tweak: tweak).environment(TweakLibrary.overStandIns(keepingIn: made))
             return Ends(view: AnyView(view), width: 560, words: Columns(0, 60), after: 440, inAWindow: true)
         case .askZsh:
             let state = ShellLibrary.State(

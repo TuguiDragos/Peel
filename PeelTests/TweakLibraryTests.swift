@@ -50,39 +50,6 @@ final class FakeTweakStore: TweakStoring {
     }
 }
 
-/// Holds its lists in memory and saves them as it quits. One that shows only the apps that are running holds neither
-/// list of what is kept in the Dock.
-private final class StandInDock: DockTileStore {
-    let showsOnlyRunningApps = Atomic(false)
-    let restarts = Atomic(0)
-    private let lists = Mutex<(saved: [DockList: [String]], held: [DockList: [String]])>(([:], [:]))
-
-    init(_ saved: [DockList: [String]]) {
-        lists.withLock { $0 = (saved, saved) }
-    }
-
-    func tiles(in list: DockList) -> [Any]? { names(in: list).map { ["GUID": $0.hash, "name": $0] } }
-
-    func setTiles(_ tiles: [Any], in list: DockList) -> Bool {
-        let names = tiles.compactMap { ($0 as? [String: Any])?["name"] as? String }
-        lists.withLock { $0.saved[list] = names }
-        return true
-    }
-
-    func endTheDock(withoutSaving: Bool) async {
-        restarts.add(1, ordering: .relaxed)
-        let isStatic = showsOnlyRunningApps.load(ordering: .relaxed)
-        lists.withLock { lists in
-            if !withoutSaving { lists.saved.merge(lists.held) { _, held in held } }
-            lists.held = isStatic ? [.persistent: [], .others: []] : lists.saved
-        }
-    }
-
-    func isSetByAProfile(_ list: DockList) -> Bool { false }
-
-    func names(in list: DockList) -> [String] { lists.withLock { $0.saved[list] ?? [] } }
-}
-
 struct TweakLibraryTests {
     /// Tweaks that restart nothing, so a test never ends a process of the Mac it runs on.
     private static let quiet = TweakCatalog.all.filter { $0.restart == .none && $0.group == .screenshots }
@@ -100,7 +67,7 @@ struct TweakLibraryTests {
         store: FakeTweakStore, restarts: Restarts = Restarts()
     ) throws -> (TweakLibrary, MadeUpDefaults) {
         let made = try MadeUpDefaults()
-        let library = TweakLibrary(store: store, defaults: made.defaults) { needed in
+        let library = TweakLibrary.overStandIns(store: store, keepingIn: made) { needed in
             await MainActor.run { restarts.asked.append(needed) }
         }
         return (library, made)
@@ -111,29 +78,20 @@ struct TweakLibraryTests {
         let restarts = Restarts()
         let (library, made) = try makeLibrary(store: store, restarts: restarts)
         defer { made.forget() }
-        let docks = TweakCatalog.all.filter { $0.restart == .dock }
-        let (byPeel, alsoByPeel, byHand) = (docks[0], docks[1], docks[2])
+        let docks = TweakCatalog.all.filter { $0.restart == .dock && $0.empties.isEmpty }
+        let byPeel = docks.prefix(2)
+        let byHand = try #require(docks.dropFirst(2).first)
         #expect(store.turnOn(byHand, text: nil))
-        await library.set(byPeel, on: true).value
-        await library.set(alsoByPeel, on: true).value
-        #expect(library.peelsChanges == [byPeel.id, alsoByPeel.id])
+        for tweak in byPeel { await library.set(tweak, on: true).value }
+        #expect(library.peelsChanges == Set(byPeel.map(\.id)))
         #expect(restarts.asked == [.dock, .dock])
 
         await library.turnAllOff()
 
-        #expect(store.values[byPeel.id] == nil && store.values[alsoByPeel.id] == nil)
+        #expect(byPeel.allSatisfy { store.values[$0.id] == nil })
         #expect(store.state(of: byHand).isOn, "a setting the person made is theirs")
         #expect(library.peelsChanges.isEmpty)
         #expect(restarts.asked == [.dock, .dock, .dock])
-    }
-
-    private static func overAStandInDock(
-        store: FakeTweakStore, made: MadeUpDefaults, dock: StandInDock
-    ) -> TweakLibrary {
-        TweakLibrary(
-            store: store, defaults: made.defaults,
-            dockTiles: DockTiles(store: dock, memory: made.folder.appending(path: "dock-tiles.json")), restart: { _ in }
-        )
     }
 
     private static let keptInTheDock: [DockList: [String]] = [.persistent: ["Calculator", "Chess"], .others: ["Shared"]]
@@ -143,7 +101,7 @@ struct TweakLibraryTests {
         for turnsAllOff in [false, true] {
             let (store, made, dock) = (FakeTweakStore(), try MadeUpDefaults(), StandInDock(Self.keptInTheDock))
             defer { made.forget() }
-            let library = Self.overAStandInDock(store: store, made: made, dock: dock)
+            let library = TweakLibrary.overStandIns(store: store, keepingIn: made, dock: dock)
 
             dock.showsOnlyRunningApps.store(true, ordering: .relaxed)
             await library.set(onlyRunning, on: true).value
@@ -160,13 +118,13 @@ struct TweakLibraryTests {
         let (store, made, dock) = (FakeTweakStore(), try MadeUpDefaults(), StandInDock(Self.keptInTheDock))
         defer { made.forget() }
         dock.showsOnlyRunningApps.store(true, ordering: .relaxed)
-        await Self.overAStandInDock(store: store, made: made, dock: dock).set(onlyRunning, on: true).value
+        await TweakLibrary.overStandIns(store: store, keepingIn: made, dock: dock).set(onlyRunning, on: true).value
         store.values[onlyRunning.id] = nil
         dock.showsOnlyRunningApps.store(false, ordering: .relaxed)
         await dock.endTheDock(withoutSaving: false)
         #expect(dock.names(in: .persistent).isEmpty)
 
-        let reopened = Self.overAStandInDock(store: store, made: made, dock: dock)
+        let reopened = TweakLibrary.overStandIns(store: store, keepingIn: made, dock: dock)
         await reopened.putBackWhatTheDockEmptied()?.value
 
         #expect(dock.names(in: .persistent) == ["Calculator", "Chess"])
@@ -178,7 +136,7 @@ struct TweakLibraryTests {
         let onlyRunning = try #require(TweakCatalog.all.first { !$0.empties.isEmpty })
         let (store, made, dock) = (FakeTweakStore(), try MadeUpDefaults(), StandInDock(Self.keptInTheDock))
         defer { made.forget() }
-        let library = Self.overAStandInDock(store: store, made: made, dock: dock)
+        let library = TweakLibrary.overStandIns(store: store, keepingIn: made, dock: dock)
         let promise = String(localized: try #require(onlyRunning.words.aside))
         let note = { TweakRow(tweak: onlyRunning).note(for: library.state(of: onlyRunning), in: library) }
         #expect(note().contains(promise))
@@ -196,7 +154,7 @@ struct TweakLibraryTests {
         let onlyRunning = try #require(TweakCatalog.all.first { !$0.empties.isEmpty })
         let (store, made, dock) = (FakeTweakStore(), try MadeUpDefaults(), StandInDock(Self.keptInTheDock))
         defer { made.forget() }
-        let library = Self.overAStandInDock(store: store, made: made, dock: dock)
+        let library = TweakLibrary.overStandIns(store: store, keepingIn: made, dock: dock)
         store.refuses = [onlyRunning.id]
         await library.set(onlyRunning, on: true).value
         #expect(library.putBackWhatTheDockEmptied() == nil, "a refused switch keeps nothing")
@@ -328,7 +286,7 @@ struct TweakLibraryTests {
         library.refresh()
 
         #expect(!library.isChangedByPeel(tweak), "the last hand on the key was the person's")
-        let reopened = TweakLibrary(store: store, defaults: made.defaults, restart: { _ in })
+        let reopened = TweakLibrary.overStandIns(store: store, keepingIn: made)
         #expect(!reopened.isChangedByPeel(tweak))
     }
 
@@ -338,9 +296,8 @@ struct TweakLibraryTests {
         let said = Said()
         let made = try MadeUpDefaults()
         defer { made.forget() }
-        let library = TweakLibrary(
-            store: store, defaults: made.defaults, restart: { _ in },
-            announcing: { said.lines.append(String($0.characters)) }
+        let library = TweakLibrary.overStandIns(
+            store: store, keepingIn: made, announcing: { said.lines.append(String($0.characters)) }
         )
         await library.turnOn(quiet)
 
@@ -357,9 +314,8 @@ struct TweakLibraryTests {
         let said = Said()
         let made = try MadeUpDefaults()
         defer { made.forget() }
-        let library = TweakLibrary(
-            store: store, defaults: made.defaults, restart: { _ in },
-            announcing: { said.lines.append(String($0.characters)) }
+        let library = TweakLibrary.overStandIns(
+            store: store, keepingIn: made, announcing: { said.lines.append(String($0.characters)) }
         )
 
         await library.set(quiet, on: true).value

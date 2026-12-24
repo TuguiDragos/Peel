@@ -86,7 +86,7 @@ struct RemovePeelRowTests {
             .environment(TrashMonitor()).environment(library).environment(HomebrewLibrary(exclusions: { Exclusions() }))
             .environment(helper).environment(history).environment(exclusions).environment(StandingWork())
             .environment(HomeModel(helper: helper, defaults: madeUp.defaults)).environment(selfUninstall)
-            .environment(TweakLibrary(store: FakeTweakStore(), defaults: madeUp.defaults, restart: { _ in }))
+            .environment(TweakLibrary.overStandIns(keepingIn: madeUp))
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 640, height: 2400), styleMask: [.titled], backing: .buffered,
             defer: false

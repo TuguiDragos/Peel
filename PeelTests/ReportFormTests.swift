@@ -114,7 +114,7 @@ struct ReportFormTests {
         #expect(before.hasFullDiskAccess == nil && before.finderExtensionIsOn == nil && before.helper == .notChecked)
 
         await models.home.refresh()
-        let changed = TweakCatalog.all.filter { $0.restart == .dock }.prefix(2)
+        let changed = TweakCatalog.all.filter { $0.restart == .dock && $0.empties.isEmpty }.prefix(2)
         for tweak in changed { await models.tweaks.set(tweak, on: true).value }
         let after = models.report(page: .tool(.space))
         let mac = after.mac
@@ -126,7 +126,7 @@ struct ReportFormTests {
         #expect(!after.checksForAppUpdates && after.tweaksTurnedOn == 2)
 
         // Put back in System Settings, with the page of Tweaks closed.
-        models.store.values[changed[0].id] = nil
+        models.store.values[try #require(changed.first).id] = nil
         models.home.record(appManagement: .missing)
         models.defaults.set(true, forKey: SettingsKey.checksForAppUpdates)
         let later = models.report()
@@ -227,7 +227,7 @@ private struct Models {
             appFolders: AppFolders(url: folder.appending(path: "app-folders.json")),
             appMemory: AppMemory(url: folder.appending(path: "apps.json"))
         )
-        tweaks = TweakLibrary(store: store, defaults: madeUp.defaults) { _ in }
+        tweaks = TweakLibrary.overStandIns(store: store, keepingIn: madeUp)
     }
 
     func forget() {

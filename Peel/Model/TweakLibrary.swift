@@ -36,12 +36,19 @@ final class TweakLibrary {
     /// saved with the session ID, so they survive quitting Peel and are dropped after the next login.
     private(set) var waitingForLogOut: Set<Tweak.ID>
 
+    /// The library of this Mac: over its settings, its Dock, and its processes.
+    convenience init() {
+        self.init(
+            store: TweakStore(), defaults: PeelPreferences.store, dockTiles: DockTiles(), restart: TweakRestart.run
+        )
+    }
+
     init(
-        store: any TweakStoring = TweakStore(),
-        defaults: UserDefaults = PeelPreferences.store,
+        store: any TweakStoring,
+        defaults: UserDefaults,
         home: URL = .homeDirectory,
-        dockTiles: DockTiles = DockTiles(),
-        restart: @escaping @Sendable (Tweak.Restart) async -> Void = TweakRestart.run,
+        dockTiles: DockTiles,
+        restart: @escaping @Sendable (Tweak.Restart) async -> Void,
         announcing: @escaping (AttributedString) -> Void = { AccessibilityNotification.Announcement($0).post() }
     ) {
         self.store = store
