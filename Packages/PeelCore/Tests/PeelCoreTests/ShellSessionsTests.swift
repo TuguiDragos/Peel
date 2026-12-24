@@ -151,9 +151,8 @@ struct ShellSessionsTests {
 
     @Test func readsTheFolderAStartupFileGivesZdotdirOnlyWhenItIsWrittenPlainly() {
         let home = URL(filePath: "/Users/someone", directoryHint: .isDirectory)
-        let folders = { (text: String, environment: [String: String]) in
-            ShellSessions.foldersGivenToZDOTDIR(in: text, home: home, environment: environment)
-                .folders.map { $0.path(percentEncoded: false) }
+        let folders = { (text: String, variables: [String: String]) in
+            named(by: text, home: home, variables: variables).folders.map { $0.path(percentEncoded: false) }
         }
         #expect(folders("ZDOTDIR=~/.zsh\n", [:]) == ["/Users/someone/.zsh/"])
         #expect(folders("export ZDOTDIR=\"$HOME/.config/zsh\"  # where zsh looks\n", [:]) == ["/Users/someone/.config/zsh/"])
@@ -168,9 +167,49 @@ struct ShellSessionsTests {
         ]
         for line in unreadable {
             #expect(folders(line, [:]).isEmpty, "\(line)")
-            let settled = ShellSessions.foldersGivenToZDOTDIR(in: line, home: home, environment: [:]).isSettled
+            let settled = named(by: line, home: home).isSettled
             #expect(settled == (line.hasPrefix("#") || line.hasPrefix("MY_")), "\(line)")
         }
+    }
+
+    private func named(
+        by text: String, home: URL, variables: [String: String] = [:]
+    ) -> ShellSessions.NamedFolders {
+        var named = ShellSessions.NamedFolders(folders: [], variables: variables)
+        named.read(text, home: home)
+        return named
+    }
+
+    @Test func aValueThatReadsThousandsOfVariablesIsReadInTimeThatGrowsWithItsLength() {
+        let home = URL(filePath: "/Users/someone", directoryHint: .isDirectory)
+        let value = { (count: Int) in "A=/x\nZDOTDIR=" + String(repeating: "$A", count: count) + "\n" }
+        let (short, long) = (value(1_000), value(8_000))
+
+        let shorter = processorTime { _ = named(by: short, home: home) }
+        let longer = processorTime { _ = named(by: long, home: home) }
+
+        #expect(longer < shorter * 24, "\(shorter), then \(longer)")
+    }
+
+    @Test func defaultsInsideDefaultsAreFollowedOnlySoDeep() {
+        let home = URL(filePath: "/Users/someone", directoryHint: .isDirectory)
+        let nested = { (count: Int) in
+            "ZDOTDIR=" + String(repeating: "${A:-", count: count) + "/x" + String(repeating: "}", count: count)
+        }
+
+        #expect(named(by: nested(3), home: home).folders.map(\.path) == ["/x"])
+        #expect(!named(by: nested(100_000), home: home).isSettled)
+    }
+
+    @Test func aValueLongerThanAnyPathNamesNoFolder() {
+        let home = URL(filePath: "/Users/someone", directoryHint: .isDirectory)
+        let doubled = (1..<60).map { "V\($0)=$V\($0 - 1)$V\($0 - 1)" }.joined(separator: "\n")
+
+        let named = named(by: "V0=/x\n\(doubled)\nZDOTDIR=$V59\n", home: home)
+
+        #expect(named.folders.isEmpty)
+        #expect(!named.isSettled)
+        #expect(named.variables["V3"] == "/x/x/x/x/x/x/x/x/")
     }
 
     @Test(arguments: [
@@ -223,10 +262,9 @@ struct ShellSessionsTests {
 
     @Test func aValueTheSessionGivesZdotdirIsNotExpandedAgain() {
         let home = URL(filePath: "/Users/someone", directoryHint: .isDirectory)
-        let folders = { (environment: [String: String]) in
-            ShellSessions.foldersGivenToZDOTDIR(
-                in: "export ZDOTDIR=${ZDOTDIR:-$HOME/.config/zsh}\n", home: home, environment: environment
-            ).folders.map { $0.path(percentEncoded: false) }
+        let folders = { (variables: [String: String]) in
+            named(by: "export ZDOTDIR=${ZDOTDIR:-$HOME/.config/zsh}\n", home: home, variables: variables)
+                .folders.map { $0.path(percentEncoded: false) }
         }
         #expect(folders(["ZDOTDIR": "${ZDOTDIR:-/tmp}"]).isEmpty)
         #expect(folders(["ZDOTDIR": "/Users/someone/zsh"]) == ["/Users/someone/zsh/"])

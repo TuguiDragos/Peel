@@ -87,7 +87,7 @@ public enum ShellSessions: Sendable, Equatable {
         /// The folders such a value may name: given under a condition, or with a variable the text doesn't set or can't
         /// settle, taken from the environment or, for XDG's, its default.
         var candidates: [URL] = []
-        /// The folders the text plainly gives other variables, which a later value may name.
+        /// The variables the session sets and the folders the text plainly gives others, which a later value may name.
         var variables: [String: String] = [:]
         /// The variables the text gives a value it can't settle, so a value that reads one can't be settled either.
         var unsettledVariables: Set<String> = []
@@ -96,174 +96,17 @@ public enum ShellSessions: Sendable, Equatable {
     /// The folders zsh may read its startup files from, going by their text alone: the one `zshenv` is in, then each
     /// folder a `.zshenv` or a `.zprofile` there plainly gives ZDOTDIR.
     static func foldersNamedByStartupFiles(from zshenv: URL, home: URL, zdotdir: String?) -> NamedFolders {
-        var named = NamedFolders(folders: [zshenv.deletingLastPathComponent()])
-        var environment = zdotdir.map { ["ZDOTDIR": $0] } ?? [:]
+        var named = NamedFolders(
+            folders: [zshenv.deletingLastPathComponent()], variables: zdotdir.map { ["ZDOTDIR": $0] } ?? [:]
+        )
         for name in [".zshenv", ".zprofile"] {
             for folder in named.folders {
                 let file = folder.appending(path: name, directoryHint: .notDirectory)
                 guard let data = BoundedRead.data(at: file, maximum: ShellReferences.maximumBytes) else { continue }
-                let given = foldersGivenToZDOTDIR(
-                    in: String(decoding: data, as: UTF8.self), home: home, environment: environment,
-                    unsettled: named.unsettledVariables
-                )
-                named.folders += given.folders
-                named.candidates += given.candidates
-                named.isSettled = named.isSettled && given.isSettled
-                environment.merge(given.variables) { _, later in later }
-                named.unsettledVariables = given.unsettledVariables
+                named.read(String(decoding: data, as: UTF8.self), home: home)
             }
         }
         return named
-    }
-
-    /// The folders a zsh startup file gives `ZDOTDIR`, read from its text and never by running it. Only an assignment
-    /// on a line of its own, outside any block the text opens, with a value written plainly, names a folder: a path,
-    /// with `~`, `$HOME`, or `${NAME:-default}`, its parts quoted or not. Any other assignment leaves it unsettled, and
-    /// so does a value that reads a variable given a value any other way, in this text or in `unsettled`.
-    static func foldersGivenToZDOTDIR(
-        in text: String, home: URL, environment: [String: String], unsettled: Set<String> = []
-    ) -> NamedFolders {
-        var named = NamedFolders(folders: [], unsettledVariables: unsettled)
-        var depth = 0
-        for line in text.split(whereSeparator: \.isNewline) {
-            let code = ShellFile.LineReading.withoutComment(line.drop(while: \.isWhitespace))
-            var words = code[...]
-            for prefix in ["export ", "typeset -x ", "typeset -gx "] where words.hasPrefix(prefix) {
-                words = words.dropFirst(prefix.count).drop(while: \.isWhitespace)
-            }
-            let known = environment.merging(named.variables) { _, later in later }
-            let given = variablesGivenAValue(by: code)
-            var settled: String?
-            if given.contains("ZDOTDIR") {
-                let value = words.hasPrefix("ZDOTDIR=") ? words.dropFirst("ZDOTDIR=".count) : nil
-                if depth == 0, let value, !reads(value, anyOf: named.unsettledVariables),
-                   let folder = plainFolder(value, home: home, environment: known) {
-                    named.folders.append(folder)
-                    settled = "ZDOTDIR"
-                } else {
-                    named.isSettled = false
-                    let defaults = known.merging(xdgDefaults(home: home)) { set, _ in set }
-                    // Given after a condition on the same line, as `[[ -d … ]] && export ZDOTDIR=…`, it may hold too.
-                    let assigned = value
-                        ?? code.firstMatch(of: /(?:^|[\s;&|])ZDOTDIR=/).map { code[$0.range.upperBound...] }
-                    if let assigned, let folder = plainFolder(assigned, home: home, environment: defaults) {
-                        named.candidates.append(folder)
-                    }
-                }
-            } else if depth == 0, let equals = words.firstIndex(of: "="),
-                      words[..<equals].wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) != nil,
-                      !reads(words[equals...], anyOf: named.unsettledVariables),
-                      let folder = plainFolder(words[words.index(after: equals)...], home: home, environment: known) {
-                settled = String(words[..<equals])
-                named.variables[String(words[..<equals])] = folder.path(percentEncoded: false)
-            }
-            named.unsettledVariables.formUnion(given)
-            if let settled { named.unsettledVariables.remove(settled) }
-            depth = max(0, depth + blocksOpened(by: code))
-        }
-        return named
-    }
-
-    /// The variables a line gives a value: `NAME=`, `NAME+=`, `${NAME=…}`, `${NAME:=…}`, `${NAME::=…}`, or an
-    /// `unset`.
-    private static func variablesGivenAValue(by code: Substring) -> Set<String> {
-        let assignment = /(?:^|[^A-Za-z0-9_])([A-Za-z_][A-Za-z0-9_]*)\+?=|\$\{([A-Za-z_][A-Za-z0-9_]*):{0,2}=/
-        var names = Set(code.matches(of: assignment).compactMap { ($0.output.1 ?? $0.output.2).map(String.init) })
-        if let unset = code.firstMatch(of: /(?:^|[^A-Za-z0-9_])unset\s/) {
-            let unsetNames = code[unset.range.upperBound...].matches(of: /[A-Za-z_][A-Za-z0-9_]*/)
-            names.formUnion(unsetNames.map { String($0.output) })
-        }
-        return names
-    }
-
-    /// Whether `value` reads any of `names`, as `$NAME` or `${NAME…}`.
-    private static func reads(_ value: Substring, anyOf names: Set<String>) -> Bool {
-        guard !names.isEmpty else { return false }
-        return value.matches(of: /\$\{?([A-Za-z_][A-Za-z0-9_]*)/).contains { names.contains(String($0.output.1)) }
-    }
-
-    /// Where the XDG Base Directory Specification puts each folder that its variable doesn't name.
-    private static func xdgDefaults(home: URL) -> [String: String] {
-        let homePath = home.pathAsHOME
-        return [
-            "XDG_CONFIG_HOME": homePath + "/.config", "XDG_DATA_HOME": homePath + "/.local/share",
-            "XDG_STATE_HOME": homePath + "/.local/state", "XDG_CACHE_HOME": homePath + "/.cache",
-        ]
-    }
-
-    /// How many blocks a line opens, less those it closes, counted by the words that open and close them in zsh.
-    private static func blocksOpened(by code: Substring) -> Int {
-        let words = code.split { $0.isWhitespace || $0 == ";" }
-        let opening: Set<Substring> = ["if", "case", "for", "while", "until", "select", "repeat", "{"]
-        let closing: Set<Substring> = ["fi", "esac", "done", "}"]
-        return words.reduce(0) { count, word in
-            if opening.contains(word) || word.hasSuffix("{") && !word.hasPrefix("$") { return count + 1 }
-            if closing.contains(word) { return count - 1 }
-            return count
-        }
-    }
-
-    /// The folder a value names, read as zsh reads one word: parts in double quotes, in single quotes, and bare,
-    /// written one after the other. Nil when any part holds what a plain path can't, or when anything but a `;` follows
-    /// the word, such as `&&` or a redirection.
-    private static func plainFolder(_ written: Substring, home: URL, environment: [String: String]) -> URL? {
-        let homePath = home.pathAsHOME
-        var value = ""
-        var rest = written
-        var isFirstPart = true
-        while let first = rest.first, !first.isWhitespace, !wordEnds.contains(first) {
-            if first == "\"" || first == "'" {
-                let inside = rest.dropFirst()
-                guard let end = inside.firstIndex(of: first) else { return nil }
-                let part = String(inside[..<end])
-                // Nothing inside single quotes stands for anything else.
-                guard let expanded = first == "'" ? part : expanding(part, home: homePath, environment: environment)
-                else { return nil }
-                value += expanded
-                rest = inside[inside.index(after: end)...]
-            } else {
-                var part = String(rest.prefix { !$0.isWhitespace && !wordEnds.contains($0) && $0 != "\"" && $0 != "'" })
-                rest = rest.dropFirst(part.count)
-                if isFirstPart, part == "~" || part.hasPrefix("~/") {
-                    part = homePath + part.dropFirst()
-                }
-                guard let expanded = expanding(part, home: homePath, environment: environment) else { return nil }
-                value += expanded
-            }
-            isFirstPart = false
-        }
-        guard rest.drop(while: \.isWhitespace).allSatisfy({ $0 == ";" || $0.isWhitespace }) else { return nil }
-        return absoluteFolder(value)
-    }
-
-    /// `part` with `$HOME`, `${HOME}`, and `${NAME:-default}` worked out, or nil when what it names isn't plain.
-    private static func expanding(_ part: String, home homePath: String, environment: [String: String]) -> String? {
-        var value = part.replacing("${HOME}", with: homePath).replacing(/\$HOME(?![A-Za-z0-9_])/, with: homePath)
-        // A variable the text or the environment sets, as `$NAME` or `${NAME}`: zsh doesn't expand its value again.
-        while let named = value.firstMatch(of: /\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?/),
-              named.output.0.hasPrefix("${") == named.output.0.hasSuffix("}"),
-              let set = environment[String(named.output.1)], !set.isEmpty {
-            if set.contains(where: notPlain.contains) { return nil }
-            value.replaceSubrange(named.range, with: set)
-        }
-        while let named = value.firstMatch(of: /\$\{([A-Za-z_][A-Za-z0-9_]*):[-=]([^{}]*)\}/) {
-            let set = environment[String(named.output.1)].flatMap { $0.isEmpty ? nil : $0 }
-            // zsh doesn't expand a value again: one that holds what a plain path can't names no folder, and taken in
-            // here it could bring back the form it replaced, for ever.
-            if let set, set.contains(where: notPlain.contains) { return nil }
-            value.replaceSubrange(named.range, with: set ?? String(named.output.2))
-        }
-        return value
-    }
-
-    private static let notPlain: Set<Character> = ["$", "`", "\\", "(", ")", "{", "}", "*", "?", "["]
-
-    /// What ends an unquoted word in zsh besides a space, beginning another command, a pipe, or a redirection.
-    private static let wordEnds: Set<Character> = [";", "&", "|", "<", ">"]
-
-    private static func absoluteFolder(_ path: String) -> URL? {
-        guard path.hasPrefix("/"), !path.contains(where: notPlain.contains) else { return nil }
-        return URL(filePath: (path as NSString).standardizingPath, directoryHint: .isDirectory)
     }
 
     /// The prompt a new zsh shows, as zsh itself answers.
@@ -341,4 +184,217 @@ public enum ShellSessions: Sendable, Equatable {
     public static func loginShell(of user: uid_t = getuid()) -> String? {
         AccountRecord.field(of: user) { $0.pw_shell }
     }
+}
+
+extension ShellSessions.NamedFolders {
+    /// Takes in what a zsh startup file says, read from its text and never by running it. Only an assignment on a line
+    /// of its own, outside any block the text opens, with a value written plainly, names a folder: a path, with `~`,
+    /// `$HOME`, or `${NAME:-default}`, its parts quoted or not. Any other assignment leaves ZDOTDIR unsettled, and so
+    /// does a value that reads a variable given a value any other way.
+    mutating func read(_ text: String, home: URL) {
+        let home = home.pathAsHOME
+        var depth = 0
+        for line in text.split(whereSeparator: \.isNewline) {
+            let code = ShellFile.LineReading.withoutComment(line.drop(while: \.isWhitespace))
+            var words = code
+            for prefix in ["export ", "typeset -x ", "typeset -gx "] where words.hasPrefix(prefix) {
+                words = words.dropFirst(prefix.count).drop(while: \.isWhitespace)
+            }
+            let given = Self.variablesGivenAValue(by: code)
+            var settled: String?
+            if given.contains("ZDOTDIR") {
+                let value = words.hasPrefix("ZDOTDIR=") ? words.dropFirst("ZDOTDIR=".count) : nil
+                if depth == 0, let value, let folder = folder(namedBy: value, home: home) {
+                    folders.append(folder)
+                    settled = "ZDOTDIR"
+                } else {
+                    isSettled = false
+                    // Given after a condition on the same line, as `[[ -d … ]] && export ZDOTDIR=…`, it may hold too.
+                    let assigned = value
+                        ?? code.firstMatch(of: /(?:^|[\s;&|])ZDOTDIR=/).map { code[$0.range.upperBound...] }
+                    if let assigned, let folder = folder(namedBy: assigned, home: home, isAGuess: true) {
+                        candidates.append(folder)
+                    }
+                }
+            } else if depth == 0, let equals = words.firstIndex(of: "="), Self.isAName(words[..<equals]),
+                      let folder = folder(namedBy: words[words.index(after: equals)...], home: home) {
+                let name = String(words[..<equals])
+                variables[name] = folder.path(percentEncoded: false)
+                settled = name
+            }
+            unsettledVariables.formUnion(given)
+            if let settled { unsettledVariables.remove(settled) }
+            depth = max(0, depth + Self.blocksOpened(by: code))
+        }
+    }
+
+    /// The variables a line gives a value: `NAME=`, `NAME+=`, `${NAME=…}`, `${NAME:=…}`, `${NAME::=…}`, or an
+    /// `unset`. Read byte by byte, since a pattern tried at every letter makes a long startup file take seconds.
+    private static func variablesGivenAValue(by code: Substring) -> Set<String> {
+        var names: Set<String> = []
+        for equals in code.utf8.indices where code.utf8[equals] == UInt8(ascii: "=") {
+            var before = code[..<equals]
+            let isDefault = before.utf8.last == UInt8(ascii: ":")
+            if isDefault {
+                before = before.dropLast(before.hasSuffix("::") ? 2 : 1)
+            } else if before.utf8.last == UInt8(ascii: "+") {
+                before = before.dropLast()
+            }
+            let start = before.utf8.lastIndex { !isInAName($0) }.map(before.utf8.index(after:)) ?? before.startIndex
+            guard isAName(before[start...]), !isDefault || before[..<start].hasSuffix("${") else { continue }
+            names.insert(String(before[start...]))
+        }
+        for unset in whatFollows("unset", in: code) {
+            names.formUnion(unset.split { !$0.utf8.allSatisfy(isInAName) }.filter(isAName).map(String.init))
+        }
+        return names
+    }
+
+    /// What follows `command` each time the line runs it.
+    private static func whatFollows(_ command: String, in code: Substring) -> [Substring] {
+        guard let first = command.utf8.first else { return [] }
+        var found: [Substring] = []
+        var rest = code.utf8[...]
+        while let start = rest.firstIndex(of: first) {
+            rest = rest[rest.index(after: start)...]
+            guard code.utf8[start...].starts(with: command.utf8),
+                  code.utf8[..<start].last.map(isInAName) != true
+            else { continue }
+            let after = code[code.utf8.index(start, offsetBy: command.utf8.count)...]
+            guard after.first?.isWhitespace == true else { continue }
+            found.append(after.drop(while: \.isWhitespace))
+        }
+        return found
+    }
+
+    private static func isInAName(_ byte: UInt8) -> Bool {
+        switch byte {
+        case UInt8(ascii: "a")...UInt8(ascii: "z"), UInt8(ascii: "A")...UInt8(ascii: "Z"),
+             UInt8(ascii: "0")...UInt8(ascii: "9"), UInt8(ascii: "_"): true
+        default: false
+        }
+    }
+
+    private static func isAName(_ text: Substring) -> Bool {
+        guard let first = text.utf8.first, !(UInt8(ascii: "0")...UInt8(ascii: "9")).contains(first) else { return false }
+        return text.utf8.allSatisfy(isInAName)
+    }
+
+    private static let opensABlock: Set<Substring> = ["if", "case", "for", "while", "until", "select", "repeat", "{"]
+    private static let closesABlock: Set<Substring> = ["fi", "esac", "done", "}"]
+
+    /// How many blocks a line opens, less those it closes, counted by the words that open and close them in zsh.
+    private static func blocksOpened(by code: Substring) -> Int {
+        code.split { $0.isWhitespace || $0 == ";" }.reduce(0) { count, word in
+            if opensABlock.contains(word) || word.hasSuffix("{") && !word.hasPrefix("$") { return count + 1 }
+            if closesABlock.contains(word) { return count - 1 }
+            return count
+        }
+    }
+
+    /// The folder a value names. Nil when it isn't a plain path, or when anything but a `;` follows the word, such as
+    /// `&&` or a redirection.
+    private func folder(namedBy value: Substring, home: String, isAGuess: Bool = false) -> URL? {
+        guard let (path, rest) = path(startingWith: value, home: home, isAGuess: isAGuess),
+              rest.allSatisfy({ $0 == ";" || $0.isWhitespace })
+        else { return nil }
+        return URL(filePath: (path as NSString).standardizingPath, directoryHint: .isDirectory)
+    }
+
+    /// The absolute path the first word of `written` names, read as zsh reads one word: parts in double quotes, in
+    /// single quotes, and bare, written one after the other. Nil when any part holds what a plain path can't.
+    private func path(
+        startingWith written: Substring, home: String, isAGuess: Bool
+    ) -> (path: String, rest: Substring)? {
+        var path = ""
+        var rest = written
+        var isFirstPart = true
+        while let first = rest.first, !first.isWhitespace, !Self.wordEnds.contains(first) {
+            var part: Substring
+            if first == "\"" || first == "'" {
+                let inside = rest.dropFirst()
+                guard let end = inside.firstIndex(of: first) else { return nil }
+                part = inside[..<end]
+                rest = inside[inside.index(after: end)...]
+            } else {
+                part = rest.prefix { !$0.isWhitespace && !Self.wordEnds.contains($0) && $0 != "\"" && $0 != "'" }
+                rest = rest[part.endIndex...]
+                if isFirstPart, part == "~" || part.hasPrefix("~/") {
+                    path = home
+                    part = part.dropFirst()
+                }
+            }
+            // Nothing inside single quotes stands for anything else.
+            guard let expanded = first == "'" ? String(part) : expanding(part, home: home, isAGuess: isAGuess),
+                  path.utf8.count + expanded.utf8.count <= Int(PATH_MAX)
+            else { return nil }
+            path += expanded
+            isFirstPart = false
+        }
+        guard path.hasPrefix("/"), !path.contains(where: Self.notPlain.contains) else { return nil }
+        return (path, rest)
+    }
+
+    /// `part` with `$NAME`, `${NAME}`, and `${NAME:-default}` worked out, or nil when what it names isn't plain, isn't
+    /// settled, unless `isAGuess`, or is longer than any path. zsh doesn't expand the value of a variable again.
+    private func expanding(_ part: Substring, home: String, isAGuess: Bool, nesting: Int = 0) -> String? {
+        var expanded = ""
+        var rest = part
+        while let dollar = rest.firstIndex(of: "$") {
+            expanded += rest[..<dollar]
+            rest = rest[rest.index(after: dollar)...]
+            let isBraced = rest.first == "{"
+            if isBraced { rest = rest.dropFirst() }
+            let end = rest.utf8.firstIndex { !Self.isInAName($0) } ?? rest.endIndex
+            let name = String(rest[..<end])
+            guard Self.isAName(rest[..<end]), isAGuess || !unsettledVariables.contains(name) else { return nil }
+            rest = rest[end...]
+            var fallback: Substring?
+            if isBraced {
+                guard let brace = Self.closingBrace(in: rest) else { return nil }
+                let operation = rest[..<brace]
+                rest = rest[rest.index(after: brace)...]
+                if operation.hasPrefix(":-") || operation.hasPrefix(":=") {
+                    fallback = operation.dropFirst(2)
+                } else if !operation.isEmpty {
+                    return nil
+                }
+            }
+            var value = name == "HOME" ? home : variables[name] ?? ""
+            if value.isEmpty, isAGuess, let xdg = Self.xdgDefaults[name] { value = home + xdg }
+            if value.isEmpty, let fallback, nesting < Self.deepestNesting {
+                value = expanding(fallback, home: home, isAGuess: isAGuess, nesting: nesting + 1) ?? ""
+            }
+            guard !value.isEmpty, !value.contains(where: Self.notPlain.contains) else { return nil }
+            expanded += value
+            guard expanded.utf8.count <= Int(PATH_MAX) else { return nil }
+        }
+        return expanded + rest
+    }
+
+    private static func closingBrace(in text: Substring) -> Substring.Index? {
+        var open = 0
+        for index in text.utf8.indices {
+            switch text.utf8[index] {
+            case UInt8(ascii: "{"): open += 1
+            case UInt8(ascii: "}") where open == 0: return index
+            case UInt8(ascii: "}"): open -= 1
+            default: break
+            }
+        }
+        return nil
+    }
+
+    private static let deepestNesting = 8
+
+    /// Where the XDG Base Directory Specification puts, in the home folder, each folder its variable doesn't name.
+    private static let xdgDefaults = [
+        "XDG_CONFIG_HOME": "/.config", "XDG_DATA_HOME": "/.local/share", "XDG_STATE_HOME": "/.local/state",
+        "XDG_CACHE_HOME": "/.cache",
+    ]
+
+    private static let notPlain: Set<Character> = ["$", "`", "\\", "(", ")", "{", "}", "*", "?", "["]
+
+    /// What ends an unquoted word in zsh besides a space, beginning another command, a pipe, or a redirection.
+    private static let wordEnds: Set<Character> = [";", "&", "|", "<", ">"]
 }

@@ -465,6 +465,7 @@ Every change is below, in detail.
 - In Git, a setting kept only in `~/.config/git/config` shows on, as Git applies it. Its switch showed off.
 - Before zsh is asked, the Shell tab names a line after the one for Peel that runs other code, such as the line Starship
   gives, since it can set its own prompt, and points to Ask zsh.
+- A very long line in a shell startup file no longer holds the Terminal page or the end of an uninstall for minutes.
 - In Shell, the completion system Peel starts no longer asks in every new window about a folder of completions other
   accounts can write: it leaves the folder out, as `compinit -i` does.
 
