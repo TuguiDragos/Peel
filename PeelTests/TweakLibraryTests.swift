@@ -1,6 +1,7 @@
 import Foundation
 @testable import Peel
 import PeelCore
+import Synchronization
 import Testing
 
 final class FakeTweakStore: TweakStoring {
@@ -47,13 +48,39 @@ final class FakeTweakStore: TweakStoring {
         values[tweak.id] = value
         return true
     }
+}
 
-    var kept: [Tweak.ID: Any] = [:]
-    func keptValue(of tweak: Tweak) -> Any? { kept[tweak.id] }
-    func putBackKept(_ value: Any, for tweak: Tweak) -> Bool {
-        kept[tweak.id] = value
+/// Holds its lists in memory and saves them as it quits. One that shows only the apps that are running holds neither
+/// list of what is kept in the Dock.
+private final class StandInDock: DockTileStore {
+    let showsOnlyRunningApps = Atomic(false)
+    let restarts = Atomic(0)
+    private let lists = Mutex<(saved: [DockList: [String]], held: [DockList: [String]])>(([:], [:]))
+
+    init(_ saved: [DockList: [String]]) {
+        lists.withLock { $0 = (saved, saved) }
+    }
+
+    func tiles(in list: DockList) -> [Any]? { names(in: list).map { ["GUID": $0.hash, "name": $0] } }
+
+    func setTiles(_ tiles: [Any], in list: DockList) -> Bool {
+        let names = tiles.compactMap { ($0 as? [String: Any])?["name"] as? String }
+        lists.withLock { $0.saved[list] = names }
         return true
     }
+
+    func endTheDock(withoutSaving: Bool) async {
+        restarts.add(1, ordering: .relaxed)
+        let isStatic = showsOnlyRunningApps.load(ordering: .relaxed)
+        lists.withLock { lists in
+            if !withoutSaving { lists.saved.merge(lists.held) { _, held in held } }
+            lists.held = isStatic ? [.persistent: [], .others: []] : lists.saved
+        }
+    }
+
+    func isSetByAProfile(_ list: DockList) -> Bool { false }
+
+    func names(in list: DockList) -> [String] { lists.withLock { $0.saved[list] ?? [] } }
 }
 
 struct TweakLibraryTests {
@@ -98,6 +125,71 @@ struct TweakLibraryTests {
         #expect(store.state(of: byHand).isOn, "a setting the person made is theirs")
         #expect(library.peelsChanges.isEmpty)
         #expect(restarts.asked == [.dock, .dock, .dock])
+    }
+
+    private static func overAStandInDock(
+        store: FakeTweakStore, made: MadeUpDefaults, dock: StandInDock
+    ) -> TweakLibrary {
+        TweakLibrary(
+            store: store, defaults: made.defaults,
+            dockTiles: DockTiles(store: dock, memory: made.folder.appending(path: "dock-tiles.json")), restart: { _ in }
+        )
+    }
+
+    private static let keptInTheDock: [DockList: [String]] = [.persistent: ["Calculator", "Chess"], .others: ["Shared"]]
+
+    @Test func whatIsKeptInTheDockComesBackHoweverSoonTheSwitchGoesOff() async throws {
+        let onlyRunning = try #require(TweakCatalog.all.first { !$0.empties.isEmpty })
+        for turnsAllOff in [false, true] {
+            let (store, made, dock) = (FakeTweakStore(), try MadeUpDefaults(), StandInDock(Self.keptInTheDock))
+            defer { made.forget() }
+            let library = Self.overAStandInDock(store: store, made: made, dock: dock)
+
+            dock.showsOnlyRunningApps.store(true, ordering: .relaxed)
+            await library.set(onlyRunning, on: true).value
+            dock.showsOnlyRunningApps.store(false, ordering: .relaxed)
+            if turnsAllOff { await library.turnAllOff() } else { await library.set(onlyRunning, on: false).value }
+
+            #expect(dock.names(in: .persistent) == ["Calculator", "Chess"], "Turn All Off: \(turnsAllOff)")
+            #expect(dock.names(in: .others) == ["Shared"], "Turn All Off: \(turnsAllOff)")
+        }
+    }
+
+    @Test func whatIsKeptInTheDockComesBackWhenTheSwitchWentOffElsewhere() async throws {
+        let onlyRunning = try #require(TweakCatalog.all.first { !$0.empties.isEmpty })
+        let (store, made, dock) = (FakeTweakStore(), try MadeUpDefaults(), StandInDock(Self.keptInTheDock))
+        defer { made.forget() }
+        dock.showsOnlyRunningApps.store(true, ordering: .relaxed)
+        await Self.overAStandInDock(store: store, made: made, dock: dock).set(onlyRunning, on: true).value
+        store.values[onlyRunning.id] = nil
+        dock.showsOnlyRunningApps.store(false, ordering: .relaxed)
+        await dock.endTheDock(withoutSaving: false)
+        #expect(dock.names(in: .persistent).isEmpty)
+
+        let reopened = Self.overAStandInDock(store: store, made: made, dock: dock)
+        await reopened.putBackWhatTheDockEmptied()?.value
+
+        #expect(dock.names(in: .persistent) == ["Calculator", "Chess"])
+        #expect(dock.names(in: .others) == ["Shared"])
+        #expect(reopened.putBackWhatTheDockEmptied() == nil, "nothing is kept once it is back")
+    }
+
+    @Test func aSwitchThatIsStillOnOrWasRefusedRestartsNothing() async throws {
+        let onlyRunning = try #require(TweakCatalog.all.first { !$0.empties.isEmpty })
+        let (store, made, dock) = (FakeTweakStore(), try MadeUpDefaults(), StandInDock(Self.keptInTheDock))
+        defer { made.forget() }
+        let library = Self.overAStandInDock(store: store, made: made, dock: dock)
+        store.refuses = [onlyRunning.id]
+        await library.set(onlyRunning, on: true).value
+        #expect(library.putBackWhatTheDockEmptied() == nil, "a refused switch keeps nothing")
+
+        store.refuses = []
+        dock.showsOnlyRunningApps.store(true, ordering: .relaxed)
+        await library.set(onlyRunning, on: true).value
+        let restarts = dock.restarts.load(ordering: .relaxed)
+        await library.putBackWhatTheDockEmptied()?.value
+
+        #expect(dock.restarts.load(ordering: .relaxed) == restarts)
     }
 
     @Test func putBackHandsTheScreenshotFolderToMacOSWhenTheFolderFromBeforeIsGone() async throws {

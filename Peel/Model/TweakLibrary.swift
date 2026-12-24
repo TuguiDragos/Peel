@@ -9,7 +9,7 @@ final class TweakLibrary {
     /// What each key held before Peel changed it, so a reset gives the user their own setting back.
     private static let previousKey = "tweaksValuesBeforePeel"
     private static let writtenKey = "tweaksValuesWrittenByPeel"
-    private static let keptKey = "tweaksValuesKeptByPeel"
+    private static let dockListsKey = "dockListsKeptByPeel"
     private static let waitingKey = "tweaksWaitingForLogOut"
     private static let sessionKey = "tweaksWaitingSession"
 
@@ -23,11 +23,13 @@ final class TweakLibrary {
     private let store: any TweakStoring
     private let defaults: UserDefaults
     private let home: URL
+    private let dockTiles: DockTiles
     private let restart: @Sendable (Tweak.Restart) async -> Void
     private let announcing: (AttributedString) -> Void
     /// What Peel changed, and the values from before. `TweakLedger` decides what turning a switch on or off
     /// does, and is tested there.
     private var ledger: TweakLedger
+    private var keptDockLists: KeptDockLists
     private(set) var states: [Tweak.ID: TweakState] = [:]
     private(set) var isSleepDisabled = false
     /// The settings changed in this login session that take effect only after the user logs out. They are
@@ -38,6 +40,7 @@ final class TweakLibrary {
         store: any TweakStoring = TweakStore(),
         defaults: UserDefaults = PeelPreferences.store,
         home: URL = .homeDirectory,
+        dockTiles: DockTiles = DockTiles(),
         restart: @escaping @Sendable (Tweak.Restart) async -> Void = TweakRestart.run,
         announcing: @escaping (AttributedString) -> Void = { AccessibilityNotification.Announcement($0).post() }
     ) {
@@ -45,13 +48,14 @@ final class TweakLibrary {
         self.announcing = announcing
         self.defaults = defaults
         self.home = home
+        self.dockTiles = dockTiles
         self.restart = restart
         ledger = TweakLedger(
             changedByPeel: Set(defaults.stringArray(forKey: Self.changedKey) ?? []),
             previousValues: defaults.dictionary(forKey: Self.previousKey) ?? [:],
-            writtenValues: defaults.dictionary(forKey: Self.writtenKey) ?? [:],
-            keptValues: defaults.dictionary(forKey: Self.keptKey) ?? [:]
+            writtenValues: defaults.dictionary(forKey: Self.writtenKey) ?? [:]
         )
+        keptDockLists = KeptDockLists(stored: defaults.dictionary(forKey: Self.dockListsKey) ?? [:])
         let isThisSession = defaults.integer(forKey: Self.sessionKey) == Self.loginSession
         waitingForLogOut = isThisSession ? Set(defaults.stringArray(forKey: Self.waitingKey) ?? []) : []
         ledger.adoptStoredValuesAsWritten(in: store)
@@ -105,6 +109,13 @@ final class TweakLibrary {
 
     /// A switch's changes to one tweak, made one at a time: flipped quickly, only the latest waiting change runs next.
     private var lines: [Tweak.ID: OneAtATime<Bool>] = [:]
+
+    private func line(of tweak: Tweak) -> OneAtATime<Bool> {
+        let line = lines[tweak.id] ?? OneAtATime()
+        lines[tweak.id] = line
+        return line
+    }
+
     /// The tweaks changed by a switch whose restart was left to a change waiting after it.
     private var restartOwed: Set<Tweak.ID> = []
 
@@ -113,12 +124,41 @@ final class TweakLibrary {
     func set(_ tweak: Tweak, on isOn: Bool) -> Task<Void, Never> {
         asked[tweak.id] = isOn
         foldersLeftToMacOS.remove(tweak.id)
-        let line = lines[tweak.id] ?? OneAtATime()
-        lines[tweak.id] = line
+        let line = line(of: tweak)
         return Task {
             await line.ask(isOn) { [self] isOn, anotherWaits in
-                let outcome = isOn ? ledger.turnOn(tweak, in: store) : ledger.turnOff(tweak, in: store)
+                let outcome = isOn ? switchOn(tweak) : ledger.turnOff(tweak, in: store)
                 await finish(tweak, after: outcome, isLast: !anotherWaits())
+            }
+        }
+    }
+
+    /// Saves the lists of the Dock that `tweak` empties before the Dock can empty them.
+    private func switchOn(_ tweak: Tweak) -> TweakLedger.Outcome {
+        guard !tweak.empties.isEmpty else { return ledger.turnOn(tweak, in: store) }
+        let keptBefore = keptDockLists
+        keptDockLists = dockTiles.keeping(tweak.empties, over: keptBefore)
+        save()
+        let outcome = ledger.turnOn(tweak, in: store)
+        if outcome != .changed {
+            keptDockLists = keptBefore
+            save()
+        }
+        return outcome
+    }
+
+    /// Puts back what the person keeps in the Dock once the switch that emptied its lists was turned off elsewhere.
+    @discardableResult
+    func putBackWhatTheDockEmptied() -> Task<Void, Never>? {
+        guard !keptDockLists.isEmpty, !isTurningAllOff,
+              let tweak = TweakCatalog.all.first(where: { !$0.empties.isEmpty }), asked[tweak.id] == nil
+        else { return nil }
+        let line = line(of: tweak)
+        return Task {
+            await line.ask(false) { [self] _, _ in
+                guard !keptDockLists.isEmpty, !store.state(of: tweak).isOn else { return }
+                keptDockLists = await dockTiles.putBack(keptDockLists, in: tweak.empties, elsewhere: true)
+                save()
             }
         }
     }
@@ -167,7 +207,7 @@ final class TweakLibrary {
         defaults.set(Array(ledger.changedByPeel), forKey: Self.changedKey)
         defaults.set(ledger.previousValues, forKey: Self.previousKey)
         defaults.set(ledger.writtenValues, forKey: Self.writtenKey)
-        defaults.set(ledger.keptValues, forKey: Self.keptKey)
+        defaults.set(keptDockLists.stored, forKey: Self.dockListsKey)
         defaults.set(Array(waitingForLogOut), forKey: Self.waitingKey)
         defaults.set(Self.loginSession, forKey: Self.sessionKey)
     }
@@ -230,7 +270,7 @@ final class TweakLibrary {
         }
         save()
         for needed in batch.restarts {
-            await restart(needed)
+            await restartWhatReads(batch.changed.filter { $0.restart == needed }, by: needed)
         }
         refresh()
         announcing(
@@ -269,13 +309,25 @@ final class TweakLibrary {
             waitingForLogOut.formSymmetricDifference([tweak.id])
         }
         save()
-        if !isLast {
+        // What the Dock gets back depends on its restart, so that one is never left to the next change.
+        if !isLast, tweak.empties.isEmpty {
             if outcome == .changed { restartOwed.insert(tweak.id) }
         } else {
             let wasOwed = restartOwed.remove(tweak.id) != nil
-            if outcome == .changed || wasOwed { await restart(tweak.restart) }
+            if outcome == .changed || wasOwed { await restartWhatReads([tweak], by: tweak.restart) }
         }
         refresh()
+    }
+
+    /// Restarts the Dock with its lists kept as the switch that empties them comes on, and put back as it goes off.
+    private func restartWhatReads(_ changed: [Tweak], by needed: Tweak.Restart) async {
+        guard let emptying = changed.first(where: { !$0.empties.isEmpty }) else { return await restart(needed) }
+        if store.state(of: emptying).isOn {
+            keptDockLists = await dockTiles.restartTheDock(keeping: emptying.empties, over: keptDockLists)
+        } else {
+            keptDockLists = await dockTiles.putBack(keptDockLists, in: emptying.empties)
+        }
+        save()
     }
 }
 

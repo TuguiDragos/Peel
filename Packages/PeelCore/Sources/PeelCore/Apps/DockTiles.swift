@@ -2,10 +2,14 @@ public import Foundation
 internal import PeelPrivileged
 import Synchronization
 
-/// The Dock's two lists of apps: those the person keeps in it, and the recent ones it shows beside them.
-public enum DockList: String, Codable, CaseIterable, Sendable {
+/// The Dock's lists: the apps the person keeps in it, the recent ones it shows beside them, and the folders and files
+/// the person keeps on its other side.
+public enum DockList: String, Codable, Sendable {
     case persistent = "persistent-apps"
     case recent = "recent-apps"
+    case others = "persistent-others"
+
+    static let ofApps: [DockList] = [.persistent, .recent]
 }
 
 /// Where the Dock keeps its tiles. Tests stand in for it, so they never change the Dock.
@@ -32,22 +36,28 @@ extension DockTileStore {
     }
 }
 
-/// The Dock's own lists of apps, read and written through CFPreferences as the Tweaks are, never in its file:
-/// cfprefsd keeps its own copy of the domain. The Dock reads the lists again when it starts.
+/// The Dock's own lists, read and written through CFPreferences as the Tweaks are, never in its file: cfprefsd keeps
+/// its own copy of the domain. The Dock reads the lists again when it starts.
 public struct DockPreferences: DockTileStore {
-    private static var domain: CFString { "com.apple.dock" as CFString }
+    private let domain: String
 
-    public init() {}
+    public init() {
+        self.init(domain: "com.apple.dock")
+    }
+
+    init(domain: String) {
+        self.domain = domain
+    }
 
     public func tiles(in list: DockList) -> [Any]? {
-        CFPreferencesAppSynchronize(Self.domain)
-        return CFPreferencesCopyAppValue(list.rawValue as CFString, Self.domain) as? [Any]
+        CFPreferencesAppSynchronize(domain as CFString)
+        return CFPreferencesCopyAppValue(list.rawValue as CFString, domain as CFString) as? [Any]
     }
 
     public func setTiles(_ tiles: [Any], in list: DockList) -> Bool {
-        guard !isSetByAProfile(list) else { return false }
-        CFPreferencesSetAppValue(list.rawValue as CFString, tiles as CFArray, Self.domain)
-        return CFPreferencesAppSynchronize(Self.domain)
+        guard !isSetByAProfile(list), !FileAccess.isLocked(TweakStore.file(of: domain)) else { return false }
+        CFPreferencesSetAppValue(list.rawValue as CFString, tiles as CFArray, domain as CFString)
+        return CFPreferencesAppSynchronize(domain as CFString)
     }
 
     public func endTheDock(withoutSaving: Bool) async {
@@ -55,7 +65,7 @@ public struct DockPreferences: DockTileStore {
     }
 
     public func isSetByAProfile(_ list: DockList) -> Bool {
-        CFPreferencesAppValueIsForced(list.rawValue as CFString, Self.domain)
+        CFPreferencesAppValueIsForced(list.rawValue as CFString, domain as CFString)
     }
 }
 
@@ -134,7 +144,7 @@ public struct DockTiles: Sendable {
         }
     }
 
-    private let store: any DockTileStore
+    let store: any DockTileStore
     private let memory: URL
 
     public init(
@@ -238,7 +248,7 @@ public struct DockTiles: Sendable {
         let removed = keys.compactMap { key in remembered[key].map { (key: key, entries: $0) } }
         var settled: [String: Set<DockList>] = [:]
         var wrote = false
-        for list in DockList.allCases {
+        for list in DockList.ofApps {
             let wanted = removed.filter { $0.entries.contains { $0.list == list } }
             guard !wanted.isEmpty, var tiles = store.tiles(in: list) else { continue }
             let there = Set(tiles.compactMap(Self.path(of:)))
@@ -269,7 +279,7 @@ public struct DockTiles: Sendable {
 
     /// Makes one change of the lists at a time, the Dock's restart included, since the second look at them would undo
     /// an Undo made between the two. `locking` keeps other processes out as well.
-    private func inTurn<Answer: Sendable>(
+    func inTurn<Answer: Sendable>(
         locking: Bool, _ change: @escaping @Sendable () async -> Answer
     ) async -> Answer {
         let current = Self.last.withLock { last in
@@ -296,7 +306,7 @@ public struct DockTiles: Sendable {
 
     /// Where the bookmark the Dock keeps beside a tile's path finds the tile's app, for a path that leads nowhere: the
     /// Dock keeps the place an app was kept from once the app moves, to the Trash too.
-    private static func bookmarkedPath(of tile: Any, leadingNowhereFrom path: String) -> String? {
+    static func bookmarkedPath(of tile: Any, leadingNowhereFrom path: String) -> String? {
         guard URL(filePath: path).isMissing,
               let book = ((tile as? [String: Any])?["tile-data"] as? [String: Any])?["book"] as? Data
         else { return nil }
@@ -360,9 +370,9 @@ public struct DockTiles: Sendable {
         PathPattern.comparablePath(of: app)
     }
 
-    /// The Dock's lists no configuration profile sets.
+    /// The Dock's lists of apps no configuration profile sets.
     private var changeableLists: [DockList] {
-        DockList.allCases.filter { !store.isSetByAProfile($0) }
+        DockList.ofApps.filter { !store.isSetByAProfile($0) }
     }
 
     /// Taken out `again`, an app keeps what the first look remembered of its tile in the other list.

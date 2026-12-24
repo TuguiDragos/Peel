@@ -51,12 +51,14 @@ struct TweakPage: View {
         .navigationTitle(Text(Tool.tweaks.title))
         .task {
             tweaks.refresh()
+            tweaks.putBackWhatTheDockEmptied()
         }
         .onDisappear {
             tweaks.forgetNotices()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             tweaks.refresh()
+            tweaks.putBackWhatTheDockEmptied()
         }
     }
 

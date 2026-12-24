@@ -60,6 +60,14 @@ struct TweakTests {
         #expect(TweakCatalog.dock.dropFirst().prefix(2).allSatisfy { $0.onlyWhile == hide.id })
     }
 
+    /// Apple's page of the setting: it "ignores any items in the persistent-apps and persistent-others dictionaries".
+    @Test func onlyAppsThatAreRunningEmptiesBothListsOfWhatIsKeptInTheDock() {
+        let emptying = TweakCatalog.all.filter { !$0.empties.isEmpty }
+        #expect(emptying.map(\.id) == ["dock-static-only"])
+        #expect(emptying.first?.empties == [.persistent, .others])
+        #expect(emptying.first?.restart == .dock)
+    }
+
     /// A switch that works only under another names one that comes before it in its own group, so its row can sit
     /// right under it.
     @Test func aSwitchWorksOnlyUnderOneShownBeforeIt() throws {

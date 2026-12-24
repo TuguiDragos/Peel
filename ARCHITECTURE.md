@@ -704,6 +704,11 @@ it back over a file changed behind it (`TweakStore`).
   and what Peel wrote. Turning a tweak off puts back what was there, removes a key that held nothing, and leaves a
   value the person changed since as it is. It removes the key of a setting the person made themselves, so macOS falls
   back to its default. Turn All Off puts back only what Peel changed.
+- **What is kept in the Dock.** While Only apps that are running is on, the Dock saves both lists of what the person
+  keeps in it empty: the apps, and the folders and files on its other side. `KeptDockLists` holds them in the Peel
+  preferences from before the switch comes on until they are back. They come back as it goes off, before anything kept
+  in the Dock meanwhile. Turned off outside Peel, they come back once the Tweaks page shows, each only into a list that
+  is still empty. What went from a connected disk meanwhile stays out.
 - **When a setting takes effect.** Finder, Control Center, and the window manager are restarted with `killall`, and
   the Dock by asking its process to quit (`DockProcess`), so they read a setting, once per change. For Finder that ends
   anything it is copying. The keys AppKit reads take effect when an app is reopened. `DSDontWriteNetworkStores` takes
@@ -1120,8 +1125,8 @@ Homebrew install takes them from there.
 | `~/Library/Caches/com.tuguidragos.Peel/org.sparkle-project.Sparkle/` | The download Sparkle makes of an update the person chose to install, and what it prepares to install it. |
 | `~/Library/Caches/com.tuguidragos.Peel/Cache.db`, `fsCachedData/`, `~/Library/HTTPStorages/com.tuguidragos.Peel/`, `~/Library/HTTPStorages/com.tuguidragos.Peel.binarycookies` | What macOS networking keeps for the requests Sparkle makes: a cache of their answers, what servers said about reaching them again, and a store of cookies that stays empty, since Peel accepts none (`PeelUpdater`). |
 | `/private/var/db/com.tuguidragos.Peel.Helper/` | The ledger the helper keeps of what it moved, and `Staging`, where it checks each item on the way. |
-| The Peel preferences | Settings, the day Peel was installed, what each tool found the last time it looked, the last answer of each update check, when Sparkle last looked for a new Peel, the model name of the Mac (read once, under its model identifier), what Peel last learned of App Management, and what the tweaks, Terminal, and Git held before Peel changed them, so turning a setting off puts that back. |
-| Outside the Peel files | `~/.hushlogin` from the Terminal page. The 2 Dock icon lists (`persistent-apps` and `recent-apps`, through `DockTiles`). The settings Tweaks changes. The Terminal profiles and options. The Git settings. The Time Machine mark on each folder Build Artifacts leaves out of backups, with an attribute beside it that says Peel put it. The background items disabled on the Background Items page, which launchd keeps disabled across restarts. |
+| The Peel preferences | Settings, the day Peel was installed, what each tool found the last time it looked, the last answer of each update check, when Sparkle last looked for a new Peel, the model name of the Mac (read once, under its model identifier), what Peel last learned of App Management, and what the tweaks, the lists of the Dock, Terminal, and Git held before Peel changed them, so turning a setting off puts that back. |
+| Outside the Peel files | `~/.hushlogin` from the Terminal page. The lists of the Dock (`persistent-apps`, `persistent-others`, and `recent-apps`, through `DockTiles`). The settings Tweaks changes. The Terminal profiles and options. The Git settings. The Time Machine mark on each folder Build Artifacts leaves out of backups, with an attribute beside it that says Peel put it. The background items disabled on the Background Items page, which launchd keeps disabled across restarts. |
 
 ### Remove Peel
 

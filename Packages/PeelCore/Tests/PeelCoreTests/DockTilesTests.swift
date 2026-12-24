@@ -51,7 +51,7 @@ struct DockTilesTests {
             if !withoutSaving || neverGivesUp { saved.withLock { $0.merge(held) { _, new in new } } }
         }
 
-        func holdWhatIsSaved(in lists: [DockList] = DockList.allCases) {
+        func holdWhatIsSaved(in lists: [DockList] = DockList.ofApps) {
             let held = saved.withLock { saved in saved.filter { lists.contains($0.key) } }
             unsaved.withLock { $0 = held }
         }
