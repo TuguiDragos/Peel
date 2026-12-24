@@ -273,6 +273,9 @@ Node.js was given to run.
   - Its page names the step of the maker, opens the app whose own command removes it, or points to the uninstaller on
     the disk image of the app, and links the instructions. Nothing of it is selected or moved, and `peel uninstall`
     refuses it.
+- **A part of such an agent or app follows its rule on the Package Receipts page,** whichever package put it there
+  (`RemovedElsewhere.of(part:signedBy:installed:)`). A package is known by its identifier and the file of a job by its
+  label, each only with the team that signed an app or a program of the package, or the program the job starts.
 
 #### The step of a maker, once the app is gone
 

@@ -138,7 +138,13 @@ public struct ManagedAgent: Sendable, Hashable {
 
     /// Whether an agent's family holds `identifier`, whoever signed what bears it.
     static func isInAFamily(_ identifier: String) -> Bool {
-        known.contains { $0.families.contains { $0.holds(identifier.lowercased()) } }
+        !teams(naming: identifier).isEmpty
+    }
+
+    /// The teams of the agents whose families hold `identifier`.
+    static func teams(naming identifier: String) -> Set<String> {
+        let identifier = identifier.lowercased()
+        return Set(known.filter { $0.families.contains { $0.holds(identifier) } }.map(\.team))
     }
 
     private static func hasAnOwnApp(_ agent: Agent, among installed: [InstalledApp]?) -> Bool {

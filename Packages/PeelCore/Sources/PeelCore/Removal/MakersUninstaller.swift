@@ -931,7 +931,7 @@ public struct MakersUninstaller: Sendable, Hashable {
     ) -> MakersUninstaller? {
         guard let team = app.teamIdentifier,
               let product = product(team: team, identifier: app.bundleIdentifier.lowercased()),
-              !isInstalled(product, among: installed)
+              self.app(of: product, among: installed) == nil
         else { return nil }
         return made(
             product, team: team, app: nil, home: home, isOnTheMac: isOnTheMac, isOnlyRoots: isOnlyRoots,
@@ -951,8 +951,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         isTheMakers: (URL, String) -> Bool = VendorRemoval.isSigned(_:by:),
         brewThatMayHaveInstalled: (String) -> String? = MakersUninstaller.brewThatMayHaveInstalled
     ) -> MakersUninstaller? {
-        let products = naming(part).filter { $0.team == team }
-        guard products.count == 1, let product = products.first, !isInstalled(product, among: installed) else {
+        guard let product = product(naming: part, team: team), app(of: product, among: installed) == nil else {
             return nil
         }
         return made(
@@ -1138,8 +1137,19 @@ public struct MakersUninstaller: Sendable, Hashable {
         }
     }
 
-    private static func isInstalled(_ product: Product, among apps: [InstalledApp]) -> Bool {
-        apps.contains { app in
+    /// The one product of `team` that names `part`.
+    private static func product(naming part: String, team: String) -> Product? {
+        let products = naming(part).filter { $0.team == team }
+        return products.count == 1 ? products[0] : nil
+    }
+
+    /// The installed app of the product `team` signs that names `part`.
+    static func app(ofTheProductNaming part: String, team: String, among installed: [InstalledApp]) -> InstalledApp? {
+        product(naming: part, team: team).flatMap { app(of: $0, among: installed) }
+    }
+
+    private static func app(of product: Product, among apps: [InstalledApp]) -> InstalledApp? {
+        apps.first { app in
             app.teamIdentifier == product.team && names(
                 product, team: product.team, identifier: app.bundleIdentifier?.lowercased(),
                 place: PathPattern.comparablePath(of: app.url)

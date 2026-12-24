@@ -237,10 +237,8 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
     /// uninstaller removes.
     public var removedElsewhere: RemovedElsewhere? {
         if isPeelItself { return .byRemovePeel }
-        if let agent = ManagedAgent.of(team: teamIdentifier, identifier: bundleIdentifier) {
-            return agent.makersUninstaller.map(RemovedElsewhere.byItsMaker) ?? .byYourOrganization(agent)
-        }
-        return MakersUninstaller.of(self).map(RemovedElsewhere.byItsMaker)
+        return ManagedAgent.of(team: teamIdentifier, identifier: bundleIdentifier).map(RemovedElsewhere.of)
+            ?? MakersUninstaller.of(self).map(RemovedElsewhere.byItsMaker)
     }
 
     /// What a folder of the app's or its maker's is called, as `Naming.folderName` writes it: the app's names, its

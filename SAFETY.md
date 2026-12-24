@@ -1068,6 +1068,8 @@ These are never listed either:
 - **What holds on the page of an app holds here too.** An authorization plug-in is never moved, an app with a system
   extension is left to Finder, and the receipt of a product names the uninstaller of its maker once its app is gone.
   [Uninstalling an app](#uninstalling-an-app) says each in full.
+- **The parts another package put there** follow the rules of the app they belong to. Examples are the background jobs
+  of Munki, and the licensing agent of iLok License Manager. So does the file of such a job in any other package.
 - **A product with no app.** When the maker of such a product documents its own way out, the receipt names that way
   and offers none of its items. The 9 products are below.
 

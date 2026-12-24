@@ -403,9 +403,9 @@ receipts list it, for every account or for yours alone. You can move it to the T
 - **Forget All** does so at once for every package listed under Receipt Only, whose receipt lists nothing still on
   your Mac. Without the helper, it forgets those installed for your account alone. Both commands are in the File
   menu too, where the keyboard reaches them.
-- **An app a package installed follows the rules of its own page,** and the rest of its package follows them too.
-  What is left to Finder or to the uninstaller of the maker stays where it is. What may exist only on this Mac is
-  shown and not selected.
+- **An app a package installed follows the rules of its own page,** and the rest of its package follows them too, as
+  do the parts of the app another package put there. What is left to Finder, to the uninstaller of the maker, or to the
+  administrator of your organization stays where it is. What may exist only on this Mac is shown and not selected.
 
 <details>
 <summary><strong>More about Package Receipts</strong></summary>

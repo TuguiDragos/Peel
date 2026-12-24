@@ -168,7 +168,7 @@ public enum PackageReceipts {
         let asked: [(identifier: String, volume: URL?, pkgutil: Pkgutil)] =
             packages.map { ($0, nil, pkgutil) } + forTheAccount.map { ($0, environment.homeDirectory, account) }
 
-        typealias Read = (receipt: PackageReceipt, makersTeam: String?)
+        typealias Read = (receipt: PackageReceipt, signed: [SignedPart])
         let read: @Sendable ((identifier: String, volume: URL?, pkgutil: Pkgutil)) async -> Read = { package in
             let found = await Self.receipt(
                 package.identifier,
@@ -182,7 +182,7 @@ public enum PackageReceipts {
                 installed: installed,
                 environment: environment
             )
-            return (found.receipt, Self.makersTeam(of: found, teamOf: teamOf))
+            return (found.receipt, Self.signedParts(of: found, teamOf: teamOf))
         }
         let found = await withTaskGroup(of: Read.self) { group in
             var pending = asked.filter { !$0.identifier.hasPrefix("com.apple.") }.makeIterator()
@@ -215,12 +215,13 @@ public enum PackageReceipts {
     }
 
     /// The receipts `found`, each naming the maker's step when its product left: the installed apps are read to tell.
-    /// Every item of a product with no app is left to that step, since moving one would leave the rest behind.
+    /// Every item of a product with no app is left to that step, since moving one would leave the rest behind, and so
+    /// is each part of an agent or of an app that Peel never moves, whichever package put it there.
     private static func withMakersSteps(
-        _ found: [(receipt: PackageReceipt, makersTeam: String?)], environment: SearchEnvironment,
+        _ found: [(receipt: PackageReceipt, signed: [SignedPart])], environment: SearchEnvironment,
         installedApps: (@Sendable () async -> [InstalledApp])?
     ) async -> [PackageReceipt] {
-        guard found.contains(where: { $0.makersTeam != nil }), !Task.isCancelled else { return found.map(\.receipt) }
+        guard found.contains(where: { !$0.signed.isEmpty }), !Task.isCancelled else { return found.map(\.receipt) }
         let apps = if let installedApps {
             await installedApps()
         } else {
@@ -228,31 +229,56 @@ public enum PackageReceipts {
         }
         return found.map { read in
             var receipt = read.receipt
-            receipt.makersUninstaller = read.makersTeam.flatMap { team in
-                MakersUninstaller.ofWhatIsLeft(
-                    team: team, part: receipt.identifier, installed: apps, home: environment.homeDirectory
-                )
-            }
-            if let uninstaller = receipt.makersUninstaller, uninstaller.productHasNoApp {
-                for index in receipt.items.indices where receipt.items[index].removedElsewhere == nil {
-                    receipt.items[index].removedElsewhere = .byItsMaker(uninstaller)
+            for part in read.signed {
+                var rule = RemovedElsewhere.of(part: part.name, signedBy: part.team, installed: apps)
+                if part.item == nil {
+                    receipt.makersUninstaller = MakersUninstaller.ofWhatIsLeft(
+                        team: part.team, part: part.name, installed: apps, home: environment.homeDirectory
+                    )
+                    if let step = receipt.makersUninstaller, step.productHasNoApp { rule = .byItsMaker(step) }
+                }
+                guard let rule else { continue }
+                for index in receipt.items.indices where receipt.items[index].removedElsewhere == nil
+                    && (part.item == nil || part.item == receipt.items[index].url) {
+                    receipt.items[index].removedElsewhere = rule
                 }
             }
             return receipt
         }
     }
 
-    /// The team of the maker's product the package of `found` is part of: a product that names the package and whose
-    /// team signed an app or a program the package wrote, since its identifier is only what the package says.
-    static func makersTeam(of found: Found, teamOf: (URL) -> String?) -> String? {
-        let teams = MakersUninstaller.teams(naming: found.receipt.identifier)
-        guard !teams.isEmpty else { return nil }
-        if let team = found.receipt.apps.lazy.compactMap(\.teamIdentifier).first(where: teams.contains) {
-            return team
+    /// A name a maker or an agent gives its parts, the package's own or the label of a job it wrote (`item`), with the
+    /// team that signed what bears it, since a name is only what the package says.
+    private struct SignedPart {
+        let name: String
+        let team: String
+        var item: URL?
+    }
+
+    private static func signedParts(of found: Found, teamOf: (URL) -> String?) -> [SignedPart] {
+        let jobs = found.receipt.items.compactMap { item -> (item: URL, label: String, program: URL)? in
+            guard ["LaunchAgents", "LaunchDaemons"].contains(item.url.deletingLastPathComponent().lastPathComponent),
+                  let job = JobDefinition(contentsOf: item.url), let program = job.program, program.hasPrefix("/")
+            else { return nil }
+            return (item.url, job.label, URL(filePath: program))
         }
-        guard let installLocation = found.installLocation else { return nil }
-        return found.files.lazy.map { path(of: $0, in: installLocation) }.filter(isAProgram)
-            .prefix(programsReadForTheirTeam).compactMap(teamOf).first(where: teams.contains)
+        var parts: [SignedPart] = []
+        let name = found.receipt.identifier, teams = RemovedElsewhere.teams(naming: name)
+        if !teams.isEmpty {
+            let programs = found.files.lazy.compactMap { file in found.installLocation.map { path(of: file, in: $0) } }
+                .filter(isAProgram).prefix(programsReadForTheirTeam)
+            // A package can hold only the files of its jobs, whose programs another one put there.
+            let team = found.receipt.apps.lazy.compactMap(\.teamIdentifier).first(where: teams.contains)
+                ?? programs.compactMap(teamOf).first(where: teams.contains)
+                ?? jobs.lazy.map(\.program).compactMap(teamOf).first(where: teams.contains)
+            if let team { parts.append(SignedPart(name: name, team: team)) }
+        }
+        for job in jobs {
+            let teams = RemovedElsewhere.teams(naming: job.label)
+            guard !teams.isEmpty, let team = teamOf(job.program), teams.contains(team) else { continue }
+            parts.append(SignedPart(name: job.label, team: team, item: job.item))
+        }
+        return parts
     }
 
     private static let programsReadForTheirTeam = 16

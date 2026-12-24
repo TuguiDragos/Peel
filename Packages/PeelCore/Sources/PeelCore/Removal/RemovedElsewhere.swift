@@ -22,6 +22,22 @@ public enum RemovedElsewhere: Sendable, Hashable {
             ? .byFinder(systemExtensions: carried) : .onceItsSystemExtensionsAreOff(carried)
     }
 
+    static func of(_ agent: ManagedAgent) -> RemovedElsewhere {
+        agent.makersUninstaller.map(RemovedElsewhere.byItsMaker) ?? .byYourOrganization(agent)
+    }
+
+    /// How a part `team` signed, such as a package or a launchd job, is removed when Peel never moves it: as the agent
+    /// of an organization it belongs to, or as the installed app of its product, whoever put the part there.
+    static func of(part: String, signedBy team: String, installed: [InstalledApp]) -> RemovedElsewhere? {
+        ManagedAgent.of(team: team, identifier: part, installed: installed).map(of)
+            ?? MakersUninstaller.app(ofTheProductNaming: part, team: team, among: installed)?.removedElsewhere
+    }
+
+    /// The teams of the makers and of the agents that `part` is named for, whoever signed it.
+    static func teams(naming part: String) -> Set<String> {
+        MakersUninstaller.teams(naming: part).union(ManagedAgent.teams(naming: part))
+    }
+
     /// How the first of `apps` that Peel never removes is removed instead, such as one of the apps a cask installed.
     public static func first(
         among apps: [InstalledApp],
