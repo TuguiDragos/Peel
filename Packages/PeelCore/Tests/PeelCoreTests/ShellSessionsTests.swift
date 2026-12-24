@@ -240,6 +240,79 @@ struct ShellSessionsTests {
         #expect((byTheText == nil) == unsettled.contains { zshenv.contains($0) })
     }
 
+    /// What startup files that load others hold, and whether their text settles which `.zshrc` zsh reads.
+    struct Loading: Sendable, CustomTestStringConvertible {
+        let testDescription: String
+        let files: [String: String]
+        var isSettled = true
+    }
+
+    @Test(arguments: [
+        Loading(testDescription: "home-manager's", files: [
+            ".zshenv": "source '{home}/.config/zsh/.zshenv'",
+            ".config/zsh/.zshenv": "export ZDOTDIR=\"{home}/.config/zsh\"",
+        ]),
+        Loading(testDescription: "one whose errors go nowhere", files: [
+            ".zshenv": ". \"$HOME/.config/env.sh\" 2>/dev/null || :", ".config/env.sh": "ZDOTDIR=~/.config/zsh",
+        ]),
+        Loading(testDescription: "one that sets the variable the folder is named with", files: [
+            ".zshenv": "source ~/.config/env.sh\nexport ZDOTDIR=\"$XDG_CONFIG_HOME/zsh\"",
+            ".config/env.sh": "export XDG_CONFIG_HOME=\"$HOME/xdg\"",
+        ]),
+        Loading(testDescription: "one found through ZDOTDIR", files: [
+            ".zshenv": "export ZDOTDIR=\"$HOME/z\"\nsource \"$ZDOTDIR/more.zsh\"", "z/more.zsh": "ZDOTDIR=$HOME/zz",
+        ]),
+        Loading(testDescription: "one that loads another", files: [
+            ".zshenv": "source ~/a.zsh", "a.zsh": "source ~/b.zsh", "b.zsh": "ZDOTDIR=$HOME/zz",
+        ]),
+        Loading(testDescription: "one loaded by the .zprofile ZDOTDIR leads to", files: [
+            ".zshenv": "ZDOTDIR=$HOME/z", "z/.zprofile": "source ~/more.zsh", "more.zsh": "ZDOTDIR=$HOME/zz",
+            ".zprofile": "ZDOTDIR=$HOME/old",
+        ]),
+        Loading(testDescription: "rustup's, which names no folder", files: [
+            ".zshenv": ". \"$HOME/.cargo/env\"",
+            ".cargo/env": "case \":${PATH}:\" in\n  *) export PATH=\"$HOME/.cargo/bin:$PATH\" ;;\nesac",
+        ]),
+        Loading(testDescription: "one that isn't there", files: [".zshenv": "source ~/none.zsh"]),
+        Loading(testDescription: "one loaded only if it is there", files: [
+            ".zshenv": "[[ -f ~/more.zsh ]] && source ~/more.zsh", "more.zsh": "ZDOTDIR=$HOME/zz",
+        ], isSettled: false),
+        Loading(testDescription: "one in Documents, where macOS would ask first", files: [
+            ".zshenv": "source ~/Documents/more.zsh", "Documents/more.zsh": "ZDOTDIR=$HOME/zz",
+        ], isSettled: false),
+        Loading(testDescription: "one in Documents, with a Trash only Full Disk Access opens", files: [
+            ".zshenv": "source ~/Documents/more.zsh", "Documents/more.zsh": "ZDOTDIR=$HOME/zz", ".Trash/a": "",
+        ]),
+    ])
+    func theTextFollowsTheFilesTheStartupFilesLoad(loading: Loading) async throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        for (file, text) in loading.files {
+            let text = text.replacing("{home}", with: home.pathAsHOME) + "\n"
+            try directory.file("home/\(file)", contents: Data(text.utf8))
+        }
+        let zsh = ShellSessions.zsh(startupFile: home.appending(path: ".zshenv"))
+
+        let byTheText = zsh.zshrcByTheText(home: home, zdotdir: nil)?.path(percentEncoded: false)
+        let byZsh = await zsh.zshrc(home: home, zdotdir: nil)?.path(percentEncoded: false)
+
+        #expect(byZsh != nil)
+        #expect(byTheText == (loading.isSettled ? byZsh : nil))
+    }
+
+    @Test func aStartupFileThatLoadsItselfIsReadToAnEnd() throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        try directory.file("home/.zshenv", contents: Data("source ~/.zshenv\nZDOTDIR=~/z\n".utf8))
+
+        let named = ShellSessions.foldersNamedByStartupFiles(
+            from: home.appending(path: ".zshenv"), home: home, zdotdir: nil
+        )
+
+        #expect(named.loaded.count == 16)
+        #expect(!named.isSettled)
+    }
+
     @Test func aVariableAnEarlierFileCantSettleLeavesALaterValueUnsettled() async throws {
         let directory = try TemporaryDirectory()
         let home = try directory.directory("home")

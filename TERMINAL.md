@@ -193,9 +193,10 @@ cases zsh shows another prompt:
 - your `~/.zshrc` sets a prompt after the Peel line, as Starship does when it is set up below that line
 - a function sets the prompt before each command, as Powerlevel10k does
 
-The Shell tab then says so, and names the function when there is one. Until you press **Ask zsh**, Peel reads your
-startup files only as text. From that text, Peel names a line below the Peel line that runs other code, as the
-Starship line does, since such a line may set the prompt.
+The Shell tab then says so, and names the function when there is one. Until you press **Ask zsh**, Peel reads only the
+text of your startup files and of the files they load, so it cannot see what a program they run sets, as with `eval`.
+From that text, Peel names a line below the Peel line that runs other code, as the Starship line does, since such a
+line may set the prompt.
 
 <table>
   <tr>

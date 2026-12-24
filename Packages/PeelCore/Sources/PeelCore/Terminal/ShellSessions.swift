@@ -91,20 +91,21 @@ public enum ShellSessions: Sendable, Equatable {
         var variables: [String: String] = [:]
         /// The variables the text gives a value it can't settle, so a value that reads one can't be settled either.
         var unsettledVariables: Set<String> = []
+        /// The files the startup files load, whose lines count where they are loaded.
+        var loaded: [URL] = []
     }
 
     /// The folders zsh may read its startup files from, going by their text alone: the one `zshenv` is in, then each
-    /// folder a `.zshenv` or a `.zprofile` there plainly gives ZDOTDIR.
+    /// folder it, or the `.zprofile` where ZDOTDIR leads by then, plainly gives ZDOTDIR.
     static func foldersNamedByStartupFiles(from zshenv: URL, home: URL, zdotdir: String?) -> NamedFolders {
         var named = NamedFolders(
             folders: [zshenv.deletingLastPathComponent()], variables: zdotdir.map { ["ZDOTDIR": $0] } ?? [:]
         )
         for name in [".zshenv", ".zprofile"] {
-            for folder in named.folders {
-                let file = folder.appending(path: name, directoryHint: .notDirectory)
-                guard let data = BoundedRead.data(at: file, maximum: ShellReferences.maximumBytes) else { continue }
-                named.read(String(decoding: data, as: UTF8.self), home: home)
-            }
+            let folder = named.folders.last ?? home
+            let file = folder.appending(path: name, directoryHint: .notDirectory)
+            guard let data = BoundedRead.data(at: file, maximum: ShellReferences.maximumBytes) else { continue }
+            named.read(String(decoding: data, as: UTF8.self), home: home)
         }
         return named
     }
@@ -190,10 +191,11 @@ extension ShellSessions.NamedFolders {
     /// Takes in what a zsh startup file says, read from its text and never by running it. Only an assignment on a line
     /// of its own, outside any block the text opens, with a value written plainly, names a folder: a path, with `~`,
     /// `$HOME`, or `${NAME:-default}`, its parts quoted or not. Any other assignment leaves ZDOTDIR unsettled, and so
-    /// does a value that reads a variable given a value any other way.
-    mutating func read(_ text: String, home: URL) {
-        let home = home.pathAsHOME
-        var depth = 0
+    /// does a value that reads a variable given a value any other way. A file it loads is read where it loads it.
+    mutating func read(_ text: String, home homeFolder: URL, underACondition: Bool = false) {
+        let home = homeFolder.pathAsHOME
+        let outside = underACondition ? 1 : 0
+        var depth = outside
         for line in text.split(whereSeparator: \.isNewline) {
             let code = ShellFile.LineReading.withoutComment(line.drop(while: \.isWhitespace))
             var words = code
@@ -206,6 +208,7 @@ extension ShellSessions.NamedFolders {
                 let value = words.hasPrefix("ZDOTDIR=") ? words.dropFirst("ZDOTDIR=".count) : nil
                 if depth == 0, let value, let folder = folder(namedBy: value, home: home) {
                     folders.append(folder)
+                    variables["ZDOTDIR"] = folder.path(percentEncoded: false)
                     settled = "ZDOTDIR"
                 } else {
                     isSettled = false
@@ -224,8 +227,52 @@ extension ShellSessions.NamedFolders {
             }
             unsettledVariables.formUnion(given)
             if let settled { unsettledVariables.remove(settled) }
-            depth = max(0, depth + Self.blocksOpened(by: code))
+            for command in ["source", "."] {
+                for (start, file) in Self.runs(of: command, in: code) {
+                    follow(file, home: homeFolder, underACondition: depth > 0 || start != code.startIndex)
+                }
+            }
+            depth = max(outside, depth + Self.blocksOpened(by: code))
         }
+    }
+
+    /// Reads a file the text loads, with what is known up to there. One that stays closed may give ZDOTDIR any folder.
+    private mutating func follow(_ written: Substring, home: URL, underACondition: Bool) {
+        let always = underACondition ? nil : path(startingWith: written, home: home.pathAsHOME, isAGuess: false)
+        guard let path = (always ?? path(startingWith: written, home: home.pathAsHOME, isAGuess: true))?.path
+        else { return }
+        let file = URL(filePath: path, directoryHint: .notDirectory)
+        let reach = Self.reach(of: file, home: home)
+        guard reach != .notThere else { return }
+        guard reach == .canBeRead, loaded.count < Self.mostLoaded,
+              let data = BoundedRead.data(at: file, maximum: Self.mostBytesLoaded)
+        else {
+            isSettled = false
+            return
+        }
+        loaded.append(file)
+        read(String(decoding: data, as: UTF8.self), home: home, underACondition: always == nil)
+    }
+
+    private static let mostLoaded = 16
+    private static let mostBytesLoaded = 256 * 1_024
+
+    private enum Reach { case notThere, staysClosed, canBeRead }
+
+    /// Whether Peel opens a file the text loads. One stays closed where another disk or a cloud would have to send it,
+    /// or where macOS would ask the person first.
+    private static func reach(of file: URL, home: URL) -> Reach {
+        let isOnAnotherDisk = { (file: URL) in file.path(percentEncoded: false).hasPrefix("/Volumes/") }
+        guard !isOnAnotherDisk(file) else { return .staysClosed }
+        let real = PathPattern.canonicalWithoutOpening(file)
+        guard !isOnAnotherDisk(real) else { return .staysClosed }
+        var info = stat()
+        guard lstat(real.path(percentEncoded: false), &info) == 0, info.st_mode & S_IFMT == S_IFREG
+        else { return .notThere }
+        guard info.st_flags & UInt32(SF_DATALESS) == 0 else { return .staysClosed }
+        let isGuarded = GuardedPlace.named(by: real, home: home) != nil
+            || ProtectedData.refuses(real.path(percentEncoded: false), home: home.pathAsHOME)
+        return isGuarded && FullDiskAccess.currentState(home: home) != .granted ? .staysClosed : .canBeRead
     }
 
     /// The variables a line gives a value: `NAME=`, `NAME+=`, `${NAME=…}`, `${NAME:=…}`, `${NAME::=…}`, or an
@@ -244,16 +291,16 @@ extension ShellSessions.NamedFolders {
             guard isAName(before[start...]), !isDefault || before[..<start].hasSuffix("${") else { continue }
             names.insert(String(before[start...]))
         }
-        for unset in whatFollows("unset", in: code) {
+        for (_, unset) in runs(of: "unset", in: code) {
             names.formUnion(unset.split { !$0.utf8.allSatisfy(isInAName) }.filter(isAName).map(String.init))
         }
         return names
     }
 
-    /// What follows `command` each time the line runs it.
-    private static func whatFollows(_ command: String, in code: Substring) -> [Substring] {
+    /// Where the line runs `command`, and what follows it there.
+    private static func runs(of command: String, in code: Substring) -> [(start: Substring.Index, rest: Substring)] {
         guard let first = command.utf8.first else { return [] }
-        var found: [Substring] = []
+        var found: [(Substring.Index, Substring)] = []
         var rest = code.utf8[...]
         while let start = rest.firstIndex(of: first) {
             rest = rest[rest.index(after: start)...]
@@ -262,7 +309,7 @@ extension ShellSessions.NamedFolders {
             else { continue }
             let after = code[code.utf8.index(start, offsetBy: command.utf8.count)...]
             guard after.first?.isWhitespace == true else { continue }
-            found.append(after.drop(while: \.isWhitespace))
+            found.append((start, after.drop(while: \.isWhitespace)))
         }
         return found
     }

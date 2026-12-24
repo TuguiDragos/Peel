@@ -100,6 +100,26 @@ struct ShellReferencesTests {
         #expect(files.contains(home.appending(path: ".config/zsh/.zshrc").path(percentEncoded: false)))
     }
 
+    @Test func searchesTheFilesTheStartupFilesLoadAndTheZshrcTheyLeadTo() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        try directory.file("home/.zshenv", contents: Data("source \"$HOME/.config/zsh/.zshenv\"\n".utf8))
+        try directory.file("home/.config/zsh/.zshenv", contents: Data("""
+            export ZDOTDIR="$HOME/.config/zsh"
+            export PATH="/Applications/Pad.app/Contents/MacOS:$PATH"
+
+            """.utf8))
+        try directory.file("home/.config/zsh/.zshrc", contents: Data("source /Applications/Pad.app/env.sh\n".utf8))
+
+        let found = await ShellReferences.find(
+            naming: [URL(filePath: "/Applications/Pad.app", directoryHint: .isDirectory)], home: home
+        )
+
+        #expect(found.map { "\($0.file.path(below: home) ?? ""):\($0.line)" } == [
+            ".config/zsh/.zshenv:2", ".config/zsh/.zshrc:1",
+        ])
+    }
+
     @Test func readsTheZDOTDIRPeelWasStartedWith() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
