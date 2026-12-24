@@ -57,6 +57,19 @@ struct TerminalThemeLedgerTests {
         #expect(terminal.names == [.newWindows: "Clear Dark", .startup: "Clear Dark"])
     }
 
+    @Test func givesTerminalItsInitialProfileInPlaceOfOneDeletedSince() throws {
+        let terminal = InMemoryTerminalSettings()
+        terminal.storedProfiles["Clear Dark"] = ["name": "Clear Dark"]
+        terminal.names = [.newWindows: "Pro", .startup: "Basic"]
+        var ledger = TerminalThemeLedger()
+        #expect(try ledger.use(theme, in: terminal) == .changed)
+        terminal.storedProfiles["Pro"] = nil
+
+        #expect(ledger.putBack(in: terminal) == .changed)
+
+        #expect(terminal.names == [.newWindows: "Clear Dark", .startup: "Basic"])
+    }
+
     @Test func leavesARoleThatNamedNothingUnnamedWhileTerminalHasNotSetItselfUp() throws {
         let terminal = InMemoryTerminalSettings()
         terminal.names = [:]

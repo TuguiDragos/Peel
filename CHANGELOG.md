@@ -462,6 +462,8 @@ Every change is below, in detail.
 
 #### Terminal
 
+- In Themes, Put Back gives Terminal the profile it starts with, Clear Dark, when you have deleted the one it used
+  before. Terminal then opened with any other profile, such as Grass.
 - In Shell, the prompt preview no longer looks washed out in light mode.
 - In Shell, Ask zsh now shows that zsh answered, under the line that says zsh reads the settings.
 - In Git, a setting kept only in `~/.config/git/config` shows on, as Git applies it. Its switch showed off.

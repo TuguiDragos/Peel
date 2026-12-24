@@ -23,8 +23,8 @@ and has colors of its own. Each color is checked for contrast against the theme 
 The Terminal page starts turned off in the Peel sidebar. Turn it on in Settings > General > Sidebar, or open it from
 the View menu. Choose a theme there, and Terminal opens with it and uses it in every new window.
 
-Put Back gives Terminal the profiles it used before. It also takes away the Peel profiles that are still as Peel wrote
-them.
+Put Back gives Terminal the profiles it used before, or Clear Dark in place of one you deleted since. It also takes
+away the Peel profiles that are still as Peel wrote them.
 
 Peel changes the Terminal profiles, and the profile Terminal opens with, only while Terminal is closed. If Terminal is
 open, Peel offers to quit it first.

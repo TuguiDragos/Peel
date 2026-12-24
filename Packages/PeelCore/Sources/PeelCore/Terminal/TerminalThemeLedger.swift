@@ -136,12 +136,14 @@ public struct TerminalThemeLedger {
         among profiles: [String: [String: Any]], in terminal: some TerminalSettingsStoring
     ) -> [TerminalProfileRole: String?] {
         let isGone = chosen.map { profiles[$0] == nil } ?? false
-        // Terminal names its own initial profile for a role that names none only once, as it first opens, so a role
-        // that named nothing before gets that profile back once Terminal has set itself up.
-        let initial = terminal.initialProfileName.flatMap { terminal.hasSetItselfUp && profiles[$0] != nil ? $0 : nil }
+        // Terminal adds its own profiles, and names one for a role that names none, only as it first opens. After
+        // that, a role with no name, or with the name of a deleted profile, opens with any of them.
+        let (hasSetItselfUp, initial) = (terminal.hasSetItselfUp, terminal.initialProfileName)
         return TerminalProfileRole.allCases.reduce(into: [:]) { given, role in
             guard isGone || terminal.profileName(for: role) == chosen else { return }
-            given.updateValue(before?[role] ?? initial, forKey: role)
+            let earlier = before?[role]
+            let stillThere = [earlier, initial].compactMap(\.self).first { profiles[$0] != nil }
+            given.updateValue(hasSetItselfUp ? stillThere : earlier, forKey: role)
         }
     }
 
