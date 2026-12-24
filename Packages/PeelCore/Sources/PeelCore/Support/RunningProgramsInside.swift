@@ -14,4 +14,10 @@ extension RunningProgram {
             programs[pid] = program
         }
     }
+
+    static func isThisAccounts(_ pid: pid_t) -> Bool {
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        return proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size && info.pbi_uid == getuid()
+    }
 }

@@ -517,6 +517,9 @@ Every change is below, in detail.
 - When an uninstall stops a background job of an app so the app can move, and the job does not start again though its
   file stays, the alert and `peel uninstall` name the job, with what launchd answered or how to start it. It stayed
   stopped without a word.
+- The icon of an app you uninstalled stays out of the Dock, and the icon of an app History puts back stays in it. As
+  it restarted, the Dock could save its icons over the change Peel had just made, and 2 uninstalls at once could undo
+  each other.
 - Peel no longer quits on its own some time after the page of an app, of several apps, or of a package has closed.
   On the macOS 27.4 beta it could, after an uninstall, at a later command from the menus.
 - The button that opens an app from the box of its update no longer asks macOS whether Peel may modify that app,

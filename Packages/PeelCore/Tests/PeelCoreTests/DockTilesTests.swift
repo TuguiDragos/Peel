@@ -10,6 +10,10 @@ struct DockTilesTests {
         let saved = Mutex<[DockList: Data]>([:])
         let refusing = Mutex<Set<DockList>>([])
         let forced = Mutex<Set<DockList>>([])
+        /// The lists the Dock holds and is still to save, which it does as it quits.
+        let unsaved = Mutex<[DockList: Data]>([:])
+        let neverGivesUp = Atomic(false)
+        let duringItsFirstEnd = Mutex<(@Sendable () async -> Void)?>(nil)
         let restarts = Atomic(0)
 
         init(_ tiles: [Any], recent: [Any]? = nil) {
@@ -32,8 +36,24 @@ struct DockTilesTests {
             return true
         }
 
-        func restartTheDock() async {
+        func endTheDock(withoutSaving: Bool) async {
             restarts.add(1, ordering: .relaxed)
+            let meanwhile = duringItsFirstEnd.withLock { work in
+                defer { work = nil }
+                return work
+            }
+            await meanwhile?()
+            let neverGivesUp = neverGivesUp.load(ordering: .relaxed)
+            let held = unsaved.withLock { held in
+                defer { if !neverGivesUp { held = [:] } }
+                return held
+            }
+            if !withoutSaving || neverGivesUp { saved.withLock { $0.merge(held) { _, new in new } } }
+        }
+
+        func holdWhatIsSaved(in lists: [DockList] = DockList.allCases) {
+            let held = saved.withLock { saved in saved.filter { lists.contains($0.key) } }
+            unsaved.withLock { $0 = held }
         }
 
         func isSetByAProfile(_ list: DockList) -> Bool {
@@ -357,6 +377,144 @@ struct DockTilesTests {
         #expect(store.paths() == ["/Applications/org.example.Studio.app"])
         #expect(store.paths(in: .recent) == ["/Applications/org.example.Studio.app"])
         #expect(store.restarts.load(ordering: .relaxed) == 2)
+    }
+
+    @Test func aTileTheDockSavesAsItQuitsIsTakenOutAgain() async throws {
+        let directory = try TemporaryDirectory()
+        let store = Store(
+            [Self.tile("file:///System/Applications/Mail.app/"), Self.tile("file:///Applications/org.example.Studio.app/")],
+            recent: [Self.tile("file:///Applications/org.example.Studio.app/")]
+        )
+        let tiles = DockTiles(store: store, memory: directory.url.appending(path: "dock-tiles.json"))
+        store.holdWhatIsSaved()
+
+        #expect(await tiles.takeOut([studio]) == nil)
+        #expect(store.paths() == ["/System/Applications/Mail.app"])
+        #expect(store.paths(in: .recent).isEmpty)
+        #expect(store.restarts.load(ordering: .relaxed) == 2)
+    }
+
+    @Test func aDockThatNeverGivesUpItsListsIsNotRestartedForever() async throws {
+        let directory = try TemporaryDirectory()
+        let store = Store([Self.tile("file:///Applications/org.example.Studio.app/")])
+        store.neverGivesUp.store(true, ordering: .relaxed)
+        store.holdWhatIsSaved()
+        let tiles = DockTiles(store: store, memory: directory.url.appending(path: "dock-tiles.json"))
+
+        _ = await tiles.takeOut([studio])
+        #expect(store.restarts.load(ordering: .relaxed) == 4)
+    }
+
+    @Test func aTilePutBackIsPutBackAgainWhenTheDockSavesItsListsAsItQuits() async throws {
+        let directory = try TemporaryDirectory()
+        let store = Store([
+            Self.tile("file:///System/Applications/Mail.app/"), Self.tile("file:///Applications/org.example.Studio.app/"),
+        ])
+        let tiles = DockTiles(store: store, memory: directory.url.appending(path: "dock-tiles.json"))
+        #expect(await tiles.takeOut([studio]) == nil)
+        store.holdWhatIsSaved()
+
+        await tiles.putBack([studio])
+        #expect(store.paths() == ["/System/Applications/Mail.app", "/Applications/org.example.Studio.app"])
+    }
+
+    @Test func anAppPutBackWhileTheDockRestartsKeepsItsTile() async throws {
+        let directory = try TemporaryDirectory()
+        let store = Store([Self.tile("file:///Applications/org.example.Studio.app/")])
+        let tiles = DockTiles(store: store, memory: directory.url.appending(path: "dock-tiles.json"))
+        let studio = studio
+        let undo = Mutex<Task<Void, Never>?>(nil)
+        store.duringItsFirstEnd.withLock { work in
+            work = {
+                undo.withLock { $0 = Task { await tiles.putBack([studio]) } }
+                for _ in 0..<20 where store.paths().isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
+            }
+        }
+
+        #expect(await tiles.takeOut([studio]) == nil)
+        await undo.withLock(\.self)?.value
+        #expect(store.paths() == ["/Applications/org.example.Studio.app"])
+    }
+
+    @Test func aRestartForASettingWaitsForTheTileBeingTakenOut() async throws {
+        let directory = try TemporaryDirectory()
+        let store = Store([Self.tile("file:///Applications/org.example.Studio.app/")])
+        let tiles = DockTiles(store: store, memory: directory.url.appending(path: "dock-tiles.json"))
+        let restart = Mutex<Task<Void, Never>?>(nil)
+        let restartsMeanwhile = Atomic(0)
+        store.duringItsFirstEnd.withLock { work in
+            work = {
+                restart.withLock { $0 = Task { await tiles.restartTheDock() } }
+                for _ in 0..<20 where store.restarts.load(ordering: .relaxed) == 1 {
+                    try? await Task.sleep(for: .milliseconds(10))
+                }
+                restartsMeanwhile.store(store.restarts.load(ordering: .relaxed), ordering: .relaxed)
+            }
+        }
+
+        #expect(await tiles.takeOut([studio]) == nil)
+        await restart.withLock(\.self)?.value
+        #expect(restartsMeanwhile.load(ordering: .relaxed) == 1)
+        #expect(store.restarts.load(ordering: .relaxed) == 2)
+    }
+
+    @Test func whatThePersonJustChangedInTheDockStays() async throws {
+        let directory = try TemporaryDirectory()
+        let store = Store([Self.tile("file:///Applications/org.example.Studio.app/")])
+        let tiles = DockTiles(store: store, memory: directory.url.appending(path: "dock-tiles.json"))
+        store.add(Self.tile("file:///System/Applications/Music.app/"))
+        store.holdWhatIsSaved()
+        _ = store.setTiles([Self.tile("file:///Applications/org.example.Studio.app/")], in: .persistent)
+
+        #expect(await tiles.takeOut([studio]) == nil)
+        #expect(store.paths() == ["/System/Applications/Music.app"])
+    }
+
+    @Test func aTileTheDockSavedAgainInOneListIsStillRememberedInTheOther() async throws {
+        let directory = try TemporaryDirectory()
+        let store = Store(
+            [Self.tile("file:///Applications/org.example.Studio.app/")],
+            recent: [Self.tile("file:///Applications/org.example.Studio.app/")]
+        )
+        let tiles = DockTiles(store: store, memory: directory.url.appending(path: "dock-tiles.json"))
+        store.holdWhatIsSaved(in: [.recent])
+
+        #expect(await tiles.takeOut([studio]) == nil)
+        await tiles.putBack([studio])
+        #expect(store.paths() == ["/Applications/org.example.Studio.app"])
+        #expect(store.paths(in: .recent) == ["/Applications/org.example.Studio.app"])
+    }
+
+    @Test func aTileRememberedAtAnEarlierRemovalDoesNotComeBack() async throws {
+        let directory = try TemporaryDirectory()
+        let store = Store([], recent: [Self.tile("file:///Applications/org.example.Studio.app/")])
+        let tiles = DockTiles(store: store, memory: directory.url.appending(path: "dock-tiles.json"))
+        #expect(await tiles.takeOut([studio]) == nil)
+        store.add(Self.tile("file:///Applications/org.example.Studio.app/"))
+
+        #expect(await tiles.takeOut([studio]) == nil)
+        await tiles.putBack([studio])
+        #expect(store.paths() == ["/Applications/org.example.Studio.app"])
+        #expect(store.paths(in: .recent).isEmpty)
+    }
+
+    @Test func twoRemovalsAtOnceEachTakeTheirOwnTileOut() async throws {
+        let tools = URL(filePath: "/Applications/org.example.Tools.app", directoryHint: .isDirectory)
+        var left: Set<[String]> = []
+        for _ in 0..<50 {
+            let directory = try TemporaryDirectory()
+            let store = Store([
+                Self.tile("file:///System/Applications/Mail.app/"),
+                Self.tile("file:///Applications/org.example.Studio.app/"),
+                Self.tile("file:///Applications/org.example.Tools.app/"),
+            ])
+            let tiles = DockTiles(store: store, memory: directory.url.appending(path: "dock-tiles.json"))
+            async let first = tiles.takeOut([studio])
+            async let second = tiles.takeOut([tools])
+            _ = await (first, second)
+            left.insert(store.paths())
+        }
+        #expect(left == [["/System/Applications/Mail.app"]])
     }
 
     @Test func putsBackATileRememberedWithoutItsList() async throws {

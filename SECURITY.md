@@ -197,7 +197,7 @@ press Ask zsh, where your startup files are and which prompt they set, and zsh r
 [What Peel changes besides moving files](SAFETY.md#what-peel-changes-besides-moving-files) or, for the copies a reset
 saves, under [Resetting an app](SAFETY.md#resetting-an-app):
 
-- the Tweaks, which also restart the Dock, Finder, Control Center, or Window Manager with `killall`
+- the Tweaks, which also restart the Dock, Finder, Control Center, or Window Manager
 - the settings the Terminal page writes for Terminal, the shell, ssh, and Git
 - the lists of the Dock, when an uninstall takes the icon of an app out
 - the file of a launch agent of your account, when you edit it in Background Items and save

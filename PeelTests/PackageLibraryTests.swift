@@ -25,7 +25,7 @@ struct PackageLibraryTests {
             return true
         }
 
-        func restartTheDock() async {}
+        func endTheDock(withoutSaving: Bool) async {}
 
         func isSetByAProfile(_ list: DockList) -> Bool { false }
     }

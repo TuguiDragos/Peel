@@ -96,6 +96,6 @@ struct PeelFolderTests {
 private struct EmptyDock: DockTileStore {
     func tiles(in list: DockList) -> [Any]? { [] }
     func setTiles(_ tiles: [Any], in list: DockList) -> Bool { true }
-    func restartTheDock() async {}
+    func endTheDock(withoutSaving: Bool) async {}
     func isSetByAProfile(_ list: DockList) -> Bool { false }
 }

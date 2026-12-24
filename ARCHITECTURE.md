@@ -315,7 +315,9 @@ These steps happen only for what really moved:
 - The Dock icon of an uninstalled app comes out (`DockTiles`), unless Remove from the Dock was deselected in the
   question before the move, or `peel uninstall` was given `--keep-in-dock`. `DockTiles` takes the tile that names the
   place of the app, or the tile that names its identifier with a bookmark that finds the app where it went. So an app
-  the person moved, or had already put in the Trash, loses its icon too.
+  the person moved, or had already put in the Trash, loses its icon too. The Dock can save the icons it holds as it
+  quits, over what Peel wrote, so `DockTiles` waits until it has ended, reads the lists again, and makes its change once
+  more where it has to.
 - On macOS 27, the page of an app and the page of several apps also say when macOS still starts the login items of the
   app at login. It starts them from the Trash now, until the Trash is emptied (`TrashResult.startsFromTheTrash`).
 - Both pages, and `peel uninstall`, also name the lines of the shell startup files that still point to what moved,
@@ -702,10 +704,10 @@ it back over a file changed behind it (`TweakStore`).
   and what Peel wrote. Turning a tweak off puts back what was there, removes a key that held nothing, and leaves a
   value the person changed since as it is. It removes the key of a setting the person made themselves, so macOS falls
   back to its default. Turn All Off puts back only what Peel changed.
-- **When a setting takes effect.** The Dock, Finder, Control Center, and the window manager are restarted with
-  `killall` so they read a setting, once per change, which for Finder ends anything it is copying. The keys AppKit
-  reads take effect when an app is reopened. `DSDontWriteNetworkStores` takes effect after a log out, as the article
-  from Apple says, and the page remembers that for the login session.
+- **When a setting takes effect.** Finder, Control Center, and the window manager are restarted with `killall`, and
+  the Dock by asking its process to quit (`DockProcess`), so they read a setting, once per change. For Finder that ends
+  anything it is copying. The keys AppKit reads take effect when an app is reopened. `DSDontWriteNetworkStores` takes
+  effect after a log out, as the article from Apple says, and the page remembers that for the login session.
 
 </details>
 

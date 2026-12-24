@@ -1,5 +1,6 @@
 public import Foundation
 internal import PeelPrivileged
+import Synchronization
 
 /// The Dock's two lists of apps: those the person keeps in it, and the recent ones it shows beside them.
 public enum DockList: String, Codable, CaseIterable, Sendable {
@@ -11,9 +12,24 @@ public enum DockList: String, Codable, CaseIterable, Sendable {
 public protocol DockTileStore: Sendable {
     func tiles(in list: DockList) -> [Any]?
     func setTiles(_ tiles: [Any], in list: DockList) -> Bool
-    func restartTheDock() async
+    /// Returns once the Dock has ended, which macOS starts again at once. As it quits, the Dock saves the lists it
+    /// holds, unless it is ended `withoutSaving`.
+    func endTheDock(withoutSaving: Bool) async
     /// Whether a configuration profile sets the list, which then can't be changed.
     func isSetByAProfile(_ list: DockList) -> Bool
+}
+
+extension DockTileStore {
+    /// Restarts the Dock on what `change` wrote. As it quits the Dock can save its own lists over that, so `change`
+    /// runs again on what it left, and says whether it had to write. The Dock that started before that write is ended
+    /// too.
+    func restartTheDock(on change: () -> Bool) async {
+        await endTheDock(withoutSaving: false)
+        for _ in 0..<3 {
+            guard change() else { return }
+            await endTheDock(withoutSaving: true)
+        }
+    }
 }
 
 /// The Dock's own lists of apps, read and written through CFPreferences as the Tweaks are, never in its file:
@@ -34,8 +50,8 @@ public struct DockPreferences: DockTileStore {
         return CFPreferencesAppSynchronize(Self.domain)
     }
 
-    public func restartTheDock() async {
-        await TweakRestart.run(.dock)
+    public func endTheDock(withoutSaving: Bool) async {
+        await DockProcess.end(withoutSaving: withoutSaving)
     }
 
     public func isSetByAProfile(_ list: DockList) -> Bool {
@@ -147,6 +163,21 @@ public struct DockTiles: Sendable {
         _ apps: [URL], foundAt moves: [URL: URL] = [:], remembering: Bool = true, forgetting forgotten: Set<URL> = []
     ) async -> Stayed? {
         let asked = apps.map { Asked(app: $0, now: moves[$0] ?? $0) }
+        let forgotten = Set(forgotten.map(key))
+        return await inTurn(locking: remembering) {
+            var pass = takeOutOnce(asked, again: false) { remembering && !forgotten.contains($0) }
+            guard pass.wrote else { return pass.stayed }
+            await store.restartTheDock {
+                pass = takeOutOnce(asked, again: true) { remembering && !forgotten.contains($0) }
+                return pass.wrote
+            }
+            return pass.stayed
+        }
+    }
+
+    private func takeOutOnce(
+        _ asked: [Asked], again: Bool, remembering: (String) -> Bool
+    ) -> (wrote: Bool, stayed: Stayed?) {
         let lists = Dictionary(uniqueKeysWithValues: changeableLists.compactMap { list in
             store.tiles(in: list).map { (list, $0) }
         })
@@ -162,12 +193,11 @@ public struct DockTiles: Sendable {
             }
             if !found.isEmpty, kept.count == found.count { removed[key(one.app)] = kept }
         }
-        guard !removed.isEmpty else { return nil }
+        guard !removed.isEmpty else { return (false, nil) }
         let withTiles = asked.map(\.app).filter { removed[key($0)] != nil }
-        let forgottenKeys = Set(forgotten.map(key))
-        let remembered = removed.filter { !forgottenKeys.contains($0.key) }
-        guard !remembering || remembered.isEmpty || change({ $0.merge(remembered) { _, new in new } }) else {
-            return Stayed(apps: withTiles, reason: .notRemembered)
+        let remembered = removed.filter { remembering($0.key) }
+        guard remembered.isEmpty || remember(remembered, again: again) else {
+            return (false, Stayed(apps: withTiles, reason: .notRemembered))
         }
         var written: Set<DockList> = []
         for (list, tiles) in lists {
@@ -178,55 +208,79 @@ public struct DockTiles: Sendable {
             }
         }
         let failed = Set(removed.values.flatMap { $0.map(\.list) }).subtracting(written)
-        if remembering, !remembered.isEmpty, !failed.isEmpty {
-            _ = change { entries in
-                for key in remembered.keys {
-                    let left = entries[key]?.filter { !failed.contains($0.list) } ?? []
-                    entries[key] = left.isEmpty ? nil : left
-                }
-            }
-        }
-        if !written.isEmpty {
-            await store.restartTheDock()
-        }
-        guard !failed.isEmpty else { return nil }
+        guard !failed.isEmpty else { return (true, nil) }
+        forget(remembered.mapValues { _ in failed })
         let stayed = withTiles.filter { app in removed[key(app)]?.contains { failed.contains($0.list) } == true }
-        return Stayed(apps: stayed, reason: .notSaved)
+        return (!written.isEmpty, Stayed(apps: stayed, reason: .notSaved))
     }
 
     /// Puts back the tiles taken out for `apps`, each in its own list unless that list holds one for its app again,
     /// and restarts the Dock once. A tile goes back beside the tiles it sat between, so apps taken out together come
     /// back where they were, together or one at a time in any order, even after the person added other tiles.
     public func putBack(_ apps: [URL]) async {
-        guard let remembered = FileLock.whileReading(beside: memory, { read() }), !remembered.isEmpty else { return }
-        let removed = Set(apps.map(key)).compactMap { key in remembered[key].map { (key: key, entries: $0) } }
+        guard memory.deletingLastPathComponent().isThere else { return }
+        let keys = Set(apps.map(key))
+        await inTurn(locking: true) {
+            var pass = putBackOnce(keys)
+            if pass.wrote {
+                await store.restartTheDock {
+                    pass = putBackOnce(keys)
+                    return pass.wrote
+                }
+            }
+            forget(pass.settled)
+        }
+    }
+
+    /// `settled` holds the lists each app needs nothing more in.
+    private func putBackOnce(_ keys: Set<String>) -> (wrote: Bool, settled: [String: Set<DockList>]) {
+        let remembered = read() ?? [:]
+        let removed = keys.compactMap { key in remembered[key].map { (key: key, entries: $0) } }
         var settled: [String: Set<DockList>] = [:]
-        var changed = false
+        var wrote = false
         for list in DockList.allCases {
             let wanted = removed.filter { $0.entries.contains { $0.list == list } }
             guard !wanted.isEmpty, var tiles = store.tiles(in: list) else { continue }
-            let missing = wanted.filter { indices(ofKey: $0.key, in: tiles).isEmpty }
-            let entries = missing.flatMap { $0.entries.filter { $0.list == list } }
-            for entry in entries.sorted(by: { $0.index < $1.index }) {
-                if let tile = try? PropertyListSerialization.propertyList(from: entry.tile, format: nil) {
-                    tiles.insert(tile, at: entry.place(among: tiles.map(Self.path(of:))))
-                }
+            let there = Set(tiles.compactMap(Self.path(of:)))
+            let entries = wanted.filter { !there.contains($0.key) }.flatMap(\.entries).filter { $0.list == list }
+            // The tile of an app the person moved keeps the place it had before.
+            let missing = entries.sorted { $0.index < $1.index }.compactMap { entry in
+                (try? PropertyListSerialization.propertyList(from: entry.tile, format: nil)).map { (entry, $0) }
+            }.filter { _, tile in Self.path(of: tile).map(there.contains) != true }
+            for (entry, tile) in missing {
+                tiles.insert(tile, at: entry.place(among: tiles.map(Self.path(of:))))
             }
-            if !entries.isEmpty {
+            if !missing.isEmpty {
                 guard store.setTiles(tiles, in: list) else { continue }
-                changed = true
+                wrote = true
             }
             for app in wanted { settled[app.key, default: []].insert(list) }
         }
-        if changed {
-            await store.restartTheDock()
-        }
-        _ = change { entries in
-            for (key, lists) in settled {
-                let left = entries[key]?.filter { !lists.contains($0.list) } ?? []
-                entries[key] = left.isEmpty ? nil : left
+        return (wrote, settled)
+    }
+
+    /// Restarts the Dock on a change of its settings.
+    func restartTheDock() async {
+        await inTurn(locking: true) { await store.endTheDock(withoutSaving: false) }
+    }
+
+    /// The last change of the lists, which the next one waits for.
+    private static let last = Mutex<Task<Void, Never>?>(nil)
+
+    /// Makes one change of the lists at a time, the Dock's restart included, since the second look at them would undo
+    /// an Undo made between the two. `locking` keeps other processes out as well.
+    private func inTurn<Answer: Sendable>(
+        locking: Bool, _ change: @escaping @Sendable () async -> Answer
+    ) async -> Answer {
+        let current = Self.last.withLock { last in
+            let current = Task { [last] in
+                await last?.value
+                return locking ? await FileLock.whileHeld(beside: memory, waitingFor: change) : await change()
             }
+            last = Task { _ = await current.value }
+            return current
         }
+        return await current.value
     }
 
     /// The path a tile leads to, from the URL or the path it keeps for its file.
@@ -302,10 +356,6 @@ public struct DockTiles: Sendable {
         }
     }
 
-    private func indices(ofKey key: String, in tiles: [Any]) -> [Int] {
-        tiles.indices.filter { Self.path(of: tiles[$0]) == key }
-    }
-
     private func key(_ app: URL) -> String {
         PathPattern.comparablePath(of: app)
     }
@@ -315,13 +365,31 @@ public struct DockTiles: Sendable {
         DockList.allCases.filter { !store.isSetByAProfile($0) }
     }
 
-    private func change(_ edit: (inout [String: [Removed]]) -> Void) -> Bool {
-        FileLock.whileHeld(beside: memory) {
-            guard var entries = read() else { return false }
-            edit(&entries)
-            guard let data = try? JSONEncoder().encode(entries) else { return false }
-            return (try? PeelFolder.write(data, to: memory)) != nil
+    /// Taken out `again`, an app keeps what the first look remembered of its tile in the other list.
+    private func remember(_ removed: [String: [Removed]], again: Bool) -> Bool {
+        change { entries in
+            for (key, tiles) in removed {
+                let lists = Set(tiles.map(\.list))
+                entries[key] = (again ? entries[key] ?? [] : []).filter { !lists.contains($0.list) } + tiles
+            }
         }
+    }
+
+    private func forget(_ settled: [String: Set<DockList>]) {
+        guard !settled.isEmpty else { return }
+        _ = change { entries in
+            for (key, lists) in settled {
+                let left = entries[key]?.filter { !lists.contains($0.list) } ?? []
+                entries[key] = left.isEmpty ? nil : left
+            }
+        }
+    }
+
+    private func change(_ edit: (inout [String: [Removed]]) -> Void) -> Bool {
+        guard var entries = read() else { return false }
+        edit(&entries)
+        guard let data = try? JSONEncoder().encode(entries) else { return false }
+        return (try? PeelFolder.write(data, to: memory)) != nil
     }
 
     /// The memory, empty while there is none, or nil when it can't be opened. One that opens and can't be read whole
