@@ -61,7 +61,7 @@ extension DockTiles {
     /// didn't save. For a setting turned off `elsewhere`, maybe long ago, only an empty list is filled.
     @concurrent
     public func putBack(_ kept: KeptDockLists, in lists: [DockList], elsewhere: Bool = false) async -> KeptDockLists {
-        let still = await whatIsStillThere(of: kept)
+        let (still, gone) = await whatIsStillThere(of: kept)
         return await inTurn(locking: true) {
             var held = still
             var refused: Set<DockList> = []
@@ -72,7 +72,7 @@ extension DockTiles {
                     let now = store.tiles(in: list) ?? []
                     guard !elsewhere || now.isEmpty else { continue }
                     let missing = Self.tiles(of: held[list], missingFrom: now)
-                    held[list] += Self.tiles(of: now, missingFrom: held[list])
+                    held[list] += Self.tiles(of: now, missingFrom: held[list] + kept[list])
                     guard !missing.isEmpty else { continue }
                     if store.setTiles(held[list], in: list) { wrote = true } else { refused.insert(list) }
                 }
@@ -82,6 +82,7 @@ extension DockTiles {
             // The Dock that runs may still hold the lists the setting emptied, whatever they hold now.
             guard wrote || !elsewhere || refused != kept.names else { return kept }
             await store.restartTheDock(on: putBackOnce)
+            if !gone.isEmpty, !refused.contains(.persistent) { _ = remember(gone, again: false) }
             return kept.only(refused)
         }
     }
@@ -99,13 +100,25 @@ extension DockTiles {
         return others.count < recent.count && store.setTiles(others, in: .recent)
     }
 
-    /// `kept` without the tiles of what has gone from a connected disk, or all of it when a disk doesn't answer.
-    private func whatIsStillThere(of kept: KeptDockLists) async -> KeptDockLists {
+    /// `kept` without the tiles of what has gone from a connected disk, or all of it when a disk doesn't answer, and
+    /// the tiles of the apps that went, by where each was, for when History puts one back.
+    private func whatIsStillThere(of kept: KeptDockLists) async -> (kept: KeptDockLists, gone: [String: [Removed]]) {
         await SlowRead.answer(within: FileSize.budget) { _ in
-            var still = kept
-            for list in kept.names { still[list] = kept[list].filter { !Self.leadsToWhatHasGone($0) } }
-            return still
-        } ?? kept
+            var (still, gone) = (kept, [String: [Removed]]())
+            for list in kept.names {
+                let tiles = kept[list]
+                let leaving = tiles.indices.filter { Self.leadsToWhatHasGone(tiles[$0]) }
+                still[list] = tiles.indices.filter { !leaving.contains($0) }.map { tiles[$0] }
+                let paths = tiles.map(Self.path(of:))
+                for index in leaving where list == .persistent {
+                    guard let path = paths[index], let tile = try? PropertyListSerialization.data(
+                        fromPropertyList: tiles[index], format: .binary, options: 0
+                    ) else { continue }
+                    gone[path] = [Removed(list: list, index: index, tile: tile, around: paths)]
+                }
+            }
+            return (still, gone)
+        } ?? (kept, [:])
     }
 
     private static func leadsToWhatHasGone(_ tile: Any) -> Bool {

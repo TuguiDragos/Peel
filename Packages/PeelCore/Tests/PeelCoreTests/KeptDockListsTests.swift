@@ -258,6 +258,28 @@ struct KeptDockListsTests {
         #expect(dock.names(in: .persistent) == ["Calculator.app", "Moved.app", "Away.app"])
     }
 
+    @Test func anAppUninstalledMeanwhileGetsItsIconBackOnceItIsPutBack() async throws {
+        let directory = try TemporaryDirectory()
+        let disk = try await ScratchVolume(fileSystem: "HFS+", mountedAt: directory.url.appending(path: "Disk"))
+        let root = disk.url.resolvingSymlinksInPath()
+        let app = root.appending(path: "Applications/Tide.app", directoryHint: .isDirectory)
+        let trash = root.appending(path: ".Trashes/\(getuid())", directoryHint: .isDirectory)
+        for folder in [app, trash] {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        let tide = Self.tile(PathPattern.comparablePath(of: app), book: try app.bookmarkData())
+        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: directory, apps: [Self.calculator, tide, Self.chess])
+        try FileManager.default.moveItem(at: app, to: trash.appending(path: "Tide.app"))
+        dock.showOnlyWhatIsOpen(false)
+        #expect(await tiles.putBack(kept, in: Self.lists).isEmpty)
+        #expect(dock.names(in: .persistent) == ["Calculator.app", "Chess.app"])
+
+        try FileManager.default.moveItem(at: trash.appending(path: "Tide.app"), to: app)
+        await tiles.putBack([app])
+
+        #expect(dock.names(in: .persistent) == ["Calculator.app", "Tide.app", "Chess.app"])
+    }
+
     @Test func whatIsKeptReadsBackFromThePreferences() async throws {
         let (_, _, kept) = await Self.onlyWhatIsOpen(in: try TemporaryDirectory())
         #expect(KeptDockLists(stored: kept.stored) == kept)

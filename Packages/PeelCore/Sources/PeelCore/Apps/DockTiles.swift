@@ -84,7 +84,7 @@ public struct DockTiles: Sendable {
         public let reason: Reason
     }
 
-    private struct Removed: Codable {
+    struct Removed: Codable, Sendable {
         let list: DockList
         let index: Int
         let tile: Data
@@ -375,7 +375,7 @@ public struct DockTiles: Sendable {
     }
 
     /// Taken out `again`, an app keeps what the first look remembered of its tile in the other list.
-    private func remember(_ removed: [String: [Removed]], again: Bool) -> Bool {
+    func remember(_ removed: [String: [Removed]], again: Bool) -> Bool {
         change { entries in
             for (key, tiles) in removed {
                 let lists = Set(tiles.map(\.list))

@@ -712,7 +712,7 @@ it back over a file changed behind it (`TweakStore`).
   preferences from before the switch comes on until they are back. They come back as it goes off, before anything kept
   in the Dock meanwhile, and leave the recent apps, where the Dock puts what it does not keep. Turned off outside Peel,
   they come back once the Tweaks page shows, each only into a list that is still empty. What went from a connected disk
-  meanwhile stays out.
+  meanwhile stays out, and the icon of an app among it is remembered as an uninstall remembers one, for History.
 - **When a setting takes effect.** Finder, Control Center, and the window manager are restarted with `killall`, and
   the Dock by asking its process to quit (`DockProcess`), so they read a setting, once per change. For Finder that ends
   anything it is copying. The keys AppKit reads take effect when an app is reopened. `DSDontWriteNetworkStores` takes

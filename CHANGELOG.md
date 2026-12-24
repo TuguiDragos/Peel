@@ -448,7 +448,7 @@ Every change is below, in detail.
 - The circled i of a setting that restarts the Dock says that this brings minimized windows back onto the screen.
 - Turning off Only apps that are running brings back the apps, folders, and files you keep in the Dock, however soon you
   turn it off. The Dock forgets them while it is on. When it was turned off outside Peel, they come back once you open
-  Tweaks. What you uninstalled meanwhile stays out.
+  Tweaks. The icon of an app you uninstalled meanwhile comes back once History puts the app back.
 - The note of Only apps that are running says that what you keep in the Dock comes back only while Peel can bring it
   back. It promised that too where the switch had been turned on outside Peel, and Peel held nothing.
 - The name for screenshots refuses a line break, a tab, or another control character, which went into the names of the
