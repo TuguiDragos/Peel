@@ -76,7 +76,7 @@ extension DockTiles {
                     guard !missing.isEmpty else { continue }
                     if store.setTiles(held[list], in: list) { wrote = true } else { refused.insert(list) }
                 }
-                return wrote
+                return takeWhatIsKeptOutOfTheRecentApps() || wrote
             }
             let wrote = putBackOnce()
             // The Dock that runs may still hold the lists the setting emptied, whatever they hold now.
@@ -84,6 +84,19 @@ extension DockTiles {
             await store.restartTheDock(on: putBackOnce)
             return kept.only(refused)
         }
+    }
+
+    /// The Dock adds an app it doesn't keep to its recent ones, and shows one that is in both lists twice. Answers
+    /// whether it wrote.
+    private func takeWhatIsKeptOutOfTheRecentApps() -> Bool {
+        let kept = store.tiles(in: .persistent) ?? []
+        let (paths, identifiers) = (Set(kept.compactMap(Self.path(of:))), Set(kept.compactMap(Self.identifier(of:))))
+        let recent = store.tiles(in: .recent) ?? []
+        let others = recent.filter { tile in
+            Self.path(of: tile).map(paths.contains) != true
+                && Self.identifier(of: tile).map(identifiers.contains) != true
+        }
+        return others.count < recent.count && store.setTiles(others, in: .recent)
     }
 
     /// `kept` without the tiles of what has gone from a connected disk, or all of it when a disk doesn't answer.

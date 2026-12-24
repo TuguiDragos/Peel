@@ -710,8 +710,9 @@ it back over a file changed behind it (`TweakStore`).
 - **What is kept in the Dock.** While Only apps that are running is on, the Dock saves both lists of what the person
   keeps in it empty: the apps, and the folders and files on its other side. `KeptDockLists` holds them in the Peel
   preferences from before the switch comes on until they are back. They come back as it goes off, before anything kept
-  in the Dock meanwhile. Turned off outside Peel, they come back once the Tweaks page shows, each only into a list that
-  is still empty. What went from a connected disk meanwhile stays out.
+  in the Dock meanwhile, and leave the recent apps, where the Dock puts what it does not keep. Turned off outside Peel,
+  they come back once the Tweaks page shows, each only into a list that is still empty. What went from a connected disk
+  meanwhile stays out.
 - **When a setting takes effect.** Finder, Control Center, and the window manager are restarted with `killall`, and
   the Dock by asking its process to quit (`DockProcess`), so they read a setting, once per change. For Finder that ends
   anything it is copying. The keys AppKit reads take effect when an app is reopened. `DSDontWriteNetworkStores` takes

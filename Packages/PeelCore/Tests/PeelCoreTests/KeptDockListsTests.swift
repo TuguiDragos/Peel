@@ -79,9 +79,10 @@ struct KeptDockListsTests {
         (try? PropertyListSerialization.data(fromPropertyList: tiles, format: .binary, options: 0)) ?? Data()
     }
 
-    private static func tile(_ path: String, book: Data? = nil) -> [String: Any] {
+    private static func tile(_ path: String, book: Data? = nil, identifier: String? = nil) -> [String: Any] {
         var tile: [String: Any] = ["file-data": ["_CFURLString": path, "_CFURLStringType": 0]]
         tile["book"] = book
+        tile["bundle-identifier"] = identifier
         return ["tile-data": tile, "tile-type": "file-tile"]
     }
 
@@ -147,6 +148,24 @@ struct KeptDockListsTests {
         #expect(await tiles.putBack(kept, in: Self.lists).isEmpty)
 
         #expect(dock.names(in: .persistent) == ["Calculator.app", "spacer", "Chess.app", "Mail.app"])
+    }
+
+    /// The Dock can name one app by two places, as it names Safari in Applications and in the system's cryptex.
+    @Test(arguments: [
+        ("/System/Applications/Chess.app", nil), ("/System/Cryptexes/App/Chess.app", "org.example.chess"),
+    ])
+    func anAppOpenedMeanwhileIsNotShownTwice(place: String, identifier: String?) async throws {
+        let chess = Self.tile("/System/Applications/Chess.app", identifier: "org.example.chess")
+        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(
+            in: try TemporaryDirectory(), apps: [Self.calculator, chess]
+        )
+        dock.hold([Self.tile(place, identifier: identifier), Self.mail], in: .recent)
+        dock.showOnlyWhatIsOpen(false)
+
+        #expect(await tiles.putBack(kept, in: Self.lists).isEmpty)
+
+        #expect(dock.names(in: .persistent) == ["Calculator.app", "Chess.app"])
+        #expect(dock.names(in: .recent) == ["Mail.app"])
     }
 
     @Test func whatThePersonChangedJustBeforeIsKept() async throws {

@@ -317,7 +317,7 @@ public struct DockTiles: Sendable {
         return found.map(PathPattern.comparablePath)
     }
 
-    private static func identifier(of tile: Any) -> String? {
+    static func identifier(of tile: Any) -> String? {
         (((tile as? [String: Any])?["tile-data"] as? [String: Any])?["bundle-identifier"] as? String)?.lowercased()
     }
 
