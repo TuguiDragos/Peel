@@ -398,20 +398,39 @@ struct AppManagementTests {
         #expect(CommandLineTool.installCommand(embedded: embedded, standing: .installed) == nil)
     }
 
-    @Test func givesAnAccountThatIsNotAnAdministratorALineForItsShell() {
+    @Test func givesAnAccountThatIsNotAnAdministratorALineForItsShell() throws {
+        let home = try TemporaryDirectory().url
         let embedded = URL(filePath: "/Applications/Peel.app/Contents/Helpers/peel")
         let quoted = URL(filePath: "/Users/someone/Apps/It's Peel.app/Contents/Helpers/peel")
         let translocated = URL(filePath: "/private/var/folders/x/AppTranslocation/41B9A/d/Peel.app/Contents/Helpers/peel")
+        let line = { (tool: URL, shell: String?) in
+            CommandLineTool.shellLine(embedded: tool, shell: shell, home: home)
+        }
 
-        #expect(CommandLineTool.shellLine(embedded: embedded, shell: "/bin/zsh")?.line == "peel() { '/Applications/Peel.app/Contents/Helpers/peel' \"$@\"; }")
-        #expect(CommandLineTool.shellLine(embedded: quoted, shell: "/bin/zsh")?.line == "peel() { '/Users/someone/Apps/It'\\''s Peel.app/Contents/Helpers/peel' \"$@\"; }")
-        #expect(CommandLineTool.shellLine(embedded: translocated) == nil)
-        #expect(CommandLineTool.shellLine(embedded: embedded, shell: "/bin/zsh")?.file == "~/.zshrc")
-        #expect(CommandLineTool.shellLine(embedded: embedded, shell: nil)?.file == "~/.zshrc")
-        #expect(CommandLineTool.shellLine(embedded: embedded, shell: "/bin/bash")?.file == "~/.bash_profile")
-        let fish = CommandLineTool.shellLine(embedded: embedded, shell: "/opt/homebrew/bin/fish")
-        #expect(fish?.file == "~/.config/fish/config.fish")
-        #expect(fish?.line == "function peel; '/Applications/Peel.app/Contents/Helpers/peel' $argv; end")
+        #expect(line(embedded, "/bin/zsh")?.line == "peel() { '/Applications/Peel.app/Contents/Helpers/peel' \"$@\"; }")
+        #expect(line(quoted, "/bin/zsh")?.line == "peel() { '/Users/someone/Apps/It'\\''s Peel.app/Contents/Helpers/peel' \"$@\"; }")
+        #expect(line(translocated, "/bin/zsh") == nil)
+        #expect(line(embedded, "/bin/zsh")?.file == "~/.zshrc")
+        #expect(line(embedded, nil)?.file == "~/.zshrc")
+        #expect(line(embedded, "/bin/bash")?.file == "~/.bash_profile")
+        #expect(line(embedded, "/opt/homebrew/bin/fish -l")?.file == "~/.config/fish/config.fish")
+        #expect(line(embedded, "/opt/homebrew/bin/fish")?.line
+            == "function peel; '/Applications/Peel.app/Contents/Helpers/peel' $argv; end")
+    }
+
+    @Test(arguments: [
+        ("/bin/zsh", [".zshenv": "export ZDOTDIR=\"$HOME/.config/zsh\""], "~/.config/zsh/.zshrc"),
+        ("/bin/zsh", [".zshenv": "[[ -d ~/z ]] && export ZDOTDIR=~/z"], ".zshrc"),
+        ("/bin/bash", [".profile": "export EDITOR=vim"], "~/.profile"),
+        ("/bin/bash", [".profile": "export EDITOR=vim", ".bash_login": ". ~/.profile"], "~/.bash_login"),
+        ("/bin/bash", [".profile": "export EDITOR=vim", ".bash_profile": ". ~/.profile"], "~/.bash_profile"),
+    ] as [(String, [String: String], String)])
+    func theLineGoesInTheFileTheShellReads(shell: String, files: [String: String], file: String) throws {
+        let directory = try TemporaryDirectory()
+        for (name, text) in files { try directory.file(name, contents: Data((text + "\n").utf8)) }
+        let embedded = URL(filePath: "/Applications/Peel.app/Contents/Helpers/peel")
+
+        #expect(CommandLineTool.shellLine(embedded: embedded, shell: shell, home: directory.url)?.file == file)
     }
 
     /// Installed with Homebrew on a Mac with Apple silicon, the `peel` command is Homebrew's link in

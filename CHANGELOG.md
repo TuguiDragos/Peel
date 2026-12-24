@@ -503,6 +503,9 @@ Every change is below, in detail.
 
 #### Settings
 
+- On a standard account, the line that runs `peel` goes in the file your shell reads: the `.zshrc` in the folder
+  `ZDOTDIR` names, or, for bash, the first of `~/.bash_profile`, `~/.bash_login`, and `~/.profile` that is there. It also
+  follows the shell chosen in the settings of Terminal.
 - In Exclusions, an app's identifier stands on the baseline of its name.
 - A setting a configuration profile sets, such as Check for app updates, says Locked by a profile and can no longer be
   changed there. It looked as if it could.

@@ -666,8 +666,8 @@ commands.
   sent to a file or a pipe it needs `-y`. It ignores keys typed before the question appeared. Answering no exits
   with code 2, so `peel uninstall Foo && next-step` stops there.
 - **A standard account.** The command Settings gives runs `sudo`. So on a standard account Peel says it needs an
-  administrator, and gives instead a line to add to the startup file of your shell, `~/.zshrc`, `~/.bash_profile`,
-  or `config.fish` for fish. That line runs the command from that account alone.
+  administrator, and gives instead a line to add to the startup file your shell reads, such as `~/.zshrc`, or
+  `config.fish` for fish. That line runs the command from that account alone.
 - **JSON.** `apps`, `leftovers`, `orphans`, `space`, `caches`, `projects`, `duplicates`, `search`, `history`,
   `updates`, and `exclusions list` take `--json`, which lists. With `--remove`, `orphans`, `space`, `caches`,
   `projects`, and `duplicates` report once the move is done, as `uninstall --json` does: each item and why it stays,

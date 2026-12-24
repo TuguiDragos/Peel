@@ -24,8 +24,7 @@ public enum ShellSessions: Sendable, Equatable {
     static func of(
         terminalSetting: String?, loginShell: String?, zdotdir: String?, home: URL, system: URL = system
     ) -> ShellSessions? {
-        let shell = terminalSetting.flatMap { $0.isEmpty ? nil : $0 } ?? loginShell
-        return switch shell.map({ String(URL(filePath: $0).lastPathComponent.prefix { $0 != " " }) }) {
+        switch shell(terminalSetting: terminalSetting, loginShell: loginShell).map(name) {
         case "zsh"?: zshInTerminal(zdotdir: zdotdir, home: home, system: system)
         case "bash"?: .bash
         default: nil
@@ -39,6 +38,19 @@ public enum ShellSessions: Sendable, Equatable {
         var named = NamedFolders(folders: [folder], zdotdir: zdotdir)
         named.read(system.appending(path: "zshenv", directoryHint: .notDirectory), home: home)
         return .zsh(startupFile: named.folder.appending(path: ".zshenv", directoryHint: .notDirectory))
+    }
+
+    /// The shell a new window of Terminal opens: the one its settings name, or else the login shell of the account.
+    public static func shellInTerminal() -> String? {
+        shell(terminalSetting: TerminalSettings().shell(), loginShell: loginShell())
+    }
+
+    private static func shell(terminalSetting: String?, loginShell: String?) -> String? {
+        terminalSetting.flatMap { $0.isEmpty ? nil : $0 } ?? loginShell
+    }
+
+    static func name(of shell: String) -> String {
+        String(URL(filePath: shell).lastPathComponent.prefix { $0 != " " })
     }
 
     /// Where the startup files of the Mac itself are, `zshenv` and `zprofile`, which zsh reads before the person's.

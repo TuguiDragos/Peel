@@ -178,15 +178,29 @@ public enum CommandLineTool {
         public let line: String
     }
 
-    /// What an account that is not an administrator adds to its shell's startup file to run `peel` from anywhere, since
-    /// the link takes `sudo`. A function, since the shell reads an alias's text again and would split a path at a
-    /// space. Terminal starts a login shell, which is the one bash reads `~/.bash_profile` in.
-    public static func shellLine(embedded: URL, shell: String? = ShellSessions.loginShell()) -> ShellLine? {
+    /// What an account that is not an administrator adds to the startup file its shell reads to run `peel` from
+    /// anywhere, since the link takes `sudo`. A function, since the shell reads an alias's text again and would split a
+    /// path at a space.
+    public static func shellLine(
+        embedded: URL, shell: String? = ShellSessions.shellInTerminal(), home: URL = .homeDirectory
+    ) -> ShellLine? {
         guard let path = lastingPath(of: embedded) else { return nil }
-        return switch shell.map({ URL(filePath: $0).lastPathComponent }) {
-        case "fish": ShellLine(file: "~/.config/fish/config.fish", line: "function peel; '\(path)' $argv; end")
-        case "bash": ShellLine(file: "~/.bash_profile", line: "peel() { '\(path)' \"$@\"; }")
-        default: ShellLine(file: "~/.zshrc", line: "peel() { '\(path)' \"$@\"; }")
+        let line = "peel() { '\(path)' \"$@\"; }"
+        switch shell.map(ShellSessions.name) {
+        case "fish":
+            return ShellLine(file: "~/.config/fish/config.fish", line: "function peel; '\(path)' $argv; end")
+        case "bash":
+            // Terminal starts a login shell, and bash then reads the first of these that is there and no other.
+            let read = [".bash_profile", ".bash_login", ".profile"].first {
+                FileManager.default.isReadableFile(atPath: home.appending(path: $0).path(percentEncoded: false))
+            }
+            return ShellLine(file: "~/" + (read ?? ".bash_profile"), line: line)
+        case "zsh":
+            let zshrc = ShellSessions.zshInTerminal(home: home).zshrcByTheText(home: home)
+            let file = zshrc.map { $0.path(below: home).map { "~/" + $0 } ?? $0.path(percentEncoded: false) }
+            return ShellLine(file: file ?? ".zshrc", line: line)
+        default:
+            return ShellLine(file: "~/.zshrc", line: line)
         }
     }
 
