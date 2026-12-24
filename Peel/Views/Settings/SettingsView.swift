@@ -554,13 +554,7 @@ struct GeneralSettingsView: View {
                 )
                 if case .homebrew(let command) = way {
                     titled("Remove Peel", Self.removedWithHomebrewNote)
-                    CopyableLines(caption: Text(Self.removedWithHomebrew), lines: [command])
-                    if tweaks.holdsWhatIsKeptInTheDock {
-                        Text(Self.turnOnlyRunningAppsOffFirst)
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    RemovedWithHomebrew(command: command, holdsWhatIsKeptInTheDock: tweaks.holdsWhatIsKeptInTheDock)
                 } else {
                     // The button is taller than a row, and `LabeledContent` would align the title with its top
                     // edge. An `HStack` centers the title and the button vertically.
@@ -832,6 +826,22 @@ extension GeneralSettingsView {
     fileprivate var ownCask: HomebrewPackage? {
         guard let app = library.apps.first(where: \.isTheRunningCopy) else { return nil }
         return CaskEvidence.installedCask(for: app, in: (homebrew.packages ?? []).filter { $0.kind == .cask })
+    }
+}
+
+/// The command that removes a copy of Peel Homebrew installed, and what to do before running it.
+struct RemovedWithHomebrew: View {
+    let command: String
+    let holdsWhatIsKeptInTheDock: Bool
+
+    var body: some View {
+        CopyableLines(caption: Text(GeneralSettingsView.removedWithHomebrew), lines: [command])
+        if holdsWhatIsKeptInTheDock {
+            Text(GeneralSettingsView.turnOnlyRunningAppsOffFirst)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 

@@ -45,6 +45,16 @@ struct RemovePeelQuestionTests {
         #expect(message(nil, false) == "Files.")
     }
 
+    @Test func theCommandOfHomebrewSaysItTooWhilePeelHoldsTheDocksLists() async throws {
+        let height = { (holds: Bool) in
+            try await OwnSize.of(VStack(alignment: .leading, spacing: 0) {
+                RemovedWithHomebrew(command: "brew uninstall --zap --cask peel", holdsWhatIsKeptInTheDock: holds)
+            }).height
+        }
+        let sentence = try await OwnSize.of(Text(GeneralSettingsView.turnOnlyRunningAppsOffFirst).font(.callout))
+        #expect(abs(try await height(true) - height(false) - sentence.height) < 0.5)
+    }
+
     @Test func whatAnExcludedFolderKeptIsNamedOnceByThatFolder() {
         let folder = URL(filePath: "/Users/someone/Library/Application Support/Peel")
         let cache = URL(filePath: "/Users/someone/Library/Caches/com.tuguidragos.Peel")
