@@ -288,10 +288,15 @@ public enum GuardedPlace: Sendable, Hashable {
         let located = PathPattern.locatedWithoutOpening(url.path(percentEncoded: false)).flatMap {
             GuardedPlace(of: URL(filePath: $0), home: PathPattern.canonicalWithoutOpening(home))
         }
-        return located ?? GuardedPlace(of: url, home: home)
+        return located ?? named(by: url, home: home)
     }
 
-    /// The guarded place `url` names as it is written.
+    /// The guarded place `url` names as it is written, under the home or under the folder a link leads to in its place,
+    /// which is how Spotlight names a file in a home kept on another disk.
+    static func named(by url: URL, home: URL) -> GuardedPlace? {
+        GuardedPlace(of: url, home: home) ?? GuardedPlace(of: url, home: PathPattern.canonicalWithoutOpening(home))
+    }
+
     init?(of url: URL, home: URL) {
         let names = PathComponents.of(PathPattern.comparablePath(of: url).lowercased())
         let homeNames = PathComponents.of(PathPattern.comparablePath(of: home).lowercased())
@@ -349,7 +354,7 @@ public struct UncheckedItems: Sendable {
     /// link put on the path since the move leads there.
     func refusal(of item: TrashedItem, into place: GuardedPlace?, home: URL) -> RestoreFailure? {
         guard let place, !confirmed.contains(place),
-              items.contains(item) || place != GuardedPlace(of: item.originalURL, home: home)
+              items.contains(item) || place != GuardedPlace.named(by: item.originalURL, home: home)
         else { return nil }
         return .guardedPlace(place)
     }

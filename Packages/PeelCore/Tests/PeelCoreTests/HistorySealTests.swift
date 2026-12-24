@@ -206,6 +206,31 @@ struct HistorySealTests {
         #expect(await service.restore([named.trashedItem]).failures == [nil])
     }
 
+    /// The home folder of an account can be a link to another disk, and Spotlight names a file there by its real path.
+    @Test func aPlaceIsNamedWhicheverWayTheHomeIsWritten() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        for folder in ["Documents", "Downloads"] { try directory.directory("disk/someone/\(folder)") }
+        try FileManager.default.createSymbolicLink(
+            at: home, withDestinationURL: directory.url.appending(path: "disk/someone")
+        )
+        let service = TrashService(environment: SearchEnvironment(
+            homeDirectory: home, rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        ))
+
+        for written in ["disk/someone/Documents/found.txt", "home/Documents/listed.txt"] {
+            let moved = try record(going: written, in: directory)
+            #expect(moved.refusalBySeal(.sealed, on: .now(), home: home) == nil, "\(written)")
+            #expect(moved.refusalBySeal(.unsealed, on: .now(), home: home) == .guardedPlace(.documents), "\(written)")
+            #expect(await service.restore([moved.trashedItem]).failures == [nil], "\(written)")
+        }
+        try FileManager.default.createSymbolicLink(
+            at: home.appending(path: "Projects"), withDestinationURL: home.appending(path: "Downloads")
+        )
+        let led = try record(going: "disk/someone/Projects/led.txt", in: directory)
+        #expect(await service.restore([led.trashedItem]).failures == [.guardedPlace(.downloads)])
+    }
+
     @Test func onlyAJournalLinePeelSealedComesBackAsARecordPeelVouchesFor() async throws {
         let directory = try TemporaryDirectory()
         let history = directory.url.appending(path: "Peel/removals.json")
