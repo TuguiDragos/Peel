@@ -6,12 +6,11 @@ struct HelperWaitTests {
     private let began = Date(timeIntervalSince1970: 1_000)
 
     private func wait(
-        shownAfter shown: TimeInterval?, readAfter read: TimeInterval, stillSince still: TimeInterval? = nil,
-        bootedAfter booted: TimeInterval? = -100
+        shownAfter shown: TimeInterval?, readAfter read: TimeInterval, stillIn: String? = nil, start: String? = "one"
     ) -> HelperWait {
         HelperWait(
             waitingSince: began, readAt: began + read, systemSettingsShownAt: shown.map { began + $0 },
-            stillWaitingSince: still.map { began + $0 }, bootedAt: booted.map { began + $0 }
+            stillWaitingIn: stillIn, start: start
         )
     }
 
@@ -23,15 +22,15 @@ struct HelperWaitTests {
     }
 
     @Test func aWaitKeptFromSystemSettingsIsAfterARestartOnlyOnceTheMacStartedAgain() {
-        #expect(wait(shownAfter: nil, readAfter: 0, stillSince: 60, bootedAfter: -100) == .afterSystemSettings)
-        #expect(wait(shownAfter: nil, readAfter: 0, stillSince: 60, bootedAfter: 90) == .afterARestart)
-        #expect(wait(shownAfter: nil, readAfter: 0, stillSince: 60, bootedAfter: nil) == .afterSystemSettings)
+        #expect(wait(shownAfter: nil, readAfter: 0, stillIn: "one", start: "one") == .afterSystemSettings)
+        #expect(wait(shownAfter: nil, readAfter: 0, stillIn: "one", start: "two") == .afterARestart)
+        #expect(wait(shownAfter: nil, readAfter: 0, stillIn: "one", start: nil) == .afterSystemSettings)
     }
 
-    @Test func theMacStartedBeforeNowAndAboutAsLongAgoAsItHasBeenAwakeOrLonger() throws {
-        let booted = try #require(SystemBoot.date)
-        #expect(booted > Date(timeIntervalSince1970: 0))
-        #expect(booted < .now)
-        #expect(booted <= Date.now.addingTimeInterval(60 - ProcessInfo.processInfo.systemUptime))
+    /// Its time would not do: the kernel moves it with the clock, so a clock set forward would read as a restart.
+    @Test func everyStartOfTheMacHasANameOfItsOwn() throws {
+        let session = try #require(SystemBoot.session)
+        #expect(UUID(uuidString: session) != nil)
+        #expect(SystemBoot.session == session)
     }
 }

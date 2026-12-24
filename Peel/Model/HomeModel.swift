@@ -102,7 +102,7 @@ final class HomeModel {
     private static let refusedAppKey = "appManagementRefusedApp"
     private static let refusedOnKey = "appManagementRefusedOn"
     private static let modelNameKey = "modelName."
-    private static let helperStillWaitingKey = "helperStillWaitingSince"
+    private static let helperStillWaitingKey = "helperStillWaitingIn"
 
     let helper: HelperModel
     private(set) var device: DeviceInfo?
@@ -124,14 +124,15 @@ final class HomeModel {
     /// Full Disk Access only applies to a new process, so Peel offers to reopen itself.
     private(set) var needsRelaunchForFullDiskAccess = false
     private(set) var fullDiskAccess = AccessState.unknown
-    /// Whether System Settings had come forward since Peel started when Full Disk Access was last read, so a step
-    /// that follows a visit there is decided from a reading taken after it.
+    /// `FrontmostApp.mayHaveTurnedOnFullDiskAccess` when Full Disk Access was last read, so a step that follows a visit
+    /// to System Settings is decided from a reading taken after it.
     private var systemSettingsCameForwardAtRead = false
-    /// When Home first read the helper still waiting after System Settings came forward, kept across a restart.
-    private var helperStillWaitingSince: Date?
-    /// The wait of this run of Peel that `helperStillWaitingSince` belongs to, nil for one kept from an earlier run.
+    /// The start of the Mac in which Home first read the helper still waiting after System Settings came forward, kept
+    /// across a restart.
+    private var helperStillWaitingIn: String?
+    /// The wait of this run of Peel that `helperStillWaitingIn` belongs to, nil for one kept from an earlier run.
     private var helperStillWaitingFor: Date?
-    private let bootedAt: Date?
+    private let start: String?
     /// When the install command was copied from Home, until a reading of Home begun after that.
     private(set) var commandCopiedAt: Date?
     /// Peel could not open a fresh copy of itself, so it stayed.
@@ -173,7 +174,7 @@ final class HomeModel {
             await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         },
         release: PermissionStep.Release = .running,
-        bootedAt: Date? = SystemBoot.date
+        start: String? = SystemBoot.session
     ) {
         self.helper = helper
         self.loginItem = loginItem
@@ -185,8 +186,8 @@ final class HomeModel {
         self.readsModelName = readsModelName
         self.readsNotifications = readsNotifications
         self.release = release
-        self.bootedAt = bootedAt
-        helperStillWaitingSince = defaults.object(forKey: Self.helperStillWaitingKey) as? Date
+        self.start = start
+        helperStillWaitingIn = defaults.string(forKey: Self.helperStillWaitingKey)
         let stored = AccessState(stored: defaults.string(forKey: Self.appManagementKey))
         appManagement = stored == .missing ? .unknown : stored
         if stored == .missing, let app = defaults.string(forKey: Self.refusedAppKey),
@@ -263,15 +264,15 @@ final class HomeModel {
     /// How far the wait to allow the helper has gone, from the checks shown, System Settings and the time kept.
     var helperWait: HelperWait {
         guard let since = helper.waitingSince, let read = helper.readBegan else { return .toBeAllowed }
-        let kept = helperStillWaitingFor == nil || helperStillWaitingFor == since ? helperStillWaitingSince : nil
+        let kept = helperStillWaitingFor == nil || helperStillWaitingFor == since ? helperStillWaitingIn : nil
         return HelperWait(
             waitingSince: since, readAt: read, systemSettingsShownAt: frontmost.systemSettingsLastShown,
-            stillWaitingSince: kept, bootedAt: bootedAt
+            stillWaitingIn: kept, start: start
         )
     }
 
-    /// Keeps the time Home first read the helper still waiting after System Settings came forward, so a restart is
-    /// told from the wait it followed, and forgets it once the helper no longer waits or waits anew.
+    /// Keeps the start of the Mac in which Home first read the helper still waiting after System Settings came forward,
+    /// so a restart since is known, and forgets it once the helper no longer waits or waits anew.
     private func noteHelperWait() {
         guard helper.hasChecked else { return }
         guard let since = helper.waitingSince else {
@@ -279,18 +280,18 @@ final class HomeModel {
             return
         }
         if let kept = helperStillWaitingFor, kept != since { forgetHelperStillWaiting() }
-        if helperStillWaitingSince != nil {
+        if helperStillWaitingIn != nil {
             helperStillWaitingFor = since
-        } else if helperWait == .afterSystemSettings, let read = helper.readBegan {
-            helperStillWaitingSince = read
+        } else if helperWait == .afterSystemSettings, let start {
+            helperStillWaitingIn = start
             helperStillWaitingFor = since
-            defaults.set(read, forKey: Self.helperStillWaitingKey)
+            defaults.set(start, forKey: Self.helperStillWaitingKey)
         }
     }
 
     private func forgetHelperStillWaiting() {
-        guard helperStillWaitingSince != nil || helperStillWaitingFor != nil else { return }
-        helperStillWaitingSince = nil
+        guard helperStillWaitingIn != nil || helperStillWaitingFor != nil else { return }
+        helperStillWaitingIn = nil
         helperStillWaitingFor = nil
         defaults.removeObject(forKey: Self.helperStillWaitingKey)
     }

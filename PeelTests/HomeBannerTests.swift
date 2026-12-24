@@ -82,19 +82,19 @@ struct HomeBannerTests {
         let madeUp = try MadeUpDefaults()
         defer { madeUp.forget() }
         let status = StatusOfAHelper(.requiresApproval)
-        func opened(_ frontmost: FrontmostApp, bootedAt: Date) -> HomeModel {
+        func opened(_ frontmost: FrontmostApp, in start: String) -> HomeModel {
             HomeModel(
                 helper: status.helper(), defaults: madeUp.defaults, frontmost: frontmost,
-                readsFullDiskAccess: { .granted }, readsModelName: { nil }, bootedAt: bootedAt
+                readsFullDiskAccess: { .granted }, readsModelName: { nil }, start: start
             )
         }
         let frontmost = FrontmostApp(observing: false)
-        let before = opened(frontmost, bootedAt: .distantPast)
+        let before = opened(frontmost, in: "one")
         await before.refresh()
         frontmost.note("com.apple.systempreferences")
         await before.refresh()
 
-        let after = opened(FrontmostApp(observing: false), bootedAt: .now)
+        let after = opened(FrontmostApp(observing: false), in: "two")
         await after.refresh()
         let step = try #require(after.step)
         #expect(step == .helperWaitingAfterARestart(isAdministrator: true))
@@ -118,7 +118,7 @@ struct HomeBannerTests {
         let frontmost = FrontmostApp(observing: false)
         let model = HomeModel(
             helper: status.helper(), defaults: madeUp.defaults, frontmost: frontmost,
-            readsFullDiskAccess: { .granted }, readsModelName: { nil }, bootedAt: .distantPast
+            readsFullDiskAccess: { .granted }, readsModelName: { nil }, start: "one"
         )
         await model.refresh()
         #expect(model.step == .allowTheHelper)
@@ -126,22 +126,22 @@ struct HomeBannerTests {
         await model.refresh()
         #expect(model.step == .helperStillWaiting)
 
-        func reopened(bootedAt: Date) async -> PermissionStep? {
+        func reopened(in start: String) async -> PermissionStep? {
             let model = HomeModel(
                 helper: status.helper(), defaults: madeUp.defaults, frontmost: FrontmostApp(observing: false),
-                readsFullDiskAccess: { .granted }, readsModelName: { nil }, bootedAt: bootedAt
+                readsFullDiskAccess: { .granted }, readsModelName: { nil }, start: start
             )
             await model.refresh()
             return model.step
         }
-        #expect(await reopened(bootedAt: .distantPast) == .helperStillWaiting)
-        #expect(await reopened(bootedAt: .now) == .helperWaitingAfterARestart(isAdministrator: true))
+        #expect(await reopened(in: "one") == .helperStillWaiting)
+        #expect(await reopened(in: "two") == .helperWaitingAfterARestart(isAdministrator: true))
 
         status.value = .enabled
         await model.refresh()
         #expect(model.step == nil)
         status.value = .requiresApproval
-        #expect(await reopened(bootedAt: .now) == .allowTheHelper)
+        #expect(await reopened(in: "two") == .allowTheHelper)
     }
 
     @Test func aStepWithNoButtonLeavesItsRowItsOwn() {
