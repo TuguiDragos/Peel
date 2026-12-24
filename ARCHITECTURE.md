@@ -540,6 +540,9 @@ asks the person to approve it once. It talks to the app over XPC.
   be debugged.
 - **Only the real helper runs.** launchd starts the helper only when its program is a build of the helper that the
   team signed (`SpawnConstraint` in its launchd property list).
+- **What it knows of itself.** The team and the build it asks of Peel are those of its own signature, which macOS reads
+  from the file at its path. So Peel and the helper read them only once macOS has answered that the file is the code
+  that runs (`CodeSigning.signer(ofRunning:)`), and the helper does not start otherwise.
 
 ### How the app reaches it
 

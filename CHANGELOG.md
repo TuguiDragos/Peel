@@ -519,6 +519,8 @@ Every change is below, in detail.
 - Installing, repairing, or uninstalling the helper, Open Peel at login, and Remove Peel no longer wait for macOS
   without end. After 10 seconds with no answer, the row says Checking until the answer comes, and Remove Peel leaves
   Peel in its place while macOS does not say that the helper is gone.
+- The Peel helper reads from its own signature which team and build to serve only once macOS has checked that its file
+  is the code that runs, and does not start otherwise.
 
 #### Applications
 

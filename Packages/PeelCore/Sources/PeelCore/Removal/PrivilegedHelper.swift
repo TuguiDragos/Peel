@@ -682,7 +682,7 @@ public enum PrivilegedHelper {
 
     /// A connection that takes only the helper's own code, or nil when Peel has no team to require.
     private static func helperConnection() -> NSXPCConnection? {
-        guard let teamIdentifier = CodeSigning.currentTeamIdentifier() else { return nil }
+        guard let teamIdentifier = CodeSigning.currentTeam else { return nil }
         let connection = NSXPCConnection(machServiceName: HelperIdentity.machServiceName, options: .privileged)
         connection.setCodeSigningRequirement(
             CodeSigning.requirement(identifier: HelperIdentity.helperIdentifier, teamIdentifier: teamIdentifier)

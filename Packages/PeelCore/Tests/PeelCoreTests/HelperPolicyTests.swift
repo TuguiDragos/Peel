@@ -68,6 +68,30 @@ struct HelperPolicyTests {
         #expect(!satisfies("info[CFBundleVersion] >= \"\(build)9\""), "a floor above the build let the code through")
     }
 
+    /// macOS reads the signature of a running program from the file at its path, so a file put there since the program
+    /// started would answer for it, and the helper would then serve whoever signed that file.
+    @Test func whatAProgramReadsOfItselfIsNeverTheFilePutInItsPlace() throws {
+        let directory = try TemporaryDirectory()
+        let program = try directory.runningProgram("helper/example-helper")
+        defer { program.terminate() }
+        let read = {
+            var code: SecCode?
+            let process = [kSecGuestAttributePid: program.processIdentifier] as CFDictionary
+            #expect(SecCodeCopyGuestWithAttributes(nil, process, [], &code) == errSecSuccess)
+            return code.flatMap(CodeSigning.signer(ofRunning:))
+        }
+        let other = directory.url.appending(path: "other")
+        try FileManager.default.copyItem(at: URL(filePath: "/bin/ls"), to: other)
+        let place = directory.url.appending(path: "helper/example-helper").path(percentEncoded: false)
+
+        let before = read()
+        try #require(rename(other.path(percentEncoded: false), place) == 0)
+        let after = read()
+
+        #expect(before?.identifier?.hasPrefix("example-helper") == true)
+        #expect(after == nil, "the signature of \(after?.identifier ?? "") was read as the program's own")
+    }
+
     /// The team in `SpawnConstraint` has to be the one every target of the project signs with.
     @Test func launchdStartsOnlyTheTeamsOwnHelper() throws {
         let repository = StringCatalogTests.repository

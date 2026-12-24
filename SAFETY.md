@@ -1715,7 +1715,8 @@ It is deliberately small: no shell, no arbitrary paths, and it fails closed.
 - **Checked with each request.** All of it is checked again with each request, so an account that stops being an
   administrator is refused from then on, and a message from any other program closes the connection.
 - **Only the real helper runs.** macOS starts the helper only as the build the developer made of it, so other code put
-  in its place never runs as root.
+  in its place never runs as root. The helper reads from its own signature which team and build to trust, and does not
+  start when macOS answers that its file is no longer the code that runs.
 
 ### What it refuses and what it serves
 

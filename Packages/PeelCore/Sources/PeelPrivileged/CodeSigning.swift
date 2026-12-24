@@ -10,30 +10,38 @@ public enum CodeSigning {
     private static let developmentLeaf = "field.1.2.840.113635.100.6.1.12"
     #endif
 
-    /// The team identifier of the running process, or nil for an ad hoc or unsigned build. It is read once,
-    /// since it cannot change while the process runs.
-    public static let currentTeam: String? = readCurrentTeamIdentifier()
+    /// The team identifier of the running process, or nil for an ad hoc or unsigned build.
+    public static let currentTeam: String? = running?.team
 
-    public static func currentTeamIdentifier() -> String? {
-        currentTeam
-    }
+    /// The build in the running process's signed Info.plist, or nil when its signature binds none.
+    public static let currentBuild: String? = running?.build
 
-    private static func readCurrentTeamIdentifier() -> String? {
+    /// Read once, since the code of a process cannot change while it runs.
+    private static let running: Signer? = {
         var code: SecCode?
         guard SecCodeCopySelf([], &code) == errSecSuccess, let code else { return nil }
+        return signer(ofRunning: code)
+    }()
+
+    typealias Signer = (identifier: String?, team: String?, build: String?)
+
+    /// What the signature of running code says of it. macOS reads that from the file at the program's path, which can
+    /// be another file by now, so nothing is read before macOS answers that the file is the code that runs.
+    static func signer(ofRunning code: SecCode) -> Signer? {
         var staticCode: SecStaticCode?
-        guard SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode else { return nil }
         var information: CFDictionary?
-        guard
-            SecCodeCopySigningInformation(
-                staticCode,
-                SecCSFlags(rawValue: UInt32(kSecCSSigningInformation)),
-                &information
-            ) == errSecSuccess,
-            let team = (information as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String,
-            isValidTeamIdentifier(team)
+        guard SecCodeCheckValidity(code, [], nil) == errSecSuccess,
+              SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode,
+              SecCodeCopySigningInformation(
+                  staticCode, SecCSFlags(rawValue: UInt32(kSecCSSigningInformation)), &information
+              ) == errSecSuccess,
+              let signing = information as? [String: Any]
         else { return nil }
-        return team
+        let team = signing[kSecCodeInfoTeamIdentifier as String] as? String
+        return (
+            signing[kSecCodeInfoIdentifier as String] as? String, team.flatMap { isValidTeamIdentifier($0) ? $0 : nil },
+            build(of: staticCode)
+        )
     }
 
     /// The marker Apple puts in the Developer ID Certification Authority certificate, one up from the leaf
@@ -77,15 +85,6 @@ public enum CodeSigning {
             + " and certificate leaf[\(developerIDLeaf)]"
             + " and ! entitlement[\"com.apple.security.get-task-allow\"] exists"
     }
-
-    /// The build in the running process's signed Info.plist, or nil when its signature binds none.
-    public static let currentBuild: String? = {
-        var code: SecCode?
-        guard SecCodeCopySelf([], &code) == errSecSuccess, let code else { return nil }
-        var staticCode: SecStaticCode?
-        guard SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode else { return nil }
-        return build(of: staticCode)
-    }()
 
     /// `CFBundleVersion` in the Info.plist the signature of `code` binds, which a requirement's `info[...]` reads.
     static func build(of code: SecStaticCode) -> String? {
