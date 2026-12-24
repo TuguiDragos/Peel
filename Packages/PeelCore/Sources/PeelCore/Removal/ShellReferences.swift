@@ -76,8 +76,7 @@ public enum ShellReferences {
     ) -> [URL] {
         var files: [URL] = []
         let zdotdir = ShellSessions.sessionZDOTDIR
-        if let zsh = ShellSessions.of(terminalSetting: nil, loginShell: "/bin/zsh", zdotdir: zdotdir, home: home),
-           case .zsh(let zshenv) = zsh {
+        if case .zsh(let zshenv) = ShellSessions.zshInTerminal(zdotdir: zdotdir, home: home) {
             files.append(zshenv)
             let named = ShellSessions.foldersNamedByStartupFiles(from: zshenv, home: home, zdotdir: zdotdir)
             // Reading a file too many costs nothing and runs nothing, so a folder zsh may read counts, and so does the

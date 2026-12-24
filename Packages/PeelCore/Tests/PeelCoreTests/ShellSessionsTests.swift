@@ -114,7 +114,10 @@ struct ShellSessionsTests {
     private let home = URL(filePath: "/Users/someone", directoryHint: .isDirectory)
 
     private func sessions(setting: String?, login: String?, zdotdir: String? = nil) -> ShellSessions? {
-        ShellSessions.of(terminalSetting: setting, loginShell: login, zdotdir: zdotdir, home: home)
+        ShellSessions.of(
+            terminalSetting: setting, loginShell: login, zdotdir: zdotdir, home: home,
+            system: URL(filePath: "/org.example.none", directoryHint: .isDirectory)
+        )
     }
 
     @Test func terminalOpensTheShellItsSettingNamesOrElseTheAccountsLoginShell() {
@@ -298,6 +301,31 @@ struct ShellSessionsTests {
 
         #expect(byZsh != nil)
         #expect(byTheText == (loading.isSettled ? byZsh : nil))
+    }
+
+    @Test(arguments: [
+        ("export ZDOTDIR=\"$HOME/.config/zsh\"", "", ".config/zsh", ".config/zsh"),
+        ("export ZDOTDIR=${ZDOTDIR:-$HOME/z}", "export ZDOTDIR=\"$HOME/later\"", "z", "later"),
+        ("[[ -d ~/z ]] && export ZDOTDIR=~/z", "", nil, nil),
+        ("export LANG=C.UTF-8", "", "", ""),
+    ] as [(String, String, String?, String?)])
+    func theStartupFilesOfTheMacAreReadBeforeThePersons(
+        zshenv: String, zprofile: String, zshenvIsIn: String?, zshrcIsIn: String?
+    ) throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        let system = try directory.directory("etc")
+        try directory.file("etc/zshenv", contents: Data((zshenv + "\n").utf8))
+        try directory.file("etc/zprofile", contents: Data((zprofile + "\n").utf8))
+        let place = { (folder: String?, name: String) in
+            folder.map { home.appending(path: $0).appending(path: name).path(percentEncoded: false) }
+        }
+
+        let zsh = ShellSessions.zshInTerminal(zdotdir: nil, home: home, system: system)
+        let zshrc = zsh.zshrcByTheText(home: home, zdotdir: nil, system: system)
+
+        #expect(place(zshenvIsIn ?? "", ".zshenv").map { .zsh(startupFile: URL(filePath: $0)) } == zsh)
+        #expect(zshrc?.path(percentEncoded: false) == place(zshrcIsIn, ".zshrc"))
     }
 
     @Test func aStartupFileThatLoadsItselfIsReadToAnEnd() throws {

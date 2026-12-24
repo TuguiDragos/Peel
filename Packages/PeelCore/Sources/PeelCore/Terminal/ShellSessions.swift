@@ -21,18 +21,28 @@ public enum ShellSessions: Sendable, Equatable {
         parent == 1 ? environment["ZDOTDIR"] : nil
     }
 
-    static func of(terminalSetting: String?, loginShell: String?, zdotdir: String?, home: URL) -> ShellSessions? {
+    static func of(
+        terminalSetting: String?, loginShell: String?, zdotdir: String?, home: URL, system: URL = system
+    ) -> ShellSessions? {
         let shell = terminalSetting.flatMap { $0.isEmpty ? nil : $0 } ?? loginShell
-        switch shell.map({ String(URL(filePath: $0).lastPathComponent.prefix { $0 != " " }) }) {
-        case "zsh"?:
-            let folder = zdotdir.flatMap { $0.isEmpty ? nil : URL(filePath: $0, directoryHint: .isDirectory) } ?? home
-            return .zsh(startupFile: folder.appending(path: ".zshenv", directoryHint: .notDirectory))
-        case "bash"?:
-            return .bash
-        default:
-            return nil
+        return switch shell.map({ String(URL(filePath: $0).lastPathComponent.prefix { $0 != " " }) }) {
+        case "zsh"?: zshInTerminal(zdotdir: zdotdir, home: home, system: system)
+        case "bash"?: .bash
+        default: nil
         }
     }
+
+    static func zshInTerminal(
+        zdotdir: String? = sessionZDOTDIR, home: URL, system: URL = system
+    ) -> ShellSessions {
+        let folder = zdotdir.flatMap { $0.isEmpty ? nil : URL(filePath: $0, directoryHint: .isDirectory) } ?? home
+        var named = NamedFolders(folders: [folder], zdotdir: zdotdir)
+        named.read(system.appending(path: "zshenv", directoryHint: .notDirectory), home: home)
+        return .zsh(startupFile: named.folder.appending(path: ".zshenv", directoryHint: .notDirectory))
+    }
+
+    /// Where the startup files of the Mac itself are, `zshenv` and `zprofile`, which zsh reads before the person's.
+    static let system = URL(filePath: "/etc", directoryHint: .isDirectory)
 
     /// The `.zshrc` zsh reads, where the line that sources Peel's file goes: in the folder `ZDOTDIR` names before zsh
     /// reads it, since `.zshenv` or `.zprofile` may set it (`man zsh`, STARTUP/SHUTDOWN FILES). zsh is asked as
@@ -46,11 +56,11 @@ public enum ShellSessions: Sendable, Equatable {
     }
 
     /// The `.zshrc` the startup files' text names, or nil when their text gives ZDOTDIR a value it can't settle.
-    func zshrcByTheText(home: URL, zdotdir: String?) -> URL? {
+    func zshrcByTheText(home: URL, zdotdir: String?, system: URL = system) -> URL? {
         guard case .zsh(let zshenv) = self else { return nil }
-        let named = Self.foldersNamedByStartupFiles(from: zshenv, home: home, zdotdir: zdotdir)
+        let named = Self.foldersNamedByStartupFiles(from: zshenv, home: home, zdotdir: zdotdir, system: system)
         guard named.isSettled else { return nil }
-        return named.folders.last?.appending(path: ".zshrc", directoryHint: .notDirectory)
+        return named.folder.appending(path: ".zshrc", directoryHint: .notDirectory)
     }
 
     /// `zdotdir` is set for zsh only when the session sets it, since `.zshenv` may keep a ZDOTDIR it finds
@@ -93,19 +103,20 @@ public enum ShellSessions: Sendable, Equatable {
         var unsettledVariables: Set<String> = []
         /// The files the startup files load, whose lines count where they are loaded.
         var loaded: [URL] = []
+
+        /// Where zsh looks for the next startup file.
+        var folder: URL { folders.last ?? .homeDirectory }
     }
 
     /// The folders zsh may read its startup files from, going by their text alone: the one `zshenv` is in, then each
-    /// folder it, or the `.zprofile` where ZDOTDIR leads by then, plainly gives ZDOTDIR.
-    static func foldersNamedByStartupFiles(from zshenv: URL, home: URL, zdotdir: String?) -> NamedFolders {
-        var named = NamedFolders(
-            folders: [zshenv.deletingLastPathComponent()], variables: zdotdir.map { ["ZDOTDIR": $0] } ?? [:]
-        )
-        for name in [".zshenv", ".zprofile"] {
-            let folder = named.folders.last ?? home
-            let file = folder.appending(path: name, directoryHint: .notDirectory)
-            guard let data = BoundedRead.data(at: file, maximum: ShellReferences.maximumBytes) else { continue }
-            named.read(String(decoding: data, as: UTF8.self), home: home)
+    /// folder it, the `.zprofile` where ZDOTDIR leads by then, or a startup file of the Mac plainly gives ZDOTDIR.
+    static func foldersNamedByStartupFiles(
+        from zshenv: URL, home: URL, zdotdir: String?, system: URL = system
+    ) -> NamedFolders {
+        var named = NamedFolders(folders: [zshenv.deletingLastPathComponent()], zdotdir: zdotdir)
+        for name in ["zshenv", "zprofile"] {
+            named.read(system.appending(path: name, directoryHint: .notDirectory), home: home)
+            named.read(named.folder.appending(path: "." + name, directoryHint: .notDirectory), home: home)
         }
         return named
     }
@@ -188,6 +199,17 @@ public enum ShellSessions: Sendable, Equatable {
 }
 
 extension ShellSessions.NamedFolders {
+    /// Before zsh reads any startup file, in a session that sets `zdotdir`.
+    init(folders: [URL], zdotdir: String?) {
+        self.init(folders: folders, variables: zdotdir.map { ["ZDOTDIR": $0] } ?? [:])
+    }
+
+    /// Takes in what the startup file at `url` says, when there is one.
+    mutating func read(_ url: URL, home: URL) {
+        guard let data = BoundedRead.data(at: url, maximum: ShellReferences.maximumBytes) else { return }
+        read(String(decoding: data, as: UTF8.self), home: home)
+    }
+
     /// Takes in what a zsh startup file says, read from its text and never by running it. Only an assignment on a line
     /// of its own, outside any block the text opens, with a value written plainly, names a folder: a path, with `~`,
     /// `$HOME`, or `${NAME:-default}`, its parts quoted or not. Any other assignment leaves ZDOTDIR unsettled, and so

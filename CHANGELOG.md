@@ -468,6 +468,8 @@ Every change is below, in detail.
 - In Shell, Peel follows the files your startup files load. When `~/.zshenv` loads the one that sets `ZDOTDIR`, as with
   home-manager, the tab names the `.zshrc` zsh reads. It named `~/.zshrc`, where the line for Peel did nothing. After an
   uninstall, the lines that still name what moved are looked for in those files too.
+- When `/etc/zshenv` sets `ZDOTDIR`, the Shell tab names the `.zshrc` zsh reads, and the Terminal tab names the
+  `.zshenv` zsh reads for the line that stops “Restored session”. Both named the ones in your home folder.
 - A very long line in a shell startup file no longer holds the Terminal page or the end of an uninstall for minutes.
 - In Shell, the completion system Peel starts no longer asks in every new window about a folder of completions other
   accounts can write: it leaves the folder out, as `compinit -i` does.
