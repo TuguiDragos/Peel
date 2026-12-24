@@ -55,12 +55,16 @@ struct FrontmostAppTests {
         let sources = try #require(FileManager.default.enumerator(
             at: root.appending(path: "Peel"), includingPropertiesForKeys: nil
         )).compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" && $0.lastPathComponent != "SystemSettings.swift" }
-        let opens = /openSystemSettingsLoginItems|showExtensionManagementInterface|PrivilegedHelper\.openLoginItemsSettings|NSWorkspace\.shared\.open\((?:\w+\.)?(?:settingsURL|storageSettingsURL|aboutURL)/
+        let ways = [
+            "openSystemSettingsLoginItems", "showExtensionManagementInterface", "PrivilegedHelper.openLoginItemsSettings",
+        ]
+        let addresses = /\.open\(\w+\.(?:settingsURL|storageSettingsURL|aboutURL)\)/
 
         #expect(sources.count > 100)
         for source in sources {
             let text = try String(contentsOf: source, encoding: .utf8)
-            #expect(text.firstMatch(of: opens) == nil, "\(source.lastPathComponent)")
+            let found = ways.filter(text.contains) + text.matches(of: addresses).map { String($0.output) }
+            #expect(found.isEmpty, "\(source.lastPathComponent)")
         }
     }
 }

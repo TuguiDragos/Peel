@@ -12,8 +12,8 @@ final class FrontmostApp {
     /// How many times System Settings has come to the front since Peel started, however the person got there.
     private(set) var systemSettingsShows = 0
     private(set) var systemSettingsLastShown: Date?
-    /// Whether System Settings has come to the front since Peel started for anything but what Peel opened it for, so the
-    /// person may have turned on Full Disk Access there.
+    /// Whether System Settings has come to the front since Peel started for anything but what Peel opened it for, so
+    /// the person may have turned on Full Disk Access there.
     private(set) var mayHaveTurnedOnFullDiskAccess = false
     /// What Peel just opened System Settings for, until the next app comes to the front.
     private var opened: SystemSettings?
