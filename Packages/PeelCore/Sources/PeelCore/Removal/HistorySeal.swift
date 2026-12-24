@@ -300,8 +300,7 @@ public struct SealAnswers: Sendable {
     }
 }
 
-/// The items of a Put Back whose records Peel can't check, which go into a place macOS guards only where the person
-/// said so.
+/// The items of a Put Back whose records Peel can't check, and the places macOS guards the person said yes to.
 public struct UncheckedItems: Sendable {
     private let items: Set<TrashedItem>
     private let confirmed: Set<GuardedPlace>
@@ -311,8 +310,12 @@ public struct UncheckedItems: Sendable {
         self.confirmed = confirmed
     }
 
-    func refusal(of item: TrashedItem, into place: @autoclosure () -> GuardedPlace?) -> RestoreFailure? {
-        guard items.contains(item), let place = place(), !confirmed.contains(place) else { return nil }
+    /// Why `item` stays out of `place`: the person didn't say yes to it, and no record Peel wrote names it, as when a
+    /// link put on the path since the move leads there.
+    func refusal(of item: TrashedItem, into place: GuardedPlace?, home: URL) -> RestoreFailure? {
+        guard let place, !confirmed.contains(place),
+              items.contains(item) || place != GuardedPlace(of: item.originalURL, home: home)
+        else { return nil }
         return .guardedPlace(place)
     }
 }

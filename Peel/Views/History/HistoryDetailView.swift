@@ -21,8 +21,8 @@ struct HistoryDetailView: View {
     static func guardedQuestion(items: Int, places: [String]) -> String {
         let places = places.formatted(.list(type: .and))
         return items == 1
-            ? String(localized: "Peel cannot check the record of one item in History, so another program may have written it. Put it back into \(places) only if Peel moved it.")
-            : String(inflecting: "Peel cannot check the records of ^[\(items) item](inflect: true) in History, so another program may have written them. Put them back into \(places) only if Peel moved them.")
+            ? String(localized: "Peel cannot tell whether one item was in \(places) before it moved to the Trash, and another program may be sending it there. Put it back only if it was there.")
+            : String(inflecting: "Peel cannot tell whether ^[\(items) item](inflect: true) were in \(places) before they moved to the Trash, and another program may be sending them there. Put them back only if they were there.")
     }
 
     /// What putting back what is on a disk that is not connected needs, said of one item or of several.

@@ -381,20 +381,16 @@ public enum RestoreFailure: Sendable, Hashable {
 extension RemovalRecord {
     /// Why Put Back leaves this item in the Trash before anything moves, by what its seal says: a record something
     /// else wrote moves nothing, and one Peel can't check goes back into a place macOS guards only when the person said
-    /// so of that place (`confirmed`). The place is the one the item reaches with `disks` mounted, asked of the disk.
+    /// so of that place (`confirmed`). The place is the one the item reaches with `disks` mounted, asked of the disk. A
+    /// seal covers the path as Peel wrote it, so a place that only a link put on it since leads to waits for that too.
     public func refusalBySeal(
         _ trust: HistorySeal.Trust, on disks: MountedDisks, confirmed: Set<GuardedPlace> = [],
         home: URL = .homeDirectory
     ) -> RestoreFailure? {
-        switch trust {
-        case .sealed: return nil
-        case .forged: return .changedOutsidePeel
-        case .unsealed:
-            guard let place = GuardedPlace.reached(by: located(on: disks).originalURL, home: home),
-                  !confirmed.contains(place)
-            else { return nil }
-            return .guardedPlace(place)
-        }
+        guard trust != .forged else { return .changedOutsidePeel }
+        let item = located(on: disks).trashedItem
+        return UncheckedItems(trust == .unsealed ? [item] : [], confirmed: confirmed)
+            .refusal(of: item, into: .reached(by: item.originalURL, home: home), home: home)
     }
 }
 
@@ -1408,7 +1404,7 @@ public struct TrashService: Sendable {
     @concurrent
     func restore(_ item: TrashedItem, canUseHelper: Bool = false) async -> RestoreFailure? {
         var helper = HelperOfThePutBack()
-        return await putBack(item, canUseHelper: canUseHelper, helper: &helper).failure
+        return await putBack(item, canUseHelper: canUseHelper, unchecked: UncheckedItems(), helper: &helper).failure
     }
 
     typealias PutBackAnswer = (failure: RestoreFailure?, movedAside: TrashedItem?, jobNotStarted: JobNotStarted?)
@@ -1423,17 +1419,13 @@ public struct TrashService: Sendable {
     /// Puts `item` back, first moving to the Trash the version in its place, which comes back as the item moved
     /// aside. Should `item` not go back after all, that version goes back to its place.
     private func putBack(
-        _ item: TrashedItem, canUseHelper: Bool, unchecked: UncheckedItems = UncheckedItems(),
-        helper: inout HelperOfThePutBack
+        _ item: TrashedItem, canUseHelper: Bool, unchecked: UncheckedItems, helper: inout HelperOfThePutBack
     ) async -> PutBackAnswer {
         var movedAside: TrashedItem?
-        if let refusal = unchecked.refusal(
-            of: item, into: .reached(by: item.originalURL, home: environment.homeDirectory)
-        ) {
-            return (refusal, nil, nil)
-        }
         if item.replacementStandsInItsPlace {
-            if let refusal = refusal(ofPuttingBack: item, canUseHelper: canUseHelper) { return (refusal, nil, nil) }
+            if let refusal = refusal(ofPuttingBack: item, canUseHelper: canUseHelper, unchecked: unchecked) {
+                return (refusal, nil, nil)
+            }
             let moved = await trash([item.originalURL])
             guard var replacement = moved.trashed.first else {
                 return (.replacementStays(moved.failures.first?.reason ?? .changedSinceScan), nil, nil)
@@ -1444,7 +1436,9 @@ public struct TrashService: Sendable {
         let failure = await moveBack(item, canUseHelper: canUseHelper, unchecked: unchecked, helper: &helper)
         guard failure == nil else {
             guard let movedAside else { return (failure, nil, nil) }
-            let replacementBack = await putBack(movedAside, canUseHelper: canUseHelper, helper: &helper)
+            let replacementBack = await putBack(
+                movedAside, canUseHelper: canUseHelper, unchecked: unchecked, helper: &helper
+            )
             return (failure, replacementBack.failure == nil ? nil : movedAside, nil)
         }
         return await putBackFinished(
@@ -1518,6 +1512,15 @@ public struct TrashService: Sendable {
         return nil
     }
 
+    /// The same, and last whether the place waits for the person's word.
+    private func refusal(
+        ofPuttingBack item: TrashedItem, canUseHelper: Bool, unchecked: UncheckedItems
+    ) -> RestoreFailure? {
+        if let refusal = refusal(ofPuttingBack: item, canUseHelper: canUseHelper) { return refusal }
+        let home = environment.homeDirectory
+        return unchecked.refusal(of: item, into: .reached(by: item.originalURL, home: home), home: home)
+    }
+
     /// What stands at `url`, where an item goes back: a folder with no file anywhere inside, looked at no deeper than a
     /// few hundred entries and never through a link, or anything else, a folder inside that can't be listed included.
     static func alreadyThere(at url: URL) -> RestoreFailure {
@@ -1574,16 +1577,18 @@ public struct TrashService: Sendable {
     private func moveBack(
         _ item: TrashedItem, canUseHelper: Bool, unchecked: UncheckedItems, helper: inout HelperOfThePutBack
     ) async -> RestoreFailure? {
-        if let refusal = refusal(ofPuttingBack: item, canUseHelper: canUseHelper) { return refusal }
+        if let refusal = refusal(ofPuttingBack: item, canUseHelper: canUseHelper, unchecked: unchecked) {
+            return refusal
+        }
 
         if !Self.needsTheHelper(toPutBack: item) {
             do {
                 try Self.putBack(item) { held in
                     // Asked again of the folder that is held, since a link on the way can change after the question.
-                    removalGuard.refusal(ofPuttingBack: item.trashedURL, at: held).map(RestoreFailure.notAllowed)
-                        ?? unchecked.refusal(of: item, into: GuardedPlace(
-                            of: held, home: PathPattern.canonicalWithoutOpening(environment.homeDirectory)
-                        ))
+                    let home = environment.homeDirectory
+                    let place = GuardedPlace(of: held, home: PathPattern.canonicalWithoutOpening(home))
+                    return removalGuard.refusal(ofPuttingBack: item.trashedURL, at: held)
+                        .map(RestoreFailure.notAllowed) ?? unchecked.refusal(of: item, into: place, home: home)
                 }
                 return nil
             } catch let stays as StaysOnceHeld {

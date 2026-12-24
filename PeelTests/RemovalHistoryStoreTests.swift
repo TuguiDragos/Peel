@@ -384,8 +384,8 @@ struct RemovalHistoryStoreTests {
         #expect(asked.items == 1)
         #expect(unasked.map(\.failure) == [.guardedPlace(.documents)])
         let told = try #require(passedOn.withLock { $0.last })
-        #expect(told.refusal(of: item, into: .documents) == nil)
-        #expect(told.refusal(of: item, into: .downloads) == .guardedPlace(.downloads))
+        #expect(told.refusal(of: item, into: .documents, home: .homeDirectory) == nil)
+        #expect(told.refusal(of: item, into: .downloads, home: .homeDirectory) == .guardedPlace(.downloads))
     }
 
     @Test func aPutBackWritesDownTheEditItMovedAsideUnderTheSamePart() async throws {

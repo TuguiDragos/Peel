@@ -478,6 +478,8 @@ Every change is below, in detail.
 - When Peel cannot check the record of an item, Put Back asks before it takes the item into Desktop, Documents,
   Downloads, iCloud Drive, or the container of another app also when a link on its path leads there, and your yes
   counts only for the places the question names.
+- Put Back asks the same about any item when a link put on its path since the move leads into one of those places, and
+  Undo leaves such an item in the Trash. The question now says what to decide by: whether the item was there before.
 - Putting back thousands of items the Peel helper moved takes seconds, as the move did. The helper read and wrote its
   whole record once for every item, so it took minutes and slowed down with each item.
 - Put Back from a Trash macOS keeps closed without Full Disk Access says it needs Full Disk Access, before anything

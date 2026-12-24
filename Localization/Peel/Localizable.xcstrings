@@ -181121,6 +181121,7 @@
       }
     },
     "Peel cannot check the record of one item in History, so another program may have written it. Put it back into %@ only if Peel moved it." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -181227,6 +181228,7 @@
       }
     },
     "Peel cannot check the record of this item in History, so it puts it back into %@ only once you say so." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -181333,6 +181335,7 @@
       }
     },
     "Peel cannot check the records of ^[%lld item](inflect: true) in History, so another program may have written them. Put them back into %@ only if Peel moved them." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "variations" : {
@@ -181679,6 +181682,7 @@
       }
     },
     "Peel cannot check the records of these items in History, so it puts them back into %@ only once you say so." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -182738,6 +182742,19 @@
         }
       }
     },
+    "Peel cannot tell whether ^[%lld item](inflect: true) were in %@ before they moved to the Trash, and another program may be sending them there. Put them back only if they were there." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Peel cannot tell whether ^[%1$lld item](inflect: true) were in %2$@ before they moved to the Trash, and another program may be sending them there. Put them back only if they were there."
+          }
+        }
+      }
+    },
+    "Peel cannot tell whether one item was in %@ before it moved to the Trash, and another program may be sending it there. Put it back only if it was there." : {},
+    "Peel cannot tell whether these items were in %@ before they moved to the Trash, so it puts them back there only once you say so." : {},
+    "Peel cannot tell whether this item was in %@ before it moved to the Trash, so it puts it back there only once you say so." : {},
     "Peel cannot tell which .zshrc zsh reads" : {
       "localizations" : {
         "cs" : {

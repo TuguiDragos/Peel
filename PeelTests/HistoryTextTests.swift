@@ -6,11 +6,11 @@ struct HistoryTextTests {
     @Test func theQuestionBeforeAPutBackIntoAGuardedPlaceSaysHowManyItemsItIsAbout() {
         #expect(
             HistoryDetailView.guardedQuestion(items: 1, places: ["Documents"])
-                == "Peel cannot check the record of one item in History, so another program may have written it. Put it back into Documents only if Peel moved it."
+                == "Peel cannot tell whether one item was in Documents before it moved to the Trash, and another program may be sending it there. Put it back only if it was there."
         )
         #expect(
             HistoryDetailView.guardedQuestion(items: 3, places: ["Desktop", "Documents"])
-                == "Peel cannot check the records of 3 items in History, so another program may have written them. Put them back into Desktop and Documents only if Peel moved them."
+                == "Peel cannot tell whether 3 items were in Desktop and Documents before they moved to the Trash, and another program may be sending them there. Put them back only if they were there."
         )
     }
 

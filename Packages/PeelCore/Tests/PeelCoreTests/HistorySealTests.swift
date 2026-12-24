@@ -158,9 +158,8 @@ struct HistorySealTests {
             // The rule alone, without what else keeps an item out of such a folder.
             #expect(throws: (any Error).self, "\(folder)") {
                 try TrashService.putBack(item) { held in
-                    unchecked.refusal(
-                        of: item, into: GuardedPlace(of: held, home: PathPattern.canonicalWithoutOpening(home))
-                    )
+                    let place = GuardedPlace(of: held, home: PathPattern.canonicalWithoutOpening(home))
+                    return unchecked.refusal(of: item, into: place, home: home)
                 }
             }
 
@@ -177,6 +176,33 @@ struct HistorySealTests {
         let another = try directory.file("home/.Trash/b.txt", bytes: 4)
         let other = TrashedItem(originalURL: projects.appending(path: "b.txt"), trashedURL: another, date: .now)
         #expect(await service.restore([other], unchecked: UncheckedItems([other])).failures == [nil])
+    }
+
+    /// The seal covers the path as Peel wrote it, and a program can put a link on that path since.
+    @Test func aLinkPutOnThePathSinceTheMoveIsAskedAboutEvenForARecordPeelWrote() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let documents = try directory.directory("home/Documents")
+        let moved = try record(going: "home/Library/Caches/Maker/data.txt", in: directory).sealed(by: seal)
+        try directory.directory("home/Library/Caches")
+        try FileManager.default.createSymbolicLink(
+            at: home.appending(path: "Library/Caches/Maker"), withDestinationURL: documents
+        )
+        let service = TrashService(environment: SearchEnvironment(
+            homeDirectory: home, rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        ))
+
+        #expect(seal.trust(of: moved) == .sealed)
+        #expect(moved.refusalBySeal(.sealed, on: .now(), home: home) == .guardedPlace(.documents))
+        #expect(await service.restore([moved.trashedItem]).failures == [.guardedPlace(.documents)], "as Undo asks")
+        #expect(!documents.appending(path: "data.txt").isThere)
+
+        #expect(moved.refusalBySeal(.sealed, on: .now(), confirmed: [.documents], home: home) == nil)
+        let allowed = await service.restore([moved.trashedItem], unchecked: UncheckedItems(confirmed: [.documents]))
+        #expect(allowed.failures == [nil])
+        let named = try record(going: "home/Documents/notes.txt", in: directory)
+        #expect(named.refusalBySeal(.sealed, on: .now(), home: home) == nil)
+        #expect(await service.restore([named.trashedItem]).failures == [nil])
     }
 
     @Test func onlyAJournalLinePeelSealedComesBackAsARecordPeelVouchesFor() async throws {

@@ -476,6 +476,9 @@ The record is also a file any process running as you can rewrite. So Put Back re
   say so, and `peel restore --yes` leaves it in the Trash. Peel asks about the place the path leads to, through any link
   on the way, and looks again as the item moves, so your yes counts for that place alone. A seal made with an earlier
   key, such as one a new keychain no longer holds, counts as no seal.
+- **A link put on the path since.** A seal covers the path as Peel wrote it, and a program can put a link on that path
+  later. So when the path of an item leads into one of those places and its record names another, Put Back asks first,
+  and Undo leaves the item in the Trash.
 - **An empty folder** Put Back brings back on the way to an item is judged by the seal of its own record.
 - **Forgetting a record.** History offers to forget a record only once its item has certainly left the Trash, or is on
   a disk you say will not come back. It asks first, and looks again just before. An item Peel is not allowed to look

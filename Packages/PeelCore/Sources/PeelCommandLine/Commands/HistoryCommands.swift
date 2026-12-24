@@ -514,7 +514,7 @@ struct RestoreCommand: AsyncParsableCommand {
             for (record, failure) in guarded {
                 guard case .guardedPlace(let place) = failure else { continue }
                 confirmed.insert(place)
-                Output.note("\(Output.plain(Output.path(record.originalURL))) goes back into \(place.inEnglish), which macOS guards, and peel can't check History's record of it: answer yes only if Peel moved it.")
+                Output.note("\(Output.plain(Output.path(record.originalURL))) goes back into \(place.inEnglish), which macOS guards, and peel can't check History's record of it: answer yes only if it was there before.")
             }
         }
         for record in going where record.trashedItem.replacementStandsInItsPlace {

@@ -971,7 +971,7 @@ extension RestoreFailure {
         case .changedOutsidePeel:
             String(localized: "The record of this item in History is not the one Peel wrote, so Peel leaves it in the Trash.")
         case .guardedPlace(let place):
-            String(localized: "Peel cannot check the record of this item in History, so it puts it back into \(place.name) only once you say so.")
+            String(localized: "Peel cannot tell whether this item was in \(place.name) before it moved to the Trash, so it puts it back there only once you say so.")
         }
     }
 
@@ -1005,7 +1005,7 @@ extension RestoreFailure {
         case .changedOutsidePeel:
             String(localized: "The records of these items in History are not the ones Peel wrote, so Peel leaves them in the Trash.")
         case .guardedPlace(let place):
-            String(localized: "Peel cannot check the records of these items in History, so it puts them back into \(place.name) only once you say so.")
+            String(localized: "Peel cannot tell whether these items were in \(place.name) before they moved to the Trash, so it puts them back there only once you say so.")
         case .needsAppManagement, .notPermitted, .needsFullDiskAccess: nil
         }
     }
