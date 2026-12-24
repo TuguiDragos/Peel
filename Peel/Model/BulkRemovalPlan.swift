@@ -20,6 +20,7 @@ final class BulkRemovalPlan: UninstallPlan {
         didSet { staying = bulk?.staying(selected: selectedURLs) ?? [] }
     }
     private var choices = UninstallSelection()
+    private let choicesByHand: ChoicesByHand
     /// Whether the helper can act, as last heard, so a scan that lands after it changed selects by what is true now.
     private var canUseHelper = false
     /// Settings > Applications > Open the page of an app with everything selected, as the last scan found it.
@@ -51,11 +52,13 @@ final class BulkRemovalPlan: UninstallPlan {
 
     init(
         apps: [InstalledApp],
+        choicesByHand: ChoicesByHand = ChoicesByHand(),
         environment: SearchEnvironment = .current,
         defaults: UserDefaults = PeelPreferences.store,
         systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS
     ) {
         self.apps = apps
+        self.choicesByHand = choicesByHand
         self.environment = environment
         self.defaults = defaults
         self.systemExtensions = systemExtensions
@@ -183,6 +186,7 @@ final class BulkRemovalPlan: UninstallPlan {
     }
 
     private func show(_ result: BulkUninstallation) {
+        let isNew = bulk == nil
         bulk = result
         applications = result.items.filter(\.isApplication)
         recommendedFiles = result.items.filter { !$0.isApplication && $0.isRecommended }
@@ -192,9 +196,10 @@ final class BulkRemovalPlan: UninstallPlan {
         appsInTheTrash = Set(result.uninstallations.filter(\.isAppInTheTrash).map(\.app.url))
         measuredSizes = [URL: Int64](measured: result.items.map { ($0.url, $0.isMeasured ? $0.size : nil) })
         suggested = result.suggestedSelection(canUseHelper: canUseHelper)
-        selectedURLs = choices.update(
+        let selected = choices.update(
             selectedURLs, in: result, canUseHelper: canUseHelper, suggestingEverything: selectsEverything
         )
+        selectedURLs = isNew ? choices.start(with: selected, changedBy: choicesByHand.byApp, in: result) : selected
     }
 
     /// Asks macOS again about the chosen apps' system extensions, which the person turns on and off in System
@@ -229,13 +234,17 @@ final class BulkRemovalPlan: UninstallPlan {
     /// Deselecting an app's bundle keeps the app, so its files leave the selection with it
     /// (`UninstallSelection.personChanged(from:to:in:)`).
     func select(_ selection: Set<URL>) {
-        selectedURLs = bulk.map { choices.personChanged(from: selectedURLs, to: selection, in: $0) } ?? selection
+        guard let bulk else { return selectedURLs = selection }
+        selectedURLs = choices.personChanged(from: selectedURLs, to: selection, in: bulk)
+        for (app, chosen) in choices.chosenByHand(selectedURLs, in: bulk) { choicesByHand[app] = chosen }
     }
 
     /// Moves what `request` asked about with `service`, whatever has been selected since.
     func move(_ request: RemovalRequest, using service: TrashService) async -> TrashResult {
         guard let bulk else { return TrashResult() }
-        return await bulk.move(request.urls, using: service)
+        let result = await bulk.move(request.urls, using: service)
+        choicesByHand.forget(Set(result.trashed.map(\.originalURL)))
+        return result
     }
 
     /// Records `result` in History, what moved named by the apps it belonged to and what stayed by its own apps.

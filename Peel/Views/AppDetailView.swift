@@ -35,8 +35,8 @@ struct AppDetailView: View {
     @State private var keyboardRow: URL?
     @State private var resetChangedFiles = false
 
-    init(app: InstalledApp) {
-        self.init(plan: RemovalPlan(app: app))
+    init(app: InstalledApp, choicesByHand: ChoicesByHand) {
+        self.init(plan: RemovalPlan(app: app, choicesByHand: choicesByHand))
     }
 
     init(plan: RemovalPlan) {

@@ -797,6 +797,8 @@ Such a row has a symbol where its checkbox would be. Click the symbol to see why
 - **Several apps at once.** When you remove several apps at once and deselect one of them, it stays too. Its files
   leave the selection, those it shares with the other apps included. Selecting it again brings each file back once no
   app that stays still uses it, unless you selected or deselected that file yourself meanwhile.
+- **What you change stays as you left it** while the app is selected in the list or its page is open, also when you
+  select or deselect another app, look at another page, or the app updates.
 
 #### Apps left to the uninstaller of their maker
 

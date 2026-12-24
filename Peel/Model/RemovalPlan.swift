@@ -29,6 +29,7 @@ final class RemovalPlan: UninstallPlan {
     private(set) var filesOutside: [PackageReceipt.ID: [PackageReceipt.Item]] = [:]
     var selectedURLs: Set<URL> = []
     private var choices = UninstallSelection()
+    private let choicesByHand: ChoicesByHand
     /// Whether the helper can act, as last heard, so a scan that lands after it changed selects by what is true now.
     private var canUseHelper = false
     /// Settings > Applications > Open the page of an app with everything selected, as the last scan found it.
@@ -51,6 +52,7 @@ final class RemovalPlan: UninstallPlan {
 
     init(
         app: InstalledApp,
+        choicesByHand: ChoicesByHand = ChoicesByHand(),
         environment: SearchEnvironment = .current,
         defaults: UserDefaults = PeelPreferences.store,
         jobsKeptRunning: @escaping @Sendable ([URL]) async -> Set<pid_t> = {
@@ -59,6 +61,7 @@ final class RemovalPlan: UninstallPlan {
         systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS
     ) {
         self.app = app
+        self.choicesByHand = choicesByHand
         self.environment = environment
         self.defaults = defaults
         self.jobsKeptRunning = jobsKeptRunning
@@ -207,6 +210,7 @@ final class RemovalPlan: UninstallPlan {
                 await isInTheDock
             )
         }) else { return }
+        let isNew = uninstallation == nil
         uninstallation = result
         exclusionsRevision = revision
         let leftovers = result.scan.leftovers
@@ -223,9 +227,11 @@ final class RemovalPlan: UninstallPlan {
         selectsEverything = ApplicationsSetting.selectsEverything.isOn(in: defaults)
         vendorUninstaller = bundle
         (packageReceipts, filesOutside) = installed
-        selectedURLs = choices.update(
+        let selected = choices.update(
             selectedURLs, in: result, canUseHelper: self.canUseHelper, suggestingEverything: selectsEverything
         )
+        let chosen = isNew ? choicesByHand[app.id] : nil
+        selectedURLs = chosen.map { choices.start(with: selected, changedBy: $0, in: result) } ?? selected
         defaultRoles = roles
         hasDockTile = isInTheDock
     }
@@ -254,6 +260,11 @@ final class RemovalPlan: UninstallPlan {
             selectedURLs, in: uninstallation, canUseHelper: canUseHelper, suggestingEverything: selectsEverything
         )
         countMovable(in: uninstallation)
+    }
+
+    func select(_ selection: Set<URL>) {
+        selectedURLs = selection
+        if let uninstallation { choicesByHand[app.id] = choices.chosenByHand(selection, in: uninstallation) }
     }
 
     private func countMovable(in result: Uninstallation) {
@@ -287,7 +298,9 @@ final class RemovalPlan: UninstallPlan {
         guard let uninstallation else { return TrashResult() }
         // These paths are about to hold something else, or nothing, so their cached icons are dropped.
         IconCache.forget(uninstallation.removalOrder(of: request.urls))
-        return await uninstallation.move(request.urls, using: service)
+        let result = await uninstallation.move(request.urls, using: service)
+        choicesByHand.forget(Set(result.trashed.map(\.originalURL)))
+        return result
     }
 
     func warns(moving urls: Set<URL>) -> Bool {

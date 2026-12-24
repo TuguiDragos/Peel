@@ -514,6 +514,9 @@ Every change is below, in detail.
 
 #### Applications
 
+- What you deselect on the page of several apps stays deselected when you select or deselect another app in the list,
+  look at another page, or one of the apps updates. Peel made the page again then with its own suggestion, so the next
+  move could take a file you had kept. What you change on the page of one app also holds once you select a second.
 - An app that opens at login through a launch agent of its own is asked to quit before an uninstall, as any open app
   is, so it can save what is open. Peel used to stop it with its launch job, without asking. `peel uninstall` asks you
   to quit it first too.

@@ -14,8 +14,8 @@ struct MultipleAppsView: View {
     @State private var keyboardRow: URL?
     @Environment(RemovalOutcome.self) private var outcome
 
-    init(apps: [InstalledApp]) {
-        self.init(plan: BulkRemovalPlan(apps: apps))
+    init(apps: [InstalledApp], choicesByHand: ChoicesByHand) {
+        self.init(plan: BulkRemovalPlan(apps: apps, choicesByHand: choicesByHand))
     }
 
     init(plan: BulkRemovalPlan) {

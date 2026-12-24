@@ -24,6 +24,12 @@ public struct KeptSelection: Sendable {
         return made
     }
 
+    /// What `selected` holds that the last update didn't suggest, and what it lacks of what that suggested.
+    func changes(in selected: Set<URL>) -> (selected: Set<URL>, deselected: Set<URL>) {
+        let suggested = Set(offered.filter(\.value).keys)
+        return (selected.intersection(offered.keys).subtracting(suggested), suggested.subtracting(selected))
+    }
+
     /// True when the person could choose `url` after the last update.
     public func hasOffered(_ url: URL) -> Bool {
         offered[url] != nil

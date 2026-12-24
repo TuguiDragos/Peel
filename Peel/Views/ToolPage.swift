@@ -275,10 +275,10 @@ struct ToolPage: View {
             if let app = apps.first, apps.count == 1 {
                 // Keyed to the build, not only to the path: a page keeps the app it was made with, so after an
                 // upgrade made elsewhere it would show the old version, and Rescan would ask about that one.
-                AppDetailView(app: app)
+                AppDetailView(app: app, choicesByHand: library.choicesByHand)
                     .id(Self.page(of: app))
             } else if !apps.isEmpty {
-                MultipleAppsView(apps: apps)
+                MultipleAppsView(apps: apps, choicesByHand: library.choicesByHand)
                     .id(apps.map(Self.page))
             } else {
                 DetailPlaceholder(

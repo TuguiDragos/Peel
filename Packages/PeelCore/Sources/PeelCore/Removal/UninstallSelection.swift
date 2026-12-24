@@ -108,6 +108,15 @@ public struct UninstallSelection: Sendable {
         return result
     }
 
+    /// Whether the app known by `reference` stayed at the last change.
+    func keeps(_ reference: String) -> Bool { stayed[reference] == true }
+
+    /// What `selected` changes of the last suggestion, but for the files that left the selection with their app.
+    func changes(in selected: Set<URL>) -> (selected: Set<URL>, deselected: Set<URL>) {
+        let changes = kept.changes(in: selected)
+        return (changes.selected, changes.deselected.subtracting(setAside.keys))
+    }
+
     /// `apps` says, for each app by `InstalledApp.reference`, whether it stays now and what it holds.
     private mutating func update(
         _ selected: Set<URL>,
