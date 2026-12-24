@@ -1,6 +1,9 @@
 # Swift symbols of the system Peel's programs may link weakly. Each is used only under #available, is needed by a
-# dependency, or is one SwiftUI declares @_weakLinked that every macOS Peel runs on has: ShapeStyle.Resolved, which
-# a style with its own resolve(in:) links. Scripts/check_weak_symbols.sh refuses a build linking weakly to any other.
+# dependency, is one SwiftUI declares @_weakLinked that every macOS Peel runs on has (ShapeStyle.Resolved, which a
+# style with its own resolve(in:) links), or is a requirement a later macOS added to a protocol, which only the
+# system calls. Scripts/check_weak_symbols.sh refuses a build linking weakly to any other.
+_$s10AppIntents0A6EntityP20authenticationPolicyAA020IntentAuthenticationE0OvgZTq
+_$s10AppIntents0A6EntityPAAE20authenticationPolicyAA020IntentAuthenticationE0OvgZ
 _$s10AppIntents0A6IntentP23allowedExecutionTargetsAA0ceF0VvgZTq
 _$s10AppIntents0A6IntentPAAE23allowedExecutionTargetsAA0ceF0VvgZ
 _$s10AppIntents11EntityQueryP22displayRepresentations3forSDy0C0_2IDQZAA21DisplayRepresentationVGSayAHG_tYaKFTq
@@ -17,6 +20,8 @@ _$s7SwiftUI14_TaskModifier2V4name18executorPreference8priority6actionACSS_Sch_pS
 _$s7SwiftUI14_TaskModifier2VAA12ViewModifierAAMc
 _$s7SwiftUI14_TaskModifier2VMa
 _$s7SwiftUI14_TaskModifier2VMn
+_$s7SwiftUI15DynamicPropertyP20_propertyStorageSizeSiSgvgZTq
+_$s7SwiftUI15DynamicPropertyPAAE20_propertyStorageSizeSiSgvgZ
 _$s7SwiftUI15TabsPickerStyleVAA0dE0AAWP
 _$s7SwiftUI15TabsPickerStyleVACycfC
 _$s7SwiftUI15TabsPickerStyleVMa

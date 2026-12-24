@@ -2,8 +2,7 @@
 # Refuses a build of Peel whose programs link weakly to a Swift symbol of the system that `Scripts/weak-symbols.txt`
 # doesn't list. A symbol a newer SDK declares back-deployed, as macOS 27.2's `Date.<=` and `Date.>=` are, is linked
 # weakly and called only on a system that says it has it, so a beta that says so without having it stops Peel. The
-# symbols on the list are those Peel uses only under `#available`, those a dependency needs, and those SwiftUI
-# declares `@_weakLinked` that every macOS Peel runs on has.
+# list says which kinds of symbols it holds.
 #
 #   zsh Scripts/check_weak_symbols.sh <Peel.app>
 
