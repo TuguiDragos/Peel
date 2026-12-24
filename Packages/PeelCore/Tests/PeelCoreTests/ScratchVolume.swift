@@ -101,9 +101,11 @@ final class ScratchVolume {
 
     /// Takes the disk away, as unplugging it does, until `attach(at:)` brings it back. Answers what the tool said.
     @discardableResult
-    func eject() throws -> String {
+    func eject(
+        asking diskutil: ([String]) throws -> (output: Data, errors: Data) = DiskImageTool.diskutilOnThisThread
+    ) throws -> String {
         isMeantToBeMounted = false
-        return try DiskImageTool.eject(url.path)
+        return try DiskImageTool.eject(url.path, asking: diskutil)
     }
 
     /// Where a disk names the process that made it, since a process stopped before its tests end never detaches them.

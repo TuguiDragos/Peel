@@ -146,6 +146,130 @@ struct DiskImageToolTests {
         #expect(try kept() == "kept")
     }
 
+    private static let refusal = DiskImageTool.Failure(
+        command: "diskutil eject", status: 1, said: "Volume failed to eject"
+    )
+
+    @Test(arguments: ["APFS", "Case-sensitive APFS", "HFS+", "ExFAT", "MS-DOS FAT32"])
+    func aDiskUnmountedButNotEjectedIsAskedForAgainByItsDevice(fileSystem: String) async throws {
+        let directory = try TemporaryDirectory()
+        let disk = try await ScratchVolume(fileSystem: fileSystem, mountedAt: directory.url.appending(path: "Disk"))
+        try Data("kept".utf8).write(to: disk.url.appending(path: "note.txt"))
+        let place = disk.url.path
+        let volume = try #require(DiskImageTool.MountedVolume(at: place))
+        let asked = Mutex([[String]]())
+
+        try disk.eject { arguments in
+            guard asked.withLock({ $0.append(arguments); return $0.count }) == 1 else {
+                return try DiskImageTool.diskutilOnThisThread(arguments)
+            }
+            _ = try DiskImageTool.diskutilOnThisThread(["unmount", "force", place])
+            throw Self.refusal
+        }
+
+        let about = ["info", "-plist", volume.node], byDevice = ["eject", "force", volume.node]
+        let asks = asked.withLock { $0 }
+        #expect(Array(asks.prefix(3)) == [["eject", "force", place], about, byDevice])
+        // macOS itself may refuse the device at first.
+        #expect(asks.dropFirst(3).allSatisfy { $0 == about || $0 == byDevice })
+        #expect(volume.standing(asking: DiskImageTool.diskutilOnThisThread) == .gone, "the disk is still attached")
+        try await disk.attach(at: directory.url.appending(path: "Again"))
+        #expect(try String(contentsOf: disk.url.appending(path: "note.txt"), encoding: .utf8) == "kept")
+    }
+
+    @Test func aDiskStillMountedAfterARefusalIsAskedForAgainWhereItIs() async throws {
+        let directory = try TemporaryDirectory()
+        let disk = try await ScratchVolume(fileSystem: "APFS", mountedAt: directory.url.appending(path: "Disk"))
+        let place = disk.url.path
+        let asked = Mutex([[String]]())
+
+        try disk.eject { arguments in
+            guard asked.withLock({ $0.append(arguments); return $0.count }) == 1 else {
+                return try DiskImageTool.diskutilOnThisThread(arguments)
+            }
+            throw Self.refusal
+        }
+
+        #expect(Array(asked.withLock { $0 }.prefix(2)) == [["eject", "force", place], ["eject", "force", place]])
+        #expect(!disk.isAttached)
+    }
+
+    @Test func aDiskThatNeverLeavesIsAskedForAFewTimesAndThenSaysSo() async throws {
+        let directory = try TemporaryDirectory()
+        let disk = try await ScratchVolume(fileSystem: "APFS", mountedAt: directory.url.appending(path: "Disk"))
+        let asked = Mutex(0)
+
+        let failure = #expect(throws: DiskImageTool.Failure.self) {
+            try disk.eject { _ in
+                asked.withLock { $0 += 1 }
+                throw Self.refusal
+            }
+        }
+
+        #expect(asked.withLock { $0 } == DiskImageTool.ejectAsks)
+        #expect(failure?.said.contains(Self.refusal.said) == true)
+        #expect(disk.isAttached)
+    }
+
+    @Test func aDeviceThatNamesAnotherVolumeByThenIsLeftAlone() async throws {
+        let directory = try TemporaryDirectory()
+        let disk = try await ScratchVolume(fileSystem: "APFS", mountedAt: directory.url.appending(path: "Disk"))
+        let place = disk.url.path
+        let volume = try #require(DiskImageTool.MountedVolume(at: place))
+        let another = try PropertyListSerialization.data(
+            fromPropertyList: ["VolumeUUID": UUID().uuidString], format: .xml, options: 0
+        )
+        let asked = Mutex([[String]]())
+
+        try disk.eject { arguments in
+            guard asked.withLock({ $0.append(arguments); return $0.count }) == 1 else { return (another, Data()) }
+            _ = try DiskImageTool.diskutilOnThisThread(["unmount", "force", place])
+            throw Self.refusal
+        }
+
+        #expect(asked.withLock { $0 } == [["eject", "force", place], ["info", "-plist", volume.node]])
+        // The disk is still attached, under the device taken for another.
+        try DiskImageTool.eject(volume.node)
+    }
+
+    @Test func aDeviceDiskutilDidNotAnswerAboutIsAskedAboutAgain() async throws {
+        let directory = try TemporaryDirectory()
+        let disk = try await ScratchVolume(fileSystem: "APFS", mountedAt: directory.url.appending(path: "Disk"))
+        let place = disk.url.path
+        let volume = try #require(DiskImageTool.MountedVolume(at: place))
+        let asked = Mutex([[String]]())
+
+        try disk.eject { arguments in
+            switch asked.withLock({ $0.append(arguments); return $0.count }) {
+            case 1:
+                _ = try DiskImageTool.diskutilOnThisThread(["unmount", "force", place])
+                throw Self.refusal
+            case 2: throw Self.refusal
+            default: return try DiskImageTool.diskutilOnThisThread(arguments)
+            }
+        }
+
+        let about = ["info", "-plist", volume.node]
+        let asks = asked.withLock { $0 }
+        #expect(Array(asks.prefix(3)) == [["eject", "force", place], about, ["eject", "force", place]])
+        #expect(asks.contains(["eject", "force", volume.node]))
+        #expect(volume.standing(asking: DiskImageTool.diskutilOnThisThread) == .gone, "the disk is still attached")
+    }
+
+    @Test func aPlaceWithNothingMountedIsAskedForOnceAndTheAnswerStands() throws {
+        let directory = try TemporaryDirectory()
+        let asked = Mutex(0)
+
+        #expect(throws: DiskImageTool.Failure.self) {
+            try DiskImageTool.eject(directory.url.path) { _ in
+                asked.withLock { $0 += 1 }
+                throw Self.refusal
+            }
+        }
+
+        #expect(asked.withLock { $0 } == 1)
+    }
+
     @Test func disksMadeTogetherHaveVolumesOfTheirOwn() async throws {
         let directory = try TemporaryDirectory()
         let places = ["First", "Second"].map { directory.url.appending(path: $0, directoryHint: .isDirectory) }

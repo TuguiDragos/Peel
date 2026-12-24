@@ -49,11 +49,78 @@ enum DiskImageTool {
 
     /// Takes the disk at `place`, a mount point or a device, away with `diskutil eject`, which `hdiutil` itself names
     /// in place of its `detach` on macOS 27, where `detach` waits on the disk image driver with the volume still
-    /// mounted. Answers what the tool said.
+    /// mounted. Answers what the tool said. On a busy Mac `diskutil` can unmount the volume and then fail to eject its
+    /// disk, so a disk that is still there is asked for again, by its device once it is unmounted.
     @discardableResult
-    static func eject(_ place: String) throws -> String {
-        let said = try streams("/usr/sbin/diskutil", ["eject", "force", place], input: Data())
-        return String(decoding: said.output + said.errors, as: UTF8.self)
+    static func eject(
+        _ place: String, asking diskutil: ([String]) throws -> (output: Data, errors: Data) = diskutilOnThisThread
+    ) throws -> String {
+        let volume = MountedVolume(at: place)
+        var target = place
+        var asks = 0
+        while true {
+            asks += 1
+            do {
+                let said = try diskutil(["eject", "force", target])
+                return String(decoding: said.output + said.errors, as: UTF8.self)
+            } catch let failure as Failure {
+                guard let volume else { throw failure }
+                if MountedVolume(at: place)?.node == volume.node {
+                    target = place
+                } else {
+                    switch volume.standing(asking: diskutil) {
+                    case .attached: target = volume.node
+                    case .gone: return failure.said
+                    case .unknown: break
+                    }
+                }
+                guard asks < ejectAsks else {
+                    throw Failure(
+                        command: failure.command, status: failure.status,
+                        said: failure.said + "\nStill there after \(asks) asks, as \(target)."
+                    )
+                }
+            }
+        }
+    }
+
+    static let ejectAsks = 10
+
+    static func diskutilOnThisThread(_ arguments: [String]) throws -> (output: Data, errors: Data) {
+        try streams("/usr/sbin/diskutil", arguments, input: Data())
+    }
+
+    /// The device and the UUID of a mounted volume: macOS gives the name of a device that left to the next disk.
+    struct MountedVolume {
+        let node: String
+        let uuid: String
+
+        /// Nil unless a volume is mounted at `place` itself.
+        init?(at place: String) {
+            let around = URL(filePath: place).deletingLastPathComponent().path(percentEncoded: false)
+            var inside = stat(), outside = stat(), mount = statfs()
+            guard stat(place, &inside) == 0, stat(around, &outside) == 0, inside.st_dev != outside.st_dev,
+                  statfs(place, &mount) == 0,
+                  let uuid = try? URL(filePath: place).resourceValues(forKeys: [.volumeUUIDStringKey]).volumeUUIDString
+            else { return nil }
+            node = withUnsafeBytes(of: mount.f_mntfromname) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+            self.uuid = uuid
+        }
+
+        enum Standing {
+            case attached
+            case gone
+            case unknown
+        }
+
+        func standing(asking diskutil: ([String]) throws -> (output: Data, errors: Data)) -> Standing {
+            guard FileManager.default.fileExists(atPath: node) else { return .gone }
+            guard let answer = try? diskutil(["info", "-plist", node]),
+                  let info = try? PropertyListSerialization.propertyList(from: answer.output, format: nil)
+                    as? [String: Any]
+            else { return .unknown }
+            return info["VolumeUUID"] as? String == uuid ? .attached : .gone
+        }
     }
 
     /// The images attached now, as `hdiutil info` lists them.
