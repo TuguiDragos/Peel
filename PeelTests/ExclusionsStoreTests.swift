@@ -1,6 +1,6 @@
 import Foundation
 @testable import Peel
-import PeelCore
+@testable import PeelCore
 import Testing
 
 @MainActor
@@ -54,6 +54,31 @@ struct ExclusionsStoreTests {
         #expect(exclusions.exclusions.lists(real.appending(path: "Notes")))
         #expect(await exclusions.include(URL(filePath: "/Applications/Tide.app"), app: "org.example.tide"))
         #expect(exclusions.exclusions.bundleIdentifiers.isEmpty)
+    }
+
+    @Test(.untilItIsAHang) func theListLearnsWhatASilentDiskAnswersLate() async throws {
+        let (folder, _) = try Self.madeUp()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appending(path: "exclusions.json"), disk = "/Volumes/Silent \(UUID().uuidString)"
+        let report = URL(filePath: disk + "/Projects/report.txt")
+        try JSONEncoder().encode(Exclusions(paths: [URL(filePath: disk + "/Work")])).write(to: file)
+        let answer = DispatchSemaphore(value: 0)
+        let exclusions = ExclusionsStore(store: ExclusionStore(url: file) { list in
+            await list.followingLinks(within: 0.2) { path in
+                guard path.hasPrefix(disk) else { return nil }
+                answer.wait()
+                answer.signal()
+                return path == disk + "/Work" ? "Projects" : nil
+            }
+        })
+        let following = Task { await exclusions.followSilentDisks() }
+        defer { following.cancel() }
+        await exclusions.load()
+        #expect(!exclusions.exclusions.excludes(report))
+
+        answer.signal()
+
+        try await until("the list knows where the link leads") { exclusions.exclusions.excludes(report) }
     }
 
     private static func madeUp() throws -> (folder: URL, exclusions: ExclusionsStore) {

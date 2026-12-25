@@ -23,6 +23,8 @@ enum FollowedPath {
         /// The paths whose wait ended before their disk answered, each with a thread that still asks it: no other one
         /// is started for the same path.
         var stillAsked: [String: Learned] = [:]
+        var lateAnswerCount = 0
+        var followers: [UUID: AsyncStream<Void>.Continuation] = [:]
 
         func places(of path: String, asking learned: Learned) -> Set<String> {
             Set([learned.value, known[path]].compactMap(\.self))
@@ -44,10 +46,13 @@ enum FollowedPath {
             within: budget,
             givingUp: { state.withLock { $0.stillAsked[path] = learned } },
             discarding: { late in
-                state.withLock {
-                    $0.known[path] = late
-                    if $0.stillAsked[path] === learned { $0.stillAsked[path] = nil }
+                let followers = state.withLock { state in
+                    state.known[path] = late
+                    if state.stillAsked[path] === learned { state.stillAsked[path] = nil }
+                    state.lateAnswerCount += 1
+                    return Array(state.followers.values)
                 }
+                followers.forEach { $0.yield() }
             }
         ) { _ in follow(path, reading: link, learned) }
         return state.withLock { state in
@@ -64,6 +69,20 @@ enum FollowedPath {
 
     private static func placesWhileAsked(_ path: String) -> Set<String>? {
         state.withLock { state in state.stillAsked[path].map { state.places(of: path, asking: $0) } }
+    }
+
+    static func placesKnown(of path: String) -> Set<String> {
+        state.withLock { Set([$0.known[path]].compactMap(\.self)) }
+    }
+
+    static var lateAnswerCount: Int { state.withLock { $0.lateAnswerCount } }
+
+    static func lateAnswers() -> AsyncStream<Void> {
+        let (answers, follower) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let id = UUID()
+        follower.onTermination = { _ in state.withLock { $0.followers[id] = nil } }
+        state.withLock { $0.followers[id] = follower }
+        return answers
     }
 
     /// Follows `path` name by name, as the kernel does, and notes where each link leads before asking the disk there.

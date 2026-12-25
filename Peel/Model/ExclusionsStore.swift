@@ -47,6 +47,13 @@ final class ExclusionsStore {
         await inTurn { [self] in show(withUnsaved(await store.load())) }
     }
 
+    /// Leaves alone what a disk that was silent while the list was read names once it answers.
+    func followSilentDisks() async {
+        for await _ in Exclusions.lateAnswers() {
+            await inTurn { [self] in show(exclusions.withLateAnswers()) }
+        }
+    }
+
     /// Adds `paths`, except those too broad to exclude, which it returns. Where a link among them leads is asked of
     /// its disk away from the main thread.
     func add(paths: [URL]) async -> [URL] {

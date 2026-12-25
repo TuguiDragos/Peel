@@ -369,7 +369,7 @@ struct PeelApp: App {
         background.start(
             [
                 followFolders, followAppList, followAppsForTheTrash, askWhenDue, followFindings, followActivations,
-                watchFreeSpace, followHelper, followHomebrew, followUpdates,
+                watchFreeSpace, followHelper, followHomebrew, followUpdates, exclusions.followSilentDisks,
             ],
             stoppingWithIt: [duplicates.stop, library.stopCheckingEveryApp]
         )

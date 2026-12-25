@@ -4,7 +4,7 @@ import Synchronization
 
 /// The exclusions saved in Peel's folder now, beside those a service was given, read again whenever their file
 /// changes: an exclusion saved since, as by `peel exclusions add` while a page moves things or before a Put Back,
-/// keeps what has not moved yet.
+/// keeps what has not moved yet. So does a place a silent disk has named since.
 final class SavedExclusions: Sendable {
     /// The file as it was when it was last read, nil while it is not there.
     private struct Stamp: Equatable {
@@ -29,7 +29,7 @@ final class SavedExclusions: Sendable {
     private let given: Exclusions
     private let environment: SearchEnvironment
     /// The guard of the given exclusions with those saved beyond them, nil while nothing is saved beyond them.
-    private let read = Mutex<(stamp: Stamp?, judge: RemovalGuard?)?>(nil)
+    private let read = Mutex<(stamp: Stamp?, lateAnswers: Int, judge: RemovalGuard?)?>(nil)
 
     init(given: Exclusions, environment: SearchEnvironment) {
         self.given = given
@@ -61,10 +61,13 @@ final class SavedExclusions: Sendable {
     }
 
     private var judge: RemovalGuard? {
-        let stamp = Stamp(of: file)
-        if let known = read.withLock({ $0 }), known.stamp == stamp { return known.judge }
+        let stamp = Stamp(of: file), lateAnswers = FollowedPath.lateAnswerCount
+        if let known = read.withLock({ $0 }), known.stamp == stamp, known.lateAnswers == lateAnswers {
+            return known.judge
+        }
         let saved = ExclusionStore(url: file).read()
-        let isNothingMore = saved.paths.isSubset(of: given.paths)
+        let given = self.given.withLateAnswers()
+        let isNothingMore = given == self.given && saved.paths.isSubset(of: given.paths)
             && saved.bundleIdentifiers.isSubset(of: given.bundleIdentifiers)
         // A list that can't be read is judged as it is, so nothing that has not moved yet moves.
         let judge: RemovalGuard? = if saved.isUnreadable {
@@ -74,7 +77,7 @@ final class SavedExclusions: Sendable {
         } else {
             RemovalGuard(environment: environment, exclusions: given.adding(saved))
         }
-        read.withLock { $0 = (stamp, judge) }
+        read.withLock { $0 = (stamp, lateAnswers, judge) }
         return judge
     }
 }

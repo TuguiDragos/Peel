@@ -1585,7 +1585,8 @@ place: it is not "shown but skipped".
   differently.
 - **A disk that stops answering,** as a network disk can, holds up neither Peel nor the rest of the list. Peel waits for
   it for a few seconds and goes by the names on the list, so what you excluded there stays where it is. When you
-  excluded a link to that disk, the place the link names is left alone too.
+  excluded a link to that disk, the place the link names is left alone too. Where a link on the disk itself leads is
+  known as soon as the disk answers, even while a removal runs.
 - **Read again before each item.** The `peel` command reads your exclusions again once you answer its question. Every
   move and every Put Back, in the app and in `peel`, looks at the saved list again before each item. So what you
   exclude while `peel` waits, while a removal runs, or after a page read the list stays where it is.

@@ -146,6 +146,18 @@ public struct Exclusions: Sendable, Codable, Hashable {
         return list
     }
 
+    /// The list with the places a disk that was silent has named since. It asks no disk.
+    public func withLateAnswers() -> Exclusions {
+        var list = self
+        list.spell(written.reduce(into: [:]) { names, entry in
+            names[entry.key] = entry.value.union(Self.names(of: entry.key, FollowedPath.placesKnown))
+        })
+        return list
+    }
+
+    /// Tells each time a disk that was silent while a list was read has answered.
+    public static func lateAnswers() -> AsyncStream<Void> { FollowedPath.lateAnswers() }
+
     /// Every way `url` can be written, once `following` says where the links on its way lead.
     private static func names(of url: URL, _ following: (_ path: String) -> Set<String>) -> Set<String> {
         let path = PathPattern.comparablePath(of: url)
@@ -486,9 +498,15 @@ extension Exclusions {
 
 public struct ExclusionStore: Sendable {
     public let url: URL
+    private let followingLinks: @Sendable (Exclusions) async -> Exclusions
 
     public init(url: URL = ExclusionStore.defaultURL) {
+        self.init(url: url) { await $0.followingLinks() }
+    }
+
+    init(url: URL, followingLinks: @escaping @Sendable (Exclusions) async -> Exclusions) {
         self.url = url
+        self.followingLinks = followingLinks
     }
 
     public static var defaultURL: URL {
@@ -514,7 +532,7 @@ public struct ExclusionStore: Sendable {
     /// list, never an empty one, so what the user excluded stays protected.
     @concurrent
     public func load() async -> Exclusions {
-        await read().followingLinks()
+        await followingLinks(read())
     }
 
     /// Keeps a list that cannot be read beside a new, empty one. A list that reads stays as it is: starting it over
