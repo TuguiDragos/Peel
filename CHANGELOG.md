@@ -569,6 +569,8 @@ Every change is below, in detail.
   On the macOS 27.4 beta it could, after an uninstall, at a later command from the menus.
 - The button that opens an app from the box of its update no longer asks macOS whether Peel may modify that app,
   which could make macOS say that Peel was prevented from modifying apps.
+- The question for several apps also says how many of the files you selected go without their app, because the app stays
+  or is in the Trash already. It counted only the files of the apps that go, so it could say 3 files and move 8.
 - An app already in the Trash that this account cannot change, such as one from the App Store, no longer keeps what it
   left behind. Without the helper, or in the Trash of another disk, its page said that the app stays on this Mac and
   selected nothing, and `peel uninstall` refused.

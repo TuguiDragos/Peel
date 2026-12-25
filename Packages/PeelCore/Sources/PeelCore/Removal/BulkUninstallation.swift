@@ -227,6 +227,18 @@ public struct BulkUninstallation: Sendable {
         Set(items.filter { !$0.isApplication && $0.apps.contains(reference) }.map(\.url))
     }
 
+    /// How many of `urls` are files that go along with their app, and how many go without it, since an app that uses
+    /// them stays or is in the Trash already.
+    public func files(among urls: Set<URL>) -> (withTheirApp: Int, withoutIt: Int) {
+        let staying = staying(selected: urls)
+        let going = Set(uninstallations.filter { urls.contains($0.app.url) }.map(\.app.reference)).subtracting(staying)
+        let files = items.filter { !$0.isApplication && urls.contains($0.url) }
+        let along = files.count {
+            $0.apps.contains(where: going.contains) && !$0.apps.contains(where: staying.contains)
+        }
+        return (along, files.count - along)
+    }
+
     /// The chosen apps that stay, by `InstalledApp.reference`: each one with a copy whose bundle is not selected. That
     /// includes an app that cannot go (`Uninstallation.appStays(canUseHelper:)`), since its bundle never is, and
     /// leaves out a copy already in the Trash, which stays nowhere.

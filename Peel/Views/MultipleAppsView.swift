@@ -439,13 +439,11 @@ struct MultipleAppsView: View {
         let urls = request?.urls ?? []
         let total = request?.total ?? SizeTotal([])
         let going = plan.apps.filter { urls.contains($0.url) }
-        let files = going.reduce(into: Set<URL>()) { files, app in
-            files.formUnion(plan.bulk?.files(of: app.reference) ?? [])
-        }.intersection(urls).count
+        let files = plan.bulk?.files(among: urls) ?? (withTheirApp: 0, withoutIt: 0)
         let words = switch going.count {
         case 0: UninstallQuestion.words(items: urls.count, total: total)
-        case 1: UninstallQuestion.words(app: names(going)[0], files: files, total: total)
-        default: UninstallQuestion.words(apps: names(going), files: files, total: total)
+        case 1: UninstallQuestion.words(app: names(going)[0], files: files.withTheirApp, total: total)
+        default: UninstallQuestion.words(apps: names(going), files: files.withTheirApp, total: total)
         }
         let offers = plan.question.offersOptions
         let resets = !PrivacyReset.apps(among: plan.apps, moving: urls, copies: plan.otherCopies(of:)).isEmpty
@@ -456,17 +454,21 @@ struct MultipleAppsView: View {
             icon: going.count == 1 ? IconCache.icon(for: going[0].url) : nil,
             privacy: offers && resets ? Bindable(plan.question).resetsPrivacy : nil,
             dock: offers && takesOutTiles ? Bindable(plan.question).removesFromTheDock : nil,
-            notes: notes(about: urls)
+            // With no app going, the title counts every file.
+            notes: notes(about: urls, filesWithoutTheirApp: going.isEmpty ? 0 : files.withoutIt)
         )
     }
 
     /// What the person should know before `urls` move: the chosen apps that stay, and what the others do or leave.
-    private func notes(about urls: Set<URL>) -> [Text] {
+    private func notes(about urls: Set<URL>, filesWithoutTheirApp: Int) -> [Text] {
         let going = plan.apps.filter { urls.contains($0.url) }
         let staying = plan.apps.filter { !urls.contains($0.url) && !plan.appsInTheTrash.contains($0.url) }
         var lines: [Text] = []
         if !staying.isEmpty {
             lines.append(Text("Apps that stay: \(list(staying))"))
+        }
+        if filesWithoutTheirApp > 0 {
+            lines.append(Text("Files that go without their app: \(filesWithoutTheirApp)"))
         }
         lines += (plan.bulk?.uninstallations ?? []).compactMap(\.uninstallsItself)
             .filter { urls.contains($0.app.url) }.map(\.warning)

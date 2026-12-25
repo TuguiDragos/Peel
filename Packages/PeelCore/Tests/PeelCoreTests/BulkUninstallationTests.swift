@@ -35,6 +35,26 @@ struct BulkUninstallationTests {
         )
     }
 
+    @Test func filesThatGoWithoutTheirAppAreCountedApart() {
+        let tide = app("org.example.tide", "Tide"), reef = app("org.example.reef", "Reef")
+        let shared = leftover("/Users/me/Library/Caches/shared", size: 1)
+        var gone = uninstallation(app("org.example.gone", "Gone"), [leftover("/Users/me/Library/Caches/gone", size: 1)])
+        gone.isAppInTheTrash = true
+        let bulk = BulkUninstallation(uninstallations: [
+            uninstallation(tide, [leftover("/Users/me/Library/Caches/tide", size: 1), shared]),
+            uninstallation(reef, [leftover("/Users/me/Library/Caches/reef", size: 1), shared]),
+            gone,
+        ])
+        let files = bulk.items.filter { !$0.isApplication }.map(\.url)
+
+        let both = bulk.files(among: Set(files + [tide.url, reef.url]))
+        #expect(both.withTheirApp == 3 && both.withoutIt == 1)
+        let tideAlone = bulk.files(among: Set(files + [tide.url]))
+        #expect(tideAlone.withTheirApp == 1 && tideAlone.withoutIt == 3)
+        let filesAlone = bulk.files(among: Set(files))
+        #expect(filesAlone.withTheirApp == 0 && filesAlone.withoutIt == 4)
+    }
+
     @Test func namesThePlacesAnyOfTheAppsScanCutShort() {
         let support = SearchLocation(
             kind: .applicationSupport,
