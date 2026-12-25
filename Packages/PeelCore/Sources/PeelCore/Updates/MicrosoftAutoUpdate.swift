@@ -27,7 +27,7 @@ public enum MicrosoftAutoUpdate {
     enum Answer: Equatable {
         case newer(String)
         case current
-        /// Some Macs that can run this build get an update and others do not, by a filter Peel does not read.
+        /// The catalog has a newer version, and which Macs get it depends on a filter Peel does not read.
         case dependsOnTheLicense
         case unreadable
     }
@@ -46,7 +46,8 @@ public enum MicrosoftAutoUpdate {
         let updates = entries.compactMap(Update.init(entry:))
         // A catalog that lists nothing says nothing of the app, while every real one lists its releases.
         guard !updates.isEmpty, updates.count == entries.count else { return .unreadable }
-        let offered = updates.filter { $0.runs(on: system) }
+        let onThisSystem = updates.filter { $0.runs(on: system) }
+        let offered = onThisSystem.filter { $0.isFor(build: build) }
         var latestForEach = Set(offered.flatMap { $0.groups ?? [] }).compactMap { group in
             latest(of: offered.filter { $0.groups?.contains(group) ?? true })
         }
@@ -54,13 +55,12 @@ public enum MicrosoftAutoUpdate {
             latestForEach.append(forEveryOtherMac)
         }
         let holding = latestForEach.filter { !VersionComparison.isNewer(build, than: $0.version) }
-        guard let lowest = holding.min(by: { VersionComparison.isNewer($1.version, than: $0.version) }) else {
-            return .current
-        }
-        if VersionComparison.isNewer(lowest.version, than: build) {
+        let lowest = holding.min { VersionComparison.isNewer($1.version, than: $0.version) }
+        if let lowest, VersionComparison.isNewer(lowest.version, than: build) {
             return .newer(lowest.shownVersion)
         }
-        return holding.contains { VersionComparison.isNewer($0.version, than: build) } ? .dependsOnTheLicense : .current
+        let hasANewerOne = onThisSystem.contains { VersionComparison.isNewer($0.version, than: build) }
+        return hasANewerOne ? .dependsOnTheLicense : .current
     }
 
     private static func latest(of updates: [Update]) -> Update? {
@@ -74,6 +74,8 @@ public enum MicrosoftAutoUpdate {
         let maximumSystem: String?
         /// The kind and value of each filter, such as `OfficeActivationLicense` and `Subscription`, nil for every Mac.
         let groups: Set<String>?
+        /// The oldest build the entry is for, nil for any. Office 2019 ends at 16.78, which gets nothing newer.
+        let oldestBuild: String?
 
         init?(entry: [String: Any]) {
             guard let version = entry["Update Version"] as? String, VersionComparison.isAVersion(version) else {
@@ -84,6 +86,17 @@ public enum MicrosoftAutoUpdate {
             minimumSystem = entry["Minimum OS"] as? String
             // The catalog writes "0x0" for no upper bound.
             maximumSystem = (entry["Max OS"] as? String).flatMap { $0 == "0x0" ? nil : $0 }
+            guard let triggers = (entry["Triggers"] ?? [:]) as? [String: Any] else { return nil }
+            if triggers.isEmpty {
+                oldestBuild = nil
+            } else {
+                guard triggers.count == 1, let file = triggers["Registered File"] as? [String: Any],
+                      file["File"] as? String == "(Registered File)",
+                      let versions = file["VersionsRelative"] as? [String], versions.count == 1,
+                      let oldest = versions[0].wholeMatch(of: />= (.+)/), VersionComparison.isAVersion(String(oldest.1))
+                else { return nil }
+                oldestBuild = String(oldest.1)
+            }
             guard let filter = entry["app specific update filter"] else {
                 groups = nil
                 return
@@ -95,6 +108,10 @@ public enum MicrosoftAutoUpdate {
         func runs(on system: String) -> Bool {
             !(minimumSystem.map { VersionComparison.isNewer($0, than: system) } ?? false)
                 && !(maximumSystem.map { VersionComparison.isNewer(system, than: $0) } ?? false)
+        }
+
+        func isFor(build: String) -> Bool {
+            !(oldestBuild.map { VersionComparison.isNewer($0, than: build) } ?? false)
         }
 
         /// The version as Microsoft names it for people, read from a title such as "Microsoft Excel Update 16.115.3

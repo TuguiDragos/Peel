@@ -18,6 +18,15 @@ struct MicrosoftAutoUpdateTests {
             + names.map { "<string>\($0)</string>" }.joined() + "</array></dict>"
     }
 
+    private static func forBuilds(from oldest: String) -> String {
+        triggers("Registered File", file: "(Registered File)", versions: "&gt;= \(oldest)")
+    }
+
+    private static func triggers(_ name: String, file: String, versions: String) -> String {
+        "<key>Triggers</key><dict><key>\(name)</key><dict><key>File</key><string>\(file)</string>"
+            + "<key>VersionsRelative</key><array><string>\(versions)</string></array></dict></dict>"
+    }
+
     private static func catalog(_ entries: String...) -> Data {
         Data(("<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><array>" + entries.joined()
             + "</array></plist>").utf8)
@@ -54,6 +63,36 @@ struct MicrosoftAutoUpdateTests {
         #expect(
             MicrosoftAutoUpdate.answer(in: catalog, build: "16.115.26112915", system: "27.3.0") == .newer("16.116.26120101")
         )
+    }
+
+    @Test func offersAnUpdateOnlyToTheBuildsItIsFor() {
+        let delta = "<key>Baseline Version</key><string>16.115.26112915</string>"
+        let subscription = Self.licenses("Subscription", "2024-Commercial")
+        let catalog = Self.catalog(
+            Self.entry("16.118.26121929", filter: subscription + delta + Self.forBuilds(from: "16.80")),
+            Self.entry("16.118.26121929", filter: subscription + Self.forBuilds(from: "16.80")),
+            Self.entry("16.114.26102720", filter: Self.licenses("2021-Commercial") + Self.forBuilds(from: "16.80")),
+            Self.entry("16.78.23100802", filter: "<key>Triggers</key><dict/>"),
+            Self.entry("16.114.26102720", filter: Self.forBuilds(from: "16.114"))
+        )
+        let answer = { (build: String) in MicrosoftAutoUpdate.answer(in: catalog, build: build, system: "26.7.3") }
+
+        #expect(answer("16.66.22101101") == .newer("16.78.23100802"))
+        #expect(answer("16.78.23100802") == .dependsOnTheLicense)
+        #expect(answer("16.101.25091314") == .newer("16.114.26102720"))
+        #expect(answer("16.114.26102720") == .dependsOnTheLicense)
+        #expect(answer("16.118.26121929") == .current)
+    }
+
+    @Test(arguments: [
+        triggers("Registered File", file: "(Registered File)", versions: "&lt; 16.80"),
+        triggers("Registered File", file: "/Library/Another.plist", versions: "&gt;= 16.80"),
+        triggers("Another Condition", file: "(Registered File)", versions: "&gt;= 16.80"),
+        "<key>Triggers</key><string>x</string>",
+    ])
+    func refusesAConditionItCannotRead(_ condition: String) {
+        let catalog = Self.catalog(Self.entry("16.115.26112915", filter: condition), Self.entry("16.78.23100802"))
+        #expect(MicrosoftAutoUpdate.answer(in: catalog, build: "16.66.1", system: "26.7.3") == .unreadable)
     }
 
     @Test func namesTheBuildWhenTheTitleNamesAnother() {

@@ -90,9 +90,9 @@ Every change is below, in detail.
   and its button opens Microsoft AutoUpdate while it is on the Mac. For a copy Homebrew installed on a Mac without
   Microsoft AutoUpdate, the page offers the upgrade from Homebrew instead. With neither, the page says that Microsoft
   AutoUpdate is not on this Mac, and its button opens the page where Microsoft says how to update Office for Mac.
-  Settings > Privacy and PRIVACY.md name the address of the catalog. When the catalog offers that build an update only
-  for some Office licenses, which Peel does not read, Peel says that it cannot check the app, and why, rather than that
-  the check failed.
+  Settings > Privacy and PRIVACY.md name the address of the catalog. When the catalog has a newer version only for some
+  Office licenses, which Peel does not read, Peel says that it cannot check the app, and why, rather than that the
+  check failed. That is so for Office 2019, which ends at version 16.78.
 
 #### Orphaned Files
 

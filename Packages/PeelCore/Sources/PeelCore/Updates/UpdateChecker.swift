@@ -757,8 +757,7 @@ public enum CannotCheck: Sendable, Hashable {
     /// The App Store gave no version to compare, as for an app it no longer sells or doesn't sell in the region asked.
     case notInTheAppStore
     case namesNoFeed
-    /// The catalog of Microsoft AutoUpdate offers its build an update only for some Office licenses, which Peel does
-    /// not read.
+    /// The catalog of Microsoft AutoUpdate has a newer version only for some Office licenses, which Peel does not read.
     case dependsOnTheLicense
 }
 
