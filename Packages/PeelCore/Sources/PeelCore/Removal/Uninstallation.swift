@@ -20,7 +20,7 @@ public struct Uninstallation: Sendable {
     /// True when the app is on a disk mounted to be read only, where nobody can move it, an administrator included.
     public var isAppOnAReadOnlyDisk = false
     /// True when the app is already in the Trash, where Watch the Trash finds it: its bundle can't move again, so
-    /// it is never selected or counted, and what it left behind still is.
+    /// nothing about moving it holds its files back, it is never selected or counted, and what it left behind still is.
     public var isAppInTheTrash = false
     public var uninstallsItself: UninstallsItself?
     public var installedSystemExtensions = CarriedSystemExtensions.none
@@ -150,7 +150,7 @@ public struct Uninstallation: Sendable {
         if !matcher.makersAreKnown { scan = scan.holdingBackWhatRestsOnAName() }
         let reach = HelperReach(environment: environment)
         scan = await scan.holdingBack(beyond: reach, leaving: app.url).markingTheJobsLaunchdHasLoaded()
-        let appRequiresPrivileges = FileAccess.requiresPrivilegesToRemove(app.url)
+        let appRequiresPrivileges = !isAppInTheTrash && FileAccess.requiresPrivilegesToRemove(app.url)
         return Uninstallation(
             app: app,
             appSize: await bundle?.size ?? 0,
@@ -160,7 +160,7 @@ public struct Uninstallation: Sendable {
             appSharesStorage: await bundle?.sharesMostOfItsStorage ?? false,
             isAppBeyondTheHelper: appRequiresPrivileges && !app.isSystemProtected && app.enclosingPackage == nil
                 && reach.isBeyond(app.url),
-            isAppOnAReadOnlyDisk: FileAccess.isOnAReadOnlyDisk(app.url),
+            isAppOnAReadOnlyDisk: !isAppInTheTrash && FileAccess.isOnAReadOnlyDisk(app.url),
             isAppInTheTrash: isAppInTheTrash,
             uninstallsItself: uninstallsItself,
             installedSystemExtensions: await AppExtensions.installed(carriedBy: app, asking: systemExtensions),

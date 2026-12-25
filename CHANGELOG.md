@@ -569,6 +569,9 @@ Every change is below, in detail.
   On the macOS 27.4 beta it could, after an uninstall, at a later command from the menus.
 - The button that opens an app from the box of its update no longer asks macOS whether Peel may modify that app,
   which could make macOS say that Peel was prevented from modifying apps.
+- An app already in the Trash that this account cannot change, such as one from the App Store, no longer keeps what it
+  left behind. Without the helper, or in the Trash of another disk, its page said that the app stays on this Mac and
+  selected nothing, and `peel uninstall` refused.
 - On an app's page, a badge on the line of its identifier and version, such as the one about update checks, sits on
   the middle of their capitals.
 - An app whose record of being opened is dated later than now, as when the clock was set ahead, no longer reads
@@ -1079,6 +1082,9 @@ Every change is below, in detail.
 
 - A file that is itself a wallet, a signing key, a password database, or its key file is held back as `isAWallet` or
   `isAPasswordDatabase` in the JSON, and its line says that it is one, where both said that it holds one.
+- `peel leftovers` no longer says that Peel will not move an app already in the Trash, beside the line that what it left
+  behind can still go, and its `appStays` is `null` then, as in the dry run of `peel uninstall`. When none of those files
+  could move, `peel uninstall` no longer says that the app stayed.
 - `peel uninstall` says which folder of the app or its maker the move leaves empty and takes too.
 - `peel duplicates` and `peel projects` say when the disk of a folder they are given didn't answer in time, instead of
   waiting for its server before they start.

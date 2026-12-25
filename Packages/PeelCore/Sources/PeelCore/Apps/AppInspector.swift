@@ -248,7 +248,7 @@ public enum AppInspector {
         return InstalledApp(
             url: url,
             realURL: realURL(of: url),
-            requiresPrivileges: FileAccess.requiresPrivilegesToRemove(url),
+            requiresPrivileges: FileAccess.requiresPrivilegesToRemove(url) && !TrashService.isInsideATrash(url),
             bundleIdentifier: bundleIdentifier,
             name: displayName(of: url, identifier: bundleIdentifier),
             bundleName: info["CFBundleName"] as? String,

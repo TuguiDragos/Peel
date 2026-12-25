@@ -244,7 +244,8 @@ struct LeftoversCommand: AsyncParsableCommand {
         // Printed in JSON mode too, on standard error, so a script that reads an empty list still learns what
         // was left out or couldn't be checked.
         if let stays {
-            Output.note("\(stays) While it stays, `peel uninstall` moves none of its files.")
+            let itsFiles = uninstallation.isAppInTheTrash ? "" : " While it stays, `peel uninstall` moves none of its files."
+            Output.note(stays + itsFiles)
         }
         if uninstallation.isAppInTheTrash {
             Output.note(Self.inTheTrash(target))
@@ -586,10 +587,11 @@ struct UninstallCommand: AsyncParsableCommand {
     }
 
     /// Why the move would leave the app itself where it is now, by every check it makes, a program running from the
-    /// bundle among them, or nil when it would move.
+    /// bundle among them, or nil when it would move or is in the Trash already.
     static func refusalOfTheMove(
         of uninstallation: Uninstallation, by service: TrashService
     ) async -> TrashFailure.Reason? {
+        guard !uninstallation.isAppInTheTrash else { return nil }
         let app = uninstallation.app.url
         let running: Set<URL> = uninstallation.uninstallsItself?.letsItsProgramsRun == true ? [app] : []
         return await service.refusalsNow(ofApps: [app], lettingTheirProgramsRun: running)[app]
@@ -817,7 +819,8 @@ struct UninstallCommand: AsyncParsableCommand {
         return CommandFailure("Moving \(name) to the Trash needs administrator access. Remove it with the Peel app.")
     }
 
-    /// Why `peel uninstall` leaves the app itself where it is, in the words it says it, or nil when it moves it.
+    /// Why `peel uninstall` leaves the app itself where it is, in the words it says it, or nil when it moves it or it
+    /// is in the Trash already.
     static func whyItStays(
         _ uninstallation: Uninstallation, isProtectedByPrivacy: (URL) -> Bool = FileAccess.isProtectedByPrivacy
     ) -> CommandFailure? {
@@ -826,6 +829,7 @@ struct UninstallCommand: AsyncParsableCommand {
             ?? keptByMacOS(app) ?? partOfAnotherPackage(app) {
             return refusal
         }
+        guard !uninstallation.isAppInTheTrash else { return nil }
         if uninstallation.isAppOnAReadOnlyDisk {
             return CommandFailure(
                 "\(Output.plain(app.name)) is on a disk that can only be read, so nothing can move it to the Trash."
@@ -1167,7 +1171,7 @@ struct UninstallCommand: AsyncParsableCommand {
 
     static func whatFailed(_ result: TrashResult, plan: UninstallPlan, app: InstalledApp) async -> [String] {
         var notes = result.failures.map { "Couldn't move \(Output.plain(Output.path($0.url))): \($0.reason.summary)" }
-        if result.trashed.isEmpty, plan.moving.count > 1 {
+        if result.trashed.isEmpty, plan.moving.count > 1, plan.moving.contains(where: { $0.url == plan.app }) {
             notes.append("\(Output.plain(app.name)) stayed, so its files were left where they are.")
         }
         // macOS refuses to move another developer's app without App Management, and it names no permission.

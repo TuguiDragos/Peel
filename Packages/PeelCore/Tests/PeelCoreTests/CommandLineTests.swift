@@ -94,6 +94,22 @@ struct CommandLineTests {
         #expect(UninstallCommand.whyItStays(plan, isProtectedByPrivacy: { _ in false }) == nil)
     }
 
+    @Test func theMoveRefusesNothingToAnAppAlreadyInTheTrash() async throws {
+        let directory = try TemporaryDirectory()
+        let bundle = try directory.directory("home/.Trash/Editor.app")
+        let service = TrashService(environment: SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )) { $0 }
+        let editor = InstalledApp(url: bundle, bundleIdentifier: "org.example.editor", name: "Editor")
+        var plan = uninstallation(app: editor, leftovers: [])
+        #expect(await UninstallCommand.refusalOfTheMove(of: plan, by: service) == .guarded(.protectedLocation))
+
+        plan.isAppInTheTrash = true
+
+        #expect(await UninstallCommand.refusalOfTheMove(of: plan, by: service) == nil)
+    }
+
     @Test func leftoversSaysWhyTheAppItselfWouldStay() throws {
         let editor = InstalledApp(
             url: URL(filePath: "/Applications/Editor.app", directoryHint: .isDirectory),
@@ -1346,6 +1362,16 @@ struct CommandLineTests {
             trashed: [TrashedItem(originalURL: app.url, trashedURL: URL(filePath: "/Users/me/.Trash/Editor.app"), date: .now)],
             failures: [TrashFailure(url: cache, reason: .changedSinceScan)]
         )
+
+        var inTheTrash = uninstallation(
+            app: app, leftovers: [leftover(cache), leftover(URL(filePath: "/Users/me/Library/Logs/com.example.editor"))]
+        )
+        inTheTrash.isAppInTheTrash = true
+        let locked = await UninstallCommand.whatFailed(
+            TrashResult(failures: [TrashFailure(url: cache, reason: .notPermitted)]),
+            plan: UninstallPlan.make(inTheTrash, keepLeftovers: false, refusal: { _ in nil }), app: app
+        )
+        #expect(locked == ["Couldn't move /Users/me/Library/Caches/com.example.editor: not permitted"])
 
         let nothingMoved = await UninstallCommand.whatFailed(refused, plan: plan, app: app)
         let appWentAndOneFileStayed = await UninstallCommand.whatFailed(partly, plan: plan, app: app)

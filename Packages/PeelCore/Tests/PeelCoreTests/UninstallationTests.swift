@@ -1121,6 +1121,68 @@ struct UninstallationTests {
         #expect(several.total(canUseHelper: true) == total)
     }
 
+    @Test(.permissionsHold, arguments: [true, false])
+    func anAppInTheTrashItsAccountCannotWriteLeavesItsLeftoversToMove(canUseHelper: Bool) async throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        try directory.file("home/Library/Preferences/org.example.app.plist")
+        let environment = SearchEnvironment(homeDirectory: home, rootDirectory: directory.url.appending(path: "root"))
+        func plan(_ place: String) async throws -> (one: Uninstallation, several: BulkUninstallation) {
+            let bundle = try directory.directory(place)
+            try directory.file("\(place)/Contents/Info.plist", bytes: 4_096)
+            try directory.setPermissions(0o555, of: place)
+            defer { try? directory.setPermissions(0o755, of: place) }
+            let installed = InstalledApp(url: bundle, bundleIdentifier: "org.example.app", name: "Example")
+            return (
+                await Uninstallation.prepare(installed, installedApps: [installed], environment: environment),
+                await BulkUninstallation.prepare([installed], installedApps: [installed], environment: environment)
+            )
+        }
+
+        let thrownAway = try await plan("home/.Trash/Example.app")
+        #expect(!thrownAway.one.appStays(canUseHelper: canUseHelper))
+        for suggested in [
+            thrownAway.one.suggestedSelection(canUseHelper: canUseHelper),
+            thrownAway.several.suggestedSelection(canUseHelper: canUseHelper),
+        ] {
+            #expect(suggested.map(\.lastPathComponent) == ["org.example.app.plist"])
+        }
+        #expect(UninstallCommand.whyItStays(thrownAway.one, isProtectedByPrivacy: { _ in true }) == nil)
+
+        let inPlace = try await plan("home/Applications/Example.app")
+        #expect(inPlace.one.appRequiresPrivileges && inPlace.one.appStays(canUseHelper: false))
+        #expect(UninstallCommand.whyItStays(inPlace.one, isProtectedByPrivacy: { _ in false }) != nil)
+    }
+
+    /// The helper reaches the Trash of the home and of no other disk.
+    @Test(.permissionsHold) func anAppInTheTrashOfAnotherDiskLeavesItsLeftoversToMove() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Preferences/org.example.app.plist")
+        let disk = try await ScratchVolume(
+            fileSystem: "APFS", mountedAt: directory.url.appending(path: "disk", directoryHint: .isDirectory), owners: true
+        )
+        let bundle = disk.url.appending(path: ".Trashes/\(getuid())/Example.app", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(
+            at: bundle.appending(path: "Contents"), withIntermediateDirectories: true
+        )
+        try PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleIdentifier": "org.example.app"], format: .xml, options: 0
+        ).write(to: bundle.appending(path: "Contents/Info.plist"))
+        try directory.setPermissions(0o555, of: bundle)
+        defer { try? directory.setPermissions(0o755, of: bundle) }
+        let app = try #require(AppInspector.inspect(bundle))
+        #expect(FileAccess.requiresPrivilegesToRemove(bundle) && !app.requiresPrivileges)
+
+        let plan = await Uninstallation.prepare(app, installedApps: [app], environment: SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        ))
+
+        #expect(!plan.isAppBeyondTheHelper && !plan.appStays(canUseHelper: true))
+        #expect(plan.suggestedSelection(canUseHelper: true).map(\.lastPathComponent) == ["org.example.app.plist"])
+        withExtendedLifetime(disk) {}
+    }
+
     /// Moved alone, an app inside another app's bundle would be cut out of it. It stays, on its own page and among
     /// several apps alike.
     @Test func anAppInsideAnotherAppStaysWithIt() async throws {
