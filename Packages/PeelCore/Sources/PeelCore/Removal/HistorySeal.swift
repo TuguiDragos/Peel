@@ -251,7 +251,25 @@ enum KeychainKey {
     }
 
     static func delete() -> Bool {
-        [errSecSuccess, errSecItemNotFound].contains(SecItemDelete(query as CFDictionary))
+        guard let deleting else { return false }
+        return [errSecSuccess, errSecItemNotFound].contains(SecItemDelete(deleting as CFDictionary))
+    }
+
+    /// The key where Peel puts it, and in the default keychain, where Peel 1.4 put it. An item another program named
+    /// alike in a keychain of its own stays there.
+    static var deleting: [String: Any]? {
+        guard let loginKeychain else { return nil }
+        var item = query
+        item[kSecMatchSearchList as String] = Array(Set([loginKeychain, defaultKeychain ?? loginKeychain]))
+        // Without this, macOS deletes the first item it finds and leaves the others.
+        item[kSecMatchLimit as String] = kSecMatchLimitAll
+        return item
+    }
+
+    @diagnose(DeprecatedDeclaration, as: ignored, reason: "Nothing newer names the default keychain (TN3137)")
+    static var defaultKeychain: SecKeychain? {
+        var keychain: SecKeychain?
+        return SecKeychainCopyDefault(&keychain) == errSecSuccess ? keychain : nil
     }
 
     private static func make() -> SymmetricKey? {

@@ -366,6 +366,14 @@ struct HistorySealTests {
         #expect(CFEqual(added[kSecUseKeychain as String] as CFTypeRef, login))
     }
 
+    @Test func theKeyIsDeletedWhereAPeelPutItAndNowhereElse() throws {
+        let deleting = try #require(KeychainKey.deleting)
+        let asked = try #require(deleting[kSecMatchSearchList as String] as? [SecKeychain])
+
+        #expect(Set(asked) == Set([KeychainKey.loginKeychain, KeychainKey.defaultKeychain].compactMap(\.self)))
+        #expect(CFEqual(deleting[kSecMatchLimit as String] as CFTypeRef, kSecMatchLimitAll))
+    }
+
     @diagnose(DeprecatedDeclaration, as: ignored, reason: "Nothing newer says where a keychain kept in a file is")
     private func path(of keychain: SecKeychain) -> String {
         var length = UInt32(PATH_MAX)
