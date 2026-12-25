@@ -58,7 +58,7 @@ struct FrontmostAppTests {
         let ways = [
             "openSystemSettingsLoginItems", "showExtensionManagementInterface", "PrivilegedHelper.openLoginItemsSettings",
         ]
-        let addresses = /\.open\(\w+\.(?:settingsURL|storageSettingsURL|aboutURL)\)/
+        let addresses = /\.open\((?:\w+\.)?(?:settingsURL|storageSettingsURL|aboutURL)\b/
 
         #expect(sources.count > 100)
         for source in sources {
