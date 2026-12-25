@@ -727,13 +727,12 @@ final class AppLibrary {
     @ObservationIgnored private var lastNames: (revision: Int, names: [String: String])?
     @ObservationIgnored private var lastTeams: (revision: Int, developers: AppDevelopers)?
 
-    /// The apps the user excluded. Worked out again only when the apps or the exclusions change, since each
-    /// check resolves the app's path on disk.
+    /// The apps the user excluded. Worked out again only when the apps or the exclusions change.
     func excludedIDs(by exclusions: Exclusions) -> Set<InstalledApp.ID> {
         if let lastExcluded, lastExcluded.revision == revision, lastExcluded.exclusions == exclusions {
             return lastExcluded.ids
         }
-        let ids = Set(apps.filter(exclusions.excludes).map(\.id))
+        let ids = Set(apps.filter(exclusions.excludesByName).map(\.id))
         lastExcluded = (revision, exclusions, ids)
         return ids
     }

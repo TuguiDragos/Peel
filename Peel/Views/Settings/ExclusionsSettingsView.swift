@@ -114,7 +114,7 @@ struct ExclusionsSettingsView: View {
                     List(selection: $selectedPaths) {
                         ForEach(paths, id: \.self) { path in
                             HStack(spacing: 8) {
-                                AppIcon(url: path)
+                                AppIcon(url: path, isChosen: true)
                                     .frame(width: 16, height: 16)
                                 Text(path.abbreviatedPath)
                                     .lineLimit(1)
@@ -179,7 +179,7 @@ struct ExclusionsSettingsView: View {
                         AppChooser(
                             apps: library.apps.filter { app in
                                 app.bundleIdentifier.map { !exclusions.exclusions.excludes(bundleIdentifier: $0) }
-                                    ?? !exclusions.exclusions.excludes(app.url)
+                                    ?? !exclusions.exclusions.excludesByName(app.url)
                             }
                         ) { app in
                             isChoosingApp = false
@@ -187,7 +187,7 @@ struct ExclusionsSettingsView: View {
                                 if let identifier = app.bundleIdentifier {
                                     await exclusions.add(bundleIdentifier: identifier)
                                 } else {
-                                    await exclusions.add(paths: [app.url])
+                                    refused = await exclusions.add(paths: [app.url]).map(\.abbreviatedPath)
                                 }
                             }
                         }
@@ -286,11 +286,7 @@ struct ExclusionsSettingsView: View {
             guard let urls = try? result.get() else { return }
             // Excluding a folder as broad as the home folder or `/Applications` would leave the tools with little
             // or nothing to show, without saying why. A bare `/` would protect nothing: `Exclusions` ignores it.
-            let tooBroad = urls.filter { ExclusionsStore.isTooBroad($0) }
-            refused = tooBroad.map(\.abbreviatedPath)
-            let keeping = urls.filter { url in !tooBroad.contains(url) }
-            guard !keeping.isEmpty else { return }
-            Task { await exclusions.add(paths: keeping) }
+            Task { refused = await exclusions.add(paths: urls).map(\.abbreviatedPath) }
         }
         .alert(
             "Peel couldn’t list these files again",

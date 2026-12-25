@@ -95,7 +95,7 @@ final class RemovalPlan: UninstallPlan {
 
     /// Read from the exclusions, not the scan, so it holds from the first frame and as soon as they change.
     var isExcluded: Bool {
-        ExclusionsStore.shared.exclusions.excludes(app)
+        ExclusionsStore.shared.exclusions.excludesByName(app)
     }
 
     /// The app's other copies that stay installed, which share its privacy permissions.
@@ -104,8 +104,7 @@ final class RemovalPlan: UninstallPlan {
     }
 
     var mayResetPrivacy: Bool {
-        let exclusions = ExclusionsStore.shared.exclusions
-        return exclusions.isKnown && !exclusions.excludes(app)
+        ExclusionsStore.shared.exclusions.isKnown && !isExcluded
     }
 
     /// Resets the app's privacy permissions, as asked from its page, and tells VoiceOver how it went in the words the

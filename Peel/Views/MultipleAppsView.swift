@@ -155,7 +155,7 @@ struct MultipleAppsView: View {
 
     /// Whether moving one of the apps needs the helper while it can't act, which the skeleton knows before the scan.
     private var skeletonNeedsHelper: Bool {
-        !helper.canAct && plan.apps.contains { FileAccess.requiresPrivilegesToRemove($0.url) }
+        !helper.canAct && plan.apps.contains(where: \.requiresPrivileges)
     }
 
     private var skeletonRows: SeveralAppsSkeleton.Rows {

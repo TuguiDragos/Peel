@@ -794,4 +794,22 @@ struct ExclusionsReachEveryScannerTests {
             #expect(!Exclusions.isTooBroad(URL(filePath: path), home: home), "\(path) was refused")
         }
     }
+
+    /// What a view asks while it is drawn goes by names, since a link can lead to a disk that does not answer.
+    @Test func aQuestionByNameFollowsNoLink() throws {
+        let directory = try TemporaryDirectory()
+        let named = try directory.file("Work/report.txt"), work = named.deletingLastPathComponent()
+        let link = directory.url.appending(path: "Link"), all = directory.url.appending(path: "All")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: work)
+        try FileManager.default.createSymbolicLink(at: all, withDestinationURL: URL(filePath: "/Applications"))
+        let exclusions = Exclusions(paths: [work])
+
+        let throughTheLink = link.appending(path: "report.txt")
+        #expect(exclusions.excludesByName(named) && exclusions.excludes(throughTheLink))
+        #expect(!exclusions.excludesByName(throughTheLink))
+        #expect(exclusions.reasons(excludingByName: named, app: nil).folders == [work.standardized])
+        #expect(exclusions.reasons(excludingByName: throughTheLink, app: nil).isEmpty)
+        #expect(Exclusions.isTooBroad(all) && !Exclusions.isTooBroad(byName: all))
+        #expect(Exclusions.isTooBroad(byName: .homeDirectory) && Exclusions.isTooBroad(byName: URL(filePath: "/users")))
+    }
 }

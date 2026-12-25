@@ -754,12 +754,61 @@ struct AppInspectorTests {
         #expect(AppInspector.whyUnreadable(empty) == .noInfo)
     }
 
+    /// The page of an app says whether it is excluded without asking its disk, which can stop answering.
+    @Test func anAppReadThroughALinkKeepsWhereTheLinkLed() throws {
+        let info = try PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleIdentifier": "org.example.tide"], format: .xml, options: 0
+        )
+        let directory = try TemporaryDirectory()
+        try directory.file("Real/Tide.app/Contents/Info.plist", contents: info)
+        let folder = PathPattern.canonical(directory.url)
+        let real = folder.appending(path: "Real"), link = folder.appending(path: "Linked")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: real)
+
+        let own = try #require(AppInspector.inspect(real.appending(path: "Tide.app", directoryHint: .isDirectory)))
+        let linked = try #require(AppInspector.inspect(link.appending(path: "Tide.app", directoryHint: .isDirectory)))
+        try FileManager.default.removeItem(at: link)
+
+        #expect(own.realURL == nil)
+        #expect(linked.realURL.map(PathPattern.comparablePath) == PathPattern.comparablePath(of: own.url))
+        let exclusions = Exclusions(paths: [real])
+        #expect(exclusions.excludesByName(own) && exclusions.excludesByName(linked))
+        #expect(!exclusions.excludes(linked), "the disk was asked, and the link is gone")
+        #expect(!Exclusions(paths: [folder.appending(path: "Other")]).excludesByName(linked))
+        #expect(Exclusions(bundleIdentifiers: ["org.example.tide"]).excludesByName(linked))
+    }
+
+    @Test func theReadingOfAnAppSaysWhetherMovingItNeedsAnAdministrator() throws {
+        let info = try PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleIdentifier": "org.example.tide"], format: .xml, options: 0
+        )
+        let directory = try TemporaryDirectory()
+        try directory.file("Open/Tide.app/Contents/Info.plist", contents: info)
+        try directory.file("Closed/Tide.app/Contents/Info.plist", contents: info)
+        try directory.setPermissions(0o500, of: "Closed")
+        defer { try? directory.setPermissions(0o700, of: "Closed") }
+        let app = { (folder: String) in
+            AppInspector.inspect(directory.url.appending(path: "\(folder)/Tide.app", directoryHint: .isDirectory))
+        }
+
+        #expect(app("Open")?.requiresPrivileges == false)
+        #expect(app("Closed")?.requiresPrivileges == true)
+    }
+
+    @Test(arguments: [
+        ("/x/Work/", UTType.folder), ("/x/Work", .folder), ("/x/v2.1/", .folder), ("/x/Report.pdf", .pdf),
+        ("/x/Tide.app/", .applicationBundle), ("/x/notes.zzqx", .data),
+    ])
+    func whatAPersonChoseIsKnownByItsNameUntilItsDiskAnswers(path: String, kind: UTType) {
+        #expect(AppInspector.kind(named: URL(filePath: path, directoryHint: .inferFromPath)) == kind)
+    }
+
     @Test func aFolderWhoseDiskDoesNotAnswerHasTheIconOfAnyFolder() async throws {
         let disk = DispatchSemaphore(value: 0)
         defer { disk.signal() }
         let answered = Mutex(false)
 
-        let icon = await AppInspector.icon(ofFolderAt: URL(filePath: "/nowhere/Silent"), within: 0.2) { url in
+        let icon = await AppInspector.icon(ofChosen: URL(filePath: "/nowhere/Silent"), within: 0.2) { url in
             _ = disk.wait(timeout: .now() + 3_600)
             answered.withLock { $0 = true }
             return NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false))

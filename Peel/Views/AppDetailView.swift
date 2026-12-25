@@ -332,7 +332,7 @@ struct AppDetailView: View {
         return AppPageSkeleton.Facts(
             pages: AppPageSkeleton.pages(of: plan.app),
             readsOnly: readsOnly,
-            needsHelper: !readsOnly && !helper.canAct && FileAccess.requiresPrivilegesToRemove(plan.app.url),
+            needsHelper: !readsOnly && !helper.canAct && plan.app.requiresPrivileges,
             // The commands the app's own files name; Homebrew's record of the app usually goes with it.
             commands: makersCommands ?? (readsOnly ? [] : CommandToRun.of(
                 plan.app, first: CommandToRunFirst.of(plan.app), leftInTheSystem: LeftInTheSystem.of(plan.app),

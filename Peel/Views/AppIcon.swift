@@ -13,11 +13,11 @@ struct AppIcon: View {
     nonisolated static let inATable: CGFloat = 18
 
     let url: URL
-    /// A folder the person chose for apps, which can be on a disk that doesn't answer.
-    var isAChosenFolder = false
+    /// A file or folder the person chose, such as one to exclude, which can be on a disk that doesn't answer.
+    var isChosen = false
 
     var body: some View {
-        Image(nsImage: isAChosenFolder ? IconCache.icon(forChosenFolder: url) : IconCache.icon(for: url))
+        Image(nsImage: isChosen ? IconCache.icon(forChosen: url) : IconCache.icon(for: url))
             .resizable()
             .aspectRatio(contentMode: .fit)
             .accessibilityIgnoresInvertColors()
@@ -109,15 +109,13 @@ enum IconCache {
             ? workspace.icon(for: .folder) : workspace.icon(forFile: url.path(percentEncoded: false))
     }
 
-    /// A folder chosen for apps, built away from the main thread too.
-    nonisolated private static let chosenFolders = AppIconStore(
-        make: { await AppInspector.icon(ofFolderAt: $0) }, arrived: { IconArrivals.shared.arrived() }
+    /// What the person chose, built away from the main thread too.
+    nonisolated private static let chosen = AppIconStore(
+        make: { await AppInspector.icon(ofChosen: $0) }, arrived: { IconArrivals.shared.arrived() }
     )
 
     /// What a row shows for an app until its own icon is built.
     @MainActor static let anyApp = NSWorkspace.shared.icon(for: .applicationBundle)
-    /// What a row shows for a chosen folder until its own icon is built.
-    @MainActor static let anyFolder = NSWorkspace.shared.icon(for: .folder)
 
     @MainActor
     static func icon(for url: URL) -> NSImage {
@@ -128,10 +126,11 @@ enum IconCache {
     }
 
     @MainActor
-    static func icon(forChosenFolder url: URL) -> NSImage {
+    static func icon(forChosen url: URL) -> NSImage {
+        guard !url.isNamedAsAnApp else { return icon(for: url) }
         _ = IconStyle.shared.revision
         _ = IconArrivals.shared.count
-        return chosenFolders.icon(for: url) ?? anyFolder
+        return chosen.icon(for: url) ?? AppInspector.iconOfItsKind(url)
     }
 
     /// Builds and draws the icons of the apps a list shows, and keeps them until they are forgotten.
@@ -159,7 +158,7 @@ enum IconCache {
     @MainActor
     static func forgetAll() {
         apps.forgetAll()
-        chosenFolders.forgetAll()
+        chosen.forgetAll()
         files.forgetAll()
     }
 

@@ -22,7 +22,7 @@ struct AppFoldersSection: View {
                 List(selection: $selected) {
                     ForEach(folders, id: \.self) { folder in
                         HStack(spacing: 8) {
-                            AppIcon(url: folder, isAChosenFolder: true)
+                            AppIcon(url: folder, isChosen: true)
                                 .frame(width: 16, height: 16)
                             Text(folder.abbreviatedPath)
                                 .lineLimit(1)

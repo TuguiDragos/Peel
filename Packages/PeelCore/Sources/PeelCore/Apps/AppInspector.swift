@@ -247,6 +247,8 @@ public enum AppInspector {
 
         return InstalledApp(
             url: url,
+            realURL: realURL(of: url),
+            requiresPrivileges: FileAccess.requiresPrivilegesToRemove(url),
             bundleIdentifier: bundleIdentifier,
             name: displayName(of: url, identifier: bundleIdentifier),
             bundleName: info["CFBundleName"] as? String,
@@ -290,6 +292,11 @@ public enum AppInspector {
             ) || CommandToRunFirst.runsAPackageInside(team: signing.teamIdentifier, identifier: bundleIdentifier)
                 ? CodeSignature.sealHolds(at: url) : nil
         )
+    }
+
+    private static func realURL(of url: URL) -> URL? {
+        let real = PathPattern.canonicalWithoutOpening(url)
+        return PathPattern.comparablePath(of: real) == PathPattern.comparablePath(of: url) ? nil : real
     }
 
     /// The version `app` runs for the account at `home` when it updated itself outside its bundle, asked again from
@@ -388,17 +395,29 @@ public enum AppInspector {
         return ownIcon(ofAppAt: url) ?? NSWorkspace.shared.icon(for: .applicationBundle)
     }
 
-    /// A folder's icon, read on a thread of its own within `budget`: the folder can be on a network disk that stopped
-    /// answering, and then the icon of any folder stands for it.
-    public static func icon(ofFolderAt url: URL, within budget: TimeInterval = FileSize.budget) async -> NSImage {
-        await icon(ofFolderAt: url, within: budget) { NSWorkspace.shared.icon(forFile: $0.path(percentEncoded: false)) }
+    /// The icon of a file or folder a person chose, read on a thread of its own within `budget`: it can be on a network
+    /// disk that stopped answering, and then the icon of its kind stands for it.
+    public static func icon(ofChosen url: URL, within budget: TimeInterval = FileSize.budget) async -> NSImage {
+        await icon(ofChosen: url, within: budget) { NSWorkspace.shared.icon(forFile: $0.path(percentEncoded: false)) }
     }
 
     static func icon(
-        ofFolderAt url: URL, within budget: TimeInterval, reading read: @escaping @Sendable (URL) -> NSImage
+        ofChosen url: URL, within budget: TimeInterval, reading read: @escaping @Sendable (URL) -> NSImage
     ) async -> NSImage {
         let answer = await SlowRead.answer(within: budget) { _ in ReadIcon(read(url)) }
-        return answer?.image ?? NSWorkspace.shared.icon(for: .folder)
+        return answer?.image ?? iconOfItsKind(url)
+    }
+
+    /// The icon of any file or folder named as `url` is, which asks no disk.
+    public static func iconOfItsKind(_ url: URL) -> NSImage {
+        NSWorkspace.shared.icon(for: kind(named: url))
+    }
+
+    static func kind(named url: URL) -> UTType {
+        let isAFolder = url.hasDirectoryPath
+        let named = UTType(filenameExtension: url.pathExtension, conformingTo: isAFolder ? .directory : .data)
+        if let named, !named.isDynamic { return named }
+        return isAFolder || url.pathExtension.isEmpty ? .folder : .data
     }
 
     /// An image read on one thread and drawn on another.

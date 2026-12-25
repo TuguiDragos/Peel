@@ -7,7 +7,8 @@ import SwiftUI
 /// Excluding adds the item to the list Settings keeps, and every tool stops offering it; an excluded item's menu
 /// takes it off again. An app is added by its identifier, as Settings does, so it stays excluded wherever it moves.
 /// Excluding is off while the list can't be read, since adding to it then would start it over and drop what
-/// it held, and for anything Settings refuses as too broad.
+/// it held, and for anything Settings refuses as too broad. The menu goes by the name of the item, since it is drawn on
+/// the main thread, and where a link leads is asked once a command is chosen.
 struct ItemMenu: View {
     @Environment(\.openSettings) private var openSettings
     let url: URL
@@ -41,7 +42,7 @@ struct ItemMenu: View {
     /// Takes off the list exactly what excludes the item. An excluded folder or app around it holds other things too,
     /// so that one is named and left to Settings.
     @ViewBuilder private var wayBack: some View {
-        let reasons = ExclusionsStore.shared.exclusions.reasons(excluding: url, app: appIdentifier)
+        let reasons = ExclusionsStore.shared.exclusions.reasons(excludingByName: url, app: appIdentifier)
         if let around = reasons.folders.first?.lastPathComponent ?? reasons.apps.first {
             Text("Excluded with “\(around)”")
             Button("Open Exclusions in Settings…", systemImage: "gearshape") {
@@ -50,13 +51,11 @@ struct ItemMenu: View {
         } else {
             Button("Include in Peel", systemImage: "hand.raised.slash") {
                 Task {
-                    if let identifier = reasons.identifier {
-                        await ExclusionsStore.shared.remove(bundleIdentifiers: [identifier])
-                    }
-                    await ExclusionsStore.shared.remove(paths: reasons.paths)
+                    guard await !ExclusionsStore.shared.include(url, app: appIdentifier) else { return }
+                    SettingsPane.exclusions.open(with: openSettings)
                 }
             }
-            .disabled(ExclusionsStore.shared.exclusions.isUnreadable || reasons.isEmpty)
+            .disabled(ExclusionsStore.shared.exclusions.isUnreadable)
         }
     }
 
@@ -65,13 +64,17 @@ struct ItemMenu: View {
             Task {
                 if let appIdentifier {
                     await ExclusionsStore.shared.add(bundleIdentifier: appIdentifier)
-                } else {
-                    await ExclusionsStore.shared.add(paths: [url])
+                } else if await !ExclusionsStore.shared.add(paths: [url]).isEmpty {
+                    let alert = NSAlert()
+                    alert.messageText = String(localized: "That folder can’t be excluded.")
+                    alert.informativeText = String(localized: "That would hide too much from Peel. Choose the folders inside it that matter to you.\n\n\(url.abbreviatedPath)")
+                    alert.runModal()
                 }
             }
         }
         .disabled(
-            ExclusionsStore.shared.exclusions.isUnreadable || (appIdentifier == nil && ExclusionsStore.isTooBroad(url))
+            ExclusionsStore.shared.exclusions.isUnreadable
+                || appIdentifier == nil && Exclusions.isTooBroad(byName: url)
         )
     }
 }

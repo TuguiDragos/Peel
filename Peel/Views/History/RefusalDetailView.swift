@@ -42,7 +42,7 @@ struct RefusalDetailView: View {
                 ForEach(Array(batch.records.enumerated()), id: \.element.id) { index, record in
                     RefusalRecordRow(
                         record: record,
-                        isExcluded: excluded.excludes(record.url),
+                        isExcluded: excluded.excludesByName(record.url),
                         isStillThere: there.contains(record.id),
                         isFirst: index == 0
                     )

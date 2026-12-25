@@ -1052,6 +1052,9 @@ Every change is below, in detail.
 - The note on what Peel could not read no longer waits for a network disk that stopped answering, here and in `peel`.
 - Peel no longer stops while a network disk it shows a path of stops answering, as Duplicates did with a folder on
   such a disk: paths are compared without asking the disk.
+- The window no longer freezes when you open the page of an app on a network disk that stopped answering, choose it
+  among several apps, or Control-click a file there. Nor does it when the Exclusions tab of Settings lists something on
+  such a disk.
 - The Weather, PPM, and ResponseKit folders that macOS keeps are known as its own, so an uninstall no longer looks
   inside them.
 - The Categories, CallHistoryTransactions, and IntelligenceFlow folders that macOS keeps in Application Support, and

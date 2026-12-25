@@ -82,7 +82,7 @@ final class ResetPlan {
 
     /// Read from the exclusions, not the scan, so an app excluded while the sheet is open shows at once.
     var isExcluded: Bool {
-        ExclusionsStore.shared.exclusions.excludes(app)
+        ExclusionsStore.shared.exclusions.excludesByName(app)
     }
 
     var canResetPrivacy: Bool {

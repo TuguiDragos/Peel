@@ -47,12 +47,18 @@ final class ExclusionsStore {
         await inTurn { [self] in show(withUnsaved(await store.load())) }
     }
 
-    static func isTooBroad(_ url: URL) -> Bool {
-        Exclusions.isTooBroad(url)
+    /// Adds `paths`, except those too broad to exclude, which it returns. Where a link among them leads is asked of
+    /// its disk away from the main thread.
+    func add(paths: [URL]) async -> [URL] {
+        let tooBroad = await Self.tooBroad(among: paths)
+        let kept = paths.filter { !tooBroad.contains($0) }
+        if !kept.isEmpty { await change { $0.add(kept) } }
+        return tooBroad
     }
 
-    func add(paths: [URL]) async {
-        await change { $0.add(paths) }
+    @concurrent
+    private nonisolated static func tooBroad(among paths: [URL]) async -> [URL] {
+        paths.filter { Exclusions.isTooBroad($0) }
     }
 
     func add(bundleIdentifier: String) async {
@@ -65,6 +71,25 @@ final class ExclusionsStore {
 
     func remove(bundleIdentifiers: [String]) async {
         await change { $0.bundleIdentifiers.subtract(bundleIdentifiers) }
+    }
+
+    /// Takes off the list what excludes the item at `url`, `app` being its identifier when it is an app. False when
+    /// that is a folder or an app around it, which holds other things too, and stays for Settings to take off.
+    func include(_ url: URL, app: String?) async -> Bool {
+        let reasons = await Self.reasons(excluding: url, app: app, on: exclusions)
+        guard !reasons.isEmpty, reasons.folders.isEmpty, reasons.apps.isEmpty else { return false }
+        await change { list in
+            if let identifier = reasons.identifier { list.bundleIdentifiers.remove(identifier) }
+            list.remove(reasons.paths)
+        }
+        return true
+    }
+
+    @concurrent
+    private nonisolated static func reasons(
+        excluding url: URL, app: String?, on list: Exclusions
+    ) async -> Exclusions.Reasons {
+        list.reasons(excluding: url, app: app)
     }
 
     /// Replaces a list that could not be read, which the store keeps under another name, and reads the list again.

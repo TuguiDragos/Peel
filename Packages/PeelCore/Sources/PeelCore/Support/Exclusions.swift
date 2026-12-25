@@ -153,6 +153,10 @@ public struct Exclusions: Sendable, Codable, Hashable {
         return ProtectedData.spellings(named: Set(places + [path]))
     }
 
+    private static func namesAlone(of url: URL) -> Set<String> {
+        names(of: url) { [$0] }
+    }
+
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let paths = try container.decodeIfPresent([PathEntry].self, forKey: .paths) ?? []
@@ -203,6 +207,12 @@ public struct Exclusions: Sendable, Codable, Hashable {
     public func excludes(_ url: URL) -> Bool {
         guard !spellings.isEmpty || !appFolderNames.isEmpty else { return false }
         return excludes(spellings: Self.spellings(of: url))
+    }
+
+    /// The same by the name of `url` alone, asking no disk, for what is drawn, as `reasons(excludingByName:app:)` and
+    /// `isTooBroad(byName:)` are. Whatever moves is judged by `excludes(_:)`, which also knows where a link leads.
+    public func excludesByName(_ url: URL) -> Bool {
+        excludes(spellings: Self.namesAlone(of: url))
     }
 
     /// `excludes(_:)` for a path whose spellings are already worked out.
@@ -328,7 +338,14 @@ public struct Exclusions: Sendable, Codable, Hashable {
 
     /// `app` is the identifier of the app the item is, when it is one.
     public func reasons(excluding url: URL, app: String?) -> Reasons {
-        let asked = names(of: url)
+        reasons(excluding: names(of: url), app: app)
+    }
+
+    public func reasons(excludingByName url: URL, app: String?) -> Reasons {
+        reasons(excluding: Self.namesAlone(of: url), app: app)
+    }
+
+    private func reasons(excluding asked: Set<String>, app: String?) -> Reasons {
         let sorted = paths.sorted { $0.path(percentEncoded: false) < $1.path(percentEncoded: false) }
         return Reasons(
             identifier: app.flatMap { bundleIdentifiers.contains($0) ? $0 : nil },
@@ -347,6 +364,12 @@ public struct Exclusions: Sendable, Codable, Hashable {
 
     public func excludes(_ app: InstalledApp) -> Bool {
         app.bundleIdentifier.map(excludes(bundleIdentifier:)) == true || excludes(app.url)
+    }
+
+    /// The same by what the reading of `app` found, for what is drawn.
+    public func excludesByName(_ app: InstalledApp) -> Bool {
+        app.bundleIdentifier.map(excludes(bundleIdentifier:)) == true || excludesByName(app.url)
+            || app.realURL.map(excludesByName) == true
     }
 
     /// Whether `brew uninstall`, or an upgrade, which deletes the version it replaces, would delete something excluded:
@@ -442,10 +465,22 @@ extension Exclusions {
     /// nothing at all, since a bare `/` would match everything and is ignored. It is judged on every spelling
     /// matching reads, so the same folder written in another case is as broad.
     public static func isTooBroad(_ url: URL, home: URL = .homeDirectory) -> Bool {
+        isTooBroad(spellings(of: url), broad: broadPlaces(in: home))
+    }
+
+    public static func isTooBroad(byName url: URL) -> Bool {
+        isTooBroad(namesAlone(of: url), broad: broadPlacesHere)
+    }
+
+    private static func isTooBroad(_ asked: Set<String>, broad: Set<String>) -> Bool {
+        asked.contains { PathComponents.of($0).count < 2 } || !asked.isDisjoint(with: broad)
+    }
+
+    private static let broadPlacesHere = broadPlaces(in: .homeDirectory)
+
+    private static func broadPlaces(in home: URL) -> Set<String> {
         let topFolders = ["/Applications", "/Library", "/System", "/Users", "/Volumes"].map { URL(filePath: $0) }
-        let broad = Set(([home, home.appending(path: "Library")] + topFolders).flatMap(spellings(of:)))
-        let asked = spellings(of: url)
-        return asked.contains { PathComponents.of($0).count < 2 } || !asked.isDisjoint(with: broad)
+        return Set(([home, home.appending(path: "Library")] + topFolders).flatMap(spellings(of:)))
     }
 }
 

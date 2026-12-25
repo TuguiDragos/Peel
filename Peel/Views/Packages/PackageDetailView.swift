@@ -236,7 +236,7 @@ struct PackageDetailView: View {
 
     /// Read from the exclusions, not the scan, so it holds as soon as they change.
     private var isForAnExcludedApp: Bool {
-        receipt.apps.contains(where: ExclusionsStore.shared.exclusions.excludes)
+        receipt.apps.contains(where: ExclusionsStore.shared.exclusions.excludesByName)
     }
 
     private var forgettingWaitsForTheHelper: Bool {
