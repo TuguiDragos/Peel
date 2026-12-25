@@ -1085,6 +1085,8 @@ Every change is below, in detail.
 - `peel leftovers` no longer says that Peel will not move an app already in the Trash, beside the line that what it left
   behind can still go, and its `appStays` is `null` then, as in the dry run of `peel uninstall`. When none of those files
   could move, `peel uninstall` no longer says that the app stayed.
+- For an app `peel` never moves, such as Safari, or one that its maker or Finder removes, `peel leftovers` and the dry
+  run of `peel uninstall` give that reason alone. While the app was open they told you to quit it first.
 - `peel uninstall` says which folder of the app or its maker the move leaves empty and takes too.
 - `peel duplicates` and `peel projects` say when the disk of a folder they are given didn't answer in time, instead of
   waiting for its server before they start.

@@ -110,6 +110,29 @@ struct CommandLineTests {
         #expect(await UninstallCommand.refusalOfTheMove(of: plan, by: service) == nil)
     }
 
+    @Test func anAppPeelNeverMovesIsNotToldToQuitFirst() {
+        func app(_ name: String, isSystemProtected: Bool = false) -> InstalledApp {
+            InstalledApp(
+                url: URL(filePath: "/Applications/\(name).app", directoryHint: .isDirectory),
+                bundleIdentifier: "org.example.\(name.lowercased())", name: name, isSystemProtected: isSystemProtected
+            )
+        }
+        func reasons(_ app: InstalledApp, needsAnAdministrator: Bool = false) -> [String] {
+            UninstallCommand.reasonsItStays(
+                Uninstallation(
+                    app: app, appSize: 1, appRequiresPrivileges: needsAnAdministrator,
+                    scan: LeftoverScan(leftovers: [], unreadableLocations: [])
+                ),
+                excluded: "Excluded.", running: "Quit it first."
+            )
+        }
+
+        #expect(reasons(app("Notes", isSystemProtected: true)) == ["macOS protects Notes, so it can't be removed."])
+        #expect(reasons(app("Editor")) == ["Excluded.", "Quit it first."])
+        let inOrder = reasons(app("Admin"), needsAnAdministrator: true)
+        #expect(inOrder.count == 3 && inOrder.prefix(2) == ["Excluded.", "Quit it first."])
+    }
+
     @Test func leftoversSaysWhyTheAppItselfWouldStay() throws {
         let editor = InstalledApp(
             url: URL(filePath: "/Applications/Editor.app", directoryHint: .isDirectory),

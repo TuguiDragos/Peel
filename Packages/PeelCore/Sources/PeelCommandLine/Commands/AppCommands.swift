@@ -231,9 +231,8 @@ struct LeftoversCommand: AsyncParsableCommand {
             )
         }
         let leftovers = uninstallation.scan.leftovers.filter { all || $0.match.isRecommended }
-        // In the order `peel uninstall` finds it.
-        var stays = await UninstallCommand.whileRunning(target, among: apps)?.description
-            ?? UninstallCommand.whyItStays(uninstallation)?.description
+        let running = await UninstallCommand.whileRunning(target, among: apps)?.description
+        var stays = UninstallCommand.reasonsItStays(uninstallation, running: running).first
         if stays == nil, let refusal = await UninstallCommand.refusalOfTheMove(
             of: uninstallation, by: TrashService(exclusions: exclusions)
         ) {
@@ -819,15 +818,34 @@ struct UninstallCommand: AsyncParsableCommand {
         return CommandFailure("Moving \(name) to the Trash needs administrator access. Remove it with the Peel app.")
     }
 
+    /// Why the app stays, in the order `peel uninstall` stops at each reason. An app it never moves has that one alone,
+    /// since quitting the app or taking it off the exclusions would not let it go.
+    static func reasonsItStays(
+        _ uninstallation: Uninstallation, excluded: String? = nil, running: String?
+    ) -> [String] {
+        if let never = neverMoves(
+            uninstallation.app, installedSystemExtensions: uninstallation.installedSystemExtensions
+        ) {
+            return [never.description]
+        }
+        return [excluded, running, whyItStays(uninstallation)?.description].compactMap(\.self)
+    }
+
+    static func neverMoves(
+        _ app: InstalledApp, installedSystemExtensions: CarriedSystemExtensions
+    ) -> CommandFailure? {
+        removedElsewhere(app, installedSystemExtensions: installedSystemExtensions)
+            ?? keptByMacOS(app) ?? partOfAnotherPackage(app)
+    }
+
     /// Why `peel uninstall` leaves the app itself where it is, in the words it says it, or nil when it moves it or it
     /// is in the Trash already.
     static func whyItStays(
         _ uninstallation: Uninstallation, isProtectedByPrivacy: (URL) -> Bool = FileAccess.isProtectedByPrivacy
     ) -> CommandFailure? {
         let app = uninstallation.app
-        if let refusal = removedElsewhere(app, installedSystemExtensions: uninstallation.installedSystemExtensions)
-            ?? keptByMacOS(app) ?? partOfAnotherPackage(app) {
-            return refusal
+        if let never = neverMoves(app, installedSystemExtensions: uninstallation.installedSystemExtensions) {
+            return never
         }
         guard !uninstallation.isAppInTheTrash else { return nil }
         if uninstallation.isAppOnAReadOnlyDisk {
@@ -964,10 +982,7 @@ struct UninstallCommand: AsyncParsableCommand {
         let target = try AppLookup.app(matching: app, in: apps)
         if !dryRun {
             let carried = await AppExtensions.installed(carriedBy: target)
-            if let refusal = Self.removedElsewhere(target, installedSystemExtensions: carried)
-                ?? Self.keptByMacOS(target) ?? Self.partOfAnotherPackage(target) {
-                throw refusal
-            }
+            if let never = Self.neverMoves(target, installedSystemExtensions: carried) { throw never }
         }
         try requireAnAnswer()
         if resetPrivacy {
@@ -990,10 +1005,11 @@ struct UninstallCommand: AsyncParsableCommand {
         if resetPrivacy {
             try Self.refuseIfPrivacyIsShared(of: target, withCopies: uninstallation.otherCopies)
         }
-        let access = try Self.note(for: Self.whyItStays(uninstallation), dryRun: dryRun)
+        if !dryRun, let refusal = Self.whyItStays(uninstallation) { throw refusal }
+        let reasons = Self.reasonsItStays(uninstallation, excluded: excluded, running: running)
         let inTheTrash = uninstallation.isAppInTheTrash ? LeftoversCommand.inTheTrash(target) : nil
         let uninstaller = await Self.uninstallerOnThisMac(of: target, exclusions: exclusions)
-        [excluded, running, access, inTheTrash, uninstaller?.advice].compactMap(\.self).forEach(Output.note)
+        (reasons + [inTheTrash, uninstaller?.advice].compactMap(\.self)).forEach(Output.note)
 
         if let note = UnreadableHistory.note() {
             Output.note(note)
@@ -1050,7 +1066,7 @@ struct UninstallCommand: AsyncParsableCommand {
             if output.json {
                 let report = Self.report(
                     app: target, plan: plan, result: nil, privacy: nil, scan: uninstallation.scan,
-                    appStays: excluded ?? running ?? access ?? wontMove, uninstallerOnThisMac: uninstaller?.url
+                    appStays: reasons.first ?? wontMove, uninstallerOnThisMac: uninstaller?.url
                 )
                 try Output.json(report)
             } else if !plan.moving.isEmpty {
