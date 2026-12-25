@@ -624,15 +624,13 @@ public enum ProtectedData: Sendable {
     /// case-insensitive by default, so one file has several names. A check that knew only one of them could be
     /// bypassed by writing another.
     public static func spellings(of path: String) -> Set<String> {
-        var names = privateNames(of: path)
-        let standardized = (path as NSString).standardizingPath
-        if standardized != path {
-            names.formUnion(privateNames(of: standardized))
-        }
-        let resolved = (path as NSString).resolvingSymlinksInPath
-        if resolved != path {
-            names.formUnion(privateNames(of: resolved))
-        }
+        let path = path as NSString
+        return spellings(named: [path as String, path.standardizingPath, path.resolvingSymlinksInPath])
+    }
+
+    /// `spellings(of:)` for a file known by each of `paths`, without asking the disk.
+    public static func spellings(named paths: Set<String>) -> Set<String> {
+        let names = paths.reduce(into: Set()) { $0.formUnion(privateNames(of: $1)) }
         return Set(names.map { name in
             let trimmed = name.count > 1 && name.hasSuffix("/") ? String(name.dropLast()) : name
             return trimmed.lowercased()

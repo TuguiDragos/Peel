@@ -527,6 +527,9 @@ Every change is below, in detail.
   say theirs.
 - A copy of Peel signed otherwise, such as one built from source, says the helper was installed by another copy of Peel
   and offers no Install Helper that would fail, on Home as in Settings.
+- Something you excluded on a network disk that stopped answering no longer keeps Peel, or the `peel` command, from
+  reading your exclusions. Peel waits for that disk for a few seconds, reads the rest of the list meanwhile, and goes on
+  leaving alone what you excluded on it.
 - Peel opens while a folder chosen in General > App Folders is on a network disk that stopped answering. That folder
   stays on the list, where it can be taken off, and is said as not read, and the other folders are still watched for
   apps that arrive or leave.

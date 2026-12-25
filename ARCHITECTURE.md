@@ -504,7 +504,9 @@ uninstall can happen without its question, once the person turned that question 
 - **The exclusions of the person reach every scanner.** An excluded item never appears. The one exception is the jobs
   of an excluded app: Background Items lists them, marked, and acts on none of them, since that page says what runs. A
   folder with something excluded inside is never moved. A folder Peel cannot look into for an excluded app is never
-  moved either, since the helper knows nothing of the exclusions.
+  moved either, since the helper knows nothing of the exclusions. The saved list is known from its names alone. Where
+  the links on the way to each path lead is asked apart, one thread a path and with the budget of a measurement
+  (`FollowedPath`), so a network disk that went silent holds up neither the launch nor a move.
 - **What cannot be read is unknown, never empty or 0:** a size that could not be measured, a list a tool did not
   give, an answer that did not come, and whether an item is still in the Trash when macOS will not let Peel look
   (`TrashedItem.standing`). Each is kept as not known, shown as such, never selected for the person, and never

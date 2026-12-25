@@ -4,15 +4,16 @@ internal import PeelPrivileged
 /// Paths and apps the user asked Peel to leave alone. Excluded items never appear in results and are never removed.
 public struct Exclusions: Sendable, Codable, Hashable {
     public var paths: Set<URL> {
-        didSet { spellings = Self.spellings(of: paths) }
+        didSet { spell(written.filter { paths.contains($0.key) }) }
     }
 
     public var bundleIdentifiers: Set<String> {
         didSet { appFolderNames = Self.folderNames(of: bundleIdentifiers) }
     }
-    /// Every way each excluded path can be written, worked out whenever `paths` changes. A scan asks about
-    /// every file it meets, and working the spellings out again for each one would cost several `lstat` calls.
-    /// Each is kept as its names, since paths are compared name by name.
+    /// Every way each excluded path can be written, worked out once, since that asks the path's disk. A list read from
+    /// its file goes by the names in it until `followingLinks` has asked the disks.
+    private var written: [URL: Set<String>] = [:]
+    /// All of `written`, each as its names, since paths are compared name by name.
     private var spellings: [[String]] = []
     /// The excluded apps' identifiers, lowercase: what sits in a folder of that name is excluded with the app.
     private var appFolderNames: Set<String> = []
@@ -48,9 +49,9 @@ public struct Exclusions: Sendable, Codable, Hashable {
         case bundleIdentifiers
     }
 
-    /// Compares what is excluded. `spellings` and `appFolderNames` are left out, since they are worked out.
+    /// Compares what is excluded, the places the paths lead to included, which can come later than the paths.
     public static func == (one: Exclusions, other: Exclusions) -> Bool {
-        one.paths == other.paths && one.bundleIdentifiers == other.bundleIdentifiers
+        one.paths == other.paths && one.bundleIdentifiers == other.bundleIdentifiers && one.written == other.written
             && one.isUnreadable == other.isUnreadable && one.whyUnreadable == other.whyUnreadable
             && one.hasBeenRead == other.hasBeenRead && one.unreadableEntries == other.unreadableEntries
     }
@@ -94,6 +95,10 @@ public struct Exclusions: Sendable, Codable, Hashable {
     }
 
     public init(paths: Set<URL> = [], bundleIdentifiers: Set<String> = []) {
+        self.init(paths: paths, bundleIdentifiers: bundleIdentifiers, following: FollowedPath.placesNow)
+    }
+
+    private init(paths: Set<URL>, bundleIdentifiers: Set<String>, following: (_ path: String) -> Set<String>) {
         // A URL with no path would exclude everything, so only file URLs with an absolute path are kept.
         self.paths = Set(
             paths.lazy
@@ -101,8 +106,51 @@ public struct Exclusions: Sendable, Codable, Hashable {
                 .map { $0.standardized }
         )
         self.bundleIdentifiers = bundleIdentifiers
-        spellings = Self.spellings(of: self.paths)
         appFolderNames = Self.folderNames(of: bundleIdentifiers)
+        spell(self.paths.reduce(into: [:]) { $0[$1] = Self.names(of: $1, following) })
+    }
+
+    /// The list with the names `other` knows for the paths they share.
+    func knowing(_ other: Exclusions) -> Exclusions {
+        var list = self
+        list.spell(written.merging(other.written.filter { paths.contains($0.key) }) { _, known in known })
+        return list
+    }
+
+    /// Takes `known` for how the paths can be written, and asks the disk only about the others.
+    private mutating func spell(_ known: [URL: Set<String>]) {
+        written = known
+        for path in paths where written[path] == nil { written[path] = Self.names(of: path, FollowedPath.placesNow) }
+        // The root, which has no name, is left out: it would exclude everything.
+        spellings = written.values.joined().map(PathComponents.of).filter { !$0.isEmpty }
+    }
+
+    /// The list with the links on the way to each path followed, so a path is left alone under the name of the place
+    /// it leads to as well. A disk that doesn't answer within `budget` holds up neither the other paths nor the list:
+    /// what is on it is left alone by the names known without asking it. A canceled task still gets the whole list,
+    /// since a move is judged by it.
+    func followingLinks(
+        within budget: TimeInterval = FileSize.budget,
+        reading link: @escaping @Sendable (_ path: String) -> String? = FollowedPath.link(at:)
+    ) async -> Exclusions {
+        let paths = Array(paths)
+        let followed = await Task.detached {
+            await paths.concurrentMap(width: paths.count) { url in
+                let path = PathPattern.comparablePath(of: url)
+                let places = await FollowedPath.places(of: path, within: budget, reading: link)
+                return (url, Self.names(of: url) { _ in places })
+            }
+        }.value
+        var list = self
+        list.spell(written.merging(followed) { _, followed in followed })
+        return list
+    }
+
+    /// Every way `url` can be written, once `following` says where the links on its way lead.
+    private static func names(of url: URL, _ following: (_ path: String) -> Set<String>) -> Set<String> {
+        let path = PathPattern.comparablePath(of: url)
+        let places = following(path).map { PathPattern.comparablePath(of: URL(filePath: $0)) }
+        return ProtectedData.spellings(named: Set(places + [path]))
     }
 
     public init(from decoder: any Decoder) throws {
@@ -110,7 +158,8 @@ public struct Exclusions: Sendable, Codable, Hashable {
         let paths = try container.decodeIfPresent([PathEntry].self, forKey: .paths) ?? []
         let identifiers = try container.decodeIfPresent([Entry<String>].self, forKey: .bundleIdentifiers) ?? []
         self.init(
-            paths: Set(paths.compactMap(\.value)), bundleIdentifiers: Set(identifiers.compactMap(\.value))
+            paths: Set(paths.compactMap(\.value)), bundleIdentifiers: Set(identifiers.compactMap(\.value)),
+            following: { [$0] }
         )
         unreadableEntries = paths.count(where: { $0.value == nil }) + identifiers.count(where: { $0.value == nil })
     }
@@ -119,9 +168,7 @@ public struct Exclusions: Sendable, Codable, Hashable {
 
     /// Adds `urls`, leaving out any already on the list under another spelling, as `/private/var` is `/var`.
     public mutating func add(_ urls: [URL]) {
-        for url in urls where !paths.contains(where: { Self.isSamePlace($0, url) }) {
-            paths.insert(url.standardized)
-        }
+        for url in urls where !lists(url) { paths.insert(url.standardized) }
     }
 
     func adding(_ other: Exclusions) -> Exclusions {
@@ -134,17 +181,20 @@ public struct Exclusions: Sendable, Codable, Hashable {
     /// Takes `urls` off the list, however each entry was written. Returns whether anything came off.
     @discardableResult
     public mutating func remove(_ urls: [URL]) -> Bool {
-        let removed = paths.filter { entry in urls.contains { Self.isSamePlace(entry, $0) } }
+        let asked = urls.map(names)
+        let removed = paths.filter { entry in asked.contains { !names(of: entry).isDisjoint(with: $0) } }
         paths.subtract(removed)
         return !removed.isEmpty
     }
 
     public func lists(_ url: URL) -> Bool {
-        paths.contains { Self.isSamePlace($0, url) }
+        let asked = names(of: url)
+        return written.values.contains { !$0.isDisjoint(with: asked) }
     }
 
-    private static func isSamePlace(_ one: URL, _ other: URL) -> Bool {
-        !spellings(of: one).isDisjoint(with: spellings(of: other))
+    /// Every way `url` can be written, as the list knows it, or else as its disk says.
+    private func names(of url: URL) -> Set<String> {
+        written[url.standardized] ?? Self.names(of: url, FollowedPath.placesNow)
     }
 
     /// True when `url` is excluded or sits inside something excluded. Compared name by name: a slash and a
@@ -234,25 +284,30 @@ public struct Exclusions: Sendable, Codable, Hashable {
 
     /// The excluded places inside `url`, leaving out one inside another, so what they hold is counted once.
     public func places(inside url: URL) -> [URL] {
-        let asked = Self.spellings(of: url).map(PathComponents.of)
-        let inside = paths.filter { path in
-            Self.spellings(of: path).map(PathComponents.of).contains { names in
-                asked.contains { names.count > $0.count && names.starts(with: $0) }
+        let asked = names(of: url)
+        let inside = paths.filter { Self.isAny(of: names(of: $0), insideAnyOf: asked) }
+            + ((try? appFolders(inside: url).get()) ?? [])
+        let written = inside.map(names)
+        return inside.indices.filter { place in
+            !inside.indices.contains { other in
+                Self.isAny(of: written[place], insideAnyOf: written[other])
+                    || other < place && !written[other].isDisjoint(with: written[place])
             }
-        } + ((try? appFolders(inside: url).get()) ?? [])
-        return inside.filter { place in !inside.contains { $0 != place && Exclusions(paths: [$0]).excludes(place) } }
+        }.map { inside[$0] }
+    }
+
+    /// Whether one of `paths` is below one of `folders`.
+    private static func isAny(of paths: Set<String>, insideAnyOf folders: Set<String>) -> Bool {
+        let folders = folders.map(PathComponents.of)
+        return paths.map(PathComponents.of).contains { path in
+            folders.contains { path.count > $0.count && path.starts(with: $0) }
+        }
     }
 
     /// Every way `url` can be written (see `ProtectedData.spellings(of:)`). An exclusion has to match all of
     /// them, or an item under `/var`, `/tmp` or `/etc` would slip past it when named through `/private`.
     private static func spellings(of url: URL) -> Set<String> {
         ProtectedData.spellings(of: PathPattern.comparablePath(of: url))
-    }
-
-    /// Every spelling of every excluded path as its names. The root, which has none, is left out: it would
-    /// exclude everything.
-    private static func spellings(of paths: Set<URL>) -> [[String]] {
-        paths.flatMap { spellings(of: $0) }.map(PathComponents.of).filter { !$0.isEmpty }
     }
 
     /// Lowercase, as the disk compares names. A single word is too common to say whose a folder is.
@@ -273,19 +328,15 @@ public struct Exclusions: Sendable, Codable, Hashable {
 
     /// `app` is the identifier of the app the item is, when it is one.
     public func reasons(excluding url: URL, app: String?) -> Reasons {
-        let asked = Self.spellings(of: url).map(PathComponents.of)
+        let asked = names(of: url)
         let sorted = paths.sorted { $0.path(percentEncoded: false) < $1.path(percentEncoded: false) }
         return Reasons(
             identifier: app.flatMap { bundleIdentifiers.contains($0) ? $0 : nil },
-            paths: sorted.filter { Self.isSamePlace($0, url) },
-            folders: sorted.filter { entry in
-                Self.spellings(of: entry).map(PathComponents.of).contains { folder in
-                    asked.contains { $0.count > folder.count && $0.starts(with: folder) }
-                }
-            },
+            paths: sorted.filter { !names(of: $0).isDisjoint(with: asked) },
+            folders: sorted.filter { Self.isAny(of: asked, insideAnyOf: names(of: $0)) },
             apps: bundleIdentifiers.sorted().filter { identifier in
                 let name = identifier.lowercased()
-                return appFolderNames.contains(name) && asked.contains { $0.contains(name) }
+                return appFolderNames.contains(name) && asked.contains { PathComponents.of($0).contains(name) }
             }
         )
     }
@@ -428,7 +479,7 @@ public struct ExclusionStore: Sendable {
     /// list, never an empty one, so what the user excluded stays protected.
     @concurrent
     public func load() async -> Exclusions {
-        read()
+        await read().followingLinks()
     }
 
     /// Keeps a list that cannot be read beside a new, empty one. A list that reads stays as it is: starting it over
@@ -449,8 +500,9 @@ public struct ExclusionStore: Sendable {
         startingOverIfUnreadable startsOver: Bool = false,
         _ transform: @Sendable (inout Exclusions) -> Void
     ) async -> Outcome {
-        FileLock.whileHeld(beside: url) {
-            var exclusions = read()
+        let known = await load()
+        return FileLock.whileHeld(beside: url) {
+            var exclusions = read().knowing(known)
             if exclusions.isUnreadable {
                 guard startsOver else { return .unreadable(exclusions.whyUnreadable) }
                 exclusions = .none
