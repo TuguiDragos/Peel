@@ -11,7 +11,7 @@ struct CopyableLines: View {
         VStack(alignment: .leading, spacing: 2) {
             if let caption {
                 caption
-                    .font(isAlbum ? .system(size: 11) : .caption)
+                    .font(.caption)
                     .foregroundStyle(.secondary)
             }
             MarksAfterLines(spacing: 10) {

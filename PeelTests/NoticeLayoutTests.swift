@@ -123,6 +123,69 @@ struct NoticeLayoutTests {
         #expect(abs(open.maxX - (frames.panel.maxX - 12)) < 1)
     }
 
+    private func waitingNotice(
+        copying lines: [String], isAlbum: Bool = false, into frames: Frames = Frames()
+    ) -> some View {
+        Notice(
+            title: Text(verbatim: "Still waiting after a restart"), detail: nil, isAlbum: isAlbum,
+            step: "Run this in Terminal, then restart.", commandLines: lines
+        ) {
+            button("Open Settings", into: frames)
+        }
+    }
+
+    @Test(arguments: [false, true]) func aCommandToCopyLeavesTheNoticeAsItIsWithoutOne(isAlbum: Bool) async throws {
+        func laid(copying lines: [String]) async throws -> Frames {
+            let frames = Frames()
+            let view = waitingNotice(copying: lines, isAlbum: isAlbum, into: frames).measured(into: frames)
+            return try await laidOut(view, width: 600, frames: frames, buttons: 1)
+        }
+        let alone = try await laid(copying: [])
+        let withCommand = try await laid(copying: ["example reset"])
+        let before = try #require(alone.buttons["Open Settings"])
+        let after = try #require(withCommand.buttons["Open Settings"])
+
+        #expect(abs(after.midY - before.midY) < 1, "the command moved the button of the notice")
+        #expect(after.maxX == before.maxX)
+        #expect(withCommand.panel.height > alone.panel.height + 20)
+    }
+
+    /// The lines of each panel on the white page, read just inside the left edge of the first.
+    private func panels(in pixels: Rendered, at x: CGFloat) -> [Range<Int>] {
+        let column = Int(x * pixels.scale)
+        return (0..<pixels.lines).filter { pixels.gray(column, $0) < 254 }.reduce(into: []) { panels, y in
+            if let last = panels.last, last.upperBound == y {
+                panels[panels.count - 1] = last.lowerBound..<(y + 1)
+            } else {
+                panels.append(y..<(y + 1))
+            }
+        }
+    }
+
+    @Test func aCommandToCopyStandsInAPanelOfItsOwnUnderTheNoticeWithCopyAtItsEdge() throws {
+        let alone = try Rendered(inAWindowOf: waitingNotice(copying: []), width: 600)
+        let pixels = try Rendered(inAWindowOf: waitingNotice(copying: ["example reset"]), width: 600)
+
+        #expect(panels(in: alone, at: 28).count == 1)
+        let panels = panels(in: pixels, at: 28)
+        try #require(panels.count == 2, "\(panels)")
+        let middle = (panels[1].lowerBound + panels[1].upperBound) / 2
+        let edge = try #require((0..<pixels.columns).last { pixels.gray($0, middle) < 254 })
+        let fill = pixels.gray(edge - 2, middle)
+        let copy = try #require((0..<edge).last { abs(pixels.gray($0, middle) - fill) > 3 })
+        #expect(abs(CGFloat(edge - copy) / pixels.scale - 12) <= 1, "Copy ends \(edge - copy) pixels in")
+    }
+
+    @Test func inAGroupedFormACommandToCopyStandsInASectionOfItsOwn() throws {
+        func boxes(copying lines: [String]) throws -> Int {
+            let form = Form { Section { waitingNotice(copying: lines) } }.groupedForm().frame(height: 200)
+            return panels(in: try Rendered(inAWindowOf: form, width: 500), at: 48).count
+        }
+
+        #expect(try boxes(copying: []) == 1)
+        #expect(try boxes(copying: ["example reset"]) == 2)
+    }
+
     @Test func aNoticeInAGroupedFormStandsInItsSectionsBoxAsARowDoes() throws {
         let form = Form {
             Section { LabeledContent("Kind") { Text(verbatim: "Daemon") } }

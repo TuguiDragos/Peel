@@ -187,8 +187,9 @@ Every change is below, in detail.
   Management says there is nothing to do until Peel uninstalls an app, or, on an account that is not an
   administrator, that the helper moves its apps. The circled i of a row says why Peel needs that permission.
 - When the helper still waits after System Settings was open, Home says to restart your Mac if its switch is on
-  already. After a restart it gives the command that resets what macOS records for background items, with Copy, says
-  that it also turns on the items you turned off, and still leads to the switch.
+  already. After a restart it still leads to the switch, and a second card under it gives the command that resets
+  what macOS records for background items, with Copy. The first card says that the command also turns on the items
+  you turned off.
 - After Copy Command, the row of the command line tool says to paste it in Terminal and press Return.
 - On macOS 27.3, the row of the Finder extension says that the window it opens lists Peel under File Providers.
 - The button for Full Disk Access opens System Settings at the address Apple gives for macOS 13 and later, since
@@ -262,7 +263,8 @@ Every change is below, in detail.
   an uninstall, and an install macOS remembers an approval for still ask first, and a helper macOS lets run without
   asking stays only once an administrator approves.
 - Settings > Helper, and every page that needs the helper, say the step the helper asks for in the words of Home, with
-  the same button, and call a helper that waits Waiting to be allowed.
+  the same button, and call a helper that waits Waiting to be allowed. On a page, a command to copy stands in a box of
+  its own under the note.
 - Remove Peel ends by naming the lines of your shell startup files that still name Peel, such as the line that runs
   its command, as any other removal does. Peel changes none of those files.
 - Privacy says what Peel sends in four short rows, each under its own name, as it lists the hosts Peel can contact.

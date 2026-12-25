@@ -30,7 +30,7 @@ struct Notice<Actions: View>: View {
     var isAlbum = false
     /// What has to be read to act, kept under the title: the sentence before a command to copy, or steps in Finder.
     var step: LocalizedStringResource?
-    /// The lines the step asks the person to copy into Terminal, drawn under it with Copy.
+    /// The lines the step asks the person to copy into Terminal, in a frame of their own under the notice, with Copy.
     var commandLines: [String] = []
     /// A page the circled i leads to, with the words it goes by, already localized.
     var link: (url: URL, title: String)?
@@ -41,8 +41,23 @@ struct Notice<Actions: View>: View {
     @Environment(\.isInAGroupedForm) private var isInAGroupedForm
 
     var body: some View {
+        if commandLines.isEmpty {
+            note
+        } else if standsInItsSection {
+            // A grouped form draws a section inside another as a box of its own.
+            Section { note }
+            Section { command }
+        } else {
+            VStack(spacing: isAlbum ? 10 : 8) {
+                note
+                command
+            }
+        }
+    }
+
+    private var note: some View {
         NoticeLayout(
-            markGap: isAlbum ? 10 : 6,
+            markGap: markGap,
             wordsMiddle: WordsMiddle(of: titleFont, in: fontContext, onPixelsOf: displayScale)
         ) {
             mark
@@ -55,15 +70,38 @@ struct Notice<Actions: View>: View {
                     .noticePart(.otherWords)
             }
             if let step {
-                stepWithItsCommand(step)
+                StepText(words: AttributedString(localized: step))
+                    .font(isAlbum ? .system(size: 11) : .caption)
+                    .foregroundStyle(.secondary)
                     .noticePart(.detail)
             }
             ActionRow(alignment: .center) { buttons }
                 .noticePart(.actions)
         }
-        .padding(.horizontal, standsInItsSection ? 0 : 12)
-        .padding(.vertical, standsInItsSection ? 2 : 8)
-        .modifier(NoticeBackground(isAlbum: isAlbum, isDrawn: !standsInItsSection))
+        .modifier(panel)
+    }
+
+    /// Built as the notice is, so the command starts where the words above it do.
+    private var command: some View {
+        MarkBeforeLines(spacing: markGap) {
+            Group {
+                if isAlbum {
+                    albumMark("terminal", weight: .semibold, ink: .secondary, on: Album.slot)
+                } else {
+                    pageMark("terminal", size: 14, tint: .secondary)
+                }
+            }
+            .accessibilityHidden(true)
+        } lines: {
+            CopyableLines(caption: nil, lines: commandLines, isAlbum: isAlbum)
+        }
+        .modifier(panel)
+    }
+
+    private var markGap: CGFloat { isAlbum ? 10 : 6 }
+
+    private var panel: NoticePanel {
+        NoticePanel(isAlbum: isAlbum, isDrawn: !standsInItsSection)
     }
 
     private func words(_ title: Text) -> some View {
@@ -100,21 +138,6 @@ struct Notice<Actions: View>: View {
         }
     }
 
-    @ViewBuilder
-    private func stepWithItsCommand(_ step: LocalizedStringResource) -> some View {
-        if commandLines.isEmpty {
-            StepText(words: AttributedString(localized: step))
-                .font(stepFont)
-                .foregroundStyle(.secondary)
-        } else {
-            CopyableLines(caption: Text(step), lines: commandLines, isAlbum: isAlbum)
-        }
-    }
-
-    private var stepFont: Font {
-        isAlbum ? .system(size: 11) : .caption
-    }
-
     private var titleFont: Font {
         isAlbum ? .system(size: 12.5, weight: .bold, design: .rounded) : .callout.weight(.semibold)
     }
@@ -145,23 +168,30 @@ struct Notice<Actions: View>: View {
             // A caution or a note uses `Album.slot`, the quiet color of an empty permission slot. Red is kept
             // for problems.
             let isQuiet = kind != .problem
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(isQuiet ? Album.slot : Album.redFill)
-                .frame(width: 26, height: 26)
-                .overlay(
-                    Image(systemName: isQuiet ? "info" : "exclamationmark")
-                        .font(.system(size: 13, weight: .black))
-                        .foregroundStyle(isQuiet ? Color.secondary : .white)
-                )
-                .accessibilityRepresentation { Image(systemName: kindSymbol) }
+            albumMark(
+                isQuiet ? "info" : "exclamationmark", weight: .black, ink: isQuiet ? .secondary : .white,
+                on: isQuiet ? Album.slot : Album.redFill
+            )
+            .accessibilityRepresentation { Image(systemName: kindSymbol) }
         } else {
-            Image(systemName: systemImage ?? kindSymbol)
-                .font(.system(size: 16))
-                .foregroundStyle(tint)
-                .frame(width: 18)
-                .drawnInSkeleton(as: .circle)
+            pageMark(systemImage ?? kindSymbol, size: 16, tint: tint)
                 .accessibilityRepresentation { Image(systemName: kindSymbol) }
         }
+    }
+
+    private func albumMark(_ symbol: String, weight: Font.Weight, ink: Color, on fill: Color) -> some View {
+        RoundedRectangle(cornerRadius: 6, style: .continuous)
+            .fill(fill)
+            .frame(width: 26, height: 26)
+            .overlay(Image(systemName: symbol).font(.system(size: 13, weight: weight)).foregroundStyle(ink))
+    }
+
+    private func pageMark(_ symbol: String, size: CGFloat, tint: Color) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: size))
+            .foregroundStyle(tint)
+            .frame(width: 18)
+            .drawnInSkeleton(as: .circle)
     }
 }
 
@@ -231,11 +261,14 @@ private struct NoRoomForTheRules: Layout {
 
 /// The notice's panel: a sticker on Home, none in a grouped form's section, a rounded quaternary fill elsewhere. It is
 /// a modifier so it can choose between `sticker()` and `background`, which return different view types.
-private struct NoticeBackground: ViewModifier {
+private struct NoticePanel: ViewModifier {
     let isAlbum: Bool
     let isDrawn: Bool
 
     func body(content: Content) -> some View {
+        let content = content
+            .padding(.horizontal, isDrawn ? 12 : 0)
+            .padding(.vertical, isDrawn ? 8 : 2)
         if isAlbum {
             content.sticker()
         } else if isDrawn {
