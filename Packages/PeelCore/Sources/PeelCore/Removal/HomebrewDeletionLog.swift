@@ -147,13 +147,15 @@ public actor HomebrewDeletionLog {
             note(.unreadable(BoundedRead.whyUnreadable(url, maximum: readLimit)))
             return nil
         }
-        if let records = try? Self.decoder().decode([HomebrewDeletion].self, from: read.data) {
+        if let records = (try? Self.decoder().decode([HomebrewDeletion].self, from: read.data)).map(Self.eachOnce) {
             note(nil)
             kept = (read.file, records)
             return records
         }
         // A row that a later version wrote, or that a hand edit broke, must not cost the other rows.
-        let readable = (try? Self.decoder().decode([Row].self, from: read.data))?.compactMap(\.record) ?? []
+        let readable = Self.eachOnce(
+            (try? Self.decoder().decode([Row].self, from: read.data))?.compactMap(\.record) ?? []
+        )
         guard let setAside = DamagedFile.setAside(url) else {
             note(.unreadable(nil))
             return nil
@@ -161,6 +163,12 @@ public actor HomebrewDeletionLog {
         note(.damaged(setAside: setAside))
         if !readable.isEmpty { write(readable) }
         return readable
+    }
+
+    /// `records` with one of each identifier, by which a list tells its rows apart: any process can rewrite the file.
+    private static func eachOnce(_ records: [HomebrewDeletion]) -> [HomebrewDeletion] {
+        var seen: Set<UUID> = []
+        return records.filter { seen.insert($0.id).inserted }
     }
 
     /// One row of the file, dropped when a field is missing or malformed: any process can rewrite the file.

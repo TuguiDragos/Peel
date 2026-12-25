@@ -136,4 +136,18 @@ struct ForgetCheckedTests {
         #expect(found.leftTheTrash.records.count == 1)
         #expect(held.records.count == 1)
     }
+
+    @Test func anEntryOfHomebrewWrittenTwiceIsListedOnce() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "homebrew-deletions.json")
+        await HomebrewDeletionLog(url: url).add(.uninstall, package: "wget", finished: true, output: "")
+        let rows = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [Any])
+        try JSONSerialization.data(withJSONObject: rows + rows).write(to: url)
+        let history = history(in: folder)
+
+        await history.load()
+
+        #expect(history.homebrewDeletions.map(\.package) == ["wget"])
+    }
 }

@@ -56,6 +56,22 @@ struct HomebrewDeletionLogTests {
         guard case .damaged = problem else { Issue.record("not set aside: \(String(describing: problem))"); return }
     }
 
+    @Test(arguments: [false, true])
+    func anEntryWrittenTwiceIsListedOnce(besideABrokenRow: Bool) async throws {
+        let directory = try TemporaryDirectory()
+        let url = directory.url.appending(path: "homebrew-deletions.json")
+        let written = HomebrewDeletionLog(url: url)
+        await written.add(.uninstall, package: "jq", finished: true, output: "")
+        await written.add(.uninstall, package: "wget", finished: true, output: "")
+        let rows = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [Any])
+        let broken: [Any] = besideABrokenRow ? [["not": "a row"]] : []
+        try JSONSerialization.data(withJSONObject: rows + rows + broken).write(to: url)
+
+        let records = await HomebrewDeletionLog(url: url).load().records
+
+        #expect(records?.map(\.package) == ["wget", "jq"])
+    }
+
     @Test func forgetsOnlyTheEntriesNamed() async throws {
         let directory = try TemporaryDirectory()
         let log = HomebrewDeletionLog(url: directory.url.appending(path: "homebrew-deletions.json"))

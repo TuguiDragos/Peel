@@ -393,7 +393,7 @@ final class RemovalHistoryStore {
         let entries = read.records ?? []
         guard entries != homebrewDeletions else { return }
         homebrewDeletions = entries
-        homebrewSearchKeys = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0.searchKey) })
+        homebrewSearchKeys = Dictionary(entries.map { ($0.id, $0.searchKey) }) { first, _ in first }
         checkedHomebrewDeletions.formIntersection(entries.map(\.id))
         revision += 1
     }
