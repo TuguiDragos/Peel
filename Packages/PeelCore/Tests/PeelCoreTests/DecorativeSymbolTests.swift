@@ -46,8 +46,13 @@ struct DecorativeSymbolTests {
         let text = try String(
             contentsOf: LineLengthTests.repository.appending(path: "Peel/Views/Notice.swift"), encoding: .utf8
         )
-        #expect(text.contains(".accessibilityRepresentation { Image(systemName: kindSymbol) }"))
-        #expect(!text.contains(".accessibilityHidden("))
+        // The mark before a command to copy tells nothing the sentence about it doesn't, so it alone is hidden.
+        let command = try #require(
+            text.firstMatch(of: /private var command: some View \{.*?\n    \}\n/.dotMatchesNewlines())
+        )
+        let notice = text.replacing(command.0, with: "")
+        #expect(notice.contains(".accessibilityRepresentation { Image(systemName: kindSymbol) }"))
+        #expect(!notice.contains(".accessibilityHidden("))
     }
 
     @Test func aFilterThatFillsItsSymbolTellsVoiceOverItIsOn() throws {
