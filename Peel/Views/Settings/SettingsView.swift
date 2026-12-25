@@ -280,7 +280,6 @@ struct GeneralSettingsView: View {
     @State private var commandLine = HomeModel.commandLineStanding
     private var installCommand: String? { SettingsKey.commandLineInstallCommand(for: commandLine) }
     private static let place = CommandLineTool.place()
-    private static let embeddedTool = Bundle.main.bundleURL.appending(path: "Contents/Helpers/peel")
     private var isStandardAccount: Bool { !helper.isAdministrator }
     private static let blockAhead = SelfRemoval.blockAhead(of: Bundle.main.bundleURL)
 
@@ -308,9 +307,12 @@ struct GeneralSettingsView: View {
     @ScaledMetric(relativeTo: .body) private var toolSymbolWidth = 20.0
     @State private var isConfirmingSelfRemoval = false
 
-    private func readStandings() {
+    private func readStandings() async {
         commandLine = HomeModel.commandLineStanding
         SavedSettings.shared.reload()
+        async let loginItemRead: Void = home.loginItem.refresh()
+        if isStandardAccount, commandLine != .installed { await LineForTheShell.shared.refresh() }
+        await loginItemRead
     }
 
     var body: some View {
@@ -525,7 +527,7 @@ struct GeneralSettingsView: View {
                 }
                 if [.applications, .elsewhere].contains(Self.place), commandLine != .installed {
                     if isStandardAccount {
-                        if let shell = CommandLineTool.shellLine(embedded: Self.embeddedTool) {
+                        if let shell = LineForTheShell.shared.line {
                             CopyableLines(
                                 caption: Text("Putting `peel` on the path takes an administrator. To use it from this account, add this line to \(shell.file), then open a new Terminal window."),
                                 lines: [shell.line]
@@ -637,14 +639,12 @@ struct GeneralSettingsView: View {
             }
         }
         .groupedForm()
-        .task {
-            readStandings()
-            await home.loginItem.refresh()
+        .task(id: isStandardAccount) {
+            await readStandings()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             // The user may have changed the login item in System Settings, or a saved copy in Finder.
-            readStandings()
-            Task { await home.loginItem.refresh() }
+            Task { await readStandings() }
         }
         .confirmationDialog("Remove Peel from this Mac?", isPresented: $isConfirmingSelfRemoval) {
             Button("Remove Peel", role: .destructive) {

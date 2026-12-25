@@ -179,11 +179,13 @@ public enum CommandLineTool {
     }
 
     /// What an account that is not an administrator adds to the startup file its shell reads to run `peel` from
-    /// anywhere, since the link takes `sudo`. A function, since the shell reads an alias's text again and would split a
-    /// path at a space.
-    public static func shellLine(
-        embedded: URL, shell: String? = ShellSessions.shellInTerminal(), home: URL = .homeDirectory
-    ) -> ShellLine? {
+    /// anywhere, since the link takes `sudo`. Finding that file can mean reading long startup files.
+    @concurrent public static func shellLine(embedded: URL) async -> ShellLine? {
+        shellLine(embedded: embedded, shell: ShellSessions.shellInTerminal(), home: .homeDirectory)
+    }
+
+    /// A function, since the shell reads an alias's text again and would split a path at a space.
+    static func shellLine(embedded: URL, shell: String?, home: URL) -> ShellLine? {
         guard let path = lastingPath(of: embedded) else { return nil }
         let line = "peel() { '\(path)' \"$@\"; }"
         switch shell.map(ShellSessions.name) {
@@ -196,7 +198,8 @@ public enum CommandLineTool {
             }
             return ShellLine(file: "~/" + (read ?? ".bash_profile"), line: line)
         case "zsh":
-            let zshrc = ShellSessions.zshInTerminal(home: home).zshrcByTheText(home: home)
+            let zshrc = ShellSessions.zshInTerminal(home: home)
+                .zshrcByTheText(home: home, zdotdir: ShellSessions.sessionZDOTDIR)
             let file = zshrc.map { $0.path(below: home).map { "~/" + $0 } ?? $0.path(percentEncoded: false) }
             return ShellLine(file: file ?? ".zshrc", line: line)
         default:

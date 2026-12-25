@@ -41,7 +41,7 @@ public enum ShellSessions: Sendable, Equatable {
     }
 
     /// The shell a new window of Terminal opens: the one its settings name, or else the login shell of the account.
-    public static func shellInTerminal() -> String? {
+    static func shellInTerminal() -> String? {
         shell(terminalSetting: TerminalSettings().shell(), loginShell: loginShell())
     }
 
@@ -63,7 +63,7 @@ public enum ShellSessions: Sendable, Equatable {
         await zshrc(home: home, zdotdir: Self.sessionZDOTDIR)
     }
 
-    public func zshrcByTheText(home: URL = .homeDirectory) -> URL? {
+    @concurrent public func zshrcByTheText(home: URL = .homeDirectory) async -> URL? {
         zshrcByTheText(home: home, zdotdir: Self.sessionZDOTDIR)
     }
 

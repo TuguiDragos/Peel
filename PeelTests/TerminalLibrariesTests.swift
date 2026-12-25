@@ -101,6 +101,32 @@ struct TerminalLibrariesTests {
         #expect(library.state?.shownPrompt?.prompt == "mine> ")
     }
 
+    @Test func theShellTabReadsTheStartupFilesAwayFromTheMainThread() async throws {
+        let home = try madeUpHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let folder = home.appending(path: "Library/Application Support/Peel", directoryHint: .isDirectory)
+        let terminal = FakeTerminalSettings()
+        terminal.shellSetting = "/bin/zsh"
+        let library = ShellLibrary(folder: folder, home: home, terminal: terminal)
+        try String(repeating: "alias tide='echo \"$HOME\"' # words\n", count: 5_000)
+            .write(to: home.appending(path: "long.sh"), atomically: true, encoding: .utf8)
+        try "source \"$HOME/long.sh\"\n".write(to: home.appending(path: ".zshenv"), atomically: true, encoding: .utf8)
+        await library.refresh()
+        let setting = try #require(ShellSetting.allCases.first)
+
+        var isRead = false
+        let reading = Task {
+            await library.refresh()
+            isRead = true
+        }
+        await Task.yield()
+        #expect(!isRead, "the main thread waited for the startup files")
+        library.set(setting, to: true)
+        await reading.value
+
+        #expect(library.state?.choices?.settings == [setting], "a switch clicked meanwhile went back")
+    }
+
     @Test func theShellTabSaysWhenZshItselfNamedItsStartupFile() async throws {
         let home = try madeUpHome()
         defer { try? FileManager.default.removeItem(at: home) }

@@ -47,6 +47,7 @@ final class ShellLibrary {
     private(set) var zshDidNotAnswer = false
     private var zshAnswer: ZshAnswer?
     private var answersForgotten = 0
+    private var readings = 0
 
     init(
         folder: URL = PeelFolder.url,
@@ -72,11 +73,15 @@ final class ShellLibrary {
         if known == nil {
             known = await ShellFile.knownToZsh()
         }
-        // A reading stopped because the page went away got no answer from zsh, which isn't zsh not answering.
-        guard !Task.isCancelled else { return }
+        readings += 1
+        let reading = readings
         let shell = ShellSessions.inTerminal(terminal, home: home)
+        let byTheText = await shell?.zshrcByTheText(home: home)
+        // Nothing is shown from a reading stopped because the page went away, which isn't zsh not answering, nor from
+        // one a later reading overtook.
+        guard !Task.isCancelled, reading == readings else { return }
         let answer = zshAnswer.flatMap { $0.shell == shell ? $0 : nil }
-        show(shell, startupFile: answer?.startupFile ?? shell?.zshrcByTheText(home: home), answer: answer, known: known)
+        show(shell, startupFile: answer?.startupFile ?? byTheText, answer: answer, known: known)
     }
 
     func askZsh() async {
@@ -93,13 +98,14 @@ final class ShellLibrary {
         } else {
             nil
         }
+        let byTheText = startupFile == nil ? await shell.zshrcByTheText(home: home) : nil
         guard !Task.isCancelled, forgotten == answersForgotten else { return }
         let promptAskedAbout = shownPrompt == nil ? nil : peels
         zshAnswer = startupFile.map {
             ZshAnswer(shell: shell, startupFile: $0, shownPrompt: shownPrompt, promptAskedAbout: promptAskedAbout)
         }
         zshDidNotAnswer = startupFile == nil
-        show(shell, startupFile: startupFile ?? shell.zshrcByTheText(home: home), answer: zshAnswer, known: known)
+        show(shell, startupFile: startupFile ?? byTheText, answer: zshAnswer, known: known)
     }
 
     func forgetZshAnswer() {
