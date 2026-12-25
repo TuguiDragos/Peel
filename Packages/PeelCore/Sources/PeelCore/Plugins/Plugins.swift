@@ -337,11 +337,11 @@ public enum Plugins {
         let contents = url.appending(path: "Contents/Resources", directoryHint: .isDirectory)
         let resources = contents.isRealFolder ? contents : url
         let names = (try? FileManager.default.contentsOfDirectory(atPath: resources.path(percentEncoded: false))) ?? []
-        let localizations = names.filter { $0.hasSuffix(".lproj") }.map { String($0.dropLast(".lproj".count)) }
-        guard let chosen = Bundle.preferredLocalizations(from: localizations).first,
-              let data = try? Data(contentsOf: resources.appending(path: "\(chosen).lproj/InfoPlist.strings"))
+        let languages = names.filter { $0.hasSuffix(".lproj") }.map { String($0.dropLast(".lproj".count)) }
+        guard languages.count <= BundleLanguages.mostOffered,
+              let chosen = BundleLanguages.preferred(among: languages)
         else { return nil }
-        return (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any]
+        return BoundedRead.propertyList(at: resources.appending(path: "\(chosen).lproj/InfoPlist.strings"))
     }
 
     /// The file extensions each kind of plug-in uses.

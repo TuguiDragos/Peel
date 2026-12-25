@@ -77,20 +77,15 @@ enum Appcast {
         }
     }
 
-    /// How many of an item's notes the system chooses among. `Bundle.preferredLocalizations` takes room on the stack
-    /// for each language it is offered, and a feed is read on a thread whose stack is small.
-    static let languagesOffered = 100
-
-    /// Picks the release notes in the user's language, then notes with no language, then the first.
-    /// `Bundle.preferredLocalizations` returns a language even when none matches (the first one offered, or `en`
-    /// when none is offered), so its pick is used only when the user reads that language and notes have it.
+    /// Picks the release notes in the user's language, then notes with no language, then the first. The system picks a
+    /// language even when none matches, so its pick is used only when the user reads that language and notes have it.
     static func preferred<Value>(
         _ notes: [(language: String, value: Value)],
         languages: [String] = Locale.preferredLanguages
     ) -> Value? {
         func base(_ tag: String) -> String { Locale(identifier: tag).language.languageCode?.identifier ?? tag }
-        let tagged = Array(notes.lazy.map(\.language).filter { !$0.isEmpty }.prefix(languagesOffered))
-        if let best = Bundle.preferredLocalizations(from: tagged, forPreferences: languages).first,
+        let tagged = notes.lazy.map(\.language).filter { !$0.isEmpty }
+        if let best = BundleLanguages.preferred(among: tagged, for: languages),
            Set(languages.map(base)).contains(base(best)),
            let value = notes.first(where: { $0.language == best })?.value {
             return value

@@ -120,7 +120,7 @@ public enum DefaultApps {
 
     static func fileKinds(declaredIn info: [String: Any], app: InstalledApp) -> [DefaultRole] {
         var seen: Set<String> = []
-        let bundle = Bundle(url: app.url)
+        let bundle = BundleLanguages.localizing(at: app.url)
 
         return declaredTypes(in: info).compactMap { declared -> DefaultRole? in
             guard seen.insert(declared.identifier).inserted, let type = UTType(declared.identifier) else { return nil }

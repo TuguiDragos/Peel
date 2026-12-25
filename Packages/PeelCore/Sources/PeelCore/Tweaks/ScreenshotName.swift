@@ -47,7 +47,7 @@ public enum ScreenshotName {
 
     static func macOSDefault(preferring languages: [String]) -> String? {
         guard let bundle = Bundle(path: "/System/Library/CoreServices/screencaptureui.app"),
-              let language = Bundle.preferredLocalizations(from: bundle.localizations, forPreferences: languages).first
+              let language = BundleLanguages.preferred(among: bundle.localizations, for: languages)
         else { return nil }
         return bundle.localizedString(
             forKey: "Screenshot", value: nil, table: "Localizable", localizations: [Locale.Language(identifier: language)]

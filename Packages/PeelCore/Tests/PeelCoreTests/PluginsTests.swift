@@ -63,6 +63,42 @@ struct PluginsTests {
         #expect(Plugins.name(of: plugIn, info: nil) == "Echo Two")
     }
 
+    /// The bundle at `path` with `count` languages nobody speaks, and its name in English.
+    private static func bundle(
+        _ path: String, withLanguages count: Int, in directory: borrowing TemporaryDirectory
+    ) throws -> URL {
+        let resources = try directory.directory(path + "/Contents/Resources")
+        for index in 0..<count {
+            try directory.directory(path + "/Contents/Resources/x\(index).lproj")
+        }
+        let info: [String: Any] = ["CFBundleIdentifier": "org.example.echo", "CFBundleDevelopmentRegion": "en"]
+        try directory.file(
+            path + "/Contents/Info.plist",
+            contents: PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+        )
+        try directory.file(
+            path + "/Contents/Resources/en.lproj/InfoPlist.strings",
+            contents: Data("CFBundleDisplayName = \"Echo One\";\n\"Echo Kind\" = \"Echo File\";\n".utf8)
+        )
+        return resources.deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    /// Asked on a thread of Swift's pool, whose stack is small.
+    @Test func aBundleWithThousandsOfLanguagesIsNamedByItsFile() async throws {
+        let directory = try TemporaryDirectory()
+        let usual = try Self.bundle("Usual/Echo.component", withLanguages: 120, in: directory)
+        let odd = try Self.bundle("Odd/Echo.component", withLanguages: 6_000, in: directory)
+
+        let names = await Task.detached {
+            [usual, odd].flatMap { [Plugins.name(of: $0, info: nil), AppExtensions.name(of: $0, info: nil)] }
+        }.value
+
+        #expect(names == ["Echo One", "Echo One", "Echo", "Echo"])
+        let kind = BundleLanguages.localizing(at: usual)?.localizedString(forKey: "Echo Kind", value: nil, table: "InfoPlist")
+        #expect(kind == "Echo File")
+        #expect(BundleLanguages.localizing(at: odd) == nil, "what DefaultApps asks for the name of a kind of file")
+    }
+
     @Test(.permissionsHold) func namesOnceAFolderAboveThePlugInsThatCannotBeSearched() async throws {
         let directory = try TemporaryDirectory()
         try directory.directory("home/Library/Audio/Plug-Ins/VST3/Reverb.vst3/Contents")

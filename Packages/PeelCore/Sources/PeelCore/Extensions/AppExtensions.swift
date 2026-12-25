@@ -410,7 +410,7 @@ public enum AppExtensions {
     /// The extension's display name, or else its bundle name, in the user's language when the bundle has a
     /// translation. Falls back to the file name.
     static func name(of url: URL, info: [String: Any]?) -> String {
-        let localized = Bundle(url: url)?.localizedInfoDictionary
+        let localized = BundleLanguages.localizing(at: url)?.localizedInfoDictionary
         return localized?["CFBundleDisplayName"] as? String ?? info?["CFBundleDisplayName"] as? String
             ?? localized?["CFBundleName"] as? String ?? info?["CFBundleName"] as? String
             ?? url.deletingPathExtension().lastPathComponent

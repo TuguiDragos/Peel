@@ -927,6 +927,8 @@ Every change is below, in detail.
 
 #### Every page
 
+- A plug-in, an extension, or an app with thousands of language folders no longer ends Peel as a page reads its name.
+  Peel shows the name in its Info.plist, or the name of its file.
 - The row you choose in a list lights up at once, and its page comes right after. The row waited for its page before,
   so a click or an arrow key seemed to do nothing for a moment.
 - A list of apps or files no longer holds the window still while macOS draws its icons. macOS draws an icon once for
