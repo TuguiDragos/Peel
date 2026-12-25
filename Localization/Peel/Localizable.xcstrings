@@ -30974,6 +30974,8 @@
         }
       }
     },
+    "Apps with a command to run afterwards: %@" : {},
+    "Apps with a command to run first: %@" : {},
     "Apps you keep in the Dock are remembered, and come back when you turn this off." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -270147,6 +270149,7 @@
         }
       }
     },
+    "The commands are on this page, under Commands to Run." : {},
     "The configuration file is missing." : {
       "localizations" : {
         "cs" : {

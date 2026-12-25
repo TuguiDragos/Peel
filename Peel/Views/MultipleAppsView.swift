@@ -477,29 +477,7 @@ struct MultipleAppsView: View {
             lines.append(Text("\(app.name)’s root certificate stays trusted on this Mac after the app goes."))
             lines.append(root.step(in: app.name))
         }
-        var needsAnAdministrator = false
-        for uninstallation in plan.bulk?.uninstallations ?? [] where urls.contains(uninstallation.app.url) {
-            if let first = uninstallation.commandToRunFirst {
-                lines.append(first.note(for: uninstallation.app.name))
-            }
-            guard let left = uninstallation.leftInTheSystem else { continue }
-            lines.append(left.whatStays(after: uninstallation.app.name))
-            lines.append(left.step)
-            needsAnAdministrator = needsAnAdministrator
-                || AdministratorCommand.needsAnAdministrator(left.command, isAdministrator: helper.isAdministrator)
-        }
-        if needsAnAdministrator {
-            lines.append(AdministratorCommand.note)
-        }
-        for app in going {
-            let movesItsReceipt = plan.items.contains {
-                $0.kind == .homebrewReceipt && $0.apps.contains(app.reference) && urls.contains($0.url)
-            }
-            if !movesItsReceipt, let cask = library.cask(for: app) {
-                let record = CommandToRun.takingOffHomebrewsList(cask, brew: homebrew.wordForTerminal).said
-                lines.append(Text("\(list([app])): \(record)"))
-            }
-        }
+        lines += UninstallQuestion.naming(commands(moving: urls)).map { Text(verbatim: $0) }
         if let leftEmpty = UninstallQuestion.leftEmpty(plan.bulk?.foldersLeftEmpty(by: urls) ?? []) {
             lines.append(Text(verbatim: leftEmpty))
         }

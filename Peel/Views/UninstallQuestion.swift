@@ -21,6 +21,11 @@ enum UninstallQuestion {
     /// The alert's own width, less its margins of 16 points.
     static let narrowest: CGFloat = 228
     static let widest: CGFloat = 600
+    /// As narrow as the alert may be with notes in it. macOS draws a tall alert that is narrower 520 points wide, with
+    /// the notes in a strip at its side.
+    static let narrowestWithNotes: CGFloat = 340
+    /// The alert is never taller, so its buttons are in reach on the smallest screen a Mac shows, 633 points high.
+    static let tallest: CGFloat = 600
     /// About how much of a line the message's last line may be for the alert to widen and take it up.
     private static let shortLastLine: CGFloat = 0.5
     /// What a text field of the alert needs beyond its words: it is laid out 8 points narrower than the accessory
@@ -62,8 +67,23 @@ enum UninstallQuestion {
         case 0: nil
         case 1: String(localized: "\(folders[0].abbreviatedPath) goes too, since nothing else is in it.")
         default:
-            String(localized: "\(folders.map(\.abbreviatedPath).formatted(.list(type: .and))) go too, since nothing else is in them.")
+            String(localized: "\(RemovalFailureAlert.listedFolders(folders.map(\.abbreviatedPath))) go too, since nothing else is in them.")
         }
+    }
+
+    /// Which of several apps have `commands` to run, since the page gives each command with its sentence.
+    static func naming(_ commands: [CommandToRun]) -> [String] {
+        guard !commands.isEmpty else { return [] }
+        func apps(afterwards: Bool) -> String? {
+            let apps = commands.filter { $0.isForAfterwards == afterwards }.map(\.app)
+                .reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+            return apps.isEmpty ? nil : RemovalFailureAlert.listed(apps)
+        }
+        return [
+            apps(afterwards: false).map { String(localized: "Apps with a command to run first: \($0)") },
+            apps(afterwards: true).map { String(localized: "Apps with a command to run afterwards: \($0)") },
+            String(localized: "The commands are on this page, under Commands to Run."),
+        ].compactMap(\.self)
     }
 
     /// So wide that the title and each option stay on one line, then wider by as little as takes a short last line of
@@ -101,23 +121,40 @@ enum UninstallQuestion {
 
     /// The alert that asks, with its notes and options above its buttons.
     static func alert(_ content: Content) -> NSAlert {
+        var options: [String] = []
+        if content.privacy != nil { options.append(String(localized: "Reset privacy permissions")) }
+        if content.dock != nil { options.append(String(localized: "Remove from the Dock")) }
+        let fitted = accessoryWidth(title: content.words.title, message: content.words.message, options: options)
+        let width = content.notes.isEmpty ? fitted : max(fitted, narrowestWithNotes)
+        var details = UninstallQuestionDetails(privacy: content.privacy, dock: content.dock, notes: content.notes)
+        let whole = view(of: details, width: width)
+        guard !content.notes.isEmpty else { return alert(content, holding: whole) }
+        // Another alert is measured, since one that was laid out goes on drawing what it held then.
+        let empty = alert(content, holding: NSView(frame: NSRect(x: 0, y: 0, width: width, height: 1)))
+        empty.layout()
+        let room = tallest - empty.window.frame.height
+        guard whole.frame.height > room else { return alert(content, holding: whole) }
+        details.scrollsItsNotes = true
+        return alert(content, holding: view(of: details, width: width, height: room))
+    }
+
+    private static func alert(_ content: Content, holding accessory: NSView) -> NSAlert {
         let alert = NSAlert()
         alert.messageText = content.words.title
         alert.informativeText = content.words.message
         if let icon = content.icon { alert.icon = icon }
         alert.addButton(withTitle: String(localized: "Move to Trash"))
         alert.addCancelButton(withTitle: String(localized: "Cancel"))
-        var options: [String] = []
-        if content.privacy != nil { options.append(String(localized: "Reset privacy permissions")) }
-        if content.dock != nil { options.append(String(localized: "Remove from the Dock")) }
-        let width = accessoryWidth(title: content.words.title, message: content.words.message, options: options)
-        let details = NSHostingView(
-            rootView: UninstallQuestionDetails(privacy: content.privacy, dock: content.dock, notes: content.notes)
-                .frame(width: width, alignment: .leading)
-        )
-        details.frame.size = details.fittingSize
-        alert.accessoryView = details
+        alert.accessoryView = accessory
         return alert
+    }
+
+    private static func view(
+        of details: UninstallQuestionDetails, width: CGFloat, height: CGFloat? = nil
+    ) -> NSView {
+        let view = NSHostingView(rootView: details.frame(width: width, height: height, alignment: .leading))
+        view.frame.size = view.fittingSize
+        return view
     }
 }
 
@@ -200,13 +237,15 @@ private struct UninstallQuestionDetails: View {
     let privacy: Binding<Bool>?
     let dock: Binding<Bool>?
     let notes: [Text]
+    var scrollsItsNotes = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ForEach(notes.indices, id: \.self) { index in
-                notes[index]
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, UninstallQuestion.wordsInset)
+            if scrollsItsNotes {
+                ScrollView { allNotes }
+                    .scrollIndicatorsFlash(onAppear: true)
+            } else if !notes.isEmpty {
+                allNotes
             }
             if privacy != nil || dock != nil {
                 VStack(alignment: .leading, spacing: 8) {
@@ -223,6 +262,17 @@ private struct UninstallQuestionDetails: View {
                 .padding(.leading, UninstallQuestion.fieldInset)
             }
         }
+    }
+
+    private var allNotes: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(notes.indices, id: \.self) { index in
+                notes[index]
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, UninstallQuestion.wordsInset)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

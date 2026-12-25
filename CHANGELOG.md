@@ -571,6 +571,9 @@ Every change is below, in detail.
   which could make macOS say that Peel was prevented from modifying apps.
 - The question for several apps also says how many of the files you selected go without their app, because the app stays
   or is in the Trash already. It counted only the files of the apps that go, so it could say 3 files and move 8.
+- The question before an uninstall no longer grows past the edge of the screen with the notes of the apps you chose,
+  which took its buttons out of reach. Its notes scroll. For several apps it names those that leave you a command to
+  run, before they go or after, since their page already gives each command to copy.
 - An app already in the Trash that this account cannot change, such as one from the App Store, no longer keeps what it
   left behind. Without the helper, or in the Trash of another disk, its page said that the app stays on this Mac and
   selected nothing, and `peel uninstall` refused.

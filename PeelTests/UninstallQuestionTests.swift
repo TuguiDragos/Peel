@@ -69,6 +69,26 @@ struct UninstallQuestionTests {
             == "/Library/Application Support/Example goes too, since nothing else is in it.")
         #expect(UninstallQuestion.leftEmpty([support, logs])
             == "/Library/Application Support/Example and /Library/Logs/Example go too, since nothing else is in them.")
+        let many = (1...6).map { URL(filePath: "/Library/Logs/\($0)") }
+        #expect(UninstallQuestion.leftEmpty(many)
+            == "/Library/Logs/1, /Library/Logs/2, /Library/Logs/3, /Library/Logs/4, and 2 more folders go too, since nothing else is in them.")
+    }
+
+    @Test func severalAppsWithCommandsToRunAreNamedOnceForEachMoment() {
+        func command(_ app: String, afterwards: Bool) -> CommandToRun {
+            CommandToRun(app: app, said: Text(verbatim: ""), command: "true", isForAfterwards: afterwards)
+        }
+        let commands = [
+            command("Harbor", afterwards: false), command("Harbor", afterwards: true),
+            command("Lantern", afterwards: true), command("Lantern", afterwards: true),
+        ]
+        #expect(UninstallQuestion.naming([]).isEmpty)
+        #expect(UninstallQuestion.naming(commands) == [
+            "Apps with a command to run first: Harbor",
+            "Apps with a command to run afterwards: Harbor and Lantern",
+            "The commands are on this page, under Commands to Run.",
+        ])
+        #expect(UninstallQuestion.naming(Array(commands.suffix(1))).count == 2)
     }
 
     @Test func aSizeThatIsNotAllKnownIsSaid() {
@@ -158,6 +178,42 @@ struct UninstallQuestionTests {
 
         #expect(abs(CGFloat(note - messageInk)) / scale <= 1, "note \(note), message \(messageInk), at \(scale)x")
         #expect(abs(CGFloat(option - messageInk)) / scale <= 1, "box \(option), message \(messageInk), at \(scale)x")
+    }
+
+    private func alert(notes: Int) -> NSAlert {
+        let note = Text(verbatim: "Example leaves /etc/paths.d/example on this Mac after it goes, and only an administrator can remove it from there.")
+        let alert = UninstallQuestion.alert(UninstallQuestion.Content(
+            words: UninstallQuestion.words(apps: ["Harbor", "Lantern"], files: 12, total: SizeTotal([1_000])),
+            privacy: .constant(true), dock: .constant(true), notes: Array(repeating: note, count: notes)
+        ))
+        alert.layout()
+        return alert
+    }
+
+    @Test func theAlertStaysWithinTheSmallestScreenHoweverManyNotesItHolds() throws {
+        for notes in [0, 1, 6, 9, 18, 60] {
+            let alert = alert(notes: notes)
+            #expect(alert.window.frame.height <= UninstallQuestion.tallest, "\(notes) notes")
+        }
+        let scrolled = try #require(alert(notes: 60).accessoryView)
+        #expect(scrolled.frame.height > 200, "the notes were given no room")
+    }
+
+    @Test func theAlertKeepsTheShapeOfAnyOtherHoweverManyNotesItHolds() throws {
+        for notes in [0, 1, 6, 18] {
+            let alert = alert(notes: notes)
+            let accessory = try #require(alert.accessoryView)
+            #expect(alert.window.frame.width - accessory.frame.width == 32, "\(notes) notes")
+        }
+    }
+
+    @Test func theAlertDrawsItsNotesOnce() throws {
+        func hosts(in view: NSView) -> Int {
+            (view.className.contains("NSHostingView") ? 1 : 0) + view.subviews.map(hosts).reduce(0, +)
+        }
+        for notes in [1, 18] {
+            #expect(hosts(in: try #require(alert(notes: notes).window.contentView)) == 1, "\(notes) notes")
+        }
     }
 
     @Test func aLastLineOfAWordOrTwoIsTakenUpByAWiderAlert() throws {
