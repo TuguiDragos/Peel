@@ -1055,6 +1055,8 @@ Every change is below, in detail.
 - The window no longer freezes when you open the page of an app on a network disk that stopped answering, choose it
   among several apps, or Control-click a file there. Nor does it when the Exclusions tab of Settings lists something on
   such a disk.
+- Watch the Trash tells of an app you throw away while Peel is still opening. It could be watching already, and it said
+  nothing.
 - The Weather, PPM, and ResponseKit folders that macOS keeps are known as its own, so an uninstall no longer looks
   inside them.
 - The Categories, CallHistoryTransactions, and IntelligenceFlow folders that macOS keeps in Application Support, and

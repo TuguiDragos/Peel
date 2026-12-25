@@ -55,7 +55,7 @@ struct PeelApp: App {
     @AppStorage(SettingsKey.hidesFromDock, store: PeelPreferences.store) private var hidesFromDock = false
     @AppStorage(SettingsKey.warnsWhenDiskIsNearlyFull, store: PeelPreferences.store)
     private var warnsWhenDiskIsNearlyFull = false
-    @State private var trashMonitor = TrashMonitor()
+    @State private var trashMonitor: TrashMonitor
     @State private var notifications: PeelNotifications
     @State private var stats = LifetimeStats()
     @State private var found = FoundLastTimeStore()
@@ -127,6 +127,20 @@ struct PeelApp: App {
         )
         let (installers, duplicates, fileSearch) = (InstallerLibrary(), DuplicateLibrary(), FileSearchLibrary())
         _library = State(initialValue: library)
+        _trashMonitor = State(initialValue: TrashMonitor { trashed in
+            // An old copy thrown away while another is installed, as some updaters do, leaves nothing behind, and
+            // neither does a link to an app.
+            guard AppInspector.isAnAppThatLeft(trashed.url, among: library.apps) else { return }
+            guard trashed.cameInAFolder else {
+                notifications.notify(applicationTrashed: trashed.url)
+                return
+            }
+            // A folder can hold apps that were never installed, such as a build or an old copy.
+            Task {
+                guard await library.hasListed(trashed.url) else { return }
+                notifications.notify(applicationTrashed: trashed.url)
+            }
+        })
         _history = State(initialValue: history)
         _outcome = State(initialValue: outcome)
         _orphans = State(initialValue: orphans)
@@ -386,20 +400,6 @@ struct PeelApp: App {
         // which every page reads to lock the rows that need it, so nothing below waits for them.
         async let homeChecked: Void = Marks.interval("Home checks") { await home.refresh() }
         await exclusionsRead
-        trashMonitor.onApplicationTrashed = { [notifications, library] trashed in
-            // An old copy thrown away while another is installed, as some updaters do, leaves nothing behind, and
-            // neither does a link to an app.
-            guard AppInspector.isAnAppThatLeft(trashed.url, among: library.apps) else { return }
-            guard trashed.cameInAFolder else {
-                notifications.notify(applicationTrashed: trashed.url)
-                return
-            }
-            // A folder can hold apps that were never installed, such as a build or an old copy.
-            Task {
-                guard await library.hasListed(trashed.url) else { return }
-                notifications.notify(applicationTrashed: trashed.url)
-            }
-        }
         if watchesTrash {
             trashMonitor.start()
         }

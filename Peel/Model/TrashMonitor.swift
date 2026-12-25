@@ -35,8 +35,9 @@ final class TrashMonitor {
 
     /// The home Trash's watch, the one macOS keeps behind Full Disk Access.
     private(set) var status = Status.off
-    var onApplicationTrashed: ((TrashedApp) -> Void)?
 
+    /// Given when the monitor is made, since an app that arrives while nobody listens is never told of again.
+    private let onApplicationTrashed: (TrashedApp) -> Void
     @ObservationIgnored private var home: TrashWatch?
     /// The start under way, which a stop cancels.
     @ObservationIgnored private var starting: Task<Void, Never>?
@@ -44,6 +45,10 @@ final class TrashMonitor {
     /// A disk's Trash is watched from the first time Peel lists an app on the disk until the disk goes away, so an
     /// app thrown away from it is seen even when it was the last one there.
     @ObservationIgnored private var volumes: [URL: TrashWatch] = [:]
+
+    init(onApplicationTrashed: @escaping (TrashedApp) -> Void) {
+        self.onApplicationTrashed = onApplicationTrashed
+    }
 
     func start() {
         guard home == nil, starting == nil else { return }
@@ -58,7 +63,7 @@ final class TrashMonitor {
         let trash = URL.homeDirectory.appending(path: ".Trash", directoryHint: .isDirectory)
         // Finder makes the home's Trash again only when something is next thrown away, so while it is missing the
         // home folder is watched for it.
-        let watch = TrashWatch(trash: trash, waitsIn: .homeDirectory) { [weak self] in self?.onApplicationTrashed?($0) }
+        let watch = TrashWatch(trash: trash, waitsIn: .homeDirectory, onArrived: onApplicationTrashed)
         starting = Task { [weak self] in
             let started = await watch.start()
             guard let self, !Task.isCancelled, let started else {
@@ -107,9 +112,7 @@ final class TrashMonitor {
                 watch.lookForTheTrash()
             } else {
                 let volume = trash.deletingLastPathComponent().deletingLastPathComponent()
-                let watch = TrashWatch(trash: trash, waitsIn: volume) { [weak self] in
-                    self?.onApplicationTrashed?($0)
-                }
+                let watch = TrashWatch(trash: trash, waitsIn: volume, onArrived: onApplicationTrashed)
                 volumes[trash] = watch
                 Task { _ = await watch.start() }
             }
