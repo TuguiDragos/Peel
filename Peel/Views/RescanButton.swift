@@ -4,6 +4,7 @@ import SwiftUI
 struct RescanButton: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.pageStanding) private var standing
+    @Environment(\.pageCommands) private var pageCommands
     var isDisabled = false
     var title: LocalizedStringResource = "Rescan"
     /// The page's scan: while it runs, the button turns into Stop, as Safari's Reload does. Nil where the work can't
@@ -57,11 +58,11 @@ struct RescanButton: View {
         .onChange(of: isDisabled) { offer() }
         .onChange(of: scan?.isRunning) { offer() }
         .onChange(of: isStoppable) { offer() }
-        .onDisappear { PageCommands.shared.withdraw(from: id) }
+        .onDisappear { pageCommands.withdraw(from: id) }
     }
 
     private func offer() {
-        PageCommands.shared.offer(rescan: rescan, stop: stop, from: id)
+        pageCommands.offer(rescan: rescan, stop: stop, from: id)
     }
 
     private func run() async {

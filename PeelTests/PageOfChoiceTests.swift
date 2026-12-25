@@ -114,14 +114,13 @@ struct PageOfChoiceTests {
     private struct Rescanned: View {
         let beside: Beside
         let built: Built
-        let title: LocalizedStringResource
 
         var body: some View {
             PageOfChoice(beside.choice) { choice in
                 Text(verbatim: choice)
                     .toolbar {
                         ToolbarItem {
-                            RescanButton(title: title) { built.actedOn.append(choice) }
+                            RescanButton { built.actedOn.append(choice) }
                                 .id(choice)
                         }
                     }
@@ -129,17 +128,24 @@ struct PageOfChoiceTests {
         }
     }
 
+    @Test func aPageOffersItsCommandsWhereTheMenuBarReadsThem() {
+        #expect(EnvironmentValues().pageCommands === PageCommands.shared)
+    }
+
     @Test(.untilItIsAHang) func theRescanInTheToolbarOfAPageActsOnlyWhileItsRowIsTheChosenOne() async throws {
         let beside = Beside()
         let built = Built()
-        let title: LocalizedStringResource = "Rescan \(UUID().uuidString)"
+        // Its own, since a page another test shows meanwhile would take the place of this one in the shared ones.
+        let commands = PageCommands()
         // Of a view set on the window by hand, the toolbar lets its items go as soon as it has made them.
-        let page = NSHostingController(rootView: Rescanned(beside: beside, built: built, title: title))
+        let page = NSHostingController(
+            rootView: Rescanned(beside: beside, built: built).environment(\.pageCommands, commands)
+        )
         page.sceneBridgingOptions = .toolbars
         let window = NSWindow(contentViewController: page)
         let offered = {
             window.layoutIfNeeded()
-            return PageCommands.shared.rescan.flatMap { $0.title == title ? $0 : nil }
+            return commands.rescan
         }
         try await until("the toolbar offers the Rescan of the page", pause: .milliseconds(10)) { offered() != nil }
         let first = try #require(offered())

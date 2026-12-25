@@ -47,6 +47,11 @@ final class PageCommands {
     }
 }
 
+extension EnvironmentValues {
+    /// Where a page offers its commands. The menu bar reads the shared ones.
+    @Entry var pageCommands = PageCommands.shared
+}
+
 /// What a menu item runs on the page in front, as the page's own button would.
 struct MenuCommand {
     let title: LocalizedStringResource
