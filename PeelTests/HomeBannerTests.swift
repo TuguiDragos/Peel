@@ -67,12 +67,12 @@ struct HomeBannerTests {
 
         let administrator = PermissionStep.helperWaitingAfterARestart(isAdministrator: true)
         #expect(administrator.title.key == "Still waiting after a restart")
-        #expect(administrator.line(on: .macOS26)?.key == "If the switch beside Peel is on, run this in Terminal, then restart.\nIt also turns on every background item you turned off.")
+        #expect(administrator.line(on: .macOS26)?.key == "If the switch beside Peel is on, run the command below in Terminal, then restart.\nIt also turns on every background item you turned off.")
         #expect(administrator.button?.key == "Open Login Items & Extensions")
         #expect(administrator.isButtonQuiet)
         #expect(administrator.command == "sudo sfltool resetbtm")
         let standard = PermissionStep.helperWaitingAfterARestart(isAdministrator: false)
-        #expect(standard.line(on: .macOS27Point3)?.key == "If the switch beside Peel is on, run this in Terminal, enter an administrator name and password, then restart.\nIt also turns on every background item you turned off.")
+        #expect(standard.line(on: .macOS27Point3)?.key == "If the switch beside Peel is on, run the command below in Terminal, enter an administrator name and password, then restart.\nIt also turns on every background item you turned off.")
         #expect(standard.command == "sfltool resetbtm")
     }
 

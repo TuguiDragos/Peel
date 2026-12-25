@@ -250,9 +250,9 @@ extension PermissionStep {
         case .allowTheHelper: "In the list that opens, turn on the switch beside Peel."
         case .helperStillWaiting: "If the switch beside Peel is already on, restart your Mac."
         case .helperWaitingAfterARestart(isAdministrator: true):
-            "If the switch beside Peel is on, run this in Terminal, then restart.\nIt also turns on every background item you turned off."
+            "If the switch beside Peel is on, run the command below in Terminal, then restart.\nIt also turns on every background item you turned off."
         case .helperWaitingAfterARestart(isAdministrator: false):
-            "If the switch beside Peel is on, run this in Terminal, enter an administrator name and password, then restart.\nIt also turns on every background item you turned off."
+            "If the switch beside Peel is on, run the command below in Terminal, enter an administrator name and password, then restart.\nIt also turns on every background item you turned off."
         case .repairTheHelper: "Repair installs the helper that matches this version of Peel."
         case .helperOfAnotherCopy: "This copy cannot use it. Open the copy that installed it."
         case .appManagementRefused:

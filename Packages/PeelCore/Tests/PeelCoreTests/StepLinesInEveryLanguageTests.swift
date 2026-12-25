@@ -83,6 +83,14 @@ struct StepLinesInEveryLanguageTests {
             title: "The Peel helper is still waiting", hasACircledI: true
         ),
         Note(
+            key: "If the switch beside Peel is on, run the command below in Terminal, then restart.\nIt also turns on every background item you turned off.",
+            buttons: ["Open Login Items & Extensions"], title: "Still waiting after a restart", hasACircledI: true
+        ),
+        Note(
+            key: "If the switch beside Peel is on, run the command below in Terminal, enter an administrator name and password, then restart.\nIt also turns on every background item you turned off.",
+            buttons: ["Open Login Items & Extensions"], title: "Still waiting after a restart", hasACircledI: true
+        ),
+        Note(
             key: "Repair installs the helper that matches this version of Peel.", buttons: ["Repair"],
             title: "The Peel helper is not answering", hasACircledI: true
         ),
