@@ -105,8 +105,11 @@ final class InstallerLibrary {
             })
         else { return }
         scannedAt = .now
+        keepSelection(
+            in: [result.items.selectableRows(canUseHelper: true)],
+            after: scan.map { [$0.items.selectableRows(canUseHelper: true)] } ?? []
+        )
         scan = result
-        selectedURLs.formIntersection(Set(result.items.filter { $0.heldBack?.cannotBeMoved != true }.map(\.url)))
         if let selection, result.items(in: selection).isEmpty {
             self.selection = nil
         }

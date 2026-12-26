@@ -63,6 +63,7 @@ public struct FoundFile: Sendable, Hashable, Identifiable {
     public var whyNobodyCanMove: HoldBack?
     /// True when File Search leaves it where it is: only an administrator could move it, or nobody can.
     public var isLeftAlone: Bool { requiresPrivileges || whyNobodyCanMove != nil }
+    public var isRecommended: Bool { !isLeftAlone && !belongsToAnApp && heldBack == nil }
 
     public var id: URL { url }
 

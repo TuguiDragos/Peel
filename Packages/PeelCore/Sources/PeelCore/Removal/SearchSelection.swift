@@ -9,8 +9,8 @@ public struct SearchSelection: Sendable {
 
     public init() {}
 
-    /// The selection once `files` is the list, `known` being the list before. A file that can't be selected, or that
-    /// is gone from the disk, leaves it.
+    /// The selection once `files` is the list, `known` being the list before. A file that can't be selected, that Peel
+    /// recommended and no longer does, or that is gone from the disk, leaves it.
     public mutating func update(_ selected: Set<URL>, was known: [FoundFile], now files: [FoundFile]) -> Set<URL> {
         let listed = Dictionary(files.map { ($0.url, $0) }, uniquingKeysWith: { first, _ in first })
         var records = outside
@@ -19,7 +19,7 @@ public struct SearchSelection: Sendable {
         var apart: [URL: FoundFile] = [:]
         for url in selected {
             if let file = listed[url] {
-                if !file.isLeftAlone { kept.insert(url) }
+                if !file.isLeftAlone, file.isRecommended || records[url]?.isRecommended != true { kept.insert(url) }
             } else if let file = records[url], !file.isLeftAlone, !url.isMissing {
                 apart[url] = file
                 kept.insert(url)

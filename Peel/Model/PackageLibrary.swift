@@ -51,9 +51,12 @@ final class PackageLibrary {
         guard let scan = await scanRun.run({ await list(ExclusionsStore.shared.exclusions) }) else { return }
         scannedChange = change
         let result = scan.receipts
+        keepSelection(
+            in: result.map { $0.selectableRows(canUseHelper: true) },
+            after: receipts?.map { $0.selectableRows(canUseHelper: true) } ?? []
+        )
         receipts = result
         couldNotAsk = scan.couldNotAsk
-        selectedURLs.formIntersection(Set(result.flatMap(\.items).filter { !$0.isLeftAlone }.map(\.url)))
         if let selection, !result.contains(where: { $0.id == selection }) {
             self.selection = nil
         }

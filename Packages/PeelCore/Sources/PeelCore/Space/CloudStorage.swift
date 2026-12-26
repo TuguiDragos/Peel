@@ -28,6 +28,12 @@ public struct CloudFile: Sendable, Hashable, Identifiable {
     }
 }
 
+extension Collection where Element == CloudFile {
+    public var selectableRows: SelectableRows<URL> {
+        SelectableRows(rows: map(\.url), selectable: map(\.url), recommended: filter(\.isRecommended).map(\.url))
+    }
+}
+
 /// What one scan of iCloud Drive found, and whether the scan stopped early or could not read the folder.
 public struct CloudScan: Sendable {
     public var files: [CloudFile] = []

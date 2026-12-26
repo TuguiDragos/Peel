@@ -1037,6 +1037,9 @@ Every change is below, in detail.
 - An item locked in Finder, itself or the folder it is in, is left alone with the reason and how to unlock it, on every
   page that moves something to the Trash, in an uninstall, and in a reset. It was offered like any other, and refused
   only once you moved it.
+- A row Peel recommended and no longer does leaves the selection when its page scans again, such as the `node_modules`
+  of a project you worked on after Select Recommended. It stayed selected, and Move to Trash took it with the rest.
+  What you select against its advice stays selected.
 - A script Python runs, and the environment it runs from, such as `.venv`, stay in place while it runs, as with
   Node.js. Peel did not see a Python from Xcode or Homebrew, so the environment of a running server could go to the
   Trash, and Build Artifacts recommended what builds left in its project.

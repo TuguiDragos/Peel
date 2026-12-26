@@ -1189,6 +1189,8 @@ History. The bar at the foot of the page says how many pages hold something sele
 - **The question** names the first few pages with how much each holds, and how many items the others hold.
 - **Each part is moved by its own tool,** with the checks of that tool at that moment. Developer waits for its app to
   quit, Space leaves out what an app opened since the scan is writing to, and Duplicates refuses a copy that changed.
+- **What Peel recommended and no longer does** leaves the selection when its page scans again, such as the
+  `node_modules` of a project you worked on since. What you selected against its advice stays selected.
 - **What a tool refuses for the item itself,** such as a folder a program still has open, leaves the selection, so the
   next Move to Trash does not carry it again.
 - **Only a page you have seen counts,** so nothing moves from a page you never saw. A page counts once you have opened

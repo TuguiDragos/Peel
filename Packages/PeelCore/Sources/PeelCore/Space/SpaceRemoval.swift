@@ -56,10 +56,13 @@ public enum SpaceRemoval {
             needsTheHelper.contains(url) && heldBack[url]?.cannotBeMoved != true && !canUseHelper
         }
 
-        /// What stays selected in the area as the plan is made again or the helper comes or goes: what the person
-        /// chose that can still be selected. Nothing is selected for them.
-        public func selection(keeping selected: Set<URL>, canUseHelper: Bool) -> Set<URL> {
-            selected.intersection(selectableRows(canUseHelper: canUseHelper).selectable)
+        /// What stays selected in the area as the helper comes or goes, or as this plan takes the place of `earlier`
+        /// (`SelectableRows.keeping(_:after:)`). Nothing is selected for the person.
+        public func selection(
+            keeping selected: Set<URL>, after earlier: Plan? = nil, canUseHelper: Bool
+        ) -> Set<URL> {
+            let rows = selectableRows(canUseHelper: canUseHelper)
+            return rows.keeping(selected, after: earlier?.selectableRows(canUseHelper: canUseHelper) ?? rows)
         }
 
         /// What the page can move now, which its total says: the rows a checkbox can select, and as unknown each

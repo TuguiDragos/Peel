@@ -174,7 +174,8 @@ The page shows every match with its reason.
 - The person can change the selection freely. What they choose stays through the later scans of the page, and when the
   helper becomes able or unable to act. `KeptSelection` keeps the checkbox of every row they could already choose.
   Only a row they could not choose takes what Peel suggests. Every page that selects for the person and scans again on
-  its own keeps its selection by that rule.
+  its own keeps its selection by that rule. A page that selects nothing for them keeps what they chose, but for a row
+  it recommended before the scan and no longer does (`SelectableRows.keeping`).
 - Among several apps, an app whose bundle the person deselects stays, and its files leave the selection with it
   (`UninstallSelection`). One they select afterwards stays selected.
 - The page is made again when the batch changes, when the app updates, and when the person comes back from another

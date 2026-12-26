@@ -170,6 +170,21 @@ struct SearchingTests {
         #expect(selection.rows(showing: [file], recommended: []).selectable.isEmpty)
     }
 
+    @Test func aFilePeelNoLongerRecommendsLeavesTheSelectionOnceASearchListsItAgain() {
+        let found = { (name: String, heldBack: HoldBack?) in
+            FoundFile(
+                url: URL(filePath: "/org.example/\(name)"), size: 1, length: 1, modificationDate: .now,
+                requiresPrivileges: false, heldBack: heldBack
+            )
+        }
+        let before = [found("report", nil), found("wallet.dat", .isAWallet), found("left out", nil)]
+        let now = [found("report", .openInAProgram), found("wallet.dat", .isAWallet)]
+        var selection = SearchSelection()
+
+        #expect(selection.update(Set(before.map(\.url)), was: before, now: before) == Set(before.map(\.url)))
+        #expect(selection.update([before[0].url, before[1].url], was: before, now: now) == [before[1].url])
+    }
+
     @Test func theListsSelectMenuReachesWhatIsKeptApart() throws {
         let directory = try TemporaryDirectory()
         let a = try directory.file("a.dmg")

@@ -146,10 +146,12 @@ final class OrphanLibrary {
         // The owners this scan began with may have grown while it ran.
         let result = found.scan.leavingOut(given: self.owners ?? [:], installedApps: library.apps, tools: found.tools)
         offeredCommands = found.tools.offeredCommands
-        let remainingURLs = Set(result.groups.flatMap(\.items).filter { $0.leftAlone == nil }.map(\.url))
+        keepSelection(
+            in: result.groups.map { $0.selectableRows(canUseHelper: true) },
+            after: scan?.groups.map { $0.selectableRows(canUseHelper: true) } ?? []
+        )
         scan = result
         scannedAgainst = basis
-        selectedURLs.formIntersection(remainingURLs)
         if let selection, !pages.contains(selection) {
             self.selection = Self.settled(selection, in: result)
         }

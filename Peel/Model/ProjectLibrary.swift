@@ -126,11 +126,11 @@ final class ProjectLibrary {
                 )
             }
             .sorted { $0.total > $1.total }
+        keepSelection(in: [artifacts.selectableRows], after: groups?.map(\.artifacts.selectableRows) ?? [])
         groups = result
         excludedFromBackups = Set(standings.filter { $0.value != .included }.keys)
         excludedFromAbove = Set(standings.filter { $0.value == .excludedFromAbove }.keys)
         markedByPeel = Set(standings.filter { $0.value == .markedByPeel }.keys)
-        selectedURLs.formIntersection(artifacts.selectableRows.selectable)
         if let selection, !result.contains(where: { $0.project == selection }) {
             self.selection = nil
         }

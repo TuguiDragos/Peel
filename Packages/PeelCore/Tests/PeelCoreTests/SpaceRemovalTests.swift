@@ -1275,8 +1275,9 @@ struct SpaceRemovalTests {
         #expect(running.withLock { $0.most } == LeftoverScanner.concurrentMeasurements)
     }
 
-    /// An area's plan is made again when the disk changes: what the person chose stays chosen while it is still
-    /// there, and nothing is selected for them, in the first plan or among the children new to the area.
+    /// An area's plan is made again when the disk changes: what the person chose stays chosen while it is still there,
+    /// but for a child Peel recommended and no longer does, and nothing is selected for them, in the first plan or
+    /// among the children new to the area.
     @Test func aPlanMadeAgainKeepsWhatThePersonChose() {
         let caches = URL(filePath: "/Users/x/Library/Caches", directoryHint: .isDirectory)
         let (kept, deselected, chosenByHand, unmeasured, new, gone, noLongerMeasured) = (
@@ -1299,7 +1300,7 @@ struct SpaceRemovalTests {
             sizes: [kept: 1, deselected: 2, chosenByHand: 3, unmeasured: 4, new: 6]
         )
         let selected: Set = [kept, chosenByHand, gone, noLongerMeasured]
-        #expect(again.selection(keeping: selected, canUseHelper: true) == [kept, chosenByHand, noLongerMeasured])
+        #expect(again.selection(keeping: selected, after: first, canUseHelper: true) == [kept, chosenByHand])
     }
 
     @Test func thePageOfAnAreaListsUnknownSizesFirstThenTheLargest() {

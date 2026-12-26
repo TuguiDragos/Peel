@@ -99,9 +99,7 @@ final class FileSearchLibrary {
         results = found
         answered = criteria
         filteredBy = exclusions
-        recommendedURLs = Set(
-            found.files.filter { !$0.isLeftAlone && !$0.belongsToAnApp && $0.heldBack == nil }.map(\.url)
-        )
+        recommendedURLs = Set(found.files.filter(\.isRecommended).map(\.url))
         keepSelection(was: known, now: found.files)
         // The search ran under the exclusions as they were when it started, so leave out anything excluded since.
         await leaveOut(exclusionsNow())

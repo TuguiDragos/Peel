@@ -165,7 +165,7 @@ final class SpaceLibrary: RowSelection {
         if let previous, previous.leftToDeveloper == plan.leftToDeveloper {
             plan.developerSizes = previous.developerSizes
         }
-        let chosen = plan.selection(keeping: selectedURLs, canUseHelper: canUseHelper)
+        let chosen = plan.selection(keeping: selectedURLs, after: previous, canUseHelper: canUseHelper)
         selectedURLs.subtract(previous?.removable ?? [])
         selectedURLs.formUnion(chosen)
         plans[item.id] = plan

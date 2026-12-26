@@ -1,4 +1,5 @@
 import Foundation
+import PeelCore
 
 /// A model that holds which rows are selected, passed to each row as an object rather than as a `Binding`.
 ///
@@ -27,6 +28,15 @@ extension RowSelection {
             selection.remove(url)
         }
         select(selection)
+    }
+
+    /// Keeps what was chosen as the page lists `rows` in place of `earlier` (`SelectableRows.keeping(_:after:)`). Both
+    /// are read as if the helper could act, since a change of the helper alone changes nothing Peel recommends.
+    func keepSelection(
+        in rows: @autoclosure () -> [SelectableRows<URL>], after earlier: @autoclosure () -> [SelectableRows<URL>]
+    ) {
+        guard !selectedURLs.isEmpty else { return }
+        selectedURLs = SelectableRows(joining: rows()).keeping(selectedURLs, after: SelectableRows(joining: earlier()))
     }
 
     /// Space on the row the keyboard stands on: flips its checkbox, as a click on the row does, where a click could.

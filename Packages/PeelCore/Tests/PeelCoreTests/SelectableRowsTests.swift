@@ -106,6 +106,17 @@ struct SelectableRowsTests {
         #expect(list.selectingRecommended(in: []) == [cache])
     }
 
+    @Test func whatPeelNoLongerRecommendsLeavesAndWhatWasChosenAgainstItStays() {
+        let all = [repository, cache, log, elsewhere]
+        let earlier = SelectableRows(rows: all, selectable: all, recommended: [cache, log])
+        let now = SelectableRows(rows: all, selectable: all, recommended: [log, elsewhere])
+        let locked = SelectableRows(rows: all, selectable: [cache], recommended: [cache])
+
+        #expect(now.keeping([repository, cache, log], after: earlier) == [repository, log])
+        #expect(now.keeping([], after: earlier).isEmpty)
+        #expect(locked.keeping([repository, cache, log], after: earlier) == [cache])
+    }
+
     @Test func deselectAllLeavesOtherListsAlone() {
         let list = SelectableRows(
             rows: [cache, log], selectable: [cache, log], recommended: [cache]

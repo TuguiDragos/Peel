@@ -23,7 +23,7 @@ struct CloudView: View {
         let listed = cloud.files(matching: searchText)
         let folders = cloud.folders(matching: searchText)
         let asked = askingAbout.flatMap { id in folders.first { $0.id == id } }
-        let askedRows = selectableRows(asked?.files ?? [])
+        let askedRows = (asked?.files ?? []).selectableRows
         List {
             header
                 .listRowSeparator(.hidden)
@@ -81,7 +81,7 @@ struct CloudView: View {
                             let open = isOpen(folder)
                             CloudFolderRow(
                                 folder: folder,
-                                rows: selectableRows(folder.files),
+                                rows: folder.files.selectableRows,
                                 isOpen: open,
                                 hasNoteColumn: hasNoteColumn,
                                 isFirst: index == 0,
@@ -112,7 +112,7 @@ struct CloudView: View {
                             heading("On This Mac and in iCloud", Self.onThisMacNote)
                         } actions: {
                             SelectMenu(
-                                list: selectableRows(listed), place: Text(Tool.cloud.title), selection: cloud,
+                                list: listed.selectableRows, place: Text(Tool.cloud.title), selection: cloud,
                                 removesDownloads: true
                             )
                         }
@@ -354,14 +354,6 @@ struct CloudView: View {
     /// Whether the note column is on: while a listed download has a note, so the note is drawn beside it.
     static func hasNoteColumn(_ files: [CloudFile]) -> Bool {
         files.contains { $0.note != nil }
-    }
-
-    private func selectableRows(_ files: [CloudFile]) -> SelectableRows<URL> {
-        SelectableRows(
-            rows: files.map(\.url),
-            selectable: files.map(\.url),
-            recommended: files.filter(\.isRecommended).map(\.url)
-        )
     }
 
     private func isOpen(_ folder: CloudFolder) -> Bool {

@@ -42,8 +42,8 @@ final class DeveloperLibrary {
         guard let result = await scanRun.run({ await scan(ExclusionsStore.shared.exclusions) }) else { return }
         searchable = SearchableList(result) { $0.searchKey }
         lastMatch = nil
+        keepSelection(in: result.map(\.selectableRows), after: environments?.map(\.selectableRows) ?? [])
         environments = result
-        selectedURLs.formIntersection(result.flatMap(\.selectableRows.selectable))
         if let selection, !result.contains(where: { $0.id == selection }) {
             self.selection = nil
         }

@@ -109,6 +109,7 @@ final class CloudLibrary {
         else { return }
         folders = found.folders
         searchable = CloudFolder.searchable(found.files, in: found.folders)
+        keepSelection(in: [found.files.selectableRows], after: files.map { [$0.selectableRows] } ?? [])
         files = found.files
         cutShort = found.cutShort
         couldNotRead = found.couldNotRead
@@ -118,7 +119,6 @@ final class CloudLibrary {
         notRead = found.notRead
         readOnlyTheHomesFolders = found.readOnlyTheHomesFolders
         needsFullDiskAccess = found.needsFullDiskAccess
-        selectedURLs.formIntersection(Set(found.files.map(\.url)))
     }
 
     /// Frees the local copies of the selected files and returns the bytes freed. Nothing goes to the Trash, since

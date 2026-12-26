@@ -13,6 +13,25 @@ public struct SelectableRows<ID: Hashable> {
         self.recommended = recommended.filter(Set(selectable).contains)
     }
 
+    /// Several lists as one, a row that two of them share counted once.
+    public init(joining lists: [SelectableRows<ID>]) {
+        func once(_ ids: [ID]) -> [ID] {
+            var seen = Set<ID>()
+            return ids.filter { seen.insert($0).inserted }
+        }
+        self.init(
+            rows: once(lists.flatMap(\.rows)), selectable: once(lists.flatMap(\.selectable)),
+            recommended: once(lists.flatMap(\.recommended))
+        )
+    }
+
+    /// What stays of `selection` once a scan lists these rows in place of `earlier`, on a page that selects nothing by
+    /// itself: what a click can still select, but for a row Peel recommended there and no longer does.
+    public func keeping(_ selection: Set<ID>, after earlier: SelectableRows<ID>) -> Set<ID> {
+        let noLongerRecommended = selection.intersection(earlier.recommended).subtracting(recommended)
+        return selection.intersection(selectable).subtracting(noLongerRecommended)
+    }
+
     public func isAllSelected(in selection: Set<ID>) -> Bool {
         selectable.allSatisfy(selection.contains)
     }
@@ -75,15 +94,7 @@ public struct SelectablePages<Page: Hashable, ID: Hashable> {
 
     public init(_ pages: [(page: Page, rows: SelectableRows<ID>)]) {
         self.pages = pages
-        func once(_ ids: [ID]) -> [ID] {
-            var seen = Set<ID>()
-            return ids.filter { seen.insert($0).inserted }
-        }
-        rows = SelectableRows(
-            rows: once(pages.flatMap { $0.rows.rows }),
-            selectable: once(pages.flatMap { $0.rows.selectable }),
-            recommended: once(pages.flatMap { $0.rows.recommended })
-        )
+        rows = SelectableRows(joining: pages.map(\.rows))
     }
 
     /// The pages Select All reaches: those with a row a click can select.
