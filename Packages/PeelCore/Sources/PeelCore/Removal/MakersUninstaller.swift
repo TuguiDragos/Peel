@@ -961,15 +961,14 @@ public struct MakersUninstaller: Sendable, Hashable {
     }
 
     /// The step of Homebrew for Homebrew itself, when the installer package `identifier` put it in `place`. No team
-    /// signs its files, so it is known by the prefix, whose `brew` Peel runs too.
+    /// signs its files, so it is known by the prefix, the one `uninstall.sh` takes when it is given none.
     static func ofHomebrew(
-        installedBy identifier: String, in place: URL, environment: SearchEnvironment
+        installedBy identifier: String, in place: URL, environment: SearchEnvironment,
+        onAppleSilicon: Bool = HostArchitecture.isAppleSilicon
     ) -> MakersUninstaller? {
         let prefix = PathPattern.comparablePath(of: place)
-        guard identifier == "sh.brew.homebrew",
-              Homebrew.usualPrefixes.contains(where: {
-                  PathPattern.comparablePath(of: environment.rootDirectory.appending(path: $0)) == prefix
-              }),
+        let taken = environment.rootDirectory.appending(path: onAppleSilicon ? "opt/homebrew" : "usr/local")
+        guard identifier == "sh.brew.homebrew", PathPattern.comparablePath(of: taken) == prefix,
               place.appending(path: "bin/brew").isThere,
               let page = URL(string: "https://github.com/Homebrew/install#uninstall-homebrew")
         else { return nil }

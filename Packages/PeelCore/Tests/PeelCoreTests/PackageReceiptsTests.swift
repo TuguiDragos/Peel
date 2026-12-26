@@ -554,9 +554,8 @@ struct PackageReceiptsTests {
 
     @Test func theReceiptOfHomebrewNamesItsOwnUninstaller() async throws {
         let clone = [".git", ".git/HEAD", "bin", "bin/brew", "Library", "Library/brew.rb"]
-        let homebrew = try await receipt(
-            "sh.brew.homebrew", of: clone, at: "opt/homebrew", besides: ["Cellar/tide/1.0/tide"]
-        )
+        let prefix = HostArchitecture.isAppleSilicon ? "opt/homebrew" : "usr/local"
+        let homebrew = try await receipt("sh.brew.homebrew", of: clone, at: prefix, besides: ["Cellar/tide/1.0/tide"])
         let uninstaller = try #require(homebrew.makersUninstaller)
 
         #expect(uninstaller.step == .command(Homebrew.uninstallCommand))
@@ -565,11 +564,26 @@ struct PackageReceiptsTests {
         #expect(homebrew.selectableRows(canUseHelper: true).selectable.isEmpty)
 
         let others = [
-            try await receipt("org.example.tide", of: clone, at: "opt/homebrew", besides: []),
+            try await receipt("org.example.tide", of: clone, at: prefix, besides: []),
             try await receipt("sh.brew.homebrew", of: clone, at: "opt/tide", besides: []),
-            try await receipt("sh.brew.homebrew", of: [".git", ".git/HEAD"], at: "opt/homebrew", besides: []),
+            try await receipt("sh.brew.homebrew", of: [".git", ".git/HEAD"], at: prefix, besides: []),
         ]
         #expect(others.allSatisfy { $0.makersUninstaller == nil && !$0.items.isEmpty })
+    }
+
+    @Test func homebrewsUninstallerIsNamedOnlyForThePrefixItWouldTake() throws {
+        let directory = try TemporaryDirectory()
+        let environment = SearchEnvironment(homeDirectory: directory.url, rootDirectory: directory.url)
+        let isNamed = { (prefix: String, onAppleSilicon: Bool) in
+            try directory.file("\(prefix)/bin/brew")
+            return MakersUninstaller.ofHomebrew(
+                installedBy: "sh.brew.homebrew", in: directory.url.appending(path: prefix), environment: environment,
+                onAppleSilicon: onAppleSilicon
+            ) != nil
+        }
+
+        #expect(try isNamed("opt/homebrew", true) && isNamed("usr/local", false))
+        #expect(try !isNamed("usr/local", true) && !isNamed("opt/homebrew", false))
     }
 
     @Test func offersALinkThePackageInstalledAsOneItemWithoutLookingThrough() throws {

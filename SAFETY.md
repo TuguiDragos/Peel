@@ -1131,9 +1131,9 @@ These are never listed either:
 - **Tenable Nessus.** The receipt names the commands its page gives, after a warning that they delete everything in
   `/Library/Nessus` for good, with the scans and policies Nessus keeps there. Then, while Homebrew may have installed
   it, it names `brew uninstall --cask`, since Homebrew leaves what Nessus wrote in that folder.
-- **Homebrew itself,** when its installer package put it in `/opt/homebrew`. The receipt names the command Homebrew
-  gives for uninstalling it, after a warning that the command deletes for good everything in the `Cellar` and the
-  `Caskroom` there, which hold what Homebrew installed.
+- **Homebrew itself,** when its installer package put it where the uninstall command of Homebrew looks first on this
+  Mac: `/opt/homebrew` with Apple silicon. The receipt names that command, after a warning that it deletes for good
+  everything in the `Cellar` and the `Caskroom` there, which hold what Homebrew installed.
 - **Enclave.** The receipt names `brew uninstall --cask` while Homebrew may have installed it, which keeps the
   settings and private keys Enclave holds in `/etc/enclave`. Otherwise it names the uninstall script its package puts
   in `/Applications/enclave`, after a warning that it deletes everything in `/etc/enclave` for good. Each is named
