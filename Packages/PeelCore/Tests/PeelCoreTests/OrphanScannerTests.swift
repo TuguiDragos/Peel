@@ -246,6 +246,26 @@ struct OrphanScannerTests {
         #expect(scan.leavingOut(given: [:], installedApps: [], tools: .notKnown).keptElsewhere == scan.keptElsewhere)
     }
 
+    /// A link to a folder that is not there stands in for one to a disk that never answers.
+    @Test(arguments: [true, false]) func aPlaceBehindALinkIsLeftOutWhenItsDiskNeverAnswers(answers: Bool) async throws {
+        let directory = try TemporaryDirectory()
+        try directory.directory("home/Library")
+        let caches = directory.url.appending(path: "home/Library/Caches")
+        try FileManager.default.createSymbolicLink(at: caches, withDestinationURL: directory.url.appending(path: "gone"))
+        let scanner = OrphanScanner(
+            environment: SearchEnvironment(
+                homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+                rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+            ),
+            isRegisteredApp: { _ in false }, systemApps: [], systemExtensions: { [] },
+            present: { answers ? await URL.present(among: $0) : nil }
+        )
+
+        let left = await scanner.scan(installedApps: []).keptElsewhere.map(\.url.lastPathComponent)
+
+        #expect(left == (answers ? [] : ["Caches"]))
+    }
+
     @Test func aGoneAppsAgentThatOpensItsHelperIsListedWithWhatIsNamedForIt() async throws {
         let directory = try TemporaryDirectory()
         let job: [String: Any] = [

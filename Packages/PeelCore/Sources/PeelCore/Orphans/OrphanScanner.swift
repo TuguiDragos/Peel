@@ -34,6 +34,7 @@ public struct OrphanScanner: Sendable {
     private let programReading: ProgramReading
     private let readOpenFiles: @Sendable () -> OpenFiles
     private let hasFullDiskAccess: @Sendable (_ home: URL) -> Bool
+    private let present: @Sendable ([URL]) async -> Set<URL>?
 
     public init(
         environment: SearchEnvironment = .current, exclusions: Exclusions = .none,
@@ -64,8 +65,10 @@ public struct OrphanScanner: Sendable {
         openFiles: @escaping @Sendable () -> OpenFiles = { OpenFiles() },
         hasFullDiskAccess: @escaping @Sendable (_ home: URL) -> Bool = {
             FullDiskAccess.currentState(home: $0) == .granted
-        }
+        },
+        present: @escaping @Sendable ([URL]) async -> Set<URL>? = { await URL.present(among: $0) }
     ) {
+        self.present = present
         self.hasFullDiskAccess = hasFullDiskAccess
         self.teamOfProgram = teamOfProgram
         self.programReading = programReading
@@ -112,28 +115,35 @@ public struct OrphanScanner: Sendable {
         )
     }
 
-    /// The plug-ins and frameworks on this Mac that declare an identifier, each as an app of its own. They are read
-    /// through links, which can lead to a disk that never answers.
+    /// The plug-ins and frameworks on this Mac that declare an identifier, each as an app of its own. A folder of them
+    /// can be a link to a disk that never answers, so each is read, and given up on, apart from the others.
     private func loadedCode() async -> [InstalledApp] {
-        await SlowRead.answer(within: FileSize.budget) { [environment] _ in Self.loadedCode(in: environment) } ?? []
+        let folders = [environment.homeDirectory, environment.rootDirectory].flatMap { base in
+            (Plugins.folders.map { ($0.folder, $0.category as Plugin.Category?) } + [(.frameworks, nil)])
+                .map { (url: base.appending(path: "Library/\($0.rawValue)", directoryHint: .isDirectory), category: $1) }
+        }
+        return await folders.concurrentMap(width: folders.count) { folder in
+            await SlowRead.answer(within: FileSize.budget) { _ in
+                Self.loadedCode(in: folder.url, category: folder.category)
+            } ?? []
+        }.flatMap(\.self)
     }
 
-    private static func loadedCode(in environment: SearchEnvironment) -> [InstalledApp] {
-        // The scan names a folder of plug-ins it could not read.
-        var unreadable: [URL] = []
-        let plugIns = Plugins.installed(in: environment, unreadable: &unreadable).map(\.url)
-        let frameworks = [environment.homeDirectory, environment.rootDirectory].flatMap { base in
-            let folder = base.appending(path: "Library", directoryHint: .isDirectory)
-                .appending(path: LibraryFolder.frameworks.rawValue, directoryHint: .isDirectory)
-            guard case .names(let names) = ScanReads.listing(of: folder) else { return [URL]() }
-            return names.map { folder.appending(path: $0) }
+    /// The plug-ins of `category` in `folder`, or the frameworks when it is nil.
+    private static func loadedCode(in folder: URL, category: Plugin.Category?) -> [InstalledApp] {
+        let bundles: [URL]
+        if let category {
+            // The scan names a folder of plug-ins it could not read.
+            var unreadable: [URL] = []
+            bundles = Plugins.bundles(in: folder, category: category, unreadable: &unreadable)
+        } else if case .names(let names) = ScanReads.listing(of: folder) {
+            bundles = names.map { folder.appending(path: $0) }
+        } else {
+            return []
         }
-        let code: [(kind: SearchLocation.Kind, bundles: [URL])] = [(.plugIns, plugIns), (.frameworks, frameworks)]
-        return code.flatMap { kind, bundles in
-            bundles.compactMap { url in
-                DeclaredIdentifier.of(url, kind: kind).map {
-                    InstalledApp(url: url, bundleIdentifier: $0, name: url.deletingPathExtension().lastPathComponent)
-                }
+        return bundles.compactMap { url in
+            DeclaredIdentifier.of(url, kind: category == nil ? .frameworks : .plugIns).map {
+                InstalledApp(url: url, bundleIdentifier: $0, name: url.deletingPathExtension().lastPathComponent)
             }
         }
     }
@@ -181,8 +191,10 @@ public struct OrphanScanner: Sendable {
             gone, installedApps: installedApps, home: environment.homeDirectory, tools: tools
         )
 
-        let keptElsewhere = environment.locations.map(\.url)
-            .filter { $0.isBehindALink(in: environment.homeDirectory) && $0.isThere && !exclusions.excludes($0) }
+        let linked = environment.locations.map(\.url).filter { $0.isBehindALink(in: environment.homeDirectory) }
+        // A link can lead to a disk that never answers, and what is there is then left out too.
+        let there = await present(linked) ?? Set(linked)
+        let keptElsewhere = linked.filter { there.contains($0) && !exclusions.excludes($0) }
         let skipped = Set(keptElsewhere.map(PathPattern.comparablePath))
         let isRead = { (location: SearchLocation) in !skipped.contains(PathPattern.comparablePath(of: location.url)) }
         let results = await withTaskGroup(of: (location: SearchLocation, result: LocationResult).self) { group in

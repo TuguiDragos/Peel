@@ -715,7 +715,7 @@ Every change is below, in detail.
 - A place Orphaned Files searches that is a link, such as `~/Library/Caches` linked to another folder, or that it
   reaches only through one in your home folder, is left out. It is listed at the end of the page, under Not Searched,
   with where its link leads and Show in Finder, and `peel orphans` names it. What was at the far end of the link was
-  listed as left by apps that are gone.
+  listed as left by apps that are gone, and a link to a network disk that stopped answering kept the scan from ending.
 - The settings of a plug-in that came with no app, such as a screen saver or an audio plug-in, are no longer listed
   while the plug-in is here, and neither is a folder with its name.
 - What a running program has open, runs from, or listens at a socket in is no longer recommended.
