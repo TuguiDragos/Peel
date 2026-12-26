@@ -376,7 +376,6 @@ struct DuplicateFinderTests {
         #expect(group.files.first.map(folder) == "Documents" && group.suggestedFiles.map(folder) == ["Desktop"])
     }
 
-    /// Locking the original in Finder says to keep it, and it is the copy Peel keeps anyway.
     @Test func theOthersMayGoWhenTheCopyPeelKeepsIsLocked() async throws {
         let directory = try TemporaryDirectory()
         let film = randomData(count: 4_000)
@@ -1507,6 +1506,82 @@ struct DuplicateFinderTests {
             in: [home], minimumSize: 1, keepOrder: DuplicateFinder.KeepOrder(home: home),
             removalGuard: RemovalGuard(environment: environment), progress: { _ in }
         )
+    }
+
+    @Test func aFolderKeptAfterTheScanIsJudgedAsAScanWouldJudgeIt() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        for (name, places) in [
+            ("everywhere", ["Desktop", "Documents", "Pictures/Trip"]), ("kept twice", ["Pictures", "Pictures/Trip"]),
+            ("tagged", ["Documents", "Pictures"]), ("locked", ["Documents", "Pictures"]), ("elsewhere", ["Desktop", "Documents"]),
+        ] {
+            let contents = randomData(count: 200_000)
+            for place in places { try directory.file("home/\(place)/\(name).bin", contents: contents) }
+        }
+        var blue = URLResourceValues(), tagged = home.appending(path: "Pictures/tagged.bin")
+        blue.tagNames = ["Blue"]
+        try tagged.setResourceValues(blue)
+        let locked = home.appending(path: "Pictures/locked.bin").path(percentEncoded: false)
+        #expect(chflags(locked, UInt32(UF_IMMUTABLE)) == 0)
+        defer { chflags(locked, 0) }
+        let pictures = home.appending(path: "Pictures", directoryHint: .isDirectory)
+        let folders = ["Desktop", "Documents", "Pictures"].map { home.appending(path: $0, directoryHint: .isDirectory) }
+        func scanned(keeping kept: [URL]) async throws -> DuplicateScan {
+            var options = DuplicateScanOptions(folders: folders)
+            options.keptFolders = kept
+            return try await DuplicateFinder(homeDirectory: home).scan(options)
+        }
+        func listed(_ scan: DuplicateScan) -> [String] {
+            scan.groups.map { group in
+                let copies = group.files.map { "\($0.url.path(percentEncoded: false)) \(String(describing: $0.heldBack))" }
+                return (copies + ["to free \(group.reclaimableSize)"]).joined(separator: "\n")
+            }
+        }
+        let plain = try await scanned(keeping: []), kept = try await scanned(keeping: [pictures])
+
+        let after = await plain.keeping(true, copiesIn: pictures, files: plain.suggestedSelection, folders: [])
+        #expect(plain.groups.count == 5 && kept.groups.count == 4 && plain.folderGroups.isEmpty)
+        #expect(listed(after.scan) == listed(kept) && after.files == kept.suggestedSelection)
+
+        let back = await kept.keeping(false, copiesIn: pictures, files: kept.suggestedSelection, folders: [])
+        #expect(listed(back.scan) == listed(plain) && back.files == plain.suggestedSelection)
+    }
+
+    @Test func theSelectionFollowsAFolderKeptAfterTheScan() async {
+        func copy(_ path: String) -> DuplicateFile {
+            DuplicateFile(
+                url: URL(filePath: "/Users/me/\(path)"), size: 1, reclaimableSize: 1, allocatedSize: 1,
+                identity: FileIdentity(stat())
+            )
+        }
+        func folder(_ path: String) -> DuplicateFolder {
+            DuplicateFolder(
+                url: URL(filePath: "/Users/me/\(path)"), fileCount: 1, size: 1, reclaimableSize: 1, contents: "",
+                entries: "", neverProjects: []
+            )
+        }
+        let suggested = [copy("Documents/a"), copy("Pictures/a")]
+        let changed = [copy("Documents/b"), copy("Pictures/b"), copy("Desktop/b")]
+        let trips = [folder("Documents/Trip"), folder("Pictures/Trip")]
+        let scan = DuplicateScan(
+            groups: [DuplicateGroup(id: "a", files: suggested), DuplicateGroup(id: "b", files: changed)],
+            folderGroups: [DuplicateFolderGroup(id: "trip", folders: trips)], unreadableLocations: []
+        )
+        let pictures = URL(filePath: "/Users/me/Pictures")
+
+        let kept = await scan.keeping(
+            true, copiesIn: pictures, files: [suggested[1].url, changed[1].url], folders: [trips[1].url]
+        )
+        #expect(kept.files == [suggested[0].url] && kept.folders == [trips[0].url])
+        #expect(kept.scan.folderGroups.first?.folders.map(\.heldBack) == [nil, .inAFolderYouKeep])
+
+        let inside = URL(filePath: "/Users/me/Documents/Trip/Day 1")
+        let around = await kept.scan.keeping(true, copiesIn: inside, files: kept.files, folders: kept.folders)
+        #expect(around.scan.folderGroups.isEmpty && around.folders.isEmpty, "moved whole, it would take what is kept")
+
+        let back = await kept.scan.keeping(false, copiesIn: pictures, files: kept.files, folders: kept.folders)
+        #expect(back.files == [suggested[1].url] && back.folders == [trips[1].url])
+        #expect(Set(back.scan.groups) == Set(scan.groups))
     }
 
     @Test func aGroupWhoseCopiesAreAllInFoldersToolsKeepIsNotListed() async throws {

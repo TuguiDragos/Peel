@@ -267,7 +267,7 @@ extension DuplicateFile {
         case .holdsWhatAToolKeeps: if case .app? = keptBy { Tool.applications.systemImage } else { "hammer" }
         case .inAFolderYouKeep: "pin"
         case .keepsWhatTheOthersLack: "tag"
-        default: DuplicateFolderRow.stayingSymbol
+        default: "lock"
         }
     }
 

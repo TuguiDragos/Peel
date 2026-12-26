@@ -158,7 +158,6 @@ struct RunningCopiesTests {
         #expect(quit.map(\.identifier) == [1, 2, 3])
     }
 
-    /// Homebrew replaces and deletes the whole folder of a `suite`.
     @Test func whateverRunsFromTheFolderOfASuiteIsQuitFirst() throws {
         let json = """
             {"formulae": [], "casks": [{"token": "atlas", "installed": "1.0", "version": "1.0", "artifacts": [

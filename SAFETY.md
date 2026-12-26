@@ -1479,7 +1479,7 @@ A copy marked Stays is never moved, and its note says why.
   show no image and a library no book. Peel knows such a folder by what the app keeps at its top, such as `.obsidian`.
 - **Keep its copies.** A copy in a folder you keep, chosen in Scan Settings or with `peel duplicates --keep <folder>`,
   stays the same way, and the others of its group can all go. No folder that is that folder, holds it, or sits in it
-  is offered.
+  is ever moved. The list on screen follows a change of these folders, and Move to Trash waits for it.
 - **A copy nothing can move.** One locked in Finder, itself or the folder it is in, or one in a folder your account
   may not change, is never selected, and what it holds is not counted in what would be freed. When it is the copy Peel
   suggests keeping, the others of its group can still go. The same holds for a whole folder.

@@ -2,7 +2,8 @@ import PeelCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// What a scan looks at, in a popover from the toolbar: a change applies to the next scan and costs no results.
+/// What a scan looks at, in a popover from the toolbar: a change applies to the next scan and costs no results, but for
+/// the folders whose copies are kept, which the list follows at once.
 struct DuplicateScanForm: View {
     static let foldersNote: LocalizedStringResource = "Peel compares files by their full contents, and a folder is a copy only when every file in it matches. Repositories, projects, node_modules, and libraries such as Photos are left alone. A copy with its own tags or comment, or one that syncs, is never moved."
 
@@ -138,9 +139,7 @@ private struct FolderRow: View {
     private var isKept: Binding<Bool> {
         Binding(
             get: { duplicates.keptFolders.contains(folder) },
-            set: { isKept in
-                if isKept { duplicates.keptFolders.insert(folder) } else { duplicates.keptFolders.remove(folder) }
-            }
+            set: { duplicates.keepCopies($0, in: folder) }
         )
     }
 }

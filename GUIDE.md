@@ -288,7 +288,8 @@ it looks in Desktop, Documents, Downloads, Pictures, Movies, and Music.
 - **Files under 100 KB,** and folders holding less, are left out unless you choose a smaller size.
 - **A copy marked Stays is never moved,** and its note says why. An app may look for it by its place, as Obsidian does
   in a vault.
-- **To keep every copy in a folder where it is,** turn on Keep its copies beside that folder in Scan Settings.
+- **To keep every copy in a folder where it is,** turn on Keep its copies beside that folder in Scan Settings. The list
+  on screen follows at once.
 - **Right before the copies move,** Peel reads them again, so moving them takes about as long as reading them.
 
 ### Installers and Backups

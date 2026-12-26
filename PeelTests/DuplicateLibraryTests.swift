@@ -24,13 +24,50 @@ struct DuplicateLibraryTests {
         let library = DuplicateLibrary(defaults: made.defaults)
         library.folders = [pictures, music]
 
-        library.keptFolders = [music]
+        library.keepCopies(true, in: music)
 
         #expect(library.scanOptions.keptFolders == [music])
         #expect(DuplicateLibrary(defaults: made.defaults).keptFolders == [music])
         library.folders = [pictures]
         #expect(library.keptFolders.isEmpty)
         #expect(DuplicateLibrary(defaults: made.defaults).keptFolders.isEmpty)
+    }
+
+    @Test(.untilItIsAHang) func aFolderKeptAfterAScanLosesItsSelectedCopies() async throws {
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let folders = ["Documents", "Pictures"].map { URL(filePath: "/Users/me/\($0)", directoryHint: .isDirectory) }
+        let copies = folders.map { folder in
+            DuplicateFile(
+                url: folder.appending(path: "a.jpg"), size: 200_000, reclaimableSize: 200_000, allocatedSize: 200_000,
+                identity: FileIdentity(stat())
+            )
+        }
+        let nowhere = URL(filePath: "/nowhere")
+        let exclusions = ExclusionsStore(store: ExclusionStore(url: nowhere.appending(path: "exclusions.json")))
+        let apps = AppLibrary(
+            defaults: made.defaults, releaseNotesStore: ReleaseNotesStore(url: nowhere.appending(path: "notes.json")),
+            appFolders: AppFolders(url: nowhere.appending(path: "app-folders.json")),
+            appMemory: AppMemory(url: nowhere.appending(path: "apps.json"))
+        )
+        let library = DuplicateLibrary(defaults: made.defaults, exclusions: exclusions) { _, _, _ in
+            DuplicateScan(groups: [DuplicateGroup(id: "a", files: copies)], unreadableLocations: [])
+        }
+        library.folders = folders
+        library.startScan()
+        try await until("the scan ends") { library.scan != nil && !library.isScanning }
+        #expect(library.selectedURLs == [copies[1].url])
+        let part = try #require(library.carriedParts.first)
+
+        library.keepCopies(true, in: folders[1])
+        let moved = try #require(await library.move(part, apps: apps))
+
+        #expect(moved.trashed.isEmpty && moved.failures.isEmpty, "the copy just kept was asked to go")
+        #expect(library.selectedURLs == [copies[0].url])
+        #expect(library.scan?.groups.first?.files.last?.heldBack == .inAFolderYouKeep)
+
+        library.keepCopies(false, in: folders[1])
+        try await until("the list follows") { library.selectedURLs == [copies[1].url] }
     }
 
     @Test func aFolderKeepsItsNameWhileItsDiskDoesNotAnswer() async throws {

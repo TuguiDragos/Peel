@@ -124545,6 +124545,7 @@
       }
     },
     "Left alone: this copy is in a folder whose copies you keep, as you chose in Scan Settings." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -125293,6 +125294,7 @@
         }
       }
     },
+    "Left alone: you keep the copies here, as you chose in Scan Settings." : {},
     "Left alone: your organization manages this Mac with %@." : {
       "localizations" : {
         "cs" : {

@@ -361,23 +361,19 @@ public struct DuplicateFinder: Sendable {
             }
             for members in finalGroups + Self.grouped(verified) {
                 guard !isGivenUp() else { throw CancellationError() }
-                if let group = makeGroup(members, keptBy: keeper, kept: kept, folders: &folders) {
-                    groups.append(group)
-                }
+                if let group = makeGroup(members, keptBy: keeper, folders: &folders) { groups.append(group) }
             }
             let wouldOpen = FullDiskAccess.wouldOpen(anyOf: unreadable, listing: listing)
             return (groups: groups, needsFullDiskAccess: wouldOpen)
         }
         return DuplicateScan(
-            groups: made.groups.sorted {
-                ($0.reclaimableSize, $0.size, $1.id) > ($1.reclaimableSize, $1.size, $0.id)
-            },
+            groups: made.groups,
             folderGroups: folderGroups,
             unreadableLocations: unreadable,
             skippedLocations: skipped,
             needsFullDiskAccess: made.needsFullDiskAccess,
             unreadFiles: unread.all
-        )
+        ).judged(keeping: kept)
     }
 
     struct Candidate: Sendable {
@@ -387,8 +383,6 @@ public struct DuplicateFinder: Sendable {
         var heldBack: HoldBack? = nil
         /// What keeps a copy held back as `inTheCloud` in step with the other devices.
         var syncedBy: SyncKeeper? = nil
-        /// What keeps a copy held back as `holdsWhatAToolKeeps`.
-        var keptBy: CopyKeeper? = nil
     }
 
     typealias HashedCandidate = (item: Candidate, digest: ContentDigest)
@@ -546,17 +540,15 @@ public struct DuplicateFinder: Sendable {
             .values.filter { $0.count > 1 }.map(Array.init)
     }
 
-    /// The group of `members`, the copy Peel suggests keeping first, or nil when fewer than two can be compared or
-    /// none could move. A copy with Finder tags, a Finder comment, or a resource fork the others lack stays: the first
-    /// with each such set, unless a copy that stays already keeps it. `folders` keeps what each folder allows, asked
-    /// once: on a network disk each question is a round trip.
+    /// The group of `members`, the copy Peel suggests keeping first, before the folders the person keeps are weighed
+    /// (`DuplicateGroup.judged(keeping:)`), or nil when fewer than two can be compared. `folders` keeps what each
+    /// folder allows, asked once: on a network disk each question is a round trip.
     private func makeGroup(
-        _ members: [HashedCandidate], keptBy keeper: (URL) -> CopyKeeper?, kept: Set<String>,
-        folders: inout [URL: ParentAccess]
+        _ members: [HashedCandidate], keptBy keeper: (URL) -> CopyKeeper?, folders: inout [URL: ParentAccess]
     ) -> DuplicateGroup? {
         let order = KeepOrder(home: homeDirectory)
         // A copy whose extras can't be read isn't known to be like the others.
-        var copies = members.compactMap { member in FileExtras.of(member.item.url).map { (member.item, $0) } }
+        let copies = members.compactMap { member in FileExtras.of(member.item.url).map { (member.item, $0) } }
             .map { item, extras in
                 let frees = ReclaimableSpace.of(item.url)
                 return (
@@ -566,41 +558,29 @@ public struct DuplicateFinder: Sendable {
             }
             .sorted { $0.rank < $1.rank }
         guard copies.count > 1 else { return nil }
-        // A copy in a folder a developer tool or an app keeps, such as a model in its store or an image in a vault, is
-        // one it looks for by name.
-        for index in copies.indices where copies[index].item.heldBack == nil {
-            guard let keeper = keeper(copies[index].item.url) else { continue }
-            copies[index].item.heldBack = .holdsWhatAToolKeeps
-            copies[index].item.keptBy = keeper
-        }
-        for index in copies.indices where copies[index].item.heldBack == nil {
-            let url = copies[index].item.url, folder = url.deletingLastPathComponent()
-            if folders[folder] == nil { folders[folder] = ParentAccess(folder) }
-            copies[index].item.heldBack = Self.isInside(kept, url)
-                ? .inAFolderYouKeep : folders[folder]?.whyItStays(url)
-        }
-        if Set(copies.map(\.extras)).count > 1 {
-            var kept = Set(copies.filter { $0.item.heldBack != nil }.map(\.extras))
-            for index in copies.indices where !copies[index].extras.isEmpty {
-                guard kept.insert(copies[index].extras).inserted else { continue }
-                copies[index].item.heldBack = .keepsWhatTheOthersLack
+        let files = copies.map { item, extras, frees, _ in
+            var heldBack = item.heldBack, keptBy: CopyKeeper?
+            if heldBack == nil {
+                // A copy in a folder a developer tool or an app keeps, such as a model in its store or an image in a
+                // vault, is one it looks for by name.
+                keptBy = keeper(item.url)
+                let folder = item.url.deletingLastPathComponent()
+                if keptBy == nil, folders[folder] == nil { folders[folder] = ParentAccess(folder) }
+                heldBack = keptBy == nil ? folders[folder]?.whyItStays(item.url) : .holdsWhatAToolKeeps
             }
+            return DuplicateFile(
+                url: item.url,
+                size: item.identity.size,
+                reclaimableSize: frees,
+                allocatedSize: ReclaimableSpace.allocated(item.url),
+                identity: item.identity,
+                heldBack: heldBack,
+                syncedBy: item.syncedBy,
+                keptBy: keptBy,
+                extras: extras
+            )
         }
-        let files = copies
-            .map { candidate, _, frees, _ in
-                DuplicateFile(
-                    url: candidate.url,
-                    size: candidate.identity.size,
-                    reclaimableSize: frees,
-                    allocatedSize: ReclaimableSpace.allocated(candidate.url),
-                    identity: candidate.identity,
-                    heldBack: candidate.heldBack,
-                    syncedBy: candidate.heldBack == .inTheCloud ? candidate.syncedBy : nil,
-                    keptBy: candidate.heldBack == .holdsWhatAToolKeeps ? candidate.keptBy : nil
-                )
-            }
-        let group = DuplicateGroup(id: members[0].digest.hexadecimal, files: files)
-        return group.isWorthListing ? group : nil
+        return DuplicateGroup(id: members[0].digest.hexadecimal, files: files)
     }
 
     /// Which copy is kept, from the home folder: its Downloads, and the disk it is on.
@@ -719,6 +699,13 @@ public struct DuplicateFinder: Sendable {
 
     static func path(of url: URL) -> String {
         PathPattern.comparablePath(of: url)
+    }
+
+    /// The path of `folder` as it is written and as its links lead, or the first alone while its disk does not answer.
+    static func paths(to folder: URL) async -> Set<String> {
+        let written = path(of: folder)
+        let resolved = await SlowRead.answer(about: written) { path(of: folder.resolvingSymlinksInPath()) }
+        return Set([written, resolved].compactMap(\.self))
     }
 }
 

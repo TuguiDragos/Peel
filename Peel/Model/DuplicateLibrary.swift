@@ -22,7 +22,7 @@ final class DuplicateLibrary {
         }
     }
     /// The folders whose copies always stay, always among `folders`.
-    var keptFolders: Set<URL> {
+    private(set) var keptFolders: Set<URL> {
         didSet {
             defaults.set(keptFolders.map { $0.path(percentEncoded: false) }.sorted(), forKey: Self.keptFoldersKey)
         }
@@ -34,8 +34,12 @@ final class DuplicateLibrary {
     var kind = FileKind.any
     var minimumSize = DuplicateScanOptions.defaultMinimumSize
     private(set) var scan: DuplicateScan? {
-        didSet { readScan() }
+        didSet {
+            listChanges += 1
+            readScan()
+        }
     }
+    @ObservationIgnored private var listChanges = 0
     /// The space each duplicate file frees, by path. Built once per scan, with `reclaimableFolders` and the
     /// counts below, so reading the selection's sizes doesn't walk the whole scan on every change.
     private(set) var reclaimable: [URL: Int64] = [:]
@@ -63,6 +67,9 @@ final class DuplicateLibrary {
     private var scanTask: Task<Void, Never>?
     /// Numbers each scan, so a stopped scan that finishes late can't replace a newer scan's results.
     private var generation = 0
+    /// Judges the list again for a folder just kept, or no longer kept. A move waits for it, so no copy goes from a
+    /// folder the person has just chosen to keep.
+    @ObservationIgnored private var judging: Task<Void, Never>?
 
     typealias Scanning = @Sendable (
         DuplicateScanOptions, Exclusions, @escaping @Sendable (DuplicateScanProgress) -> Void
@@ -187,6 +194,21 @@ final class DuplicateLibrary {
         select([], folders: [])
     }
 
+    /// Keeps the copies in `folder`, or no longer, in the scans to come and in the list on screen.
+    func keepCopies(_ isKept: Bool, in folder: URL) {
+        if isKept { keptFolders.insert(folder) } else { keptFolders.remove(folder) }
+        judging = Task { [earlier = judging] in
+            await earlier?.value
+            while let scan {
+                let files = selectedURLs, folders = selectedFolders, current = listChanges
+                let judged = await scan.keeping(isKept, copiesIn: folder, files: files, folders: folders)
+                // What changed the list or the selection meanwhile is judged with them.
+                guard current == listChanges, files == selectedURLs, folders == selectedFolders else { continue }
+                return show(judged.scan, files: judged.files, folders: judged.folders)
+            }
+        }
+    }
+
     /// Narrows the list to what `exclusions` leave. Duplicates scans only when asked, so without this a copy
     /// excluded from its own row would stay listed and selected until the move refused it.
     func leaveOut(_ exclusions: Exclusions) async {
@@ -202,9 +224,13 @@ final class DuplicateLibrary {
     /// Shows `scan` without `gone`, keeping selected only what it still lists, and never every copy of a group.
     private func narrow(_ scan: DuplicateScan, leavingOut gone: Set<URL>) {
         let narrowed = scan.narrowed(leavingOut: gone, files: selectedURLs, folders: selectedFolders)
-        self.scan = narrowed.scan
-        select(narrowed.files, folders: narrowed.folders)
-        if let selection, !narrowed.scan.holds(selection) {
+        show(narrowed.scan, files: narrowed.files, folders: narrowed.folders)
+    }
+
+    private func show(_ scan: DuplicateScan, files: Set<URL>, folders: Set<URL>) {
+        self.scan = scan
+        select(files, folders: folders)
+        if let selection, !scan.holds(selection) {
             self.selection = nil
         }
     }
@@ -379,6 +405,7 @@ extension DuplicateLibrary: CarriesSelection {
     }
 
     func move(_ part: CarriedSelection.Part, apps: AppLibrary) async -> TrashResult? {
+        await judging?.value
         guard let scan else { return TrashResult() }
         let result = await DuplicateRemoval.trash(
             selectedURLs.filter { part.sizes.keys.contains($0) },

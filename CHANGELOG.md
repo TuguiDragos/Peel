@@ -165,8 +165,8 @@ Every change is below, in detail.
 #### Duplicates
 
 - In Scan Settings, Keep its copies beside a folder keeps every copy in it where it is: such a copy is marked Stays and
-  never moved, the other copies of its group can all go, and a folder that is, holds, or sits in it is never offered
-  whole.
+  never moved, the other copies of its group can all go, and a folder that is, holds, or sits in it is never moved
+  whole. The list on screen follows at once when you turn it on or off.
 
 #### `peel`
 

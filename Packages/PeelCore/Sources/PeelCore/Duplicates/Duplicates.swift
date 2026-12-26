@@ -1,4 +1,5 @@
 public import Foundation
+internal import PeelPrivileged
 
 public struct DuplicateScanOptions: Sendable, Hashable {
     /// The smallest copy Peel looks for unless another size is chosen, in the app and in `peel duplicates` alike.
@@ -62,6 +63,8 @@ public struct DuplicateFile: Sendable, Hashable, Identifiable {
     public var syncedBy: SyncKeeper? = nil
     /// What keeps a copy held back as `holdsWhatAToolKeeps` in a folder of its own.
     public var keptBy: CopyKeeper? = nil
+    /// Its Finder tags, its comment, and its resource fork, to compare (`FileExtras`).
+    var extras: [UInt8] = []
 
     /// True for a copy that syncs through iCloud Drive or a cloud's File Provider, rather than through an app that
     /// keeps folders in step between devices, such as Syncthing.
@@ -122,6 +125,12 @@ public struct DuplicateGroup: Sendable, Hashable, Identifiable {
             .filter { !$0.isSharedWithEveryone }
     }
 
+    var selectableRows: SelectableRows<URL> {
+        SelectableRows(
+            rows: files.map(\.url), selectable: movableFiles.map(\.url), recommended: suggestedFiles.map(\.url)
+        )
+    }
+
     /// True when moving the suggested copies frees less than they take, since something else holds the same blocks.
     public var sharesStorage: Bool {
         // Asked at every redraw of the group's page, so working out the suggested copies waits until a copy shares any.
@@ -136,6 +145,28 @@ public struct DuplicateGroup: Sendable, Hashable, Identifiable {
     /// A scan lists a group while a copy of it may move, or while every copy syncs, which the page says apart.
     var isWorthListing: Bool {
         !movableFiles.isEmpty || everyCopySyncs
+    }
+
+    /// The group as the scan found it, with why each copy stays while the person keeps the copies in `kept`. That a
+    /// copy syncs, or is looked for by its place, says more than that.
+    func judged(keeping kept: Set<String>) -> DuplicateGroup {
+        var files = files
+        for index in files.indices where !kept.isEmpty {
+            let reason = files[index].heldBack, path = DuplicateFinder.path(of: files[index].url)
+            if reason != .inTheCloud, reason != .holdsWhatAToolKeeps,
+               kept.contains(where: { PathComponents.isPath(path, inside: $0) }) {
+                files[index].heldBack = .inAFolderYouKeep
+            }
+        }
+        // A copy with extras the others lack stays: the first with each such set, unless a copy that stays keeps it.
+        if files.contains(where: { $0.extras != files[0].extras }) {
+            var keptExtras = Set(files.filter { $0.heldBack != nil }.map(\.extras))
+            for index in files.indices where !files[index].extras.isEmpty {
+                guard keptExtras.insert(files[index].extras).inserted else { continue }
+                files[index].heldBack = .keepsWhatTheOthersLack
+            }
+        }
+        return DuplicateGroup(id: id, files: files)
     }
 
     /// What moving the suggested copies would free, capped: a server can report any number of blocks.
@@ -181,9 +212,33 @@ public struct DuplicateFolderGroup: Sendable, Hashable, Identifiable {
         folders.first?.fileCount ?? 0
     }
 
-    /// Every folder that may move but the first, never one in `/Users/Shared`.
+    /// Every folder that may move but the first, or every one while the person keeps another, never one in
+    /// `/Users/Shared`.
     public var suggestedFolders: [DuplicateFolder] {
-        folders.dropFirst().filter { $0.heldBack == nil && !$0.isSharedWithEveryone }
+        let mayGo = folders.contains { $0.heldBack == .inAFolderYouKeep } ? folders[...] : folders.dropFirst()
+        return mayGo.filter { $0.heldBack == nil && !$0.isSharedWithEveryone }
+    }
+
+    var selectableRows: SelectableRows<URL> {
+        SelectableRows(
+            rows: folders.map(\.url), selectable: folders.filter { $0.heldBack == nil }.map(\.url),
+            recommended: suggestedFolders.map(\.url)
+        )
+    }
+
+    /// The group as the scan found it, judged as a `DuplicateGroup` is, or nil when a folder of it holds one of `kept`:
+    /// moved whole, it would take copies the person keeps.
+    func judged(keeping kept: Set<String>) -> DuplicateFolderGroup? {
+        var folders = folders
+        for index in folders.indices where !kept.isEmpty {
+            let path = DuplicateFinder.path(of: folders[index].url)
+            if kept.contains(where: { PathComponents.isPath(path, atOrInside: $0) }) {
+                folders[index].heldBack = .inAFolderYouKeep
+            } else if kept.contains(where: { PathComponents.isPath($0, inside: path) }) {
+                return nil
+            }
+        }
+        return DuplicateFolderGroup(id: id, folders: folders)
     }
 
     /// A scan lists a group while a folder of it may move.
@@ -214,6 +269,10 @@ public struct DuplicateScan: Sendable {
     public var exclusionsNotKnown = false
     /// Files the scan found and could not read, so it compared them with nothing.
     public var unreadFiles: [URL] = []
+    /// Every group as the scan found it, whatever folders the person keeps, from which the lists are judged.
+    private(set) var found: (groups: [DuplicateGroup], folderGroups: [DuplicateFolderGroup])?
+    /// The folders whose copies the person keeps, as `DuplicateFinder.path(of:)` writes them.
+    private(set) var kept: Set<String> = []
 
     /// A chosen folder the scan did not look in, and why.
     public struct FolderSetAside: Sendable, Hashable {
@@ -257,11 +316,63 @@ public struct DuplicateScan: Sendable {
     @concurrent
     public func excluded(by exclusions: Exclusions) async -> Set<URL> {
         guard !exclusions.isEmpty else { return [] }
-        let files = groups.flatMap(\.files).map(\.url).filter(exclusions.excludes)
-        let folders = folderGroups.flatMap(\.folders).map(\.url).filter {
+        let all = found ?? (groups, folderGroups)
+        let files = all.groups.flatMap(\.files).map(\.url).filter(exclusions.excludes)
+        let folders = all.folderGroups.flatMap(\.folders).map(\.url).filter {
             exclusions.excludes($0) || exclusions.holds($0)
         }
         return Set(files + folders)
+    }
+
+    /// The scan with its lists judged for `kept`, the most that can be freed first.
+    func judged(keeping kept: Set<String>) -> DuplicateScan {
+        var scan = self
+        let found = found ?? (groups, folderGroups)
+        scan.found = found
+        scan.kept = kept
+        scan.groups = Self.mostFirst(found.groups.map { $0.judged(keeping: kept) }.filter(\.isWorthListing)) {
+            ($0.reclaimableSize, $0.size, $0.id)
+        }
+        scan.folderGroups = Self.mostFirst(
+            found.folderGroups.compactMap { $0.judged(keeping: kept) }.filter(\.isWorthListing)
+        ) { ($0.reclaimableSize, $0.size, $0.id) }
+        return scan
+    }
+
+    private static func mostFirst<Group>(_ groups: [Group], by order: (Group) -> (Int64, Int64, String)) -> [Group] {
+        groups.map { (group: $0, order: order($0)) }
+            .sorted { ($0.order.0, $0.order.1, $1.order.2) > ($1.order.0, $1.order.1, $0.order.2) }
+            .map(\.group)
+    }
+
+    /// The scan once the person keeps the copies in `folder`, or no longer does, with what stays selected: a group left
+    /// as Peel suggested takes the new suggestion, and any other loses only what stays now.
+    @concurrent
+    public func keeping(
+        _ isKept: Bool, copiesIn folder: URL, files: Set<URL>, folders: Set<URL>
+    ) async -> (scan: DuplicateScan, files: Set<URL>, folders: Set<URL>) {
+        let paths = await DuplicateFinder.paths(to: folder)
+        let scan = judged(keeping: isKept ? kept.union(paths) : kept.subtracting(paths))
+        let before = selectable, now = scan.selectable
+        return (
+            scan, Self.following(files, from: before.files, to: now.files),
+            Self.following(folders, from: before.folders, to: now.folders)
+        )
+    }
+
+    private var selectable: (files: [(String, SelectableRows<URL>)], folders: [(String, SelectableRows<URL>)]) {
+        (groups.map { ($0.id, $0.selectableRows) }, folderGroups.map { ($0.id, $0.selectableRows) })
+    }
+
+    private static func following(
+        _ selection: Set<URL>, from earlier: [(String, SelectableRows<URL>)], to groups: [(String, SelectableRows<URL>)]
+    ) -> Set<URL> {
+        let earlier = Dictionary(earlier) { first, _ in first }
+        return Set(groups.flatMap { id, rows -> [URL] in
+            guard let before = earlier[id] else { return rows.recommended }
+            let chosen = before.rows.filter(selection.contains)
+            return chosen == before.recommended ? rows.recommended : chosen.filter(rows.selectable.contains)
+        })
     }
 
     /// How many groups have a copy or a folder to suggest.
@@ -358,7 +469,9 @@ public struct DuplicateScan: Sendable {
     /// The copies a removal left behind: moved, inside what moved, or, for a folder, holding what moved, so no longer
     /// the same as the others.
     public func copies(touchedBy moved: MovedItems) -> Set<URL> {
-        Set((groups.flatMap(\.files).map(\.url) + folderGroups.flatMap(\.folders).map(\.url)).filter(moved.touches))
+        let all = found ?? (groups, folderGroups)
+        let copies = all.groups.flatMap(\.files).map(\.url) + all.folderGroups.flatMap(\.folders).map(\.url)
+        return Set(copies.filter(moved.touches))
     }
 
     /// The copies no longer there in the groups holding any of `urls`, where another page may have taken one this page
@@ -379,12 +492,18 @@ public struct DuplicateScan: Sendable {
     }
 
     public func removing(_ urls: Set<URL>) -> DuplicateScan {
+        func left(of groups: [DuplicateGroup]) -> [DuplicateGroup] {
+            groups.map { DuplicateGroup(id: $0.id, files: $0.files.filter { !urls.contains($0.url) }) }
+                .filter { $0.files.count > 1 }
+        }
+        func left(of groups: [DuplicateFolderGroup]) -> [DuplicateFolderGroup] {
+            groups.map { DuplicateFolderGroup(id: $0.id, folders: $0.folders.filter { !urls.contains($0.url) }) }
+                .filter { $0.folders.count > 1 }
+        }
         var scan = self
-        scan.groups = groups.map { DuplicateGroup(id: $0.id, files: $0.files.filter { !urls.contains($0.url) }) }
-            .filter { $0.files.count > 1 && $0.isWorthListing }
-        scan.folderGroups = folderGroups
-            .map { DuplicateFolderGroup(id: $0.id, folders: $0.folders.filter { !urls.contains($0.url) }) }
-            .filter(\.isWorthListing)
+        scan.groups = left(of: groups).filter(\.isWorthListing)
+        scan.folderGroups = left(of: folderGroups).filter(\.isWorthListing)
+        scan.found = found.map { (left(of: $0.groups), left(of: $0.folderGroups)) }
         return scan
     }
 }

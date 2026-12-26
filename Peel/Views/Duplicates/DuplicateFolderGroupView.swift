@@ -134,13 +134,11 @@ struct DuplicateFolderRow: View {
         }
     }
 
-    static let stayingSymbol = "lock"
-
     var whyNot: ExplainingCheckbox.WhyNot? {
         if let heldBack = folder.heldBack {
             return ExplainingCheckbox.WhyNot(
                 heading: folder.url.lastPathComponent, detail: String(localized: heldBack.explanation),
-                symbol: Self.stayingSymbol
+                symbol: heldBack == .inAFolderYouKeep ? "pin" : "lock"
             )
         }
         return canChangeSelection ? nil : ExplainingCheckbox.WhyNot(
