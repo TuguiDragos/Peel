@@ -23,7 +23,7 @@ enum NestedSearch {
         var stoppedIn: URL?
         /// The folders it could not list, which may hold what it searched for.
         var unreadable: [URL] = []
-        var silentLinks: [URL] = []
+        var silentEntries: [URL] = []
         var crowded: [CrowdedFolder] = []
     }
 
@@ -86,8 +86,8 @@ enum NestedSearch {
                 ScanCount.current?.add(names.count)
 
                 let parent = await reads.parentAccess(folder)
-                let silent = await reads.silentLinks(among: names, in: folder)
-                findings.silentLinks += silent.map { folder.appending(path: $0) }
+                let silent = await reads.silentEntries(among: names, in: folder)
+                findings.silentEntries += silent.map { folder.appending(path: $0) }
                 for name in names where !silent.contains(name) {
                     let entry = folder.appending(path: name)
                     switch await visit(entry, name, parent, level + 1 < depth) {

@@ -63,6 +63,25 @@ struct LinkedPlaceTests {
         #expect(place.spelled.pathComponents.suffix(2) == [".Minikube", "machines"])
     }
 
+    @Test func namesTheDiskThatDoesNotAnswerByWhereItIsMounted() throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        let films = try directory.directory("home/nas/films")
+        let nas = home.appending(path: "nas")
+
+        let (behind, itself) = UnansweringDisk.mounted(at: [nas]) {
+            (LinkedPlace(films, home: home), LinkedPlace(nas, home: home))
+        }
+
+        for place in [behind, itself] {
+            #expect(place.isOnASilentDisk)
+            #expect(place.target == nil)
+            #expect(PathPattern.comparablePath(of: place.link) == PathPattern.comparablePath(of: nas))
+        }
+        #expect(itself.isTheLink && !behind.isTheLink)
+        #expect(!LinkedPlace(nas, home: home).isOnASilentDisk)
+    }
+
     @Test func namesWhereALinkLeadsWhenNothingIsThere() throws {
         let directory = try TemporaryDirectory()
         let home = try directory.directory("home")

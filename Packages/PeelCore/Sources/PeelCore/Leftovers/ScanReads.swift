@@ -68,8 +68,10 @@ final class ScanReads: Sendable {
         await remembered(in: folders, for: Self.key(of: url)) { url.isRealFolder }
     }
 
-    func silentLinks(among names: [String], in folder: URL) async -> Set<String> {
-        await remembered(in: silent, for: Self.key(of: folder)) { await SlowRead.silentLinks(among: names, in: folder) }
+    func silentEntries(among names: [String], in folder: URL) async -> Set<String> {
+        await remembered(in: silent, for: Self.key(of: folder)) {
+            await SlowRead.silentEntries(among: names, in: folder)
+        }
     }
 
     func parentAccess(_ folder: URL) async -> ParentAccess {
@@ -89,8 +91,8 @@ final class ScanReads: Sendable {
         if let count = FolderEntries.count(at: path) {
             guard count <= limit else { return .holdsTooMany(count) }
             do {
-                return .names(try FileManager.default.contentsOfDirectory(atPath: path).sorted())
-            } catch CocoaError.fileReadNoSuchFile {
+                return .names(try FolderEntries.names(at: path).sorted())
+            } catch POSIXError.ENOENT {
                 return .missing
             } catch {
                 return .unreadable

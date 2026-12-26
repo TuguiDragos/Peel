@@ -43,4 +43,22 @@ struct NotSearchedTests {
         #expect(leadsTo.key == "In %@, a link to %@")
         #expect(String(localized: leadsTo).contains(".minikube, a link to"))
     }
+
+    @Test func aPlaceWhoseDiskDoesNotAnswerSaysSo() throws {
+        let folder = try folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let named = "/private" + folder.resolvingSymlinksInPath().path(percentEncoded: false)
+        let disk = MountTable.Mount(
+            place: named.split(separator: "/").map(String.init), isTheAutomounters: false, isOnTheNetwork: true
+        )
+
+        let place = MountTable.$alsoMounted.withValue([disk]) {
+            SlowRead.$isSilent.withValue({ _ in true }) {
+                LinkedPlace(folder, home: folder.deletingLastPathComponent())
+            }
+        }
+
+        #expect(NotSearched.whyNot(place).symbol == "externaldrive.badge.xmark")
+        #expect(NotSearched.whyNot(place).detail == String(localized: "The disk there did not answer."))
+    }
 }

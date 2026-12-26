@@ -123,7 +123,7 @@ public struct OrphanScanner: Sendable {
             let path = PathPattern.comparablePath(of: folder.url)
             guard case .names(let names) = await SlowRead.answer(about: path, { ScanReads.listing(of: folder.url) })
             else { return [] }
-            let silent = await SlowRead.silentLinks(among: names, in: folder.url)
+            let silent = await SlowRead.silentEntries(among: names, in: folder.url)
             return await SlowRead.answer(about: path) {
                 Self.loadedCode(
                     among: names.filter { !silent.contains($0) }.map { folder.url.appending(path: $0) },
@@ -537,7 +537,7 @@ public struct OrphanScanner: Sendable {
             return .found([], cutShort: nil, unreadable: [], crowded: [crowded])
         }
         let parent = ParentAccess(location.url)
-        let silent = await SlowRead.silentLinks(among: entries, in: location.url)
+        let silent = await SlowRead.silentEntries(among: entries, in: location.url)
         var found: [(identifier: String, item: OrphanItem)] = []
         for name in entries where !silent.contains(name) {
             let url = location.url.appending(path: name)
@@ -559,7 +559,7 @@ public struct OrphanScanner: Sendable {
             )))
         }
         return .found(
-            found, cutShort: nil, unreadable: [], silentLinks: silent.map { location.url.appending(path: $0) }
+            found, cutShort: nil, unreadable: [], silentEntries: silent.map { location.url.appending(path: $0) }
         )
     }
 
@@ -885,7 +885,7 @@ public struct OrphanScanner: Sendable {
         walk: @escaping LeftoverScanner.Measure
     ) async -> (items: [(identifier: String, item: OrphanItem)], unreadable: [SearchLocation]) {
         guard case .names(let entries) = ScanReads.listing(of: location.url) else { return ([], []) }
-        let silent = await SlowRead.silentLinks(among: entries, in: location.url)
+        let silent = await SlowRead.silentEntries(among: entries, in: location.url)
         let parent = ParentAccess(location.url)
         var candidates: [Candidate] = []
         var unreadable: [SearchLocation] = []
@@ -1011,7 +1011,7 @@ public struct OrphanScanner: Sendable {
         /// search could not look into, and `crowded` those it did not read.
         case found(
             [(identifier: String, item: OrphanItem)], cutShort: SearchLocation?, unreadable: [SearchLocation],
-            crowded: [CrowdedFolder] = [], silentLinks: [URL] = []
+            crowded: [CrowdedFolder] = [], silentEntries: [URL] = []
         )
         case unreadable(SearchLocation)
     }
@@ -1058,7 +1058,7 @@ public struct OrphanScanner: Sendable {
 
         let parent = ParentAccess(location.url)
         let considered = entries.filter(location.considers(fileName:))
-        let silent = await SlowRead.silentLinks(among: considered, in: location.url)
+        let silent = await SlowRead.silentEntries(among: considered, in: location.url)
         var candidates: [Candidate] = []
         var nobodysFolders: [URL] = []
         var notLookedInto: [URL] = []
@@ -1140,7 +1140,7 @@ public struct OrphanScanner: Sendable {
             cutShort: inside.stoppedIn.map { SearchLocation(kind: location.kind, url: $0) },
             unreadable: (notLookedInto + inside.unreadable).map { SearchLocation(kind: location.kind, url: $0) },
             crowded: inside.crowded,
-            silentLinks: silent.map { location.url.appending(path: $0) } + inside.silentLinks
+            silentEntries: silent.map { location.url.appending(path: $0) } + inside.silentEntries
         )
     }
 

@@ -14,7 +14,7 @@ enum SlowRead {
         let listed: [String]?? = await answer(within: budget) { _ in
             if let count = FolderEntries.count(at: path), count > ScanReads.entryLimit { return nil }
             do {
-                return try FileManager.default.contentsOfDirectory(atPath: path)
+                return try FolderEntries.names(at: path)
             } catch {
                 return holdsNothing(path) ? [] : nil
             }
@@ -56,6 +56,8 @@ enum SlowRead {
 
     /// The reads about one place, one at a time on one thread: a disk that never answers costs one, whoever asks.
     private struct Asking {
+        /// The network disk the place is on, whose other places then wait for nothing either.
+        let disk: String?
         var next: [@Sendable () -> Void]
         /// True once a wait ran out of time, until the read under way comes back.
         var isSilent = false
@@ -105,13 +107,22 @@ enum SlowRead {
     }
 
     private static func ask(about place: String, _ read: @escaping @Sendable () -> Void) -> Bool {
-        guard !isSilent(place) else { return false }
+        let disk = OwnDisks.networkDisk(of: place)
+        guard !isSilent(place), disk.map({ isSilent($0.path) }) != true else { return false }
+        let read = { @Sendable in
+            guard let disk else { return read() }
+            wait(for: disk)
+            $askedDisk.withValue(disk.path, operation: read)
+        }
         let hasAThread: Bool? = asking.withLock { places in
-            guard let known = places[place] else {
-                places[place] = Asking(next: [read])
+            let isKnownSilent = places.contains { asked, asking in
+                asking.isSilent && (asked == place || disk != nil && asking.disk == disk?.path)
+            }
+            guard !isKnownSilent else { return nil }
+            guard places[place] != nil else {
+                places[place] = Asking(disk: disk?.path, next: [read])
                 return false
             }
-            guard !known.isSilent else { return nil }
             places[place]?.next.append(read)
             return true
         }
@@ -140,22 +151,57 @@ enum SlowRead {
         asking.withLock { $0[place]?.isSilent = true }
     }
 
-    /// The links among `names`, the entries of `folder`, whose disk does not answer: following one waits for good.
-    static func silentLinks(among names: [String], in folder: URL) async -> Set<String> {
+    /// Returns once `disk` answers. macOS tells what it remembers of a network disk even when the server is gone
+    /// (`nfs_getattrcache`, Apple's NFS client), so the question is about a name nobody has.
+    private static func wait(for disk: MountTable.Mount) {
+        var info = stat()
+        _ = lstat("\(disk.path)/.\(UUID().uuidString)", &info)
+        lastAnswers.withLock { $0[disk.path] = .now }
+    }
+
+    /// The entries among `names` of `folder` that are, or lead to, a disk that does not answer: a question about one
+    /// waits for good.
+    static func silentEntries(among names: [String], in folder: URL) async -> Set<String> {
         let folder = PathPattern.comparablePath(of: folder)
-        let links = names.filter { name in
-            var info = stat()
-            return lstat("\(folder)/\(name)", &info) == 0 && info.st_mode & S_IFMT == S_IFLNK
+        let links = Set(names.filter { FollowedPath.link(at: "\(folder)/\($0)") != nil })
+        guard !links.isEmpty || MountTable.holdsANetworkDisk() else { return [] }
+        let disks = OwnDisks(), real = disks.end(of: folder)
+        let mounted = disks.mounted(in: folder)
+        var others: [String: (names: [String], links: [String])] = [:]
+        for name in names where links.contains(name) || mounted.contains(name) {
+            let isALink = links.contains(name), entry = "\(real)/\(name)"
+            guard let disk = disks.another(holding: isALink ? disks.end(of: entry) : entry),
+                  disk.isOnTheNetwork || disk.isTheAutomounters
+            else { continue }
+            others[disk.path, default: ([], [])].names.append(name)
+            if isALink { others[disk.path]?.links.append(entry) }
         }
-        guard !links.isEmpty else { return [] }
-        let silent = await links.concurrentMap(width: 16) { name in
-            let link = "\(folder)/\(name)"
-            return await answer(about: link) {
+        let silent = await Array(others).concurrentMap(width: 16) { place, entries in
+            await answer(about: place) { [links = entries.links] in
+                // One of them can lead on to another disk still.
                 var info = stat()
-                return stat(link, &info)
-            } == nil
+                for link in links { _ = stat(link, &info) }
+            } == nil ? entries.names : []
         }
-        return Set(zip(links, silent).filter(\.1).map(\.0))
+        return Set(silent.flatMap(\.self))
+    }
+
+    private static let lastAnswers = Mutex<[String: ContinuousClock.Instant]>([:])
+    /// The disk that has just answered, for the read about it that follows, which would otherwise wait for itself.
+    @TaskLocal private static var askedDisk: String?
+
+    /// Whether `disk` does not answer now, for whoever cannot wait on a task. One that answered in the last second is
+    /// not asked again, so many items on it cost a question now and then.
+    static func isSilentNow(_ disk: MountTable.Mount) -> Bool {
+        isSilent(disk, unlessHeardWithin: .seconds(1))
+    }
+
+    static func isSilent(_ disk: MountTable.Mount, unlessHeardWithin time: Duration) -> Bool {
+        let place = disk.path
+        guard !isSilent(place) else { return true }
+        guard askedDisk != place else { return false }
+        if let last = lastAnswers.withLock({ $0[place] }), .now - last < time { return false }
+        return answersNow(about: [place], { _ in })[0] == nil
     }
 
     /// Its one waiter is woken once: by the answer, by the end of the budget, or by its own cancellation.

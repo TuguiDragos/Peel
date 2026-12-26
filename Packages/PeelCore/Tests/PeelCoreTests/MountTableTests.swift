@@ -35,6 +35,20 @@ struct MountTableTests {
         #expect(MountTable(mounts: [], isKnown: false).isBehindAnUnmountedTrigger("/Users/me/Documents"))
     }
 
+    @Test func theDiskMountedLastAtAPlaceIsTheOneThere() {
+        let table = MountTable(mounts: [
+            .init(place: [], isTheAutomounters: false),
+            .init(place: ["Users", "me", "nas"], isTheAutomounters: true),
+            .init(place: ["Users", "me", "nas"], isTheAutomounters: false, isOnTheNetwork: true),
+        ])
+
+        #expect(table.mount(holding: "/Users/me/nas/films")?.isOnTheNetwork == true)
+        #expect(table.mount(holding: "/Users/me/nasty")?.path == "/")
+        #expect(table.hasAMount(at: "/Users/me/nas"))
+        #expect(!table.hasAMount(at: "/Users/me/nas/films"))
+        #expect(MountTable.now().mount(holding: "/")?.isOnTheNetwork == false)
+    }
+
     /// Each file system `mount(8)` lists, by where it is mounted and its type.
     private static func mountedNow() async throws -> [(place: String, type: String)] {
         let output = try await Subprocess.run("/sbin/mount", [], timeout: nil).get()

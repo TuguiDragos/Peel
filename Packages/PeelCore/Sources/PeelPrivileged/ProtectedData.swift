@@ -431,9 +431,7 @@ public enum ProtectedData: Sendable {
     public static func look(
         in folder: String, followingLinks: Bool, limit: Int = FolderEntries.lookLimit
     ) -> Result<[String], Unlisted> {
-        listing(folder, followingLinks: followingLinks, limit: limit) {
-            try FileManager.default.contentsOfDirectory(atPath: $0)
-        }
+        listing(folder, followingLinks: followingLinks, limit: limit, FolderEntries.names(at:))
     }
 
     /// What `list` gives for `folder`: none for a path that is not there or is no folder, a link to one included unless

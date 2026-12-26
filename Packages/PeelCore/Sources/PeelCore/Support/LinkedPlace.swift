@@ -2,7 +2,7 @@ public import Foundation
 internal import PeelPrivileged
 
 /// A place a scan leaves out because Peel reaches it through a link, which Peel does not look through, with that link
-/// and where it leads, so the person can find what was not searched.
+/// and where it leads, so the person can find what was not searched, or because the disk mounted there does not answer.
 public struct LinkedPlace: Sendable, Hashable {
     /// The place left out, as the scan names it.
     public let url: URL
@@ -14,11 +14,14 @@ public struct LinkedPlace: Sendable, Hashable {
     /// Where the link leads as `readlink` says it, which opens nothing, so a disk not connected is named too; put on
     /// the folder of the link when relative, and nil when the link cannot be read.
     public let target: URL?
+    /// True when `link` is no link, but where a disk that does not answer is mounted.
+    public let isOnASilentDisk: Bool
 
     /// Nothing past the link is asked about: its disk may never answer.
     public init(_ url: URL, home: URL) {
         let link = TrashService.firstLinkOnTheWay(url, below: home) ?? url
-        let spelledLink = PathPattern.spelledOnDisk(link)
+        isOnASilentDisk = link.isOnASilentDisk
+        let spelledLink = isOnASilentDisk ? link : PathPattern.spelledOnDisk(link)
         let names = [url, link].map { PathComponents.of($0.path(percentEncoded: false)) }
         self.url = url
         spelled = names[0].dropFirst(names[1].count).reduce(spelledLink) { $0.appending(path: $1) }

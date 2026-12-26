@@ -24,6 +24,23 @@ public enum FolderEntries {
         }
     }
 
+    /// The names in the folder at `path`, the ones Foundation lists, which leaves out `._` files. Foundation also asks
+    /// each disk mounted on one of them, and one may never answer.
+    public static func names(at path: String) throws -> [String] {
+        let failure = { POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        guard let folder = opendir(path) else { throw failure() }
+        defer { closedir(folder) }
+        var names: [String] = []
+        while true {
+            errno = 0
+            guard let entry = readdir(folder), let name = ProtectedData.WholeLook.nameAndType(of: entry)?.name else {
+                guard errno == 0 else { throw failure() }
+                return names
+            }
+            if name != ".", name != "..", !name.hasPrefix("._") { names.append(name) }
+        }
+    }
+
     /// Whether `path` holds more than `limit` entries, counted as Foundation lists them where no number is kept.
     static func holdMore(than limit: Int, at path: String) -> Bool {
         if let count = count(at: path) { return count > limit }

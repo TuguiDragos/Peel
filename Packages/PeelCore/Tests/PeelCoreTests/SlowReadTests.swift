@@ -1,5 +1,6 @@
 import Foundation
 @testable import PeelCore
+import PeelPrivileged
 import Synchronization
 import Testing
 
@@ -144,6 +145,68 @@ struct SlowReadTests {
         try await until("the read stops once nobody waits for it", pause: .milliseconds(5)) {
             stopped.withLock { $0 }
         }
+    }
+
+    @Test func namesWhatIsOnADiskThatDoesNotAnswerOrLeadsToOne() async throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        for name in ["nas", "folder"] { try directory.directory("home/\(name)") }
+        try directory.file("home/file")
+        for (link, target) in [("films", "nas/films"), ("same", "films"), ("own", "folder"), ("nowhere", "gone")] {
+            try FileManager.default.createSymbolicLink(
+                atPath: home.appending(path: link).path(percentEncoded: false), withDestinationPath: target
+            )
+        }
+        let names = try FolderEntries.names(at: home.path(percentEncoded: false))
+
+        let silent = await UnansweringDisk.mounted(at: [home.appending(path: "nas")]) {
+            await SlowRead.silentEntries(among: names, in: home)
+        }
+
+        #expect(names.count == 7)
+        #expect(silent == ["nas", "films", "same"])
+        #expect(await SlowRead.silentEntries(among: names, in: home) == [])
+    }
+
+    /// A folder on this Mac stands in for a network disk that answers.
+    private func networkDisk(at place: URL) -> MountTable.Mount {
+        let path = PathPattern.comparablePath(of: place)
+        return MountTable.Mount(
+            place: PathComponents.of(PathPattern.locatedWithoutOpening(path) ?? path), isTheAutomounters: false,
+            isOnTheNetwork: true
+        )
+    }
+
+    @Test func oneWaitTellsOfEveryPlaceOnADisk() async throws {
+        let directory = try TemporaryDirectory()
+        let disk = networkDisk(at: try directory.directory("nas"))
+        let release = DispatchSemaphore(value: 0)
+
+        try await MountTable.$alsoMounted.withValue([disk]) {
+            let films = await SlowRead.answer(about: "\(disk.path)/films", within: 0.05) {
+                release.wait()
+                return 1
+            }
+            #expect(films == nil)
+            #expect(await SlowRead.answer(about: "\(disk.path)/music", within: 3_600) { 1 } == nil)
+            #expect(await SlowRead.answer(about: directory.url.path(percentEncoded: false), within: 3_600) { 1 } == 1)
+
+            release.signal()
+            try await until("the disk is asked again", asking: {
+                await SlowRead.answer(about: "\(disk.path)/music", within: 3_600) { 1 } == 1
+            })
+        }
+    }
+
+    @Test func aReadAboutADiskNeverWaitsForItself() async throws {
+        let directory = try TemporaryDirectory()
+        let disk = networkDisk(at: try directory.directory("nas"))
+
+        let isSilent = await MountTable.$alsoMounted.withValue([disk]) {
+            await SlowRead.answer(about: disk.path, within: 30) { SlowRead.isSilent(disk, unlessHeardWithin: .zero) }
+        }
+
+        #expect(isSilent == false)
     }
 
     @Test func answersWhatTheReadFound() async throws {

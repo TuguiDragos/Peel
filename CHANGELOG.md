@@ -556,8 +556,9 @@ Every change is below, in detail.
   move could take a file you had kept. What you change on the page of one app also holds once you select a second.
 - When the Peel helper stops answering for a moment, an app that needs it comes back as you had left it: what you
   deselected stays deselected, and an app you chose to keep stays out. Peel put its own suggestion back over both.
-- The page of an app ends its search when something in your Library, such as a folder of audio plug-ins, is a link to a
-  network disk that stopped answering, and lists what it could not read there. The search never ended.
+- The page of an app ends its search when something in your Library, such as a folder of audio plug-ins, is on a
+  network disk that stopped answering, through a link or because the disk is mounted there, and lists what it could not
+  read. The search never ended.
 - On the page of several apps, a file you select of an app you keep stays selected when Peel scans the page again.
 - An app that opens at login through a launch agent of its own is asked to quit before an uninstall, as any open app
   is, so it can save what is open. Peel used to stop it with its launch job, without asking. `peel uninstall` asks you
@@ -727,7 +728,7 @@ Every change is below, in detail.
   reaches only through one in your home folder, is left out. It is listed at the end of the page, under Not Searched,
   with where its link leads and Show in Finder, and `peel orphans` names it. What was at the far end of the link was
   listed as left by apps that are gone, and a link to a network disk that stopped answering kept the scan from ending.
-  Any other link in your Library to such a disk is listed there too.
+  Any other link in your Library to such a disk is listed there too, and so is a folder such a disk is mounted on.
 - The settings of a plug-in that came with no app, such as a screen saver or an audio plug-in, are no longer listed
   while the plug-in is here, and neither is a folder with its name.
 - What a running program has open, runs from, or listens at a socket in is no longer recommended.
@@ -902,8 +903,9 @@ Every change is below, in detail.
 - When a rescan brings that line or takes it away, the list fades in once, as it does for an area, and the bar of the
   disk stays in its place. The areas jumped, and the bar slid.
 - Areas of the same size, and areas whose size is not known, keep one order at every scan. They could trade places.
-- When a folder such as `~/Library/Developer`, or something inside an area, is a link to a network disk that stopped
-  answering, Space lists the rest and names what it left alone. Its scan never ended.
+- When a folder such as `~/Library/Developer`, or something inside an area, is on a network disk that stopped
+  answering, through a link or because the disk is mounted there, Space lists the rest and names what it left alone.
+  Its scan never ended.
 - A folder that is a link to a disk that is not connected is named under Not Searched. It showed nowhere.
 
 #### Developer
@@ -1060,9 +1062,10 @@ Every change is below, in detail.
   No window came up, and only Force Quit ended it.
 - A tool whose setting moved its folder to a network disk that stopped answering, such as LM Studio with its models on
   a server, no longer holds Orphaned Files, Duplicates, an area of Space, or the page of an app. They never ended.
-- When a folder Peel protects, such as Movies, Pictures, or the folder of a wallet, is a link to a network disk that
-  stopped answering, the pages still finish and files still move to the Trash. No page that lists files finished, and
-  no move did. Peel goes by the name of such a folder until its disk answers.
+- When a folder Peel protects, such as Movies, Pictures, or the folder of a wallet, is on a network disk that stopped
+  answering, through a link or because the disk is mounted there, the pages still finish and files still move to the
+  Trash. No page that lists files finished, and no move did. Peel goes by the name of such a folder until its disk
+  answers.
 - Stop ends the wait for a scan at once, even when a disk holds what the scan was reading. After a move, Move to Trash
   could stay off on every page that frees space until you opened Peel again.
 - A plug-in, an extension, or an app with thousands of language folders no longer ends Peel as a page reads its name.

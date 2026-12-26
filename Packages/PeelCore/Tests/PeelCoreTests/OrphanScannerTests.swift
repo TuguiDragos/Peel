@@ -281,9 +281,14 @@ struct OrphanScannerTests {
             RememberedApp(bundleIdentifier: $0, name: $0, teamIdentifier: nil, lastSeen: .now, lastPath: "/\($0).app")
         }
 
-        let scan = await SlowRead.$isSilent.withValue({ link in
-            (try? FileManager.default.destinationOfSymbolicLink(atPath: link))?.contains("Silent") == true
-        }) {
+        let mounted = ["HTTPStorages/org.example.gone", "WebKit"].map {
+            directory.url.appending(path: "home/Library/\($0)")
+        }
+        for place in mounted {
+            try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        }
+
+        let scan = await UnansweringDisk.mounted(at: mounted + [URL(filePath: "/Volumes/org.example.Silent")]) {
             await scanner(in: directory).scan(installedApps: [], remembered: gone)
         }
 
@@ -292,6 +297,9 @@ struct OrphanScannerTests {
             of: ["Logs", "VST3", "Developer", "org.example.silent", "org.example.gone", "org.example.gone.sfl3"]
         ))
         #expect(Set(scan.keptElsewhere).count == scan.keptElsewhere.count)
+        #expect(Set(scan.keptElsewhere.filter(\.isOnASilentDisk).map(\.url.lastPathComponent)) == [
+            "org.example.gone", "WebKit",
+        ])
     }
 
     @Test func aGoneAppsAgentThatOpensItsHelperIsListedWithWhatIsNamedForIt() async throws {

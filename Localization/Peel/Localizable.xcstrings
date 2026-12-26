@@ -271194,6 +271194,7 @@
         }
       }
     },
+    "The disk there did not answer." : {},
     "The disk with the Peel folder has %@ free, and History needs %@. Peel removes nothing until there is room." : {
       "localizations" : {
         "cs" : {

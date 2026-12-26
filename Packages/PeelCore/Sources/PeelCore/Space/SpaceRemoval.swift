@@ -264,7 +264,7 @@ public enum SpaceRemoval {
             switch ScanReads.listing(of: folder) {
             case .names(let names):
                 children = names.map { folder.appending(path: $0) }
-                silent = await SlowRead.silentLinks(among: names, in: folder)
+                silent = await SlowRead.silentEntries(among: names, in: folder)
             case .holdsTooMany:
                 closed.append((folder, .tooManyToList))
                 return

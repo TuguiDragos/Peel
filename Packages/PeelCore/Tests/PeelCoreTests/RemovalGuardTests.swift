@@ -77,6 +77,26 @@ struct RemovalGuardTests {
         #expect(guardian.refusal(of: cache) == nil)
     }
 
+    @Test func keepsByNameAPlaceWhereADiskThatDoesNotAnswerIsMounted() throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        let cache = try directory.directory("home/Library/Caches/org.example.tide")
+        let mounted = [
+            try directory.directory("home/Movies"), try directory.directory("home/Library/Application Support/Bitcoin"),
+        ]
+        let environment = SearchEnvironment(
+            homeDirectory: home, rootDirectory: directory.url.appending(path: "root")
+        )
+
+        let refusals = UnansweringDisk.mounted(at: mounted) {
+            let guardian = RemovalGuard(environment: environment)
+            return ["Movies/Tide.mov", "Library/Application Support/Bitcoin", "Library/Application Support", "Movies"]
+                .map { guardian.refusal(of: home.appending(path: $0)) } + [guardian.refusal(of: cache)]
+        }
+
+        #expect(refusals == [.couldNotLookInside, .couldNotLookInside, .staysItself, .couldNotLookInside, nil])
+    }
+
     @Test func whereASilentLinkLeadsIsNotKnownWithoutTheMountsSoNothingMoves() throws {
         let directory = try TemporaryDirectory()
         let home = try directory.directory("home")
@@ -84,7 +104,7 @@ struct RemovalGuardTests {
         try FileManager.default.createSymbolicLink(at: movies, withDestinationURL: URL(filePath: "/Volumes/Silent"))
         let places = { (mounts: MountTable) in
             SlowRead.$isSilent.withValue({ _ in true }) {
-                ProtectedPlaces([movies.path()], home: home.path(), mounts: { mounts })
+                ProtectedPlaces([movies.path()], home: home.path(), mounts: mounts)
             }
         }
 

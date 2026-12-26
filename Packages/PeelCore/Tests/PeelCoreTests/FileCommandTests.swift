@@ -669,6 +669,22 @@ struct FileCommandTests {
         ])
     }
 
+    @Test func whatIsKeptElsewhereIsToldFromWhatIsOnADiskThatDidNotAnswer() throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        let (link, nas) = (home.appending(path: "Movies"), try directory.directory("home/nas"))
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: try directory.directory("disk"))
+
+        let (linked, silent) = UnansweringDisk.mounted(at: [nas]) {
+            (LinkedPlace(link, home: home), LinkedPlace(nas, home: home))
+        }
+
+        #expect(Output.keptElsewhereNote(for: [silent])
+            == "Peel leaves out \(Output.path(nas)): the disk there did not answer.")
+        #expect(Output.keptElsewhereNote(for: [silent, linked])
+            == "\(Output.keptElsewhereNote(for: [linked])) \(Output.keptElsewhereNote(for: [silent]))")
+    }
+
     @Test func whatASpaceAreaHoldsIsListedWithWhyEachPartStays() throws {
         let caches = URL(filePath: "/Users/someone/Library/Caches", directoryHint: .isDirectory)
         func place(_ name: String) -> URL { caches.appending(path: name) }

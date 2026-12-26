@@ -81,7 +81,9 @@ struct SpaceInventoryTests {
             )
         }
 
-        let report = await SlowRead.$isSilent.withValue({ $0.hasSuffix("/Library/Developer") }) {
+        let logs = try directory.directory("home/Library/Logs")
+
+        let report = await UnansweringDisk.mounted(at: [logs, URL(filePath: "/Volumes/org.example.Silent")]) {
             await SpaceInventory.scan(
                 home: home, root: directory.url.appending(path: "root"), minimumSize: 1, measure: LeftoverScanner.walk,
                 simctlRuntimeHelp: { nil }
@@ -91,6 +93,7 @@ struct SpaceInventoryTests {
         let names = report.keptElsewhere.map(\.url.lastPathComponent)
         #expect(names.contains("Caches") && names.contains("Devices"))
         #expect(report.keptElsewhere.first?.target != nil)
+        #expect(report.keptElsewhere.filter(\.isOnASilentDisk).map(\.url.lastPathComponent).contains("Logs"))
     }
 
     @Test func aNameLeadsToItsAreaOrSaysWhyThereIsNone() async throws {

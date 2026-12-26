@@ -73,16 +73,21 @@ struct LeftoverScannerTests {
             url: try directory.directory("root/Applications/Tide.app"), bundleIdentifier: "org.example.tide",
             name: "Tide", teamIdentifier: "ABCDE12345"
         )
+        let mounted = ["Logs/org.example.tide", "Audio/Plug-Ins/Components"].map {
+            directory.url.appending(path: "home/Library/\($0)")
+        }
+        for place in mounted {
+            try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        }
 
-        let scan = await SlowRead.$isSilent.withValue({ place in
-            (try? FileManager.default.destinationOfSymbolicLink(atPath: place))?.contains("Silent") == true
-        }) {
+        let scan = await UnansweringDisk.mounted(at: mounted + [URL(filePath: "/Volumes/org.example.Silent")]) {
             await LeftoverScanner(environment: environment(in: directory)).scan(app, installedApps: [app])
         }
 
         #expect(scan.leftovers.map(\.kind) == [.applicationSupport])
         #expect(Set(scan.unreadableLocations.map { $0.url.pathComponents.suffix(2).joined(separator: "/") }) == [
             "Caches/org.example.tide", "Plug-Ins/VST", "VST3/Reef.vst3", "Vendor/org.example.tide",
+            "Logs/org.example.tide", "Plug-Ins/Components",
         ])
     }
 

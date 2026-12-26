@@ -328,8 +328,13 @@ public struct Exclusions: Sendable, Codable, Hashable {
 
     /// Every way `url` can be written (see `ProtectedData.spellings(of:)`). An exclusion has to match all of
     /// them, or an item under `/var`, `/tmp` or `/etc` would slip past it when named through `/private`.
+    /// What is on a disk that does not answer goes by its name, and by where a link on the other disks leads.
     private static func spellings(of url: URL) -> Set<String> {
-        ProtectedData.spellings(of: PathPattern.comparablePath(of: url))
+        let path = PathPattern.comparablePath(of: url)
+        guard OwnDisks.networkDisk(of: path).map(SlowRead.isSilentNow) != true else {
+            return names(of: url) { [OwnDisks().end(of: $0)] }
+        }
+        return ProtectedData.spellings(of: path)
     }
 
     /// Lowercase, as the disk compares names. A single word is too common to say whose a folder is.

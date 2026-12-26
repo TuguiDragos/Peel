@@ -88,7 +88,7 @@ public struct LeftoverScanner: Sendable {
         var apps: [String: URL] = [:]
         for location in environment.locations where location.kind == .plugIns {
             guard case .names(let names) = await reads.listing(ofThePlace: location.url) else { continue }
-            let silent = await reads.silentLinks(among: names, in: location.url)
+            let silent = await reads.silentEntries(among: names, in: location.url)
             for name in names where PathComponents.isNamedAsAnApp(name) && !silent.contains(name) {
                 let url = location.url.appending(path: name, directoryHint: .isDirectory)
                 guard let identifier = Plugins.declaredIdentifier(at: url)?.lowercased(), apps[identifier] == nil
@@ -340,7 +340,7 @@ public struct LeftoverScanner: Sendable {
         }
 
         let parent = await reads.parentAccess(location.url)
-        let silent = await reads.silentLinks(among: entries, in: location.url)
+        let silent = await reads.silentEntries(among: entries, in: location.url)
         var toMeasure: [Found] = []
         var nobodysFolders: [URL] = []
         var makersItems: [URL] = []
@@ -451,7 +451,7 @@ public struct LeftoverScanner: Sendable {
             var items = [folder]
             if !inside.isEmpty {
                 let entries = if case .names(let names) = await reads.listing(of: folder) { names } else { [String]() }
-                let silent = await reads.silentLinks(among: entries, in: folder)
+                let silent = await reads.silentEntries(among: entries, in: folder)
                 items = entries.filter { !$0.hasPrefix(".") && !silent.contains($0) }.map {
                     folder.appending(path: $0)
                 }.filter { item in
@@ -545,7 +545,7 @@ public struct LeftoverScanner: Sendable {
             return folder
         }
         let unreadable = search.unreadable.filter(mayHoldTheAppsFiles)
-            + mayBeTheApps(search.silentLinks, kind: kind, matcher: matcher)
+            + mayBeTheApps(search.silentEntries, kind: kind, matcher: matcher)
         return (found, search.stoppedIn, unreadable, crowded)
     }
 
@@ -810,7 +810,7 @@ public struct LeftoverScanner: Sendable {
         var found: [JobNamingTheApp] = []
         for location in locations where location.kind == .launchDaemons || location.kind == .launchAgents {
             guard case .names(let names) = await reads.listing(ofThePlace: location.url) else { continue }
-            let silent = await reads.silentLinks(among: names, in: location.url)
+            let silent = await reads.silentEntries(among: names, in: location.url)
             for name in names where !silent.contains(name) {
                 let plist = location.url.appending(path: name)
                 guard plist.pathExtension == "plist" else { continue }

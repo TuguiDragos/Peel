@@ -223,10 +223,10 @@ Peel finds a library, a browser profile with a wallet, or such work by looking 1
   resolving a path folds none of them, and the Trash takes a file under each. So Peel asks the system what it calls
   the item, from an open descriptor and not from the text, and asks the disk what the item *is*. The places the table
   names in your home, `/Library/Keychains`, and each folder that stays itself are known by their device and inode as
-  well as by name, wherever a link leads them. While the disk a link leads to does not answer, Peel goes by the names
-  alone, and nothing on that disk moves. If Peel cannot tell which disk that is, nothing moves at all. An item is
-  refused when it, or any folder it really sits in, is one of them. That also catches a file name that begins with a
-  combining accent, whose start a text comparison cannot see.
+  well as by name, wherever a link leads them. While the disk a link leads to, or one mounted on the way, does not
+  answer, Peel goes by the names alone, and nothing on that disk moves. If Peel cannot tell which disk that is, nothing
+  moves at all. An item is refused when it, or any folder it really sits in, is one of them. That also catches a file
+  name that begins with a combining accent, whose start a text comparison cannot see.
   Every other rule on this page judges an item by its names: as written, where it really sits, and as the system names
   it, spelled as the disk stores it.
 - **Between the check and the move.** A check made by name and a move made by name are 2 looks at the disk. Between
@@ -1075,8 +1075,8 @@ These are never listed either:
   of itself a browser built on Chromium, such as Chrome, can leave, named for the identifier of the browser. That copy
   is listed once the browser is gone, and nothing else in the folder ever is.
 - **A place behind a link.** A place Orphaned Files searches that is a link, or that it reaches only through one, is
-  left out. It is listed at the end of the page, under Not Searched, with where its link leads. So is any other link it
-  meets to a disk that does not answer.
+  left out. It is listed at the end of the page, under Not Searched, with where its link leads. So is whatever it meets
+  on a network disk that does not answer, through a link or because the disk is mounted there.
 - **Folders of developer tools.** A folder the Developer page knows as belonging to a tool, such as the cache of
   Carthage, is left to that page, unless Peel saw the app it is named for go. The folder of a tool with no app is left
   to that page too when a gone app only had the same name, such as the cache of `brew` once the Homebrew app is gone.
@@ -1250,7 +1250,8 @@ History. The bar at the foot of the page says how many pages hold something sele
 - **A folder with too many items.** In an area, a folder that holds more than 20,000 items is listed as one row and
   left alone, since that is too many to read quickly. Nothing inside it is listed. Installers and Backups and Build
   Artifacts name such a folder on their pages.
-- **A link to a disk that does not answer** is left alone too, and its row says so.
+- **What is on a network disk that does not answer,** through a link or because the disk is mounted there, is left
+  alone too, and its row says so.
 - **An area behind a link.** An area whose folder is a link, or one Peel reaches only through a link, is left out,
   since Peel does not follow the link. It is listed at the end of the page, under Not Searched, with where its link
   leads, also when the disk there is not connected or does not answer.

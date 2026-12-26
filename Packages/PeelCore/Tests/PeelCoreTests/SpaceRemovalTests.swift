@@ -1344,16 +1344,19 @@ struct SpaceRemovalTests {
             )
         }
         let exclusions = Exclusions(paths: [caches.appending(path: "org.example.excluded")])
+        let mounted = try directory.directory("home/Library/Caches/org.example.mounted")
 
-        let plan = await SlowRead.$isSilent.withValue({ $0.contains("/Caches/org.example.") }) {
+        let plan = await UnansweringDisk.mounted(at: [mounted, URL(filePath: "/Volumes/org.example.Silent")]) {
             await SpaceRemoval.plan(
                 for: item(directory), environment: environment(directory), exclusions: exclusions, running: [:]
             )
         }
 
-        #expect(plan.removable.map(\.lastPathComponent) == ["org.example.app", "org.example.silent"])
-        #expect(plan.heldBack.map { [$0.key.lastPathComponent: $0.value] } == [
-            ["org.example.silent": .diskDidNotAnswer],
+        #expect(Set(plan.removable.map(\.lastPathComponent)) == [
+            "org.example.app", "org.example.silent", "org.example.mounted",
+        ])
+        #expect(Dictionary(uniqueKeysWithValues: plan.heldBack.map { ($0.key.lastPathComponent, $0.value) }) == [
+            "org.example.silent": .diskDidNotAnswer, "org.example.mounted": .diskDidNotAnswer,
         ])
     }
 

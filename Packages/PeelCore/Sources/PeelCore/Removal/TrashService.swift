@@ -913,16 +913,20 @@ public struct TrashService: Sendable {
         firstLinkOnTheWay(url, below: folder) != nil
     }
 
-    /// The first folder below `folder` on the way to `url`, `url` itself left out, that is a link.
+    /// The first folder below `folder` on the way to `url`, `url` itself left out, that is a link, or where a disk that
+    /// does not answer is mounted.
     static func firstLinkOnTheWay(_ url: URL, below folder: URL) -> URL? {
         let names = PathComponents.of(PathPattern.comparablePath(of: url))
         let above = PathComponents.of(PathPattern.comparablePath(of: folder))
         guard names.count > above.count + 1, Array(names.prefix(above.count)) == above else { return nil }
-        var path = "/" + above.joined(separator: "/")
+        let disk = OwnDisks.networkDisk(of: PathPattern.comparablePath(of: url), followingALinkThere: false)
+        var path = "/" + above.joined(separator: "/"), real = disk == nil ? path : OwnDisks().end(of: path)
         var info = stat()
         for name in names.dropFirst(above.count).dropLast() {
             path += (path == "/" ? "" : "/") + name
-            if lstat(path, &info) == 0, info.st_mode & S_IFMT == S_IFLNK {
+            real += (real == "/" ? "" : "/") + name
+            let isSilent = disk.map { $0.path == real && SlowRead.isSilentNow($0) } == true
+            if isSilent || lstat(path, &info) == 0 && info.st_mode & S_IFMT == S_IFLNK {
                 return URL(filePath: path, directoryHint: .notDirectory)
             }
         }

@@ -268,12 +268,17 @@ enum Output {
     }
 
     static func keptElsewhereNote(for places: [LinkedPlace]) -> String {
-        let named = places.map { place in
+        let linked = places.filter { !$0.isOnASilentDisk }.map { place in
             let (folder, link) = (plain(path(place.spelled)), plain(path(place.link)))
             let target = place.target.map { " to \(plain(path($0)))" } ?? ""
             return folder + (folder == link ? " (a link\(target))" : " (through \(link), a link\(target))")
         }
-        return "Peel does not follow a link to a folder kept elsewhere, so it leaves out \(list(named))."
+        let silent = places.filter(\.isOnASilentDisk).map { plain(path($0.spelled)) }
+        return [
+            linked.isEmpty ? nil
+                : "Peel does not follow a link to a folder kept elsewhere, so it leaves out \(list(linked)).",
+            silent.isEmpty ? nil : "Peel leaves out \(list(silent)): the disk there did not answer.",
+        ].compactMap(\.self).joined(separator: " ")
     }
 
     /// What a scan did not read whole, in the app's words.

@@ -489,10 +489,13 @@ uninstall can happen without its question, once the person turned that question 
   themselves) are known by device and inode as well, wherever a link leads them.
 - **Without opening.** The guard finds those places without opening them, since opening a folder inside the container
   of another app makes macOS ask for the data of that app.
-- **Without waiting for good.** A place behind a link is asked about with a time limit (`ProtectedPlaces`), all the
-  links at once, since it can be on a network disk whose server is gone. One that does not answer is kept by name: the
-  one written, and the one its link leads to. Nothing moves from that disk then, or from any disk when the table of
-  what is mounted cannot be read.
+- **Without waiting for good.** A place behind a link, or where another disk is mounted, is asked about with a time
+  limit (`ProtectedPlaces`), all of them at once, since it can be on a network disk whose server is gone. One that does
+  not answer is kept by name: the one written, and the one its link leads to. Nothing moves from that disk then, or
+  from any disk when the table of what is mounted cannot be read.
+- **The disk itself is asked.** macOS answers from memory for a network disk whose server is gone, and only what it does
+  not remember waits for good. So before Peel reads anything of such a disk, it asks about a name nobody has, on a
+  thread of its own with a time limit (`SlowRead`).
 - **Name by name.** A path is read name by name (`PathComponents`), never as text, since a slash and a combining mark
   after it are one Swift `Character`
 - **What syncs to other devices** is refused too (`SyncedFolders`), since the Trash would take it from those devices.

@@ -83,6 +83,21 @@ struct ExclusionsTests {
         #expect(!Exclusions.none.excludes(URL(filePath: "/Users/x/anything")))
     }
 
+    @Test func whatIsOnADiskThatDoesNotAnswerIsKnownWithoutReadingIt() throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("nas/keep/Tide.mov")
+        let nas = directory.url.appending(path: "nas"), keep = nas.appending(path: "keep")
+        let films = directory.url.appending(path: "films"), alias = nas.appending(path: "alias")
+        for link in [films, alias] {
+            try FileManager.default.createSymbolicLink(at: link, withDestinationURL: keep)
+        }
+        let list = Exclusions(paths: [keep])
+        let items = [keep, films, alias].map { $0.appending(path: "Tide.mov") }
+
+        #expect(items.map(list.excludes) == [true, true, true])
+        #expect(UnansweringDisk.mounted(at: [nas]) { items.map(list.excludes) } == [true, true, false])
+    }
+
     /// A folder chosen in an open panel carries a trailing slash; one built from a path string does not.
     @Test func matchesAFolderHoweverItsURLWasMade() {
         let chosen = Exclusions(paths: [URL(filePath: "/Users/x/Library/Caches/uv", directoryHint: .isDirectory)])

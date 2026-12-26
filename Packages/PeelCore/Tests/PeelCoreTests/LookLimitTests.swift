@@ -15,6 +15,23 @@ struct LookLimitTests {
         #expect((try? ProtectedData.look(in: folder, followingLinks: false, limit: 6).get())?.count == 6)
     }
 
+    @Test func listsAFolderAsFoundationDoes() throws {
+        let directory = try TemporaryDirectory()
+        for name in ["a", ".hidden", "._a", "Cafe\u{301}", "Café au lait", "👩‍💻 notes", "x:y", "folder/inside"] {
+            try directory.file("folder/\(name)")
+        }
+        try FileManager.default.createSymbolicLink(
+            atPath: directory.url.appending(path: "folder/link").path(percentEncoded: false), withDestinationPath: "gone"
+        )
+        let folder = directory.url.appending(path: "folder").path(percentEncoded: false)
+
+        let names = try FolderEntries.names(at: folder)
+
+        #expect(names.count == 8)
+        #expect(Set(names) == Set(try FileManager.default.contentsOfDirectory(atPath: folder)))
+        #expect(throws: POSIXError(.ENOTDIR)) { try FolderEntries.names(at: folder + "/a/b") }
+    }
+
     @Test func countsAFolderOnADiskThatDoesNotTellHowManyEntriesItHolds() async throws {
         let directory = try TemporaryDirectory()
         let disk = try await ScratchVolume(fileSystem: "ExFAT", mountedAt: directory.url.appending(path: "disk"))
