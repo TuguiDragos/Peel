@@ -86,7 +86,10 @@ public enum MicrosoftAutoUpdate {
             minimumSystem = entry["Minimum OS"] as? String
             // The catalog writes "0x0" for no upper bound.
             maximumSystem = (entry["Max OS"] as? String).flatMap { $0 == "0x0" ? nil : $0 }
-            guard let triggers = (entry["Triggers"] ?? [:]) as? [String: Any] else { return nil }
+            let condition = entry["Trigger Condition"] ?? ["and", "Registered File"]
+            guard condition as? [String] == ["and", "Registered File"],
+                  let triggers = (entry["Triggers"] ?? [:]) as? [String: Any]
+            else { return nil }
             if triggers.isEmpty {
                 oldestBuild = nil
             } else {

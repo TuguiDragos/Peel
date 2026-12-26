@@ -20,6 +20,11 @@ struct MicrosoftAutoUpdateTests {
 
     private static func forBuilds(from oldest: String) -> String {
         triggers("Registered File", file: "(Registered File)", versions: "&gt;= \(oldest)")
+            + condition("and", "Registered File")
+    }
+
+    private static func condition(_ words: String...) -> String {
+        "<key>Trigger Condition</key><array>" + words.map { "<string>\($0)</string>" }.joined() + "</array>"
     }
 
     private static func triggers(_ name: String, file: String, versions: String) -> String {
@@ -89,6 +94,8 @@ struct MicrosoftAutoUpdateTests {
         triggers("Registered File", file: "/Library/Another.plist", versions: "&gt;= 16.80"),
         triggers("Another Condition", file: "(Registered File)", versions: "&gt;= 16.80"),
         "<key>Triggers</key><string>x</string>",
+        condition("or", "Registered File"),
+        condition("and", "Another Condition"),
     ])
     func refusesAConditionItCannotRead(_ condition: String) {
         let catalog = Self.catalog(Self.entry("16.115.26112915", filter: condition), Self.entry("16.78.23100802"))
