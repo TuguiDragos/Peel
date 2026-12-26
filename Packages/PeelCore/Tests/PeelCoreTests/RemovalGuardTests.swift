@@ -129,6 +129,22 @@ struct RemovalGuardTests {
         #expect(made.withLock { $0 } == 1)
     }
 
+    @MainActor
+    @Test func theCheckBeforeAnAppMovesMakesTheGuardAwayFromTheMainThread() async throws {
+        let directory = try TemporaryDirectory()
+        let environment = SearchEnvironment(
+            homeDirectory: try directory.directory("home"), rootDirectory: try directory.directory("root")
+        )
+        let wasTheMainThread = Mutex<Bool?>(nil)
+        let service = TrashService(environment: environment, makingTheGuard: {
+            wasTheMainThread.withLock { $0 = Thread.isMainThread }
+            return RemovalGuard(environment: environment)
+        }) { $0 }
+
+        _ = await service.refusalsNow(ofApps: [directory.url], lettingTheirProgramsRun: [])
+        #expect(wasTheMainThread.withLock { $0 } == false)
+    }
+
     /// The footprint covers the whole process, and suites running in parallel would add their own allocations to it,
     /// so the check runs in a process of its own.
     @Test func theGuardLetsGoOfWhatEachQuestionMade() async {
