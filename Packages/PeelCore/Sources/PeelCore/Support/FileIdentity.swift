@@ -71,6 +71,18 @@ public struct FileIdentity: Sendable, Hashable {
         return FileIdentity(info)
     }
 
+    /// A name for what is at `url` now, a folder or a link included, that changes once it is edited or replaced. It is
+    /// asked on a thread of its disk, since a row asks as it shows: nil when nothing is there or nothing answers.
+    public static func stamp(of url: URL) async -> String? {
+        let path = url.path(percentEncoded: false)
+        return await SlowRead.answer(about: OwnDisks().mountPoint(of: path)) { () -> String? in
+            var info = stat()
+            guard lstat(path, &info) == 0 else { return nil }
+            let edited = info.st_mtimespec
+            return "\(path)\n\(info.st_dev) \(info.st_ino) \(info.st_size) \(edited.tv_sec) \(edited.tv_nsec)"
+        } ?? nil
+    }
+
     /// Nanoseconds since 1970, wrapping instead of trapping. An `Int` of nanoseconds only spans 1677 to 2262,
     /// and these times come from files Peel did not write (a network share can report an unset date as 1601).
     /// The value is only ever compared, so wrapping is safe.

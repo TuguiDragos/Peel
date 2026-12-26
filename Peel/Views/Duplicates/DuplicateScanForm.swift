@@ -93,16 +93,14 @@ struct DuplicateScanForm: View {
     }
 }
 
-/// A row for a folder chosen for the scan. It is a separate view so that its display name, which comes from
-/// Launch Services, is looked up once per row rather than on every redraw of the form. A folder a scan would set
-/// aside, such as a suggested one that syncs to other devices now, says why under its name.
+/// A row for a folder chosen for the scan. A folder a scan would set aside, such as a suggested one that syncs to other
+/// devices now, says why under its name.
 private struct FolderRow: View {
     @Environment(DuplicateLibrary.self) private var duplicates
-    @State private var reason: DuplicateFinder.Refusal?
     let folder: URL
 
     var body: some View {
-        let name = FileManager.default.displayName(atPath: folder.path(percentEncoded: false))
+        let name = duplicates.names[folder] ?? folder.lastPathComponent
         HStack(spacing: 8) {
             AppIcon(url: folder)
                 .frame(width: 18, height: 18)
@@ -114,7 +112,7 @@ private struct FolderRow: View {
                     .toggleStyle(.checkbox)
                     .controlSize(.small)
                     .help(Text("A copy in this folder is never moved, and Peel suggests moving the copies of it that are elsewhere."))
-                if let reason {
+                if let reason = duplicates.reasons[folder] {
                     StatusLabel(title: Text(verbatim: reason.explanation))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -134,7 +132,7 @@ private struct FolderRow: View {
             .help(Text("Don’t scan this folder"))
         }
         .help(folder.abbreviatedPath)
-        .task(id: folder) { reason = await duplicates.reasonToSetAside(folder) }
+        .task(id: folder) { await duplicates.look(at: folder) }
     }
 
     private var isKept: Binding<Bool> {

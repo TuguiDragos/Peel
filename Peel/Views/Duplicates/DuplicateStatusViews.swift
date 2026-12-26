@@ -187,8 +187,8 @@ struct FileThumbnail: View {
         .motion(value: thumbnail == nil)
         .task(id: url) {
             guard thumbnail == nil else { return }
-            let key = await ThumbnailCache.key(for: url)
-            if let key, let cached = ThumbnailCache.image(forKey: key) {
+            guard let key = await FileIdentity.stamp(of: url) else { return }
+            if let cached = ThumbnailCache.image(forKey: key) {
                 made = (url, cached)
                 return
             }
@@ -203,7 +203,7 @@ struct FileThumbnail: View {
             for await image in Self.representations(of: request) {
                 made = (url, NSImage(cgImage: image, size: CGSize(width: 64, height: 64)))
             }
-            if let thumbnail, let key {
+            if let thumbnail {
                 ThumbnailCache.keep(thumbnail, forKey: key)
             }
         }
@@ -211,7 +211,7 @@ struct FileThumbnail: View {
 }
 
 /// A cache of thumbnails, like `IconCache` for icons, so a row scrolled back into view doesn't ask Quick Look again.
-/// It is keyed by the file as well as its path, so a file edited or replaced at that path gets a thumbnail of its own.
+/// It is keyed by `FileIdentity.stamp`, so a file edited or replaced at its path gets a thumbnail of its own.
 enum ThumbnailCache {
     private static let images: NSCache<NSString, NSImage> = {
         let cache = NSCache<NSString, NSImage>()
@@ -227,15 +227,5 @@ enum ThumbnailCache {
     @MainActor
     static func keep(_ image: NSImage, forKey key: String) {
         images.setObject(image, forKey: key as NSString)
-    }
-
-    /// The path with the item's device, inode, size and modification time, or nil for an item that is gone. Read
-    /// off the main actor, since a network volume can be slow to answer.
-    @concurrent
-    static func key(for url: URL) async -> String? {
-        let path = url.path(percentEncoded: false)
-        var info = stat()
-        guard lstat(path, &info) == 0 else { return nil }
-        return "\(path)\n\(info.st_dev) \(info.st_ino) \(info.st_size) \(info.st_mtimespec.tv_sec) \(info.st_mtimespec.tv_nsec)"
     }
 }

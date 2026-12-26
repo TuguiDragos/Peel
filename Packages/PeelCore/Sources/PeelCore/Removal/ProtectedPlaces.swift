@@ -38,11 +38,13 @@ struct ProtectedPlaces: Sendable {
         var silent: [[String]] = []
         for (link, read) in zip(found, read) {
             let known = read ?? {
-                let mounts = mounts()
-                let own = [mounts.place(holding: home), mounts.place(holding: "/")]
-                let end = FollowedPath.place(of: link) { mounts.isKnown && own.contains(mounts.place(holding: $0)) }
-                let disk = end == link ? [] : mounts.place(holding: end)
-                if end == link || !own.contains(disk) { silent.append(disk) }
+                let disks = OwnDisks(home: home, mounts: mounts())
+                let end = disks.end(of: link)
+                if end == link {
+                    silent.append([])
+                } else if !disks.hold(end) {
+                    silent.append(disks.mounts.place(holding: end))
+                }
                 return Self.byName(behind[link, default: []], behind: link, leadingTo: end)
             }()
             answers.merge(known) { answer, _ in answer }

@@ -13,11 +13,9 @@ struct AppIcon: View {
     nonisolated static let inATable: CGFloat = 18
 
     let url: URL
-    /// A file or folder the person chose, such as one to exclude, which can be on a disk that doesn't answer.
-    var isChosen = false
 
     var body: some View {
-        Image(nsImage: isChosen ? IconCache.icon(forChosen: url) : IconCache.icon(for: url))
+        Image(nsImage: IconCache.icon(for: url))
             .resizable()
             .aspectRatio(contentMode: .fit)
             .accessibilityIgnoresInvertColors()
@@ -91,27 +89,22 @@ extension IconDrawing {
 }
 
 /// The icons rows draw, so a list scrolled quickly does not build them again. The icon of an app is read from its
-/// bundle, which can be on a disk that does not answer, so it is built away from the main thread and the row shows
-/// `anyApp` until it arrives.
+/// bundle, which takes a while, so it is built away from the main thread and the row shows `anyApp` until it arrives.
+/// So is the icon of anything on a disk that may not answer, with the icon of its kind until then.
 enum IconCache {
     /// `AppInspector` asks IconServices only about an app Launch Services knows.
     nonisolated private static let apps = AppIconStore(
         make: { app in
+            guard AppInspector.isOnAnOwnDisk(app) else { return await AppInspector.icon(elsewhere: app) }
             let icon = AppInspector.icon(ofAppAt: app)
             await IconDrawing(sides: [AppIcon.inApplications, AppIcon.inAList]).draw(icon)
             return icon
         },
         arrived: { IconArrivals.shared.arrived() }
     )
-    nonisolated private static let files = FileIconCache(limit: 512) { url in
-        let workspace = NSWorkspace.shared
-        return IconDrawing.looksLikeAnyFolder(url)
-            ? workspace.icon(for: .folder) : workspace.icon(forFile: url.path(percentEncoded: false))
-    }
-
-    /// What the person chose, built away from the main thread too.
-    nonisolated private static let chosen = AppIconStore(
-        make: { await AppInspector.icon(ofChosen: $0) }, arrived: { IconArrivals.shared.arrived() }
+    nonisolated private static let files = FileIconCache(limit: 512)
+    nonisolated private static let filesElsewhere = AppIconStore(
+        make: { await AppInspector.icon(elsewhere: $0) }, arrived: { IconArrivals.shared.arrived() }
     )
 
     /// What a row shows for an app until its own icon is built.
@@ -120,17 +113,10 @@ enum IconCache {
     @MainActor
     static func icon(for url: URL) -> NSImage {
         _ = IconStyle.shared.revision
-        guard url.isNamedAsAnApp else { return files.icon(for: url) }
+        if !url.isNamedAsAnApp, let icon = files.icon(for: url) { return icon }
         _ = IconArrivals.shared.count
-        return apps.icon(for: url) ?? anyApp
-    }
-
-    @MainActor
-    static func icon(forChosen url: URL) -> NSImage {
-        guard !url.isNamedAsAnApp else { return icon(for: url) }
-        _ = IconStyle.shared.revision
-        _ = IconArrivals.shared.count
-        return chosen.icon(for: url) ?? AppInspector.iconOfItsKind(url)
+        if url.isNamedAsAnApp { return apps.icon(for: url) ?? anyApp }
+        return filesElsewhere.icon(for: url) ?? AppInspector.iconOfItsKind(url)
     }
 
     /// Builds and draws the icons of the apps a list shows, and keeps them until they are forgotten.
@@ -158,8 +144,8 @@ enum IconCache {
     @MainActor
     static func forgetAll() {
         apps.forgetAll()
-        chosen.forgetAll()
         files.forgetAll()
+        filesElsewhere.forgetAll()
     }
 
     /// Icons are held by path, so once what was at a path is removed or replaced, its icon is let go.
@@ -168,5 +154,6 @@ enum IconCache {
         let urls = Array(urls)
         apps.forget(urls)
         files.forget(urls)
+        filesElsewhere.forget(urls)
     }
 }

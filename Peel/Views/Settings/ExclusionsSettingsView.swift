@@ -22,6 +22,11 @@ struct ExclusionsSettingsView: View {
         exclusions.exclusions.bundleIdentifiers.sorted()
     }
 
+    /// A saved path does not say whether it names a folder, as one with no ending mostly does.
+    private static func withItsKind(_ path: URL) -> URL {
+        path.pathExtension.isEmpty ? URL(filePath: path.path(percentEncoded: false), directoryHint: .isDirectory) : path
+    }
+
     private func appName(at place: URL) -> String? {
         let path = PathPattern.comparablePath(of: place)
         return library.apps.first { PathPattern.comparablePath(of: $0.url) == path }?.name
@@ -114,7 +119,7 @@ struct ExclusionsSettingsView: View {
                     List(selection: $selectedPaths) {
                         ForEach(paths, id: \.self) { path in
                             HStack(spacing: 8) {
-                                AppIcon(url: path, isChosen: true)
+                                AppIcon(url: Self.withItsKind(path))
                                     .frame(width: 16, height: 16)
                                 Text(path.abbreviatedPath)
                                     .lineLimit(1)

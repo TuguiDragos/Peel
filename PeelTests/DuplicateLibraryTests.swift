@@ -1,6 +1,6 @@
 import Foundation
 @testable import Peel
-import PeelCore
+@testable import PeelCore
 import Testing
 
 @MainActor
@@ -31,5 +31,21 @@ struct DuplicateLibraryTests {
         library.folders = [pictures]
         #expect(library.keptFolders.isEmpty)
         #expect(DuplicateLibrary(defaults: made.defaults).keptFolders.isEmpty)
+    }
+
+    @Test func aFolderKeepsItsNameWhileItsDiskDoesNotAnswer() async throws {
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let folder = URL(filePath: "/Library/Sounds", directoryHint: .isDirectory)
+        let library = DuplicateLibrary(defaults: made.defaults)
+        library.folders = [folder]
+
+        await library.lookAtFolders()
+        let name = try #require(library.names[folder])
+        #expect(library.reasons[folder] == .outsideTheHome)
+        await SlowRead.$isSilent.withValue({ _ in true }) { await library.look(at: folder) }
+
+        #expect(library.names[folder] == name)
+        #expect(library.reasons[folder] == .unreachable(.didNotAnswer))
     }
 }

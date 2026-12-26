@@ -270,9 +270,10 @@ struct InflectionMarkupTests {
         return source[(end ?? source.startIndex)...].split(separator: "\n", omittingEmptySubsequences: false).dropFirst()
     }
 
-    /// `standardizedFileURL` and `fileExists` ask the disk, and on a network disk that stopped answering the app's main
-    /// thread would wait for its server: what the app shows reads such facts from the models, read off that thread.
+    /// Each of these asks the disk, and on a network disk that stopped answering the app's main thread would wait for
+    /// its server: what the app shows reads such facts from the models, read off that thread.
     @Test func whatTheAppShowsNeverAsksTheDiskForAPath() throws {
+        let ofADisk = /fileExists\(|displayName\(atPath:|icon\(forFile: (?!Bundle\.main)|\bl?stat\(|resourceValues\(/
         let root = LineLengthTests.repository.path(percentEncoded: false)
         var found: [String] = []
         for file in try LineLengthTests.swiftFiles() {
@@ -282,7 +283,7 @@ struct InflectionMarkupTests {
             let isAView = path.hasPrefix("Peel/Views/")
             for (index, line) in lines.enumerated() where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//")
                 && (line.contains(".standardizedFileURL") || line.contains(/url\.isMissing|URL\([^)]*\)\.isMissing/)
-                    || isAView && line.contains("fileExists(")) {
+                    || isAView && line.contains(ofADisk)) {
                 found.append("\(path):\(index + 1)")
             }
         }

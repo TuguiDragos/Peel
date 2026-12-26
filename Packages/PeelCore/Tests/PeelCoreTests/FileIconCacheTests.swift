@@ -6,6 +6,7 @@ import Testing
 
 struct FileIconCacheTests {
     private static let file = URL(filePath: "/org.example/Report.pdf")
+    private static let elsewhere = URL(filePath: "/Volumes/org.example.NAS/Report.pdf")
 
     /// A cache that counts what it builds, and lets something else happen while it does.
     private final class Built: Sendable {
@@ -13,7 +14,7 @@ struct FileIconCacheTests {
         let meanwhile = Mutex<(@Sendable () -> Void)?>(nil)
 
         func cache() -> FileIconCache {
-            FileIconCache(limit: 10) { _ in
+            FileIconCache(limit: 10, isOnAnOwnDisk: { $0 != FileIconCacheTests.elsewhere }) { _ in
                 self.count.withLock { $0 += 1 }
                 self.meanwhile.withLock { let run = $0; $0 = nil; return run }?()
                 return NSImage(size: NSSize(width: 16, height: 16))
@@ -58,6 +59,18 @@ struct FileIconCacheTests {
         cache.keep(Self.file) { drawn = $0 }
         #expect(drawn !== ofARow)
         #expect(cache.icon(for: Self.file) === ofARow)
+    }
+
+    @Test func aDiskThatMayNotAnswerIsNotAskedWhereTheRowDraws() {
+        let built = Built(), cache = built.cache()
+        var drawn: NSImage?
+
+        #expect(cache.icon(for: Self.elsewhere) == nil)
+        cache.keep(Self.elsewhere) { drawn = $0 }
+
+        #expect(drawn != nil, "the icon of its kind, which the row shows first, was not drawn")
+        #expect(cache.icon(for: Self.elsewhere) == nil)
+        #expect(built.count.withLock(\.self) == 0)
     }
 
     @Test func anIconBeingBuiltAsTheStyleChangesIsNotKept() {

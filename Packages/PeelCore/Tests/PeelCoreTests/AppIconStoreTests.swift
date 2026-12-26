@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 @testable import PeelCore
+import Synchronization
 import Testing
 
 @MainActor
@@ -110,6 +111,22 @@ struct AppIconStoreTests {
         await rows.wereTold(1)
         #expect(store.icon(for: app) != nil)
         #expect(await maker.made == 2)
+    }
+
+    @Test func anIconThatDidNotComeIsAskedForAgain() async throws {
+        let comes = Mutex(false), asked = Mutex(0)
+        let rows = Rows()
+        let store = AppIconStore(make: { _ in
+            asked.withLock { $0 += 1 }
+            return comes.withLock { $0 } ? NSImage(size: NSSize(width: 16, height: 16)) : nil
+        }, arrived: { rows.arrived() })
+
+        await store.keep([app])
+        #expect(store.icon(for: app) == nil && rows.told == 0)
+        comes.withLock { $0 = true }
+        try await until("a row gets the icon") { store.icon(for: app) != nil }
+
+        #expect(asked.withLock { $0 } > 1)
     }
 
     @Test func aRowWaitingForAnIconThatIsForgottenAsksAgain() async {

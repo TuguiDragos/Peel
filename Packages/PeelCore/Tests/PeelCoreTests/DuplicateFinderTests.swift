@@ -1292,6 +1292,19 @@ struct DuplicateFinderTests {
         #expect(scan.groups.count == 1)
     }
 
+    @Test func theListOfFoldersNamesOneAsFinderDoesUnlessItsDiskIsSilent() async throws {
+        let directory = try TemporaryDirectory()
+        let folder = try directory.directory("home/Pictures")
+        let finder = DuplicateFinder(homeDirectory: directory.url.appending(path: "home"))
+        let shown = FileManager.default.displayName(atPath: folder.path(percentEncoded: false))
+
+        let look = await finder.look(at: folder)
+        let silent = await SlowRead.$isSilent.withValue({ _ in true }) { await finder.look(at: folder) }
+
+        #expect(look.name == shown && look.reason == nil)
+        #expect(silent.name == nil && silent.reason == .unreachable(.didNotAnswer))
+    }
+
     @Test func keepsTheCopyOnTheHomeDisk() async throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)

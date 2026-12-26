@@ -42,10 +42,11 @@ public final class AppIconStore: Sendable {
     }
 
     private let state = Mutex(State())
-    private let make: @Sendable (URL) async -> NSImage
+    private let make: @Sendable (URL) async -> NSImage?
     private let arrived: @MainActor @Sendable () -> Void
 
-    public init(make: @escaping @Sendable (URL) async -> NSImage, arrived: @escaping @MainActor @Sendable () -> Void) {
+    /// `make` answers nil for an icon that did not come, which a row then asks for again.
+    public init(make: @escaping @Sendable (URL) async -> NSImage?, arrived: @escaping @MainActor @Sendable () -> Void) {
         self.make = make
         self.arrived = arrived
     }
@@ -116,10 +117,11 @@ public final class AppIconStore: Sendable {
 
     @concurrent
     private func made(_ url: URL, at place: String, number: Int) async {
-        let icon = Icon(await make(url))
+        let icon = await make(url).map(Icon.init)
         let isWaited = state.withLock { state in
             guard state.making[place] == number else { return false }
             state.making[place] = nil
+            guard let icon else { return false }
             state.held[place] = icon
             if state.kept[place] == nil {
                 state.others.append(place)

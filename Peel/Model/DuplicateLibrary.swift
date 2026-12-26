@@ -27,6 +27,9 @@ final class DuplicateLibrary {
             defaults.set(keptFolders.map { $0.path(percentEncoded: false) }.sorted(), forKey: Self.keptFoldersKey)
         }
     }
+    /// The names of the chosen folders as Finder writes them, each kept while its disk does not answer.
+    private(set) var names: [URL: String] = [:]
+    private(set) var reasons: [URL: DuplicateFinder.Refusal] = [:]
     @ObservationIgnored private let defaults: UserDefaults
     var kind = FileKind.any
     var minimumSize = DuplicateScanOptions.defaultMinimumSize
@@ -134,10 +137,17 @@ final class DuplicateLibrary {
         return refused
     }
 
-    /// Why a scan would set `folder` aside, or nil, asked on a thread of its own: it looks at the disk, and a folder on
-    /// a network volume that stopped answering would hold whatever thread asked.
-    func reasonToSetAside(_ folder: URL) async -> DuplicateFinder.Refusal? {
-        await finder.reasonsToSetAside([folder]).first ?? nil
+    /// Learns the names of the chosen folders before their list shows, all at once, since a disk may not answer.
+    func lookAtFolders() async {
+        await withTaskGroup { group in
+            for folder in folders { group.addTask { await self.look(at: folder) } }
+        }
+    }
+
+    func look(at folder: URL) async {
+        let look = await finder.look(at: folder)
+        if let name = look.name { names[folder] = name }
+        reasons[folder] = look.reason
     }
 
     /// A scan clears the list, so none starts while a move to the Trash is taking what it lists.

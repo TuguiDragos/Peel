@@ -18,6 +18,7 @@ struct DuplicateList: View {
                         : nil
                 )
         }
+        .task { await duplicates.lookAtFolders() }
         .task(id: exclusions.revision) {
             await duplicates.leaveOut(exclusions.exclusions)
         }

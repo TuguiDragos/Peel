@@ -118,9 +118,20 @@ public struct DuplicateFinder: Sendable {
         await judged(folders, by: refusal(of:)).map(\.reason)
     }
 
-    /// `reasonToSetAside(_:)` for each of `folders`, asked as `refusals(of:)` asks.
-    public func reasonsToSetAside(_ folders: [URL]) async -> [Refusal?] {
-        await judged(folders, by: reasonToSetAside).map(\.reason)
+    /// What the list of folders shows of a chosen one: its name as Finder writes it, and why a scan would set it aside.
+    public struct Look: Sendable {
+        /// Nil when its disk did not answer.
+        public let name: String?
+        public let reason: Refusal?
+    }
+
+    public func look(at folder: URL) async -> Look {
+        await SlowRead.answer(about: PathPattern.comparablePath(of: folder), within: budget) {
+            Look(
+                name: FileManager.default.displayName(atPath: folder.path(percentEncoded: false)),
+                reason: reasonToSetAside(folder)
+            )
+        } ?? Look(name: nil, reason: .unreachable(.didNotAnswer))
     }
 
     /// What a scan learns of a chosen folder before its walk: why it is set aside, or the path it leads to.

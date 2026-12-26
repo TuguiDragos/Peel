@@ -963,6 +963,8 @@ Every change is below, in detail.
   and by `peel duplicates`, rather than passing for a file with no copy.
 - Scans stopped on a network disk that stopped answering no longer leave Peel unable to scan or change pages; a chosen
   folder on such a disk is set aside as one whose disk didn't answer in time, and the others are scanned.
+- Scan Settings opens while a folder you chose is on a network disk that stopped answering, and says that its disk did
+  not answer. The page of a group with copies on such a disk opens too. The window froze until the disk came back.
 - While it looks for files, the page also says how many items it has looked at, so it no longer seems stuck at Files
   found: 0 among many small files; `peel duplicates` says it too.
 - When the memory of what Duplicates read called two different files copies, the move now says the two do not hold the
@@ -1145,7 +1147,7 @@ Every change is below, in detail.
   such a disk: paths are compared without asking the disk.
 - The window no longer freezes when you open the page of an app on a network disk that stopped answering, choose it
   among several apps, or Control-click a file there. Nor does it when the Exclusions tab of Settings lists something on
-  such a disk.
+  such a disk, or when a list draws the icon of a file there.
 - Watch the Trash tells of an app you throw away while Peel is still opening. It could be watching already, and it said
   nothing.
 - The Weather, PPM, and ResponseKit folders that macOS keeps are known as its own, so an uninstall no longer looks

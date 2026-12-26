@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 @testable import PeelCore
+import Synchronization
 import Testing
 import UniformTypeIdentifiers
 
@@ -42,6 +43,22 @@ struct FolderIconTests {
             #expect(!IconDrawing.looksLikeAnyFolder(folder), "\(folder.lastPathComponent)")
             #expect(!Self.isShownAsAnyFolder(folder), "\(folder.lastPathComponent)")
         }
+    }
+
+    @Test func theIconOfAFolderOnAnotherDiskIsAskedOfThatDisk() async throws {
+        // Every Mac mounts its data volume here as well, and Finder draws this folder with an icon of its own.
+        let users = URL(filePath: "/System/Volumes/Data/Users", directoryHint: .isDirectory)
+        let library = URL(filePath: "/System/Volumes/Data/private/var/db", directoryHint: .isDirectory)
+        let anyFolder = Self.picture(of: NSWorkspace.shared.icon(for: .folder))
+        let asked = Mutex<[String]>([])
+
+        let silent = await SlowRead.$isSilent.withValue({ disk in asked.withLock { $0.append(disk) }; return true }) {
+            await AppInspector.icon(elsewhere: users)
+        }
+
+        #expect(silent == nil && asked.withLock { $0 } == ["/System/Volumes/Data"])
+        #expect(await AppInspector.icon(elsewhere: library).flatMap(Self.picture) == anyFolder)
+        #expect(await AppInspector.icon(elsewhere: users).flatMap(Self.picture) != anyFolder)
     }
 
     @Test func onlyAFolderWithAnEndingIsJudged() throws {
