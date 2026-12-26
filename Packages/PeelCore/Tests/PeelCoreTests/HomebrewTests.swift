@@ -258,6 +258,28 @@ struct HomebrewTests {
         #expect(Homebrew.stoppedBySudo(in: build) == nil)
     }
 
+    /// As `check_app_management_permissions!` of Homebrew 7.0.22 writes it.
+    @Test func knowsTheAppAppManagementKeptFromHomebrew() {
+        func refusal(_ action: String, _ app: String) -> String {
+            """
+            ==> Uninstalling Cask tide
+            Error: tide: Cannot \(action) '\(app)' because your terminal does not have App Management permissions.
+            macOS prevents modifying apps without these permissions, even when using `sudo`.
+            To fix this, approve the permissions prompt (if one was just shown) or go to
+            System Settings → Privacy & Security → App Management and add or enable your terminal.
+            Then run this command again.
+            """
+        }
+
+        for action in ["upgrade", "remove", "change the ownership of"] {
+            #expect(Homebrew.appKeptByAppManagement(in: refusal(action, "/Applications/Tide.app"))?.path
+                == "/Applications/Tide.app")
+        }
+        #expect(Homebrew.appKeptByAppManagement(in: refusal("remove", "/Applications/Tide's 'Best'.app"))?.path
+            == "/Applications/Tide's 'Best'.app")
+        #expect(Homebrew.appKeptByAppManagement(in: "Error: tide: Download failed on Cask 'tide'") == nil)
+    }
+
     /// `man brew`: unless `HOMEBREW_NO_INSTALL_CLEANUP` is set, `brew upgrade` runs `brew cleanup` by itself, for
     /// the upgraded packages and every 30 days for all of them, which deletes old versions and downloads for good.
     /// Peel deletes those only through Clean Up, which asks first, so no call it makes may clean up on its own.

@@ -824,6 +824,13 @@ struct HomebrewOutputView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+            if let refusal {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(refusal.title).fontWeight(.semibold)
+                    if let line = refusal.line(on: home.release) { Text(line).foregroundStyle(.secondary) }
+                }
+                .font(.callout)
+            }
             ScrollView {
                 (result.output.isEmpty ? Text("No output.") : Text(verbatim: FixedSentence.translated(result.output)))
                     .font(.system(.callout, design: .monospaced))
@@ -833,6 +840,9 @@ struct HomebrewOutputView: View {
             .frame(minHeight: 160, maxHeight: 320)
             HStack {
                 Spacer()
+                if let button = refusal?.button {
+                    Button(button) { home.openAppManagementSettings() }
+                }
                 if replacedPeel {
                     Button("Reopen Peel") {
                         dismiss()
@@ -848,6 +858,11 @@ struct HomebrewOutputView: View {
         .padding(20)
         .frame(width: 560)
         .interactiveDismissDisabled(replacedPeel)
+    }
+
+    /// Homebrew asks for the permission of "your terminal", while macOS wants it from Peel, which runs Homebrew.
+    private var refusal: PermissionStep? {
+        result.keptApp.map { .appManagementRefused(app: $0) }
     }
 
     /// What to do when `sudo` stopped the command. Nil on an account that may use it when the settings of Homebrew turn

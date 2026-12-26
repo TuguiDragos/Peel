@@ -824,6 +824,18 @@ public enum Homebrew {
         return says(["sudo is unavailable or disabled", "sudo is unavailable or HOMEBREW_NO_SUDO"]) ? .unavailable : nil
     }
 
+    /// The app App Management kept Homebrew from changing, nil when it kept none. Homebrew says that the permission is
+    /// missing from "your terminal" (`app_management.rb`), while macOS asks it of the program that runs Homebrew, Peel.
+    public static func appKeptByAppManagement(in transcript: String) -> URL? {
+        for line in transcript.split(whereSeparator: \.isNewline) {
+            guard let end = line.range(of: "' because your terminal does not have App Management permissions")?.lowerBound,
+                  let start = line[..<end].range(of: " '/")?.upperBound
+            else { continue }
+            return URL(filePath: "/" + line[start..<end], directoryHint: .isDirectory)
+        }
+        return nil
+    }
+
     /// The commands Homebrew gives for installing and uninstalling it. Each script says what it will do and asks first.
     public static let installCommand = running("install.sh")
     public static let uninstallCommand = running("uninstall.sh")

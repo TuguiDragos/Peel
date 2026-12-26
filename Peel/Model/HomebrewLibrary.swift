@@ -25,6 +25,7 @@ final class HomebrewLibrary {
     /// Where the exclusions are read, each time they are asked: what is excluded keeps Homebrew from deleting it.
     @ObservationIgnored private let readExclusions: () -> Exclusions
     @ObservationIgnored private let deletions: HomebrewDeletionLog
+    @ObservationIgnored private let appManagementKept: (_ app: String) -> Void
     private let updateChecks: UpdateChecks
 
     init(
@@ -32,8 +33,10 @@ final class HomebrewLibrary {
         ownProgram: @escaping () -> OwnProgram = OwnProgram.init,
         exclusions: @escaping () -> Exclusions = { ExclusionsStore.shared.exclusions },
         deletions: HomebrewDeletionLog = HomebrewDeletionLog(),
-        defaults: UserDefaults = PeelPreferences.store
+        defaults: UserDefaults = PeelPreferences.store,
+        appManagementKept: @escaping (_ app: String) -> Void = { _ in }
     ) {
+        self.appManagementKept = appManagementKept
         self.appsOfCask = appsOfCask
         self.ownProgram = ownProgram
         readExclusions = exclusions
@@ -114,6 +117,12 @@ final class HomebrewLibrary {
         let output: String
 
         var succeeded: Bool { ending == .finished }
+
+        /// The app App Management kept a failed command from changing.
+        var keptApp: String? {
+            guard ending == .failed else { return nil }
+            return Homebrew.appKeptByAppManagement(in: output)?.deletingPathExtension().lastPathComponent
+        }
     }
 
     /// The `brew` Peel runs, checked again on every refresh, so Homebrew installed while Peel is open is found
@@ -670,6 +679,7 @@ final class HomebrewLibrary {
             }
         }
         (runningTask, progress, isStopping) = (nil, nil, false)
+        if let app = outcome?.keptApp { appManagementKept(app) }
         if let outcome, program.isReplaced {
             replacedPeel = outcome
         } else if showsResult, let outcome {

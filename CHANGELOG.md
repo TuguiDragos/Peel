@@ -818,6 +818,9 @@ Every change is below, in detail.
   read as older than every release.
 - After an update to a new version of macOS, the page says that Homebrew has to update first. Peel asked Homebrew a
   question that made it download its list of packages, which Peel never starts on its own.
+- When macOS does not let Homebrew change an app, the sheet says that Peel needs App Management and opens it in System
+  Settings, and Home shows it as off. Homebrew says that the permission is missing from "your terminal", while macOS
+  wants it from Peel, which runs Homebrew.
 - An upgrade leaves the app of a cask in the folder you gave Homebrew with `HOMEBREW_CASK_OPTS`, such as
   `~/Applications`. Peel runs Homebrew without your shell settings, so the new version went to `/Applications`, and on
   an account that is not an administrator the upgrade failed.

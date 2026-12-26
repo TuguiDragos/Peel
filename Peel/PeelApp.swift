@@ -108,7 +108,8 @@ struct PeelApp: App {
         _notifications = State(initialValue: notifications)
         let helper = HelperModel()
         _helper = State(initialValue: helper)
-        _home = State(initialValue: HomeModel(helper: helper))
+        let home = HomeModel(helper: helper)
+        _home = State(initialValue: home)
         _backgroundItems = State(initialValue: BackgroundItemLibrary(canAskTheHelper: { helper.canAct }))
 
         let outcome = RemovalOutcome()
@@ -117,7 +118,10 @@ struct PeelApp: App {
         let library = AppLibrary()
         // One list for both, so History says when the last command could not be written down.
         let deletions = HomebrewDeletionLog()
-        let homebrew = HomebrewLibrary(appsOfCask: { [library] in library.apps(of: $0) }, deletions: deletions)
+        let homebrew = HomebrewLibrary(
+            appsOfCask: { [library] in library.apps(of: $0) }, deletions: deletions,
+            appManagementKept: { home.record(appManagement: .missing, refusedApp: $0) }
+        )
         _homebrew = State(initialValue: homebrew)
         let history = RemovalHistoryStore(
             deletions: deletions, outcome: outcome, removesPeel: { selfUninstall.isRunning }

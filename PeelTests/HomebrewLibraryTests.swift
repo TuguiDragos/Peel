@@ -73,6 +73,27 @@ import Testing
         #expect(homebrew.exclusionRefusal(of: package)?.key == "Exclusions can’t be read: see Settings")
     }
 
+    @Test(arguments: [1, 0]) func onlyAFailedCommandTellsHomeOfAnAppThatAppManagementKept(status: Int) async throws {
+        let installed = #"{"formulae":[],"casks":[{"token":"tide","installed":"1.0","version":"2.0","outdated":true,"artifacts":[]}]}"#
+        let refusal = "Cannot upgrade '/Applications/Tide.app' because your terminal does not have App Management permissions."
+        let brew = try StandInBrew(
+            info: "echo '\(installed)'", config: "echo 'HOMEBREW_NO_INSTALL_CLEANUP: set'",
+            upgrade: "echo \"\(refusal)\"; exit \(status)"
+        )
+        defer { brew.goAway() }
+        var kept: [String] = []
+        let homebrew = HomebrewLibrary(exclusions: { .none }, appManagementKept: { kept.append($0) })
+
+        await Homebrew.$standIn.withValue(brew.url) {
+            await homebrew.refresh()
+            _ = await homebrew.run(.upgrade("cask/tide"))
+        }
+
+        #expect(homebrew.result?.output.contains(refusal) == true)
+        #expect(homebrew.result?.keptApp == (status == 0 ? nil : "Tide"))
+        #expect(kept == (status == 0 ? [] : ["Tide"]))
+    }
+
     @Test func withTheChecksOffThePageShowsNoUpgradeNotEvenPeels() async throws {
         let installed = #"{"formulae":[{"name":"tool","installed":[{"version":"1.0","installed_on_request":true}],"versions":{"stable":"2.0"},"outdated":true,"dependencies":[]},{"name":"kept","installed":[{"version":"2.0","installed_on_request":true}],"versions":{"stable":"2.0"},"outdated":false,"dependencies":[]}],"casks":[{"token":"gone","installed":"1.0","version":"2.0","outdated":true,"artifacts":[{"uninstall":[{"pkgutil":"org.example.gone.pkg"}]}]},{"token":"peel","installed":"1.0","version":"2.0","outdated":true,"artifacts":[{"uninstall":[{"quit":"com.tuguidragos.Peel"}]}]}]}"#
         let brew = try StandInBrew(info: "echo '\(installed)'")
