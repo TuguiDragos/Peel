@@ -1572,9 +1572,9 @@ The keys of a wallet can be the only way to what they hold. Peel keeps them in 4
   wallets and key tools give their files: anything called `wallet.dat`, `wallets`, `keystore`, `seed.dat`,
   `hsm_secret`, or `channel.backup`, anything ending in `.wallet` or `.keys`, and the others `FileSize.isWallet`
   lists. A folder with one inside is shown with that reason and never selected for you. `peel uninstall`,
-  `peel orphans --remove`, `peel caches --remove`, and `peel projects --remove` do not select it either. You can still
-  select it yourself, by clicking it or with Select All, because a name can mislead: a Java project keeps a `keystore`
-  too.
+  `peel orphans --remove`, `peel space --remove`, `peel caches --remove`, and `peel projects --remove` do not select it
+  either. You can still select it yourself, by clicking it or with Select All, because a name can mislead: a Java
+  project keeps a `keystore` too.
 - **A folder Peel could not finish reading is treated the same way,** whether Peel ran out of time or macOS kept a
   folder inside it closed. The data folder of a coin, with its blockchain, is the one most likely to be too big to
   read in time, and its wallet may be inside.

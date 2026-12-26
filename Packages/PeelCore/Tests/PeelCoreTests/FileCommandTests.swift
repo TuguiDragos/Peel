@@ -673,7 +673,7 @@ struct FileCommandTests {
         let caches = URL(filePath: "/Users/someone/Library/Caches", directoryHint: .isDirectory)
         func place(_ name: String) -> URL { caches.appending(path: name) }
         var plan = SpaceRemoval.Plan(
-            removable: [place("tide"), place("root")], inUse: [(url: place("mail"), names: ["Mail"])],
+            removable: [place("root"), place("tide")], inUse: [(url: place("mail"), names: ["Mail"])],
             leftToDeveloper: [place("pip")], sizes: [place("tide"): 40, place("root"): 30]
         )
         plan.developerSizes = [place("pip"): 900]

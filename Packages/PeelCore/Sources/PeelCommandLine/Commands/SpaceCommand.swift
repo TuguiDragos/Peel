@@ -237,9 +237,9 @@ struct SpaceCommand: AsyncParsableCommand {
     }
 
     static func rows(of plan: SpaceRemoval.Plan) -> [Row] {
-        plan.removable.map { Row(url: $0, size: plan.sizes[$0], stays: whyItStays($0, in: plan)) }
+        plan.rows.map { Row(url: $0, size: plan.sizes[$0], stays: whyItStays($0, in: plan)) }
             + plan.inUse.map { item in
-                let apps = item.names.map(Output.plain).formatted(.list(type: .and))
+                let apps = Output.list(item.names.map(Output.plain))
                 return Row(
                     url: item.url, size: nil,
                     stays: ("usedByAnOpenApp", "\(apps) \(item.names.count == 1 ? "is" : "are") open")
@@ -278,7 +278,7 @@ struct SpaceCommand: AsyncParsableCommand {
     static func notes(for plan: SpaceRemoval.Plan, keptElsewhere: [LinkedPlace] = []) -> [String] {
         var notes: [String] = []
         if !plan.appsToQuit.isEmpty {
-            let apps = plan.appsToQuit.map(Output.plain).formatted(.list(type: .and))
+            let apps = Output.list(plan.appsToQuit.map(Output.plain))
             notes.append("Quit \(apps) to include \(plan.appsToQuit.count == 1 ? "its" : "their") folders.")
         }
         if !plan.unreadable.isEmpty {

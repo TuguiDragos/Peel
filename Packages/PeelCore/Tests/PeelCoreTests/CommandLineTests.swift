@@ -2536,6 +2536,17 @@ struct CommandLineTests {
         }
     }
 
+    @Test func everyFormatOfTheToolNamesItsLanguage() throws {
+        let folder = LineLengthTests.repository.appending(path: "Packages/PeelCore/Sources/PeelCommandLine")
+        let files = try #require(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
+            .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
+        let formats = try files.flatMap { file in
+            try String(contentsOf: file, encoding: .utf8).split(separator: "\n").filter { $0.contains(".formatted(") }
+        }
+        #expect(!formats.isEmpty)
+        #expect(formats.filter { !$0.contains(".locale(") } == [])
+    }
+
     @Test func aScanAndItsMoveReadTheExclusionsOnce() throws {
         let source = try String(
             contentsOf: LineLengthTests.repository.appending(path: "Packages/PeelCore/Sources/PeelCommandLine/Commands/FileCommands.swift"),
