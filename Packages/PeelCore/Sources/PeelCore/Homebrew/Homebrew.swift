@@ -1517,8 +1517,8 @@ public enum Homebrew {
         return output
     }
 
-    /// What `HOMEBREW_CASK_OPTS` said when Homebrew installed `cask`. It reads the variable again at an upgrade (`merge`
-    /// in `cask/config.rb`), and without it would move the app to `/Applications`.
+    /// What `HOMEBREW_CASK_OPTS` said when Homebrew installed `cask`. It reads the variable again at an upgrade
+    /// (`cask/config.rb`), and without it would move the app to `/Applications`.
     static func caskOptions(of cask: HomebrewPackage) -> String? {
         struct Config: Decodable {
             let env: [String: CaskValue]?
