@@ -101,6 +101,43 @@ public struct OrphanScanner: Sendable {
             .knowingJobs(in: folders)
     }
 
+    private func ownership(
+        installedApps: [InstalledApp], loadedCode: [InstalledApp], gone: [RememberedApp],
+        isRegisteredApp: @escaping @Sendable (String) -> Bool
+    ) -> AppOwnership {
+        AppOwnership(
+            installedApps: installedApps, loadedCode: loadedCode, goneApps: gone.map(\.bundleIdentifier),
+            goneFromTheAppStore: gone.filter { $0.isSignedByTheAppStore == true }.map(\.bundleIdentifier),
+            toolsFolders: toolsFolders, isRegisteredApp: isRegisteredApp
+        )
+    }
+
+    /// The plug-ins and frameworks on this Mac that declare an identifier, each as an app of its own. They are read
+    /// through links, which can lead to a disk that never answers.
+    private func loadedCode() async -> [InstalledApp] {
+        await SlowRead.answer(within: FileSize.budget) { [environment] _ in Self.loadedCode(in: environment) } ?? []
+    }
+
+    private static func loadedCode(in environment: SearchEnvironment) -> [InstalledApp] {
+        // The scan names a folder of plug-ins it could not read.
+        var unreadable: [URL] = []
+        let plugIns = Plugins.installed(in: environment, unreadable: &unreadable).map(\.url)
+        let frameworks = [environment.homeDirectory, environment.rootDirectory].flatMap { base in
+            let folder = base.appending(path: "Library", directoryHint: .isDirectory)
+                .appending(path: LibraryFolder.frameworks.rawValue, directoryHint: .isDirectory)
+            guard case .names(let names) = ScanReads.listing(of: folder) else { return [URL]() }
+            return names.map { folder.appending(path: $0) }
+        }
+        let code: [(kind: SearchLocation.Kind, bundles: [URL])] = [(.plugIns, plugIns), (.frameworks, frameworks)]
+        return code.flatMap { kind, bundles in
+            bundles.compactMap { url in
+                DeclaredIdentifier.of(url, kind: kind).map {
+                    InstalledApp(url: url, bundleIdentifier: $0, name: url.deletingPathExtension().lastPathComponent)
+                }
+            }
+        }
+    }
+
     /// Finds the items that no app claims, in every location, grouped by identifier.
     ///
     /// `installedApps` must be the complete list: anything it does not claim can be reported as orphaned.
@@ -121,19 +158,16 @@ public struct OrphanScanner: Sendable {
         let systemApps = if let systemApps { systemApps } else { await AppCatalog.systemApps.value }
         let (outOfSight, gone) = await RememberedApp.split(remembered, installedApps: installedApps)
         let installedApps = installedApps + outOfSight
-        let goneApps = gone.map { $0.bundleIdentifier.lowercased() }
         let knownToMacOS = AppsKnownToMacOS()
         let toolsFolders = self.toolsFolders
-        let ownership = AppOwnership(
-            installedApps: installedApps + systemApps, goneApps: goneApps,
-            goneFromTheAppStore: gone.filter { $0.isSignedByTheAppStore == true }.map(\.bundleIdentifier),
-            toolsFolders: toolsFolders,
-            isRegisteredApp: { [isRegisteredApp] identifier in
-                guard isRegisteredApp(identifier) else { return false }
-                knownToMacOS.note(identifier)
-                return true
-            }
-        )
+        let loadedCode = await loadedCode()
+        let ownership = ownership(
+            installedApps: installedApps + systemApps, loadedCode: loadedCode, gone: gone
+        ) { [isRegisteredApp] identifier in
+            guard isRegisteredApp(identifier) else { return false }
+            knownToMacOS.note(identifier)
+            return true
+        }
         let jobs = await jobs(installedApps: installedApps + systemApps, gone: gone)
         let linkedApps = LinkedApps(remembered, gone: gone)
 
@@ -200,7 +234,7 @@ public struct OrphanScanner: Sendable {
         // An identifier left behind names its app's own folders too, often in another location, so the names it
         // teaches are looked for once every location is read.
         let learned = Self.learnedNames(
-            from: found, installedIdentifiers: (installedApps + systemApps).compactMap(\.bundleIdentifier),
+            from: found, installedIdentifiers: (installedApps + systemApps + loadedCode).compactMap(\.bundleIdentifier),
             known: goneNames
         )
         for location in environment.locations
@@ -525,11 +559,8 @@ public struct OrphanScanner: Sendable {
         let systemApps = if let systemApps { systemApps } else { await AppCatalog.systemApps.value }
         let (outOfSight, gone) = await RememberedApp.split(remembered, installedApps: installedApps)
         let installedApps = installedApps + outOfSight
-        let ownership = AppOwnership(
-            installedApps: installedApps + systemApps,
-            goneApps: gone.map { $0.bundleIdentifier },
-            goneFromTheAppStore: gone.filter { $0.isSignedByTheAppStore == true }.map(\.bundleIdentifier),
-            toolsFolders: toolsFolders,
+        let ownership = ownership(
+            installedApps: installedApps + systemApps, loadedCode: await loadedCode(), gone: gone,
             isRegisteredApp: isRegisteredApp
         )
         let jobs = await jobs(installedApps: installedApps + systemApps, gone: gone)

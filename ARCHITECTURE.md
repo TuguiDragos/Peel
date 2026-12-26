@@ -871,6 +871,9 @@ selects nothing for the person.
   - the folders macOS loads code from, which an installer can fill with no app
   - the temporary folder of the account, where every program writes files named as it likes
   - the top of the home folder, where the person names their own things
+- **What a plug-in or a framework declares is its own,** as what an app declares is (`AppOwnership.init(loadedCode:)`),
+  since an installer can put one in place with no app. One that came with an app Peel saw go claims nothing, so it is
+  listed with what is named for it.
 - **A name that begins with `com.apple.`** is never listed. The one exception is a name that is exactly the identifier
   the App Store signed a gone app under, the App Store apps from Apple among them
   (`RememberedApp.isSignedByTheAppStore`).

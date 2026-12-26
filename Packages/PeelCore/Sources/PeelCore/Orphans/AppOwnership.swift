@@ -5,9 +5,7 @@ struct AppOwnership: Sendable {
     private let claimants: Claimants
     /// Every run of whole words in the installed apps' names (`LeftoverMatcher.Profile.wordRuns`).
     private let wordRuns: Set<String>
-    private let goneApps: Set<String>
-    /// The makers of the gone apps (`Identifier.vendor(of:)`).
-    private let goneMakers: Set<String>
+    private let gone: GoneApps
     private let goneFromTheAppStore: Set<String>
     private let isRegisteredApp: @Sendable (String) -> Bool
     /// The identifiers the installed apps and the gone ones declared, lowercased.
@@ -15,25 +13,27 @@ struct AppOwnership: Sendable {
     /// The folders the Developer page's table names as a tool's.
     private let toolsFolders: DeveloperCaches.FoldersLeftToDeveloper?
 
-    /// `goneApps` are the identifiers of the apps Peel saw installed that are gone, and `goneFromTheAppStore` those
-    /// of them the App Store signed under their identifier.
+    /// `loadedCode` are the plug-ins and frameworks on this Mac: an installer can put one in place with no app, so what
+    /// is named for one is its own, unless it came with an app that left. `goneApps` are the identifiers of the apps
+    /// Peel saw installed that are gone, and `goneFromTheAppStore` those of them the App Store signed under theirs.
     init(
         installedApps: [InstalledApp],
+        loadedCode: [InstalledApp] = [],
         goneApps: [String] = [],
         goneFromTheAppStore: [String] = [],
         toolsFolders: DeveloperCaches.FoldersLeftToDeveloper? = nil,
         isRegisteredApp: @escaping @Sendable (String) -> Bool
     ) {
-        profiles = installedApps.map(LeftoverMatcher.Profile.init)
+        let gone = GoneApps(goneApps)
+        self.gone = gone
+        let owners = installedApps + loadedCode.filter { $0.bundleIdentifier.map { !gone.brought($0) } ?? false }
+        profiles = owners.map(LeftoverMatcher.Profile.init)
         claimants = Claimants(profiles)
         wordRuns = Set(profiles.flatMap(\.wordRuns))
-        let gone = goneApps.map { $0.lowercased() }
-        self.goneApps = Set(gone)
-        goneMakers = Set(gone.compactMap(Identifier.vendor(of:)))
         self.goneFromTheAppStore = Set(goneFromTheAppStore.map { $0.lowercased() })
         self.toolsFolders = toolsFolders
         self.isRegisteredApp = isRegisteredApp
-        declared = Set(installedApps.compactMap { $0.bundleIdentifier?.lowercased() } + gone)
+        declared = Set(owners.compactMap { $0.bundleIdentifier?.lowercased() }).union(gone.identifiers)
     }
 
     /// Whether `name` is an identifier an app declared, or one with three parts or more followed by a dot, as
@@ -62,7 +62,7 @@ struct AppOwnership: Sendable {
     }
 
     func isAGoneApp(_ identifier: String) -> Bool {
-        goneApps.contains(identifier.lowercased())
+        gone.identifiers.contains(identifier.lowercased())
     }
 
     /// Whether `identifier` is a gone app's that the App Store signed under it, which names that app's files alone.
@@ -119,20 +119,37 @@ struct AppOwnership: Sendable {
     /// Whether `identifier` is a gone app's, extends one after a dot, or is of a gone app's maker: a plug-in can come
     /// with an app, and with no app at all from an installer.
     func cameWithAnAppThatLeft(_ identifier: String) -> Bool {
-        let plugIn = identifier.lowercased()
-        if goneApp(beginning: plugIn) != nil { return true }
-        return Identifier.vendor(of: plugIn).map(goneMakers.contains) ?? false
+        gone.brought(identifier)
     }
 
     /// The longest identifier of a gone app that `identifier` is, or begins with before a dot.
     private func goneApp(owning identifier: String) -> String? {
-        goneApp(beginning: OrphanScanner.groupingKey(for: identifier).lowercased())
+        gone.app(beginning: OrphanScanner.groupingKey(for: identifier).lowercased())
     }
 
-    /// The longest identifier of a gone app that `key`, lowercased, is or begins with before a dot.
-    private func goneApp(beginning key: String) -> String? {
-        if goneApps.contains(key) { return key }
-        return key.indices.filter { key[$0] == "." }.map { String(key[..<$0]) }.last(where: goneApps.contains)
+    /// The apps Peel saw installed that are gone, by their identifiers and their makers (`Identifier.vendor(of:)`), all
+    /// lowercased.
+    private struct GoneApps {
+        let identifiers: Set<String>
+        private let makers: Set<String>
+
+        init(_ identifiers: [String]) {
+            let lowercased = identifiers.map { $0.lowercased() }
+            self.identifiers = Set(lowercased)
+            makers = Set(lowercased.compactMap(Identifier.vendor(of:)))
+        }
+
+        /// The longest of them that `key`, lowercased, is or begins with before a dot.
+        func app(beginning key: String) -> String? {
+            if identifiers.contains(key) { return key }
+            return key.indices.filter { key[$0] == "." }.map { String(key[..<$0]) }.last(where: identifiers.contains)
+        }
+
+        /// Whether the plug-in of `identifier` is one of theirs, or of one of their makers.
+        func brought(_ identifier: String) -> Bool {
+            let plugIn = identifier.lowercased()
+            return app(beginning: plugIn) != nil || Identifier.vendor(of: plugIn).map(makers.contains) ?? false
+        }
     }
 
     /// The profiles that may claim a name, found by what each claims by: an item asks only those, and each still

@@ -1060,6 +1060,9 @@ These are never listed either:
 - **What an installed job runs:** its program, the script it starts through a shell or an interpreter, or a folder
   holding it. Moved alone, it would leave the job with nothing to run. It is listed only beside that job, once the app
   of the job has left.
+- **What is named for a plug-in that is still here,** such as the settings of a screen saver, a preference pane, or an
+  audio plug-in. An installer can put a plug-in in place with no app, so those settings are its own. A plug-in that
+  stayed after its app left is listed, and its settings with it.
 - **Where names say little.** In the temporary folder of your account, every program writes files named as it likes.
   At the top of your home folder, you name your own. In both, Orphaned Files lists only what came with an app it saw
   go, as it does for plug-ins, so a file of your own is never listed, whatever its name.
