@@ -68,6 +68,7 @@ struct UntrustedTapTests {
         #expect(packages.map(\.isUnread) == [false, true])
         let tide = try #require(packages.last)
         #expect(tide.kind == .formula && tide.fullName == "example/test/tide" && tide.installedVersion == "1.10")
+        #expect(Homebrew.uninstallWords(for: tide) == ["uninstall", "--formula", "--force"])
         #expect(tide.dependencies == ["jq"] && tide.isInstalledOnRequest && !tide.isOutdated)
         #expect(tide.noting(untrustedTaps: ["example/test"]).untrustedTap == "example/test")
     }

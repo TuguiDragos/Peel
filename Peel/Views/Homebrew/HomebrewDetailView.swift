@@ -250,8 +250,8 @@ struct HomebrewDetailView: View {
                     if isUninstalledInTerminal {
                         CopyButton(
                             text: Homebrew.terminalCommand(
-                                "\(homebrew.wordForTerminal) uninstall \(package.kind == .cask ? "--cask" : "--formula") "
-                                    + Homebrew.lastWord(naming: package.fullName),
+                                ([homebrew.wordForTerminal] + Homebrew.uninstallWords(for: package)
+                                    + [Homebrew.lastWord(naming: package.fullName)]).joined(separator: " "),
                                 keeping: homebrew.keptFormulaeNow
                             ),
                             title: "Copy Uninstall Command"

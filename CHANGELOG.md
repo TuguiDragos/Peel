@@ -808,6 +808,8 @@ Every change is below, in detail.
   leaves it out of its own answer without a word, so it was missing from the page, from the count of formulae, and from
   a Brewfile that Peel or `peel inventory` wrote. Its page says why no newer version is known, with the command that
   trusts the formula.
+- Uninstall deletes every version of a formula. An upgrade from Peel leaves the version before it for Clean Up, and
+  Homebrew deletes only one unless told otherwise, so the formula stayed in the list, back at the older version.
 - The question before uninstalling a formula finds its `brew services` job again. Homebrew 6.0.22 changed what it calls
   such a job, so for a service started since then the question gave no command to stop it. A job with a name of its own,
   and one started with `brew services run`, are found too.

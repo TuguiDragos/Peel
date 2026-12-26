@@ -89,6 +89,8 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     public private(set) var untrustedTap: String?
     /// True for an installed formula that Homebrew leaves out of its list, since it could not load it.
     public private(set) var isUnread = false
+    /// True for a formula with more than one version installed: an upgrade from Peel leaves the last one for Clean Up.
+    private(set) var hasOlderVersions = false
     /// The entries of `packageIdentifiers` whose receipts are installed, lowercased. `noting(receipts:)` sets
     /// them, so the cask carries this proof to every place that checks it.
     public private(set) var receiptsOnThisMac: [String] = []
@@ -312,6 +314,12 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         var listed = self
         listed.tapWithoutDefinition = tap
         return listed
+    }
+
+    func noting(versions: Int) -> HomebrewPackage {
+        var noted = self
+        noted.hasOlderVersions = versions > 1
+        return noted
     }
 
     func leftOut(from tap: String?) -> HomebrewPackage {
@@ -1655,13 +1663,18 @@ public enum Homebrew {
     public static func uninstall(
         _ package: HomebrewPackage, keeping kept: [String]
     ) async throws(CommandFailure) -> String {
-        let arguments = Self.arguments(
-            ["uninstall", package.kind == .cask ? "--cask" : "--formula"], naming: [package.name]
-        )
+        let arguments = Self.arguments(uninstallWords(for: package), naming: [package.name])
         return try await execute(
             arguments, autoUpdate: false, keeping: kept, timeout: longestCommand, inWritingOrder: true,
             changesApps: package.kind.changesApps
         ).transcript()
+    }
+
+    /// The words of the command that uninstalls `package`, before its name. `brew uninstall` deletes one version of a
+    /// formula and leaves the others unless `--force` is there, which would also delete one that is pinned.
+    public static func uninstallWords(for package: HomebrewPackage) -> [String] {
+        guard package.kind == .formula else { return ["uninstall", "--cask"] }
+        return ["uninstall", "--formula"] + (package.hasOlderVersions && !package.isPinned ? ["--force"] : [])
     }
 
     @concurrent
@@ -1775,7 +1788,7 @@ public enum Homebrew {
                 isInstalledOnRequest: formula.installed.contains { $0.isInstalledOnRequest == true },
                 dependencies: formula.dependencies ?? [],
                 retirement: formula.retirement.value
-            )
+            ).noting(versions: formula.installed.count)
         }
         let casks = response.casks.map { cask in
             let package = HomebrewPackage(
@@ -1825,9 +1838,8 @@ public enum Homebrew {
     private static func leftOut(of named: Set<String>, in cellar: URL, askedAt: Date) -> [HomebrewPackage] {
         (formulae(inCellar: cellar) ?? []).subtracting(named).compactMap { name in
             let rack = cellar.appending(path: name, directoryHint: .isDirectory)
-            let kegs = (try? FileManager.default.contentsOfDirectory(atPath: rack.path(percentEncoded: false))) ?? []
-            guard let version = kegs.filter({ !$0.hasPrefix(".") })
-                .max(by: { VersionComparison.isNewer($1, than: $0) }) else { return nil }
+            let versions = versions(in: rack)
+            guard let version = versions.max(by: { VersionComparison.isNewer($1, than: $0) }) else { return nil }
             let receipt = BoundedRead.data(at: rack.appending(path: "\(version)/INSTALL_RECEIPT.json"))
                 .flatMap { try? JSONDecoder().decode(FormulaReceipt.self, from: $0) }
             // One installed since then is only too new for the answer.
@@ -1842,8 +1854,14 @@ public enum Homebrew {
                 isPinned: pin.isSymbolicLink,
                 isInstalledOnRequest: receipt?.isInstalledOnRequest ?? true,
                 dependencies: receipt?.dependencies?.filter { $0.isDeclared == true }.compactMap(\.fullName) ?? []
-            ).leftOut(from: tap)
+            ).leftOut(from: tap).noting(versions: versions.count)
         }
+    }
+
+    /// The versions in `rack`, the folder of a formula in the Cellar.
+    static func versions(in rack: URL) -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: rack.path(percentEncoded: false))) ?? [])
+            .filter { !$0.hasPrefix(".") }
     }
 
     /// What Homebrew writes in the folder of a formula it installs, `INSTALL_RECEIPT.json` (`tab.rb`).

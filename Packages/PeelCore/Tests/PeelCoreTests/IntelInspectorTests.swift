@@ -617,6 +617,9 @@ struct IntelInspectorTests {
 
         #expect(IntelInspector.formula(holding: wget, environment: environment)?.uninstallCommand
             == "\(Homebrew.wordForTerminal(running: brew)) uninstall --formula wget")
+        for version in ["1.24", "1.25"] { try directory.directory("root/usr/local/Cellar/wget/\(version)") }
+        #expect(IntelInspector.formula(holding: wget, environment: environment)?.uninstallCommand
+            == "\(Homebrew.wordForTerminal(running: brew)) uninstall --formula --force wget")
         #expect(IntelInspector.cask(holding: inso, environment: environment)?.uninstallCommand == nil)
     }
 

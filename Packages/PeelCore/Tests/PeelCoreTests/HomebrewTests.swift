@@ -561,6 +561,31 @@ struct HomebrewTests {
         ])
     }
 
+    /// Without `--force`, `brew uninstall` deletes one version and leaves the others installed.
+    @Test func anUninstallDeletesEveryVersionOfAFormula() async throws {
+        let directory = try TemporaryDirectory()
+        let brew = try directory.file("brew", contents: Data("#!/bin/sh\necho \"$*\"\n".utf8))
+        try directory.setPermissions(0o755, of: "brew")
+        let json = """
+            {"formulae": [
+              {"name": "older", "installed": [{"version": "1.7"}, {"version": "1.8"}], "versions": {}},
+              {"name": "alone", "installed": [{"version": "1.8"}], "versions": {}},
+              {"name": "pinned", "installed": [{"version": "1.7"}, {"version": "1.8"}], "versions": {}, "pinned": true}
+            ], "casks": [{"token": "cask", "installed": "1.0", "version": "1.0"}]}
+            """
+        let packages = try #require(Homebrew.parseInstalled(Data(json.utf8)))
+        let asked = try await Homebrew.$standIn.withValue(brew) {
+            var asked: [String] = []
+            for package in packages { asked.append(try await Homebrew.uninstall(package, keeping: [])) }
+            return asked
+        }
+
+        #expect(asked == [
+            "uninstall --formula -- alone\n", "uninstall --cask -- cask\n", "uninstall --formula --force -- older\n",
+            "uninstall --formula -- pinned\n",
+        ])
+    }
+
     @Test func aPackagesNameIsOneWordOfACommandForTerminal() {
         #expect(Homebrew.lastWord(naming: "postgresql@16") == "postgresql@16")
         #expect(Homebrew.lastWord(naming: "example/tap/gtk+3") == "example/tap/gtk+3")

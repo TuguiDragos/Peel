@@ -525,27 +525,29 @@ public enum IntelInspector {
     /// The formula whose folder in the Cellar of the Homebrew in `/usr/local` holds `url`, read from where it is
     /// alone, `<prefix>/Cellar/<formula>/`, without asking Homebrew. Only that Homebrew can install Intel code.
     static func formula(holding url: URL, environment: SearchEnvironment) -> IntelFinding.Formula? {
-        package(holding: url, in: "Cellar", environment: environment).map {
-            IntelFinding.Formula(
-                name: $0.name, prefix: $0.prefix,
-                uninstallCommand: uninstallCommand(for: $0.name, as: "--formula", with: $0.prefix)
+        package(holding: url, in: "Cellar", environment: environment).map { name, prefix in
+            let versions = Homebrew.versions(in: prefix.appending(path: "Cellar/\(name)", directoryHint: .isDirectory))
+            let package = HomebrewPackage(name: name, kind: .formula).noting(versions: versions.count)
+            return IntelFinding.Formula(
+                name: name, prefix: prefix, uninstallCommand: uninstallCommand(for: package, with: prefix)
             )
         }
     }
 
     static func cask(holding url: URL, environment: SearchEnvironment) -> IntelFinding.Cask? {
-        package(holding: url, in: "Caskroom", environment: environment).map {
+        package(holding: url, in: "Caskroom", environment: environment).map { name, prefix in
             IntelFinding.Cask(
-                token: $0.name, prefix: $0.prefix,
-                uninstallCommand: uninstallCommand(for: $0.name, as: "--cask", with: $0.prefix)
+                token: name, prefix: prefix,
+                uninstallCommand: uninstallCommand(for: HomebrewPackage(name: name, kind: .cask), with: prefix)
             )
         }
     }
 
-    private static func uninstallCommand(for package: String, as kind: String, with prefix: URL) -> String? {
+    private static func uninstallCommand(for package: HomebrewPackage, with prefix: URL) -> String? {
         let brew = prefix.appending(path: "bin/brew")
         guard FileManager.default.isExecutableFile(atPath: brew.path(percentEncoded: false)) else { return nil }
-        return "\(Homebrew.wordForTerminal(running: brew)) uninstall \(kind) \(Homebrew.lastWord(naming: package))"
+        let words = [Homebrew.wordForTerminal(running: brew)] + Homebrew.uninstallWords(for: package)
+        return (words + [Homebrew.lastWord(naming: package.name)]).joined(separator: " ")
     }
 
     /// Homebrew's two prefixes, `/usr/local` on an Intel Mac and `/opt/homebrew` on Apple silicon, with the place a
