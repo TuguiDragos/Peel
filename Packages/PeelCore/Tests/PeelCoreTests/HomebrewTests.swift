@@ -226,7 +226,7 @@ struct HomebrewTests {
         #expect(other.joinsUpgradeAll)
     }
 
-    @Test func knowsWhenSudoAskedForAPassword() {
+    @Test func knowsHowSudoStoppedACommand() {
         let sudo = """
             ==> Running installer for zoom with sudo; the password may be necessary.
             sudo: a terminal is required to read the password; either use the -S option to read from standard input \
@@ -243,9 +243,19 @@ struct HomebrewTests {
               BuildError: Failed executing: make install
             """
 
-        #expect(Homebrew.askedForAPassword(in: sudo))
-        #expect(!Homebrew.askedForAPassword(in: network))
-        #expect(!Homebrew.askedForAPassword(in: build))
+        let midway = """
+            Error: Failure while executing; `/usr/bin/security find-certificate -a -c Tide -Z` exited with 1. Here's the output:
+            sudo is unavailable or disabled by HOMEBREW_NO_SUDO.
+            """
+        let upFront = """
+            Error: tide: The keyboard_layout artifact requires sudo, but sudo is unavailable or HOMEBREW_NO_SUDO is set.
+            """
+
+        #expect(Homebrew.stoppedBySudo(in: sudo) == .hadNoTerminalToAskIn)
+        #expect(Homebrew.stoppedBySudo(in: midway) == .unavailable)
+        #expect(Homebrew.stoppedBySudo(in: upFront) == .unavailable)
+        #expect(Homebrew.stoppedBySudo(in: network) == nil)
+        #expect(Homebrew.stoppedBySudo(in: build) == nil)
     }
 
     /// `man brew`: unless `HOMEBREW_NO_INSTALL_CLEANUP` is set, `brew upgrade` runs `brew cleanup` by itself, for

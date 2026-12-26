@@ -816,6 +816,11 @@ Every change is below, in detail.
   read as older than every release.
 - After an update to a new version of macOS, the page says that Homebrew has to update first. Peel asked Homebrew a
   question that made it download its list of packages, which Peel never starts on its own.
+- More casks that need an administrator password go to Terminal from the start: one with a keyboard layout, one whose
+  uninstall deletes a root certificate, and one with a file in a folder only an administrator can change, such as the
+  demos of KiCad. Peel offered Upgrade or Uninstall for them, and Homebrew stopped halfway, at the password.
+- When `sudo` stops Homebrew on an account that is not an administrator, Peel says that the command works from an
+  account that is one. Before, it said to run the command in Terminal, where `sudo` refuses that account too.
 - A cask whose app updates itself, which Homebrew counts as outdated by the version in its bundle, shows that version
   in the list of updates instead of the same version twice, and its page says why Homebrew sees an update and what
   Upgrade installs.

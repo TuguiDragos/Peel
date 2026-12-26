@@ -594,11 +594,10 @@ struct HomebrewDetailView: View {
     /// so there it also says who can run the command.
     static func needsTerminal(isAdministrator: Bool) -> [LocalizedStringResource] {
         let said = AppPageHeader.homebrewNeedsTerminal
-        if isAdministrator {
-            return [said]
-        }
-        return [said, "This account is not an administrator, so `sudo` refuses it and Homebrew stops at the password. The command works from an account that is an administrator and can change this Homebrew."]
+        return isAdministrator ? [said] : [said, sudoRefusesThisAccount]
     }
+
+    static let sudoRefusesThisAccount: LocalizedStringResource = "This account is not an administrator, so `sudo` refuses it and Homebrew stops at the password. The command works from an account that is an administrator and can change this Homebrew."
 
     /// A cask whose uninstall needs an administrator is offered as a command, unless it may not be uninstalled at all.
     private var isUninstalledInTerminal: Bool {

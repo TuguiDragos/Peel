@@ -56,12 +56,12 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// Set when Homebrew has deprecated or disabled the package.
     public let retirement: HomebrewRetirement?
     /// True for a cask whose upgrade runs a step as root with `sudo`, which asks for a password that only a
-    /// terminal can give: an installer package, an installer script run with `sudo`, or an `uninstall` step that
-    /// needs one, since an upgrade removes the old version first.
-    public let upgradeNeedsAnAdministrator: Bool
-    /// True for a cask whose `uninstall` stanza runs a step with `sudo`: `pkgutil`, `delete`, `kext`, or a script
-    /// run with `sudo`.
-    public let uninstallNeedsAnAdministrator: Bool
+    /// terminal can give: a step its definition gives root (`CaskArtifact`), or, once `checkingWhatItInstalled` asked
+    /// the disk, a change where this account may not write.
+    public private(set) var upgradeNeedsAnAdministrator: Bool
+    /// The same for its uninstall.
+    public private(set) var uninstallNeedsAnAdministrator: Bool
+    private(set) var removals: [CaskLinkRemoval] = []
     /// The login items a cask's `uninstall` stanza removes, which Homebrew asks System Events to do: from Peel, which
     /// may not send Apple Events, that step fails and the login item stays.
     public let uninstallLoginItems: [String]
@@ -226,7 +226,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
 
     /// Returns a copy that notes whether what the installed cask put on the Mac is all gone, asked of the disk now: its
     /// apps, or, with none, the receipts in `receipts` of the packages it installed. An app on a disk that is not
-    /// connected is not gone.
+    /// connected is not gone. It also notes where this account may not write what the cask changes.
     public func checkingWhatItInstalled(
         receipts: URL = URL(filePath: "/private/var/db/receipts", directoryHint: .isDirectory)
     ) -> HomebrewPackage {
@@ -242,6 +242,13 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         checked.isMissingWhatItInstalled = caskroomFolder != nil && !checked.isStoppedMidUpgrade && (appTargets.isEmpty
             ? Self.packagesAreGone(packageIdentifiers, receipts: receipts)
             : missing.count == appTargets.count)
+        let targets = (appTargets + otherTargets + commandLinks).map { URL(filePath: $0, directoryHint: .notDirectory) }
+            .filter { !$0.isOnADiskNotConnected }
+        let removesWithSudo = removals.contains(where: \.needsSudo)
+        checked.upgradeNeedsAnAdministrator = upgradeNeedsAnAdministrator || removesWithSudo
+            || targets.contains(where: CaskPermissions.upgradeNeedsSudo)
+        checked.uninstallNeedsAnAdministrator = uninstallNeedsAnAdministrator || removesWithSudo
+            || targets.contains(where: CaskPermissions.uninstallNeedsSudo)
         return checked
     }
 
@@ -292,6 +299,12 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     public func noting(lastUpdateCheck: Date?) -> HomebrewPackage {
         var noted = self
         noted.lastUpdateCheck = lastUpdateCheck
+        return noted
+    }
+
+    func takingAway(_ removals: [CaskLinkRemoval]) -> HomebrewPackage {
+        var noted = self
+        noted.removals = removals
         return noted
     }
 
@@ -628,11 +641,13 @@ struct CaskArtifact: Decodable, Sendable {
     let quitIdentifiers: [String]
     /// Installer receipts the cask forgets, which can be matched against the receipts on this Mac.
     let packageIdentifiers: [String]
-    /// True when installing runs as root: an installer package, or an installer script run with `sudo`.
-    let installNeedsAnAdministrator: Bool
-    /// True when the `uninstall` stanza runs a step as root: `pkgutil`, `delete` and `kext` always do, and a
+    /// True when a step of an upgrade always runs as root: an installer package, a script or a step that says `sudo`,
+    /// a keyboard layout, or a step that removes the old version.
+    let upgradeNeedsAnAdministrator: Bool
+    /// True when a step of an uninstall always does. In the `uninstall` stanza `pkgutil`, `delete` and `kext` do, and a
     /// script when it says `sudo`. `launchctl` tries with `sudo` and goes on without it, and `zap` is not run.
     let uninstallNeedsAnAdministrator: Bool
+    let removals: [CaskLinkRemoval]
 
     private static let removalKeys = ["trash", "delete"]
     private static let stepsRunAsRoot = ["pkgutil", "delete", "kext"]
@@ -682,10 +697,19 @@ struct CaskArtifact: Decodable, Sendable {
         packageIdentifiers = packages
 
         let runsAsRoot = { (script: CaskValue?) in (script?.dictionaries ?? []).contains { $0["sudo"]?.isTrue == true } }
-        installNeedsAnAdministrator = raw["pkg"] != nil || (raw["installer"]?.dictionaries ?? []).contains { runsAsRoot($0["script"]) }
-        uninstallNeedsAnAdministrator = (raw["uninstall"]?.dictionaries ?? []).contains { stanza in
+        let removesAsRoot = raw["keyboard_layout"] != nil || (raw["uninstall"]?.dictionaries ?? []).contains { stanza in
             Self.stepsRunAsRoot.contains { stanza[$0] != nil } || runsAsRoot(stanza["script"]) || runsAsRoot(stanza["early_script"])
         }
+        let installing = CaskStep.steps(of: ["preflight_steps", "postflight_steps"], in: raw)
+        let uninstalling = CaskStep.steps(of: ["uninstall_preflight_steps", "uninstall_postflight_steps"], in: raw)
+        // An upgrade leaves the certificates its uninstall steps delete (`uninstall_steps` in `install_steps.rb`).
+        let upgrading = installing + uninstalling.filter { $0.type != "delete_keychain_certificate" }
+        upgradeNeedsAnAdministrator = removesAsRoot || raw["pkg"] != nil
+            || (raw["installer"]?.dictionaries ?? []).contains { runsAsRoot($0["script"]) }
+            || upgrading.contains(where: \.alwaysUsesSudo)
+        uninstallNeedsAnAdministrator = removesAsRoot
+            || (uninstalling + installing.filter(\.isUndoneByAnUninstall)).contains(where: \.alwaysUsesSudo)
+        removals = uninstalling.compactMap(\.removal)
     }
 }
 
@@ -776,11 +800,22 @@ public enum Homebrew {
         return writable(repository) ? nil : repository
     }
 
-    /// Whether `sudo` stopped for a password it had no terminal to ask in, in its own words, which it writes in English
-    /// in the environment Peel runs Homebrew in.
-    public static func askedForAPassword(in transcript: String) -> Bool {
-        ["a terminal is required to read the password", "a password is required"].contains(where: transcript.contains)
+    public enum StoppedBySudo: Sendable {
+        case hadNoTerminalToAskIn
+        /// Homebrew found that this account may not use `sudo`, or that its settings turn it off (`utils/sudo.sh`).
+        case unavailable
     }
+
+    /// How `sudo` stopped a command, in the words `sudo` and Homebrew write in English in the environment Peel runs
+    /// Homebrew in. Nil when it did not.
+    public static func stoppedBySudo(in transcript: String) -> StoppedBySudo? {
+        let says = { (words: [String]) in words.contains(where: transcript.contains) }
+        if says(["a terminal is required to read the password", "a password is required"]) {
+            return .hadNoTerminalToAskIn
+        }
+        return says(["sudo is unavailable or disabled", "sudo is unavailable or HOMEBREW_NO_SUDO"]) ? .unavailable : nil
+    }
+
     /// The commands Homebrew gives for installing and uninstalling it. Each script says what it will do and asks first.
     public static let installCommand = running("install.sh")
     public static let uninstallCommand = running("uninstall.sh")
@@ -1740,15 +1775,13 @@ public enum Homebrew {
                 quitIdentifiers: cask.artifacts?.flatMap(\.quitIdentifiers) ?? [],
                 packageIdentifiers: cask.artifacts?.flatMap(\.packageIdentifiers) ?? [],
                 retirement: cask.retirement.value,
-                upgradeNeedsAnAdministrator: cask.artifacts?.contains {
-                    $0.installNeedsAnAdministrator || $0.uninstallNeedsAnAdministrator
-                } ?? false,
+                upgradeNeedsAnAdministrator: cask.artifacts?.contains(where: \.upgradeNeedsAnAdministrator) ?? false,
                 uninstallNeedsAnAdministrator: cask.artifacts?.contains(where: \.uninstallNeedsAnAdministrator)
                     ?? false,
                 uninstallLoginItems: cask.artifacts?.flatMap(\.uninstallLoginItems) ?? [],
                 appUpdatesItself: cask.autoUpdates ?? false,
                 bundleVersion: cask.bundleShortVersion
-            )
+            ).takingAway(cask.artifacts?.flatMap(\.removals) ?? [])
             let listed = cask.isWithoutDefinition ? cask.tap.map(package.listedWithoutDefinition) ?? package : package
             guard let caskroom, cask.installed != nil else { return listed }
             return listed.kept(inCaskroom: caskroom)

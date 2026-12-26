@@ -791,6 +791,7 @@ struct HomebrewList: View {
 struct HomebrewOutputView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(HomeModel.self) private var home
+    @Environment(HelperModel.self) private var helper
     let result: HomebrewLibrary.CommandResult
     /// True when the command replaced Peel, so the only way on is the new copy.
     var replacedPeel = false
@@ -818,8 +819,8 @@ struct HomebrewOutputView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
-            if !result.succeeded, Homebrew.askedForAPassword(in: result.output) {
-                Text("If the command needs your password, run it in Terminal.")
+            if !result.succeeded, let note = Self.sudoNote(on: result.output, isAdministrator: helper.isAdministrator) {
+                Text(note)
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -847,6 +848,17 @@ struct HomebrewOutputView: View {
         .padding(20)
         .frame(width: 560)
         .interactiveDismissDisabled(replacedPeel)
+    }
+
+    /// What to do when `sudo` stopped the command. Nil on an account that may use it when the settings of Homebrew turn
+    /// it off, which the output says.
+    static func sudoNote(on output: String, isAdministrator: Bool) -> LocalizedStringResource? {
+        switch Homebrew.stoppedBySudo(in: output) {
+        case nil: nil
+        case _ where !isAdministrator: HomebrewDetailView.sudoRefusesThisAccount
+        case .hadNoTerminalToAskIn: "If the command needs your password, run it in Terminal."
+        case .unavailable: nil
+        }
     }
 }
 
