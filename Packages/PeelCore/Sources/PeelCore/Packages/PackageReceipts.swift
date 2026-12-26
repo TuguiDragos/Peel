@@ -455,11 +455,15 @@ public enum PackageReceipts {
     }
 
     /// Returns `path`, then the same path with its leading folders dropped one at a time (`/a/b/c`, `/b/c`,
-    /// `/c`), since a receipt lists what it installed relative to its install location. Any of these can also
-    /// match another package's file, so each answer is checked against what that package really installed.
+    /// `/c`), since a receipt lists what it installed relative to its install location. An app that was moved is
+    /// also looked for in `/Applications`. Any of these can also match another package's file, so each answer is
+    /// checked against what that package really installed.
     static func spellings(of path: String) -> [String] {
         let components = PathComponents.of(path)
-        return (0..<max(1, components.count)).map { "/" + components.dropFirst($0).joined(separator: "/") }
+        let suffixes = (0..<max(1, components.count)).map { "/" + components.dropFirst($0).joined(separator: "/") }
+        guard let name = components.last, PathComponents.isNamedAsAnApp(name) else { return suffixes }
+        let installed = "/Applications/" + name
+        return suffixes.contains(installed) ? suffixes : suffixes + [installed]
     }
 
     /// Reads what `pkgutil --file-info-plist` prints: a `path-info` array with the `pkgid` of each package that
@@ -681,35 +685,55 @@ public enum PackageReceipts {
         let isPlaceKnown: Bool
     }
 
-    /// What `identifier` lists and where that is. `apps` are the ones it may have installed, asked for only when its
-    /// receipt names a place its files passed through.
+    /// What `identifier` lists and where that is. `apps` are the ones it may have installed, asked for only when the
+    /// app it lists isn't where its receipt says, or only passed through there.
     private static func listing(
         of identifier: String, onlyFolders: Bool = false, pkgutil: Pkgutil, apps: () async -> [URL]
     ) async -> Listing? {
         guard let (info, volume, place) = await description(of: identifier, pkgutil: pkgutil) else { return nil }
         let files = await pkgutil(["--files", identifier] + (onlyFolders ? ["--only-dirs"] : [])).map(lines)
-        let listing = { (place: URL, isKnown: Bool) in
-            Listing(info: info, volume: volume, files: files, place: place, isPlaceKnown: isKnown)
-        }
         let location = PathComponents.of(info["install-location"] as? String ?? "").filter { $0 != "." }
-        guard isTemporary(location) || isInACache(location), let files else { return listing(place, true) }
-        if let app = await app(listedIn: files, among: apps) {
-            return listing(app.deletingLastPathComponent(), true)
+        let isPassedThrough = isTemporary(location) || isInACache(location)
+        if let listed = files.flatMap(ListedApp.init),
+           isPassedThrough || path(of: listed.path, in: place).isMissing,
+           let app = await apps().first(where: listed.isAt) {
+            return Listing(
+                info: info, volume: volume, files: listed.files, place: app.deletingLastPathComponent(),
+                isPlaceKnown: true
+            )
         }
-        return listing(place, isInACache(location) && files.contains { path(of: $0, in: place).isThere })
+        let isStillThere = { isInACache(location) && files?.contains { path(of: $0, in: place).isThere } == true }
+        return Listing(
+            info: info, volume: volume, files: files, place: place, isPlaceKnown: !isPassedThrough || isStillThere()
+        )
     }
 
-    /// The one of `apps` that a package lists, with nothing outside it: it has that name and holds every folder of the
-    /// list. The files prove less, since an update also lists patches its scripts use and never put in the app.
-    private static func app(listedIn files: [String], among apps: () async -> [URL]) async -> URL? {
-        let entries = files.map { PathComponents.of($0).filter { $0 != "." } }.filter { !$0.isEmpty }
-        let folders = Set(entries.map { $0.dropLast().joined(separator: "/") }).subtracting([""])
-        guard let name = entries.first?.first, PathComponents.isNamedAsAnApp(name), !folders.isEmpty,
-              entries.allSatisfy({ $0.first == name })
-        else { return nil }
-        return await apps().first { app in
-            app.lastPathComponent.caseInsensitiveCompare(name) == .orderedSame
-                && folders.allSatisfy { path(of: $0, in: app.deletingLastPathComponent()).isRealFolder }
+    /// The app a package lists when it lists nothing outside it but the folders on the way.
+    private struct ListedApp {
+        /// Where the list has it.
+        let path: String
+        /// What the list has of it, from the folder it is in.
+        let files: [String]
+        private let name: String
+
+        init?(_ files: [String]) {
+            let entries = files.map { PathComponents.of($0).filter { $0 != "." } }.filter { !$0.isEmpty }
+            guard let app = entries.filter({ $0.last.map(PathComponents.isNamedAsAnApp) == true })
+                .min(by: { $0.count < $1.count }), let name = app.last,
+                entries.allSatisfy({ $0.starts(with: app) || app.starts(with: $0) })
+            else { return nil }
+            self.name = name
+            path = app.joined(separator: "/")
+            self.files = entries.filter { $0.starts(with: app) }
+                .map { $0.dropFirst(app.count - 1).joined(separator: "/") }
+        }
+
+        /// Whether `app` is the one listed: it has its name and holds every folder of the list. The files prove less,
+        /// since an update also lists patches its scripts use and never put in the app.
+        func isAt(_ app: URL) -> Bool {
+            let folders = Set(files.map { ($0 as NSString).deletingLastPathComponent }).subtracting([""])
+            return app.lastPathComponent.caseInsensitiveCompare(name) == .orderedSame && folders.count > 1
+                && folders.allSatisfy { app.deletingLastPathComponent().appending(path: $0).isRealFolder }
         }
     }
 

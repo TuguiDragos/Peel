@@ -764,6 +764,17 @@ struct PackageReceiptsTests {
     private func updated(
         appHolding files: [String], cacheHolding clone: [String] = []
     ) async throws -> (receipt: PackageReceipt, ofTheApp: [String], itsOwn: [String], isFound: Bool) {
+        try await note(
+            in: "Applications", holding: files, listedAt: "Library/Caches/org.example.updater/Clones.noindex",
+            whereItLeft: clone
+        )
+    }
+
+    /// The same for an app in `folder` that its package lists under `prefix` at `location`, where it left `clone`.
+    private func note(
+        in folder: String, holding files: [String], listedAt location: String, under prefix: String = "",
+        besides others: [String] = [], whereItLeft clone: [String] = []
+    ) async throws -> (receipt: PackageReceipt, ofTheApp: [String], itsOwn: [String], isFound: Bool) {
         let directory = try TemporaryDirectory()
         let volume = PathPattern.canonical(directory.url)
         let info = try PropertyListSerialization.data(
@@ -771,8 +782,9 @@ struct PackageReceiptsTests {
             format: .xml, options: 0
         )
         for file in files {
-            try directory.file("Applications/Example Note.app/\(file)", contents: file.hasSuffix(".plist") ? info : Data([1]))
+            try directory.file("\(folder)/Example Note.app/\(file)", contents: file.hasSuffix(".plist") ? info : Data([1]))
         }
+        for file in others { try directory.file(file, bytes: 1) }
         let updater = try directory.directory("Library/Caches/org.example.updater")
         try directory.directory("Library/Caches/org.example.updater/Clones.noindex")
         for file in clone { try directory.file("Library/Caches/org.example.updater/Clones.noindex/\(file)", bytes: 1) }
@@ -783,26 +795,26 @@ struct PackageReceiptsTests {
         }
         if clone.isEmpty { try permissions(0o444) }
         defer { try? permissions(0o755) }
-        let listing = [
+        let listed = [
             "Example Note.app", "Example Note.app/Contents", "Example Note.app/Contents/Info.plist",
             "Example Note.app/Contents/Kit.framework", "Example Note.app/Contents/Kit.framework/Kit.patchfile",
-        ].joined(separator: "\n")
+        ].map { prefix + $0 }
+        let listing = ((prefix.isEmpty ? [] : [String(prefix.dropLast())]) + listed + others).joined(separator: "\n")
         let pkgutil: PackageReceipts.Pkgutil = { arguments in
             switch arguments.first {
             case "--pkgs-plist": PkgutilAnswer.packages("org.example.package.note")
             case "--pkg-info-plist":
                 PkgutilAnswer.packageInfo(
-                    "org.example.package.note", volume: volume.path(percentEncoded: false),
-                    location: "Library/Caches/org.example.updater/Clones.noindex"
+                    "org.example.package.note", volume: volume.path(percentEncoded: false), location: location
                 )
             case "--files": listing
-            case "--file-info-plist": arguments[1] == "/Example Note.app"
+            case "--file-info-plist": arguments[1] == "/\(prefix)Example Note.app"
                 ? PkgutilAnswer.fileInfo(arguments[1], packages: "org.example.package.note")
                 : PkgutilAnswer.fileInfo(arguments[1])
             default: nil
             }
         }
-        let app = volume.appending(path: "Applications/Example Note.app", directoryHint: .isDirectory)
+        let app = volume.appending(path: "\(folder)/Example Note.app", directoryHint: .isDirectory)
         let environment = SearchEnvironment(homeDirectory: volume.appending(path: "home"), rootDirectory: volume)
         let scan = await PackageReceipts.list(exclusions: .none, pkgutil: pkgutil, environment: environment)
         return (
@@ -836,6 +848,32 @@ struct PackageReceiptsTests {
         #expect(note.receipt.installedThroughItsScripts && !note.receipt.nothingLeftOnDisk)
         #expect(note.receipt.items.isEmpty && note.receipt.apps.isEmpty)
         #expect(note.ofTheApp.isEmpty && note.itsOwn.isEmpty && !note.isFound)
+    }
+
+    /// Installer updates an app where it finds it, when the package allows that, and still notes where the package puts
+    /// it (`man pkgbuild`, `BundleIsRelocatable`). A person can move the app too.
+    @Test(arguments: [("Applications", ""), ("/", "Applications/")]) func anAppMovedSinceItWasInstalledKeepsItsReceipt(
+        location: String, prefix: String
+    ) async throws {
+        let files = ["Contents/Info.plist", "Contents/Kit.framework/Kit"]
+        let moved = try await note(in: "Applications/Tools", holding: files, listedAt: location, under: prefix)
+
+        #expect(moved.receipt.installedApps == ["Example Note"])
+        #expect(moved.receipt.items.map { $0.url.deletingLastPathComponent().lastPathComponent } == ["Tools"])
+        #expect(!moved.receipt.nothingLeftOnDisk)
+        #expect(moved.ofTheApp == ["org.example.package.note"] && moved.itsOwn == moved.ofTheApp)
+        #expect(moved.isFound)
+    }
+
+    @Test func aCopyOfAnAppStillWhereItWasInstalledHasNoReceipt() async throws {
+        let files = ["Contents/Info.plist", "Contents/Kit.framework/Kit"]
+        let copy = try await note(
+            in: "Applications/Tools", holding: files, listedAt: "Applications",
+            besides: files.map { "Applications/Example Note.app/\($0)" }
+        )
+
+        #expect(copy.receipt.items.map { $0.url.deletingLastPathComponent().lastPathComponent } == ["Applications"])
+        #expect(copy.ofTheApp.isEmpty && copy.itsOwn.isEmpty && !copy.isFound)
     }
 
     @Test func whatAPackageLeftInACacheIsListedThere() async throws {

@@ -1088,7 +1088,8 @@ These are never listed either:
 - **An app its updater put back in its place.** Microsoft AutoUpdate installs an update into a copy of the app in a
   cache and then puts the copy back, so the receipt names that cache. Peel looks for the app among the installed ones,
   by its name and by the folders the receipt lists. When it finds none, it says that the receipt does not say where its
-  files are, not that they are gone.
+  files are, not that they are gone. Peel looks the same way for an app that was moved out of the folder its package
+  put it in, by you or by Installer, which updates some apps where it finds them.
 - **What another package lists too** is never selected for you, also when it is inside a folder that package lists whole.
   A framework two packages write into, such as Python with two versions from python.org, is not listed whole: each
   package shows its own version.

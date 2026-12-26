@@ -782,6 +782,8 @@ Every change is below, in detail.
 - An app that Microsoft AutoUpdate brought up to date, such as OneNote, is again the app its package installed. macOS
   then notes the cache where the update ran, so the receipt showed a path in that cache, an uninstall left the receipt
   behind, and Peel no longer knew that Homebrew had installed the app.
+- The receipt of an app that was moved, by you or by Installer, which updates some apps where it finds them, names the
+  app where it is now, and an uninstall takes the receipt along. It was under Receipt Only, as if the app were gone.
 - A folder of a package in which something else wrote is one row, left to you, once its parts would be more than 50 or
   when it is a repository. One new file could turn it into thousands of rows, as with XQuartz, each of them measured,
   so the page took many seconds to open.
