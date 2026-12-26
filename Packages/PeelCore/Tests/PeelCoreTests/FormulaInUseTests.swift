@@ -46,6 +46,32 @@ import Testing
         #expect(found("tool;id").stopCommand == "brew services stop 'tool;id'")
     }
 
+    /// Homebrew 6.0.22 and later calls the job `sh.brew.<formula>`, a formula can choose a name of its own, and
+    /// `brew services run` leaves no file in the Library.
+    @Test func knowsTheJobOfAFormulaByEachNameHomebrewGivesIt() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let root = directory.url.appending(path: "root", directoryHint: .isDirectory)
+        func stopCommand(_ name: String, loaded: Set<String> = []) -> String? {
+            FormulaInUse.of(
+                formula: name, cellar: directory.url.appending(path: "Cellar", directoryHint: .isDirectory),
+                home: home, root: root, brew: "brew", loaded: loaded
+            ).stopCommand
+        }
+        try directory.file("Cellar/tool/1.0/org.example.toold.plist")
+        try directory.file("Cellar/other/1.0/share/org.example.sample.plist")
+        try directory.file("home/Library/LaunchAgents/org.example.sample.plist")
+        #expect(stopCommand("tool") == nil)
+        #expect(stopCommand("other", loaded: ["org.example.toold", "sh.brew.tool"]) == nil)
+
+        #expect(stopCommand("tool", loaded: ["org.example.toold"]) == "brew services stop tool")
+        try directory.file("root/Library/LaunchDaemons/sh.brew.tool.plist")
+        #expect(stopCommand("tool") == "sudo brew services stop tool")
+        try directory.file("home/Library/LaunchAgents/org.example.toold.plist")
+        #expect(stopCommand("tool") == "brew services stop tool")
+        #expect(stopCommand("other") == nil)
+    }
+
     @Test func namesWhatAFormulaKeepsInVarAndEtcUnderItsName() throws {
         let directory = try TemporaryDirectory()
         let prefix = directory.url.appending(path: "prefix", directoryHint: .isDirectory)

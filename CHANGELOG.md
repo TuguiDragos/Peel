@@ -808,6 +808,9 @@ Every change is below, in detail.
   leaves it out of its own answer without a word, so it was missing from the page, from the count of formulae, and from
   a Brewfile that Peel or `peel inventory` wrote. Its page says why no newer version is known, with the command that
   trusts the formula.
+- The question before uninstalling a formula finds its `brew services` job again. Homebrew 6.0.22 changed what it calls
+  such a job, so for a service started since then the question gave no command to stop it. A job with a name of its own,
+  and one started with `brew services run`, are found too.
 - When Git can't read Homebrew's repository, as when another account owns it, the list of apps still offers a Brewfile
   and Homebrew still offers Scan for Vulnerabilities. Homebrew then says only ">=4.3.0" for its version, which Peel
   read as older than every release.
