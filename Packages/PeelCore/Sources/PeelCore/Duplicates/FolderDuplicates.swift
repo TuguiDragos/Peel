@@ -12,7 +12,7 @@ struct FolderDuplicates: Sendable {
     private let exclusions: Exclusions
     private let managed: Set<String>
     private let neverProjects: Set<String>
-    private let toolsFolders: DeveloperCaches.FoldersLeftToDeveloper?
+    private let isKeptByATool: @Sendable (URL) -> Bool
     /// The folders the person keeps, as `DuplicateFinder.path(of:)` writes them.
     private let keptFolders: Set<String>
     private let isDataless: @Sendable (URL) -> Bool
@@ -22,14 +22,14 @@ struct FolderDuplicates: Sendable {
         managed: Set<String> = [],
         exclusions: Exclusions = .none,
         neverProjects: Set<String> = [],
-        toolsFolders: DeveloperCaches.FoldersLeftToDeveloper? = nil,
+        isKeptByATool: @escaping @Sendable (URL) -> Bool = { _ in false },
         keptFolders: Set<String> = [],
         isDataless: @escaping @Sendable (URL) -> Bool = { FileSize.isDataless($0) }
     ) {
         self.managed = managed
         self.exclusions = exclusions
         self.neverProjects = neverProjects
-        self.toolsFolders = toolsFolders
+        self.isKeptByATool = isKeptByATool
         self.keptFolders = keptFolders
         self.isDataless = isDataless
     }
@@ -75,13 +75,10 @@ struct FolderDuplicates: Sendable {
         known: KnownDigests? = nil,
         progress: @escaping @Sendable (DuplicateScanProgress) -> Void
     ) async throws(CancellationError) -> [DuplicateFolderGroup] {
-        var listed = try await DuplicateFinder.walk { isGivenUp throws(CancellationError) in
-            try self.listed(roots, isGivenUp: isGivenUp, progress: progress)
+        let candidates = try await DuplicateFinder.walk { isGivenUp throws(CancellationError) in
+            let listed = try self.listed(roots, isGivenUp: isGivenUp, progress: progress)
+            return try self.candidates(in: listed, minimumSize: minimumSize, isGivenUp: isGivenUp)
         }
-
-        let candidates = self.candidates(in: listed, minimumSize: minimumSize)
-        // Only the candidates are needed from here, and each holds the folders inside it.
-        listed.removeAll()
         guard !candidates.isEmpty else { return [] }
 
         let files = Self.files(in: candidates)
@@ -337,13 +334,6 @@ struct FolderDuplicates: Sendable {
         return digest
     }
 
-    /// Whether `url` is, holds, or sits inside a folder a developer tool keeps: offered whole, it would take what the
-    /// tool looks for there by name.
-    private func touchesWhatAToolKeeps(_ url: URL) -> Bool {
-        guard let toolsFolders else { return false }
-        return toolsFolders.holdsWhatAToolKeeps(url) || toolsFolders.toolKeeping(url) != nil
-    }
-
     /// Whether `url` is, holds, or sits inside a folder the person keeps: offered whole, it would take a copy they
     /// keep. Its files are compared one by one instead.
     private func touchesAFolderYouKeep(_ url: URL) -> Bool {
@@ -356,14 +346,15 @@ struct FolderDuplicates: Sendable {
     /// Returns every whole, non-empty folder whose shape matches another's. A folder reached twice (through a
     /// link, or as a chosen folder inside another) counts once, known by its inode as a file is. `minimumSize`
     /// is a floor on the bytes a folder holds, as it is for a file.
-    private func candidates(in roots: [Folder], minimumSize: Int64) -> [Folder] {
+    private func candidates(
+        in roots: [Folder], minimumSize: Int64, isGivenUp: () -> Bool
+    ) throws(CancellationError) -> [Folder] {
         var byShape: [ShapeKey: [Folder]] = [:]
         var seen = Set<FileIdentity.Link>()
 
         func visit(_ folder: Folder) {
-            if folder.isWhole, !folder.isNeverOffered, !touchesWhatAToolKeeps(folder.url),
-               !touchesAFolderYouKeep(folder.url), folder.fileCount > 0,
-               folder.totalHeld >= minimumSize, seen.insert(folder.identity.link).inserted {
+            if folder.isWhole, !folder.isNeverOffered, folder.fileCount > 0, folder.totalHeld >= minimumSize,
+               seen.insert(folder.identity.link).inserted {
                 let key = ShapeKey(shape: shape(of: folder), fileCount: folder.fileCount, size: folder.size)
                 byShape[key, default: []].append(folder)
             }
@@ -372,11 +363,20 @@ struct FolderDuplicates: Sendable {
             }
         }
         for root in roots {
+            guard !isGivenUp() else { throw CancellationError() }
             // Fills in every folder's totals, which `visit` reads before it asks for a shape.
             _ = shape(of: root)
             visit(root)
         }
-        return byShape.values.filter { $0.count > 1 }.flatMap { $0 }
+        var candidates: [Folder] = []
+        for alike in byShape.values where alike.count > 1 {
+            guard !isGivenUp() else { throw CancellationError() }
+            // What a tool keeps is one long table, so it is asked only about a folder with a twin. Offered whole, such
+            // a folder would take what the tool looks for there by name.
+            let offered = alike.filter { !touchesAFolderYouKeep($0.url) && !isKeptByATool($0.url) }
+            if offered.count > 1 { candidates += offered }
+        }
+        return candidates
     }
 
     private func grouped(

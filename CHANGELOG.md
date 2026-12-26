@@ -977,6 +977,8 @@ Every change is below, in detail.
 
 #### Duplicates
 
+- A scan of many folders takes much less time. Peel checked every folder it looked through against what developer tools
+  keep, and now checks only a folder that has a twin. Stop ends this step too.
 - In a group of identical folders, the folder's symbol and Keep sit on the middle of the capitals of its path.
 - A file the scan found and could not read, as on a network disk that stops answering, is named as left out, on the page
   and by `peel duplicates`, rather than passing for a file with no copy.

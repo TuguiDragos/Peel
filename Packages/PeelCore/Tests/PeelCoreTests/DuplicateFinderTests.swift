@@ -1415,6 +1415,55 @@ struct DuplicateFinderTests {
         #expect(group.suggestedFiles.isEmpty)
     }
 
+    @Test func asksWhatAToolKeepsOnlyOfTheFoldersWithATwin() async throws {
+        let directory = try TemporaryDirectory()
+        for index in 0..<50 {
+            try directory.file("home/Alone/\(index)/file.bin", contents: randomData(count: 1_000 + index))
+        }
+        let bytes = randomData(count: 5_000)
+        for name in ["one", "two"] { try directory.file("home/Pair/\(name)/same.bin", contents: bytes) }
+        let asked = Mutex<[String]>([])
+
+        let groups = try await folderGroups(inTheHomeOf: directory.url) { folder in
+            asked.withLock { $0.append(folder.lastPathComponent) }
+            return false
+        }
+
+        #expect(groups.count == 1)
+        #expect(asked.withLock { $0.sorted() } == ["one", "two"])
+    }
+
+    @Test func aStoppedScanWaitsForNoAnswerAboutAFolder() async throws {
+        let directory = try TemporaryDirectory()
+        let bytes = randomData(count: 5_000), stuck = Stuck(), folder = directory.url
+        for name in ["one", "two"] { try directory.file("home/Pair/\(name)/same.bin", contents: bytes) }
+        let scan = Task {
+            try await folderGroups(inTheHomeOf: folder) { _ in
+                stuck.hold()
+                return false
+            }
+        }
+        await stuck.untilHeld()
+
+        scan.cancel()
+        let result = await scan.result
+
+        #expect(stuck.isStillHeld)
+        #expect(throws: CancellationError.self) { try result.get() }
+        stuck.letGo()
+    }
+
+    private func folderGroups(
+        inTheHomeOf folder: URL, isKeptByATool: @escaping @Sendable (URL) -> Bool
+    ) async throws -> [DuplicateFolderGroup] {
+        let home = folder.appending(path: "home", directoryHint: .isDirectory)
+        let environment = SearchEnvironment(homeDirectory: home, rootDirectory: folder)
+        return try await FolderDuplicates(isKeptByATool: isKeptByATool).groups(
+            in: [home], minimumSize: 1, keepOrder: DuplicateFinder.KeepOrder(home: home),
+            removalGuard: RemovalGuard(environment: environment), progress: { _ in }
+        )
+    }
+
     @Test func aGroupWhoseCopiesAreAllInFoldersToolsKeepIsNotListed() async throws {
         let directory = try TemporaryDirectory()
         let contents = randomData(count: 200_000)

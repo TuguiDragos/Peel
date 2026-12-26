@@ -274,7 +274,7 @@ public struct DuplicateFinder: Sendable {
                 managed: Self.managedPaths(home: homeDirectory),
                 exclusions: exclusions,
                 neverProjects: neverProjects,
-                toolsFolders: toolsFolders,
+                isKeptByATool: { toolsFolders.holdsWhatAToolKeeps($0) || toolsFolders.toolKeeping($0) != nil },
                 keptFolders: kept,
                 isDataless: isDataless
             ).groups(
