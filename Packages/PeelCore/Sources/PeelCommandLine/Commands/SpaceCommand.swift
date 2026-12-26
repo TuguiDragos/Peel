@@ -189,16 +189,10 @@ struct SpaceCommand: AsyncParsableCommand {
             recordingIn: log,
             refusals: refusals
         ) { service, urls in
-            let now = await SpaceRemoval.movableNow(
-                in: item, environment: environment, exclusions: exclusions, running: await RunningCopies.current
+            let moving = await SpaceRemoval.moving(
+                Set(urls), of: plan, in: item, environment: environment, exclusions: exclusions,
+                running: await RunningCopies.current
             )
-            let chosen = Set(urls)
-            let written = item.holdsBackRecentWrites
-                ? await SpaceRemoval.writtenRecently(
-                    now.removable.filter { chosen.contains($0) && plan.heldBack[$0] != .writtenRecently }
-                )
-                : []
-            let moving = SpaceRemoval.moving(chosen, offeredNow: now, written: written)
             var result = await service.trash(moving.removable)
             // What the area no longer offers at all changed since the plan, as the app tells it.
             let told = Set(moving.removable + moving.failures.map(\.url))

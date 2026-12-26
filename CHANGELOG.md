@@ -870,6 +870,8 @@ Every change is below, in detail.
   folder of an extension is listed, not selected, and says why.
 - Space no longer asks you to quit Xcode or a JetBrains IDE for a folder the Developer page frees. It stayed out of the
   list once you had quit the app.
+- A cache that you select yourself on Space goes to the Trash even while a program keeps writing to it. One of a service
+  of macOS stayed at every try, with a message that it had changed after Peel looked at it.
 - On macOS 27, Space no longer asks you to quit Siri AI, which macOS starts at login with no Dock icon, before it
   moves caches.
 - While an app is open, App Caches leaves the cache folder named for its maker, which the apps of that maker share,

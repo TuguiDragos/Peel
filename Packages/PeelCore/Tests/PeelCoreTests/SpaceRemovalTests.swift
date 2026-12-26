@@ -25,6 +25,32 @@ struct SpaceRemovalTests {
         #expect(moving.failures.map(\.reason) == [.heldOpen(by: ["Example"]), .changedSinceScan])
     }
 
+    @Test func whatThePersonChoseGoesUnlessItWasWrittenSinceThePlan() async throws {
+        let directory = try TemporaryDirectory()
+        var caches = item(directory)
+        caches.holdsBackRecentWrites = true
+        let hourAgo = Date.now.addingTimeInterval(-3_600)
+        for name in ["org.example.quiet", "org.example.written"] {
+            let file = try directory.file("home/Library/Caches/\(name)/data.db")
+            for path in [file, file.deletingLastPathComponent()].map({ $0.path(percentEncoded: false) }) {
+                try FileManager.default.setAttributes([.modificationDate: hourAgo], ofItemAtPath: path)
+            }
+        }
+        try directory.file("home/Library/Caches/com.apple.example/data.db")
+        let plan = await SpaceRemoval.plan(for: caches, environment: environment(directory), running: [:])
+        #expect(plan.removable.count == 3 && Set(plan.heldBack.values) == [.keptByMacOS])
+
+        try directory.file("home/Library/Caches/org.example.written/more.db")
+        let moving = await SpaceRemoval.moving(
+            Set(plan.removable), of: plan, in: caches, environment: environment(directory), exclusions: .none,
+            running: []
+        )
+
+        #expect(moving.removable.map(\.lastPathComponent).sorted() == ["com.apple.example", "org.example.quiet"])
+        #expect(moving.failures.map(\.url.lastPathComponent) == ["org.example.written"])
+        #expect(moving.failures.map(\.reason) == [.changedSinceScan])
+    }
+
     private func item(_ directory: borrowing TemporaryDirectory) -> SpaceItem {
         SpaceItem(
             id: "caches",

@@ -23,6 +23,8 @@ public enum SpaceRemoval {
         /// Why a removable item is left for the person to choose, from what measuring it saw or a program holding it
         /// open. One missing here holds nothing that keeps it from being selected.
         public var heldBack: [URL: HoldBack] = [:]
+        /// The removable items something wrote to in the last 15 minutes, whatever reason `heldBack` gives.
+        var writtenRecently: Set<URL> = []
         /// The removable items only an administrator can move, which go through the helper.
         public var needsTheHelper: Set<URL> = []
         /// What the guard never moves from here, each with its reason, so the page can say why the area holds more
@@ -112,6 +114,7 @@ public enum SpaceRemoval {
         let reach = HelperReach(environment: environment)
         var sizes: [URL: Int64] = [:]
         var heldBack: [URL: HoldBack] = [:]
+        var writtenRecently: Set<URL> = []
         var needsTheHelper: Set<URL> = []
         let measured = await children.removable.concurrentMap(width: LeftoverScanner.concurrentMeasurements) { child in
             (child, await measure(child))
@@ -124,21 +127,24 @@ public enum SpaceRemoval {
             let needsAnAdministrator = FileAccess.requiresPrivilegesToRemove(child)
             if needsAnAdministrator { needsTheHelper.insert(child) }
             let beyond: HoldBack? = needsAnAdministrator && reach.isBeyond(child) ? .beyondTheHelper : nil
+            if item.holdsBackRecentWrites, HoldBack.wasWrittenRecently(child, contents: contents) {
+                writtenRecently.insert(child)
+            }
             let isMacOSs = macOSsOwn.contains(child) || children.keptByMacOS.contains(child)
             let seen = HoldBack.seen(in: contents)
                 ?? (children.usedByExtensions.contains(child) ? .usedByAnExtension : nil)
             heldBack[child] = beyond ?? item.heldBack ?? (isMacOSs ? .keptByMacOS : seen)
                 ?? (DeveloperCaches.isARustHome(child) ? .holdsWhatAToolKeeps : nil)
                 ?? (openFiles.holders(of: child).isEmpty ? nil : .openInAProgram)
-                ?? (item.holdsBackRecentWrites && HoldBack.wasWrittenRecently(child, contents: contents)
-                    ? .writtenRecently : nil)
+                ?? (writtenRecently.contains(child) ? .writtenRecently : nil)
         }
         return Plan(
             removable: children.removable + children.closed.map(\.url),
             inUse: children.inUse,
             leftToDeveloper: children.leftToDeveloper,
             sizes: sizes,
-            heldBack: heldBack, needsTheHelper: needsTheHelper, refused: children.refused,
+            heldBack: heldBack, writtenRecently: writtenRecently, needsTheHelper: needsTheHelper,
+            refused: children.refused,
             unreadable: children.unreadable,
             needsFullDiskAccess: FullDiskAccess.wouldOpen(anyOf: children.unreadable)
         )
@@ -160,22 +166,24 @@ public enum SpaceRemoval {
         return sizes
     }
 
-    /// What of `item` can move now, measuring nothing, and what an app open now keeps: the check a move makes just
-    /// before it moves, since an app opened since the plan may be writing to some of these folders.
+    /// What a move of `chosen` takes from `item`, asked just before it moves. What an app opened since `plan` holds
+    /// stays, and so does what was written since. What was being written to already goes, as the person chose.
     @concurrent
-    public static func movableNow(
-        in item: SpaceItem,
-        environment: SearchEnvironment = .current,
-        exclusions: Exclusions = .none,
-        running: [RunningCopies.Process]
-    ) async -> (removable: [URL], inUse: [(url: URL, names: [String])]) {
+    public static func moving(
+        _ chosen: Set<URL>, of plan: Plan?, in item: SpaceItem, environment: SearchEnvironment = .current,
+        exclusions: Exclusions, running: [RunningCopies.Process]
+    ) async -> (removable: [URL], failures: [TrashFailure]) {
         let names = NamesInUse(running)
-        return await movableNow(
+        let now = await movableNow(
             in: item, environment: environment, exclusions: exclusions,
             running: names.apps, macOS: names.macOS, extensions: names.extensions, own: names.own
         )
+        let quiet = now.removable.filter { chosen.contains($0) && plan?.writtenRecently.contains($0) != true }
+        let written = item.holdsBackRecentWrites ? await writtenRecently(quiet) : []
+        return moving(chosen, offeredNow: now, written: written)
     }
 
+    /// What of `item` can move now, measuring nothing, and what an app open now keeps.
     @concurrent
     static func movableNow(
         in item: SpaceItem,
@@ -195,10 +203,8 @@ public enum SpaceRemoval {
         return (children.removable + listed, children.inUse)
     }
 
-    /// What a move of the `chosen` folders takes from what the area offers now: those still offered, but what was
-    /// written since the plan (`written`). The failures are each chosen folder an app opened since holds, and each
-    /// written one.
-    public static func moving(
+    /// The failures are each chosen folder an app opened since holds, and each one `written` since.
+    static func moving(
         _ chosen: Set<URL>,
         offeredNow now: (removable: [URL], inUse: [(url: URL, names: [String])]),
         written: Set<URL>
@@ -211,10 +217,9 @@ public enum SpaceRemoval {
         return (removable, inUse + changed)
     }
 
-    /// Which of `urls` something wrote to in the last 15 minutes, read again now: a plan made earlier didn't see what
-    /// a service wrote since.
+    /// Which of `urls` something wrote to in the last 15 minutes, read again now.
     @concurrent
-    public static func writtenRecently(_ urls: [URL]) async -> Set<URL> {
+    static func writtenRecently(_ urls: [URL]) async -> Set<URL> {
         // Four at a time, as the other measurements go. One not measured, on a task canceled, goes by its own date.
         let measured = await urls.concurrentMap(width: 4) { url in (url, await FileSize.contents(of: url)) }
         let contents = Dictionary(measured) { first, _ in first }

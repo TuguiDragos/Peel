@@ -277,15 +277,10 @@ extension SpaceLibrary: CarriesSelection {
     func move(_ part: CarriedSelection.Part, apps: AppLibrary) async -> TrashResult? {
         guard let item = report?.items.first(where: { $0.page == part.page }) else { return TrashResult() }
         let exclusions = ExclusionsStore.shared.exclusions
-        let chosen = selectedURLs.intersection(part.sizes.keys)
-        let now = await SpaceRemoval.movableNow(in: item, exclusions: exclusions, running: RunningCopies.current)
-        let chosenNow = now.removable.filter(chosen.contains)
-        // What a service wrote since the plan stays, as a new plan would keep it. A folder the plan kept already, and
-        // the person chose anyway, goes.
-        let keptByThePlan = plans[item.id]?.heldBack ?? [:]
-        let written = item.holdsBackRecentWrites
-            ? await SpaceRemoval.writtenRecently(chosenNow.filter { keptByThePlan[$0] != .writtenRecently }) : []
-        let moving = SpaceRemoval.moving(chosen, offeredNow: now, written: written)
+        let moving = await SpaceRemoval.moving(
+            selectedURLs.intersection(part.sizes.keys), of: plans[item.id], in: item, exclusions: exclusions,
+            running: RunningCopies.current
+        )
         var result = await TrashService(exclusions: exclusions).trash(
             moving.removable, usingHelperFor: Set(moving.removable.filter(FileAccess.requiresPrivilegesToRemove))
         )
