@@ -111321,7 +111321,7 @@
         }
       }
     },
-    "It runs natively here. It matters only on a Mac with Apple silicon." : {},
+    "It runs natively here. Being built for Intel only matters on a Mac with Apple silicon." : {},
     "It runs none until you choose it again or use the usual places." : {
       "localizations" : {
         "cs" : {

@@ -234,7 +234,8 @@ struct IntelDetailView: View {
         guard onAppleSilicon || finding.noLongerLoaded != nil else {
             return Advice(
                 step: "Nothing to do on this Mac",
-                why: "It runs natively here. It matters only on a Mac with Apple silicon.", isToRemoveIt: false
+                why: "It runs natively here. Being built for Intel only matters on a Mac with Apple silicon.",
+                isToRemoveIt: false
             )
         }
         let withItsSoftware = Advice(
