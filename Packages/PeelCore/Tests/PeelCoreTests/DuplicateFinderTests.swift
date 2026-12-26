@@ -995,10 +995,12 @@ struct DuplicateFinderTests {
         ])
         let scan = DuplicateScan(
             groups: [group, synced], folderGroups: [], unreadableLocations: [], skippedLocations: [],
-            needsFullDiskAccess: false
+            needsFullDiskAccess: false, unreadFiles: [URL(filePath: "/Users/me/unread")]
         )
+        let left = scan.removing([local.url])
 
-        #expect(scan.removing([local.url]).groups.map(\.id) == ["b"])
+        #expect(left.groups.map(\.id) == ["b"])
+        #expect(left.unreadFiles == scan.unreadFiles, "still unread")
     }
 
     @Test func aGroupSharesStorageOnlyInWhatItSuggestsMoving() {

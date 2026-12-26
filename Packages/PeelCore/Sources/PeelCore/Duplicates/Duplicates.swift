@@ -202,9 +202,9 @@ public struct DuplicateFolderGroup: Sendable, Hashable, Identifiable {
 }
 
 public struct DuplicateScan: Sendable {
-    public let groups: [DuplicateGroup]
+    public private(set) var groups: [DuplicateGroup]
     /// A file inside one of these is never listed in `groups` as well.
-    public var folderGroups: [DuplicateFolderGroup] = []
+    public private(set) var folderGroups: [DuplicateFolderGroup] = []
     public let unreadableLocations: [URL]
     /// Chosen folders that were not scanned, each with why: in the cloud, app data, a package, outside the home
     /// folder, a repository, or not there.
@@ -379,22 +379,13 @@ public struct DuplicateScan: Sendable {
     }
 
     public func removing(_ urls: Set<URL>) -> DuplicateScan {
-        let remaining = groups.compactMap { group -> DuplicateGroup? in
-            let files = group.files.filter { !urls.contains($0.url) }
-            let left = DuplicateGroup(id: group.id, files: files)
-            return files.count > 1 && left.isWorthListing ? left : nil
-        }
-        let remainingFolders = folderGroups.compactMap { group -> DuplicateFolderGroup? in
-            let left = DuplicateFolderGroup(id: group.id, folders: group.folders.filter { !urls.contains($0.url) })
-            return left.isWorthListing ? left : nil
-        }
-        return DuplicateScan(
-            groups: remaining,
-            folderGroups: remainingFolders,
-            unreadableLocations: unreadableLocations,
-            skippedLocations: skippedLocations,
-            needsFullDiskAccess: needsFullDiskAccess
-        )
+        var scan = self
+        scan.groups = groups.map { DuplicateGroup(id: $0.id, files: $0.files.filter { !urls.contains($0.url) }) }
+            .filter { $0.files.count > 1 && $0.isWorthListing }
+        scan.folderGroups = folderGroups
+            .map { DuplicateFolderGroup(id: $0.id, folders: $0.folders.filter { !urls.contains($0.url) }) }
+            .filter(\.isWorthListing)
+        return scan
     }
 }
 
