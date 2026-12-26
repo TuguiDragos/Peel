@@ -94,7 +94,29 @@ struct RemovalGuardTests {
                 .map { guardian.refusal(of: home.appending(path: $0)) } + [guardian.refusal(of: cache)]
         }
 
-        #expect(refusals == [.couldNotLookInside, .couldNotLookInside, .staysItself, .couldNotLookInside, nil])
+        #expect(refusals == [.diskDidNotAnswer, .diskDidNotAnswer, .staysItself, .diskDidNotAnswer, nil])
+    }
+
+    @Test func refusesWhatIsOnADiskThatFellSilentSinceItWasMade() throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        let nas = try directory.directory("home/nas")
+        let film = try directory.file("home/nas/Tide.mov")
+        let link = home.appending(path: "Tide.mov")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: film)
+        let guardian = RemovalGuard(environment: SearchEnvironment(
+            homeDirectory: home, rootDirectory: directory.url.appending(path: "root")
+        ))
+        let isSilent = Mutex(false)
+
+        let refusals = UnansweringDisk.mounted(at: [nas], while: { isSilent.withLock { $0 } }) {
+            [false, true, false].map { silence in
+                isSilent.withLock { $0 = silence }
+                return [film, link].map(guardian.refusal(of:))
+            }
+        }
+
+        #expect(refusals == [[nil, nil], [.diskDidNotAnswer, .diskDidNotAnswer], [nil, nil]])
     }
 
     @Test func whereASilentLinkLeadsIsNotKnownWithoutTheMountsSoNothingMoves() throws {

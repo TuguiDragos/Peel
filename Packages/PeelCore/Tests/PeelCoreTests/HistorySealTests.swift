@@ -104,6 +104,20 @@ struct HistorySealTests {
             .refusalBySeal(.unsealed, on: .now(), home: home) == nil)
     }
 
+    @Test func aPlaceOnADiskThatDoesNotAnswerIsKnownByItsNameAlone() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let nas = try directory.directory("home/nas")
+        try FileManager.default.createSymbolicLink(
+            at: nas.appending(path: "notes"), withDestinationURL: try directory.directory("home/Documents")
+        )
+        let places = [nas.appending(path: "notes/a.txt"), home.appending(path: "Downloads/a.txt")]
+        let reached = { places.map { GuardedPlace.reached(by: $0, home: home) } }
+
+        #expect(reached() == [.documents, .downloads])
+        #expect(UnansweringDisk.mounted(at: [nas], reached) == [nil, .downloads])
+    }
+
     @Test func aRecordIsAskedAboutThePlaceOnItsDiskItGoesBackTo() async throws {
         let directory = try TemporaryDirectory()
         let mounted = directory.url.appending(path: "Disk", directoryHint: .isDirectory)

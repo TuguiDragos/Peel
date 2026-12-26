@@ -420,6 +420,7 @@ extension GuardRefusal {
         case .holdsWorkKeptInACache: "Peel won’t move this: an app keeps work inside that exists nowhere else, such as an editor’s local history."
         case .couldNotLookInside: "Peel won’t move this: macOS wouldn’t let Peel look inside to make sure nothing Peel protects, such as a library or a wallet, is there."
         case .tooManyToLookThrough: "Peel did not move this: a folder inside holds too many items for a quick look, and Peel did not look through all of it, so it cannot tell whether something it protects, such as a library or a wallet, is there."
+        case .diskDidNotAnswer: "Peel did not move this: the disk it is on did not answer."
         }
     }
 
@@ -440,6 +441,7 @@ extension GuardRefusal {
         case .holdsWorkKeptInACache: "Peel will not move these: an app keeps work inside each that exists nowhere else, such as the local history of an editor."
         case .couldNotLookInside: "Peel will not move these: macOS would not let Peel look inside them to make sure nothing Peel protects, such as a library or a wallet, is there."
         case .tooManyToLookThrough: "Peel did not move these: a folder inside each holds too many items for a quick look, and Peel did not look through all of it, so it cannot tell whether something it protects, such as a library or a wallet, is there."
+        case .diskDidNotAnswer: "Peel did not move these: the disk they are on did not answer."
         }
     }
 }
@@ -965,6 +967,7 @@ extension RestoreFailure {
         case .notAllowed(.excluded):
             String(localized: "Your exclusions in Settings keep Peel from putting anything back there. Take it off the list to put this back, or drag it out of the Trash in Finder.")
         case .notAllowed: String(localized: "Peel protects that place now, so it puts nothing back there. You can drag it out of the Trash in Finder.")
+        case .diskDidNotAnswer: String(localized: "The disk it goes back to did not answer. Put it back once that disk is connected again.")
         case .notInATrash: String(localized: "It isn’t in the Trash where Peel put it, so Peel leaves it where it is.")
         case .notAllowedByTheHelper(let message): FixedSentence.translated(message)
         case .locked: String(localized: "It is locked. In Finder, choose File > Get Info and deselect Locked, then try again.")
@@ -1004,6 +1007,7 @@ extension RestoreFailure {
         case .notAllowed(.excluded):
             String(localized: "Your exclusions in Settings keep Peel from putting anything back there. Take that exclusion off the list to put these back, or drag them out of the Trash in Finder.")
         case .notAllowed: String(localized: "Peel protects those places now, so it puts nothing back there. You can drag them out of the Trash in Finder.")
+        case .diskDidNotAnswer: String(localized: "The disk they go back to did not answer. Put them back once that disk is connected again.")
         case .notInATrash: String(localized: "They are not in the Trash where Peel put them, so Peel leaves them where they are.")
         case .notAllowedByTheHelper(let message), .failed(let message):
             FixedSentence(message).flatMap(\.wordsForSeveral).map { String(localized: $0) }

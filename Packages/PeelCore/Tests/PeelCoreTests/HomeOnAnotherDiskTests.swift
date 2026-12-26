@@ -360,6 +360,6 @@ struct HomeOnAnotherDiskTests {
 
         #expect(makingTheGuard().refusal(of: file) == nil)
         #expect(SlowRead.$isSilent.withValue({ _ in true }, operation: makingTheGuard).refusal(of: file)
-            == .couldNotLookInside)
+            == .diskDidNotAnswer)
     }
 }

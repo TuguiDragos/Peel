@@ -41,6 +41,60 @@ struct TrashServiceTests {
         }
     }
 
+    @Test func aDiskThatFallsSilentMidwayKeepsWhatIsOnItAndTheRestMoves() async throws {
+        let directory = try TemporaryDirectory()
+        let nas = try directory.directory("home/nas")
+        let items = [
+            try directory.file("home/first"), try directory.file("home/nas/second"), try directory.file("home/third"),
+        ]
+        let trash = try directory.directory("home/.Trash")
+        let isSilent = Mutex(false)
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let service = TrashService(environment: environment) { url in
+            isSilent.withLock { $0 = true }
+            let destination = trash.appending(path: url.lastPathComponent)
+            try FileManager.default.moveItem(at: url, to: destination)
+            return destination
+        }
+
+        let result = await UnansweringDisk.mounted(at: [nas], while: { isSilent.withLock { $0 } }) {
+            await service.trash(items)
+        }
+
+        #expect(result.trashed.map(\.originalURL) == [items[0], items[2]])
+        #expect(result.failures == [TrashFailure(url: items[1], reason: .guarded(.diskDidNotAnswer))])
+        #expect(!items[1].isMissing)
+    }
+
+    @Test func aPutBackToADiskThatDoesNotAnswerWaitsForIt() async throws {
+        let directory = try TemporaryDirectory()
+        let service = try service(in: directory)
+        let nas = try directory.directory("home/nas")
+        let trashed = try directory.file("home/.Trash/notes.txt")
+        let item = TrashedItem(originalURL: nas.appending(path: "notes.txt"), trashedURL: trashed, date: .now)
+
+        let refusal = UnansweringDisk.mounted(at: [nas]) { service.refusal(ofPuttingBack: item, canUseHelper: false) }
+
+        #expect(refusal == .diskDidNotAnswer)
+        #expect(refusal?.isFinal == false)
+        #expect(service.refusal(ofPuttingBack: item, canUseHelper: false) == nil)
+    }
+
+    @Test func whereAnItemStandsIsToldWithoutADiskThatDoesNotAnswer() throws {
+        let directory = try TemporaryDirectory()
+        let nas = try directory.directory("home/nas"), back = try directory.file("home/nas/notes.txt")
+        let item = TrashedItem(
+            originalURL: back, trashedURL: directory.url.appending(path: "home/.Trash/notes.txt"), date: .now,
+            identity: .init(ofItemAt: back)
+        )
+
+        #expect(item.standing == .backInItsPlace)
+        #expect(UnansweringDisk.mounted(at: [nas]) { item.standing } == .gone)
+    }
+
     @Test func readsTheTeamOnlyOfAnAppItCouldNotMove() async throws {
         let directory = try TemporaryDirectory()
         let ours = try directory.directory("Applications/Ours.app")

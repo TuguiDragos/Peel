@@ -60,5 +60,8 @@ struct NotSearchedTests {
 
         #expect(NotSearched.whyNot(place).symbol == "externaldrive.badge.xmark")
         #expect(NotSearched.whyNot(place).detail == String(localized: "The disk there did not answer."))
+        let (refusal, failure) = (GuardRefusal.diskDidNotAnswer, RestoreFailure.diskDidNotAnswer)
+        #expect(refusal.explanation.key == "Peel did not move this: the disk it is on did not answer.")
+        #expect(failure.explanation(for: 2) != failure.explanation(for: 1))
     }
 }

@@ -328,6 +328,9 @@ public enum SpaceRemoval {
                 case .tooManyToLookThrough:
                     closed.append((child, .tooManyToLookThrough))
                     continue
+                case .diskDidNotAnswer:
+                    closed.append((child, .diskDidNotAnswer))
+                    continue
                 case let refusal?:
                     refused[child] = refusal
                     continue

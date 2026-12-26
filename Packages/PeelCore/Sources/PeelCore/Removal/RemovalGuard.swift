@@ -30,12 +30,14 @@ public enum GuardRefusal: Sendable, Hashable, CaseIterable {
     case couldNotLookInside
     /// A folder inside holds more entries than Peel reads to make sure nothing it never moves is there.
     case tooManyToLookThrough
+    /// The disk it is on does not answer, as a network disk whose server is gone.
+    case diskDidNotAnswer
 
     /// Each kind of refusal once, the cloud standing for every keeper.
     public static let allCases: [GuardRefusal] = [
         .exclusionsNotKnown, .excluded, .staysItself, .protectedLocation, .inUsrLocal, .holdsProtectedData,
         .inTheCloud(.cloud), .holdsDocuments, .holdsALibrary, .holdsWorkKeptInACache, .couldNotLookInside,
-        .tooManyToLookThrough,
+        .tooManyToLookThrough, .diskDidNotAnswer,
     ]
 
     /// A fixed word for the reason, which the refusal log stores, so a record still reads in a later version.
@@ -53,6 +55,7 @@ public enum GuardRefusal: Sendable, Hashable, CaseIterable {
         case .holdsWorkKeptInACache: "holds-work-kept-in-a-cache"
         case .couldNotLookInside: "could-not-look-inside"
         case .tooManyToLookThrough: "too-many-to-look-through"
+        case .diskDidNotAnswer: "disk-did-not-answer"
         }
     }
 
@@ -152,6 +155,10 @@ struct RemovalGuard: Sendable {
         refusal(of: destination, typeOf: trashed)
     }
 
+    func isOnASilentDisk(_ url: URL) -> Bool {
+        places.isOnASilentDisk(Self.normalized(url.path(percentEncoded: false)))
+    }
+
     /// Whether a folder `path` sits in is an app, which Peel moves only whole: nothing moves out of one, and nothing
     /// goes back into one.
     private static func isInsideAnApp(_ path: String) -> Bool {
@@ -198,10 +205,11 @@ struct RemovalGuard: Sendable {
         guard url.isFileURL else { return .protectedLocation }
         guard exclusions.isKnown else { return .exclusionsNotKnown }
         let path = Self.normalized(url.path(percentEncoded: false))
+        // Before anything there is read, since a read of a disk that does not answer never ends.
+        guard !places.isOnASilentDisk(path) else { return .diskDidNotAnswer }
         // A path can be written several ways (`/var` for `/private/var`, a different case), and a Put Back
         // destination does not exist yet. `located` names the part that exists the way the kernel does.
         guard let located = PathPattern.located(path) else { return .protectedLocation }
-        guard !places.isOnASilentDisk(located) else { return .couldNotLookInside }
         guard !Self.isInsideAnApp(located) else { return .protectedLocation }
         let type = Self.type(of: item?.path(percentEncoded: false) ?? located)
         // The kernel's own name for the item is judged too: `/.vol/<device>/<inode>` names a file by its numbers

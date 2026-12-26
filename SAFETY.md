@@ -236,6 +236,9 @@ Peel finds a library, a browser profile with a wallet, or such work by looking 1
 - **A folder that became a link since the scan.** What an uninstall, a reset, or Orphaned Files found stays when a
   folder between it and the place its scan started from has become a link since. Those scans walk into real folders
   alone, so what the link leads to, on another disk perhaps, was never listed.
+- **A network disk that stopped answering since the scan.** A move there would never end. So Peel asks the disk of an
+  item right before the item moves, and when the disk does not answer in a few seconds, the item stays, with that
+  reason. Put Back asks the disk an item goes back to in the same way.
 - **What a rename can still take.** A rename still takes whatever holds the name at that instant. For the moves Peel
   makes itself, that is something your account could have moved anyway. The helper, which moves what only root can,
   checks each item once more in a folder only root can reach, as [The helper that runs as

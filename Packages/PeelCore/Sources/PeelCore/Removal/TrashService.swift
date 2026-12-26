@@ -120,7 +120,9 @@ public struct TrashedItem: Sendable, Hashable, Codable {
 
     private var isBackInItsPlace: Bool {
         var info = stat()
-        guard let identity, lstat(originalURL.path(percentEncoded: false), &info) == 0 else { return false }
+        guard let identity, !originalURL.isOnASilentDisk,
+              lstat(originalURL.path(percentEncoded: false), &info) == 0
+        else { return false }
         return identity.isTheItem(info)
     }
 
@@ -219,7 +221,7 @@ extension TrashFailure.Reason {
     public var isAboutTheItem: Bool {
         switch self {
         case .historyUnreadable, .historyCannotBeWritten, .peelRemovesItself, .needsHelper, .noTrashOnThisDisk,
-             .noRoomOnItsDisk, .diskNotConnected, .linkOnTheWay: false
+             .noRoomOnItsDisk, .diskNotConnected, .guarded(.diskDidNotAnswer), .linkOnTheWay: false
         case .guarded, .changedSinceScan, .changeNotKnown, .claimedSinceScan, .lastCopy, .notTheSameBytes,
              .notPermitted, .locked, .folderLocked, .movedWithoutATrace,
              .somethingElseMoved, .heldOpen, .heldOpenByAJob, .heldOpenWithoutADockIcon, .peelRunsFromIt,
@@ -348,6 +350,8 @@ public enum RestoreFailure: Sendable, Hashable {
     case needsHelper
     /// The guard refuses the place it would go back to, for this reason.
     case notAllowed(GuardRefusal)
+    /// The disk it goes back to does not answer.
+    case diskDidNotAnswer
     /// The helper's own rule refuses the place it would go back to, in the helper's words.
     case notAllowedByTheHelper(String)
     /// The record names something that isn't in a Trash where Peel put it.
@@ -375,10 +379,15 @@ public enum RestoreFailure: Sendable, Hashable {
     public var isFinal: Bool {
         switch self {
         case .missingFromTrash, .notAllowed, .notAllowedByTheHelper, .notInATrash, .changedOutsidePeel: true
-        case .alreadyThere, .emptyFolderInItsPlace, .needsHelper, .locked, .folderLocked, .folderGone,
-             .needsAppManagement, .notPermitted, .needsFullDiskAccess, .failed, .replacementStays, .guardedPlace:
+        case .alreadyThere, .emptyFolderInItsPlace, .diskDidNotAnswer, .needsHelper, .locked, .folderLocked,
+             .folderGone, .needsAppManagement, .notPermitted, .needsFullDiskAccess, .failed, .replacementStays,
+             .guardedPlace:
             false
         }
+    }
+
+    static func guarded(_ refusal: GuardRefusal) -> RestoreFailure {
+        refusal == .diskDidNotAnswer ? .diskDidNotAnswer : .notAllowed(refusal)
     }
 }
 
@@ -809,6 +818,11 @@ public struct TrashService: Sendable {
             guard !moved.hold(path) else { return }
             if let unrecorded {
                 result.failures.append(TrashFailure(url: url, reason: unrecorded))
+                return
+            }
+            // Its disk can fall silent while the items before it move, and a move there would never end.
+            if removalGuard.isOnASilentDisk(url) {
+                result.failures.append(TrashFailure(url: url, reason: .guarded(.diskDidNotAnswer)))
                 return
             }
             if let refusal = refusing?(url) {
@@ -1504,7 +1518,7 @@ public struct TrashService: Sendable {
         guard isInATrash(item.trashedURL) else { return .notInATrash }
         if let refusal = removalGuard.refusal(ofPuttingBack: item.trashedURL, at: item.originalURL)
             ?? savedExclusions.refusal(ofPuttingBack: item.trashedURL, at: item.originalURL) {
-            return .notAllowed(refusal)
+            return .guarded(refusal)
         }
         guard item.isInTheTrash else { return .missingFromTrash }
         if item.originalURL.isThere {
@@ -1606,7 +1620,7 @@ public struct TrashService: Sendable {
                     let home = environment.homeDirectory
                     let place = GuardedPlace(of: held, home: PathPattern.canonicalWithoutOpening(home))
                     return removalGuard.refusal(ofPuttingBack: item.trashedURL, at: held)
-                        .map(RestoreFailure.notAllowed) ?? unchecked.refusal(of: item, into: place, home: home)
+                        .map(RestoreFailure.guarded) ?? unchecked.refusal(of: item, into: place, home: home)
                 }
                 return nil
             } catch let stays as StaysOnceHeld {

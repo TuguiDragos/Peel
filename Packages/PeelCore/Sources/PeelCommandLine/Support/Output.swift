@@ -379,6 +379,7 @@ extension RestoreFailure {
         case .notAllowed(.excluded):
             "your exclusions keep Peel from putting anything there; take it off the list, or drag it out of the Trash in Finder"
         case .notAllowed(let refusal): "Peel protects that place now (\(refusal.summary)); drag it out of the Trash in Finder"
+        case .diskDidNotAnswer: "the disk it goes back to did not answer; put it back once that disk is connected again"
         case .notInATrash: "it isn't in the Trash where Peel put it"
         case .notAllowedByTheHelper(let message): Output.plain(message)
         case .locked: "it is locked; unlock it in Finder's Get Info"
@@ -548,6 +549,7 @@ extension GuardRefusal {
         case .couldNotLookInside: "macOS wouldn't let Peel look inside to make sure nothing Peel protects is there"
         case .tooManyToLookThrough:
             "a folder inside holds too many items for a quick look; the app looks through it whole when you move it there"
+        case .diskDidNotAnswer: "the disk it is on did not answer"
         }
     }
 }

@@ -191305,6 +191305,7 @@
         }
       }
     },
+    "Peel did not move these: the disk they are on did not answer." : {},
     "Peel did not move this: a folder inside holds too many items for a quick look, and Peel did not look through all of it, so it cannot tell whether something it protects, such as a library or a wallet, is there." : {
       "localizations" : {
         "cs" : {
@@ -191411,6 +191412,7 @@
         }
       }
     },
+    "Peel did not move this: the disk it is on did not answer." : {},
     "Peel did not open the uninstaller" : {
       "localizations" : {
         "cs" : {
@@ -270876,6 +270878,7 @@
         }
       }
     },
+    "The disk it goes back to did not answer. Put it back once that disk is connected again." : {},
     "The disk it is on is no longer connected. Connect it, then scan again." : {
       "localizations" : {
         "cs" : {
@@ -271195,6 +271198,7 @@
       }
     },
     "The disk there did not answer." : {},
+    "The disk they go back to did not answer. Put them back once that disk is connected again." : {},
     "The disk with the Peel folder has %@ free, and History needs %@. Peel removes nothing until there is room." : {
       "localizations" : {
         "cs" : {

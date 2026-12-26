@@ -108,7 +108,7 @@ public enum FileSearch {
             case .inTheCloud: self = .syncs
             case .excluded: self = .excluded
             case .exclusionsNotKnown: self = .exclusionsNotKnown
-            case .couldNotLookInside, .tooManyToLookThrough: self = .couldNotBeRead
+            case .couldNotLookInside, .tooManyToLookThrough, .diskDidNotAnswer: self = .couldNotBeRead
             case .staysItself, .protectedLocation, .inUsrLocal, .holdsProtectedData, .holdsDocuments, .holdsALibrary,
                  .holdsWorkKeptInACache:
                 self = .protected

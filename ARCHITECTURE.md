@@ -495,7 +495,8 @@ uninstall can happen without its question, once the person turned that question 
   from any disk when the table of what is mounted cannot be read.
 - **The disk itself is asked.** macOS answers from memory for a network disk whose server is gone, and only what it does
   not remember waits for good. So before Peel reads anything of such a disk, it asks about a name nobody has, on a
-  thread of its own with a time limit (`SlowRead`).
+  thread of its own with a time limit (`SlowRead`). The guard asks the disk of an item before it reads anything of the
+  item, and a removal asks it again right before the item moves.
 - **Name by name.** A path is read name by name (`PathComponents`), never as text, since a slash and a combining mark
   after it are one Swift `Character`
 - **What syncs to other devices** is refused too (`SyncedFolders`), since the Trash would take it from those devices.

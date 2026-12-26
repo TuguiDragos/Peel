@@ -1066,6 +1066,8 @@ Every change is below, in detail.
   answering, through a link or because the disk is mounted there, the pages still finish and files still move to the
   Trash. No page that lists files finished, and no move did. Peel goes by the name of such a folder until its disk
   answers.
+- When a network disk stops answering after a page listed something on it, a move there ends and says why it stayed,
+  and so does a Put Back to such a disk. The move never ended, and Peel waited for it before it quit.
 - Stop ends the wait for a scan at once, even when a disk holds what the scan was reading. After a move, Move to Trash
   could stay off on every page that frees space until you opened Peel again.
 - A plug-in, an extension, or an app with thousands of language folders no longer ends Peel as a page reads its name.

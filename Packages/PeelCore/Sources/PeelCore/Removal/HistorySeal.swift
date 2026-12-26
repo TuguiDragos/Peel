@@ -303,6 +303,7 @@ public enum GuardedPlace: Sendable, Hashable {
     /// The guarded place something put at `url` lands in, also when a link or another name of the disk leads there. The
     /// disk is asked without opening a folder, since macOS asks the person before Peel opens one in another app's data.
     static func reached(by url: URL, home: URL) -> GuardedPlace? {
+        guard !url.isOnASilentDisk else { return named(by: url, home: home) }
         let located = PathPattern.locatedWithoutOpening(url.path(percentEncoded: false)).flatMap {
             GuardedPlace(of: URL(filePath: $0), home: PathPattern.canonicalWithoutOpening(home))
         }

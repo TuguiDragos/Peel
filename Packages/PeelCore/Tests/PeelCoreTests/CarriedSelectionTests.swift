@@ -174,9 +174,12 @@ struct CarriedSelectionTests {
     }
 
     /// What a part's tool refused for the item itself leaves its selection, so the next Move to Trash, on any page,
-    /// does not carry it again. What was refused for Peel's own state stays selected for when that is put right.
+    /// does not carry it again. What was refused for Peel's own state, or for its disk, stays selected for when that is
+    /// put right.
     @Test func whatWasRefusedForItselfLeavesTheSelection() async {
-        let parts = [part("space", "caches", ["com.apple.akd": 10, "Kept.app": 20, "Gone": 30, "Later": 40])]
+        let parts = [
+            part("space", "caches", ["com.apple.akd": 10, "Kept.app": 20, "Gone": 30, "Later": 40, "nas": 50]),
+        ]
         let pass = await CarriedSelection.pass(parts) { part in
             var result = TrashResult()
             for url in part.sizes.keys {
@@ -184,6 +187,7 @@ struct CarriedSelectionTests {
                 case "com.apple.akd": result.failures.append(TrashFailure(url: url, reason: .heldOpen(by: ["akd"])))
                 case "Kept.app": result.failures.append(TrashFailure(url: url, reason: .guarded(.protectedLocation)))
                 case "Later": result.failures.append(TrashFailure(url: url, reason: .historyUnreadable))
+                case "nas": result.failures.append(TrashFailure(url: url, reason: .guarded(.diskDidNotAnswer)))
                 default: result.trashed.append(TrashedItem(originalURL: url, trashedURL: url, date: .now))
                 }
             }

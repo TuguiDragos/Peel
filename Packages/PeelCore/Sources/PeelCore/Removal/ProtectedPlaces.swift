@@ -16,8 +16,10 @@ struct ProtectedPlaces: Sendable {
     private let elsewhere: [String: Answer]
     /// Where the disks that did not answer are mounted, or every disk when that is not known.
     private let silentDisks: [[String]]
+    private let home: String
 
     init(_ paths: some Sequence<String>, home: String, mounts: MountTable = .now()) {
+        self.home = home
         let disks = OwnDisks(home: home, mounts: mounts)
         var ways = Ways(home: home, disks: disks)
         var behind: [String: Set<String>] = [:]
@@ -53,9 +55,13 @@ struct ProtectedPlaces: Sendable {
         silentDisks = silent
     }
 
-    /// Whether `path` is on a disk that did not say what else of it the guard keeps, so nothing there moves.
+    /// Whether `path` is on a disk that does not answer now, or did not say what else of it the guard keeps, so nothing
+    /// there moves. Only the disks of macOS and of the home are read to tell where `path` leads.
     func isOnASilentDisk(_ path: String) -> Bool {
-        !silentDisks.isEmpty && silentDisks.contains { PathComponents.of(path).starts(with: $0) }
+        if OwnDisks.networkDisk(of: path).map(SlowRead.isSilentNow) == true { return true }
+        guard !silentDisks.isEmpty else { return false }
+        let names = PathComponents.of(OwnDisks(home: home).end(of: path))
+        return silentDisks.contains { names.starts(with: $0) }
     }
 
     /// Every lower-cased spelling of `path`, as written and as located on disk. A home kept on another disk is
