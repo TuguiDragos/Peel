@@ -454,10 +454,8 @@ public enum PackageReceipts {
         return inside
     }
 
-    /// Returns `path`, then the same path with its leading folders dropped one at a time (`/a/b/c`, `/b/c`,
-    /// `/c`), since a receipt lists what it installed relative to its install location. An app that was moved is
-    /// also looked for in `/Applications`. Any of these can also match another package's file, so each answer is
-    /// checked against what that package really installed.
+    /// `path`, then the same with its leading folders dropped one at a time, since a receipt lists what it installed
+    /// relative to its install location. One can match another package's file, so each answer is checked after.
     static func spellings(of path: String) -> [String] {
         let components = PathComponents.of(path)
         let suffixes = (0..<max(1, components.count)).map { "/" + components.dropFirst($0).joined(separator: "/") }
@@ -674,7 +672,6 @@ public enum PackageReceipts {
         return (info, volume, volume.appending(path: location, directoryHint: .isDirectory))
     }
 
-    /// What a package lists, and the folder its lines are relative to.
     private struct Listing {
         let info: [String: Any]
         let volume: URL
@@ -685,8 +682,8 @@ public enum PackageReceipts {
         let isPlaceKnown: Bool
     }
 
-    /// What `identifier` lists and where that is. `apps` are the ones it may have installed, asked for only when the
-    /// app it lists isn't where its receipt says, or only passed through there.
+    /// What `identifier` lists and where that is. Installer updates an app where it finds it (`BundleIsRelocatable` in
+    /// `man pkgbuild`), though the receipt keeps the package's own place, so one missing there is sought among `apps`.
     private static func listing(
         of identifier: String, onlyFolders: Bool = false, pkgutil: Pkgutil, apps: () async -> [URL]
     ) async -> Listing? {
@@ -710,9 +707,7 @@ public enum PackageReceipts {
 
     /// The app a package lists when it lists nothing outside it but the folders on the way.
     private struct ListedApp {
-        /// Where the list has it.
         let path: String
-        /// What the list has of it, from the folder it is in.
         let files: [String]
         private let name: String
 
@@ -763,7 +758,6 @@ public enum PackageReceipts {
         return identifiers
     }
 
-    /// Where the packages of `identifiers` put apps, of which `installedApps` are on this Mac.
     static func apps(
         installedBy identifiers: Set<String>, pkgutil: Pkgutil, installedApps: () async -> [URL]
     ) async -> [String] {
@@ -883,12 +877,8 @@ public enum PackageReceipts {
         !FileSize.repositoryMarkers.isDisjoint(with: names)
     }
 
-    /// Returns `path` when this package installed everything inside it, at any depth, and otherwise the parts
-    /// inside it that the package did install, so a vendor folder that two of its products share is never offered
-    /// whole. A repository, whose tool changes its files without a receipt, and a folder that would fall into too many
-    /// parts stay one item, in `othersFilled`. A bundle the package made is one item: an app that updated itself does
-    /// not match its receipt file by file. In a bundle something else made, only what the package wrote there is.
-    /// `listed` holds the package's paths in lowercase.
+    /// `path` when this package wrote everything inside it, else the parts it wrote, so a folder two products share is
+    /// never offered whole. A bundle it made is one item: an app that updated itself no longer matches its receipt.
     static func onlyWhatThisPackageWrote(
         _ path: String,
         listed: Set<String>,

@@ -69,7 +69,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// The same for its uninstall.
     public private(set) var uninstallNeedsAnAdministrator: Bool
     private(set) var removals: [CaskLinkRemoval] = []
-    /// True for a cask that comes as an installer the person opens (`installer manual`). `brew upgrade` refuses it.
+    /// True for a cask that comes as an installer the person opens, which `brew upgrade` refuses (`cask/upgrade.rb`).
     public let isInstalledByHand: Bool
     /// The login items a cask's `uninstall` stanza removes, which Homebrew asks System Events to do: from Peel, which
     /// may not send Apple Events, that step fails and the login item stays.
@@ -89,9 +89,8 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// True for a cask whose app updates itself while Homebrew's settings leave such casks to their apps, so that
     /// Homebrew never counts it outdated. Set by `noting(_:)`.
     public private(set) var isLeftToItsApp = false
-    /// The tap of a package known only from what Homebrew recorded when it installed it, since Homebrew could not read
-    /// its definition: a cask it listed with no source and no address, or a formula it left out. Homebrew then knows no
-    /// newer version.
+    /// The tap of a package whose definition Homebrew could not read, so it knows no newer version: a cask it listed
+    /// with no source and no address, or a formula it left out.
     public private(set) var tapWithoutDefinition: String?
     /// The tap Homebrew does not trust when that is why it could not read this package's definition. Set by
     /// `noting(untrustedTaps:)`.
@@ -1480,9 +1479,7 @@ public enum Homebrew {
     }
 
     /// Formulae and casks go in separate calls because a name can belong to both, and so do casks with other options.
-    /// All are attempted even when one fails, whether `brew` reported the failure or never finished, so the report
-    /// covers the whole run, but none after a call that was stopped. A call made once the run is stopped starts nothing
-    /// and says so, as `execute` does. `execute` is a parameter so a test can stand in for `brew`.
+    /// Every call is made even when one before it failed, but none once the run was stopped.
     static func upgrade(
         _ packages: [HomebrewPackage],
         execute: (
@@ -1520,9 +1517,8 @@ public enum Homebrew {
         return output
     }
 
-    /// What `HOMEBREW_CASK_OPTS` said when Homebrew installed `cask`, such as the folder of its app, written as that
-    /// variable takes it. Homebrew reads the variable again at an upgrade (`merge` in `cask/config.rb`), and Peel runs
-    /// it without the shell that sets it, so the app would move to `/Applications`.
+    /// What `HOMEBREW_CASK_OPTS` said when Homebrew installed `cask`. It reads the variable again at an upgrade (`merge`
+    /// in `cask/config.rb`), and without it would move the app to `/Applications`.
     static func caskOptions(of cask: HomebrewPackage) -> String? {
         struct Config: Decodable {
             let env: [String: CaskValue]?
@@ -1907,7 +1903,6 @@ public enum Homebrew {
         }
     }
 
-    /// The versions in `rack`, the folder of a formula in the Cellar.
     static func versions(in rack: URL) -> [String] {
         ((try? FileManager.default.contentsOfDirectory(atPath: rack.path(percentEncoded: false))) ?? [])
             .filter { !$0.hasPrefix(".") }

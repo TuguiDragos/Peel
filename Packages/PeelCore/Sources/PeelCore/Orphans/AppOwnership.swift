@@ -14,8 +14,7 @@ struct AppOwnership: Sendable {
     private let toolsFolders: DeveloperCaches.FoldersLeftToDeveloper?
 
     /// `loadedCode` are the plug-ins and frameworks on this Mac: an installer can put one in place with no app, so what
-    /// is named for one is its own, unless it came with an app that left. `goneApps` are the identifiers of the apps
-    /// Peel saw installed that are gone, and `goneFromTheAppStore` those of them the App Store signed under theirs.
+    /// is named for one is its own, unless it came with one of `goneApps`, the identifiers of apps Peel saw leave.
     init(
         installedApps: [InstalledApp],
         loadedCode: [InstalledApp] = [],

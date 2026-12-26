@@ -33,8 +33,6 @@ struct CaskPermissionsTests {
         #expect(try needs(steps("postflight_steps", #"{"command": {"path": "tide"}, "type": "run"}"#)) == [false, false])
     }
 
-    /// Homebrew empties a folder and fills it again, so an upgrade writes in the folder itself. It replaces anything
-    /// else, and removes everything, in the folder around it.
     @Test(.permissionsHold) func asksTheDiskWhetherThisAccountMayWriteWhereTheCaskDoes() throws {
         let directory = try TemporaryDirectory()
         let artifact = { (path: String) in

@@ -758,9 +758,6 @@ struct PackageReceiptsTests {
         #expect(gone.nothingLeftOnDisk && !gone.installedThroughItsScripts)
     }
 
-    /// What a receipt says, and who finds it, once Microsoft AutoUpdate brought an app up to date: it installs into a
-    /// copy of the app in a cache that only root can look into, and then puts the copy back, so macOS notes the cache.
-    /// What the package lists is a patch, with files its script uses that never get into the app.
     private func updated(
         appHolding files: [String], cacheHolding clone: [String] = []
     ) async throws -> (receipt: PackageReceipt, ofTheApp: [String], itsOwn: [String], isFound: Bool) {
@@ -850,8 +847,6 @@ struct PackageReceiptsTests {
         #expect(note.ofTheApp.isEmpty && note.itsOwn.isEmpty && !note.isFound)
     }
 
-    /// Installer updates an app where it finds it, when the package allows that, and still notes where the package puts
-    /// it (`man pkgbuild`, `BundleIsRelocatable`). A person can move the app too.
     @Test(arguments: [("Applications", ""), ("/", "Applications/")]) func anAppMovedSinceItWasInstalledKeepsItsReceipt(
         location: String, prefix: String
     ) async throws {

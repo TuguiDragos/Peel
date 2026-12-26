@@ -54,7 +54,6 @@ public struct IntelFinding: Sendable, Hashable, Identifiable {
         public let token: String
         /// Where the Homebrew that installed it lives.
         public let prefix: URL
-        /// What uninstalls it in Terminal, with that Homebrew. Nil when its `brew` is gone.
         public var uninstallCommand: String?
     }
 

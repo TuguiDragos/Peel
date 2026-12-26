@@ -552,8 +552,6 @@ struct HomebrewTests {
         #expect(asked.withLock { $0 } == ["--formula": .formula, "--cask": .cask])
     }
 
-    /// Homebrew keeps in `config.json` what `HOMEBREW_CASK_OPTS` said when it installed a cask, and reads the variable
-    /// again at an upgrade: without it, the app goes to `/Applications` (seen on 7.0.22).
     @Test func anUpgradeGivesHomebrewTheOptionsEachCaskWasInstalledWith() async throws {
         let directory = try TemporaryDirectory()
         let brew = try directory.file("brew", contents: Data("#!/bin/sh\necho \"$* | $HOMEBREW_CASK_OPTS\"\n".utf8))
@@ -583,7 +581,6 @@ struct HomebrewTests {
         ])
     }
 
-    /// `brew upgrade` refuses a cask with a `manual` installer every time (`cask/upgrade.rb`).
     @Test func aCaskInstalledByHandIsNeverUpgradedFromPeel() throws {
         let json = """
             {"formulae": [], "casks": [
@@ -600,7 +597,6 @@ struct HomebrewTests {
         #expect(casks.map(Homebrew.upgradeWords) == [["reinstall", "--cask"], ["upgrade", "--cask"]])
     }
 
-    /// Without `--force`, `brew uninstall` deletes one version and leaves the others installed.
     @Test func anUninstallDeletesEveryVersionOfAFormula() async throws {
         let directory = try TemporaryDirectory()
         let brew = try directory.file("brew", contents: Data("#!/bin/sh\necho \"$*\"\n".utf8))

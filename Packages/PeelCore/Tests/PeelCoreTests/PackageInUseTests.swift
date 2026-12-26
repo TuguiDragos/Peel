@@ -46,8 +46,6 @@ import Testing
         #expect(found("tool;id").stopCommand == "brew services stop 'tool;id'")
     }
 
-    /// Homebrew 6.0.22 and later calls the job `sh.brew.<formula>`, a formula can choose a name of its own, and
-    /// `brew services run` leaves no file in the Library.
     @Test func knowsTheJobOfAFormulaByEachNameHomebrewGivesIt() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)

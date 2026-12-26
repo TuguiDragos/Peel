@@ -857,7 +857,6 @@ struct HomebrewOutputView: View {
         .interactiveDismissDisabled(replacedPeel)
     }
 
-    /// Homebrew asks for the permission of "your terminal", while macOS wants it from Peel, which runs Homebrew.
     private var refusal: PermissionStep? {
         result.keptApp.map { .appManagementRefused(app: $0) }
     }
