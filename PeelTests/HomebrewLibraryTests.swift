@@ -29,6 +29,24 @@ import Testing
         }
     }
 
+    @Test func aFormulaHomebrewLeavesOutIsListedWithTheTapToTrust() async throws {
+        let brew = try StandInBrew(
+            tapInfo: #"echo '[{"name":"example/test","installed":true,"trusted":false}]'"#
+        )
+        defer { brew.goAway() }
+        let keg = brew.folder.appending(path: "Cellar/tide/1.0", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: keg, withIntermediateDirectories: true)
+        try Data(#"{"installed_on_request":true,"time":1,"source":{"tap":"example/test"}}"#.utf8)
+            .write(to: keg.appending(path: "INSTALL_RECEIPT.json"))
+        let homebrew = HomebrewLibrary()
+
+        await Homebrew.$standIn.withValue(brew.url) { await homebrew.refresh() }
+
+        #expect(homebrew.formulae.map(\.name) == ["tide"])
+        #expect(homebrew.formulae.first?.untrustedTap == "example/test")
+        #expect(homebrew.outdated.isEmpty)
+    }
+
     @Test func aPackageTheExclusionsKeepIsNeverUninstalledOrUpgraded() async throws {
         let installed = #"{"formulae":[],"casks":[{"token":"kept","installed":"1.0","version":"2.0","outdated":true,"artifacts":[{"uninstall":[{"quit":"org.example.kept"}]}]}]}"#
         let brew = try StandInBrew(info: "echo '\(installed)'")

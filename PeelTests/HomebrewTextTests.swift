@@ -6,8 +6,10 @@ import Testing
 struct HomebrewTextTests {
     private let folder = URL(filePath: "/opt/example-homebrew", directoryHint: .isDirectory)
 
-    @Test func theNoteOfAnUntrustedTapWritesItsCommandAsCode() {
-        let note = HomebrewDetailView.untrustedTapNote(tap: "example/test", word: "brew")
+    @Test(arguments: [HomebrewPackage.Kind.cask, .formula]) func theNoteOfAnUntrustedTapWritesItsCommandAsCode(
+        kind: HomebrewPackage.Kind
+    ) {
+        let note = HomebrewDetailView.untrustedTapNote(of: kind, tap: "example/test", word: "brew")
 
         #expect(!String(note.characters).contains("`"))
         let code = note.runs.filter { $0.inlinePresentationIntent == .code }.map { String(note[$0.range].characters) }
@@ -27,6 +29,7 @@ struct HomebrewTextTests {
         #expect(HomebrewVulnerabilitySections.found(in: "1.0", offering: "2.0").key == "The scan of Homebrew found these in version %@, installed on this Mac. Homebrew offers %@: once it is installed, scan again to see which of these it fixes.")
         #expect(HomebrewVulnerabilitySections.found(in: "1.0").key == "The scan of Homebrew found these in version %@, installed on this Mac. They leave this list once the formula is upgraded to a version with the fix and the scan runs again.")
         #expect(HomebrewDetailView.peelUpdatesItself.key == "Peel updates itself, so it is not upgraded from here: Homebrew would have to quit Peel first.")
+        #expect(HomebrewDetailView.unreadNote.key == "Homebrew leaves this formula out of its own list and cannot tell whether a newer version is out. What you see here is what Homebrew recorded when it installed it.")
         #expect(HomebrewDetailView.appGoneNote.key == "Its app is no longer where Homebrew put it, so Homebrew cannot upgrade it. Forget Cask moves its Homebrew receipt to the Trash, so Homebrew stops listing it, and History can put it back.")
         #expect(HomebrewDetailView.packagesGoneNote.key == "Its packages were uninstalled, or their receipts forgotten. If nothing of it is left, Forget Cask moves its Homebrew receipt to the Trash, and History can put it back.")
         #expect(HomebrewDetailView.stoppedMidUpgradeNote.key == "Its app is still in a Homebrew folder. Reinstalling the cask in Terminal puts it back.")

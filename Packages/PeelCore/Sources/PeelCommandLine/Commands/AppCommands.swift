@@ -59,7 +59,8 @@ struct InventoryCommand: AsyncParsableCommand {
             )
         } else if let installation = await Homebrew.installation() {
             do {
-                return try await Homebrew.brewfile(from: installation)
+                let unread = try await Homebrew.installedPackages().filter(\.isUnread)
+                return try await Homebrew.brewfile(from: installation, alsoNaming: unread)
             } catch {
                 why = error.output
             }

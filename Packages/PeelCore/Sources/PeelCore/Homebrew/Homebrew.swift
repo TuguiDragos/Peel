@@ -80,12 +80,15 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// True for a cask whose app updates itself while Homebrew's settings leave such casks to their apps, so that
     /// Homebrew never counts it outdated. Set by `noting(_:)`.
     public private(set) var isLeftToItsApp = false
-    /// The tap of a cask Homebrew listed only from what it recorded when it installed it, since it could not read the
-    /// cask's definition: no source and no address. Homebrew then knows no newer version.
+    /// The tap of a package known only from what Homebrew recorded when it installed it, since Homebrew could not read
+    /// its definition: a cask it listed with no source and no address, or a formula it left out. Homebrew then knows no
+    /// newer version.
     public private(set) var tapWithoutDefinition: String?
-    /// The tap Homebrew does not trust when that is why it could not read this cask's definition. Set by
+    /// The tap Homebrew does not trust when that is why it could not read this package's definition. Set by
     /// `noting(untrustedTaps:)`.
     public private(set) var untrustedTap: String?
+    /// True for an installed formula that Homebrew leaves out of its list, since it could not load it.
+    public private(set) var isUnread = false
     /// The entries of `packageIdentifiers` whose receipts are installed, lowercased. `noting(receipts:)` sets
     /// them, so the cask carries this proof to every place that checks it.
     public private(set) var receiptsOnThisMac: [String] = []
@@ -294,6 +297,13 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
 
     func listedWithoutDefinition(from tap: String) -> HomebrewPackage {
         var listed = self
+        listed.tapWithoutDefinition = tap
+        return listed
+    }
+
+    func leftOut(from tap: String?) -> HomebrewPackage {
+        var listed = self
+        listed.isUnread = true
         listed.tapWithoutDefinition = tap
         return listed
     }
@@ -1240,9 +1250,12 @@ public enum Homebrew {
         // Read first, so a check made while the packages are read leaves them dated older than they are, never newer.
         let checked = await lastUpdateCheck(asking: answers)
         async let settings = overrides()
+        let asked = Date.now
         let output = try await answer(["info", "--json=v2", "--installed"])
         let caskroom = await answers.answer(["--caskroom"]).flatMap(folder(answering:))
-        guard let packages = parseInstalled(Data(output.utf8), caskroom: caskroom) else {
+        let cellar = await cellar(asking: answers)
+        let answered = Data(output.utf8)
+        guard let packages = parseInstalled(answered, caskroom: caskroom, cellar: cellar, askedAt: asked) else {
             throw CommandFailure(output: output)
         }
         let overrides = await settings
@@ -1460,16 +1473,36 @@ public enum Homebrew {
 
     /// Homebrew's own Brewfile for this Mac, from `brew bundle dump`: the taps with the addresses they came from,
     /// what was installed on request, and what this Mac trusts, as `brew bundle` reads them back on a new Mac.
-    /// Like `installedPackages()`, it is asked only once Homebrew's definitions are on this Mac.
+    /// Homebrew leaves the formulae of `unread` out of it. Like `installedPackages()`, it is asked only once Homebrew's
+    /// definitions are on this Mac.
     @concurrent
-    public static func brewfile(from installation: HomebrewInstallation) async throws(CommandFailure) -> String {
+    public static func brewfile(
+        from installation: HomebrewInstallation, alsoNaming unread: [HomebrewPackage]
+    ) async throws(CommandFailure) -> String {
         guard installation.writesABrewfile else {
             throw CommandFailure(
                 output: "Homebrew \(installation.version) keeps `brew bundle` in a tap it would download. "
                     + "Run `\(wordForTerminal) update` first."
             )
         }
-        return try await answer(["bundle", "dump", "--file=-", "--tap", "--formula", "--cask"])
+        return brewfile(
+            try await answer(["bundle", "dump", "--file=-", "--tap", "--formula", "--cask"]), alsoNaming: unread
+        )
+    }
+
+    /// A Brewfile is Ruby that `brew bundle` runs, while a folder in the Cellar can be called anything, so only a name
+    /// Homebrew could have given is written.
+    static func brewfile(_ dump: String, alsoNaming unread: [HomebrewPackage]) -> String {
+        let lines = unread.filter { $0.isInstalledOnRequest && $0.fullName.utf8.allSatisfy(isUsedInNames) }
+            .map { "brew \"\($0.fullName)\"\n" }
+        guard !lines.isEmpty else { return dump }
+        return dump + (dump.isEmpty || dump.hasSuffix("\n") ? "" : "\n")
+            + "# Homebrew left these out, since it could not read them.\n" + lines.joined()
+    }
+
+    private static func isUsedInNames(_ byte: UInt8) -> Bool {
+        UInt8(ascii: "a")...UInt8(ascii: "z") ~= byte || UInt8(ascii: "A")...UInt8(ascii: "Z") ~= byte
+            || UInt8(ascii: "0")...UInt8(ascii: "9") ~= byte || "+-._@/".utf8.contains(byte)
     }
 
     /// What `brew cleanup` would do, as its dry run says.
@@ -1658,7 +1691,10 @@ public enum Homebrew {
         return URL(filePath: path, directoryHint: .isDirectory)
     }
 
-    static func parseInstalled(_ data: Data, caskroom: URL? = nil) -> [HomebrewPackage]? {
+    /// The installed packages of Homebrew's answer, asked for at `askedAt`, and the formulae of `cellar` it leaves out.
+    static func parseInstalled(
+        _ data: Data, caskroom: URL? = nil, cellar: URL? = nil, askedAt: Date = .now
+    ) -> [HomebrewPackage]? {
         guard let response = try? JSONDecoder().decode(InfoResponse.self, from: data) else { return nil }
 
         let formulae = response.formulae.map { formula in
@@ -1717,7 +1753,65 @@ public enum Homebrew {
             guard let caskroom, cask.installed != nil else { return listed }
             return listed.kept(inCaskroom: caskroom)
         }
-        return (formulae + casks).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        let named = Set(response.formulae.flatMap { [$0.name] + ($0.oldNames ?? []) + ($0.aliases ?? []) })
+        let unread = cellar.map { leftOut(of: named, in: $0, askedAt: askedAt) } ?? []
+        return (formulae + unread + casks).sorted {
+            $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }
+    }
+
+    /// The formulae in `cellar` that Homebrew left out of `named`, its answer, without a word, since it could not load
+    /// them, as each one's receipt describes it. It does so for one from a tap it does not trust.
+    private static func leftOut(of named: Set<String>, in cellar: URL, askedAt: Date) -> [HomebrewPackage] {
+        (formulae(inCellar: cellar) ?? []).subtracting(named).compactMap { name in
+            let rack = cellar.appending(path: name, directoryHint: .isDirectory)
+            let kegs = (try? FileManager.default.contentsOfDirectory(atPath: rack.path(percentEncoded: false))) ?? []
+            guard let version = kegs.filter({ !$0.hasPrefix(".") })
+                .max(by: { VersionComparison.isNewer($1, than: $0) }) else { return nil }
+            let receipt = BoundedRead.data(at: rack.appending(path: "\(version)/INSTALL_RECEIPT.json"))
+                .flatMap { try? JSONDecoder().decode(FormulaReceipt.self, from: $0) }
+            // One installed since then is only too new for the answer.
+            guard receipt?.time.map({ $0 < askedAt.timeIntervalSince1970 }) != false else { return nil }
+            let tap = receipt?.source?.tap
+            let pin = cellar.deletingLastPathComponent().appending(path: "var/homebrew/pinned/\(name)")
+            return HomebrewPackage(
+                name: name,
+                kind: .formula,
+                fullName: tap.map { $0 == "homebrew/core" ? name : "\($0)/\(name)" },
+                installedVersion: version,
+                isPinned: pin.isSymbolicLink,
+                isInstalledOnRequest: receipt?.isInstalledOnRequest ?? true,
+                dependencies: receipt?.dependencies?.filter { $0.isDeclared == true }.compactMap(\.fullName) ?? []
+            ).leftOut(from: tap)
+        }
+    }
+
+    /// What Homebrew writes in the folder of a formula it installs, `INSTALL_RECEIPT.json` (`tab.rb`).
+    private struct FormulaReceipt: Decodable {
+        struct Source: Decodable {
+            let tap: String?
+        }
+
+        struct Dependency: Decodable {
+            enum CodingKeys: String, CodingKey {
+                case fullName = "full_name"
+                case isDeclared = "declared_directly"
+            }
+
+            let fullName: String?
+            let isDeclared: Bool?
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case time, source
+            case isInstalledOnRequest = "installed_on_request"
+            case dependencies = "runtime_dependencies"
+        }
+
+        let time: TimeInterval?
+        let source: Source?
+        let isInstalledOnRequest: Bool?
+        let dependencies: [Dependency]?
     }
 
     /// The time limit for a command that can run long, such as an uninstall or a cleanup. An upgrade has none.
@@ -2070,12 +2164,15 @@ public enum Homebrew {
             }
 
             enum CodingKeys: String, CodingKey {
-                case name, desc, homepage, installed, versions, revision, outdated, pinned, dependencies
+                case name, aliases, desc, homepage, installed, versions, revision, outdated, pinned, dependencies
                 case fullName = "full_name"
+                case oldNames = "oldnames"
             }
 
             let name: String
             let fullName: String?
+            let oldNames: [String]?
+            let aliases: [String]?
             /// Homebrew's own rebuild of the same upstream version, written after an underscore: `1.11.1_5`.
             let revision: Int?
             let desc: String?

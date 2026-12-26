@@ -804,6 +804,10 @@ Every change is below, in detail.
 - The notes about Homebrew's settings files, above the lists, have no line under their box, as other notes have none.
 - Uninstalling a cask that removes its login items names them and says where to remove one that still opens at login,
   since Homebrew can't do that step when Peel runs it.
+- A formula from a tap Homebrew does not trust, or one Homebrew cannot read for another reason, is listed. Homebrew
+  leaves it out of its own answer without a word, so it was missing from the page, from the count of formulae, and from
+  a Brewfile that Peel or `peel inventory` wrote. Its page says why no newer version is known, with the command that
+  trusts the formula.
 - When Git can't read Homebrew's repository, as when another account owns it, the list of apps still offers a Brewfile
   and Homebrew still offers Scan for Vulnerabilities. Homebrew then says only ">=4.3.0" for its version, which Peel
   read as older than every release.

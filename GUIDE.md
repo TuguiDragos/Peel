@@ -458,6 +458,9 @@ Upgrade, and Uninstall. Clean Up has 2 deeper cleanups: downloads older than 30 
   quit first, and opens it again after an upgrade.
 - **When Uninstall stays off,** the reason is beside it. Uninstall and Upgrade both stay off for a package you
   excluded.
+- **A package from a tap Homebrew does not trust.** Homebrew cannot say whether a newer version is out, and leaves such
+  a formula out of its own list. Peel lists it all the same, in an exported Brewfile too, and its page gives the command
+  that trusts it.
 - **Not Found on This Mac** lists apart 2 kinds of casks: one whose app is not where Homebrew put it anymore, and
   one with no app whose packages macOS has no receipt for. Forget Cask moves the record Homebrew keeps of such a
   cask to the Trash, so Homebrew stops listing it, and History can put it back. Forget All does so for every one of

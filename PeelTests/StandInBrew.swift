@@ -10,14 +10,16 @@ struct StandInBrew {
 
     private var log: URL { folder.appending(path: "asked") }
 
-    /// `info`, `cleanup`, `update`, `config` and `upgrade` are what the `brew` commands of those names run, in shell.
+    /// `info`, `cleanup`, `update`, `config`, `upgrade` and `tapInfo` are what the `brew` commands of those names run,
+    /// in shell.
     init(
         hasDefinitions: Bool = true,
         info: String = #"echo '{"formulae":[],"casks":[]}'"#,
         cleanup: String = ":",
         update: String = ":",
         config: String = ":",
-        upgrade: String = ":"
+        upgrade: String = ":",
+        tapInfo: String = ":"
     ) throws {
         let manager = FileManager.default
         let path = folder.path(percentEncoded: false)
@@ -35,6 +37,7 @@ struct StandInBrew {
           update) \(update) ;;
           config) \(config) ;;
           upgrade) \(upgrade) ;;
+          tap-info) \(tapInfo) ;;
         esac
 
         """

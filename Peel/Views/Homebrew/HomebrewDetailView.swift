@@ -33,11 +33,18 @@ struct HomebrewDetailView: View {
     }
 
     static let stoppedMidUpgradeNote: LocalizedStringResource = "Its app is still in a Homebrew folder. Reinstalling the cask in Terminal puts it back."
-    /// Why Homebrew offers no newer version of a cask from a tap it does not trust, and how to trust it. Attributed, so
-    /// the command between backticks is drawn as code, which `Text` does not do for a plain string.
-    static func untrustedTapNote(tap: String, word: String) -> AttributedString {
-        AttributedString(localized: "Homebrew reads a tap only once you trust it, so it knows only what it recorded when it installed this cask and cannot tell whether a newer version is out. Trusting the cask alone lets Homebrew read it. `\(word) trust \(tap)` would trust every package in the tap.")
+    /// Why Homebrew offers no newer version of a package from a tap it does not trust, and how to trust it. Attributed,
+    /// so the command between backticks is drawn as code, which `Text` does not do for a plain string.
+    static func untrustedTapNote(of kind: HomebrewPackage.Kind, tap: String, word: String) -> AttributedString {
+        switch kind {
+        case .cask:
+            AttributedString(localized: "Homebrew reads a tap only once you trust it, so it knows only what it recorded when it installed this cask and cannot tell whether a newer version is out. Trusting the cask alone lets Homebrew read it. `\(word) trust \(tap)` would trust every package in the tap.")
+        case .formula:
+            AttributedString(localized: "Homebrew reads a tap only once you trust it, so it leaves this formula out of its own list and cannot tell whether a newer version is out. Trusting the formula alone lets Homebrew read it. `\(word) trust \(tap)` would trust every package in the tap.")
+        }
     }
+
+    static let unreadNote: LocalizedStringResource = "Homebrew leaves this formula out of its own list and cannot tell whether a newer version is out. What you see here is what Homebrew recorded when it installed it."
 
     /// What the badge of a cask outdated by its bundle says. Homebrew goes by the bundle whether the app left it behind
     /// when it updated itself or replaced it, so the sentence holds for both.
@@ -153,14 +160,17 @@ struct HomebrewDetailView: View {
             if let tap = package.untrustedTap {
                 Notice(
                     title: Text("Homebrew does not trust the tap \(tap)"),
-                    detail: Text(Self.untrustedTapNote(tap: tap, word: homebrew.wordForTerminal)),
+                    detail: Text(Self.untrustedTapNote(of: package.kind, tap: tap, word: homebrew.wordForTerminal)),
                     kind: .note
                 ) {
+                    let kind = package.kind == .cask ? "--cask" : "--formula"
                     CopyButton(
-                        text: "\(homebrew.wordForTerminal) trust --cask \(Homebrew.lastWord(naming: "\(tap)/\(package.name)"))",
+                        text: "\(homebrew.wordForTerminal) trust \(kind) \(Homebrew.lastWord(naming: "\(tap)/\(package.name)"))",
                         title: "Copy Trust Command"
                     )
                 }
+            } else if package.isUnread {
+                Notice(title: Text("Homebrew cannot read this formula"), detail: Text(Self.unreadNote), kind: .note) {}
             }
 
             Section {

@@ -52,7 +52,8 @@ enum InventoryExport {
         // Homebrew writes the Brewfile, asked only once it has answered, so its definitions are on this Mac.
         if format == .brewfile, homebrew.hasAnswered, let installation = homebrew.installation {
             do {
-                brewfile = try await Homebrew.brewfile(from: installation)
+                let unread = homebrew.packages?.filter(\.isUnread) ?? []
+                brewfile = try await Homebrew.brewfile(from: installation, alsoNaming: unread)
             } catch {
                 return reason(for: error)
             }

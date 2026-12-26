@@ -80978,6 +80978,7 @@
         }
       }
     },
+    "Homebrew cannot read this formula" : {},
     "Homebrew checked the current version of this formula, not the one installed on this Mac, since it cannot tell what that one was built from. Upgrade it and scan again for an answer about yours." : {
       "localizations" : {
         "cs" : {
@@ -86928,6 +86929,7 @@
         }
       }
     },
+    "Homebrew leaves this formula out of its own list and cannot tell whether a newer version is out. What you see here is what Homebrew recorded when it installed it." : {},
     "Homebrew may download its list of packages when Peel only asks about them." : {
       "localizations" : {
         "cs" : {
@@ -88202,6 +88204,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Homebrew只會在你信任某個tap之後才讀取它，因此它只知道安裝此cask時所記錄的內容，無法判斷是否已推出較新的版本。只信任此cask，Homebrew就能讀取它。`%@ trust %@`則會信任此tap中的所有套件。"
+          }
+        }
+      }
+    },
+    "Homebrew reads a tap only once you trust it, so it leaves this formula out of its own list and cannot tell whether a newer version is out. Trusting the formula alone lets Homebrew read it. `%@ trust %@` would trust every package in the tap." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Homebrew reads a tap only once you trust it, so it leaves this formula out of its own list and cannot tell whether a newer version is out. Trusting the formula alone lets Homebrew read it. `%1$@ trust %2$@` would trust every package in the tap."
           }
         }
       }

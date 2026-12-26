@@ -1199,14 +1199,15 @@ struct HomebrewTests {
         #expect(!older.writesABrewfile)
         #expect(HomebrewInstallation(version: "4.4.25", prefix: prefix).writesABrewfile)
         #expect(HomebrewInstallation(version: "7.0.6-82-g8e858db", prefix: prefix).writesABrewfile)
-        await #expect(throws: Homebrew.CommandFailure.self) { try await Homebrew.brewfile(from: older) }
+        await #expect(throws: Homebrew.CommandFailure.self) { try await Homebrew.brewfile(from: older, alsoNaming: []) }
     }
 
     @Test(.homebrewWithItsDefinitions) func homebrewsBrewfileNamesEveryPackageInstalledOnRequest() async throws {
         let installation = try #require(await Homebrew.installation())
-        let brewfile = try await Homebrew.brewfile(from: installation)
+        let packages = try await Homebrew.installedPackages()
+        let brewfile = try await Homebrew.brewfile(from: installation, alsoNaming: packages.filter(\.isUnread))
 
-        for package in try await Homebrew.installedPackages() where package.isInstalledOnRequest {
+        for package in packages where package.isInstalledOnRequest {
             let line = "\(package.kind == .cask ? "cask" : "brew") \"\(package.fullName)\""
             #expect(brewfile.split(separator: "\n").contains { $0.hasPrefix(line) }, "\(line) is missing")
         }
