@@ -999,9 +999,10 @@ or a file in its repository at a commit, which the tests hold.
   went from the file that the `config set` command of the tool, or the settings of the tool, write, or from the
   Homebrew `brew.env` files. It never runs the tool.
 - **A disk that never answers holds no scan.** Each folder a setting names, and what is behind each link in the home,
-  is asked about on a thread of its own within the budget of a measurement (`SlowRead.answer(about:)`). A place given
-  up on is not asked about again until its read comes back, so it costs one wait and one thread, whatever asks:
-  Developer, Space, Orphaned Files, Duplicates, or an uninstall.
+  is asked about on a thread of its own within the budget of a measurement (`SlowRead.answer(about:)`). The reads of
+  one place wait for one another on its thread, whatever asks: Developer, Space, Orphaned Files, Duplicates, an
+  uninstall, or the guard. Once a wait runs out of time, nothing waits for that place again until its read comes back.
+  A read that was stopped says nothing of the disk.
 - **The apps built on Electron** are found by a rule over the installed apps (`electronDefinitions`), in the data
   folder Electron names from the `package.json` of the app, inside its container when it has a sandbox.
 - **Some folders are listed entry by entry:** each workspace Xcode built in DerivedData, each archive, the state of an

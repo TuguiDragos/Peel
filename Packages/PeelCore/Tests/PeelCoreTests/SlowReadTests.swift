@@ -68,6 +68,35 @@ struct SlowReadTests {
         #expect(asked.withLock { $0 } == 2)
     }
 
+    @Test func aPlaceWhoseReadWasStoppedIsAskedAgainOnceThatReadIsOver() async throws {
+        let place = "/Volumes/Slow \(UUID().uuidString)"
+        let disk = DispatchSemaphore(value: 0), asked = Mutex(0)
+        func read(within budget: TimeInterval) async -> Int? {
+            await SlowRead.answer(about: place, within: budget) {
+                asked.withLock { $0 += 1 }
+                disk.wait()
+                return 1
+            }
+        }
+        func stopAReadUnderWay() async throws {
+            let already = asked.withLock { $0 }
+            let stopped = Task { await read(within: 3_600) }
+            try await until("the read starts") { asked.withLock { $0 } > already }
+            stopped.cancel()
+            #expect(await stopped.value == nil)
+        }
+
+        try await stopAReadUnderWay()
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) { disk.signal(); disk.signal() }
+        try #require(await read(within: 3_600) == 1)
+
+        try await stopAReadUnderWay()
+        #expect(await read(within: 0.1) == nil)
+        #expect(await read(within: 3_600) == nil)
+        #expect(asked.withLock { $0 } == 3, "a disk that never answers costs one thread, whoever asks after a stop")
+        disk.signal()
+    }
+
     @Test func whoeverCannotWaitOnATaskWaitsOnceForAPlaceThatDoesNotAnswer() async throws {
         let silent = "/Volumes/Silent \(UUID().uuidString)"
         let answer = DispatchSemaphore(value: 0), asked = Mutex(0)

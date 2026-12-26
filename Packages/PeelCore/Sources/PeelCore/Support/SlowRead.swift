@@ -54,22 +54,27 @@ enum SlowRead {
         return await answer.wait(budget, while: isAsked, givingUp: givingUp)
     }
 
-    private static let stillAsked = Mutex<Set<String>>([])
+    /// The reads about one place, one at a time on one thread: a disk that never answers costs one, whoever asks.
+    private struct Asking {
+        var next: [@Sendable () -> Void]
+        /// True once a wait ran out of time, until the read under way comes back.
+        var isSilent = false
+    }
+
+    private static let asking = Mutex<[String: Asking]>([:])
 
     /// For a test: no test can make a disk that never answers.
     @TaskLocal static var isSilent: @Sendable (_ place: String) -> Bool = { _ in false }
 
-    /// `answer`, for a read about `place`, or nil at once while an earlier one that was given up has not come back: it
-    /// would wait as long, and leave one more thread behind.
+    /// `answer`, for a read about `place`, which waits for the ones before it, or nil at once while one of them ran out
+    /// of time and has not come back: it would wait as long. One whose asker was stopped says nothing of the disk.
     static func answer<T: Sendable>(
         about place: String, within budget: TimeInterval = FileSize.budget, _ read: @escaping @Sendable () -> T
     ) async -> T? {
-        guard !isSilent(place), !stillAsked.withLock({ $0.contains(place) }) else { return nil }
-        return await answer(
-            within: budget,
-            givingUp: { stillAsked.withLock { _ = $0.insert(place) } },
-            discarding: { _ in stillAsked.withLock { _ = $0.remove(place) } }
-        ) { _ in read() }
+        guard !Task.isCancelled else { return nil }
+        let answer = Answer<T>()
+        guard ask(about: place, { if !answer.isGivenUp { answer.give(read()) } }) else { return nil }
+        return await answer.wait(budget, runningOut: { noteSilence(of: place) })
     }
 
     /// The same of several places at once, for whoever cannot wait on a task: it holds its thread for `budget` at most.
@@ -78,27 +83,61 @@ enum SlowRead {
     ) -> [T?] {
         let every = DispatchGroup()
         let asked = places.map { place -> Answer<T>? in
-            guard !isSilent(place), !stillAsked.withLock({ $0.contains(place) }) else { return nil }
             let answer = Answer<T>()
             every.enter()
-            let thread = Thread {
-                if !answer.give(read(place)) { stillAsked.withLock { _ = $0.remove(place) } }
+            let isAsked = ask(about: place) {
+                if !answer.isGivenUp { answer.give(read(place)) }
                 every.leave()
             }
-            thread.stackSize = 512 * 1_024
-            thread.qualityOfService = .userInitiated
-            thread.start()
+            guard isAsked else {
+                every.leave()
+                return nil
+            }
             return answer
         }
         _ = every.wait(timeout: .now() + budget)
-        return zip(places, asked).map { place, answer in
-            answer?.now { stillAsked.withLock { _ = $0.insert(place) } }
-        }
+        return zip(places, asked).map { place, answer in answer?.now { noteSilence(of: place) } }
     }
 
     static func isStillAsked(about url: URL) -> Bool {
         let place = PathPattern.comparablePath(of: url)
-        return isSilent(place) || stillAsked.withLock { $0.contains(place) }
+        return isSilent(place) || asking.withLock { $0[place]?.isSilent == true }
+    }
+
+    private static func ask(about place: String, _ read: @escaping @Sendable () -> Void) -> Bool {
+        guard !isSilent(place) else { return false }
+        let hasAThread: Bool? = asking.withLock { places in
+            guard let known = places[place] else {
+                places[place] = Asking(next: [read])
+                return false
+            }
+            guard !known.isSilent else { return nil }
+            places[place]?.next.append(read)
+            return true
+        }
+        guard hasAThread == false else { return hasAThread != nil }
+        let thread = Thread {
+            while let read = nextRead(about: place) { autoreleasepool { read() } }
+        }
+        thread.stackSize = 512 * 1_024
+        thread.qualityOfService = .userInitiated
+        thread.start()
+        return true
+    }
+
+    private static func nextRead(about place: String) -> (@Sendable () -> Void)? {
+        asking.withLock { places in
+            places[place]?.isSilent = false
+            guard places[place]?.next.isEmpty == false else {
+                places[place] = nil
+                return nil
+            }
+            return places[place]?.next.removeFirst()
+        }
+    }
+
+    private static func noteSilence(of place: String) {
+        asking.withLock { $0[place]?.isSilent = true }
     }
 
     /// The links among `names`, the entries of `folder`, whose disk does not answer: following one waits for good.
@@ -150,11 +189,12 @@ enum SlowRead {
         }
 
         /// With no `budget`, only the answer or the task's cancellation wakes the waiter. `givingUp` runs in the step
-        /// that gives the answer up, so it always comes before a late answer is turned away.
+        /// that gives the answer up, so it always comes before a late answer is turned away, and `runningOut` with it
+        /// when the budget did.
         func wait(
             _ budget: TimeInterval?,
             while isAsked: @escaping @Sendable () -> Bool = AppDataQuestion.isOnScreen,
-            givingUp: @escaping @Sendable () -> Void = {}
+            givingUp: @escaping @Sendable () -> Void = {}, runningOut: @escaping @Sendable () -> Void = {}
         ) async -> T? {
             await withTaskCancellationHandler {
                 await withCheckedContinuation { continuation in
@@ -168,7 +208,12 @@ enum SlowRead {
                     ReadBudget.end(
                         after: budget, while: isAsked,
                         isWaiting: { self.state.withLock { $0.value == nil && !$0.isWoken } }
-                    ) { self.wake(givingUp) }
+                    ) {
+                        self.wake {
+                            givingUp()
+                            runningOut()
+                        }
+                    }
                 }
             } onCancel: {
                 wake(givingUp)
