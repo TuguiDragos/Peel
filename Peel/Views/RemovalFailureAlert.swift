@@ -18,7 +18,11 @@ struct RemovalFailureAlert: ViewModifier {
 
     /// Apps named in one sentence: the first ones, as many as an alert lists, and then how many the others are.
     static func listed(_ names: [String]) -> String {
-        listed(names) { String(inflecting: "^[\($0) more app](inflect: true)") }
+        listed(names, atMost: mostListed)
+    }
+
+    static func listed(_ names: [String], atMost limit: Int) -> String {
+        listed(names, atMost: limit) { String(inflecting: "^[\($0) more app](inflect: true)") }
     }
 
     /// `items` under their reasons, each reason once and in the order it first comes. With `limit`, at most that many
@@ -86,9 +90,11 @@ struct RemovalFailureAlert: ViewModifier {
         listed(paths) { String(inflecting: "^[\($0) more item](inflect: true)") }
     }
 
-    private static func listed(_ names: [String], others: (Int) -> String) -> String {
-        guard names.count > mostListed else { return names.formatted(.list(type: .and)) }
-        return (names.prefix(mostListed) + [others(names.count - mostListed)]).formatted(.list(type: .and))
+    private static func listed(
+        _ names: [String], atMost limit: Int = mostListed, others: (Int) -> String
+    ) -> String {
+        guard names.count > limit else { return names.formatted(.list(type: .and)) }
+        return (names.prefix(limit) + [others(names.count - limit)]).formatted(.list(type: .and))
     }
 
     @Environment(RemovalOutcome.self) private var outcome

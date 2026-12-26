@@ -606,37 +606,11 @@ struct AppDetailView: View {
             icon: movesTheApp ? IconCache.icon(for: plan.app.url) : nil,
             privacy: offers && resets ? Bindable(plan.question).resetsPrivacy : nil,
             dock: offers && takesOutItsTile ? Bindable(plan.question).removesFromTheDock : nil,
-            notes: notes(moving: urls)
+            notes: UninstallQuestion.notes(
+                about: movesTheApp ? plan.app : nil, uninstaller: plan.uninstallation?.uninstallsItself?.uninstaller,
+                commands: commands(moving: urls), leftEmpty: plan.uninstallation?.foldersLeftEmpty(by: urls) ?? []
+            )
         )
-    }
-
-    /// What the person should know before `urls` move.
-    private func notes(moving urls: Set<URL>) -> [Text] {
-        var lines: [Text] = []
-        if let uninstallsItself = plan.uninstallation?.uninstallsItself, urls.contains(uninstallsItself.app.url) {
-            lines.append(uninstallsItself.warning)
-        }
-        if urls.contains(plan.app.url), let root = TrustedRoot.of(plan.app) {
-            lines.append(Text("\(plan.app.name)’s root certificate stays trusted on this Mac after the app goes."))
-            lines.append(root.step(in: plan.app.name))
-        }
-        if urls.contains(plan.app.url), let first = plan.uninstallation?.commandToRunFirst {
-            lines.append(first.note(for: plan.app.name))
-        }
-        if urls.contains(plan.app.url), let left = plan.uninstallation?.leftInTheSystem {
-            lines.append(left.whatStays(after: plan.app.name))
-            lines.append(left.step)
-            if AdministratorCommand.needsAnAdministrator(left.command, isAdministrator: helper.isAdministrator) {
-                lines.append(AdministratorCommand.note)
-            }
-        }
-        if urls.contains(plan.app.url), let cask = caskStillListing(after: urls) {
-            lines.append(CommandToRun.takingOffHomebrewsList(cask, brew: homebrew.wordForTerminal).said)
-        }
-        if let leftEmpty = UninstallQuestion.leftEmpty(plan.uninstallation?.foldersLeftEmpty(by: urls) ?? []) {
-            lines.append(Text(verbatim: leftEmpty))
-        }
-        return lines
     }
 
     /// The cask Homebrew keeps listing the app under once `urls` move, unless its record of the app is among them.

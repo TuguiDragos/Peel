@@ -21,11 +21,9 @@ enum UninstallQuestion {
     /// The alert's own width, less its margins of 16 points.
     static let narrowest: CGFloat = 228
     static let widest: CGFloat = 600
-    /// As narrow as the alert may be with notes in it. macOS draws a tall alert that is narrower 520 points wide, with
-    /// the notes in a strip at its side.
+    /// An alert with notes is at least this wide: macOS draws a narrower one, once it is tall, 520 points wide with the
+    /// notes in a strip at its side.
     static let narrowestWithNotes: CGFloat = 340
-    /// The alert is never taller, so its buttons are in reach on the smallest screen a Mac shows, 633 points high.
-    static let tallest: CGFloat = 600
     /// About how much of a line the message's last line may be for the alert to widen and take it up.
     private static let shortLastLine: CGFloat = 0.5
     /// What a text field of the alert needs beyond its words: it is laid out 8 points narrower than the accessory
@@ -62,28 +60,68 @@ enum UninstallQuestion {
     }
 
     /// The folders of an app or its maker that the move leaves empty and takes too.
-    static func leftEmpty(_ folders: [URL]) -> String? {
+    static func leftEmpty(_ folders: [URL]) -> LocalizedStringResource? {
         switch folders.count {
         case 0: nil
-        case 1: String(localized: "\(folders[0].abbreviatedPath) goes too, since nothing else is in it.")
+        case 1: "\(folders[0].abbreviatedPath) goes too, since nothing else is in it."
         default:
-            String(localized: "\(RemovalFailureAlert.listedFolders(folders.map(\.abbreviatedPath))) go too, since nothing else is in them.")
+            "\(RemovalFailureAlert.listedFolders(folders.map(\.abbreviatedPath))) go too, since nothing else is in them."
         }
     }
 
-    /// Which of several apps have `commands` to run, since the page gives each command with its sentence.
-    static func naming(_ commands: [CommandToRun]) -> [String] {
-        guard !commands.isEmpty else { return [] }
-        func apps(afterwards: Bool) -> String? {
-            let apps = commands.filter { $0.isForAfterwards == afterwards }.map(\.app)
-                .reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-            return apps.isEmpty ? nil : RemovalFailureAlert.listed(apps)
+    /// What the person should know before one app moves, or only its files when `app` is nil.
+    static func notes(
+        about app: InstalledApp?, uninstaller: UninstallsItself.Uninstaller?, commands: [CommandToRun], leftEmpty: [URL]
+    ) -> [Text] {
+        var notes: [Text] = []
+        if let app, let uninstaller { notes.append(uninstaller.warning(of: app.name)) }
+        if let app, let root = TrustedRoot.of(app) {
+            notes.append(Text("\(app.name)’s root certificate stays trusted on this Mac after the app goes."))
+            notes.append(root.step(in: app.name))
         }
-        return [
-            apps(afterwards: false).map { String(localized: "Apps with a command to run first: \($0)") },
-            apps(afterwards: true).map { String(localized: "Apps with a command to run afterwards: \($0)") },
-            String(localized: "The commands are on this page, under Commands to Run."),
-        ].compactMap(\.self)
+        return notes + [pointing(to: commands), self.leftEmpty(leftEmpty)].compactMap(\.self).map { Text($0) }
+    }
+
+    /// Where the commands are, since the page gives each with its sentence. The warning about an app that uninstalls
+    /// itself gives the command of its uninstaller already.
+    static func pointing(to commands: [CommandToRun]) -> LocalizedStringResource? {
+        let commands = commands.filter { !$0.isInsteadOfTheMove }
+        return switch (commands.contains { !$0.isForAfterwards }, commands.contains(where: \.isForAfterwards)) {
+        case (true, true): "This page says what to run in Terminal before it goes, and afterwards."
+        case (true, false): "This page says what to run in Terminal before it goes."
+        case (false, true): "This page says what to run in Terminal afterwards."
+        case (false, false): nil
+        }
+    }
+
+    /// What the person should know before several apps move, each fact on a line. The page gives each app its steps, so
+    /// one line counts the apps that have any.
+    struct SeveralApps {
+        var staying: [String] = []
+        var filesWithoutTheirApp = 0
+        var uninstallingThemselves: [String] = []
+        var leavingARootCertificate: [String] = []
+        var commands: [CommandToRun] = []
+        var leftEmpty: [URL] = []
+
+        var lines: [LocalizedStringResource] {
+            var lines: [LocalizedStringResource] = []
+            func add(_ names: [String], _ line: (String) -> LocalizedStringResource) {
+                guard !names.isEmpty else { return }
+                lines.append(line(RemovalFailureAlert.listed(names, atMost: names.count > 2 ? 1 : 2)))
+            }
+            add(staying) { "Apps that stay: \($0)" }
+            if filesWithoutTheirApp > 0 {
+                lines.append("Files that go without their app: \(filesWithoutTheirApp)")
+            }
+            if !leftEmpty.isEmpty { lines.append("Empty folders that go too: \(leftEmpty.count)") }
+            add(uninstallingThemselves) { "Apps whose own uninstaller then runs, which History cannot undo: \($0)" }
+            let withSteps = Set(leavingARootCertificate + commands.map(\.app))
+            if !withSteps.isEmpty {
+                lines.append("Apps with steps for you before or after they go, listed on this page: \(withSteps.count)")
+            }
+            return lines
+        }
     }
 
     /// So wide that the title and each option stay on one line, then wider by as little as takes a short last line of
@@ -126,19 +164,9 @@ enum UninstallQuestion {
         if content.dock != nil { options.append(String(localized: "Remove from the Dock")) }
         let fitted = accessoryWidth(title: content.words.title, message: content.words.message, options: options)
         let width = content.notes.isEmpty ? fitted : max(fitted, narrowestWithNotes)
-        var details = UninstallQuestionDetails(privacy: content.privacy, dock: content.dock, notes: content.notes)
-        let whole = view(of: details, width: width)
-        guard !content.notes.isEmpty else { return alert(content, holding: whole) }
-        // Another alert is measured, since one that was laid out goes on drawing what it held then.
-        let empty = alert(content, holding: NSView(frame: NSRect(x: 0, y: 0, width: width, height: 1)))
-        empty.layout()
-        let room = tallest - empty.window.frame.height
-        guard whole.frame.height > room else { return alert(content, holding: whole) }
-        details.scrollsItsNotes = true
-        return alert(content, holding: view(of: details, width: width, height: room))
-    }
-
-    private static func alert(_ content: Content, holding accessory: NSView) -> NSAlert {
+        let details = UninstallQuestionDetails(privacy: content.privacy, dock: content.dock, notes: content.notes)
+        let accessory = NSHostingView(rootView: details.frame(width: width, alignment: .leading))
+        accessory.frame.size = accessory.fittingSize
         let alert = NSAlert()
         alert.messageText = content.words.title
         alert.informativeText = content.words.message
@@ -147,14 +175,6 @@ enum UninstallQuestion {
         alert.addCancelButton(withTitle: String(localized: "Cancel"))
         alert.accessoryView = accessory
         return alert
-    }
-
-    private static func view(
-        of details: UninstallQuestionDetails, width: CGFloat, height: CGFloat? = nil
-    ) -> NSView {
-        let view = NSHostingView(rootView: details.frame(width: width, height: height, alignment: .leading))
-        view.frame.size = view.fittingSize
-        return view
     }
 }
 
@@ -237,15 +257,17 @@ private struct UninstallQuestionDetails: View {
     let privacy: Binding<Bool>?
     let dock: Binding<Bool>?
     let notes: [Text]
-    var scrollsItsNotes = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if scrollsItsNotes {
-                ScrollView { allNotes }
-                    .scrollIndicatorsFlash(onAppear: true)
-            } else if !notes.isEmpty {
-                allNotes
+        VStack(alignment: .leading, spacing: 20) {
+            if !notes.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(notes.indices, id: \.self) { index in
+                        notes[index]
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.horizontal, UninstallQuestion.wordsInset)
             }
             if privacy != nil || dock != nil {
                 VStack(alignment: .leading, spacing: 8) {
@@ -262,17 +284,6 @@ private struct UninstallQuestionDetails: View {
                 .padding(.leading, UninstallQuestion.fieldInset)
             }
         }
-    }
-
-    private var allNotes: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(notes.indices, id: \.self) { index in
-                notes[index]
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(.horizontal, UninstallQuestion.wordsInset)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

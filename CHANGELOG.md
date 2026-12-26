@@ -572,8 +572,9 @@ Every change is below, in detail.
 - The question for several apps also says how many of the files you selected go without their app, because the app stays
   or is in the Trash already. It counted only the files of the apps that go, so it could say 3 files and move 8.
 - The question before an uninstall no longer grows past the edge of the screen with the notes of the apps you chose,
-  which took its buttons out of reach. Its notes scroll. For several apps it names those that leave you a command to
-  run, before they go or after, since their page already gives each command to copy.
+  which took its buttons out of reach. For several apps it says in a few lines what stays, what goes without its app,
+  and how many apps have steps for you. Their page gives each app its steps, under What to Know Before They Go and
+  Commands to Run. For one app, the question points to the commands its page already gives to copy.
 - An app already in the Trash that this account cannot change, such as one from the App Store, no longer keeps what it
   left behind. Without the helper, or in the Trash of another disk, its page said that the app stays on this Mac and
   selected nothing, and `peel uninstall` refused.
@@ -597,8 +598,8 @@ Every change is below, in detail.
 - Opened from Finder or a link before Peel has read Homebrew, the page of an app Homebrew installed waits for what
   Homebrew says of the app and lists its files once. It showed a total without them, then another once Homebrew
   answered.
-- The question before an uninstall says which folder of the app or its maker the move leaves empty and takes too, which
-  History then counts with the rest.
+- The question before an uninstall says which folder of the app or its maker the move leaves empty and takes too, or how
+  many for several apps, and History counts them with the rest.
 - On the page of an app whose system extension has the name of the app, the note about it names the app once, where it
   said that LuLu came with LuLu.
 - The page of an app that the uninstaller of its maker removes, such as OpenSC Notify, lists under Commands to Run what

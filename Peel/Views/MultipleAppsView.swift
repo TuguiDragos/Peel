@@ -67,7 +67,7 @@ struct MultipleAppsView: View {
         .scanState(keepingHeader: phase, scan: plan.scanRun) {
             EmptyView()
         } skeleton: {
-            SeveralAppsSkeleton(needsHelper: skeletonNeedsHelper, commands: skeletonCommands)
+            SeveralAppsSkeleton(rows: skeletonRows)
         }
         // The apps, the files they leave behind, and what to review.
         .remembersSkeletonShape(of: SeveralAppsSkeleton.page) { skeletonShape }
@@ -159,7 +159,10 @@ struct MultipleAppsView: View {
     }
 
     private var skeletonRows: SeveralAppsSkeleton.Rows {
-        SeveralAppsSkeleton.Rows(needsHelper: skeletonNeedsHelper, commands: skeletonCommands)
+        SeveralAppsSkeleton.Rows(
+            needsHelper: skeletonNeedsHelper, toKnowFirst: Self.rootCertificates(of: plan.apps),
+            commands: skeletonCommands
+        )
     }
 
     /// The commands the apps' own files name, which the skeleton knows before the scan.
@@ -208,6 +211,7 @@ struct MultipleAppsView: View {
     /// The page while something can be selected: a list for each part.
     @ViewBuilder
     private func choices(_ proxy: ScrollViewProxy) -> some View {
+        ToKnowFirstSection(notes: toKnowFirst(moving: plan.selectedURLs))
         CommandsToRunSection(commands: commands(moving: plan.selectedURLs))
 
         Section {
@@ -462,26 +466,33 @@ struct MultipleAppsView: View {
     /// What the person should know before `urls` move: the chosen apps that stay, and what the others do or leave.
     private func notes(about urls: Set<URL>, filesWithoutTheirApp: Int) -> [Text] {
         let going = plan.apps.filter { urls.contains($0.url) }
-        let staying = plan.apps.filter { !urls.contains($0.url) && !plan.appsInTheTrash.contains($0.url) }
-        var lines: [Text] = []
-        if !staying.isEmpty {
-            lines.append(Text("Apps that stay: \(list(staying))"))
+        return UninstallQuestion.SeveralApps(
+            staying: names(plan.apps.filter { !urls.contains($0.url) && !plan.appsInTheTrash.contains($0.url) }),
+            filesWithoutTheirApp: filesWithoutTheirApp,
+            uninstallingThemselves: names(uninstallingThemselves(moving: urls).map(\.app)),
+            leavingARootCertificate: names(going.filter { TrustedRoot.of($0) != nil }),
+            commands: commands(moving: urls),
+            leftEmpty: plan.bulk?.foldersLeftEmpty(by: urls) ?? []
+        ).lines.map { Text($0) }
+    }
+
+    private func uninstallingThemselves(moving urls: Set<URL>) -> [UninstallsItself] {
+        (plan.bulk?.uninstallations ?? []).compactMap(\.uninstallsItself).filter { urls.contains($0.app.url) }
+    }
+
+    /// An app that has a command to run instead of the move says all this beside the command.
+    private func toKnowFirst(moving urls: Set<URL>) -> [Text] {
+        uninstallingThemselves(moving: urls)
+            .filter { if case .logsOut = $0.uninstaller { false } else { true } }.map(\.warning)
+            + Self.rootCertificates(of: plan.apps.filter { urls.contains($0.url) })
+    }
+
+    private static func rootCertificates(of apps: [InstalledApp]) -> [Text] {
+        apps.compactMap { app in
+            guard let root = TrustedRoot.of(app) else { return nil }
+            let stays = Text("\(app.name)’s root certificate stays trusted on this Mac after the app goes.")
+            return Text("\(stays) \(root.step(in: app.name))")
         }
-        if filesWithoutTheirApp > 0 {
-            lines.append(Text("Files that go without their app: \(filesWithoutTheirApp)"))
-        }
-        lines += (plan.bulk?.uninstallations ?? []).compactMap(\.uninstallsItself)
-            .filter { urls.contains($0.app.url) }.map(\.warning)
-        for app in going {
-            guard let root = TrustedRoot.of(app) else { continue }
-            lines.append(Text("\(app.name)’s root certificate stays trusted on this Mac after the app goes."))
-            lines.append(root.step(in: app.name))
-        }
-        lines += UninstallQuestion.naming(commands(moving: urls)).map { Text(verbatim: $0) }
-        if let leftEmpty = UninstallQuestion.leftEmpty(plan.bulk?.foldersLeftEmpty(by: urls) ?? []) {
-            lines.append(Text(verbatim: leftEmpty))
-        }
-        return lines
     }
 
     /// The first of these chosen apps, as an alert lists them.
@@ -670,17 +681,17 @@ private struct SeveralAppsSkeleton: View {
     static var review: [SkeletonRow] { SkeletonShapes.part(3, of: page, fresh: []) }
     /// Whether the page was a list to read the last time.
     static var readsOnly: Bool { !SkeletonShapes.part(4, of: page, fresh: []).isEmpty }
-    /// Whether moving one of the apps needs the helper while it can't act.
-    let needsHelper: Bool
-    let commands: [CommandToRun]
+    let rows: Rows
 
     var body: some View {
-        SkeletonList { Rows(needsHelper: needsHelper, commands: commands) }
+        SkeletonList { rows }
             .scrollBarBelowSectionHeaders(true)
     }
 
     struct Rows: View {
+        /// Whether moving one of the apps needs the helper while it can't act.
         let needsHelper: Bool
+        let toKnowFirst: [Text]
         let commands: [CommandToRun]
 
         var body: some View {
@@ -693,6 +704,7 @@ private struct SeveralAppsSkeleton: View {
             let readsOnly = SeveralAppsSkeleton.readsOnly
             SkeletonNotices(rows: notices, begins: true)
             if !readsOnly {
+                ToKnowFirstSection(notes: toKnowFirst)
                 CommandsToRunSection(commands: commands)
             }
             if readsOnly {

@@ -128,8 +128,10 @@ Before and after a removal, Peel tells you what else you may want to do:
   Machine to back up manually
 - edit the lines that still point to what moved, in the files your shell runs when it starts
 
-Peel gives each command and names each line. It runs none of those commands, and changes no keychain, none of those
-folders, and none of your shell files.
+Peel gives each command and names each line. The commands are on the page of the app, under Commands to Run. With several
+apps selected, their page also says what each app does or leaves, under What to Know Before They Go, and the question
+Move to Trash asks counts the apps with steps for you. Peel runs none of those commands, and changes no keychain, none
+of those folders, and none of your shell files.
 
 ### Apps that go another way
 

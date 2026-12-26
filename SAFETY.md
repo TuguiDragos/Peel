@@ -924,7 +924,7 @@ question Select All asks. Each holds for the page of an app and the page of seve
 - **What is asked whatever you turned off.** Force Quit, and an app that opens itself again once Peel had it quit.
 - **What is shown whatever you turned off.** What to know about an app that deletes something of its own once it
   moves, leaves a root certificate trusted, has a command to run first, or leaves something in `/etc` or `/opt`. Peel
-  shows it before the move, and nothing moves until you answer.
+  shows it before the move, in the question or on the page the question points to, and nothing moves until you answer.
 - **A press counts for its page.** When you leave the page while Peel waits for an app to quit, or while it looks again
   at what the app left, nothing moves. A key held down is one press, and a second press does nothing while the first
   still moves.

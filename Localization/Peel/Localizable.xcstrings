@@ -30974,8 +30974,8 @@
         }
       }
     },
-    "Apps with a command to run afterwards: %@" : {},
-    "Apps with a command to run first: %@" : {},
+    "Apps whose own uninstaller then runs, which History cannot undo: %@" : {},
+    "Apps with steps for you before or after they go, listed on this page: %lld" : {},
     "Apps you keep in the Dock are remembered, and come back when you turn this off." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -57785,6 +57785,7 @@
         }
       }
     },
+    "Empty folders that go too: %lld" : {},
     "Empty the Trash to finish." : {
       "localizations" : {
         "cs" : {
@@ -85655,6 +85656,7 @@
       }
     },
     "Homebrew installed this app and will keep listing it as installed. To take it off that list, run `%@`: Homebrew then carries out the uninstall steps the cask defines, which can delete files for good." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -270197,7 +270199,6 @@
         }
       }
     },
-    "The commands are on this page, under Commands to Run." : {},
     "The configuration file is missing." : {
       "localizations" : {
         "cs" : {
@@ -294474,6 +294475,9 @@
         }
       }
     },
+    "This page says what to run in Terminal afterwards." : {},
+    "This page says what to run in Terminal before it goes, and afterwards." : {},
+    "This page says what to run in Terminal before it goes." : {},
     "This part inside the app is Intel only, and macOS no longer loads parts of its kind, with or without Rosetta." : {
       "localizations" : {
         "cs" : {
@@ -315095,6 +315099,7 @@
         }
       }
     },
+    "What to Know Before They Go" : {},
     "What you keep in the Dock is remembered, and comes back when you turn this off." : {},
     "What you move to the Trash with Peel shows up here, and can be put back while it’s still in the Trash." : {
       "localizations" : {

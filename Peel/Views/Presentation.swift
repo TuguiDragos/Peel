@@ -155,20 +155,24 @@ extension HelperModel.Action {
 }
 
 extension UninstallsItself {
-    var warning: Text {
-        switch uninstaller {
+    var warning: Text { uninstaller.warning(of: app.name) }
+}
+
+extension UninstallsItself.Uninstaller {
+    func warning(of app: String) -> Text {
+        switch self {
         case .logsOut(let command):
-            Text("Once \(app.name) leaves the Applications folder, its own service uninstalls it: it logs this Mac out of your account and deletes its settings, which History can’t bring back. Write down your account number first, or run the app’s own uninstaller instead: `\(command)`.")
+            Text("Once \(app) leaves the Applications folder, its own service uninstalls it: it logs this Mac out of your account and deletes its settings, which History can’t bring back. Write down your account number first, or run the app’s own uninstaller instead: `\(command)`.")
         case .deletesTheApp:
-            Text("Once \(app.name) leaves the Applications folder, its own uninstaller opens and asks for an administrator’s password. If you continue there, it deletes the app, even from the Trash, and its system files, which History can’t bring back.")
+            Text("Once \(app) leaves the Applications folder, its own uninstaller opens and asks for an administrator’s password. If you continue there, it deletes the app, even from the Trash, and its system files, which History can’t bring back.")
         case .removesItsComponents:
-            Text("Once \(app.name) leaves the Applications folder, its own uninstaller opens and asks to remove the components it keeps in the system. If you continue there, it deletes them, which History can’t bring back.")
+            Text("Once \(app) leaves the Applications folder, its own uninstaller opens and asks to remove the components it keeps in the system. If you continue there, it deletes them, which History can’t bring back.")
         case .deletesItsSuite:
-            Text("Once \(app.name) leaves the Applications folder, the cleanup BlueStacks installs runs as an administrator. It deletes the other BlueStacks app if it is still in the Applications folder and the data BlueStacks keeps for every account in /Users/Shared, which History cannot bring back, and signs you out of now.gg unless BlueAI is installed.")
+            Text("Once \(app) leaves the Applications folder, the cleanup BlueStacks installs runs as an administrator. It deletes the other BlueStacks app if it is still in the Applications folder and the data BlueStacks keeps for every account in /Users/Shared, which History cannot bring back, and signs you out of now.gg unless BlueAI is installed.")
         case .uninstallsWithoutAsking:
-            Text("Once \(app.name) leaves the Applications folder, its own service uninstalls it as an administrator, without asking: it deletes its system files and can delete the app from the Trash too, which History cannot bring back. Then NoMachine Uninstall opens and asks for an administrator password to delete the accounts NoMachine made.")
+            Text("Once \(app) leaves the Applications folder, its own service uninstalls it as an administrator, without asking: it deletes its system files and can delete the app from the Trash too, which History cannot bring back. Then NoMachine Uninstall opens and asks for an administrator password to delete the accounts NoMachine made.")
         case .watchedByAJob:
-            Text("Moving \(app.name) to the Trash starts a program that waits for it to leave. Peel leaves that program and the file that starts it in place so it can finish, and History cannot bring back anything it removes.")
+            Text("Moving \(app) to the Trash starts a program that waits for it to leave. Peel leaves that program and the file that starts it in place so it can finish, and History cannot bring back anything it removes.")
         }
     }
 }

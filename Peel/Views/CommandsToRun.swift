@@ -8,12 +8,14 @@ struct CommandToRun: Identifiable {
     let command: String
     /// True for one still to run once the app is gone, which the alert after the move gives again.
     let isForAfterwards: Bool
+    /// True for the uninstaller of the app itself, which the person can run rather than have Peel move the app.
+    var isInsteadOfTheMove = false
     /// What more there is to know, in the circled i beside `said`.
     var more: Text?
 
     var id: String { "\(app)\n\(command)" }
 
-    /// The commands of `app` going, in the order its question says them: the step for its root certificate,
+    /// The commands of `app` going, in the order its page lists them: the step for its root certificate,
     /// `first`, what it leaves in the system, and Homebrew's uninstall for `cask`, which is nil while Homebrew's
     /// record of the app goes with it. `naming`, as several apps' page names the app, goes before Homebrew's
     /// sentence, which doesn't say which app it is.
@@ -26,7 +28,7 @@ struct CommandToRun: Identifiable {
         if let uninstallsItself, case .logsOut(let command) = uninstallsItself.uninstaller {
             commands.append(CommandToRun(
                 app: name, said: Text("\(app.name) removes itself once it leaves Applications."), command: command,
-                isForAfterwards: false, more: uninstallsItself.warning
+                isForAfterwards: false, isInsteadOfTheMove: true, more: uninstallsItself.warning
             ))
         }
         if let root = TrustedRoot.of(app), case .command(let command) = root.step {
@@ -53,7 +55,7 @@ struct CommandToRun: Identifiable {
             let said = Text(homebrewKeepsListingIt)
             commands.append(CommandToRun(
                 app: name, said: naming.map { Text("\($0): \(said)") } ?? said,
-                command: takingOffHomebrewsList(cask, brew: brew).command, isForAfterwards: true
+                command: takingOffHomebrewsList(cask, brew: brew), isForAfterwards: true
             ))
         }
         return commands
@@ -82,11 +84,31 @@ struct CommandToRun: Identifiable {
     /// Homebrew's record of a cask whose app Peel moved, said above the command that takes the app off its list.
     static let homebrewKeepsListingIt: LocalizedStringResource = "Homebrew installed this app and will keep listing it as installed. To take it off that list, run this command. Homebrew then carries out the uninstall steps the cask defines, which can delete files for good."
 
-    /// What takes `cask` off Homebrew's list once Peel moved its app, said and to copy. `brew` is the word that runs
-    /// that Homebrew in Terminal (`Homebrew.wordForTerminal`).
-    static func takingOffHomebrewsList(_ cask: HomebrewPackage, brew: String) -> (said: Text, command: String) {
-        let command = "\(brew) uninstall --cask \(Homebrew.lastWord(naming: cask.name))"
-        return (Text("Homebrew installed this app and will keep listing it as installed. To take it off that list, run `\(command)`: Homebrew then carries out the uninstall steps the cask defines, which can delete files for good."), command)
+    /// What takes `cask` off Homebrew's list once Peel moved its app. `brew` is the word that runs that Homebrew in
+    /// Terminal (`Homebrew.wordForTerminal`).
+    private static func takingOffHomebrewsList(_ cask: HomebrewPackage, brew: String) -> String {
+        "\(brew) uninstall --cask \(Homebrew.lastWord(naming: cask.name))"
+    }
+}
+
+struct ToKnowFirstSection: View {
+    let notes: [Text]
+
+    var body: some View {
+        if !notes.isEmpty {
+            Section {
+                ForEach(notes.indices, id: \.self) { index in
+                    notes[index]
+                        .barInSkeleton()
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 6)
+                .listRowSeparator(.hidden)
+            } header: {
+                Text("What to Know Before They Go")
+            }
+        }
     }
 }
 

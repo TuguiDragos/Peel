@@ -64,31 +64,122 @@ struct UninstallQuestionTests {
     @Test func aFolderTheMoveLeavesEmptyIsSaidToGoToo() {
         let support = URL(filePath: "/Library/Application Support/Example")
         let logs = URL(filePath: "/Library/Logs/Example")
-        #expect(UninstallQuestion.leftEmpty([]) == nil)
-        #expect(UninstallQuestion.leftEmpty([support])
-            == "/Library/Application Support/Example goes too, since nothing else is in it.")
-        #expect(UninstallQuestion.leftEmpty([support, logs])
+        let said = { UninstallQuestion.leftEmpty($0).map { String(localized: $0) } }
+        #expect(said([]) == nil)
+        #expect(said([support]) == "/Library/Application Support/Example goes too, since nothing else is in it.")
+        #expect(said([support, logs])
             == "/Library/Application Support/Example and /Library/Logs/Example go too, since nothing else is in them.")
         let many = (1...6).map { URL(filePath: "/Library/Logs/\($0)") }
-        #expect(UninstallQuestion.leftEmpty(many)
+        #expect(said(many)
             == "/Library/Logs/1, /Library/Logs/2, /Library/Logs/3, /Library/Logs/4, and 2 more folders go too, since nothing else is in them.")
     }
 
-    @Test func severalAppsWithCommandsToRunAreNamedOnceForEachMoment() {
-        func command(_ app: String, afterwards: Bool) -> CommandToRun {
-            CommandToRun(app: app, said: Text(verbatim: ""), command: "true", isForAfterwards: afterwards)
-        }
-        let commands = [
-            command("Harbor", afterwards: false), command("Harbor", afterwards: true),
-            command("Lantern", afterwards: true), command("Lantern", afterwards: true),
-        ]
-        #expect(UninstallQuestion.naming([]).isEmpty)
-        #expect(UninstallQuestion.naming(commands) == [
-            "Apps with a command to run first: Harbor",
-            "Apps with a command to run afterwards: Harbor and Lantern",
-            "The commands are on this page, under Commands to Run.",
+    private func command(_ app: String, afterwards: Bool) -> CommandToRun {
+        CommandToRun(
+            app: app, said: Text(CommandToRun.homebrewKeepsListingIt), command: "true", isForAfterwards: afterwards
+        )
+    }
+
+    @Test func eachKindOfThingToKnowAboutSeveralAppsIsOneLine() {
+        let several = UninstallQuestion.SeveralApps(
+            staying: ["Vellum"], filesWithoutTheirApp: 2, uninstallingThemselves: ["Tidewatch"],
+            leavingARootCertificate: ["Harbor", "Lantern"],
+            commands: [
+                command("Tidewatch", afterwards: false), command("Harbor", afterwards: false),
+                command("Harbor", afterwards: true), command("Lantern", afterwards: true), command("Lantern", afterwards: true),
+            ],
+            leftEmpty: [URL(filePath: "/Library/Logs/Example")]
+        )
+        #expect(several.lines.map { String(localized: $0) } == [
+            "Apps that stay: Vellum",
+            "Files that go without their app: 2",
+            "Empty folders that go too: 1",
+            "Apps whose own uninstaller then runs, which History cannot undo: Tidewatch",
+            "Apps with steps for you before or after they go, listed on this page: 3",
         ])
-        #expect(UninstallQuestion.naming(Array(commands.suffix(1))).count == 2)
+        #expect(UninstallQuestion.SeveralApps().lines.isEmpty)
+        #expect(UninstallQuestion.SeveralApps(staying: ["Vellum"], filesWithoutTheirApp: 2).lines.count == 2)
+        #expect(UninstallQuestion.SeveralApps(staying: ["Harbor", "Lantern", "Vellum"]).lines.map { String(localized: $0) }
+            == ["Apps that stay: Harbor and 2 more apps"])
+    }
+
+    @Test func theQuestionAboutOneAppPointsToTheCommandsOnItsPage() {
+        let first = command("Harbor", afterwards: false), after = command("Harbor", afterwards: true)
+        var uninstaller = first
+        uninstaller.isInsteadOfTheMove = true
+        let line = { UninstallQuestion.pointing(to: $0).map { String(localized: $0) } }
+
+        #expect(line([]) == nil)
+        #expect(line([uninstaller]) == nil)
+        #expect(line([first]) == "This page says what to run in Terminal before it goes.")
+        #expect(line([uninstaller, after]) == "This page says what to run in Terminal afterwards.")
+        #expect(line([first, after]) == "This page says what to run in Terminal before it goes, and afterwards.")
+    }
+
+    @Test func theNotesAboutOneAppAreOfTheAppOnlyWhenItGoes() {
+        let charles = InstalledApp(
+            url: URL(filePath: "/Applications/Charles.app"), bundleIdentifier: "com.xk72.Charles", name: "Charles"
+        )
+        let notes = { UninstallQuestion.notes(about: $0, uninstaller: .deletesTheApp, commands: [], leftEmpty: []) }
+        #expect(notes(charles).count == 3)
+        #expect(notes(nil).isEmpty)
+    }
+
+    private nonisolated static let languages = Bundle.main.localizations.filter { $0 != "Base" }
+
+    /// Whether the alert with `notes` is no taller than 600 points, since a 13 inch Mac set to Larger Text shows 633
+    /// under the menu bar, and keeps them over its whole width, which macOS takes from an alert too tall for how wide
+    /// it is.
+    private func fits(_ notes: [Text], under words: UninstallQuestion.Words, in language: String) throws -> Bool {
+        var environment = EnvironmentValues()
+        environment.locale = Locale(identifier: language)
+        let alert = UninstallQuestion.alert(UninstallQuestion.Content(
+            words: words, privacy: .constant(true), dock: .constant(true),
+            notes: notes.map { Text(verbatim: $0._resolveText(in: environment)) }
+        ))
+        alert.layout()
+        let size = alert.window.frame.size, notesWidth = try #require(alert.accessoryView).frame.width
+        return size.height <= 600 && size.width - notesWidth == 32
+    }
+
+    @Test(arguments: languages) func theFullestQuestionAboutSeveralAppsFitsTheSmallestScreen(language: String) throws {
+        let names = ["Microsoft Remote Desktop", "Burp Suite Community Edition"]
+        let several = UninstallQuestion.SeveralApps(
+            staying: names, filesWithoutTheirApp: 1_284, uninstallingThemselves: names, leavingARootCertificate: names,
+            leftEmpty: names.map { URL(filePath: "/Library/Application Support/\($0)") }
+        )
+        #expect(several.lines.count == 5)
+        let words = UninstallQuestion.words(
+            apps: names + ["Rancher Desktop", "Citrix Workspace", "Charles"], files: 1_284, total: SizeTotal([1_234_000_000])
+        )
+        #expect(try fits(several.lines.map { Text($0) }, under: words, in: language))
+    }
+
+    @Test(arguments: languages) func theFullestQuestionAboutOneAppFitsTheSmallestScreen(language: String) throws {
+        let apps: [(name: String, identifier: String?, uninstaller: UninstallsItself.Uninstaller?)] = [
+            ("Wireshark", nil, nil),
+            ("Burp Suite Community Edition", "com.install4j.6592-1155-2163-3973.70", nil),
+            ("Proxyman", "com.proxyman.NSProxy", nil),
+            ("Mullvad VPN", nil, .logsOut(command: "'/Applications/Mullvad VPN.app/Contents/Resources/uninstall.sh'")),
+            ("Citrix Workspace", nil, .deletesTheApp),
+            ("IDrive", nil, .removesItsComponents),
+            ("BlueStacks", nil, .deletesItsSuite),
+            ("NoMachine", nil, .uninstallsWithoutAsking),
+            ("Microsoft Remote Desktop", nil, .watchedByAJob),
+        ]
+        for (name, identifier, uninstaller) in apps {
+            let app = InstalledApp(
+                url: URL(filePath: "/Applications/\(name).app"), bundleIdentifier: identifier, name: name
+            )
+            // An app with a warning or a certificate has no command to run first.
+            let first = identifier == nil && uninstaller == nil ? [command(name, afterwards: false)] : []
+            let notes = UninstallQuestion.notes(
+                about: app, uninstaller: uninstaller, commands: first + [command(name, afterwards: true)],
+                leftEmpty: [URL(filePath: "/Library/Application Support/\(name)")]
+            )
+            let words = UninstallQuestion.words(app: name, files: 1_284, total: SizeTotal([1_234_000_000]))
+            #expect(try fits(notes, under: words, in: language), "\(name)")
+        }
     }
 
     @Test func aSizeThatIsNotAllKnownIsSaid() {
@@ -178,42 +269,6 @@ struct UninstallQuestionTests {
 
         #expect(abs(CGFloat(note - messageInk)) / scale <= 1, "note \(note), message \(messageInk), at \(scale)x")
         #expect(abs(CGFloat(option - messageInk)) / scale <= 1, "box \(option), message \(messageInk), at \(scale)x")
-    }
-
-    private func alert(notes: Int) -> NSAlert {
-        let note = Text(verbatim: "Example leaves /etc/paths.d/example on this Mac after it goes, and only an administrator can remove it from there.")
-        let alert = UninstallQuestion.alert(UninstallQuestion.Content(
-            words: UninstallQuestion.words(apps: ["Harbor", "Lantern"], files: 12, total: SizeTotal([1_000])),
-            privacy: .constant(true), dock: .constant(true), notes: Array(repeating: note, count: notes)
-        ))
-        alert.layout()
-        return alert
-    }
-
-    @Test func theAlertStaysWithinTheSmallestScreenHoweverManyNotesItHolds() throws {
-        for notes in [0, 1, 6, 9, 18, 60] {
-            let alert = alert(notes: notes)
-            #expect(alert.window.frame.height <= UninstallQuestion.tallest, "\(notes) notes")
-        }
-        let scrolled = try #require(alert(notes: 60).accessoryView)
-        #expect(scrolled.frame.height > 200, "the notes were given no room")
-    }
-
-    @Test func theAlertKeepsTheShapeOfAnyOtherHoweverManyNotesItHolds() throws {
-        for notes in [0, 1, 6, 18] {
-            let alert = alert(notes: notes)
-            let accessory = try #require(alert.accessoryView)
-            #expect(alert.window.frame.width - accessory.frame.width == 32, "\(notes) notes")
-        }
-    }
-
-    @Test func theAlertDrawsItsNotesOnce() throws {
-        func hosts(in view: NSView) -> Int {
-            (view.className.contains("NSHostingView") ? 1 : 0) + view.subviews.map(hosts).reduce(0, +)
-        }
-        for notes in [1, 18] {
-            #expect(hosts(in: try #require(alert(notes: notes).window.contentView)) == 1, "\(notes) notes")
-        }
     }
 
     @Test func aLastLineOfAWordOrTwoIsTakenUpByAWiderAlert() throws {
