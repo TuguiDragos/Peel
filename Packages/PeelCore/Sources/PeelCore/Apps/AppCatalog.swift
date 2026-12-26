@@ -299,9 +299,13 @@ public enum AppCatalog {
             let path = PathPattern.comparablePath(of: bundle)
             let identity = identity(of: bundle)
             if let remembered = known.withLock({ $0[path] }), remembered.identity == identity {
-                let use = AppInspector.use(of: bundle)
-                return remembered.app.withUse(lastUsedDate: use.lastUsedDate, isUseRecorded: use.isRecorded)
-                    .withRunningVersion(AppInspector.runningVersion(of: remembered.app, home: home))
+                let runningVersion = AppInspector.runningVersion(of: remembered.app, home: home)
+                var app = remembered.app.withRunningVersion(runningVersion)
+                if let use = AppInspector.use(of: bundle) {
+                    app = app.withUse(lastUsedDate: use.lastUsedDate, isUseRecorded: use.isRecorded)
+                    known.withLock { $0[path] = (identity, app) }
+                }
+                return app
             }
             guard let app = AppInspector.inspect(bundle, home: home) else { return nil }
             known.withLock { $0[path] = (identity, app) }

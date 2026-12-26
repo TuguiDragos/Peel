@@ -266,8 +266,8 @@ public enum AppInspector {
             isSignedByTheAppStore: signing.appStoreIdentifier.map { $0 == bundleIdentifier } == true,
             isSystemProtected: isSystemProtected,
             enclosingPackage: url.enclosingPackage,
-            lastUsedDate: use.lastUsedDate,
-            isUseRecorded: use.isRecorded,
+            lastUsedDate: use?.lastUsedDate,
+            isUseRecorded: use?.isRecorded == true,
             dateAdded: dateAdded(of: url),
             updateFeed: UpdateFeed.detect(
                 info: info,
@@ -531,11 +531,19 @@ public enum AppInspector {
         return info.st_flags & UInt32(SF_RESTRICTED) != 0
     }
 
-    /// When the app was last opened, and whether Spotlight records it at all. An item outside Spotlight's index holds
-    /// only what the file system says (`kMDItemFS…`), yet asked for its last used date it answers with its
-    /// modification date. So the date is read only when the item holds it, and the index holds the item when it holds
-    /// a content type.
-    static func use(of url: URL, now: Date = .now) -> (lastUsedDate: Date?, isRecorded: Bool) {
+    /// When the app was last opened, and whether Spotlight records it at all, or nil while Spotlight does not answer,
+    /// as when a network disk whose server is gone holds it. Apps read at once ask in a few turns side by side.
+    static func use(of url: URL, now: Date = .now) -> (lastUsedDate: Date?, isRecorded: Bool)? {
+        let turn = PathPattern.comparablePath(of: url).utf8.reduce(0) { $0 + Int($1) } % 8
+        return SlowRead.answersNow(about: ["Spotlight \(turn)"], within: spotlightBudget) { _ in
+            recordedUse(of: url, now: now)
+        }[0]
+    }
+
+    /// An item outside Spotlight's index holds only what the file system says (`kMDItemFS…`), yet asked for its last
+    /// used date it answers with its modification date. So the date is read only when the item holds it, and the index
+    /// holds the item when it holds a content type.
+    private static func recordedUse(of url: URL, now: Date) -> (lastUsedDate: Date?, isRecorded: Bool) {
         guard
             let item = MDItemCreateWithURL(kCFAllocatorDefault, url as CFURL),
             let names = MDItemCopyAttributeNames(item) as? [String]

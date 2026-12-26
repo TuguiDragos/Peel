@@ -559,6 +559,9 @@ Every change is below, in detail.
 - The page of an app ends its search when something in your Library, such as a folder of audio plug-ins, is on a
   network disk that stopped answering, through a link or because the disk is mounted there, and lists what it could not
   read. The search never ended.
+- The list of apps appears even while Spotlight does not answer, as can happen when a network disk stopped answering.
+  Each app then shows its version in place of the day it was last opened. The list never loaded, and neither did the
+  pages that read it, such as Orphaned Files.
 - On the page of several apps, a file you select of an app you keep stays selected when Peel scans the page again.
 - An app that opens at login through a launch agent of its own is asked to quit before an uninstall, as any open app
   is, so it can save what is open. Peel used to stop it with its launch job, without asking. `peel uninstall` asks you

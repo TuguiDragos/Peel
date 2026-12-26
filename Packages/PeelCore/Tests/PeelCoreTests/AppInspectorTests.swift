@@ -24,6 +24,20 @@ struct AppInspectorTests {
         #expect(AppInspector.notLater(earlier, than: now) == earlier)
     }
 
+    @Test func theAppsAreReadWhileSpotlightDoesNotAnswer() async throws {
+        let calculator = URL(filePath: "/System/Applications/Calculator.app", directoryHint: .isDirectory)
+        let folder = URL(filePath: "/Applications", directoryHint: .isDirectory)
+        let app = try #require(AppInspector.inspect(calculator)), listed = await AppCatalog.installedApps(in: [folder])
+
+        let silent = await SlowRead.$isSilent.withValue({ $0.hasPrefix("Spotlight") }) {
+            (app: AppInspector.inspect(calculator), listed: await AppCatalog.installedApps(in: [folder]))
+        }
+
+        #expect(silent.app == app.withUse(lastUsedDate: nil, isUseRecorded: false))
+        #expect(silent.listed.map(\.url) == listed.map(\.url))
+        #expect(silent.listed.map(\.isUseRecorded) == listed.map(\.isUseRecorded), "what was known already stays")
+    }
+
     private static let thinX86_64: [UInt8] = [0xCF, 0xFA, 0xED, 0xFE, 0x07, 0x00, 0x00, 0x01]
 
     private static let universal: [UInt8] = [0xCA, 0xFE, 0xBA, 0xBE, 0x00, 0x00, 0x00, 0x02]
