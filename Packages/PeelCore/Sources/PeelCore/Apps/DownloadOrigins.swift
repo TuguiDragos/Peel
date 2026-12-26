@@ -37,11 +37,16 @@ public struct DownloadOrigins: Sendable {
             whereFrom(bundle) ?? quarantinedDownload(of: bundle)
         }
 
-        /// Whether anything on `url` says it was downloaded, with or without an address: Disk Utility,
-        /// `hdiutil create`, `pkgbuild` and `curl` leave neither the address nor the quarantine mark.
+        /// Whether anything on `url` says it was downloaded, rather than sent by someone or written on this Mac: Disk
+        /// Utility, `hdiutil create`, `pkgbuild` and `curl` leave neither the address nor the quarantine mark.
         func showsADownload(_ url: URL) -> Bool {
-            DownloadOrigins.attribute("com.apple.metadata:kMDItemWhereFroms", of: url) != nil
-                || DownloadOrigins.attribute("com.apple.quarantine", of: url) != nil
+            if whereFrom(url) != nil { return true }
+            guard let mark = QuarantineMark(on: url), mark.isADownload else { return false }
+            if let kind = mark.identifier.flatMap(events.event)?.kind {
+                return QuarantineEvents.downloads.contains(kind)
+            }
+            // A private window of a browser leaves the mark alone, while Mail writes who sent the file.
+            return DownloadOrigins.attribute("com.apple.metadata:kMDItemWhereFroms", of: url) == nil
         }
 
         /// The attribute is a binary property list of addresses: the file's own address, then the page it was on.
@@ -52,14 +57,25 @@ public struct DownloadOrigins: Sendable {
             return addresses.lazy.compactMap(DownloadOrigins.shareable).first
         }
 
-        /// The quarantine attribute reads `flags;time;agent;identifier`, and the identifier names the download's row.
         private func quarantinedDownload(of bundle: URL) -> URL? {
-            guard let data = DownloadOrigins.attribute("com.apple.quarantine", of: bundle) else { return nil }
+            QuarantineMark(on: bundle)?.identifier.flatMap(events.event)?
+                .addresses.lazy.compactMap(DownloadOrigins.shareable).first
+        }
+    }
+
+    /// The quarantine attribute, `flags;time;agent;identifier`, the last naming the file's row in the database.
+    private struct QuarantineMark {
+        /// The first flag, `QTN_FLAG_DOWNLOAD` in WebKit's sources: macOS marks all that a sandboxed app writes too,
+        /// without it. `sharingd` is AirDrop.
+        let isADownload: Bool
+        let identifier: String?
+
+        init?(on url: URL) {
+            guard let data = DownloadOrigins.attribute("com.apple.quarantine", of: url) else { return nil }
             let fields = String(decoding: data, as: UTF8.self).split(separator: ";", omittingEmptySubsequences: false)
-            guard fields.count >= 4, let identifier = UUID(uuidString: String(fields[3]))?.uuidString else {
-                return nil
-            }
-            return events.addresses(of: identifier).lazy.compactMap(DownloadOrigins.shareable).first
+            let flags = fields.first.flatMap { UInt32($0, radix: 16) } ?? 0
+            isADownload = flags & 1 != 0 && fields.dropFirst(2).first != "sharingd"
+            identifier = fields.dropFirst(3).first.flatMap { UUID(uuidString: String($0))?.uuidString }
         }
     }
 
@@ -85,6 +101,9 @@ public struct DownloadOrigins: Sendable {
 
 /// Launch Services' list of downloads, opened read-only at the first record looked up, and closed with this.
 private final class QuarantineEvents {
+    /// The kinds macOS records for `kLSQuarantineTypeWebDownload` and `kLSQuarantineTypeOtherDownload`.
+    static let downloads = 0...1
+
     private let url: URL
     private var database: OpaquePointer?
     private var statement: OpaquePointer?
@@ -99,21 +118,23 @@ private final class QuarantineEvents {
         sqlite3_close(database)
     }
 
-    /// The download's own address and the page it was on, as recorded for the event `identifier`.
-    func addresses(of identifier: String) -> [String] {
-        guard let statement = prepared() else { return [] }
+    /// What is recorded for the event `identifier`: the file's own address and the page it was on, and its kind.
+    func event(_ identifier: String) -> (addresses: [String], kind: Int?)? {
+        guard let statement = prepared() else { return nil }
         defer { sqlite3_reset(statement) }
         guard
             sqlite3_bind_text(statement, 1, identifier, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
                 == SQLITE_OK,
-              sqlite3_step(statement) == SQLITE_ROW else { return [] }
-        return [Int32(0), 1].compactMap { sqlite3_column_text(statement, $0).map { String(cString: $0) } }
+              sqlite3_step(statement) == SQLITE_ROW else { return nil }
+        let addresses = [Int32(0), 1].compactMap { sqlite3_column_text(statement, $0).map { String(cString: $0) } }
+        let hasAKind = sqlite3_column_type(statement, 2) != SQLITE_NULL
+        return (addresses, hasAKind ? Int(sqlite3_column_int64(statement, 2)) : nil)
     }
 
     private func prepared() -> OpaquePointer? {
         guard !hasOpened else { return statement }
         hasOpened = true
-        let query = "SELECT LSQuarantineDataURLString, LSQuarantineOriginURLString FROM LSQuarantineEvent WHERE LSQuarantineEventIdentifier = ?"
+        let query = "SELECT LSQuarantineDataURLString, LSQuarantineOriginURLString, LSQuarantineTypeNumber FROM LSQuarantineEvent WHERE LSQuarantineEventIdentifier = ?"
         guard sqlite3_open_v2(url.path(percentEncoded: false), &database, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
               sqlite3_prepare_v2(database, query, -1, &statement, nil) == SQLITE_OK else { return nil }
         return statement

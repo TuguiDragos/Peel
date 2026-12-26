@@ -96,8 +96,7 @@ struct InventoryTests {
         try setAttribute("com.apple.metadata:kMDItemWhereFroms", PropertyListSerialization.data(fromPropertyList: ["file:///Users/me/Tagged.dmg"], format: .binary, options: 0), on: local)
         try setAttribute("com.apple.quarantine", Data("0083;66f0f0f0;Safari;7F3A6E0C-1B2D-4C5E-8F90-A1B2C3D4E5F6".utf8), on: quarantined)
         let events = directory.url.appending(path: "QuarantineEventsV2")
-        try sqlite(events, [
-            "CREATE TABLE LSQuarantineEvent (LSQuarantineEventIdentifier TEXT PRIMARY KEY NOT NULL, LSQuarantineTimeStamp REAL, LSQuarantineAgentBundleIdentifier TEXT, LSQuarantineAgentName TEXT, LSQuarantineDataURLString TEXT, LSQuarantineSenderName TEXT, LSQuarantineSenderAddress TEXT, LSQuarantineTypeNumber INTEGER, LSQuarantineOriginTitle TEXT, LSQuarantineOriginURLString TEXT, LSQuarantineOriginAlias BLOB)",
+        try quarantineEvents(at: events, [
             "INSERT INTO LSQuarantineEvent (LSQuarantineEventIdentifier, LSQuarantineDataURLString, LSQuarantineOriginURLString) VALUES ('7F3A6E0C-1B2D-4C5E-8F90-A1B2C3D4E5F6', 'https://downloads.example.org/Quarantined.zip?Expires=1', 'https://example.org/download')",
         ])
         let apps = ["Tagged", "Quarantined", "Local", "Plain"].map { name in
@@ -123,8 +122,7 @@ struct InventoryTests {
         let directory = try TemporaryDirectory()
         let events = directory.url.appending(path: "QuarantineEventsV2")
         let identifiers = (0..<3).map { _ in UUID().uuidString }
-        try sqlite(events, [
-            "CREATE TABLE LSQuarantineEvent (LSQuarantineEventIdentifier TEXT PRIMARY KEY NOT NULL, LSQuarantineTimeStamp REAL, LSQuarantineAgentBundleIdentifier TEXT, LSQuarantineAgentName TEXT, LSQuarantineDataURLString TEXT, LSQuarantineSenderName TEXT, LSQuarantineSenderAddress TEXT, LSQuarantineTypeNumber INTEGER, LSQuarantineOriginTitle TEXT, LSQuarantineOriginURLString TEXT, LSQuarantineOriginAlias BLOB)",
+        try quarantineEvents(at: events, [
             "INSERT INTO LSQuarantineEvent (LSQuarantineEventIdentifier, LSQuarantineDataURLString) VALUES ('\(identifiers[0])', 'https://example.org/First.zip'), ('\(identifiers[2])', 'https://example.org/Third.zip')",
         ])
         let names = ["First", "Second", "Third"]
@@ -137,22 +135,6 @@ struct InventoryTests {
         let entries = Inventory.build(apps: apps, origins: DownloadOrigins(events: events)).entries
 
         #expect(entries.map(\.sourceDetail) == ["https://example.org/First.zip", nil, "https://example.org/Third.zip"])
-    }
-
-    private func setAttribute(_ name: String, _ value: Data, on url: URL) throws {
-        let status = value.withUnsafeBytes {
-            setxattr(url.path(percentEncoded: false), name, $0.baseAddress, value.count, 0, XATTR_NOFOLLOW)
-        }
-        #expect(status == 0)
-    }
-
-    private func sqlite(_ url: URL, _ statements: [String]) throws {
-        let process = Process()
-        process.executableURL = URL(filePath: "/usr/bin/sqlite3")
-        process.arguments = [url.path(percentEncoded: false), statements.joined(separator: ";") + ";"]
-        try process.run()
-        process.waitUntilExit()
-        #expect(process.terminationStatus == 0)
     }
 
     @Test func listsAppsInOrderAndKeepsTheirPathsClean() {

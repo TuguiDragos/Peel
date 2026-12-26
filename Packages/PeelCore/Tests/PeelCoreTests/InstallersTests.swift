@@ -352,6 +352,41 @@ struct InstallersTests {
         #expect(items["Keynote 14.3.dmg"]?.heldBack == .some(nil))
     }
 
+    @Test func aFileSomeoneSentOrAnAppWroteIsNoInstalledAppsInstaller() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.directory("Applications")
+        let events = try directory.directory("Library/Preferences")
+            .appending(path: "com.apple.LaunchServices.QuarantineEventsV2")
+        // The number `LSQuarantineTypeNumber` holds for each constant of LSQuarantine.h, and 6 for AirDrop.
+        let recorded = [
+            ("Keynote 2018.dmg", "sharingd", 6), ("Keynote 2019.dmg", "Mail", 2), ("Keynote 2020.dmg", "Messages", 3),
+            ("Keynote 14.1.dmg", "Safari", 0), ("Keynote 14.2.dmg", "Curlew", 1),
+        ].map { (name: $0, agent: $1, kind: $2, identifier: UUID().uuidString) }
+        try quarantineEvents(at: events, recorded.map {
+            "INSERT INTO LSQuarantineEvent (LSQuarantineEventIdentifier, LSQuarantineTypeNumber) VALUES ('\($0.identifier)', \($0.kind))"
+        })
+        let marks = Dictionary(uniqueKeysWithValues: recorded.map { ($0.name, "0081;66f0f0f0;\($0.agent);\($0.identifier)") })
+            .merging([
+                "Keynote 2021.dmg": "0081;66f0f0f0;sharingd;", "Keynote 2022.dmg": "0081;66f0f0f0;Mail;",
+                "Keynote 2023.dmg": "0086;66f0f0f0;Archiver;", "Keynote 14.3.dmg": "0083;66f0f0f0;Safari;",
+            ], uniquingKeysWith: { first, _ in first })
+        for (name, mark) in marks {
+            let file = try directory.file("Downloads/\(name)", bytes: 400_000)
+            try setAttribute("com.apple.quarantine", Data(mark.utf8), on: file)
+            if mark.contains("Mail") { try whereFrom(file, "Ana <ana@example.org>") }
+            try age(file, changedHoursAgo: 2, addedHoursAgo: 2)
+        }
+
+        let items = await Installers.scan(
+            installedApps: [app("Keynote", bundleIdentifier: "com.apple.iWork.Keynote")],
+            home: directory.url, root: directory.url, minimumSize: 100_000
+        ).items
+
+        let recommended = items.filter { $0.installedApp == "Keynote" && $0.heldBack == nil }.map(\.name)
+        #expect(Set(recommended) == ["Keynote 14.1.dmg", "Keynote 14.2.dmg", "Keynote 14.3.dmg"])
+        #expect(items.filter { $0.installedApp == nil && $0.heldBack == .mayBeTheOnlyCopy }.count == 6)
+    }
+
     @Test func holdsBackAnInstallerThatJustArrived() async throws {
         let directory = try TemporaryDirectory()
         let fresh = try directory.file("Downloads/Fresh-1.dmg", bytes: 400_000)
@@ -519,21 +554,13 @@ struct InstallersTests {
 
     /// Marks `url` as a download whose address nothing kept, as a private window or a download tool leaves one.
     private func quarantined(_ url: URL) throws {
-        let mark = Data("0083;6553a0c0;Safari;".utf8)
-        let result = mark.withUnsafeBytes { bytes in
-            setxattr(url.path(percentEncoded: false), "com.apple.quarantine", bytes.baseAddress, mark.count, 0, 0)
-        }
-        try #require(result == 0)
+        try setAttribute("com.apple.quarantine", Data("0083;6553a0c0;Safari;".utf8), on: url)
     }
 
     /// Writes the address a browser writes on a download, as a binary property list of addresses.
     private func whereFrom(_ url: URL, _ address: String) throws {
         let data = try PropertyListSerialization.data(fromPropertyList: [address], format: .binary, options: 0)
-        let result = data.withUnsafeBytes { bytes in
-            setxattr(url.path(percentEncoded: false), "com.apple.metadata:kMDItemWhereFroms", bytes.baseAddress,
-                     data.count, 0, 0)
-        }
-        try #require(result == 0)
+        try setAttribute("com.apple.metadata:kMDItemWhereFroms", data, on: url)
     }
 
     private func ageWhole(_ top: URL) throws {

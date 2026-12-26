@@ -975,8 +975,8 @@ inside them.
   - with Full Disk Access, the device backups, which it only lists
 - **Size.** What is smaller than `minimumSize` is not listed. A backup is listed whatever its size.
 - **What it suggests can be downloaded again:**
-  - the installer of an installed app
-  - an installer that says where it was downloaded from (`DownloadOrigins`)
+  - a downloaded installer of an installed app, never one someone sent or an app here wrote (`DownloadOrigins`)
+  - an installer that says where it was downloaded from
   - a macOS installer
   - firmware
   - an unfinished browser download, a day after its last change

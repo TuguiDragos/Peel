@@ -215,6 +215,24 @@ struct TemporaryDirectory: ~Copyable {
     }
 }
 
+func setAttribute(_ name: String, _ value: Data, on url: URL) throws {
+    let status = value.withUnsafeBytes {
+        setxattr(url.path(percentEncoded: false), name, $0.baseAddress, value.count, 0, XATTR_NOFOLLOW)
+    }
+    try #require(status == 0)
+}
+
+/// Launch Services' list of downloads, made at `url` as macOS makes it.
+func quarantineEvents(at url: URL, _ inserting: [String]) throws {
+    let create = "CREATE TABLE LSQuarantineEvent (LSQuarantineEventIdentifier TEXT PRIMARY KEY NOT NULL, LSQuarantineTimeStamp REAL, LSQuarantineAgentBundleIdentifier TEXT, LSQuarantineAgentName TEXT, LSQuarantineDataURLString TEXT, LSQuarantineSenderName TEXT, LSQuarantineSenderAddress TEXT, LSQuarantineTypeNumber INTEGER, LSQuarantineOriginTitle TEXT, LSQuarantineOriginURLString TEXT, LSQuarantineOriginAlias BLOB)"
+    let process = Process()
+    process.executableURL = URL(filePath: "/usr/bin/sqlite3")
+    process.arguments = [url.path(percentEncoded: false), ([create] + inserting).joined(separator: ";") + ";"]
+    try process.run()
+    process.waitUntilExit()
+    try #require(process.terminationStatus == 0)
+}
+
 struct ListeningSocket: ~Copyable {
     let descriptor: Int32
 

@@ -954,6 +954,9 @@ Every change is below, in detail.
 
 #### Installers and Backups
 
+- A disk image, a package, or an archive that came by AirDrop, Mail, or Messages, or that an app on this Mac wrote, is
+  no longer called the installer of an app it shares a name with, as "Keynote 2019.dmg" was. Peel recommended it,
+  though nothing says where to get it again. Now it waits for you to choose it, with that reason.
 - A device backup whose `Info.plist` is too big to read is named from its manifest, with its model, system, and the
   date of the backup. It showed its folder's name and the day the folder was made.
 - A folder inside Downloads, Desktop, Documents, or Public that Peel could not read is named with the other places it

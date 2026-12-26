@@ -1413,7 +1413,7 @@ there to prove it. Any folder its tool tagged as a cache (`CACHEDIR.TAG`) is lis
 - **Nothing is selected for you.** A disk image can also be one you made to keep files in, so look before you select
   it.
 - **What Select Recommended takes,** which is only what you can download again:
-  - the installer of an installed app
+  - a downloaded installer of an installed app
   - an installer that says where it was downloaded from
   - a macOS installer
   - device firmware
@@ -1427,6 +1427,8 @@ there to prove it. Any folder its tool tagged as a cache (`CACHEDIR.TAG`) is lis
   - an encrypted disk image
   - a disk image, package, or archive that is not the installer of an installed app and does not say where it was
     downloaded from, in Downloads too, which may be your only copy
+  - one that came by AirDrop, Mail, or Messages, or that an app on this Mac wrote, whatever its name: "Keynote 2019.dmg"
+    may hold the slides of a year, and nothing says where to get it again
   - one that arrived or changed in the last hour, which you may be installing from
 - **What else the page lists.** Archives that hold an app or an installer. The packages and the disk and system images
   an app keeps in Application Support. The images Parallels Desktop and VMware Fusion keep for making virtual
