@@ -101,7 +101,7 @@ public struct DeveloperEnvironment: Sendable, Hashable, Identifiable {
         public var isRecommended: Bool { keptBecause == nil }
 
         /// Why Peel doesn't recommend this location, or nil when it does, which the page and `peel caches` both say:
-        /// a secret seen inside first, then what isn't known, since it may hide anything else, then the rest.
+        /// why it can't move or a secret seen inside, then what isn't known, which may hide anything, then the rest.
         public var keptBecause: Kept? {
             if let heldBack, heldBack.isASecret || heldBack.cannotBeMoved { return .heldBack(heldBack) }
             if let whyNotMeasured { return .heldBack(whyNotMeasured) }

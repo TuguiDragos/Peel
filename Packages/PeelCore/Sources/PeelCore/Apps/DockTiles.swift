@@ -361,7 +361,7 @@ public struct DockTiles: Sendable {
         PathPattern.comparablePath(of: app)
     }
 
-    /// The Dock's lists no configuration profile sets.
+    /// The Dock's lists of apps, but for those a configuration profile sets.
     private var changeableLists: [DockList] {
         DockList.ofApps.filter { !store.isSetByAProfile($0) }
     }

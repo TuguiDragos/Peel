@@ -587,7 +587,7 @@ struct UninstallCommand: AsyncParsableCommand {
     }
 
     /// Why the move would leave the app itself where it is now, by every check it makes, a program running from the
-    /// bundle among them, or nil when it would move.
+    /// bundle among them, or nil when it would move or is in the Trash already.
     static func refusalOfTheMove(
         of uninstallation: Uninstallation, by service: TrashService
     ) async -> TrashFailure.Reason? {
@@ -838,7 +838,7 @@ struct UninstallCommand: AsyncParsableCommand {
             ?? keptByMacOS(app) ?? partOfAnotherPackage(app)
     }
 
-    /// Why `peel uninstall` leaves the app itself where it is, in the words it says it, or nil when it moves it.
+    /// What keeps the app where it is, as `peel uninstall` says it, or nil when nothing does, as for one in the Trash.
     static func whyItStays(
         _ uninstallation: Uninstallation, isProtectedByPrivacy: (URL) -> Bool = FileAccess.isProtectedByPrivacy
     ) -> CommandFailure? {

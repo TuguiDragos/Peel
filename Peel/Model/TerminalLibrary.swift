@@ -19,8 +19,8 @@ final class TerminalLibrary {
     private let home: URL
     private var ledger: TerminalThemeLedger
     private(set) var themeInUse: TerminalTheme?
-    /// The profile Terminal's first window opens with when it isn't the theme new windows use: Terminal keeps the two
-    /// apart, in Settings > General.
+    /// The profile Terminal's first window opens with (Settings > General), when it isn't the one new windows use and
+    /// either is a theme of Peel.
     private(set) var opensWith: String?
     private(set) var profileInUse: String?
     private(set) var puttingBack: TerminalThemeLedger.PuttingBack?

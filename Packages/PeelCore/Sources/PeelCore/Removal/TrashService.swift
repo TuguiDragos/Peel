@@ -1274,7 +1274,7 @@ public struct TrashService: Sendable {
 
     /// A helper's refusal with what Peel can tell of the item from here, since the helper sends only its fixed
     /// sentence or what macOS said: the guard's own reason for something it holds, where a link still leads, or that
-    /// Finder locked the item, which macOS calls only an operation not permitted.
+    /// Finder locked the item or its folder, which macOS calls only an operation not permitted.
     private func explained(_ failure: TrashFailure) -> TrashFailure {
         guard case .failed(let message) = failure.reason else { return failure }
         guard let sentence = FixedSentence(message) else {

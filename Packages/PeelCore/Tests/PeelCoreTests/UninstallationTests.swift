@@ -785,9 +785,9 @@ struct UninstallationTests {
         #expect(both.selectable(canUseHelper: true).contains(plain.url))
     }
 
-    /// When an app removes itself, nobody reviews a list first, so a match on its name is not enough. Only what
-    /// is certainly its own or named inside its own identifier goes, and nothing that needs the helper. If the
-    /// app itself needs the helper, nothing goes at all.
+    /// When an app removes itself, nobody reviews a list first, so a match on its name is not enough. Only what is
+    /// certainly its own or named inside its own identifier goes, and nothing that needs the helper. What is locked is
+    /// asked too, to be named with what stayed. If the app itself needs the helper, nothing goes at all.
     @Test func takesOnlyWhatIsCertainWhenNobodyReviewsTheList() {
         let own = leftover("com.example.app")
         let named = leftover("Example", confidence: .likely)

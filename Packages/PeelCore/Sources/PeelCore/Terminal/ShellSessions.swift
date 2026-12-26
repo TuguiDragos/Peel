@@ -108,7 +108,7 @@ public enum ShellSessions: Sendable, Equatable {
         /// The folders such a value may name: given under a condition, or with a variable the text doesn't set or can't
         /// settle, taken from the environment or, for XDG's, its default.
         var candidates: [URL] = []
-        /// The folders the text plainly gives other variables, which a later value may name.
+        /// The folders the session and the text plainly give variables, which a later value may name.
         var variables: [String: String] = [:]
         /// The variables the text gives a value it can't settle, so a value that reads one can't be settled either.
         var unsettledVariables: Set<String> = []

@@ -223,8 +223,8 @@ public enum PackageReceipts {
         )
     }
 
-    /// The receipts `found`, each naming the maker's step when its product left: the installed apps are read to tell.
-    /// Every item of a product with no app is left to that step, since moving one would leave the rest behind.
+    /// The receipts `found`, each naming the maker's step when its product left, with `removedElsewhere` set on each
+    /// item that goes another way, since moving one would leave the rest behind.
     private static func withMakersSteps(
         _ packages: [(found: Found, signed: [SignedPart])], environment: SearchEnvironment,
         installedApps: AskedOnce<[InstalledApp]>
@@ -945,8 +945,8 @@ public enum PackageReceipts {
         return try? FileManager.default.contentsOfDirectory(atPath: path)
     }
 
-    /// Whether the package made `bundle`, rather than writing only inside it: its receipt lists the bundle's own
-    /// `Info.plist`, or a framework's `Resources` link, which `pkgutil` lists as one line with nothing through it.
+    /// Whether the package made `bundle`, rather than writing only inside it: its receipt lists its `Info.plist`, or a
+    /// framework's `Resources` link, listed with nothing through it, and every version a framework holds.
     private static func made(_ bundle: String, listed: Set<String>, namesInside: (String) -> [String]?) -> Bool {
         let inside = { (bundle as NSString).appendingPathComponent($0) }
         let lists = { listed.contains(inside($0).lowercased()) }
@@ -957,8 +957,8 @@ public enum PackageReceipts {
             .allSatisfy { lists($0) || namesInside(inside($0)) == nil }
     }
 
-    /// A folder with an extension and an `Info.plist` in `Contents`, or in `Resources` for a framework. A dot alone
-    /// is no bundle: `Logitech.localized` is a plain folder.
+    /// A folder with an extension, or a version of a framework, with an `Info.plist` in `Contents` or in `Resources`. A
+    /// dot alone is no bundle: `Logitech.localized` is a plain folder.
     private static func isBundle(_ path: String, exists: (String) -> Bool) -> Bool {
         let versions = (path as NSString).deletingLastPathComponent as NSString
         let isAVersion = versions.lastPathComponent == "Versions"

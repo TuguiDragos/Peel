@@ -229,9 +229,9 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         return deleted
     }
 
-    /// Returns a copy that notes whether what the installed cask put on the Mac is all gone, asked of the disk now: its
-    /// apps, or, with none, the receipts in `receipts` of the packages it installed. An app on a disk that is not
-    /// connected is not gone.
+    /// Returns a copy that notes what the disk says now of what the installed cask put on the Mac: whether an upgrade
+    /// stopped midway, whether it is all gone, which with no app the receipts in `receipts` tell, and whether changing
+    /// it takes an administrator. An app on a disk that is not connected is not gone.
     public func checkingWhatItInstalled(
         receipts: URL = URL(filePath: "/private/var/db/receipts", directoryHint: .isDirectory)
     ) -> HomebrewPackage {

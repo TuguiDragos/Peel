@@ -206,7 +206,7 @@ public struct DuplicateFolderGroup: Sendable, Hashable, Identifiable {
         folders.first?.fileCount ?? 0
     }
 
-    /// Every folder that may move but the first, or every one while the person keeps another.
+    /// Every folder that may move but the first, or all while the person keeps another, never one in `/Users/Shared`.
     public var suggestedFolders: [DuplicateFolder] {
         let mayGo = folders.contains { $0.heldBack == .inAFolderYouKeep } ? folders[...] : folders.dropFirst()
         return mayGo.filter { $0.heldBack == nil && !$0.isSharedWithEveryone }

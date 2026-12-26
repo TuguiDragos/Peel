@@ -15,8 +15,8 @@ extension URL {
         return lstat(PathPattern.comparablePath(of: self), &info) == 0 && info.st_mode & S_IFMT == S_IFLNK
     }
 
-    /// True for a link, or for a place in `home` that Peel reaches through one. macOS keeps links of its own above the
-    /// home, such as `/var`, so a place outside it counts only when it is a link itself.
+    /// True for a link, for a place in `home` that Peel reaches through one, and for a place on a disk that does not
+    /// answer. macOS keeps links of its own above the home, such as `/var`, so a link on the way counts only inside it.
     /// The place itself is asked last, since its disk may never answer.
     func isBehindALink(in home: URL) -> Bool {
         TrashService.hasALinkOnTheWay(self, below: home) || isOnASilentDisk || isSymbolicLink

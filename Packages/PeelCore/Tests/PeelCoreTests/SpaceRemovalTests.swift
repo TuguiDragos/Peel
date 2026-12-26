@@ -1275,8 +1275,8 @@ struct SpaceRemovalTests {
         #expect(running.withLock { $0.most } == LeftoverScanner.concurrentMeasurements)
     }
 
-    /// An area's plan is made again when the disk changes: what the person chose stays chosen while it is still
-    /// there, and nothing is selected for them, in the first plan or among the children new to the area.
+    /// A plan made again as the disk changes keeps what the person chose and is still there, but for a child Peel
+    /// recommended and no longer does, and selects nothing for them, in the first plan or among the new children.
     @Test func aPlanMadeAgainKeepsWhatThePersonChose() {
         let caches = URL(filePath: "/Users/x/Library/Caches", directoryHint: .isDirectory)
         let (kept, deselected, chosenByHand, unmeasured, new, gone, noLongerMeasured) = (

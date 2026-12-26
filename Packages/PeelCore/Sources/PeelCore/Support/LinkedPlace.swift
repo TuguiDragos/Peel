@@ -1,8 +1,8 @@
 public import Foundation
 internal import PeelPrivileged
 
-/// A place a scan leaves out because Peel reaches it through a link, which Peel does not look through, with that link
-/// and where it leads, so the person can find what was not searched.
+/// A place a scan leaves out, named so the person can find what was not searched: one Peel reaches through a link,
+/// which it does not look through, with that link and where it leads, or one on a disk that does not answer.
 public struct LinkedPlace: Sendable, Hashable {
     /// The place left out, as the scan names it.
     public let url: URL

@@ -352,7 +352,7 @@ public enum ProtectedData: Sendable {
 
     /// Whether a path under a `Caches` folder is at or inside one of those folders, or holds one a level or two
     /// down, and whether a Library's `Caches` folder holds one three levels down, which is how deep they sit
-    /// (`Caches/JetBrains/<product>/LocalHistory`). It reads the disk, so it needs the path as spelled on disk.
+    /// (`Caches/JetBrains/<product>/LocalHistory`), or what rclone keeps nowhere else. The path is as spelled on disk.
     public static func holdsWorkKeptInACache(_ path: String) -> Finding {
         guard let whole = WholeLook.current else { return workKeptInACache(path) }
         return whole.remembered("work", in: path) { workKeptInACache(path) }

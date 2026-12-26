@@ -4,10 +4,10 @@ public import Foundation
 /// helper comes and goes.
 ///
 /// When an app comes to stay, what it holds was chosen for it going, so none of it stays selected: its files would
-/// go and leave it without them. When it can go again, Peel's suggestion comes back for it only if the person left
-/// the selection as Peel made it. On several apps' page, an app whose bundle the person deselects stays too, and
-/// selecting the bundle again brings back its files as they were (`personChanged(from:to:in:)`). Two copies of an
-/// app share its files, which stay while either copy does, and each copy's bundle goes or stays on its own.
+/// go and leave it without them. When it can go again, Peel's suggestion comes back as the person had changed it,
+/// unless the selection was changed meanwhile. On several apps' page, an app whose bundle the person deselects stays
+/// too, and selecting the bundle again brings back its files as they were (`personChanged(from:to:in:)`). Two copies of
+/// an app share its files, which stay while either copy does, and each copy's bundle goes or stays on its own.
 public struct UninstallSelection: Sendable {
     /// Whether an app stays, and what it holds: its files, and the bundle of each chosen copy.
     private struct App {

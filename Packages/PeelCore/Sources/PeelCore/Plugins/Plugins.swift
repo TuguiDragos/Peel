@@ -297,7 +297,7 @@ public enum Plugins {
     private static let webKitPlugInType = "WBPL".utf8.reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
 
     /// The plug-ins in the user's Library and the Mac's, each with its kind, whether it is there for every account,
-    /// and whether it is the copy Mail keeps of one. A folder that is there and can't be listed joins `unreadable`.
+    /// and whether it is the copy Mail keeps of one. What is there and can't be read joins `unreadable`.
     static func installed(
         in environment: SearchEnvironment, unreadable: inout [URL]
     ) async -> [(url: URL, category: Plugin.Category, isForAllUsers: Bool, isMailsCopy: Bool)] {

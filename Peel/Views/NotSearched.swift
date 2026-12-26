@@ -1,8 +1,8 @@
 import PeelCore
 import SwiftUI
 
-/// What a list says of a place it leaves out because Peel reaches it through a link, which Peel does not look through:
-/// a row for each place under the heading Not Searched, at the end of the list, with where its link leads.
+/// What a list says of a place it leaves out, reached through a link or on a disk that does not answer: a row for each
+/// under the heading Not Searched, at the end of the list, with where its link leads.
 enum NotSearched {
     static let heading: LocalizedStringResource = "Not Searched"
 
@@ -51,8 +51,8 @@ enum NotSearched {
     }
 }
 
-/// A place left out, as a row of a list whose rows carry a symbol: the link's symbol, the place, its details, and the
-/// link itself in Finder.
+/// A place left out, as a row of a list whose rows carry a symbol: the link's or the disk's symbol, the place, its
+/// details, and the way to it in Finder.
 struct NotSearchedRow: View {
     let place: LinkedPlace
 

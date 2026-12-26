@@ -227,9 +227,9 @@ struct OpenFiles {
         return named.allSatisfy(\.hasNoDockIcon) ? .heldOpenWithoutADockIcon(by: programs) : .heldOpen(by: programs)
     }
 
-    /// The scripts a process runs when its program is one that runs a script named as an argument (Node.js, Deno,
-    /// Bun, Python, Ruby or Perl): it loads from beside each as long as it runs, as a program runs from its own file.
-    /// A relative name counts when it names a file in the folder the process works in.
+    /// The scripts named to a program that runs them (Node.js, Deno, Bun, Python, Ruby or Perl), and the command it was
+    /// started by: it loads from beside each as long as it runs, as a program runs from its own file. A relative name
+    /// counts when it names a file in the folder the process works in.
     private static func scripts(runBy pid: pid_t, program: String?) -> [String] {
         // The Python that Xcode, Homebrew and python.org install runs as `Python`.
         guard let name = program.map({ URL(filePath: $0).lastPathComponent.lowercased() }),

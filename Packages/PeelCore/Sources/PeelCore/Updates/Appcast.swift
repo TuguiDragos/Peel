@@ -77,7 +77,7 @@ enum Appcast {
         }
     }
 
-    /// The system picks a language even when none matches, so its pick counts only when the user reads that language.
+    /// The system picks a language even when none matches: its pick counts only if the user reads it and notes have it.
     static func preferred<Value>(
         _ notes: [(language: String, value: Value)],
         languages: [String] = Locale.preferredLanguages
