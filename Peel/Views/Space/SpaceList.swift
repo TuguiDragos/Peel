@@ -40,7 +40,7 @@ struct SpaceList: View {
 
         List(selection: $space.selection) {
             if let report = space.report {
-                strip(of: report)
+                strip
                     .listRowSeparator(.hidden)
                 ClosedPlacesNotice(
                     needsFullDiskAccess: report.needsFullDiskAccess,
@@ -89,13 +89,13 @@ struct SpaceList: View {
         .scrollBarBelowSectionHeaders(space.report?.items.isEmpty == false)
         .scanState(
             space.report != nil ? .content : space.scanRun.wasStopped ? .stopped : .scanning(.walk),
-            scan: space.scanRun, rows: space.report.map { Self.rows(of: $0, strip: strip(of: $0)) }
+            scan: space.scanRun, rows: space.report.map { Self.rows(of: $0, strip: strip) }
         ) {
             EmptyView()
         } skeleton: {
             SpaceSkeleton()
         }
-        .remembersSkeletonShape(of: .space) { space.report.map { SpaceSkeleton.shape(of: $0, strip: strip(of: $0)) } }
+        .remembersSkeletonShape(of: .space) { space.report.map { SpaceSkeleton.shape(of: $0, strip: strip) } }
         .columnSearch(
             text: $searchText, prompt: "Search Space",
             when: space.report?.items.isEmpty == false || space.report == nil && !space.scanRun.wasStopped
@@ -121,6 +121,7 @@ struct SpaceList: View {
             }
             ToolbarItem {
                 RescanButton(isDisabled: space.isRemoving, scan: space.scanRun) {
+                    Task { await space.listSnapshots() }
                     await space.rescan()
                 }
             }
@@ -134,7 +135,9 @@ struct SpaceList: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if #available(macOS 27, *) { Task { await space.readAppleIntelligence() } }
             Task { await space.readDisks() }
+            Task { await space.listSnapshots() }
         }
+        .task { await space.listSnapshots() }
         .task(id: space.scansShown) { await space.askAgainForWhatRanOutOfTime() }
         .rescanOnExclusionChange("SpaceList") { await space.refresh() }
         .rescanAfterPutBack(.space) { await space.refresh() }
@@ -152,14 +155,14 @@ struct SpaceList: View {
         )
     }
 
-    private func strip(of report: SpaceReport) -> DiskStrip {
+    private var strip: DiskStrip {
         let appleIntelligence: Int64? = if #available(macOS 27, *), space.appleIntelligenceIsOn {
             AppleIntelligence.onThisMac
         } else {
             nil
         }
         return DiskStrip(
-            disks: space.disks, snapshots: report.snapshots, appleIntelligence: appleIntelligence,
+            disks: space.disks, snapshots: space.snapshots, appleIntelligence: appleIntelligence,
             hasModels: space.hasModels, models: space.models,
             modelsLastTime: space.models == nil ? SpaceSkeleton.modelsLastTime : nil,
             aboutModels: space.models.map(modelsLine)

@@ -889,6 +889,8 @@ Every change is below, in detail.
   Peel leaves them in place everywhere else too, as in File Search.
 - On the page of an area, the note about developer tools keeps its height while Peel measures their folders. In some
   languages the list under it moved when the size came.
+- Space shows its areas without waiting for the list of the snapshots kept on each disk. On a Mac where macOS did not
+  answer about them, the page stayed empty for up to 30 seconds for each disk after the areas were measured.
 - The line on AI models and datasets comes with the areas, and only its size can come later, since Peel measures them
   beside the areas rather than after them. The areas under it moved down when it came.
 - When a rescan brings that line or takes it away, the list fades in once, as it does for an area, and the bar of the

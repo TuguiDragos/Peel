@@ -126,8 +126,6 @@ public struct DiskSnapshots: Sendable, Hashable {
 
 public struct SpaceReport: Sendable {
     public let items: [SpaceItem]
-    /// The local snapshots of each disk Space shows.
-    public let snapshots: [DiskSnapshots]
     public let needsFullDiskAccess: Bool
     /// The places of areas that are links, or that Peel reaches only through one, which Peel does not follow.
     public var keptElsewhere: [LinkedPlace] = []
@@ -920,7 +918,6 @@ public enum SpaceInventory {
 
         return SpaceReport(
             items: items,
-            snapshots: await DiskSpace.snapshots(home: home),
             needsFullDiskAccess: items.contains(where: \.needsFullDiskAccess),
             keptElsewhere: keptElsewhere.map { LinkedPlace($0, home: home) }
         )

@@ -29,13 +29,10 @@ struct SpaceDisksTests {
         try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
         let top = try #require(PrivilegedPathPolicy.resolvedPath(disk.url.path(percentEncoded: false)))
 
-        let report = await SpaceInventory.scan(
-            home: home, root: try directory.directory("root"), minimumSize: 1, measure: LeftoverScanner.walk,
-            simctlRuntimeHelp: { nil }
-        )
+        let snapshots = await DiskSpace.snapshots(home: home)
 
-        #expect(report.snapshots.map(\.volume) == [LocalSnapshots.volume, top])
-        #expect(report.snapshots.last?.snapshots == [], "an APFS disk with none")
+        #expect(snapshots.map(\.volume) == [LocalSnapshots.volume, top])
+        #expect(snapshots.last?.snapshots == [], "an APFS disk with none")
         withExtendedLifetime(disk) {}
     }
 

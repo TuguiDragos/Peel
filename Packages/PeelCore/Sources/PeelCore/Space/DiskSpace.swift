@@ -29,13 +29,13 @@ public struct DiskSpace: Sendable, Hashable {
         return disks
     }
 
-    static func snapshots(home: URL) async -> [DiskSnapshots] {
-        var each: [DiskSnapshots] = []
-        for place in places(home: home) {
+    /// The local snapshots of each disk Space shows, which can take `diskutil` as long as `LocalSnapshots.list` waits.
+    @concurrent
+    public static func snapshots(home: URL = .homeDirectory) async -> [DiskSnapshots] {
+        await places(home: home).concurrentMap(width: 2) { place in
             let volume = snapshotVolume(of: place)
-            each.append(DiskSnapshots(volume: volume, snapshots: await LocalSnapshots.list(volume: volume)))
+            return DiskSnapshots(volume: volume, snapshots: await LocalSnapshots.list(volume: volume))
         }
-        return each
     }
 
     /// A place on each disk Space shows: the home, after the startup disk when the home is kept elsewhere.

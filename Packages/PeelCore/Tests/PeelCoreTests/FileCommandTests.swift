@@ -651,7 +651,7 @@ struct FileCommandTests {
         messages.unread = messages.urls
         messages.late = [home.appending(path: "Library/Attachments")]
         let report = SpaceReport(
-            items: [messages], snapshots: [], needsFullDiskAccess: true, keptElsewhere: [LinkedPlace(link, home: home)]
+            items: [messages], needsFullDiskAccess: true, keptElsewhere: [LinkedPlace(link, home: home)]
         )
 
         let json = try json(of: SpaceCommand.report(for: report))

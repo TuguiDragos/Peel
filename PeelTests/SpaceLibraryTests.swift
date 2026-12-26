@@ -211,12 +211,31 @@ struct SpaceLibraryTests {
         #expect(scans.withLock { $0 } == 1)
     }
 
+    @Test(.untilItIsAHang) func aListingOfSnapshotsThatEndsAfterANewerOneIsDropped() async throws {
+        let (answers, answered) = AsyncStream.makeStream(of: Void.self)
+        let kept = DiskSnapshots(volume: "/Volumes/Example", snapshots: nil), calls = Mutex(0)
+        let space = SpaceLibrary(listingSnapshots: {
+            let call = calls.withLock { $0 += 1; return $0 }
+            guard call == 1 else { return [kept] }
+            for await _ in answers { break }
+            return []
+        })
+        let first = Task { await space.listSnapshots() }
+        try await until("the first listing waits") { calls.withLock { $0 } == 1 }
+
+        await space.listSnapshots()
+        answered.yield()
+        await first.value
+
+        #expect(space.snapshots == [kept])
+    }
+
     private nonisolated static func report(ranOutOfTime: Bool) -> SpaceReport {
         var item = SpaceItem(
             id: "caches", category: .library, urls: [URL(filePath: "/Users/x/Library/Caches")],
             size: SizeTotal(known: ranOutOfTime ? 0 : 60_000_000, isComplete: !ranOutOfTime), handling: .trash
         )
         item.ranOutOfTime = ranOutOfTime
-        return SpaceReport(items: [item], snapshots: [], needsFullDiskAccess: false)
+        return SpaceReport(items: [item], needsFullDiskAccess: false)
     }
 }

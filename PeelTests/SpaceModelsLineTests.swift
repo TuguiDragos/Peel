@@ -62,7 +62,7 @@ struct SpaceModelsLineTests {
     @Test func theColumnFadesWhenTheLineComesOrGoesAndNeverForItsFigure() {
         func rows(models size: Int64?, needsFullDiskAccess: Bool = false) -> [AnyHashable] {
             SpaceList.rows(
-                of: SpaceReport(items: [], snapshots: [], needsFullDiskAccess: needsFullDiskAccess),
+                of: SpaceReport(items: [], needsFullDiskAccess: needsFullDiskAccess),
                 strip: DiskStrip(disks: [], snapshots: [], hasModels: size != nil, models: size.map { Self.size($0) })
             )
         }

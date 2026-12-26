@@ -8,6 +8,9 @@ final class SpaceLibrary: RowSelection {
     /// The disks the bands show, read on their own: after each scan, when the page appears, and when Peel comes
     /// forward.
     private(set) var disks: [DiskSpace] = []
+    /// The local snapshots of each of them, listed beside the scan, which does not wait for `diskutil`.
+    private(set) var snapshots: [DiskSnapshots] = []
+    @ObservationIgnored private var snapshotListing = 0
     /// Whether Apple Intelligence is turned on, which macOS 27's bands need before they say what it can keep.
     private(set) var appleIntelligenceIsOn = false
     /// The scan this page runs, which a newer one or the Stop button ends.
@@ -40,6 +43,7 @@ final class SpaceLibrary: RowSelection {
     private let listsModels: @Sendable (Exclusions) async -> Bool?
     private let findModels: @Sendable (Exclusions) async -> [DeveloperEnvironment.Location]
     private let scan: @Sendable (Set<String>, Exclusions) async -> SpaceReport
+    private let findSnapshots: @Sendable () async -> [DiskSnapshots]
     private let askAgainDelay: Duration
 
     init(
@@ -54,12 +58,16 @@ final class SpaceLibrary: RowSelection {
         scanning scan: @escaping @Sendable (Set<String>, Exclusions) async -> SpaceReport = {
             await SpaceInventory.scan(keeping: $0, exclusions: $1)
         },
+        listingSnapshots findSnapshots: @escaping @Sendable () async -> [DiskSnapshots] = {
+            await DiskSpace.snapshots()
+        },
         askingAgainAfter askAgainDelay: Duration = .seconds(30)
     ) {
         self.makePlan = makePlan
         self.listsModels = listsModels
         self.findModels = findModels
         self.scan = scan
+        self.findSnapshots = findSnapshots
         self.askAgainDelay = askAgainDelay
     }
 
@@ -83,6 +91,14 @@ final class SpaceLibrary: RowSelection {
 
     func readDisks() async {
         disks = await DiskSpace.readEach()
+    }
+
+    func listSnapshots() async {
+        snapshotListing += 1
+        let listing = snapshotListing
+        let listed = await findSnapshots()
+        guard listing == snapshotListing, !Task.isCancelled else { return }
+        snapshots = listed
     }
 
     @available(macOS 27, *)

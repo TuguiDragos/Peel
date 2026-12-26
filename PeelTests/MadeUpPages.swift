@@ -270,10 +270,10 @@ final class MadeUpPages {
                 return [model]
             }, scanning: { _, _ in
                 await gate.pass()
-                var report = SpaceReport(items: areas, snapshots: [snapshots], needsFullDiskAccess: true)
+                var report = SpaceReport(items: areas, needsFullDiskAccess: true)
                 report.keptElsewhere = [link]
                 return report
-            })
+            }, listingSnapshots: { [snapshots] })
             return Made(view: AnyView(SpaceList().environment(library)), hasAnswer: { library.report != nil })
         case .spaceArea:
             let plan = Self.plan, area = Self.areas[0]
