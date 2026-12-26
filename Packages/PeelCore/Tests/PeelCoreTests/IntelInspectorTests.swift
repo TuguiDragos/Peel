@@ -602,6 +602,24 @@ struct IntelInspectorTests {
         #expect(command.commandFolder == .homebrew)
     }
 
+    @Test func whatAHomebrewInstalledIsUninstalledWithThatHomebrew() throws {
+        let directory = try TemporaryDirectory()
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        let wget = directory.url.appending(path: "root/usr/local/Cellar/wget/1.24/bin/wget")
+        let inso = directory.url.appending(path: "root/opt/homebrew/Caskroom/inso/12.0/inso")
+        #expect(IntelInspector.formula(holding: wget, environment: environment)?.uninstallCommand == nil)
+
+        let brew = try directory.file("root/usr/local/bin/brew")
+        try directory.setPermissions(0o755, of: brew)
+
+        #expect(IntelInspector.formula(holding: wget, environment: environment)?.uninstallCommand
+            == "\(Homebrew.wordForTerminal(running: brew)) uninstall --formula wget")
+        #expect(IntelInspector.cask(holding: inso, environment: environment)?.uninstallCommand == nil)
+    }
+
     @Test func aRuntimeLinkedIntoTheFolderIsListedWhereItIs() async throws {
         let directory = try TemporaryDirectory()
         try javaRuntime(directory, "elsewhere/libexec/openjdk.jdk", [intel], name: "Linked JDK")

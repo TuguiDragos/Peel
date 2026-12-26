@@ -743,6 +743,10 @@ Every change is below, in detail.
   is undone, and how to make it again, where it said that macOS 27 never opens an app with Rosetta.
 - A launchd job whose program is a link shows the program it runs and its size, not the link at Zero kB.
 - With Check for app updates off, the page of an app has no Updates row.
+- A command or a Java runtime from a Homebrew that the Homebrew page does not read, such as one in `/usr/local` on
+  Apple silicon, comes with the command that uninstalls it there. The page only said that it goes when Homebrew
+  uninstalls the formula, so `brew uninstall` in Terminal could delete the good copy the other Homebrew holds. The note
+  names the Homebrew that holds the package.
 
 #### Package Receipts
 

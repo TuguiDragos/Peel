@@ -119,7 +119,13 @@ struct IntelDetailView: View {
             }
 
             Section {
-                let advice = advice
+                let package = Self.package(
+                    holding: finding, among: homebrew.packages, of: homebrew.installation?.prefix
+                )
+                // Shown once Homebrew has answered, or the button to its page would take its place a moment later.
+                let command = package == nil && (homebrew.packages != nil || !homebrew.isInstalled)
+                    ? finding.formula?.uninstallCommand ?? finding.cask?.uninstallCommand : nil
+                let advice = Self.advice(for: finding, hasReceipt: receipt != nil)
                 HStack(spacing: 8) {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(advice.step)
@@ -129,7 +135,10 @@ struct IntelDetailView: View {
                         }
                     }
                     Spacer(minLength: 8)
-                    review(of: app)
+                    review(of: app, package: package)
+                }
+                if let command {
+                    CopyableLines(caption: Text("Run this in Terminal to uninstall it."), lines: [command])
                 }
             } header: {
                 Text("What to Do About It")
@@ -152,19 +161,20 @@ struct IntelDetailView: View {
 
     /// The formula or cask that installed it, when the Homebrew page lists it: that page reads one Homebrew, which
     /// may be another than the one that installed it.
-    private var packageOnTheHomebrewPage: HomebrewPackage.ID? {
+    static func package(
+        holding finding: IntelFinding, among packages: [HomebrewPackage]?, of prefix: URL?
+    ) -> HomebrewPackage.ID? {
         let installed: (name: String, kind: HomebrewPackage.Kind, prefix: URL)? =
             finding.formula.map { ($0.name, .formula, $0.prefix) } ?? finding.cask.map { ($0.token, .cask, $0.prefix) }
         guard let installed,
-              homebrew.installation.map({ PathPattern.comparablePath(of: $0.prefix) })
-                  == PathPattern.comparablePath(of: installed.prefix)
+              prefix.map(PathPattern.comparablePath(of:)) == PathPattern.comparablePath(of: installed.prefix)
         else { return nil }
-        return homebrew.packages?.first { $0.kind == installed.kind && $0.name == installed.name }?.id
+        return packages?.first { $0.kind == installed.kind && $0.name == installed.name }?.id
     }
 
     /// The button that leads to the page where this can be dealt with.
     @ViewBuilder
-    private func review(of app: InstalledApp?) -> some View {
+    private func review(of app: InstalledApp?, package: HomebrewPackage.ID?) -> some View {
         if let app {
             let button = Button("Review in Applications") {
                 library.selection = app.id
@@ -189,7 +199,7 @@ struct IntelDetailView: View {
                 Navigator.shared.requestedTool = .packages
             }
             .buttonStyle(.borderedProminent)
-        } else if let package = packageOnTheHomebrewPage {
+        } else if let package {
             Button("Review in Homebrew") {
                 homebrew.selection = .package(package)
                 Navigator.shared.requestedTool = .homebrew
@@ -218,28 +228,32 @@ struct IntelDetailView: View {
         var why: LocalizedStringResource?
     }
 
-    private var advice: Advice {
-        Self.advice(
-            for: finding.kind, formula: finding.formula?.name, cask: finding.cask?.token,
-            isOnThePlugInsPage: finding.isOnThePlugInsPage, hasReceipt: receipt != nil
-        )
-    }
-
     /// A driver, a tool in `/usr/local`, or a plug-in the Plug-ins page doesn't list is left to the software that
     /// installed it, which knows what else goes with it.
-    static func advice(
-        for kind: IntelFinding.Kind, formula: String?, cask: String?, isOnThePlugInsPage: Bool, hasReceipt: Bool
-    ) -> Advice {
+    static func advice(for finding: IntelFinding, hasReceipt: Bool) -> Advice {
         let withItsSoftware = Advice(
             step: "Remove it with its software", why: "The software that installed it may have an uninstaller of its own."
         )
-        switch kind {
-        case .commandLineTool where formula != nil:
+        // A Mac can have two Homebrews, each with a package of the same name.
+        if let formula = finding.formula {
+            let homebrew = formula.prefix.fullPath
+            return finding.kind == .javaRuntime
+                ? Advice(
+                    step: "Remove it with Homebrew",
+                    why: "The Homebrew in \(homebrew) installed it with the formula \(formula.name), so uninstall that formula rather than moving the folder."
+                )
+                : Advice(
+                    step: "Installed by Homebrew",
+                    why: "It goes when the Homebrew in \(homebrew) uninstalls the formula \(formula.name)."
+                )
+        }
+        if let cask = finding.cask {
             return Advice(
-                step: "Installed by Homebrew", why: "It goes when Homebrew uninstalls the formula \(formula ?? "")."
+                step: "Installed by Homebrew",
+                why: "It goes when the Homebrew in \(cask.prefix.fullPath) uninstalls the cask \(cask.token)."
             )
-        case .commandLineTool where cask != nil:
-            return Advice(step: "Installed by Homebrew", why: "It goes when Homebrew uninstalls the cask \(cask ?? "").")
+        }
+        switch finding.kind {
         case .driver, .commandLineTool:
             return withItsSoftware
         case .app:
@@ -249,16 +263,11 @@ struct IntelDetailView: View {
                 step: "Comes with its app", why: "It cannot be removed on its own. An update of the app may replace it."
             )
         case .plugin:
-            return isOnThePlugInsPage ? Advice(step: "Remove it in Plug-ins") : withItsSoftware
+            return finding.isOnThePlugInsPage ? Advice(step: "Remove it in Plug-ins") : withItsSoftware
         case .backgroundItem:
             return Advice(
                 step: "Remove it with its software",
                 why: "Background Items moves only the file of the job, not the program it runs."
-            )
-        case .javaRuntime where formula != nil:
-            return Advice(
-                step: "Remove it with Homebrew",
-                why: "Homebrew installed it with the formula \(formula ?? ""), so uninstall that formula rather than moving the folder."
             )
         case .javaRuntime where hasReceipt:
             return Advice(

@@ -85336,6 +85336,7 @@
       }
     },
     "Homebrew installed it with the formula %@, so uninstall that formula rather than moving the folder." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -100935,6 +100936,7 @@
       }
     },
     "It goes when Homebrew uninstalls the cask %@." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -101041,6 +101043,7 @@
       }
     },
     "It goes when Homebrew uninstalls the formula %@." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -101142,6 +101145,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "當Homebrew解除安裝formula「%@」時，它會一併移除。"
+          }
+        }
+      }
+    },
+    "It goes when the Homebrew in %@ uninstalls the cask %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It goes when the Homebrew in %1$@ uninstalls the cask %2$@."
+          }
+        }
+      }
+    },
+    "It goes when the Homebrew in %@ uninstalls the formula %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It goes when the Homebrew in %1$@ uninstalls the formula %2$@."
           }
         }
       }
@@ -231125,6 +231148,7 @@
         }
       }
     },
+    "Run this in Terminal to uninstall it." : {},
     "Run this in Terminal, enter an administrator name and password, then restart.\nOther apps may then ask again for this approval." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -264843,6 +264867,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dock仍顯示%@：macOS沒有儲存對Dock的變更。"
+          }
+        }
+      }
+    },
+    "The Homebrew in %@ installed it with the formula %@, so uninstall that formula rather than moving the folder." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The Homebrew in %1$@ installed it with the formula %2$@, so uninstall that formula rather than moving the folder."
           }
         }
       }

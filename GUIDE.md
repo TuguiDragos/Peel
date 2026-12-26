@@ -434,9 +434,10 @@ Intel Software shows what still needs Rosetta, which macOS 27 is the last releas
 - the commands in `/usr/local`, in `/opt/homebrew` (Homebrew), in `/opt/local` (MacPorts), and in `~/bin` and
   `~/.local/bin` in your home folder
 
-A command from Homebrew comes with the formula or cask that installed it. A command from MacPorts comes with the
-step MacPorts itself gives, `sudo port migrate`. The page names any folder or program it could not read, since
-something there may need Rosetta too.
+A command from Homebrew comes with the formula or cask that installed it, and with the command that uninstalls it
+when the Homebrew page reads another Homebrew. A command from MacPorts comes with the step MacPorts itself gives,
+`sudo port migrate`. The page names any folder or program it could not read, since something there may need Rosetta
+too.
 
 ### Homebrew
 
