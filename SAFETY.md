@@ -1327,6 +1327,9 @@ there to prove it. Any folder its tool tagged as a cache (`CACHEDIR.TAG`) is lis
 
 - **Nothing is selected for you.** Select Recommended passes by a project changed in the last 7 days, or whose last
   change Peel could not tell, and what may not come back by itself, such as installed packages. The row says why.
+- **What counts as a change** is a file of the project written since, or a change in its Git repository. What a build
+  or Peel took out of the project does not count, and neither does the `.DS_Store` Finder writes in a folder it has
+  shown.
 - **What a build makes again.** Build Artifacts recommends what a build or a package manager makes again from the
   files of the project, such as `DerivedData`, `.build`, and `.next`, once Peel can tell that nothing in the project
   has changed for a week. That includes `node_modules` and `Pods`, which `npm install` and `pod install` put back from

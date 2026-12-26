@@ -2434,6 +2434,51 @@ struct ProjectArtifactsTests {
         #expect(!artifact.isRecommended)
     }
 
+    @Test func anArtifactThatLeftDoesNotDateTheProjectAroundIt() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("acme/package.json", contents: Data(#"{ "workspaces": ["apps/*"] }"#.utf8))
+        try directory.file("acme/package-lock.json")
+        try directory.file("acme/node_modules/react/index.js", bytes: 16)
+        try directory.file("acme/apps/web/package.json")
+        try directory.file("acme/apps/web/next.config.ts")
+        try directory.file("acme/apps/web/.next/server/page.js", bytes: 16)
+        try age(directory.url, days: 60)
+        let acme = directory.url.appending(path: "acme", directoryHint: .isDirectory)
+        let found = await ProjectArtifacts.scan(roots: [acme]).artifacts
+        let root = try #require(found.first { $0.name == "node_modules" })
+        let inside = try #require(found.first { $0.name == ".next" })
+        #expect(root.isRecommended && inside.isRecommended)
+
+        try FileManager.default.moveItem(at: inside.url, to: directory.url.appending(path: "moved"))
+
+        #expect(await ProjectArtifacts.changedSinceScan([root], among: found).isEmpty)
+        let again = await ProjectArtifacts.scan(roots: [acme]).artifacts
+        #expect(again.first { $0.name == "node_modules" }?.isRecommended == true)
+    }
+
+    @Test func whatFinderWritesAndAWrongClockDateNoProject() async throws {
+        let directory = try TemporaryDirectory()
+        let projects = ["finder", "clock", "edited", "document"]
+        for project in projects {
+            for name in ["package.json", "package-lock.json", "index.js", "node_modules/left-pad/index.js"] {
+                try directory.file("Code/\(project)/\(name)")
+            }
+        }
+        try directory.file("Code/document/Notes.rtfd/TXT.rtf")
+        try age(directory.url, days: 60)
+        try directory.file("Code/finder/.DS_Store")
+        for (name, days) in [("clock/index.js", 400.0), ("edited/index.js", 0), ("document/Notes.rtfd", 0)] {
+            let path = directory.url.appending(path: "Code/\(name)").path(percentEncoded: false)
+            let date = Date.now.addingTimeInterval(days * 24 * 3_600)
+            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: path)
+        }
+
+        let found = await ProjectArtifacts.scan(roots: [directory.url.appending(path: "Code")]).artifacts
+
+        let kept = found.filter { !$0.isRecommended }.map(\.project.lastPathComponent)
+        #expect(found.count == 4 && Set(kept) == ["edited", "document"])
+    }
+
     @Test func readsTheFolderAfterAGitFile() throws {
         let directory = try TemporaryDirectory()
         try directory.file("Project/package.json", bytes: 16)

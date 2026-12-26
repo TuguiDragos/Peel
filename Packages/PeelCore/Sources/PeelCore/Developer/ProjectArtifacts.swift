@@ -1872,23 +1872,30 @@ public enum ProjectArtifacts {
     private static let gitMarks = ["index", "HEAD", "logs/HEAD"]
 
     /// What the read of a project's last change passes by besides its artifacts: Git's own store, which its marks
-    /// answer for, and installed packages, which change when they are installed rather than when anyone works.
-    private static let passedByForActivity: Set<String> = [".git", "node_modules"]
+    /// answer for, installed packages, which change when installed, and what Finder writes in a folder it has shown.
+    private static let passedByForActivity: Set<String> = [".git", "node_modules", ".DS_Store"]
 
-    /// Stops at the first change within `recentlyActive`, which alone answers the question.
+    /// Stops at the first change within `recentlyActive`, which alone answers the question. The date of a plain folder
+    /// does not count: it says only that something came or went, as an artifact Peel moved.
     static func lastActivity(
         in project: URL,
         ignoring artifacts: Set<String>,
         isGivenUp: () -> Bool = { false }
     ) -> (date: Date?, isCertain: Bool) {
-        let cutoff = Date.now.addingTimeInterval(-recentlyActive)
+        let now = Date.now
+        let cutoff = now.addingTimeInterval(-recentlyActive), tomorrow = now.addingTimeInterval(24 * 3_600)
         var newest: Date?
+        // A date past tomorrow comes from a wrong clock.
+        func isRecent(_ date: Date) -> Bool {
+            guard date <= tomorrow else { return false }
+            newest = newest.map { max($0, date) } ?? date
+            return date > cutoff
+        }
         let gitDirectory = GitIndex.gitDirectory(at: project.appending(path: ".git"))
         for mark in gitDirectory.map({ directory in gitMarks.map { directory.appending(path: $0) } }) ?? [] {
             guard let date = try? mark.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
             else { continue }
-            if newest == nil || date > newest! { newest = date }
-            if date > cutoff { return (date, true) }
+            if isRecent(date) { return (date, true) }
         }
 
         guard let enumerator = FileManager.default.enumerator(
@@ -1916,10 +1923,11 @@ public enum ProjectArtifacts {
             }
             samples += 1
             guard samples <= maximumActivitySamples else { return (newest, false) }
-            guard let date = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+            guard let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .isDirectoryKey]),
+                  let date = values.contentModificationDate,
+                  values.isDirectory != true || (!url.pathExtension.isEmpty && url.isAPackage)
             else { continue }
-            if newest == nil || date > newest! { newest = date }
-            if date > cutoff { return (date, true) }
+            if isRecent(date) { return (date, true) }
         }
         return (newest, newest != nil || sawAnything)
     }

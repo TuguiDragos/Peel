@@ -930,6 +930,10 @@ Every change is below, in detail.
 
 #### Build Artifacts
 
+- Moving what the build of one package left, such as the `.next` of an app in a monorepo, no longer makes the project
+  around it look changed. In the same move, the `node_modules` of that project was refused as changed since the scan, and
+  Select Recommended then left it out for a week. So it was with a repository whose worktrees are inside it.
+- A `.DS_Store` Finder wrote, or a file dated in the future, no longer counts as a change in a project.
 - A folder your account cannot move, such as the `node_modules` of a project built with `sudo`, or one locked in
   Finder, is left alone with the reason, here and in `peel projects`. It was recommended, and then refused.
 - On a disk that keeps no marks of its own, such as exFAT or FAT, Leave these out of Time Machine says why it marks
