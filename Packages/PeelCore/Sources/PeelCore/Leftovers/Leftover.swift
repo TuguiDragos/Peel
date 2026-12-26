@@ -287,6 +287,11 @@ public enum HoldBack: String, Sendable, Hashable {
             || self == .inAFolderYouKeep
     }
 
+    /// True when nothing takes the item out of its folder, which `ParentAccess` says.
+    public var cannotLeaveItsFolder: Bool {
+        [.onAReadOnlyDisk, .locked, .inALockedFolder, .beyondTheHelper].contains(self)
+    }
+
     /// Why what a walk saw leaves a folder to be chosen by hand: a wallet, a signing key, or a repository inside may
     /// exist nowhere else, and a folder the walk could not see into is not known to be empty.
     static func seen(in contents: FolderContents?) -> HoldBack? {

@@ -1467,6 +1467,9 @@ A copy marked Stays is never moved, and its note says why.
 - **Keep its copies.** A copy in a folder you keep, chosen in Scan Settings or with `peel duplicates --keep <folder>`,
   stays the same way, and the others of its group can all go. No folder that is that folder, holds it, or sits in it
   is offered.
+- **A copy nothing can move.** One locked in Finder, itself or the folder it is in, or one in a folder your account
+  may not change, is never selected, and what it holds is not counted in what would be freed. When it is the copy Peel
+  suggests keeping, the others of its group can still go. The same holds for a whole folder.
 - **A copy that syncs to your other devices** is listed and never selected or moved, since the Trash would take it
   from your other devices too. That covers a copy in iCloud Drive, in what Desktop and Documents hold when they are in
   iCloud, or in a folder a sync app keeps in step. Beside a copy on this Mac it is marked Stays, and a group whose

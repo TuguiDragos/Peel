@@ -23,10 +23,10 @@ struct DuplicateFinderTests {
     @Test func oneCopyOfAGroupCanNeverBeSelected() {
         let copies = ["/a/one", "/b/one", "/c/one"].map { URL(filePath: $0) }
 
-        #expect(DuplicateScan.canChange(copies[0], among: copies, selected: []))
-        #expect(DuplicateScan.canChange(copies[1], among: copies, selected: [copies[0]]))
-        #expect(!DuplicateScan.canChange(copies[2], among: copies, selected: [copies[0], copies[1]]))
-        #expect(DuplicateScan.canChange(copies[1], among: copies, selected: [copies[0], copies[1]]), "a selected copy can always go back")
+        #expect(DuplicateScan.canChange(copies[0], staying: 3, selected: []))
+        #expect(DuplicateScan.canChange(copies[1], staying: 2, selected: [copies[0]]))
+        #expect(!DuplicateScan.canChange(copies[2], staying: 1, selected: [copies[0], copies[1]]))
+        #expect(DuplicateScan.canChange(copies[1], staying: 1, selected: [copies[0], copies[1]]), "a selected copy can always go back")
     }
 
     @Test func theStepThatLooksForFilesCountsWhatItReadBelowTheSmallestSize() async throws {
@@ -349,6 +349,48 @@ struct DuplicateFinderTests {
         #expect(held.map(name) == ["Downloads/Keep/photo.jpg"])
         #expect(suggested == ["Desktop/photo.jpg", "Documents/photo.jpg"])
         #expect(result.folderGroups.isEmpty)
+    }
+
+    @Test(.permissionsHold) func aCopyThatCannotLeaveItsFolderStaysWithTheReason() async throws {
+        let directory = try TemporaryDirectory()
+        let film = randomData(count: 4_000)
+        for folder in ["Documents", "Movies", "Archive", "Closed", "Desktop"] {
+            try directory.file("home/\(folder)/film.mov", contents: film)
+        }
+        let path = { (name: String) in directory.url.appending(path: "home/\(name)").path(percentEncoded: false) }
+        try FileManager.default.setAttributes([.creationDate: Date.distantPast], ofItemAtPath: path("Documents/film.mov"))
+        #expect(chflags(path("Movies/film.mov"), UInt32(UF_IMMUTABLE)) == 0)
+        #expect(chflags(path("Archive"), UInt32(UF_IMMUTABLE)) == 0 && chmod(path("Closed"), 0o555) == 0)
+        defer {
+            for name in ["Movies/film.mov", "Archive"] { chflags(path(name), 0) }
+            chmod(path("Closed"), 0o755)
+        }
+
+        let group = try #require(try await scan(directory).groups.first)
+        let folder = { (file: DuplicateFile) in file.url.deletingLastPathComponent().lastPathComponent }
+        let reasons = Dictionary(uniqueKeysWithValues: group.files.compactMap { file in
+            file.heldBack.map { (folder(file), $0) }
+        })
+
+        #expect(reasons == ["Movies": .locked, "Archive": .inALockedFolder, "Closed": .beyondTheHelper])
+        #expect(group.files.first.map(folder) == "Documents" && group.suggestedFiles.map(folder) == ["Desktop"])
+    }
+
+    /// Locking the original in Finder says to keep it, and it is the copy Peel keeps anyway.
+    @Test func theOthersMayGoWhenTheCopyPeelKeepsIsLocked() async throws {
+        let directory = try TemporaryDirectory()
+        let film = randomData(count: 4_000)
+        let original = try directory.file("home/Documents/film.mov", contents: film)
+        try directory.file("home/Downloads/film.mov", contents: film)
+        let path = original.path(percentEncoded: false)
+        #expect(chflags(path, UInt32(UF_IMMUTABLE)) == 0)
+        defer { chflags(path, 0) }
+
+        let group = try #require(try await scan(directory).groups.first)
+
+        #expect(names(DuplicateScan(groups: [group], unreadableLocations: [])) == [["Documents/film.mov", "Downloads/film.mov"]])
+        #expect(group.files.map(\.heldBack) == [.locked, nil])
+        #expect(group.suggestedFiles.map(\.url) == [group.files[1].url])
     }
 
     /// B was made first, so Peel's own order keeps it and offers A, which holds the folder kept.
@@ -1194,6 +1236,23 @@ struct DuplicateFinderTests {
             try #require(FileManager.default.fileExists(atPath: url.path(percentEncoded: false)), "this disk does not fold \(path)")
             #expect(!finder.canScan(url), "\(path) was offered")
         }
+    }
+
+    @Test func aDiskThatCanOnlyBeReadIsSetAsideWhereverItIsMounted() async throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        let disk = try await ScratchVolume(
+            fileSystem: "APFS", mountedAt: home.appending(path: "Disk", directoryHint: .isDirectory)
+        )
+        let link = home.appending(path: "Link")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: disk.url)
+        let finder = DuplicateFinder(homeDirectory: home)
+        #expect([disk.url, link].map(finder.refusal(of:)) == [nil, nil])
+
+        try await disk.remount(at: disk.url, readOnly: true)
+
+        #expect([disk.url, link].map(finder.refusal(of:)) == [.readOnlyDisk, .readOnlyDisk])
+        withExtendedLifetime(disk) {}
     }
 
     @Test func comparesAnotherDiskMountedInAChosenFolderOnlyWhenItIsChosen() async throws {

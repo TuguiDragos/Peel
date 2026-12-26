@@ -979,6 +979,11 @@ Every change is below, in detail.
   Choose the disk itself to compare what it holds.
 - Clicking the mark of a copy that stays opens a note with the reason, as on the other pages. It showed only while the
   pointer rested on the row, and the note beside Copies could give it the reason of another copy.
+- A copy nothing can move, such as one locked in Finder or one in a folder your account may not change, is marked Stays
+  with the reason, and so is a whole folder, here and in `peel duplicates`, whose JSON lists them under `cannotMove`. It
+  was selected and counted in what would be freed, and then refused.
+- A chosen folder on a disk that can only be read is set aside with the reason wherever the disk is mounted, and when a
+  link leads to it. Its copies were suggested, though nothing there can move.
 
 #### iCloud Drive
 

@@ -294,7 +294,7 @@ final class DuplicateLibrary {
     }
 
     func canChange(_ folder: DuplicateFolder, in group: DuplicateFolderGroup) -> Bool {
-        DuplicateScan.canChange(folder.url, among: group.folders.map(\.url), selected: selectedFolders)
+        canChange(folder, staying: staying(in: group))
     }
 
     /// How many copies of `group` are not selected, which a page counts once and gives each copy's checkbox.
@@ -303,7 +303,7 @@ final class DuplicateLibrary {
     }
 
     func canChange(_ folder: DuplicateFolder, staying: Int) -> Bool {
-        DuplicateScan.canChange(folder.url, staying: staying, selected: selectedFolders)
+        DuplicateScan.canChange(folder, staying: staying, selected: selectedFolders)
     }
 
     /// Changes nothing that would leave the group with no copy.

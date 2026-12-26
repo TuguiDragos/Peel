@@ -260,13 +260,15 @@ extension DuplicateFile {
     }
 
     /// The mark of why a copy stays: how it syncs, the Developer page's hammer for a tool's own copy, a pin for a copy
-    /// in a folder the person keeps, or a tag for the Finder tags, comment, or resource fork the others lack.
+    /// in a folder the person keeps, a tag for the Finder tags, comment, or resource fork the others lack, or a lock
+    /// for one nothing can move.
     var stayingSymbol: String {
         switch heldBack {
         case .inTheCloud: syncSymbol
         case .holdsWhatAToolKeeps: "hammer"
         case .inAFolderYouKeep: "pin"
-        default: "tag"
+        case .keepsWhatTheOthersLack: "tag"
+        default: DuplicateFolderRow.stayingSymbol
         }
     }
 

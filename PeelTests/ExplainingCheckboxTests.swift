@@ -239,7 +239,7 @@ struct ExplainingCheckboxTests {
         #expect(shown.box.accessibilityHelp() == "Copy.txt. " + String(localized: "Peel always keeps at least one copy."))
     }
 
-    @Test(arguments: [(HoldBack.inAFolderYouKeep, "pin"), (.holdsWhatAToolKeeps, "hammer")])
+    @Test(arguments: [(HoldBack.inAFolderYouKeep, "pin"), (.holdsWhatAToolKeeps, "hammer"), (.locked, "lock")])
     func aCopyThatStaysShowsWhyInPlaceOfItsBox(reason: HoldBack, symbol: String) async throws {
         let defaults = try MadeUpDefaults()
         defer { defaults.forget() }
@@ -262,6 +262,32 @@ struct ExplainingCheckboxTests {
         #expect(Self.checkbox(in: staying) == nil)
         #expect(row(reason).whyNot?.symbol == symbol)
         #expect(row(reason).whyNot?.spoken == String(localized: "Stays") + ". " + String(localized: reason.explanation))
+    }
+
+    @Test func aFolderThatStaysShowsWhyInPlaceOfItsBox() async throws {
+        let defaults = try MadeUpDefaults()
+        defer { defaults.forget() }
+        func row(_ heldBack: HoldBack?) -> DuplicateFolderRow {
+            let folders = [heldBack, nil].enumerated().map { index, heldBack in
+                DuplicateFolder(
+                    url: URL(filePath: "/org.example/\(index)/Hxe"), fileCount: 2, size: 4_000, reclaimableSize: 4_000,
+                    contents: "", entries: "", neverProjects: [], heldBack: heldBack
+                )
+            }
+            return DuplicateFolderRow(
+                duplicates: DuplicateLibrary(defaults: defaults.defaults), folder: folders[0],
+                group: DuplicateFolderGroup(id: "org.example", folders: folders), isSelected: false,
+                canChangeSelection: true
+            )
+        }
+        let movable = try await Self.laidOut(row(nil), width: 560)
+        let staying = try await Self.laidOut(row(.locked), width: 560)
+
+        #expect(Self.checkbox(in: movable) != nil, "the same wait shows the box of a folder that can go")
+        #expect(Self.checkbox(in: staying) == nil)
+        #expect(row(.locked).whyNot?.symbol == "lock")
+        #expect(row(.locked).whyNot?.spoken
+            == String(localized: "Stays") + ". " + String(localized: HoldBack.locked.explanation))
     }
 
     @Test func theFolderDuplicatesKeepsHasItsBoxLitAndSaysWhy() async throws {

@@ -83,6 +83,40 @@ struct FolderDuplicateTests {
         #expect(names(result) == [["Documents/Trip", "Archive/Documents/Trip"]])
     }
 
+    @Test func aFolderLockedInFinderStaysWithTheReason() async throws {
+        let directory = try TemporaryDirectory()
+        try trip(in: directory)
+        let path = { (name: String) in directory.url.appending(path: "home/\(name)").path(percentEncoded: false) }
+        let copies = ["Documents/Trip", "Pictures/Trip"]
+        defer { for copy in copies { chflags(path(copy), 0) } }
+
+        for (locked, suggested) in [("Documents/Trip", ["Pictures"]), ("Pictures/Trip", [])] {
+            for copy in copies { chflags(path(copy), copy == locked ? UInt32(UF_IMMUTABLE) : 0) }
+            let result = try await scan(directory)
+            let group = try #require(result.folderGroups.first, "\(locked)")
+
+            #expect(names(result) == [copies] && result.groups.isEmpty, "\(locked)")
+            #expect(group.folders.map(\.heldBack) == copies.map { $0 == locked ? .locked : nil }, "\(locked)")
+            let going = group.suggestedFolders.map { $0.url.deletingLastPathComponent().lastPathComponent }
+            #expect(going == suggested, "\(locked)")
+        }
+    }
+
+    @Test(.permissionsHold) func offersTheFoldersInsideAPairThatCannotLeave() async throws {
+        let directory = try TemporaryDirectory()
+        let contents = randomData(count: 4_000)
+        for folder in ["home/Old/Trip/Album", "home/Older/Trip/Album"] {
+            try directory.file("\(folder)/photo.jpg", contents: contents)
+        }
+        for folder in ["home/Old", "home/Older"] { try directory.setPermissions(0o555, of: folder) }
+        defer { for folder in ["home/Old", "home/Older"] { try? directory.setPermissions(0o755, of: folder) } }
+
+        let result = try await scan(directory)
+
+        #expect(names(result).map(Set.init) == [["Old/Trip/Album", "Older/Trip/Album"]])
+        #expect(result.folderGroups.first?.suggestedFolders.count == 1)
+    }
+
     @Test func offersTheCopiesOfAFolderThatSitOutsideAnOfferedPair() async throws {
         let directory = try TemporaryDirectory()
         let contents = randomData(count: 4_000)

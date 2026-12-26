@@ -23,30 +23,38 @@ struct ParentAccess {
 
     /// False on a disk mounted to be read only, where an administrator can't move it either.
     func requiresPrivileges(toRemove url: URL) -> Bool {
+        requiresPrivileges(toRemove: url, whose: Self.status(of: url))
+    }
+
+    private func requiresPrivileges(toRemove url: URL, whose status: stat?) -> Bool {
         guard !isOnAReadOnlyDisk else { return false }
         guard isWritable else { return true }
-        let path = url.path(percentEncoded: false)
-        var info = stat()
-        guard lstat(path, &info) == 0 else { return false }
+        guard let status else { return false }
         if let stickyOwner,
-           Self.stickyFolderKeeps(itemOwnedBy: info.st_uid, folderOwnedBy: stickyOwner, from: getuid()) {
+           Self.stickyFolderKeeps(itemOwnedBy: status.st_uid, folderOwnedBy: stickyOwner, from: getuid()) {
             return true
         }
         // A lock keeps an administrator out too, and the move says it is locked.
-        let isLocked = info.st_flags & (UInt32(UF_IMMUTABLE) | UInt32(SF_IMMUTABLE)) != 0
-        if info.st_mode & S_IFMT == S_IFDIR { return !isLocked && access(path, W_OK) != 0 }
-        return false
+        let isLocked = status.st_flags & (UInt32(UF_IMMUTABLE) | UInt32(SF_IMMUTABLE)) != 0
+        guard status.st_mode & S_IFMT == S_IFDIR else { return false }
+        return !isLocked && access(url.path(percentEncoded: false), W_OK) != 0
     }
 
     /// Why `url` would stay in this folder, which a scan says before the person chooses it.
     func whyItStays(_ url: URL) -> HoldBack? {
         if isOnAReadOnlyDisk { return .onAReadOnlyDisk }
-        if FileAccess.isLockedInFinder(url) { return .locked }
-        guard requiresPrivileges(toRemove: url) else { return nil }
+        let status = Self.status(of: url)
+        if let status, status.st_flags & UInt32(UF_IMMUTABLE) != 0 { return .locked }
+        guard requiresPrivileges(toRemove: url, whose: status) else { return nil }
         let folder = url.deletingLastPathComponent()
         if FileAccess.isLockedInFinder(folder) { return .inALockedFolder }
         // What macOS guards for privacy takes a permission of Peel, not an administrator.
         return [url, folder].contains(where: FileAccess.isProtectedByPrivacy) ? nil : .beyondTheHelper
+    }
+
+    private static func status(of url: URL) -> stat? {
+        var status = stat()
+        return lstat(url.path(percentEncoded: false), &status) == 0 ? status : nil
     }
 
     /// True when a sticky folder keeps `user` from removing the item. Per `man 7 sticky`, only the item's

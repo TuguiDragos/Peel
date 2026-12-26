@@ -25,7 +25,11 @@ struct DuplicateFolderGroupView: View {
                 }
                 .listRowSeparator(.hidden)
             } header: {
-                heading("Copies", "A selected folder goes to the Trash with everything in it. Peel always keeps at least one, and it moves a folder only if nothing inside it has changed since the scan.")
+                heading(
+                    "Copies",
+                    "A selected folder goes to the Trash with everything in it. Peel always keeps at least one, and it moves a folder only if nothing inside it has changed since the scan.",
+                    DuplicateGroupView.staysNote(for: group.folders.map(\.heldBack))
+                )
             }
             .disabled(duplicates.isRemoving)
         }
@@ -94,11 +98,8 @@ struct DuplicateFolderRow: View {
             ExplainingCheckbox(
                 isOn: Binding(get: { isSelected }, set: { duplicates.setSelected($0, folder, in: group) }),
                 label: spoken,
-                help: canChangeSelection ? folder.url.fullPath : String(localized: "Peel always keeps at least one copy."),
-                whyNot: canChangeSelection ? nil : ExplainingCheckbox.WhyNot(
-                    heading: folder.url.lastPathComponent,
-                    detail: String(localized: "Peel always keeps at least one copy.")
-                )
+                help: whyNot?.detail ?? folder.url.fullPath,
+                whyNot: whyNot
             )
             .centeredOnALine()
             HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -111,7 +112,10 @@ struct DuplicateFolderRow: View {
                     .truncationMode(.middle)
                     .checkboxTitleLine()
                 Spacer(minLength: 12)
-                if !isSelected {
+                if folder.heldBack != nil {
+                    Badge(title: Text("Stays"), systemImage: "hand.raised")
+                        .besideWords(in: font ?? .body)
+                } else if !isSelected {
                     Badge(title: Text("Keep"), systemImage: "checkmark", tint: .green)
                         .besideWords(in: font ?? .body)
                 }
@@ -130,9 +134,23 @@ struct DuplicateFolderRow: View {
         }
     }
 
+    static let stayingSymbol = "lock"
+
+    var whyNot: ExplainingCheckbox.WhyNot? {
+        if let heldBack = folder.heldBack {
+            return ExplainingCheckbox.WhyNot(
+                heading: String(localized: "Stays"), detail: String(localized: heldBack.explanation),
+                symbol: Self.stayingSymbol
+            )
+        }
+        return canChangeSelection ? nil : ExplainingCheckbox.WhyNot(
+            heading: folder.url.lastPathComponent, detail: String(localized: "Peel always keeps at least one copy.")
+        )
+    }
+
     /// What VoiceOver hears for the checkbox: the words of the row beside it.
     private var spoken: String {
-        let kept = isSelected ? nil : String(localized: "Keep")
-        return [folder.url.abbreviatedPath, kept, folder.size.byteCount].compactMap(\.self).joined(separator: ", ")
+        let mark = folder.heldBack != nil ? String(localized: "Stays") : isSelected ? nil : String(localized: "Keep")
+        return [folder.url.abbreviatedPath, mark, folder.size.byteCount].compactMap(\.self).joined(separator: ", ")
     }
 }

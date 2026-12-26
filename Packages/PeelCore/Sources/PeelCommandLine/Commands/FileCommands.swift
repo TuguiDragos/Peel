@@ -1031,6 +1031,8 @@ struct DuplicatesCommand: AsyncParsableCommand {
         let keptByTools: [KeptRecord]
         /// The copies in a folder given with `--keep`, never moved.
         let inKeptFolders: [String]
+        /// The copies nothing can take out of their folder, each with why.
+        let cannotMove: [PathAndReason]
         /// The copies in /Users/Shared, which every account may use, never suggested.
         let shared: [String]
     }
@@ -1044,7 +1046,9 @@ struct DuplicatesCommand: AsyncParsableCommand {
         let size: Int64
         let reclaimableSize: Int64
         let fileCount: Int
+        /// The folders that may move, the kept one first unless a copy in `cannotMove` keeps the bytes.
         let folders: [String]
+        let cannotMove: [PathAndReason]
         /// The folders in /Users/Shared, which every account may use, never suggested.
         let shared: [String]
     }
@@ -1058,10 +1062,10 @@ struct DuplicatesCommand: AsyncParsableCommand {
         /// Chosen folders the scan didn't look in.
         let skippedLocations: [String]
         /// The same folders, each with why it wasn't looked in.
-        let setAside: [SetAside]
+        let setAside: [PathAndReason]
     }
 
-    struct SetAside: Encodable {
+    struct PathAndReason: Encodable {
         let path: String
         let reason: String
     }
@@ -1118,7 +1122,7 @@ struct DuplicatesCommand: AsyncParsableCommand {
         } else {
             for group in scan.folderGroups {
                 Output.line(Self.heading(for: group))
-                Output.table(Self.rows(for: group.folders.map(\.url)), indent: "  ")
+                Output.table(Self.rows(for: group), indent: "  ")
             }
             for group in scan.groups {
                 Output.line(Self.heading(for: group))
@@ -1175,7 +1179,28 @@ struct DuplicatesCommand: AsyncParsableCommand {
         if inKeptFolders > 0 {
             notes.append("\(Output.count(inKeptFolders, "copy is", "copies are")) in a folder you keep, so Peel lists \(asCopies(inKeptFolders)).")
         }
+        let copies = scan.folderGroups.flatMap(\.folders).map(\.heldBack) + scan.groups.flatMap(\.files).map(\.heldBack)
+        for (reason, one, several) in whereCopiesStay {
+            let count = copies.count { $0 == reason }
+            guard count > 0 else { continue }
+            notes.append("\(Output.count(count, one, several)), so Peel lists \(asCopies(count)).")
+        }
         return notes
+    }
+
+    private static let whereCopiesStay: [(HoldBack, String, String)] = [
+        (.locked, "copy is locked in Finder", "copies are locked in Finder"),
+        (.inALockedFolder, "copy is in a folder locked in Finder", "copies are in a folder locked in Finder"),
+        (.beyondTheHelper, "copy is where only an administrator can move it",
+         "copies are where only an administrator can move them"),
+        (.onAReadOnlyDisk, "copy is on a disk that can only be read", "copies are on a disk that can only be read"),
+    ]
+
+    private static func cannotMove(_ copies: [(url: URL, heldBack: HoldBack?)]) -> [PathAndReason] {
+        copies.compactMap { copy in
+            guard let reason = copy.heldBack, reason.cannotLeaveItsFolder else { return nil }
+            return PathAndReason(path: Output.path(copy.url), reason: reason.summary)
+        }
     }
 
     private static func asCopies(_ count: Int) -> String {
@@ -1196,7 +1221,8 @@ struct DuplicatesCommand: AsyncParsableCommand {
                     size: group.size,
                     reclaimableSize: group.reclaimableSize,
                     fileCount: group.fileCount,
-                    folders: group.folders.map { Output.path($0.url) },
+                    folders: group.folders.filter { $0.heldBack == nil }.map { Output.path($0.url) },
+                    cannotMove: cannotMove(group.folders.map { ($0.url, $0.heldBack) }),
                     shared: group.folders.filter(\.isSharedWithEveryone).map { Output.path($0.url) }
                 )
             },
@@ -1212,13 +1238,14 @@ struct DuplicatesCommand: AsyncParsableCommand {
                         file.keptBy.map { KeptRecord(path: Output.path(file.url), tool: $0) }
                     },
                     inKeptFolders: group.files.filter { $0.heldBack == .inAFolderYouKeep }.map { Output.path($0.url) },
+                    cannotMove: cannotMove(group.files.map { ($0.url, $0.heldBack) }),
                     shared: group.files.filter(\.isSharedWithEveryone).map { Output.path($0.url) }
                 )
             },
             unreadableLocations: scan.unreadableLocations.map(Output.path),
             unreadFiles: scan.unreadFiles.map(Output.path),
             skippedLocations: scan.skippedLocations.map { Output.path($0.url) },
-            setAside: scan.skippedLocations.map { SetAside(path: Output.path($0.url), reason: $0.reason.summary) }
+            setAside: scan.skippedLocations.map { PathAndReason(path: Output.path($0.url), reason: $0.reason.summary) }
         )
     }
 
@@ -1242,11 +1269,6 @@ struct DuplicatesCommand: AsyncParsableCommand {
         "\(Output.count(group.files.count, "copy", "copies")) of \(Output.size(group.size)), \(Output.size(group.reclaimableSize)) to free"
     }
 
-    /// One row per copy. Only the first, the copy Peel suggests keeping, is marked "keep".
-    static func rows(for copies: [URL]) -> [[String]] {
-        copies.enumerated().map { index, url in [index == 0 ? "keep" : "", Output.path(url)] }
-    }
-
     /// One row per copy of a file: one Peel never moves is marked "stays", the first that may move "keep", unless a
     /// copy that stays keeps the bytes and every other may go, and one in /Users/Shared, never suggested, "shared".
     static func rows(for group: DuplicateGroup) -> [[String]] {
@@ -1263,7 +1285,8 @@ struct DuplicatesCommand: AsyncParsableCommand {
     static func heldBack(in scan: DuplicateScan) -> [Cleanup.Report.Item] {
         let folders = scan.folderGroups.flatMap { group in
             group.folders.enumerated().compactMap { index, folder in
-                let word = index == 0 ? "keep" : folder.isSharedWithEveryone ? "sharedWithEveryone" : nil
+                let word = folder.heldBack?.rawValue
+                    ?? (index == 0 ? "keep" : folder.isSharedWithEveryone ? "sharedWithEveryone" : nil)
                 return word.map {
                     Cleanup.Report.Item(folder.url, size: folder.reclaimableSize, stays: $0)
                 }
@@ -1282,10 +1305,12 @@ struct DuplicatesCommand: AsyncParsableCommand {
         return folders + files
     }
 
-    /// "keep" for the first folder, "shared" for one in /Users/Shared.
+    /// "stays" for a folder nothing can move, "keep" for the first, "shared" for one in /Users/Shared.
     static func rows(for group: DuplicateFolderGroup) -> [[String]] {
         group.folders.enumerated().map { index, folder in
-            [index == 0 ? "keep" : folder.isSharedWithEveryone ? "shared" : "", Output.path(folder.url)]
+            let word = folder.heldBack != nil ? "stays"
+                : index == 0 ? "keep" : folder.isSharedWithEveryone ? "shared" : ""
+            return [word, Output.path(folder.url)]
         }
     }
 

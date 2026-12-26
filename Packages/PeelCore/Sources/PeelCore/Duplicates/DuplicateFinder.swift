@@ -103,12 +103,13 @@ public struct DuplicateFinder: Sendable {
         let syncs = Self.isInACloudFolder(path)
         if !syncs, ProtectedData.refuses(path, home: home) { return .protected }
         if path.isInside(home) {
-            return syncs ? nil : Self.managedFolders.first { path.isInside(home + "/" + $0.folder) }?.refusal
-        }
-        guard path.isInside("/Users/Shared") || PathComponents.isPath(path, inside: "/Volumes") else {
+            if !syncs, let managed = Self.managedFolders.first(where: { path.isInside(home + "/" + $0.folder) }) {
+                return managed.refusal
+            }
+        } else if !path.isInside("/Users/Shared"), !PathComponents.isPath(path, inside: "/Volumes") {
             return .outsideTheHome
         }
-        let isReadOnly = (try? folder.resourceValues(forKeys: [.volumeIsReadOnlyKey]).volumeIsReadOnly) == true
+        let isReadOnly = (try? resolved.resourceValues(forKeys: [.volumeIsReadOnlyKey]).volumeIsReadOnly) == true
         return isReadOnly ? .readOnlyDisk : nil
     }
 
@@ -351,9 +352,12 @@ public struct DuplicateFinder: Sendable {
         let unreadable = collected.unreadableLocations
         let made = try await Self.walk { [listing = FullDiskAccess.listing] isGivenUp throws(CancellationError) in
             var groups: [DuplicateGroup] = []
+            var folders: [URL: ParentAccess] = [:]
             for members in finalGroups + Self.grouped(verified) {
                 guard !isGivenUp() else { throw CancellationError() }
-                if let group = makeGroup(members, toolsFolders: toolsFolders, kept: kept) { groups.append(group) }
+                if let group = makeGroup(members, toolsFolders: toolsFolders, kept: kept, folders: &folders) {
+                    groups.append(group)
+                }
             }
             let wouldOpen = FullDiskAccess.wouldOpen(anyOf: unreadable, listing: listing)
             return (groups: groups, needsFullDiskAccess: wouldOpen)
@@ -538,9 +542,11 @@ public struct DuplicateFinder: Sendable {
 
     /// The group of `members`, the copy Peel suggests keeping first, or nil when fewer than two can be compared or
     /// none could move. A copy with Finder tags, a Finder comment, or a resource fork the others lack stays: the first
-    /// with each such set, unless a copy that stays already keeps it.
+    /// with each such set, unless a copy that stays already keeps it. `folders` keeps what each folder allows, asked
+    /// once: on a network disk each question is a round trip.
     private func makeGroup(
-        _ members: [HashedCandidate], toolsFolders: DeveloperCaches.FoldersLeftToDeveloper, kept: Set<String>
+        _ members: [HashedCandidate], toolsFolders: DeveloperCaches.FoldersLeftToDeveloper, kept: Set<String>,
+        folders: inout [URL: ParentAccess]
     ) -> DuplicateGroup? {
         let order = KeepOrder(home: homeDirectory)
         // A copy whose extras can't be read isn't known to be like the others.
@@ -561,7 +567,10 @@ public struct DuplicateFinder: Sendable {
             copies[index].item.keptBy = tool
         }
         for index in copies.indices where copies[index].item.heldBack == nil {
-            if Self.isInside(kept, copies[index].item.url) { copies[index].item.heldBack = .inAFolderYouKeep }
+            let url = copies[index].item.url, folder = url.deletingLastPathComponent()
+            if folders[folder] == nil { folders[folder] = ParentAccess(folder) }
+            copies[index].item.heldBack = Self.isInside(kept, url)
+                ? .inAFolderYouKeep : folders[folder]?.whyItStays(url)
         }
         if Set(copies.map(\.extras)).count > 1 {
             var kept = Set(copies.filter { $0.item.heldBack != nil }.map(\.extras))

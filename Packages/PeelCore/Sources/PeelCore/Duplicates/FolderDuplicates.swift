@@ -52,6 +52,7 @@ struct FolderDuplicates: Sendable {
         var held: Int64 = 0
         var totalHeld: Int64 = 0
         var shape: SHA256.Digest?
+        var heldBack: HoldBack?
 
         init(url: URL, identity: FileIdentity, isNeverOffered: Bool) {
             self.url = url
@@ -442,7 +443,11 @@ struct FolderDuplicates: Sendable {
         for group in shallowestFirst where !group.folders.allSatisfy({ DuplicateFinder.isInside(offered, $0.url) }) {
             guard !isGivenUp() else { throw CancellationError() }
             let folders = group.folders.filter { removalGuard.allowsRemoval(of: $0.url) }
-            guard folders.count > 1 else { continue }
+            for folder in folders {
+                folder.heldBack = ParentAccess(folder.url.deletingLastPathComponent()).whyItStays(folder.url)
+            }
+            // A pair none of which can leave would hide the identical folders inside it, which may.
+            guard folders.count > 1, folders.contains(where: { $0.heldBack == nil }) else { continue }
             allowed.append((group.digest, folders))
             offered.formUnion(folders.map { DuplicateFinder.path(of: $0.url) })
         }
@@ -456,8 +461,8 @@ struct FolderDuplicates: Sendable {
                 return (folder: folder, frees: frees, rank: rank)
             }
             let folders = ranked.sorted { $0.rank < $1.rank }.compactMap { duplicate($0.folder, frees: $0.frees) }
-            guard folders.count > 1 else { return nil }
-            return DuplicateFolderGroup(id: group.digest.hexadecimal, folders: folders)
+            let listed = DuplicateFolderGroup(id: group.digest.hexadecimal, folders: folders)
+            return listed.isWorthListing ? listed : nil
         }
         .sorted { ($0.reclaimableSize, $0.size, $1.id) > ($1.reclaimableSize, $1.size, $0.id) }
     }
@@ -471,7 +476,8 @@ struct FolderDuplicates: Sendable {
             reclaimableSize: frees,
             contents: contents.hexadecimal,
             entries: entries.hexadecimal,
-            neverProjects: neverProjects
+            neverProjects: neverProjects,
+            heldBack: folder.heldBack
         )
     }
 

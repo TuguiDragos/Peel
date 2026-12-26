@@ -226,7 +226,9 @@ struct DuplicateList: View {
         let folderGroups = scan?.folderGroups.filter { $0.matches(searchText) } ?? []
         return Menu {
             Button("Select Recommended") { duplicates.selectRecommended(in: groups, folderGroups) }
-                .disabled(folderGroups.isEmpty && groups.allSatisfy(\.suggestedFiles.isEmpty))
+                .disabled(
+                    folderGroups.allSatisfy(\.suggestedFolders.isEmpty) && groups.allSatisfy(\.suggestedFiles.isEmpty)
+                )
             DeselectAllDuplicates(duplicates: duplicates, groups: groups, folderGroups: folderGroups)
         } label: {
             ToolbarMenuLabel(title: "Select", systemImage: "checklist")

@@ -1000,6 +1000,43 @@ struct FileCommandTests {
         #expect(record["keptByTools"] as? [[String: String]] == [["path": Output.path(comfy), "tool": "ComfyUI"]])
     }
 
+    @Test(.permissionsHold) func saysWhyACopyCannotLeave() async throws {
+        let directory = try TemporaryDirectory()
+        let logs = logs(in: directory)
+        let contents = Data((0..<4_000).map { _ in UInt8.random(in: 0...255) })
+        try directory.file("home/Documents/a.bin", contents: contents)
+        let locked = try directory.file("home/Downloads/a.bin", contents: contents)
+        let closed = try directory.file("home/Downloads/Closed/a.bin", contents: contents)
+        let path = locked.path(percentEncoded: false)
+        #expect(chflags(path, UInt32(UF_IMMUTABLE)) == 0)
+        try directory.setPermissions(0o555, of: "home/Downloads/Closed")
+        defer {
+            chflags(path, 0)
+            try? directory.setPermissions(0o755, of: "home/Downloads/Closed")
+        }
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let scan = try await DuplicateFinder(homeDirectory: home).scan(.everySize(in: [home]))
+        let group = try #require(scan.groups.first)
+
+        #expect(DuplicatesCommand.rows(for: group).map { $0[0] } == ["keep", "stays", "stays"])
+        #expect(DuplicatesCommand.notes(for: scan) == [
+            "1 copy is locked in Finder, so Peel lists it as a copy that stays and never moves it.",
+            "1 copy is where only an administrator can move it, so Peel lists it as a copy that stays and never moves it.",
+        ])
+        let record = try #require(DuplicatesCommand.found(in: scan).files.first)
+        #expect(record.files == [Output.path(group.files[0].url)])
+        #expect(Dictionary(uniqueKeysWithValues: record.cannotMove.map { ($0.path, $0.reason) }) == [
+            Output.path(locked): HoldBack.locked.summary, Output.path(closed): HoldBack.beyondTheHelper.summary,
+        ])
+
+        let said = Output.Collected()
+        try await Output.$collected.withValue(said) {
+            try await (command(["duplicates", "--remove", "-y"]) as DuplicatesCommand)
+                .clean(scan, using: try service(in: directory), recordingIn: logs.removals, refusals: logs.refusals)
+        }
+        #expect(said.output == "Nothing to move: Peel keeps every other copy where it is.\n")
+    }
+
     /// A copy in /Users/Shared is never suggested, which the table says beside it as "shared", and the JSON does too,
     /// for a folder as for a file.
     @Test func theJSONNamesTheCopiesInUsersShared() {
@@ -1067,7 +1104,7 @@ struct FileCommandTests {
         let group = try #require(scan.folderGroups.first)
 
         #expect(DuplicatesCommand.heading(for: group).hasPrefix("2 copies of a folder of 1 file, 4 kB, "))
-        #expect(DuplicatesCommand.rows(for: group.folders.map(\.url)).map(\.first) == ["keep", ""])
+        #expect(DuplicatesCommand.rows(for: group).map(\.first) == ["keep", ""])
     }
 
     /// An orphan group says what Peel makes of it, and never in a way that reads as a recommendation.

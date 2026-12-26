@@ -43,8 +43,7 @@ public struct DuplicateFile: Sendable, Hashable, Identifiable {
         reclaimableSize < allocatedSize
     }
     let identity: FileIdentity
-    /// Why the copy is listed but never moved: it syncs to the person's other devices, where a move to the Trash
-    /// would remove it too. Nil for a copy that may move.
+    /// Why the copy is listed but never moved, or nil for one that may move.
     public var heldBack: HoldBack? = nil
     /// What keeps a copy held back as `inTheCloud` in step with the other devices.
     public var syncedBy: SyncKeeper? = nil
@@ -95,11 +94,12 @@ public struct DuplicateGroup: Sendable, Hashable, Identifiable {
         files.contains { $0.heldBack == .inTheCloud }
     }
 
-    /// True when a copy stays on this Mac with the same bytes, for what the others lack or in a folder the person
-    /// keeps, so every copy that may move can go. A copy that syncs or that a tool keeps is not one: another device
-    /// or the tool can remove it.
+    /// True when a copy stays on this Mac with the same bytes, for what the others lack, in a folder the person keeps,
+    /// or as the first, which Peel keeps anyway and nothing can move, so every copy that may move can go. A copy that
+    /// syncs or that a tool keeps is not one: another device or the tool can remove it.
     public var holdsACopyThatKeepsTheBytes: Bool {
         files.contains { $0.heldBack == .keepsWhatTheOthersLack || $0.heldBack == .inAFolderYouKeep }
+            || files.first?.heldBack?.cannotLeaveItsFolder == true
     }
 
     /// The copies Peel suggests moving: every one that may move but the first, which it keeps, or every one when a
@@ -145,6 +145,7 @@ public struct DuplicateFolder: Sendable, Hashable, Identifiable {
     /// The folders the scan never took for projects (`DuplicateFinder.neverProjects`), so the check before the
     /// move lists the folder the same way.
     let neverProjects: Set<String>
+    public var heldBack: HoldBack? = nil
 
     public var id: URL { url }
 
@@ -167,9 +168,14 @@ public struct DuplicateFolderGroup: Sendable, Hashable, Identifiable {
         folders.first?.fileCount ?? 0
     }
 
-    /// Every folder but the first, never one in `/Users/Shared`.
+    /// Every folder that may move but the first, never one in `/Users/Shared`.
     public var suggestedFolders: [DuplicateFolder] {
-        folders.dropFirst().filter { !$0.isSharedWithEveryone }
+        folders.dropFirst().filter { $0.heldBack == nil && !$0.isSharedWithEveryone }
+    }
+
+    /// A scan lists a group while a folder of it may move.
+    var isWorthListing: Bool {
+        folders.count > 1 && folders.contains { $0.heldBack == nil }
     }
 
     public var reclaimableSize: Int64 {
@@ -304,27 +310,25 @@ public struct DuplicateScan: Sendable {
         )
     }
 
-    /// Whether the copy at `url` may be selected or deselected, given the `selected` copies of its group: one copy of
-    /// every group always stays, so the last one not selected cannot be.
-    public static func canChange(_ url: URL, among copies: [URL], selected: Set<URL>) -> Bool {
-        canChange(url, staying: copies.count { !selected.contains($0) }, selected: selected)
-    }
-
-    /// `canChange(_:among:selected:)` with `staying`, the copies of the group not selected, counted once for the
-    /// whole group: counted again for each copy, a group of thousands costs millions of lookups each time its page is
-    /// drawn.
-    public static func canChange(_ url: URL, staying: Int, selected: Set<URL>) -> Bool {
+    /// Whether the copy at `url` may be selected or deselected: one copy of every group always stays, so the last one
+    /// not selected cannot be. `staying`, the copies of the group not selected, is counted once for the whole group:
+    /// counted again for each copy, a group of thousands costs millions of lookups each time its page is drawn.
+    static func canChange(_ url: URL, staying: Int, selected: Set<URL>) -> Bool {
         selected.contains(url) || staying > 1
     }
 
-    /// `canChange(_:among:selected:)` for a copy of `group`: one held back can never be selected, and it counts as a
-    /// copy that stays for the others.
+    /// Whether a copy of `group` may be selected or deselected: one held back never may, and it counts as a copy that
+    /// stays for the others.
     public static func canChange(_ file: DuplicateFile, in group: DuplicateGroup, selected: Set<URL>) -> Bool {
         canChange(file, staying: staying(in: group, selected: selected), selected: selected)
     }
 
     public static func canChange(_ file: DuplicateFile, staying: Int, selected: Set<URL>) -> Bool {
         file.heldBack == nil && canChange(file.url, staying: staying, selected: selected)
+    }
+
+    public static func canChange(_ folder: DuplicateFolder, staying: Int, selected: Set<URL>) -> Bool {
+        folder.heldBack == nil && canChange(folder.url, staying: staying, selected: selected)
     }
 
     public static func staying(in group: DuplicateGroup, selected: Set<URL>) -> Int {
@@ -368,8 +372,8 @@ public struct DuplicateScan: Sendable {
             return files.count > 1 && left.isWorthListing ? left : nil
         }
         let remainingFolders = folderGroups.compactMap { group -> DuplicateFolderGroup? in
-            let folders = group.folders.filter { !urls.contains($0.url) }
-            return folders.count > 1 ? DuplicateFolderGroup(id: group.id, folders: folders) : nil
+            let left = DuplicateFolderGroup(id: group.id, folders: group.folders.filter { !urls.contains($0.url) })
+            return left.isWorthListing ? left : nil
         }
         return DuplicateScan(
             groups: remaining,
