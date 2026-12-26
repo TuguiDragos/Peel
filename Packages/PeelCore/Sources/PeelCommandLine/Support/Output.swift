@@ -546,6 +546,16 @@ extension GuardRefusal {
     }
 }
 
+extension SpaceItem.PlaceNote {
+    var summary: String {
+        switch self {
+        case .namedByNoInstalledFormula: "no installed formula names it"
+        case .notTheTeXLiveInUse: "not the year in use"
+        case .aNewerSDKIsInstalled: "a newer version is installed"
+        }
+    }
+}
+
 extension SyncKeeper {
     /// A note naming the app that syncs some of the items counted, and its marker, or nil for iCloud.
     var note: String? {

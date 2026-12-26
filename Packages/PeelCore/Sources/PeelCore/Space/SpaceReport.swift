@@ -48,6 +48,8 @@ public struct SpaceItem: Sendable, Hashable, Identifiable {
     /// True when no app or tool looks after the area, or the ones that do are gone from this Mac, so the person
     /// removes what it holds in Finder, as its page says how.
     public var isRemovedByHand = false
+    /// True for an area another page of Peel frees, as the iCloud Drive page does its own.
+    public var isFreedByPeel = false
     /// The apps that use everything in the area while they are open (`Definition.usedWhileOpenBy`).
     public var usedWhileOpenBy: [String] = []
     /// What each place takes, for an area whose places are the items of one folder.
@@ -212,6 +214,7 @@ public enum SpaceInventory {
         var usedWhileOpenBy: [String] = []
         /// True for an area no app or tool looks after, which the person clears in Finder.
         var isRemovedByHand = false
+        var isFreedByPeel = false
         /// The places of an area that lists the items of folders it finds again at each scan.
         var places: (@Sendable (_ home: URL, _ root: URL) -> [URL])?
         /// The notes on such an area's places.
@@ -548,6 +551,7 @@ public enum SpaceInventory {
             category: .cloud,
             paths: [],
             handling: .readOnly,
+            isFreedByPeel: true,
             places: { home, _ in
                 [home.appending(path: "Library/Mobile Documents", directoryHint: .isDirectory)]
                     + CloudStorage.foldersKeptInTheHome(home: home)
@@ -969,11 +973,29 @@ public enum SpaceInventory {
             return places.areExcluded ? .excluded : .notOnThisMac
         }
         let help = definition.commands.contains { $0.need != nil } ? await Simctl.runtimeHelp() : nil
-        let item = item(
+        var item = item(
             definition, urls: places.toRead, size: SizeTotal(known: 0, isComplete: false), home: home, root: root,
             simctlRuntimeHelp: help
         )
+        item.placeNotes = definition.placeNotes?(places.toRead) ?? [:]
         return .area(item, keptElsewhere: keptElsewhere)
+    }
+
+    /// What each place of an area takes, less what is excluded inside it.
+    public struct PlaceSizes: Sendable {
+        public let sizes: [URL: SizeTotal]
+        public let unread: [URL]
+        public let late: [URL]
+        public let needsFullDiskAccess: Bool
+    }
+
+    @concurrent
+    public static func sizes(of area: SpaceItem, exclusions: Exclusions = .none) async -> PlaceSizes {
+        let measured = await size(of: area.urls, leaving: exclusions, measure: LeftoverScanner.walk)
+        return PlaceSizes(
+            sizes: measured.parts, unread: measured.unread, late: measured.late,
+            needsFullDiskAccess: FullDiskAccess.wouldOpen(anyOf: measured.unread)
+        )
     }
 
     static func item(
@@ -1014,6 +1036,7 @@ public enum SpaceInventory {
                 ? [] : definition.commands.filter { $0.isKnown(simctlRuntimeHelp: help) }.map(\.line),
             managingAppIsMissing: managingAppIsMissing,
             isRemovedByHand: isRemovedByHand,
+            isFreedByPeel: definition.isFreedByPeel,
             usedWhileOpenBy: definition.usedWhileOpenBy,
             inContainers: counted,
             placesNotCounted: counted.isEmpty ? nil : urls.filter { url in

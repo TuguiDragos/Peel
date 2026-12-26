@@ -15,8 +15,6 @@ nonisolated extension SpaceItem {
         var hintNote: LocalizedStringResource?
         /// The hint while the apps that manage the area are gone from this Mac.
         var hintWithoutItsApp: LocalizedStringResource?
-        /// True for an area a page of Peel's own frees, which no other app or tool manages.
-        var isFreedByPeel = false
     }
 
     /// The words shown for this area. An area with no words here stops a Debug build, and a Release build
@@ -238,8 +236,7 @@ nonisolated extension SpaceItem {
             hintNote: LocalizedStringResource(
                 "It removes the downloads of files of \(CloudStorage.minimumSize.formatted(.byteCount(style: .file))) or more that are already safe in iCloud.",
                 comment: "%@ is a file size, such as 1 MB."
-            ),
-            isFreedByPeel: true
+            )
         ),
         "logs": Words(
             title: "Logs",

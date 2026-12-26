@@ -662,11 +662,62 @@ struct FileCommandTests {
             return "\(name) \(item["size"] as? Int ?? -1) \(item["stays"] as? String ?? "goes")"
         }
 
-        #expect(json["area"] as? String == "caches")
+        #expect((json["area"] as? [String: Any])?["id"] as? String == "caches")
         #expect(items == [
             "tide 40 goes", "root 30 needsAdministrator", "mail -1 usedByAnOpenApp", "pip 900 leftToDeveloper",
             "wallet -1 holds-protected-data",
         ])
+    }
+
+    @Test func anAreaPeelOnlyListsSaysWhoEmptiesItAndGivesItsCommands() throws {
+        let home = URL(filePath: "/Users/someone/", directoryHint: .isDirectory)
+        func shown(_ id: String, by app: String? = nil, _ arguments: String...) throws -> String {
+            let area = try #require(SpaceInventory.definitions.first { $0.id == id })
+            let managed = SpaceInventory.Definition(
+                id: id, category: area.category, paths: ["Machines"], handling: .readOnly, commands: area.commands,
+                managedBy: app.map { .init(identifiers: [$0], leftBehind: .holdsVirtualMachines) },
+                isRemovedByHand: area.isRemovedByHand, isFreedByPeel: area.isFreedByPeel
+            )
+            let urls = managed.placesInTheHome(home)
+            let sizes = SpaceInventory.PlaceSizes(
+                sizes: [urls[0]: SizeTotal([70])], unread: [], late: [], needsFullDiskAccess: false
+            )
+            let item = SpaceInventory.item(
+                managed, urls: urls, size: SizeTotal([70]), home: home, root: home, simctlRuntimeHelp: nil
+            )
+            let collected = Output.Collected()
+            try Output.$collected.withValue(collected) {
+                try (command(["space", id] + arguments) as SpaceCommand).show(item, sizes: sizes, keptElsewhere: [])
+            }
+            return collected.output
+        }
+        let place = "70 bytes  /Users/someone/Machines\n"
+
+        #expect(try shown("docker", by: "com.apple.finder") == place + """
+            Peel only lists docker: its own app or tool empties it.
+            This command frees it. It deletes for good, without the Trash:
+              docker system prune
+
+            """)
+        #expect(try shown("docker", by: "org.example.gone") == place + """
+            Peel only lists docker, and no app or tool on this Mac empties it. Move what you no longer need to the Trash in Finder.
+
+            """)
+        #expect(try shown("wine") == place + """
+            Peel only lists wine, and no app or tool on this Mac empties it. Move what you no longer need to the Trash in Finder.
+
+            """)
+        #expect(try shown("icloud") == place + """
+            Peel only lists icloud here. The iCloud Drive page of the Peel app removes its downloads.
+
+            """)
+
+        let json = try JSONSerialization.jsonObject(with: Data(shown("docker", by: "com.apple.finder", "--json").utf8))
+        let report = try #require(json as? [String: Any])
+        let area = try #require(report["area"] as? [String: Any])
+        #expect(area["commands"] as? [String] == ["docker system prune"] && area["size"] as? Int == 70)
+        #expect(area["removedByHand"] as? Bool == false && area["handling"] as? String == "readOnly")
+        #expect((report["items"] as? [[String: Any]])?.map { $0["stays"] as? String } == ["listedOnly"])
     }
 
     private func json(of report: SpaceCommand.Report) throws -> [String: Any] {

@@ -695,7 +695,8 @@ commands.
   `closedEvenWithFullDiskAccess` whether macOS keeps one closed even with it. `orphans --json` and `space --json` list
   under `keptElsewhere` what Peel leaves out because it is behind a link, and under `keptElsewhereLinks` where each link
   leads. In `space <area> --json`, `stays` says why an item would not move, such as `leftToDeveloper` for a folder that
-  `peel caches` lists. A size nobody knows is `null`, never 0. What a scan could not read is said on standard error too.
+  `peel caches` lists, and `commands` holds what frees an area Peel only lists. A size nobody knows is `null`, never 0.
+  What a scan could not read is said on standard error too.
 - **The exit status** says how it ended:
   - 0 when it did what was asked, which for `--dry-run` is showing the plan, whatever would stay
   - 1 when something failed or stayed where it was

@@ -6,7 +6,7 @@ struct SpaceCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "space",
         abstract: "List the areas that take room on this Mac, and move what one holds to the Trash.",
-        discussion: "Each area is named by an identifier, which `peel space <area>` takes to list what the area holds. Peel only shows an area its own app or tool should empty, such as a virtual machine's disks. With --remove, only what the app would suggest goes: never what Peel couldn't measure, what it holds back, or what an open app or a running program uses. What needs administrator access is left for the Peel app."
+        discussion: "Each area is named by an identifier, which `peel space <area>` takes to list what the area holds. The list leaves out areas under \(Output.size(SpaceInventory.minimumSize)), which you can still name. Peel only lists an area that its own app or tool empties, such as the disks of a virtual machine, or that you empty in Finder, and says which. With --remove, only what the app would suggest goes: never what Peel could not measure, what it holds back, or what an open app or a running program uses. What needs administrator access is left for the Peel app."
     )
 
     @Argument(help: "The area to look into or empty, as `peel space` names it.")
@@ -23,14 +23,26 @@ struct SpaceCommand: AsyncParsableCommand {
         let id: String
         let category: String
         let size: MeasuredSize
-        /// `trash` for an area Peel moves things from, `readOnly` for one only its own app or tool should empty.
+        /// `trash` for an area Peel moves things from, `readOnly` for one it only lists.
         let handling: String
+        let removedByHand: Bool
+        let commands: [String]
         let paths: [String]
+
+        init(_ area: SpaceItem, size: SizeTotal) {
+            id = area.id
+            category = area.category.rawValue
+            self.size = MeasuredSize(size)
+            handling = area.isReadOnly ? "readOnly" : "trash"
+            removedByHand = area.isRemovedByHand
+            commands = area.commands
+            paths = area.urls.map(Output.path)
+        }
     }
 
     /// What the list of areas, or of what one holds, writes as JSON, with what it left out.
     struct Report: Encodable {
-        var area: String?
+        var area: AreaRecord?
         var areas: [AreaRecord]?
         var items: [ItemRecord]?
         let unreadableLocations: [String]
@@ -77,7 +89,9 @@ struct SpaceCommand: AsyncParsableCommand {
             area, in: await SpaceInventory.area(named: area, exclusions: exclusions)
         )
         guard item.handling == .trash else {
-            throw CommandFailure("Peel only shows \(item.id): its own app or tool is the one to empty it.")
+            guard !remove else { throw CommandFailure(Self.whoEmpties(item)) }
+            let sizes = await ProgressLine.counting { await SpaceInventory.sizes(of: item, exclusions: exclusions) }
+            return try show(item, sizes: sizes, keptElsewhere: keptElsewhere)
         }
         let running = await RunningCopies.current
         var plan = await ProgressLine.counting {
@@ -121,19 +135,14 @@ struct SpaceCommand: AsyncParsableCommand {
         } else if report.items.isEmpty {
             Output.line("No area takes much room.")
         } else {
-            Output.table(report.items.map { [Output.size($0.size), $0.id, $0.handling == .trash ? "" : "only shown"] })
+            Output.table(report.items.map { [Output.size($0.size), $0.id, $0.isReadOnly ? "listed only" : ""] })
         }
         Self.notes(for: report).forEach(Output.note)
     }
 
     static func report(for report: SpaceReport) -> Report {
         Report(
-            areas: report.items.map {
-                AreaRecord(
-                    id: $0.id, category: $0.category.rawValue, size: MeasuredSize($0.size),
-                    handling: $0.handling == .trash ? "trash" : "readOnly", paths: $0.urls.map(Output.path)
-                )
-            },
+            areas: report.items.map { AreaRecord($0, size: $0.size) },
             unreadableLocations: report.items.flatMap { $0.unread + $0.late }.map(Output.path),
             keptElsewhere: report.keptElsewhere.map { Output.path($0.url) },
             keptElsewhereLinks: report.keptElsewhere.map(KeptElsewhereLink.init),
@@ -142,21 +151,75 @@ struct SpaceCommand: AsyncParsableCommand {
         )
     }
 
-    /// Why the size of an area is not known, or may be more, and what the list leaves out.
     static func notes(for report: SpaceReport) -> [String] {
+        notes(
+            unread: report.items.flatMap(\.unread), late: report.items.flatMap(\.late),
+            needsFullDiskAccess: report.needsFullDiskAccess, keptElsewhere: report.keptElsewhere
+        )
+    }
+
+    /// Why a size is not known, or may be more, and what is left out.
+    private static func notes(
+        unread: [URL], late: [URL], needsFullDiskAccess: Bool, keptElsewhere: [LinkedPlace]
+    ) -> [String] {
         var notes: [String] = []
-        let (unread, late) = (report.items.flatMap(\.unread), report.items.flatMap(\.late))
         if !unread.isEmpty {
             let note = "Peel could not read all of \(Output.list(Output.named(unread))), so more may be there than this says."
-            let access = Output.accessNote(for: unread, needsFullDiskAccess: report.needsFullDiskAccess)
+            let access = Output.accessNote(for: unread, needsFullDiskAccess: needsFullDiskAccess)
             notes.append([note, Output.whyNotRead(unread), access].compactMap(\.self).joined(separator: " "))
         }
         if !late.isEmpty {
             let size = late.count == 1 ? "its size is" : "their sizes are"
             notes.append("Peel stopped measuring \(Output.list(Output.named(late))) after \(Int(FileSize.budget)) seconds, so \(size) not known.")
         }
-        if !report.keptElsewhere.isEmpty { notes.append(Output.keptElsewhereNote(for: report.keptElsewhere)) }
+        if !keptElsewhere.isEmpty { notes.append(Output.keptElsewhereNote(for: keptElsewhere)) }
         return notes
+    }
+
+    /// An area Peel only lists: its places, who empties it, and the commands of its tool.
+    func show(_ item: SpaceItem, sizes: SpaceInventory.PlaceSizes, keptElsewhere: [LinkedPlace]) throws {
+        let places = item.urls.map { (url: $0, size: sizes.sizes[$0] ?? SizeTotal([nil])) }
+        if output.json {
+            try Output.json(Report(
+                area: AreaRecord(item, size: SizeTotal(combining: places.map(\.size))),
+                items: places.map {
+                    ItemRecord(
+                        path: Output.path($0.url), size: MeasuredSize($0.size), suggested: false, stays: "listedOnly"
+                    )
+                },
+                unreadableLocations: (sizes.unread + sizes.late).map(Output.path),
+                keptElsewhere: keptElsewhere.map { Output.path($0.url) },
+                keptElsewhereLinks: keptElsewhere.map(KeptElsewhereLink.init),
+                needsFullDiskAccess: sizes.needsFullDiskAccess,
+                closedEvenWithFullDiskAccess: Output.closedEvenWithFullDiskAccess(
+                    sizes.unread, needsFullDiskAccess: sizes.needsFullDiskAccess
+                )
+            ))
+        } else {
+            Output.table(places.map {
+                [Output.size($0.size), Output.path($0.url)] + (item.placeNotes[$0.url].map { [$0.summary] } ?? [])
+            })
+            Output.line(Self.whoEmpties(item))
+            if !item.commands.isEmpty {
+                Output.line(item.commands.count == 1
+                    ? "This command frees it. It deletes for good, without the Trash:"
+                    : "These commands are for it. Those that remove something delete it for good, without the Trash:")
+                item.commands.forEach { Output.line("  " + $0) }
+            }
+        }
+        Self.notes(
+            unread: sizes.unread, late: sizes.late, needsFullDiskAccess: sizes.needsFullDiskAccess,
+            keptElsewhere: keptElsewhere
+        ).forEach(Output.note)
+    }
+
+    static func whoEmpties(_ item: SpaceItem) -> String {
+        if item.isFreedByPeel {
+            return "Peel only lists \(item.id) here. The iCloud Drive page of the Peel app removes its downloads."
+        }
+        return item.isRemovedByHand
+            ? "Peel only lists \(item.id), and no app or tool on this Mac empties it. Move what you no longer need to the Trash in Finder."
+            : "Peel only lists \(item.id): its own app or tool empties it."
     }
 
     /// Why `url` stays when `--remove` empties the area, or nil when it moves.
@@ -192,9 +255,10 @@ struct SpaceCommand: AsyncParsableCommand {
     }
 
     static func report(for plan: SpaceRemoval.Plan, of item: SpaceItem, keptElsewhere: [LinkedPlace]) -> Report {
-        Report(
-            area: item.id,
-            items: rows(of: plan).map { row in
+        let rows = rows(of: plan)
+        return Report(
+            area: AreaRecord(item, size: SizeTotal(rows.map(\.size) + plan.unreadable.map { _ in nil })),
+            items: rows.map { row in
                 ItemRecord(
                     path: Output.path(row.url), size: MeasuredSize(row.size), suggested: row.stays == nil,
                     stays: row.stays?.name

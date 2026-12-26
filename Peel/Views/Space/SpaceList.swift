@@ -449,7 +449,7 @@ private struct SpaceRow: View {
             Text(item.words.title)
                 .lineLimit(2)
         } details: {
-            if item.isReadOnly, !item.words.isFreedByPeel {
+            if item.isReadOnly, !item.isFreedByPeel {
                 if item.isRemovedByHand {
                     Text("Removed by hand in Finder")
                 } else {
@@ -631,7 +631,7 @@ private struct SpaceSkeleton: View {
         ]
             + SpaceItem.Category.allCases.map { category in
                 report.items(in: category).map { item in
-                    let details = !item.isReadOnly || item.words.isFreedByPeel ? 0
+                    let details = !item.isReadOnly || item.isFreedByPeel ? 0
                         : item.isRemovedByHand ? removedByHand : managed
                     let trailing = SpaceList.whyUnknown(of: item) != nil ? unknownWithWhy
                         : item.whyUnknown != nil ? unknown : 0
