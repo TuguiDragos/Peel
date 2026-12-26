@@ -295,17 +295,22 @@ struct SelfRemovalTests {
         #expect(query[kSecAttrAccount as String] as? String == "seal")
     }
 
-    @Test func trashesTheSettingsFileASettingWroteBackOnceNothingMoreCanWrite() throws {
+    @MainActor
+    @Test func trashesTheSettingsFileASettingWroteBackOnceNothingMoreCanWrite() async throws {
         let directory = try TemporaryDirectory()
         let file = try directory.file("home/Library/Preferences/org.example.peel.plist")
-        let trash = try directory.directory("Trash")
+        let trash = try directory.directory("Trash"), environment = settingsEnvironment(in: directory)
         var steps: [String] = []
+        let wasTheMainThread = Mutex<Bool?>(nil)
 
-        let stayed = SelfRemoval.trashSettingsWrittenAgain(
+        let stayed = await SelfRemoval.trashSettingsWrittenAgain(
             of: "org.example.peel",
             leaving: [],
-            exclusions: .none,
-            environment: settingsEnvironment(in: directory),
+            environment: environment,
+            makingTheGuard: {
+                wasTheMainThread.withLock { $0 = Thread.isMainThread }
+                return RemovalGuard(environment: environment)
+            },
             flush: { steps.append("flush \($0)") },
             move: {
                 steps.append("move \($0.lastPathComponent)")
@@ -314,19 +319,21 @@ struct SelfRemovalTests {
         )
 
         #expect(stayed == nil)
-        #expect(steps == ["flush org.example.peel", "move org.example.peel.plist"])
+        #expect(steps == ["flush org.example.peel", "flush org.example.peel", "move org.example.peel.plist"])
+        #expect(wasTheMainThread.withLock { $0 } == false, "a silent disk would hold the window")
         #expect(!file.isThere)
     }
 
-    @Test func answersTheSettingsFileThatCouldNotBeMovedSoItIsNamedAmongWhatStayed() throws {
+    @Test func answersTheSettingsFileThatCouldNotBeMovedSoItIsNamedAmongWhatStayed() async throws {
         let directory = try TemporaryDirectory()
         let file = try directory.file("home/Library/Preferences/org.example.peel.plist")
+        let environment = settingsEnvironment(in: directory)
 
-        let stayed = SelfRemoval.trashSettingsWrittenAgain(
+        let stayed = await SelfRemoval.trashSettingsWrittenAgain(
             of: "org.example.peel",
             leaving: [],
-            exclusions: .none,
-            environment: settingsEnvironment(in: directory),
+            environment: environment,
+            makingTheGuard: { RemovalGuard(environment: environment) },
             flush: { _ in },
             move: { _ in throw CocoaError(.fileWriteNoPermission) }
         )
@@ -336,17 +343,19 @@ struct SelfRemovalTests {
     }
 
     @Test(arguments: ["stayed", "excluded", "missing"])
-    func leavesASettingsFileThatStayedIsExcludedOrIsNotThere(because reason: String) throws {
+    func leavesASettingsFileThatStayedIsExcludedOrIsNotThere(because reason: String) async throws {
         let directory = try TemporaryDirectory()
         let file = directory.url.appending(path: "home/Library/Preferences/org.example.peel.plist")
         if reason != "missing" { _ = try directory.file("home/Library/Preferences/org.example.peel.plist") }
         var moved: [URL] = []
+        let environment = settingsEnvironment(in: directory)
+        let exclusions = reason == "excluded" ? Exclusions(paths: [file]) : .none
 
-        let stayed = SelfRemoval.trashSettingsWrittenAgain(
+        let stayed = await SelfRemoval.trashSettingsWrittenAgain(
             of: "org.example.peel",
             leaving: reason == "stayed" ? [TrashFailure(url: file, reason: .notPermitted)] : [],
-            exclusions: reason == "excluded" ? Exclusions(paths: [file]) : .none,
-            environment: settingsEnvironment(in: directory),
+            environment: environment,
+            makingTheGuard: { RemovalGuard(environment: environment, exclusions: exclusions) },
             flush: { _ in },
             move: { moved.append($0) }
         )

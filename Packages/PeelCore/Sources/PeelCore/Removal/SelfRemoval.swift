@@ -191,25 +191,39 @@ public enum SelfRemoval {
     /// Remove Peel ran writes it back whole. One that stayed, or that the guard keeps, is left. Answers why the file
     /// stayed when the move itself fails, so it is named with what else stayed.
     public static func trashSettingsWrittenAgain(
-        of identifier: String,
-        leaving stayed: [TrashFailure],
-        exclusions: Exclusions,
-        environment: SearchEnvironment = .current,
-        flush: (String) -> Void = { _ = CFPreferencesAppSynchronize($0 as CFString) },
-        move: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
-    ) -> TrashFailure? {
+        of identifier: String, leaving stayed: [TrashFailure], exclusions: Exclusions
+    ) async -> TrashFailure? {
+        await trashSettingsWrittenAgain(
+            of: identifier, leaving: stayed, environment: .current,
+            makingTheGuard: { RemovalGuard(environment: .current, exclusions: exclusions) },
+            flush: { _ = CFPreferencesAppSynchronize($0 as CFString) },
+            move: { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
+        )
+    }
+
+    static func trashSettingsWrittenAgain(
+        of identifier: String, leaving stayed: [TrashFailure], environment: SearchEnvironment,
+        makingTheGuard: @Sendable () -> RemovalGuard, flush: (String) -> Void, move: (URL) throws -> Void
+    ) async -> TrashFailure? {
         flush(identifier)
         let file = environment.homeDirectory.appending(path: "Library/Preferences/\(identifier).plist")
         let path = PathPattern.comparablePath(of: file)
         guard !file.isMissing, !stayed.contains(where: { PathPattern.comparablePath(of: $0.url) == path }),
-              RemovalGuard(environment: environment, exclusions: exclusions).refusal(of: file) == nil
+              await isAllowed(file, by: makingTheGuard)
         else { return nil }
+        // A setting may have been written while the guard was asked. From here on nothing waits, so none is.
+        flush(identifier)
         do {
             try move(file)
             return nil
         } catch {
             return TrashFailure(url: file, reason: TrashService.reason(for: error))
         }
+    }
+
+    @concurrent
+    private static func isAllowed(_ file: URL, by makingTheGuard: @Sendable () -> RemovalGuard) async -> Bool {
+        makingTheGuard().refusal(of: file) == nil
     }
 
     public enum Stay: Equatable {

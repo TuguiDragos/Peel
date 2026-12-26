@@ -238,7 +238,7 @@ final class SelfUninstall {
         }
         // Once nothing more can write Peel's settings: the alert below is modal, and Peel then quits at once.
         if let identifier = Bundle.main.bundleIdentifier,
-           let settings = SelfRemoval.trashSettingsWrittenAgain(
+           let settings = await SelfRemoval.trashSettingsWrittenAgain(
                of: identifier, leaving: stayed, exclusions: exclusions
            ) {
             lines += Self.lines(of: [settings], in: words)
