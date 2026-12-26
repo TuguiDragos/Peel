@@ -16,9 +16,10 @@ extension URL {
     }
 
     /// True for a link, or for a place in `home` that Peel reaches through one. macOS keeps links of its own above the
-    /// home, such as `/var`, so a place outside it counts only when it is a link itself.
+    /// home, such as `/var`, so a place outside it counts only when it is a link itself. The way comes first: asking
+    /// about the place would follow a link there, maybe to a disk that never answers.
     func isBehindALink(in home: URL) -> Bool {
-        isSymbolicLink || TrashService.hasALinkOnTheWay(self, below: home)
+        TrashService.hasALinkOnTheWay(self, below: home) || isSymbolicLink
     }
 
     /// True for a link whose destination isn't there, as on a disk that isn't connected.

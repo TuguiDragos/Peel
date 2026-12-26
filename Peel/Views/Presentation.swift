@@ -1168,6 +1168,8 @@ extension HoldBack {
             "Left alone: something you excluded in Settings is inside, and moving this would take it along."
         case .notMeasured:
             "Not selected: this took too long to measure, so Peel doesn’t know how big it is or what is inside."
+        case .diskDidNotAnswer:
+            "Left alone: its disk did not answer, so Peel does not know what is there."
         case .couldNotBeRead:
             "Not selected: macOS kept Peel from reading inside."
         case .closedByPermissions:

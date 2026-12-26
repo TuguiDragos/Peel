@@ -1,5 +1,6 @@
 import Foundation
 @testable import PeelCore
+import Synchronization
 import Testing
 
 struct ToolSettingsTests {
@@ -160,16 +161,30 @@ struct ToolSettingsTests {
     }
 
     /// Space leaves to Developer the folder a tool's configuration moved a cache into, as it leaves the usual one.
-    @Test func spaceLeavesToDeveloperACacheMovedIntoItsCaches() throws {
+    @Test func spaceLeavesToDeveloperACacheMovedIntoItsCaches() async throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
         let moved = home.appending(path: "Library/Caches/npm").path(percentEncoded: false)
         try directory.file("home/.npmrc", contents: Data("cache = \(moved)\n".utf8))
         try directory.file("home/Library/Caches/npm/_cacache/index-v5/00/entry")
 
-        let left = DeveloperCaches.FoldersLeftToDeveloper(home: home)
+        let left = await DeveloperCaches.FoldersLeftToDeveloper.read(home: home)
 
         #expect(left.inside(home.appending(path: "Library/Caches", directoryHint: .isDirectory)).contains(["npm"]))
+    }
+
+    @Test func aFolderMovedToASilentDiskIsLeftToItsTool() async throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let caches = home.appending(path: "Library/Caches", directoryHint: .isDirectory)
+        let moved = PathPattern.comparablePath(of: caches.appending(path: "moved"))
+        try directory.file("home/.npmrc", contents: Data("cache = \(moved)\n".utf8))
+
+        let inside = await SlowRead.$isSilent.withValue({ $0 == moved }) {
+            await DeveloperCaches.FoldersLeftToDeveloper.read(home: home).inside(caches)
+        }
+
+        #expect(inside.contains(["moved"]))
     }
 
     @Test func findsHomebrewsCacheWhereItsSettingsFilesMoveIt() throws {
@@ -204,7 +219,7 @@ struct ToolSettingsTests {
         #expect(ToolSettings(home: home, root: directory.url).homebrewCaches.map { Self.path($0) } == ["/moved"])
     }
 
-    @Test func spaceLeavesToDeveloperHomebrewsCacheMovedIntoItsCaches() throws {
+    @Test func spaceLeavesToDeveloperHomebrewsCacheMovedIntoItsCaches() async throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
         let moved = home.appending(path: "Library/Caches/brew").path(percentEncoded: false)
@@ -212,7 +227,7 @@ struct ToolSettingsTests {
         try directory.directory("home/Library/Caches/brew/api")
         try directory.file("home/Library/Caches/brew/downloads/0a1b--tool.tar.gz")
 
-        let left = DeveloperCaches.FoldersLeftToDeveloper(home: home, root: directory.url)
+        let left = await DeveloperCaches.FoldersLeftToDeveloper.read(home: home, root: directory.url)
 
         #expect(left.inside(home.appending(path: "Library/Caches", directoryHint: .isDirectory)).contains(["brew"]))
     }

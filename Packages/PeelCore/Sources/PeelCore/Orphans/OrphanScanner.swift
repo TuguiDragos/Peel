@@ -23,8 +23,8 @@ public struct OrphanScanner: Sendable {
     private let nestedFolderLimit: Int
 
     /// The folders the Developer page's table names as a tool's, read again for each scan.
-    private var toolsFolders: DeveloperCaches.FoldersLeftToDeveloper {
-        DeveloperCaches.FoldersLeftToDeveloper(
+    private func toolsFolders() async -> DeveloperCaches.FoldersLeftToDeveloper {
+        await .read(
             home: environment.homeDirectory, userCache: environment.userCacheDirectory, root: environment.rootDirectory
         )
     }
@@ -106,7 +106,7 @@ public struct OrphanScanner: Sendable {
 
     private func ownership(
         installedApps: [InstalledApp], loadedCode: [InstalledApp], gone: [RememberedApp],
-        isRegisteredApp: @escaping @Sendable (String) -> Bool
+        toolsFolders: DeveloperCaches.FoldersLeftToDeveloper, isRegisteredApp: @escaping @Sendable (String) -> Bool
     ) -> AppOwnership {
         AppOwnership(
             installedApps: installedApps, loadedCode: loadedCode, goneApps: gone.map(\.bundleIdentifier),
@@ -169,10 +169,10 @@ public struct OrphanScanner: Sendable {
         let (outOfSight, gone) = await RememberedApp.split(remembered, installedApps: installedApps)
         let installedApps = installedApps + outOfSight
         let knownToMacOS = AppsKnownToMacOS()
-        let toolsFolders = self.toolsFolders
+        let toolsFolders = await toolsFolders()
         let loadedCode = await loadedCode()
         let ownership = ownership(
-            installedApps: installedApps + systemApps, loadedCode: loadedCode, gone: gone
+            installedApps: installedApps + systemApps, loadedCode: loadedCode, gone: gone, toolsFolders: toolsFolders
         ) { [isRegisteredApp] identifier in
             guard isRegisteredApp(identifier) else { return false }
             knownToMacOS.note(identifier)
@@ -573,7 +573,7 @@ public struct OrphanScanner: Sendable {
         let installedApps = installedApps + outOfSight
         let ownership = ownership(
             installedApps: installedApps + systemApps, loadedCode: await loadedCode(), gone: gone,
-            isRegisteredApp: isRegisteredApp
+            toolsFolders: await toolsFolders(), isRegisteredApp: isRegisteredApp
         )
         let jobs = await jobs(installedApps: installedApps + systemApps, gone: gone)
         let ofAppsThatLeft = Set(

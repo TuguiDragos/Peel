@@ -106,7 +106,7 @@ public enum SpaceRemoval {
         measure: @escaping LeftoverScanner.Measure = LeftoverScanner.walk,
         openFiles: OpenFiles = OpenFiles()
     ) async -> Plan {
-        let children = children(
+        let children = await children(
             of: item, environment: environment, exclusions: exclusions, running: running, macOS: macOS,
             extensions: extensions, own: own
         )
@@ -194,7 +194,7 @@ public enum SpaceRemoval {
         extensions: Set<String> = [],
         own: Set<String> = []
     ) async -> (removable: [URL], inUse: [(url: URL, names: [String])]) {
-        let children = children(
+        let children = await children(
             of: item, environment: environment, exclusions: exclusions, running: running, macOS: macOS,
             extensions: extensions, own: own
         )
@@ -234,7 +234,7 @@ public enum SpaceRemoval {
         macOS: Set<String>,
         extensions: Set<String>,
         own: Set<String>
-    ) -> (
+    ) async -> (
         removable: [URL], inUse: [(url: URL, names: [String])], leftToDeveloper: [URL], refused: [URL: GuardRefusal],
         unreadable: [URL], closed: [(url: URL, why: HoldBack)], keptByMacOS: Set<URL>, usedByExtensions: Set<URL>
     ) {
@@ -334,7 +334,7 @@ public enum SpaceRemoval {
                 }
             }
         }
-        let developerFolders = DeveloperCaches.FoldersLeftToDeveloper(
+        let developerFolders = await DeveloperCaches.FoldersLeftToDeveloper.read(
             home: environment.homeDirectory, userCache: environment.userCacheDirectory, root: environment.rootDirectory
         )
         // A place a link leads away from since the scan is read no more than one the scan found so.

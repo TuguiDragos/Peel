@@ -43,7 +43,7 @@ final class DeveloperLibrary {
         searchable = SearchableList(result) { $0.searchKey }
         lastMatch = nil
         environments = result
-        selectedURLs.formIntersection(Set(result.flatMap(\.locations).map(\.url)))
+        selectedURLs.formIntersection(result.flatMap(\.selectableRows.selectable))
         if let selection, !result.contains(where: { $0.id == selection }) {
             self.selection = nil
         }

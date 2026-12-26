@@ -995,6 +995,10 @@ or a file in its repository at a commit, which the tests hold.
 - **A folder the configuration of a tool moved** is found where it went (`Relocation`). `ToolSettings` reads where it
   went from the file that the `config set` command of the tool, or the settings of the tool, write, or from the
   Homebrew `brew.env` files. It never runs the tool.
+- **A disk that never answers holds no scan.** Each folder a setting names, and what is behind each link in the home,
+  is asked about on a thread of its own within the budget of a measurement (`SlowRead.answer(about:)`). A place given
+  up on is not asked about again until its read comes back, so it costs one wait and one thread, whatever asks:
+  Developer, Space, Orphaned Files, Duplicates, or an uninstall.
 - **The apps built on Electron** are found by a rule over the installed apps (`electronDefinitions`), in the data
   folder Electron names from the `package.json` of the app, inside its container when it has a sandbox.
 - **Some folders are listed entry by entry:** each workspace Xcode built in DerivedData, each archive, the state of an

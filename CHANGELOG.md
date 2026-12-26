@@ -905,6 +905,8 @@ Every change is below, in detail.
   what is at the far end of the link as a tool's cache, and name the folder as kept elsewhere. Folders of yours named
   like a tool, such as `~/gh`, were suggested.
 - Oh My Zsh's completions are no longer suggested while a zsh is open, which loads them from there as it needs them and
+- When the setting of a tool moved its folder to a network disk that stopped answering, such as the models of LM Studio
+  on a server, Developer lists the rest and says that the disk did not answer. Its scan never ended.
   would lose them until it starts again.
 - A tool the page names for an Electron app, such as ComfyUI or LM Studio, lists that app's Electron caches too, which
   showed nowhere before.
@@ -1006,6 +1008,8 @@ Every change is below, in detail.
 
 #### Every page
 
+- A tool whose setting moved its folder to a network disk that stopped answering, such as LM Studio with its models on
+  a server, no longer holds Orphaned Files, Duplicates, an area of Space, or the page of an app. They never ended.
 - A plug-in, an extension, or an app with thousands of language folders no longer ends Peel as a page reads its name.
   Peel shows the name in its Info.plist, or the name of its file.
 - The row you choose in a list lights up at once, and its page comes right after. The row waited for its page before,

@@ -47,9 +47,7 @@ struct DeveloperDetailView: View {
         .scrollBarBelowSectionHeaders()
         .dimmed(whileRescanning: developer.scanRun)
         .edgeBar(.bottom) {
-            // Every folder listed can be selected, so only an environment that lists none, only its model commands,
-            // has nothing for the bar.
-            if !environment.locations.isEmpty || carrier.movesSomething(from: environment.page) {
+            if !environment.selectableRows.selectable.isEmpty || carrier.movesSomething(from: environment.page) {
                 RemovalBar(
                     page: environment.page,
                     isScanning: developer.isScanning,
@@ -73,6 +71,7 @@ struct DeveloperDetailView: View {
                     lastWritten: location.lastWritten,
                     size: location.size ?? 0,
                     isMeasured: location.size != nil,
+                    isLeftAlone: location.heldBack?.cannotBeMoved == true,
                     isFirst: index == 0,
                     selection: developer, isSelected: developer.isSelected(location.url)
                 )

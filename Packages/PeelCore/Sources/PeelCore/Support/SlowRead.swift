@@ -54,6 +54,24 @@ enum SlowRead {
         return await answer.wait(budget, while: isAsked, givingUp: givingUp)
     }
 
+    private static let stillAsked = Mutex<Set<String>>([])
+
+    /// For a test: no test can make a disk that never answers.
+    @TaskLocal static var isSilent: @Sendable (_ place: String) -> Bool = { _ in false }
+
+    /// `answer`, for a read about `place`, or nil at once while an earlier one that was given up has not come back: it
+    /// would wait as long, and leave one more thread behind.
+    static func answer<T: Sendable>(
+        about place: String, within budget: TimeInterval = FileSize.budget, _ read: @escaping @Sendable () -> T
+    ) async -> T? {
+        guard !isSilent(place), !stillAsked.withLock({ $0.contains(place) }) else { return nil }
+        return await answer(
+            within: budget,
+            givingUp: { stillAsked.withLock { _ = $0.insert(place) } },
+            discarding: { _ in stillAsked.withLock { _ = $0.remove(place) } }
+        ) { _ in read() }
+    }
+
     /// Its one waiter is woken once: by the answer, by the end of the budget, or by its own cancellation.
     final class Answer<T: Sendable>: Sendable {
         private struct State {

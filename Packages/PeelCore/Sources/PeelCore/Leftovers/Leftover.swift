@@ -96,6 +96,8 @@ public enum HoldBack: String, Sendable, Hashable {
     case holdsAnExclusion
     /// The folder did not answer in time, so neither its size nor what it holds is known.
     case notMeasured
+    /// Its disk did not answer, as a network disk whose server is gone does not.
+    case diskDidNotAnswer
     /// macOS refused to let Peel read inside, so what the folder holds is not known, and zero would be a wrong
     /// size. From macOS 27, another team's container is refused outright rather than prompted for.
     case couldNotBeRead
@@ -270,6 +272,7 @@ public enum HoldBack: String, Sendable, Hashable {
     public var cannotBeMoved: Bool {
         self == .holdsDocuments || self == .holdsALibrary || self == .holdsKeys || self == .holdsWorkKeptInACache
             || self == .couldNotLookInside || self == .tooManyToList || self == .goneAtNextStartup
+            || self == .diskDidNotAnswer
             || self == .beyondTheHelper || self == .onAReadOnlyDisk
             || self == .leftToItsUninstaller || self == .neededWhenTheAppLeaves
             || self == .systemExtension || self == .systemExtensionGoingAtRestart || self == .deletableSystemExtension
@@ -628,10 +631,10 @@ public struct LeftoverScan: Sendable {
 
     /// Holds back each row only a name ties to the app when it is the folder of a developer tool with no app, such as
     /// the cache of `brew` for an app called Homebrew, unless something else already holds it back.
-    func holdingBack(foldersOfToolsWithNoAppIn environment: SearchEnvironment) -> LeftoverScan {
+    func holdingBack(foldersOfToolsWithNoAppIn environment: SearchEnvironment) async -> LeftoverScan {
         let isOnlyNamed = { (leftover: Leftover) in leftover.match.heldBack == nil && leftover.match.restsOnAName }
         guard leftovers.contains(where: isOnlyNamed) else { return self }
-        let tools = DeveloperCaches.FoldersLeftToDeveloper(
+        let tools = await DeveloperCaches.FoldersLeftToDeveloper.read(
             home: environment.homeDirectory, userCache: environment.userCacheDirectory, root: environment.rootDirectory
         )
         return LeftoverScan(

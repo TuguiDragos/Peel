@@ -101,9 +101,10 @@ public struct DeveloperEnvironment: Sendable, Hashable, Identifiable {
         public var isRecommended: Bool { keptBecause == nil }
 
         /// Why Peel doesn't recommend this location, or nil when it does, which the page and `peel caches` both say:
-        /// a secret seen inside first, then what isn't known, since it may hide anything else, then the rest.
+        /// a secret seen inside or why it cannot move at all, then what isn't known, since it may hide anything else,
+        /// then the rest.
         public var keptBecause: Kept? {
-            if let heldBack, heldBack.isASecret { return .heldBack(heldBack) }
+            if let heldBack, heldBack.isASecret || heldBack.cannotBeMoved { return .heldBack(heldBack) }
             if let whyNotMeasured { return .heldBack(whyNotMeasured) }
             if let heldBack { return .heldBack(heldBack) }
             if kind.isKeptByDefault { return .keptByDefault }
@@ -153,7 +154,7 @@ public struct DeveloperEnvironment: Sendable, Hashable, Identifiable {
     public var selectableRows: SelectableRows<URL> {
         SelectableRows(
             rows: locations.map(\.url),
-            selectable: locations.map(\.url),
+            selectable: locations.filter { $0.heldBack?.cannotBeMoved != true }.map(\.url),
             recommended: locations.filter(\.isRecommended).map(\.url)
         )
     }
@@ -371,26 +372,22 @@ public enum DeveloperCaches {
         }
 
         /// Where the folder is: at `path` in its base, and where the setting that moves it says.
-        func root(home: URL, userCache: URL?, userTemporary: URL?) -> URL? {
+        func root(in environment: SearchEnvironment) -> URL? {
             switch base {
-            case .home: home
-            case .userCache: userCache
-            case .userTemporary: userTemporary
+            case .home: environment.homeDirectory
+            case .userCache: environment.userCacheDirectory
+            case .userTemporary: environment.userTemporaryDirectory
             }
         }
 
-        func places(
-            home: URL, userCache: URL?, userTemporary: URL?, preference: (String) -> String?, settings: ToolSettings
-        ) -> [URL] {
-            guard let root = root(home: home, userCache: userCache, userTemporary: userTemporary) else { return [] }
-            var places = PathPattern.expand(path, home: root, from: .peel)
-            places += movedBy?.places(preference: preference, settings: settings).map(\.place) ?? []
-            var seen: Set<String> = []
-            return places.filter { place in
-                !(leavesOut.map { place.lastPathComponent.hasPrefix($0) } ?? false)
-                    && (numberedFile.map { Self.isNumberedFile(place, named: $0) } ?? true)
-                    && seen.insert(PathPattern.comparablePath(of: place)).inserted
-            }
+        func placeByName(in root: URL) -> URL {
+            let names = path.split(separator: "/").prefix { !$0.contains { "*?[".contains($0) } }
+            return root.appending(path: names.joined(separator: "/"))
+        }
+
+        func takes(_ place: URL) -> Bool {
+            !(leavesOut.map { place.lastPathComponent.hasPrefix($0) } ?? false)
+                && (numberedFile.map { Self.isNumberedFile(place, named: $0) } ?? true)
         }
 
         /// Whether `place` is a regular file named `name`, or `name`, a dot and a number with nothing after it.
@@ -576,21 +573,19 @@ public enum DeveloperCaches {
 
     /// The table's folders under one home, which Space leaves to the Developer page, worked out once for all the
     /// folders of an area.
-    struct FoldersLeftToDeveloper {
-        private let folders: [(path: [String], own: [[String]], isKept: Bool, tool: Definition)]
+    struct FoldersLeftToDeveloper: Sendable {
+        private typealias Left = (path: [String], own: [[String]], isKept: Bool, tool: Definition)
+        private let folders: [Left]
 
-        init(home: URL, userCache: URL? = nil, root: URL = URL(filePath: "/", directoryHint: .isDirectory)) {
-            // Not through `comparablePath`: standardizing drops `/private` only from a path that exists, and most
-            // paths in the table don't.
-            let names = { (url: URL) in PathComponents.of(PathPattern.canonical(url).path(percentEncoded: false)) }
+        /// A folder a setting moved to a disk that does not answer is left to its tool whole, by its name.
+        static func read(
+            home: URL, userCache: URL? = nil, root: URL = URL(filePath: "/", directoryHint: .isDirectory)
+        ) async -> FoldersLeftToDeveloper {
             let homeNames = names(home)
             let userCacheNames = userCache.map(names)
-            // A tool's configuration can move a cache into a place Space shows, and the folder it names is the
-            // tool's own there.
-            let settings = ToolSettings(home: home, root: root)
-            folders = DeveloperCaches.definitions.flatMap { definition in
+            let usual = DeveloperCaches.definitions.flatMap { definition in
                 let own = definition.ownFolders.map { homeNames + PathComponents.of($0) }
-                let usual = definition.folders.compactMap { folder -> ([String], [[String]], Bool, Definition)? in
+                return definition.folders.compactMap { folder -> Left? in
                     let base = switch folder.base {
                     case .home: homeNames
                     case .userCache: userCacheNames
@@ -600,14 +595,37 @@ public enum DeveloperCaches {
                         ($0 + PathComponents.of(folder.path), own, folder.kind.isKeptByDefault, definition)
                     }
                 }
-                let moved = definition.folders.flatMap { folder -> [([String], [[String]], Bool, Definition)] in
-                    guard let relocation = folder.movedBy else { return [] }
-                    return relocation.places(preference: { _ in nil }, settings: settings).map {
-                        (names($0.place), [names($0.named)], folder.kind.isKeptByDefault, definition)
+            }
+            // A tool's configuration can move a cache into a place Space shows, and the folder it names is the
+            // tool's own there.
+            let settings = ToolSettings(home: home, root: root)
+            let moves = DeveloperCaches.definitions.flatMap { definition in
+                definition.folders.flatMap { folder in
+                    let named = folder.movedBy?.named(preference: { _ in nil }, settings: settings) ?? []
+                    return named.compactMap { named in
+                        folder.movedBy.map { (named, $0, folder.kind, definition) }
                     }
                 }
-                return usual + moved
             }
+            let byFolder = Dictionary(grouping: moves, by: \.0).sorted { $0.key.path() < $1.key.path() }
+            let moved = await byFolder.concurrentMap(width: 4) { named, moves in
+                let folder = PathPattern.comparablePath(of: named)
+                return await SlowRead.answer(about: folder) { () -> [Left] in
+                    let own = names(named)
+                    return moves.flatMap { _, move, kind, definition in
+                        move.places(in: named).map { (names($0), [own], kind.isKeptByDefault, definition) }
+                    }
+                } ?? moves.map { _, _, kind, definition in
+                    (PathComponents.of(folder), [PathComponents.of(folder)], kind.isKeptByDefault, definition)
+                }
+            }
+            return FoldersLeftToDeveloper(folders: usual + moved.flatMap(\.self))
+        }
+
+        /// Not through `comparablePath`: standardizing drops `/private` only from a path that exists, and most paths in
+        /// the table don't.
+        private static func names(_ url: URL) -> [String] {
+            PathComponents.of(PathPattern.canonical(url).path(percentEncoded: false))
         }
 
         /// The tools' own folders inside `folder`, as the name patterns leading to each (`["Google",
@@ -2016,12 +2034,14 @@ public enum DeveloperCaches {
     ) async -> Bool? {
         await SlowRead.answer(within: budget) { _ in
             let settings = ToolSettings(home: environment.homeDirectory, root: environment.rootDirectory)
-            return modelDefinitions.contains { definition in
-                !rows(
-                    of: definition, homeDirectory: environment.homeDirectory,
-                    userCacheDirectory: environment.userCacheDirectory,
-                    userTemporaryDirectory: environment.userTemporaryDirectory, exclusions: exclusions,
-                    preference: xcodePreference, settings: settings, openFiles: { OpenFiles() }
+            return modelDefinitions.flatMap(\.folders).contains { folder in
+                guard let root = folder.root(in: environment) else { return false }
+                let moved = folder.movedBy.map { move in
+                    move.named(preference: xcodePreference, settings: settings).flatMap(move.places)
+                } ?? []
+                return !rows(
+                    of: folder, at: PathPattern.expand(folder.path, home: root, from: .peel) + moved, root: root,
+                    home: environment.homeDirectory, exclusions: exclusions, openFiles: { OpenFiles() }
                 ).found.isEmpty
             }
         }
@@ -2208,15 +2228,17 @@ public enum DeveloperCaches {
         let settings = ToolSettings(home: homeDirectory, root: rootDirectory)
         let listening = definitions.contains { $0.folders.contains(where: \.namesItsPort) }
             ? ListeningPorts.ofThisAccount() : []
-        let commandFolders = SearchEnvironment(homeDirectory: homeDirectory, rootDirectory: rootDirectory)
-            .commandFolders
+        let search = SearchEnvironment(
+            homeDirectory: homeDirectory, rootDirectory: rootDirectory, userCacheDirectory: userCacheDirectory,
+            userTemporaryDirectory: userTemporaryDirectory
+        )
+        let commandFolders = search.commandFolders
         // Four tools at a time: measured all at once, their big folders would share the disk and each run out of
         // the time `FileSize` gives a walk, where alone they would finish.
         return await definitions.concurrentMap(width: 4) { definition in
             var found = await environment(
-                for: definition, homeDirectory: homeDirectory, userCacheDirectory: userCacheDirectory,
-                userTemporaryDirectory: userTemporaryDirectory, exclusions: exclusions, measure: measure,
-                preference: preference, settings: settings, openFiles: openFiles, listening: listening
+                for: definition, in: search, exclusions: exclusions, measure: measure, preference: preference,
+                settings: settings, openFiles: openFiles, listening: listening
             )
             if let commands = definition.modelCommands,
                found?.locations.contains(where: { $0.kind == .models }) == true,
@@ -2259,121 +2281,173 @@ public enum DeveloperCaches {
 
     private typealias Row = (url: URL, folder: Folder, project: String?, root: URL?)
 
-    /// What a tool keeps on this Mac, not measured, and the places of its folders kept behind a link. `openFiles` is
-    /// asked only about what is in the temporary folder.
+    /// What a tool keeps of `folder` in `places`, not measured, and the places kept behind a link. `openFiles` is asked
+    /// only about what is in the temporary folder.
     private static func rows(
-        of definition: Definition,
-        homeDirectory: URL,
-        userCacheDirectory: URL?,
-        userTemporaryDirectory: URL?,
-        exclusions: Exclusions,
-        preference: @Sendable (String) -> String?,
-        settings: ToolSettings,
+        of folder: Folder, at places: [URL], root: URL, home: URL, exclusions: Exclusions,
         openFiles: () -> OpenFiles
     ) -> (found: [Row], linked: [URL]) {
-        var found: [Row] = []
-        var linked: [URL] = []
-        for folder in definition.folders {
-            let all = folder.places(
-                home: homeDirectory, userCache: userCacheDirectory, userTemporary: userTemporaryDirectory,
-                preference: preference, settings: settings
-            ).filter { !exclusions.excludes($0) }
-            let root = folder.root(
-                home: homeDirectory, userCache: userCacheDirectory, userTemporary: userTemporaryDirectory
-            )
-            // A place behind a link is kept elsewhere as much as a place that is one: `~/.cache` linked to the home
-            // would make the person's `~/gh` GitHub CLI's cache.
-            let isKeptElsewhere = { (place: URL) in
-                place.isSymbolicLink || root.map { TrashService.hasALinkOnTheWay(place, below: $0) } == true
+        let all = places.filter { folder.takes($0) && !exclusions.excludes($0) }
+        // A place behind a link is kept elsewhere as much as a place that is one: `~/.cache` linked to the home would
+        // make the person's `~/gh` GitHub CLI's cache.
+        let rows = all.filter { !$0.isBehindALink(in: root) }.flatMap { place in
+            if !folder.launchers.isEmpty { return folder.olderVersions(in: place, home: home) }
+            return folder.runsTheFirst == nil ? folder.rows(in: place) : folder.buildsBesideTheOneItRuns(in: place)
+        }
+        let found = rows.compactMap { url -> Row? in
+            guard !exclusions.excludes(url), !exclusions.holds(url) else { return nil }
+            let project = folder.rowsAreProjectState ? Self.goneProject(at: url) : nil
+            guard !folder.rowsAreProjectState || project != nil else { return nil }
+            // Skips a folder that holds work kept nowhere else, such as the state Deno's scripts keep in
+            // `location_data`. Removing it would lose that work.
+            guard ProtectedData.holdsWorkKeptInACache(url.path(percentEncoded: false)) != .found else { return nil }
+            // Skips a symbolic link, which is how people move a big cache to another disk. Moving the link frees
+            // nothing.
+            guard (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true else { return nil }
+            guard folder.base != .userTemporary || openFiles().holders(of: url).isEmpty else { return nil }
+            return (url, folder, project, root)
+        }
+        return (found, all.filter { $0.isBehindALink(in: root) })
+    }
+
+    private static func unanswered(_ place: URL, of folder: Folder) -> DeveloperEnvironment.Location {
+        DeveloperEnvironment.Location(
+            url: place, kind: folder.kind, size: nil, source: folder.source, heldBack: .diskDidNotAnswer
+        )
+    }
+
+    private static func location(
+        of row: Row, holding contents: FolderContents?, isServing: Bool, openFiles: OpenFiles
+    ) -> DeveloperEnvironment.Location {
+        let (url, folder) = (row.url, row.folder)
+        let derived = folder.rowsAreDerivedData ? derivedDataRow(at: url) : nil
+        let isTheTools = derived?.isXcodes ?? folder.isTheTools(at: url)
+        let holdsAnotherRepository = folder.clonedFrom != nil && !isTheTools && contents?.holdsRepository == true
+        let inUse: HoldBack? = if isServing {
+            .serverStillListens
+        } else if folder.isLoadedByZsh && openFiles.runsAProgram(named: "zsh") {
+            .loadedByAnOpenShell
+        } else if !openFiles.holders(of: url).isEmpty {
+            .openInAProgram
+        } else {
+            nil
+        }
+        return DeveloperEnvironment.Location(
+            url: url,
+            kind: folder.kind(at: url),
+            size: contents.flatMap { $0.couldNotBeRead ? nil : $0.size },
+            source: folder.source,
+            couldNotBeRead: contents?.couldNotBeRead == true,
+            closedByPermissions: contents?.closedByPermissions == true,
+            archive: folder.kind == .archives ? archive(at: url) : nil,
+            workspace: derived?.workspace,
+            project: row.project,
+            isTheTools: isTheTools,
+            lastWritten: contents.flatMap { $0.couldNotBeRead ? nil : $0.newestChange },
+            heldBack: contents.flatMap(HoldBack.secret(in:))
+                ?? (holdsAnotherRepository ? .holdsRepository : nil)
+                ?? folder.changesSetAside(at: url)
+                ?? inUse
+                ?? (folder.holdsBackRecentWrites && HoldBack.wasWrittenRecently(url, contents: contents)
+                    ? .writtenRecently : nil),
+            isAFile: !url.isRealFolder,
+            foundBelow: row.root.flatMap { root in
+                let path = PathPattern.comparablePath(of: url)
+                return PathComponents.isPath(path, inside: PathPattern.comparablePath(of: root)) ? root : nil
             }
-            linked += all.filter(isKeptElsewhere)
-            let places = all.filter { !isKeptElsewhere($0) }
-            let rows = places.flatMap { place in
-                if !folder.launchers.isEmpty { return folder.olderVersions(in: place, home: homeDirectory) }
-                return folder.runsTheFirst == nil ? folder.rows(in: place) : folder.buildsBesideTheOneItRuns(in: place)
-            }
-            for url in rows {
-                guard !exclusions.excludes(url), !exclusions.holds(url) else { continue }
-                let project = folder.rowsAreProjectState ? Self.goneProject(at: url) : nil
-                guard !folder.rowsAreProjectState || project != nil else { continue }
-                // Skips a folder that holds work kept nowhere else, such as the state Deno's
-                // scripts keep in `location_data`. Removing it would lose that work.
-                guard ProtectedData.holdsWorkKeptInACache(url.path(percentEncoded: false)) != .found else { continue }
-                // Skips a symbolic link, which is how people move a big cache to another disk.
-                // Moving the link frees nothing.
-                guard (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true else { continue }
-                guard folder.base != .userTemporary || openFiles().holders(of: url).isEmpty else { continue }
-                found.append((url, folder, project, root))
+        )
+    }
+
+    /// What a tool keeps on this Mac, not measured. A link in the home and a setting can both lead to a disk that never
+    /// answers, so each is asked about on a thread of its own.
+    private static func read(
+        _ definition: Definition, in search: SearchEnvironment, exclusions: Exclusions,
+        preference: (String) -> String?, settings: ToolSettings, openFiles: OpenFiles
+    ) async -> (found: [Row], linked: [URL], silent: [(url: URL, folder: Folder)]) {
+        let folders = definition.folders.compactMap { folder in folder.root(in: search).map { (folder, $0) } }
+        let home = search.homeDirectory
+        let question = "\(definition.id) in \(home.path(percentEncoded: false))"
+        var (found, linked, silent) = ([Row](), [URL](), [(url: URL, folder: Folder)]())
+        let atHome = await SlowRead.answer(about: question) {
+            folders.map { folder, root -> (link: URL?, rows: (found: [Row], linked: [URL])) in
+                let place = folder.placeByName(in: root)
+                if place.isBehindALink(in: root) {
+                    return (TrashService.firstLinkOnTheWay(place, below: root) ?? place, ([], []))
+                }
+                return (nil, rows(
+                    of: folder, at: PathPattern.expand(folder.path, home: root, from: .peel), root: root, home: home,
+                    exclusions: exclusions, openFiles: { openFiles }
+                ))
             }
         }
-        return (found, linked)
+        guard let atHome else {
+            let named = folders.map { (url: $0.placeByName(in: $1), folder: $0, root: $1) }
+            let there = await SlowRead.answer(about: "\(question), by name") {
+                named.filter { TrashService.hasALinkOnTheWay($0.url, below: $0.root) || $0.url.isThere }
+            } ?? named
+            return ([], [], there.map { ($0.url, $0.folder) })
+        }
+        for ((folder, root), answer) in zip(folders, atHome) {
+            found += answer.rows.found
+            linked += answer.rows.linked
+            guard let link = answer.link else { continue }
+            linked += await SlowRead.answer(about: PathPattern.comparablePath(of: link)) {
+                PathPattern.expand(folder.path, home: root, from: .peel).filter(folder.takes)
+            } ?? [folder.placeByName(in: root)]
+        }
+        for (folder, root) in folders {
+            guard let move = folder.movedBy else { continue }
+            for named in move.named(preference: preference, settings: settings) {
+                let rows = await SlowRead.answer(about: PathPattern.comparablePath(of: named)) {
+                    rows(
+                        of: folder, at: move.places(in: named), root: root, home: home, exclusions: exclusions,
+                        openFiles: { openFiles }
+                    )
+                }
+                found += rows?.found ?? []
+                linked += rows?.linked ?? []
+                if rows == nil { silent.append((move.placeByName(in: named), folder)) }
+            }
+        }
+        // A setting can name the folder the tool uses anyway.
+        var seen: Set<String> = []
+        let isNew = { (url: URL) in
+            !exclusions.excludesByName(url) && seen.insert(url.path(percentEncoded: false)).inserted
+        }
+        return (
+            found.filter { seen.insert(PathPattern.comparablePath(of: $0.url)).inserted }, linked.filter(isNew),
+            silent.filter { isNew($0.url) }
+        )
     }
 
     private static func environment(
-        for definition: Definition,
-        homeDirectory: URL,
-        userCacheDirectory: URL?,
-        userTemporaryDirectory: URL?,
-        exclusions: Exclusions,
-        measure: @escaping LeftoverScanner.Measure,
-        preference: @escaping @Sendable (String) -> String?,
-        settings: ToolSettings,
-        openFiles: OpenFiles,
-        listening: Set<Int>
+        for definition: Definition, in search: SearchEnvironment, exclusions: Exclusions,
+        measure: @escaping LeftoverScanner.Measure, preference: @escaping @Sendable (String) -> String?,
+        settings: ToolSettings, openFiles: OpenFiles, listening: Set<Int>
     ) async -> DeveloperEnvironment? {
-        let (found, linked) = rows(
-            of: definition, homeDirectory: homeDirectory, userCacheDirectory: userCacheDirectory,
-            userTemporaryDirectory: userTemporaryDirectory, exclusions: exclusions, preference: preference,
-            settings: settings, openFiles: { openFiles }
+        let (found, linked, silent) = await read(
+            definition, in: search, exclusions: exclusions, preference: preference, settings: settings,
+            openFiles: openFiles
         )
         // A pattern can reach inside a folder another pattern lists, as `*/GPUCache` reaches
         // `GPUPersistentCache/GPUCache`, and that folder goes with the one around it.
         let paths = found.map { PathPattern.comparablePath(of: $0.url) }
         let serving = runningServersFolders(found.filter(\.folder.namesItsPort).map(\.url), listening: listening)
         var locations: [DeveloperEnvironment.Location] = []
-        for (url, folder, project, root) in found {
+        for row in found {
             guard !Task.isCancelled else { return nil }
-            let path = PathPattern.comparablePath(of: url)
+            let path = PathPattern.comparablePath(of: row.url)
             guard !paths.contains(where: { PathComponents.isPath(path, inside: $0) }) else { continue }
             // Awaited, never blocked on: a blocked wait would hold one of the few threads that every scan in the
             // app shares.
-            let contents = await measure(url)
-            let derived = folder.rowsAreDerivedData ? Self.derivedDataRow(at: url) : nil
-            let isTheTools = derived?.isXcodes ?? folder.isTheTools(at: url)
-            let holdsAnotherRepository = folder.clonedFrom != nil && !isTheTools && contents?.holdsRepository == true
-            let inUse: HoldBack? = if serving.contains(path) {
-                .serverStillListens
-            } else if folder.isLoadedByZsh && openFiles.runsAProgram(named: "zsh") {
-                .loadedByAnOpenShell
-            } else if !openFiles.holders(of: url).isEmpty {
-                .openInAProgram
-            } else {
-                nil
-            }
-            locations.append(DeveloperEnvironment.Location(
-                url: url,
-                kind: folder.kind(at: url),
-                size: contents.flatMap { $0.couldNotBeRead ? nil : $0.size },
-                source: folder.source,
-                couldNotBeRead: contents?.couldNotBeRead == true,
-                closedByPermissions: contents?.closedByPermissions == true,
-                archive: folder.kind == .archives ? Self.archive(at: url) : nil,
-                workspace: derived?.workspace,
-                project: project,
-                isTheTools: isTheTools,
-                lastWritten: contents.flatMap { $0.couldNotBeRead ? nil : $0.newestChange },
-                heldBack: contents.flatMap(HoldBack.secret(in:))
-                    ?? (holdsAnotherRepository ? .holdsRepository : nil)
-                    ?? folder.changesSetAside(at: url)
-                    ?? inUse
-                    ?? (folder.holdsBackRecentWrites && HoldBack.wasWrittenRecently(url, contents: contents)
-                        ? .writtenRecently : nil),
-                isAFile: !url.isRealFolder,
-                foundBelow: root.flatMap { root in
-                    PathComponents.isPath(path, inside: PathPattern.comparablePath(of: root)) ? root : nil
-                }
-            ))
+            let contents = await measure(row.url)
+            let isServing = serving.contains(path)
+            locations.append(await SlowRead.answer(about: path) {
+                location(of: row, holding: contents, isServing: isServing, openFiles: openFiles)
+            } ?? unanswered(row.url, of: row.folder))
         }
+        locations += silent.map { unanswered($0.url, of: $0.folder) }
+        guard !Task.isCancelled else { return nil }
         guard !locations.isEmpty || !linked.isEmpty else { return nil }
         return DeveloperEnvironment(
             id: definition.id,

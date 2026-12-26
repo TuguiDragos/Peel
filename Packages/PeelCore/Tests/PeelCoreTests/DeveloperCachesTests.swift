@@ -1,6 +1,7 @@
 import Foundation
 @testable import PeelCore
 import PeelPrivileged
+import Synchronization
 import Testing
 
 struct DeveloperCachesTests {
@@ -207,6 +208,70 @@ struct DeveloperCachesTests {
         #expect(stop.askedAfter == 0)
     }
 
+    @Test func aModelsFolderMovedToASilentDiskIsListedAsNotKnownAndHoldsNoScan() async throws {
+        let directory = try TemporaryDirectory()
+        let moved = PathPattern.comparablePath(of: directory.url.appending(path: "server/models"))
+        try directory.file(".lmstudio/settings.json", contents: Data(#"{"downloadsFolder":"\#(moved)"}"#.utf8))
+        try directory.file(".lmstudio/models/example/small/weights.gguf", bytes: 4_096)
+
+        let found = await SlowRead.$isSilent.withValue({ $0 == moved }) {
+            await DeveloperCaches.scan(
+                DeveloperCaches.definitions.filter { $0.id == "lmstudio" }, homeDirectory: directory.url
+            )
+        }
+
+        let tool = try #require(found.first)
+        let silent = try #require(tool.locations.first { $0.size == nil })
+        #expect(tool.locations.compactMap(\.size).count == 1)
+        #expect(PathPattern.comparablePath(of: silent.url) == PathPattern.comparablePath(of: URL(filePath: moved)))
+        #expect(silent.keptBecause == .heldBack(.diskDidNotAnswer))
+        #expect(tool.selectableRows.selectable == tool.locations.filter { $0.size != nil }.map(\.url))
+    }
+
+    @Test func whatIsBehindALinkToASilentDiskIsNamedAndTheRestIsListed() async throws {
+        let directory = try TemporaryDirectory()
+        try FileManager.default.createSymbolicLink(
+            at: directory.url.appending(path: "linked"), withDestinationURL: directory.directory("server")
+        )
+        try directory.file("Library/Caches/tide/blob", bytes: 4_096)
+        let tools = ["tide", "reef"].map { name in
+            DeveloperCaches.Definition(
+                id: name, name: name, systemImage: "hammer", appBundleIdentifiers: [],
+                folders: ["linked/\(name)/cache-*", "Library/Caches/\(name)"].map {
+                    DeveloperCaches.Folder($0, .cache, source: "https://example.com")
+                }
+            )
+        }
+
+        let found = await SlowRead.$isSilent.withValue({ $0.hasSuffix("/linked") }) {
+            await DeveloperCaches.scan(tools, homeDirectory: directory.url)
+        }
+
+        #expect(Set(found.flatMap(\.keptElsewhere).map(\.lastPathComponent)) == ["tide", "reef"])
+        #expect(found.flatMap(\.locations).map(\.url.lastPathComponent) == ["tide"])
+    }
+
+    @Test func aToolWhosePatternMeetsASilentDiskIsNamedByTheFoldersThatAreThere() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("Library/Caches/Tide/2026.1/caches/blob", bytes: 4_096)
+        let tide = DeveloperCaches.Definition(
+            id: "tide", name: "Tide", systemImage: "hammer", appBundleIdentifiers: [],
+            folders: ["Library/Caches/Tide/*/caches", "Library/Logs/Tide"].map {
+                DeveloperCaches.Folder($0, .cache, source: "https://example.com")
+            }
+        )
+
+        let home = directory.url.path(percentEncoded: false)
+        let found = await SlowRead.$isSilent.withValue({ $0 == "tide in \(home)" }) {
+            await DeveloperCaches.scan([tide], homeDirectory: directory.url)
+        }
+
+        let locations = found.flatMap(\.locations)
+        #expect(locations.map(\.url.lastPathComponent) == ["Tide"])
+        #expect(locations.first?.url.deletingLastPathComponent().lastPathComponent == "Caches")
+        #expect(locations.first?.keptBecause == .heldBack(.diskDidNotAnswer))
+    }
+
     /// A folder macOS would not let Peel open is not one that took too long: both are unknown and never selected
     /// for the user, and the page says which of the two it was.
     @Test(.permissionsHold) func tellsAFolderMacOSRefusedFromOneThatDidNotAnswer() async throws {
@@ -355,7 +420,7 @@ struct DeveloperCachesTests {
     /// Space asks about a folder however it was spelled, so another spelling of the same folder (another case, or
     /// the home folder through a link) must still find what the table lists inside it. Finding nothing, Space
     /// would move Coursier's folder whole, the JVMs beside its cache included.
-    @Test func findsWhatItListsInsideAFolderSpelledAnotherWay() throws {
+    @Test func findsWhatItListsInsideAFolderSpelledAnotherWay() async throws {
         let directory = try TemporaryDirectory()
         try directory.directory("home/Library/Caches/Coursier/v1")
         try FileManager.default.createSymbolicLink(
@@ -364,7 +429,7 @@ struct DeveloperCachesTests {
         )
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
 
-        let left = DeveloperCaches.FoldersLeftToDeveloper(home: home).inside
+        let left = await DeveloperCaches.FoldersLeftToDeveloper.read(home: home).inside
         let asWritten = left(home.appending(path: "Library/Caches", directoryHint: .isDirectory))
         let otherCase = left(home.appending(path: "library/caches", directoryHint: .isDirectory))
         let throughALink = left(directory.url.appending(path: "link/Library/Caches", directoryHint: .isDirectory))
@@ -374,12 +439,12 @@ struct DeveloperCachesTests {
         #expect(throughALink == asWritten, "a link found \(throughALink)")
     }
 
-    @Test func knowsAFolderHoldingWhatAToolKeepsWithoutOpeningIt() throws {
+    @Test func knowsAFolderHoldingWhatAToolKeepsWithoutOpeningIt() async throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
         let caches = home.appending(path: "Library/Caches", directoryHint: .isDirectory)
 
-        let holds = DeveloperCaches.FoldersLeftToDeveloper(home: home).holdsWhatAToolKeeps
+        let holds = await DeveloperCaches.FoldersLeftToDeveloper.read(home: home).holdsWhatAToolKeeps
 
         #expect(holds(caches.appending(path: "org.R-project.R", directoryHint: .isDirectory)))
         #expect(holds(caches.appending(path: "org.r-project.r/R/renv/cache", directoryHint: .isDirectory)))
@@ -389,7 +454,7 @@ struct DeveloperCachesTests {
         #expect(!holds(caches.appending(path: "org.example.other", directoryHint: .isDirectory)))
     }
 
-    @Test func knowsTheFolderOfAToolWithNoAppAndWhereItsSettingsMoveIt() throws {
+    @Test func knowsTheFolderOfAToolWithNoAppAndWhereItsSettingsMoveIt() async throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
         let caches = home.appending(path: "Library/Caches", directoryHint: .isDirectory)
@@ -398,7 +463,7 @@ struct DeveloperCachesTests {
         try directory.directory("home/Library/Caches/Brewery/api")
         try directory.directory("home/Library/Caches/Brewery/downloads")
 
-        let isATools = DeveloperCaches.FoldersLeftToDeveloper(
+        let isATools = await DeveloperCaches.FoldersLeftToDeveloper.read(
             home: home, userCache: try directory.directory("C"),
             root: directory.url.appending(path: "root", directoryHint: .isDirectory)
         ).belongsToAToolWithNoApp
@@ -1689,7 +1754,7 @@ struct DeveloperCachesTests {
         ])
         #expect(Set(listed.filter(\.isRecommended).map(\.url.lastPathComponent)) == ["archive", "model_lib", "downloads"])
         let caches = directory.url.appending(path: "Library/Caches")
-        #expect(DeveloperCaches.FoldersLeftToDeveloper(home: directory.url).inside(caches).contains(["stanza"]))
+        #expect(await DeveloperCaches.FoldersLeftToDeveloper.read(home: directory.url).inside(caches).contains(["stanza"]))
     }
 
     @Test func measuresOnlyTheModelsAndDatasetsItLists() async throws {
@@ -2216,7 +2281,7 @@ struct DeveloperCachesTests {
 
         #expect(locations.map(\.url.lastPathComponent) == ["CoreSimulator"])
         #expect(locations.first?.kind == .logs)
-        #expect(DeveloperCaches.FoldersLeftToDeveloper(home: directory.url).inside(logs).contains(["CoreSimulator"]))
+        #expect(await DeveloperCaches.FoldersLeftToDeveloper.read(home: directory.url).inside(logs).contains(["CoreSimulator"]))
     }
 
     @Test func listsDerivedDataByWorkspaceAndLeavesTheOnesUsedThisWeek() async throws {
@@ -3430,10 +3495,7 @@ struct DeveloperCachesTests {
                     }
                 }
 
-                let places = folder.places(
-                    home: root, userCache: root, userTemporary: root, preference: { _ in nil },
-                    settings: ToolSettings(home: root)
-                )
+                let places = PathPattern.expand(folder.path, home: root, from: .peel).filter(folder.takes)
 
                 #expect(places.count == count, "\(folder.path) found \(places.count) of \(count)")
             }

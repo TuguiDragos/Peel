@@ -1302,6 +1302,9 @@ History. The bar at the foot of the page says how many pages hold something sele
   `~/.cache` that leads to another folder.
 
 </details>
+- **A folder on a disk that does not answer.** A setting of a tool can move a folder to a network disk, such as the
+  models of LM Studio. When that disk does not answer in a few seconds, the row says so, with its size as Unknown, and
+  cannot be selected. The rest of the page is listed as always.
 
 <details>
 <summary><h3>Build Artifacts</h3></summary>

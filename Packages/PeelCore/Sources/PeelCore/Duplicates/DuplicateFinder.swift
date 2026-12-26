@@ -235,7 +235,7 @@ public struct DuplicateFinder: Sendable {
         }
         let environment = SearchEnvironment(homeDirectory: homeDirectory, rootDirectory: URL(filePath: "/"))
         let removalGuard = RemovalGuard(environment: environment, exclusions: exclusions)
-        let toolsFolders = DeveloperCaches.FoldersLeftToDeveloper(home: homeDirectory)
+        let toolsFolders = await DeveloperCaches.FoldersLeftToDeveloper.read(home: homeDirectory)
         // A folder kept is searched too, or its copies of what is elsewhere would never be found.
         let chosenPaths = Set(options.folders.map(Self.path(of:)))
         let chosen = options.folders + options.keptFolders.filter { !chosenPaths.contains(Self.path(of: $0)) }

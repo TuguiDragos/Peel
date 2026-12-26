@@ -122420,6 +122420,7 @@
         }
       }
     },
+    "Left alone: its disk did not answer, so Peel does not know what is there." : {},
     "Left alone: macOS installed this for an app inside another app, and moving that app does not remove it. While it is turned off, macOS does not run it." : {
       "localizations" : {
         "cs" : {

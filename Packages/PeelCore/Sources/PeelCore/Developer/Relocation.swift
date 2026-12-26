@@ -74,37 +74,48 @@ extension DeveloperCaches {
             }
         }
 
-        /// The places the setting moves the folder to, each with the folder the setting names, which is the tool's
-        /// own. Only real folders count: a link moves nothing.
-        func places(preference: (String) -> String?, settings: ToolSettings) -> [(place: URL, named: URL)] {
-            let found: [(place: URL, named: URL)] = switch self {
+        /// The folders the setting names, which are the tool's own, found without asking the disk about any.
+        func named(preference: (String) -> String?, settings: ToolSettings) -> [URL] {
+            let folders: [URL?] = switch self {
             case .xcodeSetting(let key):
-                preference(key).map { NSString(string: $0).expandingTildeInPath }.flatMap { path in
+                [preference(key).map { NSString(string: $0).expandingTildeInPath }.flatMap { path in
                     path.hasPrefix("/") ? URL(filePath: path, directoryHint: .isDirectory) : nil
-                }.map { [($0, $0)] } ?? []
-            case .npmCache(let inside):
-                settings.npmCache.map { [($0.appending(path: inside, directoryHint: .isDirectory), $0)] } ?? []
-            case .yarnCache:
-                settings.yarnCacheRoot.map { root in
-                    Self.versions(in: root).filter(Self.holdsWhatOnlyYarnWrites).map { ($0, root) }
-                } ?? []
-            case .yarnGlobalFolder(let inside):
-                settings.yarnGlobalFolder.map { [($0.appending(path: inside, directoryHint: .isDirectory), $0)] } ?? []
-            case .pnpmStore:
-                settings.pnpmStoreFolders.map { ($0, $0) }
-            case .goModuleCache(let inside):
-                settings.goModuleCache.map { [($0.appending(path: inside, directoryHint: .isDirectory), $0)] } ?? []
-            case .goBuildCache:
-                settings.goBuildCache.flatMap { Self.holdsGosReadme($0) ? [($0, $0)] : nil } ?? []
-            case .homebrewCache(let inside):
-                settings.homebrewCaches.filter(Self.holdsWhatOnlyHomebrewWrites)
-                    .flatMap { cache in Self.entries(of: cache, named: inside).map { ($0, cache) } }
-            case .janDataFolder(let inside):
-                settings.janDataFolder.map { [($0.appending(path: inside, directoryHint: .isDirectory), $0)] } ?? []
-            case .lmStudioModels:
-                settings.lmStudioModels.map { [($0, $0)] } ?? []
+                }]
+            case .npmCache: [settings.npmCache]
+            case .yarnCache: [settings.yarnCacheRoot]
+            case .yarnGlobalFolder: [settings.yarnGlobalFolder]
+            case .pnpmStore: settings.pnpmStoreFolders
+            case .goModuleCache: [settings.goModuleCache]
+            case .goBuildCache: [settings.goBuildCache]
+            case .homebrewCache: settings.homebrewCaches
+            case .janDataFolder: [settings.janDataFolder]
+            case .lmStudioModels: [settings.lmStudioModels]
             }
-            return found.map { (Self.entry($0.place), Self.entry($0.named)) }.filter(\.place.isRealFolder)
+            return folders.compactMap(\.self)
+        }
+
+        /// Where the tool keeps the folder in `named`. Only real folders count: a link moves nothing.
+        func places(in named: URL) -> [URL] {
+            let found: [URL] = switch self {
+            case .npmCache(let inside), .yarnGlobalFolder(let inside), .goModuleCache(let inside),
+                 .janDataFolder(let inside):
+                [named.appending(path: inside, directoryHint: .isDirectory)]
+            case .yarnCache: Self.versions(in: named).filter(Self.holdsWhatOnlyYarnWrites)
+            case .goBuildCache: Self.holdsGosReadme(named) ? [named] : []
+            case .homebrewCache(let inside):
+                Self.holdsWhatOnlyHomebrewWrites(named) ? Self.entries(of: named, named: inside) : []
+            case .xcodeSetting, .pnpmStore, .lmStudioModels: [named]
+            }
+            return found.map(Self.entry).filter(\.isRealFolder)
+        }
+
+        func placeByName(in named: URL) -> URL {
+            switch self {
+            case .npmCache(let inside), .yarnGlobalFolder(let inside), .goModuleCache(let inside),
+                 .janDataFolder(let inside):
+                named.appending(path: inside, directoryHint: .isDirectory)
+            case .xcodeSetting, .yarnCache, .pnpmStore, .goBuildCache, .homebrewCache, .lmStudioModels: named
+            }
         }
 
         /// Whether a folder a setting names is Homebrew's cache: it holds Homebrew's `api` folder, or, for a Homebrew
@@ -127,7 +138,7 @@ extension DeveloperCaches {
         }
 
         /// The entry a place names, without a final `/`: with one, the kernel follows a link to what it leads to.
-        private static func entry(_ url: URL) -> URL {
+        static func entry(_ url: URL) -> URL {
             let path = url.path(percentEncoded: false)
             return URL(filePath: path.count > 1 && path.hasSuffix("/") ? String(path.dropLast()) : path)
         }
