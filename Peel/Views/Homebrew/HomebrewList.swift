@@ -646,10 +646,7 @@ struct HomebrewList: View {
     }
 
     private func upgradeAll() {
-        let quit = QuitBeforeHomebrew(homebrew.upgradableNow, library: library)
-        homebrew.quittingToUpgrade.check(quit.processes) {
-            Task { await homebrew.run(.upgradeAll, reopening: quit.reopen) }
-        }
+        homebrew.run(.upgradeAll, afterQuitting: QuitBeforeHomebrew(homebrew.upgradableNow, library: library))
     }
 
     private var isBusy: Bool {

@@ -637,6 +637,17 @@ final class HomebrewLibrary {
         return (found, installed, await preview, overridden)
     }
 
+    /// Runs `command` once the apps it changes have quit, if it still `may`, since the exclusions can change meanwhile.
+    /// They open again after it: an upgrade leaves them there, and so does an uninstall Homebrew refuses.
+    func run(
+        _ command: Command, afterQuitting quit: QuitBeforeHomebrew, if may: @escaping () -> Bool = { true }
+    ) {
+        (command.isUpgrade ? quittingToUpgrade : quittingToUninstall).check(quit.processes) {
+            guard may() else { return }
+            Task { await self.run(command, reopening: quit.reopen) }
+        }
+    }
+
     /// Runs `command` and returns its result to the caller. Only one command runs at a time: while one runs,
     /// this returns nil at once. `showsResult` is false for a page that shows the result itself, so the
     /// Homebrew page opens no sheet about it later. `reopen` opens what was quit for the command as soon as it ends.

@@ -226,27 +226,28 @@ struct HomebrewDetailView: View {
                         Text(Self.peelUpdatesItself)
                             .font(.callout)
                             .foregroundStyle(.secondary)
-                    } else if mayUpgradeInTerminal, homebrew.overrides.contains(.cleansUp) {
+                    } else if upgradePlace == .terminal, homebrew.overrides.contains(.cleansUp) {
                         Text(HomebrewLibrary.cleansUp)
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
-                    if mayUpgradeInTerminal, package.isInstalledByHand {
+                    if upgradePlace == .terminal, package.isInstalledByHand {
                         Text(Self.installedByHand)
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
-                    if homebrew.leavesChangesToTerminal, mayUpgradeInTerminal || isUninstalledInTerminal {
+                    if homebrew.leavesChangesToTerminal, [upgradePlace, uninstallPlace].contains(.terminal) {
                         SentenceLines(HomebrewLibrary.homebrewElsewhere)
                             .font(.callout)
                             .foregroundStyle(.secondary)
-                    } else if mayUpgradeInTerminal && package.upgradeNeedsAnAdministrator || isUninstalledInTerminal {
+                    } else if upgradePlace == .terminal && package.upgradeNeedsAnAdministrator
+                        || uninstallPlace == .terminal {
                         SentenceLines(paragraphs: Self.needsTerminal(isAdministrator: helper.isAdministrator))
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
                     // Nothing asks in Terminal, so what the question of Uninstall says stands beside its command.
-                    if isUninstalledInTerminal {
+                    if uninstallPlace == .terminal {
                         uninstallMessage
                             .font(.callout)
                             .foregroundStyle(.secondary)
@@ -260,7 +261,7 @@ struct HomebrewDetailView: View {
                     if let note = notes.beforeUninstall {
                         view(of: note)
                     }
-                    if isUninstalledInTerminal {
+                    if uninstallPlace == .terminal {
                         CopyButton(
                             text: homebrew.terminalCommand(Homebrew.uninstallWords(for: package), on: package),
                             title: "Copy Uninstall Command"
@@ -273,7 +274,7 @@ struct HomebrewDetailView: View {
                                 isConfirmingUninstall = true
                             }
                         }
-                        .disabled(uninstallRefusal != nil || package.isPinned)
+                        .disabled(uninstallPlace == .nowhere)
                     }
                     if let note = notes.beforeUpgrade {
                         view(of: note)
@@ -421,9 +422,7 @@ struct HomebrewDetailView: View {
                 .buttonStyle(keptAtRest: .borderedProminent)
                 .disabled(!updater.canCheckForUpdates)
             } else if homebrew.waitsForAnUpgrade(package) {
-                if mayUpgradeInTerminal,
-                   package.upgradeNeedsTerminal || homebrew.overrides.contains(.cleansUp)
-                     || homebrew.leavesChangesToTerminal {
+                if upgradePlace == .terminal {
                     CopyButton(
                         text: homebrew.terminalCommand(Homebrew.upgradeWords(for: package), on: package),
                         title: Self.copyUpgrade(of: package)
@@ -434,10 +433,7 @@ struct HomebrewDetailView: View {
                     }
                     .buttonStyle(keptAtRest: .borderedProminent)
                     // A cask's apps, which have to quit first, are known only once they are matched.
-                    .disabled(
-                        package.isPinned || package.kind == .cask && !library.knowsHomebrewsApps
-                            || upgradeRefusal != nil
-                    )
+                    .disabled(upgradePlace == .nowhere || package.kind == .cask && !library.knowsHomebrewsApps)
                     .help(upgradeRefusal.map { Text($0) } ?? Text(verbatim: ""))
                 }
             }
@@ -447,7 +443,7 @@ struct HomebrewDetailView: View {
     /// Read as the page shows and as Peel comes forward, so what the page says matches the Mac.
     private func readWhatTheCommandDoes() async {
         readWhatItLeaves()
-        if isUninstalledInTerminal { await readWhatUsesIt() }
+        if uninstallPlace == .terminal { await readWhatUsesIt() }
     }
 
     private func readWhatItLeaves() {
@@ -462,7 +458,8 @@ struct HomebrewDetailView: View {
         switch package.kind {
         case .cask:
             // In Terminal nothing asks its apps to quit.
-            let quitting = isUninstalledInTerminal ? [] : QuitBeforeHomebrew([package], library: library).processes
+            let quitting = uninstallPlace == .terminal
+                ? [] : QuitBeforeHomebrew([package], library: library).processes
             inUse = await PackageInUse.of(cask: package, quitting: Set(quitting.map(\.processIdentifier)))
         case .formula:
             guard let cellar = homebrew.installation?.cellar else {
@@ -493,7 +490,7 @@ struct HomebrewDetailView: View {
             name: package.name, deletesForGood: deletesForGood, dataFolders: inUse?.dataFolders ?? [],
             trustedRoot: TrustedRoot.of(package), commandToRunFirst: commandToRunFirst,
             leftInTheSystem: leftInTheSystem,
-            loginItems: Self.loginItemsLeft(by: package, inTerminal: isUninstalledInTerminal)
+            loginItems: Self.loginItemsLeft(by: package, inTerminal: uninstallPlace == .terminal)
         )
     }
 
@@ -575,20 +572,14 @@ struct HomebrewDetailView: View {
     }
 
     private func upgrade() {
-        let quit = QuitBeforeHomebrew([package], library: library)
-        homebrew.quittingToUpgrade.check(quit.processes) {
-            // Asked again once its apps have quit, since the exclusions can change meanwhile.
-            guard upgradeRefusal == nil else { return }
-            Task { await homebrew.run(.upgrade(package.id), reopening: quit.reopen) }
+        homebrew.run(.upgrade(package.id), afterQuitting: QuitBeforeHomebrew([package], library: library)) {
+            upgradeRefusal == nil
         }
     }
 
     private func uninstall() {
-        let quit = QuitBeforeHomebrew([package], library: library)
-        homebrew.quittingToUninstall.check(quit.processes) {
-            // Asked again once its apps have quit, since the exclusions can change meanwhile.
-            guard uninstallRefusal == nil else { return }
-            Task { await homebrew.run(.uninstall(package.id), reopening: quit.reopen) }
+        homebrew.run(.uninstall(package.id), afterQuitting: QuitBeforeHomebrew([package], library: library)) {
+            uninstallRefusal == nil
         }
     }
 
@@ -616,15 +607,28 @@ struct HomebrewDetailView: View {
 
     static let sudoRefusesThisAccount: LocalizedStringResource = "This account is not an administrator, so `sudo` refuses it and Homebrew stops at the password. The command works from an account that is an administrator and can change this Homebrew."
 
-    /// A cask whose uninstall needs an administrator is offered as a command, unless it may not be uninstalled at all.
-    private var isUninstalledInTerminal: Bool {
-        (package.uninstallNeedsAnAdministrator || homebrew.leavesChangesToTerminal) && uninstallRefusal == nil
-            && !package.isPinned
+    enum Place: Equatable { case nowhere, here, terminal }
+
+    /// Homebrew refuses to change a pinned package in Terminal too.
+    static func place(toChange package: HomebrewPackage, isRefused: Bool, needsTerminal: Bool) -> Place {
+        if isRefused || package.isPinned { return .nowhere }
+        return needsTerminal ? .terminal : .here
     }
 
-    /// Whether a command run in Terminal would upgrade the package: Homebrew refuses a pinned one there too.
-    private var mayUpgradeInTerminal: Bool {
-        homebrew.waitsForAnUpgrade(package) && !package.isPeelItself && upgradeRefusal == nil && !package.isPinned
+    private var uninstallPlace: Place {
+        Self.place(
+            toChange: package, isRefused: uninstallRefusal != nil,
+            needsTerminal: package.uninstallNeedsAnAdministrator || homebrew.leavesChangesToTerminal
+        )
+    }
+
+    private var upgradePlace: Place {
+        guard homebrew.waitsForAnUpgrade(package), !package.isPeelItself else { return .nowhere }
+        return Self.place(
+            toChange: package, isRefused: upgradeRefusal != nil,
+            needsTerminal: package.upgradeNeedsTerminal || homebrew.overrides.contains(.cleansUp)
+                || homebrew.leavesChangesToTerminal
+        )
     }
 
     /// Why Uninstall is unavailable, or nil when it's allowed. `brew uninstall` deletes permanently, outside

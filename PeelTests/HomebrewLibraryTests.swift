@@ -337,6 +337,28 @@ import Testing
         #expect(wasReading == false, "an answer to a quit goes out before Homebrew is read again")
     }
 
+    @Test(.untilItIsAHang) func theAppPeelQuitOpensAgainWhenHomebrewRefusesTheUninstall() async throws {
+        let brew = try StandInBrew(
+            info: #"echo '{"formulae":[],"casks":[{"token":"tide","installed":"1.0","version":"1.0"}]}'"#,
+            uninstall: "echo 'Error: Refusing to uninstall tide' >&2; exit 1"
+        )
+        defer { brew.goAway() }
+        let homebrew = HomebrewLibrary(exclusions: { .none })
+        var opened: [URL] = []
+
+        try await Homebrew.$standIn.withValue(brew.url) {
+            await homebrew.refresh()
+            let tide = try #require(homebrew.packages?.first)
+            homebrew.run(.uninstall(tide.id), afterQuitting: QuitBeforeHomebrew(reopening: [Bundle.main.bundleURL]) {
+                opened.append($0)
+            })
+            try await until("Homebrew never answered", observing: { homebrew.result?.ending }) { $0 != nil }
+        }
+
+        #expect(homebrew.result?.succeeded == false)
+        #expect(opened == [Bundle.main.bundleURL])
+    }
+
     @Test func aCommandThatReplacesPeelIsToldAboveEveryPage() async throws {
         let program = try madeUpProgram()
         defer { try? FileManager.default.removeItem(atPath: program) }

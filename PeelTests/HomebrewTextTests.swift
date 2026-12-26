@@ -23,6 +23,19 @@ struct HomebrewTextTests {
         #expect(code.joined() == "brew unpin --formula node@22")
     }
 
+    @Test func thePageOfAPinnedPackageOffersNoCommandHereOrInTerminal() {
+        let place = { (isPinned: Bool, isRefused: Bool, needsTerminal: Bool) in
+            HomebrewDetailView.place(
+                toChange: HomebrewPackage(name: "tide", kind: .formula, isPinned: isPinned),
+                isRefused: isRefused, needsTerminal: needsTerminal
+            )
+        }
+
+        #expect(place(true, false, false) == .nowhere && place(true, false, true) == .nowhere)
+        #expect(place(false, true, false) == .nowhere && place(false, true, true) == .nowhere)
+        #expect(place(false, false, false) == .here && place(false, false, true) == .terminal)
+    }
+
     @Test func theNotesAreShortAndSayWhatTheCodeDoes() {
         #expect(HomebrewList.aboutHomebrew.key == "Homebrew installs command-line tools as formulae and apps as casks. Peel runs Homebrew commands here and shows what they report. Forget is done by Peel itself: it moves the Homebrew receipt of a cask to the Trash.")
         #expect(HomebrewList.updateNote.key == "Gets the newest Homebrew and its list of packages, so run it before looking for updates. It upgrades nothing, though Homebrew may rename a package, reinstall pkgconf, or delete an old copy of its core taps.")

@@ -6,6 +6,15 @@ import PeelCore
 struct QuitBeforeHomebrew {
     let processes: [NSRunningApplication]
     let reopening: [URL]
+    private var open: (URL) -> Void = { url in
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = false
+        NSWorkspace.shared.openApplication(at: url, configuration: configuration, completionHandler: nil)
+    }
+
+    init(reopening: [URL], opening open: @escaping (URL) -> Void) {
+        (processes, self.reopening, self.open) = ([], reopening, open)
+    }
 
     @MainActor
     init(_ packages: [HomebrewPackage], library: AppLibrary) {
@@ -23,10 +32,6 @@ struct QuitBeforeHomebrew {
 
     func reopen() async {
         let present = await URL.present(among: reopening) ?? []
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.activates = false
-        for url in reopening where present.contains(url) {
-            NSWorkspace.shared.openApplication(at: url, configuration: configuration, completionHandler: nil)
-        }
+        reopening.filter(present.contains).forEach(open)
     }
 }
