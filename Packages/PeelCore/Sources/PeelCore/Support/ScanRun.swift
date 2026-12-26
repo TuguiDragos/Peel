@@ -50,8 +50,14 @@ public final class ScanRun {
         let asked = newest
         let isAskedFor = Self.isAskedFor
         let count = ScanCount()
-        let task = Task { await ScanCount.$current.withValue(count) { await work() } }
-        stopNewest = { task.cancel() }
+        let answered = SlowRead.Answer<Answer>()
+        let task = Task { answered.give(await ScanCount.$current.withValue(count) { await work() }) }
+        let waiting = Task { await answered.wait(nil) }
+        // Whoever waits goes on at once: the work can be in a read that does not come back.
+        stopNewest = {
+            task.cancel()
+            waiting.cancel()
+        }
         wasStopped = false
         isAbandoned = false
         isRunning = true
@@ -66,7 +72,7 @@ public final class ScanRun {
             }
         }
         let answer = await withTaskCancellationHandler {
-            await task.value
+            await waiting.value
         } onCancel: {
             task.cancel()
             Task { @MainActor [weak self] in
@@ -95,9 +101,14 @@ public final class ScanRun {
         stopNewest?()
         newest += 1
         let asked = newest
-        let task = Task { await work() }
-        stopNewest = { task.cancel() }
-        let answer = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+        let answered = SlowRead.Answer<Answer>()
+        let task = Task { answered.give(await work()) }
+        let waiting = Task { await answered.wait(nil) }
+        stopNewest = {
+            task.cancel()
+            waiting.cancel()
+        }
+        let answer = await withTaskCancellationHandler { await waiting.value } onCancel: { task.cancel() }
         guard asked == newest else { return nil }
         stopNewest = nil
         return task.isCancelled ? nil : answer

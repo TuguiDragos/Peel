@@ -45,7 +45,22 @@ struct ScanRunTests {
         }
     }
 
-    @Test func aStoppedScanAnswersNothingAndSaysSo() async {
+    @Test func whoeverWaitsForAScanGoesOnOnceItIsStopped() async throws {
+        let scan = ScanRun()
+        let stuck = Stuck(), wentOn = Mutex(false)
+        defer { stuck.release() }
+        Task {
+            _ = await scan.run { await stuck.run() }
+            wentOn.withLock { $0 = true }
+        }
+        await stuck.untilStarted()
+
+        scan.stop()
+
+        try await until("whoever waits goes on", limit: .seconds(60)) { wentOn.withLock { $0 } }
+    }
+
+    @Test func aStoppedScanAnswersNothingAndSaysSo() async throws {
         let scan = ScanRun()
         let waiting = Waiting()
         let asking = Task { await scan.run { await waiting.run(answering: 1) } }
@@ -57,11 +72,11 @@ struct ScanRunTests {
         #expect(!scan.isRunning, "the page gives the Rescan button back at once")
         #expect(scan.wasStopped)
         #expect(await asking.value == nil)
-        #expect(waiting.stopped, "stopping the scan stops the work, not only the wait for it")
+        try await until("stopping the scan stops the work, not only the wait for it") { waiting.stopped }
     }
 
     /// A scan started while another runs stops the older one, whose answer nobody needs anymore.
-    @Test func aNewerScanStopsTheOlderOne() async {
+    @Test func aNewerScanStopsTheOlderOne() async throws {
         let scan = ScanRun()
         let older = Waiting()
         let asking = Task { await scan.run { await older.run(answering: 1) } }
@@ -71,7 +86,7 @@ struct ScanRunTests {
 
         #expect(newer == 2)
         #expect(await asking.value == nil)
-        #expect(older.stopped)
+        try await until("the older scan stops") { older.stopped }
         #expect(!scan.isRunning)
         #expect(!scan.wasStopped, "overtaken is not stopped: the page has an answer")
     }
@@ -155,7 +170,7 @@ struct ScanRunTests {
         _ = await asking.value
     }
 
-    @Test func aScanOvertakesAQuietRead() async {
+    @Test func aScanOvertakesAQuietRead() async throws {
         let scan = ScanRun()
         let quiet = Waiting()
         let asking = Task { await scan.runQuietly { await quiet.run(answering: 1) } }
@@ -163,7 +178,7 @@ struct ScanRunTests {
 
         #expect(await scan.run { 2 } == 2)
         #expect(await asking.value == nil)
-        #expect(quiet.stopped)
+        try await until("the quiet read stops") { quiet.stopped }
         #expect(!scan.isRunning && !scan.wasStopped)
     }
 

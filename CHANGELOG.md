@@ -1016,6 +1016,8 @@ Every change is below, in detail.
 
 - A tool whose setting moved its folder to a network disk that stopped answering, such as LM Studio with its models on
   a server, no longer holds Orphaned Files, Duplicates, an area of Space, or the page of an app. They never ended.
+- Stop ends the wait for a scan at once, even when a disk holds what the scan was reading. After a move, Move to Trash
+  could stay off on every page that frees space until you opened Peel again.
 - A plug-in, an extension, or an app with thousands of language folders no longer ends Peel as a page reads its name.
   Peel shows the name in its Info.plist, or the name of its file.
 - The row you choose in a list lights up at once, and its page comes right after. The row waited for its page before,
