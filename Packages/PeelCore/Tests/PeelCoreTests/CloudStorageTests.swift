@@ -335,7 +335,10 @@ struct CloudStorageTests {
     @Test func holdsBackPasswordsAndWalletsItWouldTakeOffline() throws {
         let directory = try TemporaryDirectory()
         let drive = "Library/Mobile Documents/com~apple~CloudDocs"
-        for path in ["Passwords.kdbx", "Coins/wallets/wallet.dat", "Coins/wallets/db.log", "Coins/prices.csv"] {
+        for path in [
+            "Passwords.kdbx", "Coins/wallets/wallet.dat", "Coins/wallets/db.log", "Coins/prices.csv", "Coins/mine.keys",
+            "Site/lodash.keys/index.js",
+        ] {
             try directory.file("\(drive)/\(path)", bytes: 2_000)
         }
 
@@ -350,6 +353,7 @@ struct CloudStorageTests {
         #expect(held["wallet.dat"] == .opensOnlyOnline)
         #expect(held["db.log"] == .opensOnlyOnline)
         #expect(held["prices.csv"] == .some(nil))
+        #expect(held["mine.keys"] == .opensOnlyOnline && held["index.js"] == .some(nil))
     }
 
     @Test func saysWhenICloudDriveIsNotSetUp() async throws {

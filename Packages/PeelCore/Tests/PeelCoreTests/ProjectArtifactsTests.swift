@@ -2456,6 +2456,27 @@ struct ProjectArtifactsTests {
         #expect(again.first { $0.name == "node_modules" }?.isRecommended == true)
     }
 
+    @Test func aPackageNamedLikeAKeysFileIsNoWallet() async throws {
+        let directory = try TemporaryDirectory()
+        for project in ["gulp", "monero"] {
+            for name in ["package.json", "package-lock.json", "node_modules/left-pad/index.js"] {
+                try directory.file("Code/\(project)/\(name)")
+            }
+        }
+        try directory.file("Code/gulp/node_modules/lodash.keys/index.js")
+        try FileManager.default.createSymbolicLink(
+            at: directory.directory("Code/gulp/node_modules/.pnpm/node_modules").appending(path: "lodash.keys"),
+            withDestinationURL: directory.url.appending(path: "Code/gulp/node_modules/lodash.keys")
+        )
+        try directory.file("Code/monero/node_modules/tool/wallet.keys")
+        try age(directory.url, days: 60)
+
+        let found = await ProjectArtifacts.scan(roots: [directory.url.appending(path: "Code")]).artifacts
+
+        let held = Dictionary(uniqueKeysWithValues: found.map { ($0.project.lastPathComponent, $0.heldBack) })
+        #expect(held == ["gulp": nil, "monero": .holdsAWallet])
+    }
+
     @Test func whatFinderWritesAndAWrongClockDateNoProject() async throws {
         let directory = try TemporaryDirectory()
         let projects = ["finder", "clock", "edited", "document"]

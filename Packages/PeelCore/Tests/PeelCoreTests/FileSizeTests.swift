@@ -649,6 +649,15 @@ struct FileSizeTests {
         }
     }
 
+    @Test func aFolderNamedLikeAKeyFileIsNoWallet() {
+        for name in ["lodash.keys", "Accounts.mmdbdoc_v1", "old.jmdat", "main.legacy.bak", "demo-keypair.json"] {
+            #expect(!FileSize.isWallet(name, isAFile: false) && FileSize.isWallet(name), "\(name)")
+        }
+        for name in ["exodus.wallet", "wallets", "keystore", "wallet.dat"] {
+            #expect(FileSize.isWallet(name, isAFile: false), "\(name)")
+        }
+    }
+
     @Test func knowsAPasswordDatabaseAndItsKeyFile() {
         for name in [
             "Passwords.kdbx", "VAULT.KDBX", "Vault.keyx", "1Password.opvault", "1Password.agilekeychain",

@@ -239,7 +239,7 @@ public enum FileSize {
         var taken: Int64 = 0
         // The folder's own name counts as its entries' do: a `keystore` or a `.git` measured on its own.
         var holdsRepository = repositoryMarkers.contains(url.lastPathComponent)
-        var holdsWallet = isWallet(url.lastPathComponent)
+        var holdsWallet = isWallet(url.lastPathComponent, isAFile: false)
         var holdsPasswordDatabase = isPasswordDatabase(url.lastPathComponent)
         var holdsWorkMadeWithAnApp = false
         var holdsVirtualMachines = KeptOnlyHere.namesAVirtualMachine(url.lastPathComponent)
@@ -262,7 +262,7 @@ public enum FileSize {
                 let lowered = name.lowercased()
                 if !holdsSomething, name != ".DS_Store" { holdsSomething = true }
                 if repositoryMarkers.contains(name) { holdsRepository = true }
-                if !holdsWallet, isWallet(lowercased: lowered) { holdsWallet = true }
+                if !holdsWallet, isWallet(lowercased: lowered, isAFile: isAFile(file)) { holdsWallet = true }
                 if !holdsPasswordDatabase, isPasswordDatabase(lowercased: lowered) { holdsPasswordDatabase = true }
                 if !holdsVirtualMachines, KeptOnlyHere.namesAVirtualMachine(lowercased: lowered) {
                     holdsVirtualMachines = true
@@ -373,13 +373,19 @@ public enum FileSize {
     /// `zecwallet-light-wallet.backup.*` (Zecwallet Lite), `sui.keystore`, `sqlite_wallets` (Algorand),
     /// `encryption-identity.txt` (Zallet), `*-keypair.json` (a Solana program's key, which `cargo build-sbf` writes
     /// in `target/deploy` and which gives the program its address), and `.aptos`.
-    static func isWallet(_ name: String) -> Bool {
-        isWallet(lowercased: name.lowercased())
+    static func isWallet(_ name: String, isAFile: Bool = true) -> Bool {
+        isWallet(lowercased: name.lowercased(), isAFile: isAFile)
     }
 
-    static func isWallet(lowercased name: String) -> Bool {
+    static func isWallet(lowercased name: String, isAFile: @autoclosure () -> Bool) -> Bool {
         walletNames.contains(name) || walletSuffixes.contains { name.hasSuffix($0) }
             || walletPrefixes.contains { name.hasPrefix($0) }
+            || walletFileSuffixes.contains { name.hasSuffix($0) } && isAFile()
+    }
+
+    /// Whether `url` is a regular file, taken for one when its kind can't be read.
+    private static func isAFile(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile != false
     }
 
     private static let walletNames: Set<String> = [
@@ -390,9 +396,10 @@ public enum FileSize {
         "encryption-identity.txt", ".aptos",
     ]
 
-    private static let walletSuffixes = [
-        "wallet.dat", ".legacy.bak", ".wallet", ".keys", ".mmdbdoc_v1", ".jmdat", "-keypair.json",
-    ]
+    private static let walletSuffixes = ["wallet.dat", ".wallet"]
+
+    /// How only a file of keys is named: a folder or a link that ends so is something else, as npm's `lodash.keys`.
+    private static let walletFileSuffixes = [".legacy.bak", ".keys", ".mmdbdoc_v1", ".jmdat", "-keypair.json"]
 
     private static let walletPrefixes = ["wallet.dat.", "zecwallet-light-wallet.backup."]
 

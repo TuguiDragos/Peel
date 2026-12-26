@@ -479,7 +479,9 @@ public enum CloudStorage {
     static func holdsSecrets(_ url: URL, below root: URL) -> Bool {
         let names = PathComponents.of(url.path(percentEncoded: false))
             .dropFirst(PathComponents.of(root.path(percentEncoded: false)).count)
-        return names.contains { FileSize.isPasswordDatabase($0) || FileSize.isWallet($0) }
+        return names.contains { FileSize.isPasswordDatabase($0) }
+            || names.dropLast().contains { FileSize.isWallet($0, isAFile: false) }
+            || names.last.map { FileSize.isWallet($0) } == true
     }
 
     /// Whether Keep Downloaded is on for `url` in Finder: FileProvider keeps it as the extended attribute
