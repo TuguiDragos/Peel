@@ -934,7 +934,7 @@ public struct TrashService: Sendable {
         let above = PathComponents.of(PathPattern.comparablePath(of: folder))
         guard names.count > above.count + 1, Array(names.prefix(above.count)) == above else { return nil }
         let disk = OwnDisks.networkDisk(of: PathPattern.comparablePath(of: url), followingALinkThere: false)
-        var path = "/" + above.joined(separator: "/"), real = disk == nil ? path : OwnDisks().end(of: path)
+        var path = "/" + above.joined(separator: "/"), real = disk == nil ? path : OwnDisks.held.end(of: path)
         var info = stat()
         for name in names.dropFirst(above.count).dropLast() {
             path += (path == "/" ? "" : "/") + name

@@ -147,7 +147,8 @@ struct SlowReadTests {
         }
     }
 
-    @Test func namesWhatIsOnADiskThatDoesNotAnswerOrLeadsToOne() async throws {
+    @Test(arguments: [true, false])
+    func namesWhatIsOnADiskThatDoesNotAnswerOrLeadsToOne(onTheNetwork: Bool) async throws {
         let directory = try TemporaryDirectory()
         let home = try directory.directory("home")
         for name in ["nas", "folder"] { try directory.directory("home/\(name)") }
@@ -159,7 +160,7 @@ struct SlowReadTests {
         }
         let names = try FolderEntries.names(at: home.path(percentEncoded: false))
 
-        let silent = await UnansweringDisk.mounted(at: [home.appending(path: "nas")]) {
+        let silent = await UnansweringDisk.mounted(at: [home.appending(path: "nas")], onTheNetwork: onTheNetwork) {
             await SlowRead.silentEntries(among: names, in: home)
         }
 

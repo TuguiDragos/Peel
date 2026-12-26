@@ -164,24 +164,21 @@ enum SlowRead {
     static func silentEntries(among names: [String], in folder: URL) async -> Set<String> {
         let folder = PathPattern.comparablePath(of: folder)
         let links = Set(names.filter { FollowedPath.link(at: "\(folder)/\($0)") != nil })
-        guard !links.isEmpty || MountTable.holdsANetworkDisk() else { return [] }
-        let disks = OwnDisks(), real = disks.end(of: folder)
-        let mounted = disks.mounted(in: folder)
-        var others: [String: (names: [String], links: [String])] = [:]
+        let disks = OwnDisks.held, real = disks.end(of: folder)
+        let mounted = disks.mounted(in: real)
+        guard !links.isEmpty || !mounted.isEmpty else { return [] }
+        var others: [String: [String]] = [:]
         for name in names where links.contains(name) || mounted.contains(name) {
-            let isALink = links.contains(name), entry = "\(real)/\(name)"
-            guard let disk = disks.another(holding: isALink ? disks.end(of: entry) : entry),
-                  disk.isOnTheNetwork || disk.isTheAutomounters
-            else { continue }
-            others[disk.path, default: ([], [])].names.append(name)
-            if isALink { others[disk.path]?.links.append(entry) }
+            let entry = "\(real)/\(name)", place = links.contains(name) ? disks.end(of: entry) : entry
+            guard let disk = disks.another(holding: place) else { continue }
+            others[disk.path, default: []].append(name)
         }
-        let silent = await Array(others).concurrentMap(width: 16) { place, entries in
-            await answer(about: place) { [links = entries.links] in
-                // One of them can lead on to another disk still.
+        let silent = await Array(others).concurrentMap(width: 16) { place, names in
+            await answer(about: place) {
+                // A local disk can be an image on a server that is gone, and a link can lead on to another disk still.
                 var info = stat()
-                for link in links { _ = stat(link, &info) }
-            } == nil ? entries.names : []
+                for name in names { _ = stat("\(real)/\(name)", &info) }
+            } == nil ? names : []
         }
         return Set(silent.flatMap(\.self))
     }

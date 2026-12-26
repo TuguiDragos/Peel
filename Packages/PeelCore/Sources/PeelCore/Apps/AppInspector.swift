@@ -401,14 +401,14 @@ public enum AppInspector {
     }
 
     public static func isOnAnOwnDisk(_ url: URL) -> Bool {
-        let disks = OwnDisks()
+        let disks = OwnDisks.held
         return disks.hold(disks.end(of: url.path(percentEncoded: false)))
     }
 
     /// The icon of an app or a file on any other disk, read and drawn on a thread of that disk, or nil when it does not
     /// answer within `budget`. One drawn as its kind is drawn is the icon of its kind, which asks no disk.
     public static func icon(elsewhere url: URL, within budget: TimeInterval = FileSize.budget) async -> NSImage? {
-        await SlowRead.answer(about: OwnDisks().mountPoint(of: url.path(percentEncoded: false)), within: budget) {
+        await SlowRead.answer(about: OwnDisks.held.mountPoint(of: url.path(percentEncoded: false)), within: budget) {
             let own = IconPixels(of: url.isNamedAsAnApp ? icon(ofAppAt: url) : icon(ofFileAt: url))
             let ofItsKind = iconOfItsKind(url)
             return ReadIcon(own == IconPixels(of: ofItsKind) ? ofItsKind : own.image)

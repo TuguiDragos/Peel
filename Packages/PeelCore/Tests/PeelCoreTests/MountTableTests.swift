@@ -35,6 +35,32 @@ struct MountTableTests {
         #expect(MountTable(mounts: [], isKnown: false).isBehindAnUnmountedTrigger("/Users/me/Documents"))
     }
 
+    @Test func theDiskOfEachItemOfAFolderIsKnownFromOneLook() throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        try directory.file("home/nas/films/Tide.mov")
+        try FileManager.default.createSymbolicLink(
+            atPath: home.appending(path: "films").path(percentEncoded: false), withDestinationPath: "nas/films"
+        )
+        let path = PathPattern.comparablePath(of: home)
+        let nas = MountTable.Mount(
+            place: PathComponents.of((PathPattern.locatedWithoutOpening(path) ?? path) + "/nas"),
+            isTheAutomounters: false, isOnTheNetwork: true
+        )
+
+        MountTable.$alsoMounted.withValue([nas]) {
+            var held = OwnDisks.Held()
+            for _ in 1...2 {
+                for name in ["nas", "nas/", "nas/films/Tide.mov", "films", "films/Tide.mov", "gone/../nas/films"] {
+                    #expect(held.networkDisk(of: "\(path)/\(name)")?.path == nas.path, "\(name)")
+                }
+                #expect(held.networkDisk(of: "\(path)/films", followingALinkThere: false) == nil)
+                #expect(held.networkDisk(of: "\(path)/nasty") == nil)
+                #expect(held.networkDisk(of: path) == nil && held.networkDisk(of: "/") == nil)
+            }
+        }
+    }
+
     @Test func theDiskMountedLastAtAPlaceIsTheOneThere() {
         let table = MountTable(mounts: [
             .init(place: [], isTheAutomounters: false),

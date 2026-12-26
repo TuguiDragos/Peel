@@ -998,12 +998,10 @@ public enum Installers {
     /// What `folder`, a place an app or macOS keeps files in, holds, but for what `entries` leaves out. Like it, this
     /// counts a folder holding more than a scan reads rather than reading it, and notes it in `crowded`.
     private static func files(in folder: URL, crowded: inout [CrowdedFolder]) async -> [URL] {
-        let path = folder.path(percentEncoded: false)
+        let path = folder.path(percentEncoded: false), disks = OwnDisks.held
         // Without a count from the file system, the names are read a few at a time. Foundation would ask each disk
         // mounted there, which may never answer.
-        guard let count = FolderEntries.count(at: path),
-              !MountTable.holdsANetworkDisk() || OwnDisks().mounted(in: path).isEmpty
-        else {
+        guard let count = FolderEntries.count(at: path), disks.mounted(in: disks.end(of: path)).isEmpty else {
             return await entries(of: folder, crowded: &crowded)
         }
         guard count <= ScanReads.entryLimit else {

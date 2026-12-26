@@ -332,7 +332,7 @@ public struct Exclusions: Sendable, Codable, Hashable {
     private static func spellings(of url: URL) -> Set<String> {
         let path = PathPattern.comparablePath(of: url)
         guard OwnDisks.networkDisk(of: path).map(SlowRead.isSilentNow) != true else {
-            return names(of: url) { [OwnDisks().end(of: $0)] }
+            return names(of: url) { [OwnDisks.held.end(of: $0)] }
         }
         return ProtectedData.spellings(of: path)
     }

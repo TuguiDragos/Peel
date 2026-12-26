@@ -75,7 +75,7 @@ public struct FileIdentity: Sendable, Hashable {
     /// asked on a thread of its disk, since a row asks as it shows: nil when nothing is there or nothing answers.
     public static func stamp(of url: URL) async -> String? {
         let path = url.path(percentEncoded: false)
-        return await SlowRead.answer(about: OwnDisks().mountPoint(of: path)) { () -> String? in
+        return await SlowRead.answer(about: OwnDisks.held.mountPoint(of: path)) { () -> String? in
             var info = stat()
             guard lstat(path, &info) == 0 else { return nil }
             let edited = info.st_mtimespec
