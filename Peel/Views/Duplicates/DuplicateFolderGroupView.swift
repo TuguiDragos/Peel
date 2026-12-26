@@ -139,7 +139,7 @@ struct DuplicateFolderRow: View {
     var whyNot: ExplainingCheckbox.WhyNot? {
         if let heldBack = folder.heldBack {
             return ExplainingCheckbox.WhyNot(
-                heading: String(localized: "Stays"), detail: String(localized: heldBack.explanation),
+                heading: folder.url.lastPathComponent, detail: String(localized: heldBack.explanation),
                 symbol: Self.stayingSymbol
             )
         }

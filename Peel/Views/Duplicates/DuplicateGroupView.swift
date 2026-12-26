@@ -155,7 +155,7 @@ struct DuplicateFileRow: View {
     var whyNot: ExplainingCheckbox.WhyNot? {
         if let heldBack = file.heldBack {
             return ExplainingCheckbox.WhyNot(
-                heading: String(localized: "Stays"),
+                heading: file.url.lastPathComponent,
                 detail: String(localized: heldBack.explanation(keptInStepBy: file.syncedBy, keptBy: file.keptBy?.name)),
                 symbol: file.stayingSymbol, tint: heldBack == .inTheCloud ? .accentColor : nil
             )

@@ -281,7 +281,7 @@ struct ExplainingCheckboxTests {
         #expect(Self.checkbox(in: staying) == nil)
         #expect(row(reason).whyNot?.symbol == symbol)
         let why = String(localized: reason.explanation(keptBy: keeper?.name))
-        #expect(row(reason).whyNot?.spoken == String(localized: "Stays") + ". " + why)
+        #expect(row(reason).whyNot?.spoken == "Copy.txt. " + why)
     }
 
     @Test func aFolderThatStaysShowsWhyInPlaceOfItsBox() async throws {
@@ -306,8 +306,7 @@ struct ExplainingCheckboxTests {
         #expect(Self.checkbox(in: movable) != nil, "the same wait shows the box of a folder that can go")
         #expect(Self.checkbox(in: staying) == nil)
         #expect(row(.locked).whyNot?.symbol == "lock")
-        #expect(row(.locked).whyNot?.spoken
-            == String(localized: "Stays") + ". " + String(localized: HoldBack.locked.explanation))
+        #expect(row(.locked).whyNot?.spoken == "Hxe. " + String(localized: HoldBack.locked.explanation))
     }
 
     @Test func theFolderDuplicatesKeepsHasItsBoxLitAndSaysWhy() async throws {
