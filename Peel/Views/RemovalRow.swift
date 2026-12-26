@@ -120,15 +120,21 @@ struct RemovalRow: View {
         }
     }
 
-    /// Why the row cannot be selected: its badge, whose symbol stands in place of the checkbox, then its note, or what
-    /// the helper would do for it.
+    /// Why the row cannot be selected: the reason its page gives, or what the helper would do for it. A reason stands
+    /// under the name of the item, since most begin with the words of the badge.
     var whyNot: ExplainingCheckbox.WhyNot? {
         guard let badgeKind else { return nil }
-        let detail = isLocked && !isExcluded && !isLeftAlone
-            ? String(localized: "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs.")
-            : String(explanation.characters)
+        let badge = String(localized: badgeKind.title)
+        let reason = caution.map { String(Self.commandsMarked($0).characters) }
+        let (heading, detail) = switch badgeKind {
+        case .needsAnAdministrator:
+            (badge, String(localized: "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs."))
+        case .excluded: (badge, reason ?? "")
+        case .leftAlone: reason.map { (name ?? url.lastPathComponent, $0) } ?? (badge, String(explanation.characters))
+        }
         return ExplainingCheckbox.WhyNot(
-            heading: String(localized: badgeKind.title), detail: detail, symbol: badgeKind.symbol
+            heading: heading, detail: detail, symbol: badgeKind.symbol,
+            headingIsAName: badgeKind == .leftAlone && reason != nil
         )
     }
 

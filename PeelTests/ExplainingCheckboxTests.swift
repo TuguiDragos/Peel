@@ -143,6 +143,22 @@ struct ExplainingCheckboxTests {
         #expect(row.whyNot?.spoken == spoken)
     }
 
+    @Test func theSymbolOfARowThatStaysSaysTheReasonOfItsPage() {
+        func row(detail: LocalizedStringResource?, warning: String?, isExcluded: Bool = false) -> RemovalRow {
+            RemovalRow(
+                url: URL(filePath: "/org.example/Hxe.plist"), icon: .symbol("doc"), detail: detail, warning: warning,
+                size: 4_000, isExcluded: isExcluded, isLeftAlone: !isExcluded, selection: Rows(), isSelected: false
+            )
+        }
+
+        let warned = row(detail: "Matches the app’s identifier", warning: "Left alone: run `hxe stop` first.").whyNot
+        #expect(warned?.heading == "Hxe.plist" && warned?.detail == "Left alone: run hxe stop first.")
+        let explained = row(detail: "It is part of macOS.", warning: nil).whyNot
+        #expect(explained?.heading == String(localized: "Left alone") && explained?.detail == "It is part of macOS.")
+        let excluded = row(detail: "Matches the app’s identifier", warning: nil, isExcluded: true).whyNot
+        #expect(excluded?.spoken == String(localized: "Excluded in Settings"))
+    }
+
     enum RowThatStays: CaseIterable, Sendable {
         case needsTheHelper
         case excluded
