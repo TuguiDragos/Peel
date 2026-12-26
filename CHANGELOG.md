@@ -816,6 +816,9 @@ Every change is below, in detail.
   read as older than every release.
 - After an update to a new version of macOS, the page says that Homebrew has to update first. Peel asked Homebrew a
   question that made it download its list of packages, which Peel never starts on its own.
+- An upgrade leaves the app of a cask in the folder you gave Homebrew with `HOMEBREW_CASK_OPTS`, such as
+  `~/Applications`. Peel runs Homebrew without your shell settings, so the new version went to `/Applications`, and on
+  an account that is not an administrator the upgrade failed.
 - More casks that need an administrator password go to Terminal from the start: one with a keyboard layout, one whose
   uninstall deletes a root certificate, and one with a file in a folder only an administrator can change, such as the
   demos of KiCad. Peel offered Upgrade or Uninstall for them, and Homebrew stopped halfway, at the password.

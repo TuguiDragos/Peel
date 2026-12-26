@@ -1410,7 +1410,7 @@ public enum Homebrew {
         )
         return try await execute(
             arguments, autoUpdate: true, timeout: nil, inWritingOrder: true, onOutput: onOutput,
-            changesApps: package.kind.changesApps
+            changesApps: package.kind.changesApps, caskOptions: caskOptions(of: package)
         ).transcript()
     }
 
@@ -1420,33 +1420,42 @@ public enum Homebrew {
         _ packages: [HomebrewPackage],
         onOutput: @escaping @Sendable (Data) -> Void
     ) async throws(CommandFailure) -> String {
-        // Said once: both calls below would fail the same way.
+        // Said once: every call below would fail the same way.
         guard executableURL != nil else { throw CommandFailure(output: notInstalled) }
-        return try await upgrade(packages) { arguments, kind throws(CommandFailure) in
+        return try await upgrade(packages) { arguments, kind, caskOptions throws(CommandFailure) in
             try await execute(
                 arguments, autoUpdate: true, timeout: nil, inWritingOrder: true, onOutput: onOutput,
-                changesApps: kind.changesApps
+                changesApps: kind.changesApps, caskOptions: caskOptions
             )
         }
     }
 
-    /// Formulae and casks go in separate calls because a name can belong to both. Both are attempted even when
-    /// the first fails, whether `brew` reported the failure or never finished, so the report covers the whole
-    /// run, but none after a call that was stopped. A call made once the run is stopped starts nothing and says
-    /// so, as `execute` does. `execute` is a parameter so a test can stand in for `brew`.
+    /// Formulae and casks go in separate calls because a name can belong to both, and so do casks with other options.
+    /// All are attempted even when one fails, whether `brew` reported the failure or never finished, so the report
+    /// covers the whole run, but none after a call that was stopped. A call made once the run is stopped starts nothing
+    /// and says so, as `execute` does. `execute` is a parameter so a test can stand in for `brew`.
     static func upgrade(
         _ packages: [HomebrewPackage],
-        execute: (_ arguments: [String], _ kind: HomebrewPackage.Kind) async throws(CommandFailure) -> Attempt
+        execute: (
+            _ arguments: [String], _ kind: HomebrewPackage.Kind, _ caskOptions: String?
+        ) async throws(CommandFailure) -> Attempt
     ) async throws(CommandFailure) -> String {
         var output = ""
         var didFail = false
         var wasStopped = false
-        for kind in [HomebrewPackage.Kind.formula, .cask] where !wasStopped {
-            let names = packages.filter { $0.kind == kind }.map(\.name)
-            guard !names.isEmpty else { continue }
+        var calls: [(kind: HomebrewPackage.Kind, options: String?, names: [String])] = []
+        for package in packages.filter({ $0.kind == .formula }) + packages.filter({ $0.kind == .cask }) {
+            let options = caskOptions(of: package)
+            if let call = calls.firstIndex(where: { $0.kind == package.kind && $0.options == options }) {
+                calls[call].names.append(package.name)
+            } else {
+                calls.append((package.kind, options, [package.name]))
+            }
+        }
+        for (kind, options, names) in calls where !wasStopped {
             do {
                 let attempt = try await execute(
-                    arguments(["upgrade", kind == .cask ? "--cask" : "--formula"], naming: names), kind
+                    arguments(["upgrade", kind == .cask ? "--cask" : "--formula"], naming: names), kind, options
                 )
                 output += attempt.output
                 didFail = didFail || attempt.status != 0
@@ -1460,6 +1469,24 @@ public enum Homebrew {
         }
         guard !didFail else { throw CommandFailure(output: output, wasStopped: wasStopped) }
         return output
+    }
+
+    /// What `HOMEBREW_CASK_OPTS` said when Homebrew installed `cask`, such as the folder of its app, written as that
+    /// variable takes it. Homebrew reads the variable again at an upgrade (`merge` in `cask/config.rb`), and Peel runs
+    /// it without the shell that sets it, so the app would move to `/Applications`.
+    static func caskOptions(of cask: HomebrewPackage) -> String? {
+        struct Config: Decodable {
+            let env: [String: CaskValue]?
+        }
+        guard let folder = cask.caskroomFolder,
+              let data = BoundedRead.data(at: folder.appending(path: ".metadata/config.json")),
+              let saved = (try? JSONDecoder().decode(Config.self, from: data))?.env
+        else { return nil }
+        let options = saved.filter { !$0.value.strings.isEmpty }.sorted { $0.key < $1.key }.map { name, value in
+            let option = name == "languages" ? "language" : name.replacing("_", with: "-")
+            return "--\(option)=\(value.strings.joined(separator: ","))".quotedForTheShell
+        }
+        return options.isEmpty ? nil : options.joined(separator: " ")
     }
 
     /// Returns the version and prefix of the Homebrew at `executableURL`. The prefix is the folder holding the
@@ -1914,7 +1941,8 @@ public enum Homebrew {
         readsTheAPI: Bool = true,
         home: URL = .homeDirectory,
         writesLinesAsTheyGo: Bool = true,
-        changesApps: Bool = false
+        changesApps: Bool = false,
+        caskOptions: String? = nil
     ) async throws(CommandFailure) -> Attempt {
         guard let executable else {
             throw CommandFailure(output: Self.notInstalled)
@@ -1922,10 +1950,11 @@ public enum Homebrew {
         if changesApps, leavesChangesToTerminal(running: executable) {
             throw CommandFailure(output: Self.changesOnlyWhereHomebrewInstallsItself)
         }
-        let environment = environment(
+        var environment = environment(
             autoUpdate: autoUpdate, keeping: kept, executable: executable, readsTheAPI: readsTheAPI, home: home,
             writesLinesAsTheyGo: writesLinesAsTheyGo
         )
+        environment["HOMEBREW_CASK_OPTS"] = caskOptions
         let launch = launch(of: executable, arguments)
         // Homebrew runs each command it starts in a group of its own and stops it only on an interrupt.
         let result = changesApps

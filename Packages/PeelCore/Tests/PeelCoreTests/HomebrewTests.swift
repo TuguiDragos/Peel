@@ -498,7 +498,7 @@ struct HomebrewTests {
         let asked = Mutex<[String]>([])
 
         do {
-            _ = try await Homebrew.upgrade(packages) { arguments, _ throws(Homebrew.CommandFailure) in
+            _ = try await Homebrew.upgrade(packages) { arguments, _, _ throws(Homebrew.CommandFailure) in
                 asked.withLock { $0.append(arguments[1]) }
                 guard arguments[1] == "--cask" else { throw Homebrew.CommandFailure(output: "The formulae ran out of time.") }
                 return Homebrew.Attempt(status: 0, standardOutput: "firefox was upgraded.\n", standardError: "")
@@ -522,12 +522,43 @@ struct HomebrewTests {
         ]
         let asked = Mutex<[String: HomebrewPackage.Kind]>([:])
 
-        _ = try await Homebrew.upgrade(packages) { arguments, kind throws(Homebrew.CommandFailure) in
+        _ = try await Homebrew.upgrade(packages) { arguments, kind, _ throws(Homebrew.CommandFailure) in
             asked.withLock { $0[arguments[1]] = kind }
             return Homebrew.Attempt(status: 0, standardOutput: "", standardError: "")
         }
 
         #expect(asked.withLock { $0 } == ["--formula": .formula, "--cask": .cask])
+    }
+
+    /// Homebrew keeps in `config.json` what `HOMEBREW_CASK_OPTS` said when it installed a cask, and reads the variable
+    /// again at an upgrade: without it, the app goes to `/Applications` (seen on 7.0.22).
+    @Test func anUpgradeGivesHomebrewTheOptionsEachCaskWasInstalledWith() async throws {
+        let directory = try TemporaryDirectory()
+        let brew = try directory.file("brew", contents: Data("#!/bin/sh\necho \"$* | $HOMEBREW_CASK_OPTS\"\n".utf8))
+        try directory.setPermissions(0o755, of: "brew")
+        let caskroom = directory.url.appending(path: "Caskroom", directoryHint: .isDirectory)
+        func cask(_ name: String, _ config: String?) throws -> HomebrewPackage {
+            if let config { try directory.file("Caskroom/\(name)/.metadata/config.json", contents: Data(config.utf8)) }
+            return HomebrewPackage(name: name, kind: .cask, installedVersion: "1.0").kept(inCaskroom: caskroom)
+        }
+        let elsewhere = #"{"default":{"appdir":"/Applications"},"env":{"appdir":"/Volumes/My Disk/Apps"},"explicit":{}}"#
+        let several = #"{"env":{"screen_saverdir":"/Savers","languages":["ro","en"]},"explicit":{"appdir":"/Mine"}}"#
+        let casks = [
+            try cask("one", elsewhere), try cask("two", #"{"default":{},"env":{},"explicit":{}}"#),
+            try cask("three", elsewhere), try cask("four", nil), try cask("five", several),
+        ]
+        let formula = HomebrewPackage(name: "wget", kind: .formula, installedVersion: "1.0")
+
+        let one = try await Homebrew.$standIn.withValue(brew) { try await Homebrew.upgrade(casks[0]) { _ in } }
+        let all = try await Homebrew.$standIn.withValue(brew) { try await Homebrew.upgrade([formula] + casks) { _ in } }
+
+        #expect(one == "upgrade --cask -- one | '--appdir=/Volumes/My Disk/Apps'\n")
+        #expect(all.split(separator: "\n") == [
+            "upgrade --formula -- wget | ",
+            "upgrade --cask -- one three | '--appdir=/Volumes/My Disk/Apps'",
+            "upgrade --cask -- two four | ",
+            "upgrade --cask -- five | '--language=ro,en' '--screen-saverdir=/Savers'",
+        ])
     }
 
     @Test func aPackagesNameIsOneWordOfACommandForTerminal() {
@@ -542,7 +573,7 @@ struct HomebrewTests {
         let packages = [HomebrewPackage(name: "--greedy", kind: .cask, installedVersion: "1.0")]
         let asked = Mutex<[[String]]>([])
 
-        _ = try await Homebrew.upgrade(packages) { arguments, _ throws(Homebrew.CommandFailure) in
+        _ = try await Homebrew.upgrade(packages) { arguments, _, _ throws(Homebrew.CommandFailure) in
             asked.withLock { $0.append(arguments) }
             return Homebrew.Attempt(status: 0, standardOutput: "", standardError: "")
         }
@@ -588,7 +619,7 @@ struct HomebrewTests {
 
         let run = Task { () -> Homebrew.CommandFailure? in
             do throws(Homebrew.CommandFailure) {
-                _ = try await Homebrew.upgrade(packages) { arguments, _ throws(Homebrew.CommandFailure) in
+                _ = try await Homebrew.upgrade(packages) { arguments, _, _ throws(Homebrew.CommandFailure) in
                     asked.withLock { $0.append(arguments[1]) }
                     withUnsafeCurrentTask { $0?.cancel() }
                     throw Homebrew.CommandFailure(output: "Stopped before it finished.", wasStopped: true)
@@ -614,7 +645,7 @@ struct HomebrewTests {
         ]
         let run = Task { () -> Homebrew.CommandFailure? in
             do throws(Homebrew.CommandFailure) {
-                _ = try await Homebrew.upgrade(packages) { _, _ throws(Homebrew.CommandFailure) in
+                _ = try await Homebrew.upgrade(packages) { _, _, _ throws(Homebrew.CommandFailure) in
                     guard !Task.isCancelled else {
                         throw Homebrew.CommandFailure(output: "Stopped before it finished.", wasStopped: true)
                     }
@@ -679,7 +710,7 @@ struct HomebrewTests {
             HomebrewPackage(name: "firefox", kind: .cask, installedVersion: "1.0"),
         ]
         do {
-            _ = try await Homebrew.upgrade(packages) { arguments, _ throws(Homebrew.CommandFailure) in
+            _ = try await Homebrew.upgrade(packages) { arguments, _, _ throws(Homebrew.CommandFailure) in
                 guard arguments[1] == "--cask" else { throw Homebrew.CommandFailure(output: "") }
                 return Homebrew.Attempt(status: 0, standardOutput: "firefox was upgraded.\n", standardError: "")
             }
