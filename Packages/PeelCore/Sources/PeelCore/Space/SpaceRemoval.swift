@@ -319,7 +319,8 @@ public enum SpaceRemoval {
                 case nil:
                     break
                 }
-                if let app {
+                // Quitting its app would not list a tool's own folder here: Developer lists it.
+                if let app, !listed.contains(where: { $0.count == 1 }) {
                     inUse.append((child, app.sorted()))
                 } else if !listed.isEmpty {
                     leftToDeveloper.append(child)

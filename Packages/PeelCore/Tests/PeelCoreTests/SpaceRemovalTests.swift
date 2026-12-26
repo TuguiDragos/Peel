@@ -871,11 +871,11 @@ struct SpaceRemovalTests {
     @Test func leavesAloneAFolderNamedAfterTheOpenAppRatherThanItsIdentifier() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Caches/Firefox/Profiles/cache.db")
-        try directory.file("home/Library/Caches/Zed/data.db")
+        try directory.file("home/Library/Caches/Tide/data.db")
         try directory.file("home/Library/Caches/com.gone.app/old.db")
         let running = [
             RunningCopies.Process(identifier: 1, bundleIdentifier: "org.mozilla.firefox", bundleURL: URL(filePath: "/Applications/Firefox.app")),
-            RunningCopies.Process(identifier: 2, bundleIdentifier: "dev.zed.Zed", bundleURL: URL(filePath: "/Applications/Zed.app")),
+            RunningCopies.Process(identifier: 2, bundleIdentifier: "org.example.tide", bundleURL: URL(filePath: "/Applications/Tide.app")),
         ]
 
         let plan = await SpaceRemoval.plan(
@@ -885,7 +885,7 @@ struct SpaceRemovalTests {
         )
 
         #expect(plan.removable.map(\.lastPathComponent) == ["com.gone.app"])
-        #expect(plan.appsToQuit == ["Firefox", "Zed"])
+        #expect(plan.appsToQuit == ["Firefox", "Tide"])
     }
 
     @Test func leavesAloneTheFoldersAnOpenAppsUpdaterFills() async throws {
@@ -911,9 +911,9 @@ struct SpaceRemovalTests {
     /// One open app can write to several folders, by its name and by its identifier. The note names it once.
     @Test func namesAnOpenAppOnceWhateverItsFoldersAreCalled() async throws {
         let directory = try TemporaryDirectory()
-        try directory.file("home/Library/Caches/Zed/data.db")
-        try directory.file("home/Library/Caches/dev.zed.Zed/index.db")
-        let running = [RunningCopies.Process(identifier: 2, bundleIdentifier: "dev.zed.Zed", bundleURL: URL(filePath: "/Applications/Zed.app"))]
+        try directory.file("home/Library/Caches/Tide/data.db")
+        try directory.file("home/Library/Caches/org.example.tide/index.db")
+        let running = [RunningCopies.Process(identifier: 2, bundleIdentifier: "org.example.tide", bundleURL: URL(filePath: "/Applications/Tide.app"))]
 
         let plan = await SpaceRemoval.plan(
             for: item(directory),
@@ -921,7 +921,7 @@ struct SpaceRemovalTests {
             running: SpaceRemoval.namesOfRunningApps(running)
         )
 
-        #expect(plan.appsToQuit == ["Zed"], "the note would read \(plan.appsToQuit.formatted(.list(type: .and)))")
+        #expect(plan.inUse.count == 2 && plan.appsToQuit == ["Tide"])
     }
 
     @Test func namesTheOpenAppAndNeverAHelperInsideIt() {
@@ -968,6 +968,21 @@ struct SpaceRemovalTests {
             "org.example.browser.share", "org.example.service",
         ])
         #expect(plan.selectableRows(canUseHelper: false).selectable.count == 3)
+    }
+
+    @Test func asksToQuitNoAppForAFolderDeveloperKeeps() async throws {
+        let directory = try TemporaryDirectory()
+        for name in ["com.apple.dt.Xcode", "JetBrains", "org.example.notes"] {
+            try directory.file("home/Library/Caches/\(name)/data.db")
+        }
+        let running: [String: Set<String>] = [
+            "comappledtxcode": ["Xcode"], "jetbrains": ["IntelliJ IDEA"], "orgexamplenotes": ["Notes"],
+        ]
+
+        let plan = await SpaceRemoval.plan(for: item(directory), environment: environment(directory), running: running)
+
+        #expect(plan.appsToQuit == ["Notes"])
+        #expect(plan.leftToDeveloper.map(\.lastPathComponent).sorted() == ["JetBrains", "com.apple.dt.Xcode"])
     }
 
     @Test func namesEveryOpenAppThatSharesAFolder() async throws {
