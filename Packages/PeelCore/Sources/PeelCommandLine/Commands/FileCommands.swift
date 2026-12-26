@@ -588,7 +588,7 @@ struct CachesCommand: AsyncParsableCommand {
         location.keptBecause.map { kept in
             switch kept {
             case .keptByDefault: "kept by default"
-            case .heldBack(let heldBack): heldBack.summary
+            case .heldBack(let heldBack): heldBack.summary(keptInStepBy: location.syncedBy)
             case .notTheTools: "nothing shows the tool made it"
             case .workspaceMayBeInUse(let lastUsed):
                 lastUsed == nil ? "Xcode wrote no date for its workspace" : "its workspace was opened in the last 7 days"

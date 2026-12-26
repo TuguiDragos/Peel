@@ -153,7 +153,9 @@ struct DeveloperDetailView: View {
         case nil, .keptByDefault:
             return nil
         case .heldBack(let heldBack):
-            return String(localized: heldBack.explanation(mayNeedFullDiskAccess: home.fullDiskAccessMayBeMissing))
+            return String(localized: heldBack.explanation(
+                mayNeedFullDiskAccess: home.fullDiskAccessMayBeMissing, keptInStepBy: location.syncedBy
+            ))
         case .notTheTools:
             return String(localized: "Not selected: nothing shows that \(environment.name) made this folder.")
         case .workspaceMayBeInUse(let lastUsed):

@@ -2342,6 +2342,50 @@ struct DeveloperCachesTests {
         #expect(byName["Notes 17.09.2026, 10.00.xcarchive"]?.kind == .archives)
     }
 
+    /// `sudo` in a person's home leaves caches of root's.
+    @Test(.permissionsHold) func aCacheTheAccountCannotMoveIsLeftAloneWithTheReason() async throws {
+        let directory = try TemporaryDirectory()
+        let (pip, go, sccache) = ("Library/Caches/pip", "Library/Caches/go-build", "Library/Caches/Mozilla.sccache")
+        for name in [pip + "/http-v2/a", go + "/00/a", sccache + "/0/a", ".npm/_cacache/index-v5/00/a"] {
+            try directory.file(name, bytes: 4_096)
+        }
+        let path = { (name: String) in directory.url.appending(path: name).path(percentEncoded: false) }
+        #expect(chmod(path(pip), 0o555) == 0 && chmod(path(go + "/00"), 0o555) == 0)
+        #expect([sccache, ".npm"].allSatisfy { chflags(path($0), UInt32(UF_IMMUTABLE)) == 0 })
+        defer {
+            for name in [sccache, ".npm"] { chflags(path(name), 0) }
+            for name in [pip, go + "/00"] { chmod(path(name), 0o755) }
+        }
+
+        let found = await scanned(directory.url)
+        let reasons = Dictionary(uniqueKeysWithValues: found.flatMap(\.locations).compactMap { location in
+            location.keptBecause.map { (location.url.lastPathComponent, $0) }
+        })
+
+        #expect(reasons == [
+            "pip": .heldBack(.beyondTheHelper), "Mozilla.sccache": .heldBack(.locked),
+            "_cacache": .heldBack(.inALockedFolder),
+        ])
+        #expect(found.flatMap(\.selectableRows.selectable).map(\.lastPathComponent) == ["go-build"])
+    }
+
+    @Test(.everySyncAppOnThisMac) func aCacheMovedIntoAFolderThatSyncsIsLeftAloneWithTheReason() async throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        try directory.directory("Synced/.stfolder")
+        try directory.file("Synced/npm/_cacache/index-v5/00/entry")
+        let synced = directory.url.appending(path: "Synced/npm").path(percentEncoded: false)
+        try directory.file("home/.npmrc", contents: Data("cache = \(synced)\n".utf8))
+
+        let npm = try #require(await scanned(home).first { $0.id == "npm" })
+
+        #expect(npm.locations.map(\.keptBecause) == [.heldBack(.inTheCloud)])
+        guard case .app(.syncthing, _)? = npm.locations.first?.syncedBy else {
+            Issue.record("the row does not say which app keeps it in step")
+            return
+        }
+    }
+
     /// Developer reads each tool's own configuration file, never runs the tool, and finds the cache it moved.
     @Test func findsTheCachesEachToolsOwnConfigurationMovedElsewhere() async throws {
         let directory = try TemporaryDirectory()

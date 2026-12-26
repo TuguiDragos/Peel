@@ -307,6 +307,33 @@ struct ProjectArtifactsTests {
         #expect(markable.map { $0.deletingLastPathComponent().lastPathComponent } == ["app"])
     }
 
+    @Test(.permissionsHold) func whatTheAccountCannotMoveIsLeftAloneWithTheReason() async throws {
+        let directory = try TemporaryDirectory()
+        for project in ["sudo", "locked", "kept", "app"] {
+            try directory.file("Projects/\(project)/package.json", bytes: 16)
+            try directory.file("Projects/\(project)/package-lock.json", bytes: 16)
+            try directory.file("Projects/\(project)/node_modules/left-pad/index.js", bytes: 16)
+        }
+        let path = { (name: String) in
+            directory.url.appending(path: "Projects/\(name)").path(percentEncoded: false)
+        }
+        #expect(chmod(path("sudo/node_modules"), 0o555) == 0)
+        #expect(["locked/node_modules", "kept"].allSatisfy { chflags(path($0), UInt32(UF_IMMUTABLE)) == 0 })
+        defer {
+            for name in ["locked/node_modules", "kept"] { chflags(path(name), 0) }
+            chmod(path("sudo/node_modules"), 0o755)
+        }
+
+        let found = await ProjectArtifacts.scan(roots: [directory.url.appending(path: "Projects")]).artifacts
+        let reasons = Dictionary(uniqueKeysWithValues: found.compactMap { artifact in
+            artifact.heldBack.map { (artifact.project.lastPathComponent, $0) }
+        })
+
+        #expect(found.count == 4)
+        #expect(reasons == ["sudo": .beyondTheHelper, "locked": .locked, "kept": .inALockedFolder])
+        #expect(found.selectableRows.selectable.map { $0.deletingLastPathComponent().lastPathComponent } == ["app"])
+    }
+
     @Test func walksAChosenFolderThatIsALink() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("Work/site/package.json", bytes: 16)

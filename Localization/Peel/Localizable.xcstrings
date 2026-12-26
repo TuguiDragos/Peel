@@ -124329,6 +124329,7 @@
         }
       }
     },
+    "Left alone: the folder it is in is locked. In Finder, choose File > Get Info for that folder and deselect Locked, then rescan." : {},
     "Left alone: this app is an uninstaller." : {
       "localizations" : {
         "cs" : {
@@ -124866,6 +124867,7 @@
         }
       }
     },
+    "Left alone: this is locked. In Finder, choose File > Get Info and deselect Locked, then rescan." : {},
     "Left alone: this is on a disk that can only be read, so nothing can move it to the Trash." : {
       "localizations" : {
         "cs" : {

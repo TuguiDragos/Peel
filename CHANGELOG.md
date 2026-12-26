@@ -907,6 +907,9 @@ Every change is below, in detail.
 
 - When the setting of a tool moved its folder to a network disk that stopped answering, such as the models of LM Studio
   on a server, Developer lists the rest and says that the disk did not answer. Its scan never ended.
+- A cache your account cannot move, such as one `sudo` left to root, or one locked in Finder, is left alone with the
+  reason, here and in `peel caches`, and so is a cache a setting moved into a folder that syncs to your other devices.
+  Each was recommended, and then refused.
 - A tool whose rows are files, such as the models of GPT4All, titles them Files, with a document beside their count,
   rather than Folders.
 - With `~/.cache` linked to another folder, such as your home folder, Developer and `peel caches` no longer suggest
@@ -927,6 +930,8 @@ Every change is below, in detail.
 
 #### Build Artifacts
 
+- A folder your account cannot move, such as the `node_modules` of a project built with `sudo`, or one locked in
+  Finder, is left alone with the reason, here and in `peel projects`. It was recommended, and then refused.
 - On a disk that keeps no marks of its own, such as exFAT or FAT, Leave these out of Time Machine says why it marks
   nothing: macOS would keep each mark in a `._` file beside its folder. It marked them and left those files.
 - A project on a slow network disk is read with a few calls for each folder instead of several for each file, so it is

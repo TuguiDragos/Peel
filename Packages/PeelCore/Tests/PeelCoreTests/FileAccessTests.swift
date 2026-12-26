@@ -114,6 +114,17 @@ struct FileAccessTests {
         #expect(FileAccess.requiresPrivilegesToRemove(calculator) || isOnAReadOnlyDisk)
     }
 
+    /// macOS refuses what it guards itself with `EPERM`, as it does what privacy closes.
+    @Test(.permissionsHold) func whatMacOSGuardsIsNotSaidToNeedAnAdministrator() {
+        let (library, apple) = (URL(filePath: "/Library"), URL(filePath: "/Library/Apple"))
+        // With System Integrity Protection off, only the permissions close it.
+        let isGuarded = access("/Library/Apple", W_OK) != 0 && errno == EPERM
+
+        let guarded = ParentAccess(apple).whyItStays(apple.appending(path: "usr"))
+        #expect(guarded == (isGuarded ? nil : .beyondTheHelper))
+        #expect(ParentAccess(library).whyItStays(library.appending(path: "Caches")) == .beyondTheHelper)
+    }
+
     @Test func asksNothingAgainAboutWhatAScanGaveUpOn() async {
         let silent = URL(filePath: "/Volumes/org.example.Silent"), other = URL(filePath: "/Library")
 

@@ -78,9 +78,10 @@ public struct DeveloperEnvironment: Sendable, Hashable, Identifiable {
         public var isTheTools = true
         /// The newest write inside, from the walk that measured it. It is shown and never decides what is selected.
         public var lastWritten: Date?
-        /// A wallet, a signing key, or a password database seen inside, a clone of another repository than the one
-        /// its tool names, or a write in the last minutes where a program may still use it.
+        /// Why it cannot move, a secret seen inside, a clone of another repository than the one its tool names, or a
+        /// write in the last minutes where a program may still use it.
         public var heldBack: HoldBack?
+        public var syncedBy: SyncKeeper?
         /// True for a file, which a pattern can name as well as a folder, as GPT4All's models.
         public var isAFile = false
         /// The folder the tool's place sits in, so a link on the way since the scan stops the move.
@@ -2233,12 +2234,13 @@ public enum DeveloperCaches {
             userTemporaryDirectory: userTemporaryDirectory
         )
         let commandFolders = search.commandFolders
+        let keepers = SyncedFolders()
         // Four tools at a time: measured all at once, their big folders would share the disk and each run out of
         // the time `FileSize` gives a walk, where alone they would finish.
         return await definitions.concurrentMap(width: 4) { definition in
             var found = await environment(
                 for: definition, in: search, exclusions: exclusions, measure: measure, preference: preference,
-                settings: settings, openFiles: openFiles, listening: listening
+                settings: settings, openFiles: openFiles, listening: listening, keepers: keepers
             )
             if let commands = definition.modelCommands,
                found?.locations.contains(where: { $0.kind == .models }) == true,
@@ -2317,18 +2319,32 @@ public enum DeveloperCaches {
     }
 
     private static func location(
-        of row: Row, holding contents: FolderContents?, isServing: Bool, openFiles: OpenFiles
+        of row: Row, holding contents: FolderContents?, isServing: Bool, openFiles: OpenFiles, keepers: SyncedFolders
     ) -> DeveloperEnvironment.Location {
         let (url, folder) = (row.url, row.folder)
+        let stays = ParentAccess(url.deletingLastPathComponent()).whyItStays(url)
+        let keeper = stays == nil ? keepers.keeper(of: url) : nil
         let derived = folder.rowsAreDerivedData ? derivedDataRow(at: url) : nil
         let isTheTools = derived?.isXcodes ?? folder.isTheTools(at: url)
         let holdsAnotherRepository = folder.clonedFrom != nil && !isTheTools && contents?.holdsRepository == true
-        let inUse: HoldBack? = if isServing {
+        let heldBack: HoldBack? = if let stays {
+            stays
+        } else if keeper != nil {
+            .inTheCloud
+        } else if let secret = contents.flatMap(HoldBack.secret(in:)) {
+            secret
+        } else if holdsAnotherRepository {
+            .holdsRepository
+        } else if let setAside = folder.changesSetAside(at: url) {
+            setAside
+        } else if isServing {
             .serverStillListens
-        } else if folder.isLoadedByZsh && openFiles.runsAProgram(named: "zsh") {
+        } else if folder.isLoadedByZsh, openFiles.runsAProgram(named: "zsh") {
             .loadedByAnOpenShell
         } else if !openFiles.holders(of: url).isEmpty {
             .openInAProgram
+        } else if folder.holdsBackRecentWrites, HoldBack.wasWrittenRecently(url, contents: contents) {
+            .writtenRecently
         } else {
             nil
         }
@@ -2344,12 +2360,8 @@ public enum DeveloperCaches {
             project: row.project,
             isTheTools: isTheTools,
             lastWritten: contents.flatMap { $0.couldNotBeRead ? nil : $0.newestChange },
-            heldBack: contents.flatMap(HoldBack.secret(in:))
-                ?? (holdsAnotherRepository ? .holdsRepository : nil)
-                ?? folder.changesSetAside(at: url)
-                ?? inUse
-                ?? (folder.holdsBackRecentWrites && HoldBack.wasWrittenRecently(url, contents: contents)
-                    ? .writtenRecently : nil),
+            heldBack: heldBack,
+            syncedBy: keeper,
             isAFile: !url.isRealFolder,
             foundBelow: row.root.flatMap { root in
                 let path = PathPattern.comparablePath(of: url)
@@ -2423,7 +2435,7 @@ public enum DeveloperCaches {
     private static func environment(
         for definition: Definition, in search: SearchEnvironment, exclusions: Exclusions,
         measure: @escaping LeftoverScanner.Measure, preference: @escaping @Sendable (String) -> String?,
-        settings: ToolSettings, openFiles: OpenFiles, listening: Set<Int>
+        settings: ToolSettings, openFiles: OpenFiles, listening: Set<Int>, keepers: SyncedFolders
     ) async -> DeveloperEnvironment? {
         let (found, linked, silent) = await read(
             definition, in: search, exclusions: exclusions, preference: preference, settings: settings,
@@ -2443,7 +2455,7 @@ public enum DeveloperCaches {
             let contents = await measure(row.url)
             let isServing = serving.contains(path)
             locations.append(await SlowRead.answer(about: path) {
-                location(of: row, holding: contents, isServing: isServing, openFiles: openFiles)
+                location(of: row, holding: contents, isServing: isServing, openFiles: openFiles, keepers: keepers)
             } ?? unanswered(row.url, of: row.folder))
         }
         locations += silent.map { unanswered($0.url, of: $0.folder) }

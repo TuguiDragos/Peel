@@ -1304,6 +1304,9 @@ History. The bar at the foot of the page says how many pages hold something sele
 - **A cache behind a link.** A cache you moved to another disk and left as a link is named on the page of its tool,
   and Peel does not follow the link. The same goes for a cache Peel reaches only through a link on its way, such as a
   `~/.cache` that leads to another folder.
+- **What your account cannot move.** A cache that `sudo` left to another account, or one locked in Finder, itself or
+  the folder it is in, is left alone, and its row says why. So is a cache a setting moved into a folder that syncs to
+  your other devices.
 - **A folder on a disk that does not answer.** A setting of a tool can move a folder to a network disk, such as the
   models of LM Studio. When that disk does not answer in a few seconds, the row says so, with its size as Unknown, and
   cannot be selected. The rest of the page is listed as always.
@@ -1360,6 +1363,8 @@ there to prove it. Any folder its tool tagged as a cache (`CACHEDIR.TAG`) is lis
     up with. The `--wipe` of Meson carries them over, and nothing else in the project holds them.
   - the `.bloop` of Bloop, which keeps the workspace settings written there
 - **A folder whose name says nothing on its own,** such as `target` or `build`
+- **A folder your account cannot move,** such as the `node_modules` of a project built with `sudo`, or one locked in
+  Finder, itself or its project. It cannot be chosen by hand either, and its row says why.
 
 #### Folders offered only in part
 

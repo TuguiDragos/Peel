@@ -62,7 +62,8 @@ extension ProjectArtifact: FoundByAScan {
 extension Collection where Element == ProjectArtifact {
     public var selectableRows: SelectableRows<URL> {
         SelectableRows(
-            rows: map(\.url), selectable: map(\.url), recommended: filter(\.isRecommended).map(\.url)
+            rows: map(\.url), selectable: filter { $0.heldBack?.cannotBeMoved != true }.map(\.url),
+            recommended: filter(\.isRecommended).map(\.url)
         )
     }
 }
@@ -1634,7 +1635,8 @@ public enum ProjectArtifacts {
                 lastActivityWasReadInTime: activity.wasReadInTime,
                 hasGenericName: artifact.found.definition?.isGeneric ?? false,
                 isEnvironment: artifact.found.definition?.isEnvironment ?? false,
-                heldBack: (heldBack == .holdsRepository && artifact.found.remakesItsClones ? nil : heldBack)
+                heldBack: artifact.found.stays
+                    ?? (heldBack == .holdsRepository && artifact.found.remakesItsClones ? nil : heldBack)
                     ?? artifact.found.definition?.heldBack
                     ?? (artifact.found.definition == nil ? .markedOnlyByACacheTag : nil),
                 foundBelow: folder
@@ -1721,7 +1723,7 @@ public enum ProjectArtifacts {
     private struct Look: Sendable {
         /// How many entries the folder holds.
         let entries: Int
-        let found: [Found]
+        var found: [Found]
         /// The folders in it the walk goes on into.
         var folders: [URL] = []
         var keptInStepBy: SyncKeeper?
@@ -1750,8 +1752,15 @@ public enum ProjectArtifacts {
         counting: (URL, Int) -> CrowdedFolder?, isLocal: (dev_t) -> Bool
     ) -> Read {
         if let tooFull = counting(folder, entryLimit) { return .tooFull(tooFull) }
-        guard let look = look(in: folder, exclusions: exclusions, keepers: keepers, listing: listing) else {
+        guard var look = look(in: folder, exclusions: exclusions, keepers: keepers, listing: listing) else {
             return folder.isMissing ? .gone : .unreadable
+        }
+        look.itself?.stays = ParentAccess(folder.deletingLastPathComponent()).whyItStays(folder)
+        if !look.found.isEmpty {
+            let access = ParentAccess(folder)
+            for index in look.found.indices {
+                look.found[index].stays = access.whyItStays(folder.appending(path: look.found[index].name))
+            }
         }
         var info = stat()
         guard lstat(folder.path(percentEncoded: false), &info) == 0 else { return .looked(look, nil) }
@@ -1763,6 +1772,7 @@ public enum ProjectArtifacts {
         let definition: Definition?
         let isTaggedAsACache: Bool
         var isBesideItsToolsFile = false
+        var stays: HoldBack?
 
         var remakesItsClones: Bool { isTaggedAsACache && definition?.remakesItsClones == true }
     }

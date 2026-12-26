@@ -25,6 +25,7 @@ struct ProjectDetailView: View {
                         warning: warning(for: artifact),
                         size: artifact.size ?? 0,
                         isMeasured: artifact.size != nil,
+                        isLeftAlone: artifact.heldBack?.cannotBeMoved == true,
                         isFirst: index == 0,
                         selection: projects, isSelected: projects.isSelected(artifact.url)
                     )

@@ -1242,6 +1242,10 @@ extension HoldBack {
             "Left alone: only an administrator can move this, and the Peel helper cannot move it from here."
         case .onAReadOnlyDisk:
             "Left alone: this is on a disk that can only be read, so nothing can move it to the Trash."
+        case .locked:
+            "Left alone: this is locked. In Finder, choose File > Get Info and deselect Locked, then rescan."
+        case .inALockedFolder:
+            "Left alone: the folder it is in is locked. In Finder, choose File > Get Info for that folder and deselect Locked, then rescan."
         case .leftToItsUninstaller:
             "Left alone: the app’s own uninstaller removes this once the app is in the Trash, and History can’t bring it back."
         case .neededWhenTheAppLeaves:

@@ -645,6 +645,9 @@ extension HoldBack {
         case .holdsScripts: "holds scripts you put there for the app to run, which may exist only here"
         case .beyondTheHelper: "needs an administrator, and Peel's helper can't move it"
         case .onAReadOnlyDisk: "on a disk that can only be read, so nothing can move it"
+        case .locked: "locked, so nothing can move it until Locked is deselected in its Get Info window in Finder"
+        case .inALockedFolder:
+            "in a locked folder, so nothing can move it until Locked is deselected in the Get Info window of that folder"
         case .leftToItsUninstaller: "removed by the app's own uninstaller once the app is in the Trash"
         case .neededWhenTheAppLeaves: "needed by a program that runs once the app is in the Trash"
         case .systemExtension:

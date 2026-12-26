@@ -184,6 +184,10 @@ public enum HoldBack: String, Sendable, Hashable {
     case beyondTheHelper
     /// On a disk mounted to be read only, where nobody can move it, an administrator included.
     case onAReadOnlyDisk
+    /// Locked as Finder's Get Info locks an item (`UF_IMMUTABLE`), which keeps an administrator from moving it too.
+    case locked
+    /// In a folder locked so, which nothing can leave.
+    case inALockedFolder
     /// Removed by the app's own uninstaller once the app has moved (`UninstallsItself`). Moved first, the file of
     /// the job that runs the uninstaller would stop it, and the rest of its cleanup would never happen.
     case leftToItsUninstaller
@@ -273,7 +277,7 @@ public enum HoldBack: String, Sendable, Hashable {
         self == .holdsDocuments || self == .holdsALibrary || self == .holdsKeys || self == .holdsWorkKeptInACache
             || self == .couldNotLookInside || self == .tooManyToList || self == .goneAtNextStartup
             || self == .diskDidNotAnswer
-            || self == .beyondTheHelper || self == .onAReadOnlyDisk
+            || self == .beyondTheHelper || self == .onAReadOnlyDisk || self == .locked || self == .inALockedFolder
             || self == .leftToItsUninstaller || self == .neededWhenTheAppLeaves
             || self == .systemExtension || self == .systemExtensionGoingAtRestart || self == .deletableSystemExtension
             || self == .systemExtensionOfAnAppInside

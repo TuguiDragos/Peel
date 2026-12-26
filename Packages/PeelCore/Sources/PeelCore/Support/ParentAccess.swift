@@ -38,6 +38,17 @@ struct ParentAccess {
         return false
     }
 
+    /// Why `url` would stay in this folder, which a scan says before the person chooses it.
+    func whyItStays(_ url: URL) -> HoldBack? {
+        if isOnAReadOnlyDisk { return .onAReadOnlyDisk }
+        if FileAccess.isLockedInFinder(url) { return .locked }
+        guard requiresPrivileges(toRemove: url) else { return nil }
+        let folder = url.deletingLastPathComponent()
+        if FileAccess.isLockedInFinder(folder) { return .inALockedFolder }
+        // What macOS guards for privacy takes a permission of Peel, not an administrator.
+        return [url, folder].contains(where: FileAccess.isProtectedByPrivacy) ? nil : .beyondTheHelper
+    }
+
     /// True when a sticky folder keeps `user` from removing the item. Per `man 7 sticky`, only the item's
     /// owner, the folder's owner, or root may remove an item from a sticky folder.
     static func stickyFolderKeeps(itemOwnedBy item: uid_t, folderOwnedBy folder: uid_t, from user: uid_t) -> Bool {
