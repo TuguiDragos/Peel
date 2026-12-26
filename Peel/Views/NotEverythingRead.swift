@@ -13,10 +13,8 @@ struct UnreadPlaces: Equatable {
 
     var isEmpty: Bool { self == UnreadPlaces() }
 
-    /// The heading of that page, and what VoiceOver hears of it; nil when everything was read.
     var title: LocalizedStringResource? { isEmpty ? nil : "Not Everything Could Be Read" }
 
-    /// A sentence for each folder the scan passed by, whole or in part.
     var passedBy: [String] {
         crowded.map { folder in
             guard let entries = folder.entries else {

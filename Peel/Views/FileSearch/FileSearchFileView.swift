@@ -66,7 +66,6 @@ struct FileSearchFileView: View {
 }
 
 extension FoundFile {
-    /// Why File Search leaves the file where it is, or nil for one it can move.
     var whyItStays: LocalizedStringResource? {
         whyNobodyCanMove?.explanation ?? (requiresPrivileges
             ? "File Search moves only what your account can move. Use Finder for this one." : nil)

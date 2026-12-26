@@ -382,8 +382,8 @@ extension RestoreFailure {
         case .diskDidNotAnswer: "the disk it goes back to did not answer; put it back once that disk is connected again"
         case .notInATrash: "it isn't in the Trash where Peel put it"
         case .notAllowedByTheHelper(let message): Output.plain(message)
-        case .locked: "it is locked; unlock it in Finder's Get Info"
-        case .folderLocked: "the folder it goes back to is locked; unlock it in Finder's Get Info"
+        case .locked: "it is locked; unlock it with Get Info in Finder"
+        case .folderLocked: "the folder it goes back to is locked; unlock it with Get Info in Finder"
         case .folderGone:
             "the folder it goes back to isn't there anymore; put that folder back first, or drag it out of the Trash in Finder"
         case .needsAppManagement:
@@ -851,8 +851,8 @@ extension TrashFailure.Reason {
         case .lastCopy: "last copy"
         case .notTheSameBytes: "not the same bytes as the copy that stays"
         case .notPermitted: "not permitted"
-        case .locked: "locked; unlock it in Finder's Get Info"
-        case .folderLocked: "in a locked folder; unlock that folder in Finder's Get Info"
+        case .locked: "locked; unlock it with Get Info in Finder"
+        case .folderLocked: "in a locked folder; unlock that folder with Get Info in Finder"
         case .needsHelper: "needs administrator access"
         case .movedWithoutATrace: "in the Trash where macOS didn't say, so only Finder can put it back"
         case .somethingElseMoved(let name): "something else was at that path; it is in the Trash as \(Output.plain(name))"
