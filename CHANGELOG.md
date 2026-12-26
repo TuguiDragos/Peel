@@ -974,6 +974,9 @@ Every change is below, in detail.
   its link leads and Show in Finder.
 - When Peel comes forward, and when an upgrade with Homebrew opens again what it quit, a network disk that stopped
   answering no longer holds the window, here and in Plug-ins.
+- When Downloads, the backups of your devices, or another folder this page looks in is on a network disk that stopped
+  answering, the page names it and lists the rest. The scan never ended, and neither did the scans of Plug-ins and Intel
+  Software with a folder of plug-ins on such a disk.
 - A kind whose items only the helper can move shows no size in the list while the helper can't act, instead of Zero
   kB.
 

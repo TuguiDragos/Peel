@@ -47,6 +47,25 @@ struct PluginsTests {
         #expect(scan.unreadable.map(\.lastPathComponent) == ["Vendor"])
     }
 
+    @Test func namesWhatIsOnADiskThatDoesNotAnswerAndReadsTheRest() async throws {
+        let directory = try TemporaryDirectory()
+        for plugin in ["VST3/Reverb.vst3", "VST3/nas/Delay.vst3", "Components/Synth.component"] {
+            try directory.directory("home/Library/Audio/Plug-Ins/\(plugin)/Contents")
+        }
+        let folder = directory.url.appending(path: "home/Library/Audio/Plug-Ins")
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+
+        let scan = await UnansweringDisk.mounted(at: ["VST3/nas", "Components"].map { folder.appending(path: $0) }) {
+            await Plugins.scan(environment: environment, exclusions: .none, measure: { _ in 1 })
+        }
+
+        #expect(scan.plugins.map(\.name) == ["Reverb"])
+        #expect(Set(scan.unreadable.map(\.lastPathComponent)) == ["nas", "Components"])
+    }
+
     @Test func saysWhichPlugInIsLockedInFinder() async throws {
         let directory = try TemporaryDirectory()
         for name in ["Reverb", "Synth"] {

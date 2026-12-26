@@ -28,6 +28,12 @@ extension URL {
             .map(SlowRead.isSilentNow) == true
     }
 
+    /// Whether the disk this leads to does not answer, asked without holding the caller's thread.
+    func leadsToASilentDisk() async -> Bool {
+        guard let disk = OwnDisks.networkDisk(of: PathPattern.comparablePath(of: self)) else { return false }
+        return await SlowRead.answer(about: disk.path) {} == nil
+    }
+
     /// True for a link whose destination isn't there, as on a disk that isn't connected.
     var isALinkThatLeadsNowhere: Bool {
         var info = stat()

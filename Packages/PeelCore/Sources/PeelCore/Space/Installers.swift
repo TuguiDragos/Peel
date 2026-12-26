@@ -240,11 +240,15 @@ public enum Installers {
         // A scan its page left asks nothing more: reading a folder macOS guards puts up macOS's question again.
         for place in places {
             guard !Task.isCancelled else { break }
+            guard await !place.url.leadsToASilentDisk() else {
+                unreadable.append(place.url)
+                continue
+            }
             // Listing a link as a URL answers "Not a directory", so a folder moved elsewhere is read where it leads,
             // and once if that is inside another place.
             let url = place.url.isSymbolicLink ? PathPattern.canonical(place.url) : place.url
             _ = canLookInside(url, for: place.url)
-            for folder in [url] + subfolders(of: url, crowded: &crowded)
+            for folder in [url] + (await subfolders(of: url, crowded: &crowded))
             where listed.insert(PathPattern.comparablePath(of: PathPattern.canonical(folder))).inserted {
                 if folder != url { _ = canLookInside(folder, for: folder) }
                 folders.append(Folder(url: folder, isSharedWithEveryone: place.isSharedWithEveryone))
@@ -252,7 +256,7 @@ public enum Installers {
         }
 
         for folder in folders where !Task.isCancelled {
-            for url in entries(of: folder.url, crowded: &crowded) {
+            for url in await entries(of: folder.url, crowded: &crowded) {
                 // The extension is checked before measuring, since measuring a folder walks all of it.
                 let suffix = url.pathExtension.lowercased()
                 let isInstaller = installerExtensions.contains(suffix)
@@ -354,9 +358,15 @@ public enum Installers {
 
         let backupPlace = home.appending(path: "Library/Application Support/MobileSync/Backup", directoryHint: .isDirectory)
         // Backups are only shown, so a folder of them kept elsewhere through a link is read where it leads.
-        let backupFolder = backupPlace.isSymbolicLink ? PathPattern.canonical(backupPlace) : backupPlace
-        if canLookInside(backupFolder, for: backupPlace) {
-            items += await backups(in: backupFolder, measure: measure, crowded: &crowded)
+        if await backupPlace.leadsToASilentDisk() {
+            unreadable.append(backupPlace)
+        } else if case let folder = backupPlace.isSymbolicLink ? PathPattern.canonical(backupPlace) : backupPlace,
+                  canLookInside(folder, for: backupPlace) {
+            items += await backups(in: folder, measure: measure, crowded: &crowded)
+            let names = (try? FolderEntries.names(at: folder.path(percentEncoded: false))) ?? []
+            unreadable += await SlowRead.silentEntries(among: names, in: folder).sorted().map {
+                backupPlace.appending(path: $0)
+            }
         }
 
         let reach = HelperReach(environment: environment)
@@ -397,9 +407,9 @@ public enum Installers {
     /// downloads. Never a link, a package, a folder whose contents are only in the cloud (listing it downloads
     /// them), a repository, a project, or another disk mounted there: what is in those is work, belongs to them, or
     /// is no part of the place, and listing a network disk makes macOS ask.
-    private static func subfolders(of place: URL, crowded: inout [CrowdedFolder]) -> [URL] {
+    private static func subfolders(of place: URL, crowded: inout [CrowdedFolder]) async -> [URL] {
         let disk = device(of: place)
-        return entries(of: place, crowded: &crowded).filter { url in
+        return await entries(of: place, crowded: &crowded).filter { url in
             guard url.isRealFolder, device(of: url) == disk, !FileSize.isDataless(url),
                   (try? url.resourceValues(forKeys: [.isPackageKey]).isPackage) != true
             else { return false }
@@ -415,12 +425,13 @@ public enum Installers {
         return lstat(url.path(percentEncoded: false), &info) == 0 ? info.st_dev : nil
     }
 
-    /// What `folder`, one of the person's own, holds, Finder's hidden items left out. A folder holding more than a scan
-    /// reads is counted rather than read, and noted in `crowded`.
-    private static func entries(of folder: URL, crowded: inout [CrowdedFolder]) -> [URL] {
+    /// What `folder`, one of the person's own, holds, but for Finder's hidden items and what is on a disk that does not
+    /// answer. A folder holding more than a scan reads is counted rather than read, and noted in `crowded`.
+    private static func entries(of folder: URL, crowded: inout [CrowdedFolder]) async -> [URL] {
         switch ScanReads.listing(of: folder) {
         case .names(let names):
-            return names.lazy.filter { !$0.hasPrefix(".") }.map { folder.appending(path: $0) }
+            let silent = await SlowRead.silentEntries(among: names, in: folder)
+            return names.lazy.filter { !$0.hasPrefix(".") && !silent.contains($0) }.map { folder.appending(path: $0) }
                 .filter { (try? $0.resourceValues(forKeys: [.isHiddenKey]).isHidden) != true }
         case .holdsTooMany(let count):
             crowded.append(CrowdedFolder(url: folder, entries: count))
@@ -616,7 +627,9 @@ public enum Installers {
         // The scan names a folder too full to read where it reads it first.
         var crowded: [CrowdedFolder] = []
         for folder in folders {
-            for url in entries(of: folder.url, crowded: &crowded) where url.isNamedAsAnApp && isMacOSInstaller(url) {
+            guard await !folder.url.leadsToASilentDisk() else { continue }
+            for url in await entries(of: folder.url, crowded: &crowded)
+            where url.isNamedAsAnApp && isMacOSInstaller(url) {
                 guard !Task.isCancelled else { return items }
                 guard !exclusions.excludes(url), !exclusions.holds(url) else { continue }
                 let (size, taken, seen, newest) = await measured(url, by: measure)
@@ -670,12 +683,12 @@ public enum Installers {
         for folder in finders + configurators {
             // A place Peel reaches through a link is kept elsewhere: named when it is there, and not read.
             if folder.isBehindALink(in: home) {
-                if !folder.isMissing { keptElsewhere.append(folder) }
+                keptElsewhere += await LinkedPlace.places(among: [folder], home: home)
                 continue
             }
             // A scan its page left opens no folder macOS asks about.
             guard !Task.isCancelled, canLookInside(folder) else { continue }
-            for url in files(in: folder, crowded: &crowded)
+            for url in await files(in: folder, crowded: &crowded)
             where firmwareExtensions.contains(url.pathExtension.lowercased()) {
                 guard !Task.isCancelled else { return items }
                 guard !exclusions.excludes(url), !exclusions.holds(url) else { continue }
@@ -708,13 +721,13 @@ public enum Installers {
     ) async -> [InstallerItem] {
         let caches = home.appending(path: "Library/Caches", directoryHint: .isDirectory)
         // A place Peel reaches through a link is kept elsewhere: named unless a place named holds it, and not read.
-        func entries(of place: URL) -> [URL] {
-            guard place.isBehindALink(in: home) else { return files(in: place, crowded: &crowded) }
+        func entries(of place: URL) async -> [URL] {
+            guard place.isBehindALink(in: home) else { return await files(in: place, crowded: &crowded) }
             let path = PathPattern.comparablePath(of: place)
             let isNamed = keptElsewhere.contains {
                 PathComponents.isPath(path, atOrInside: PathPattern.comparablePath(of: $0))
             }
-            if !isNamed, !place.isMissing { keptElsewhere.append(place) }
+            if !isNamed { keptElsewhere += await LinkedPlace.places(among: [place], home: home) }
             return []
         }
         let developers = Set(DeveloperCaches.definitions.flatMap(\.folders).filter { $0.base == .home }.map {
@@ -732,7 +745,7 @@ public enum Installers {
             guard app != nil || name.hasSuffix("-updater"), ElectronUpdater.holdsADownload(url) else { return }
             found.append((url, app?.bundleIdentifier, app))
         }
-        for url in entries(of: caches) where url.isRealFolder {
+        for url in await entries(of: caches) where url.isRealFolder {
             let name = url.lastPathComponent
             guard !developers.contains("library/caches/" + name.lowercased()) else { continue }
             if name.hasSuffix(Squirrel.folderSuffix) {
@@ -750,13 +763,13 @@ public enum Installers {
         let velopacks = Dictionary(
             installedApps.compactMap { app in app.velopackID.map { ($0.lowercased(), app) } }
         ) { first, _ in first }
-        for url in entries(of: home.appending(path: Velopack.place, directoryHint: .isDirectory))
+        for url in await entries(of: home.appending(path: Velopack.place, directoryHint: .isDirectory))
         where url.isRealFolder && Velopack.holdsAnUpdate(url) {
             let app = velopacks[url.lastPathComponent.lowercased()]
             found.append((url, app?.bundleIdentifier, app))
         }
         let former = home.appending(path: ElectronUpdater.formerPlace, directoryHint: .isDirectory)
-        for url in entries(of: former) where url.isRealFolder {
+        for url in await entries(of: former) where url.isRealFolder {
             guard !developers.contains("\(ElectronUpdater.formerPlace)/\(url.lastPathComponent)".lowercased()) else {
                 continue
             }
@@ -844,16 +857,15 @@ public enum Installers {
         ]
         let virtualBuddy = support.appending(path: "VirtualBuddy", directoryHint: .isDirectory)
         let virtualBuddysImages = PathPattern.comparablePath(of: virtualBuddy.appending(path: "_Downloads"))
-        let imagesInUse = VirtualBuddyLibrary.imagesInUse(in: virtualBuddy)
+        let imagesInUse = await virtualBuddy.leadsToASilentDisk()
+            ? nil : VirtualBuddyLibrary.imagesInUse(in: virtualBuddy)
         // A place Peel reaches through a link is kept elsewhere: named when it is there, and not read. A folder inside
         // a place is looked into only when it is real.
-        folders.removeAll { place in
-            guard place.url.isBehindALink(in: home) else { return false }
-            if !place.url.isMissing { keptElsewhere.append(place.url) }
-            return true
-        }
+        let linked = folders.map(\.url).filter { $0.isBehindALink(in: home) }
+        keptElsewhere += await LinkedPlace.places(among: linked, home: home)
+        folders.removeAll { linked.contains($0.url) }
         while let (folder, depth, owner) = folders.popLast() {
-            for url in files(in: folder, crowded: &crowded) {
+            for url in await files(in: folder, crowded: &crowded) {
                 guard !Task.isCancelled else { return items }
                 let kind = url.pathExtension.lowercased()
                 guard installerExtensions.contains(kind) || firmwareExtensions.contains(kind) else {
@@ -948,7 +960,7 @@ public enum Installers {
         in folder: URL, measure: LeftoverScanner.Measure, crowded: inout [CrowdedFolder]
     ) async -> [InstallerItem] {
         var items: [InstallerItem] = []
-        for entry in files(in: folder, crowded: &crowded) {
+        for entry in await files(in: folder, crowded: &crowded) {
             let url = entry.isSymbolicLink ? PathPattern.canonical(entry) : entry
             guard url.isRealFolder, !Task.isCancelled else { continue }
             let info = plist(at: url.appending(path: "Info.plist"))
@@ -983,22 +995,28 @@ public enum Installers {
         return items
     }
 
-    /// What `folder`, a place an app or macOS keeps files in, holds, Finder's hidden items left out. Like `entries`,
-    /// it counts a folder holding more than a scan reads rather than reading it, and notes it in `crowded`.
-    private static func files(in folder: URL, crowded: inout [CrowdedFolder]) -> [URL] {
-        // Without a count from the file system, the names are read a few at a time.
-        guard let count = FolderEntries.count(at: folder.path(percentEncoded: false)) else {
-            return entries(of: folder, crowded: &crowded)
+    /// What `folder`, a place an app or macOS keeps files in, holds, but for what `entries` leaves out. Like it, this
+    /// counts a folder holding more than a scan reads rather than reading it, and notes it in `crowded`.
+    private static func files(in folder: URL, crowded: inout [CrowdedFolder]) async -> [URL] {
+        let path = folder.path(percentEncoded: false)
+        // Without a count from the file system, the names are read a few at a time. Foundation would ask each disk
+        // mounted there, which may never answer.
+        guard let count = FolderEntries.count(at: path),
+              !MountTable.holdsANetworkDisk() || OwnDisks().mounted(in: path).isEmpty
+        else {
+            return await entries(of: folder, crowded: &crowded)
         }
         guard count <= ScanReads.entryLimit else {
             crowded.append(CrowdedFolder(url: folder, entries: count))
             return []
         }
-        return (try? FileManager.default.contentsOfDirectory(
+        let files = (try? FileManager.default.contentsOfDirectory(
             at: folder,
             includingPropertiesForKeys: [.isDirectoryKey, .creationDateKey],
             options: [.skipsHiddenFiles]
         )) ?? []
+        let silent = await SlowRead.silentEntries(among: files.map(\.lastPathComponent), in: folder)
+        return silent.isEmpty ? files : files.filter { !silent.contains($0.lastPathComponent) }
     }
 
     private static func plist(at url: URL) -> [String: Any]? {

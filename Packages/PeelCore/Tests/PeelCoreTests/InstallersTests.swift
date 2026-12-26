@@ -77,6 +77,29 @@ struct InstallersTests {
         withExtendedLifetime(disk) {}
     }
 
+    @Test func whatIsOnADiskThatDoesNotAnswerIsNamedAndTheRestIsRead() async throws {
+        let directory = try TemporaryDirectory()
+        for place in ["Downloads", "Desktop", "Documents/nas", "Library/iTunes/iPhone Software Updates"] {
+            try directory.file("\(place)/\(place.prefix(3)).ipsw", bytes: 200_000)
+        }
+        for backup in ["00008030-0001", "00008030-0002"] {
+            try directory.file("Library/Application Support/MobileSync/Backup/\(backup)/Manifest.db", bytes: 64)
+        }
+        let mounted = [
+            "Downloads", "Documents/nas", "Library/iTunes",
+            "Library/Application Support/MobileSync/Backup/00008030-0002",
+        ].map { directory.url.appending(path: $0) }
+
+        let scan = await UnansweringDisk.mounted(at: mounted) {
+            await Installers.scan(installedApps: [], home: directory.url, root: directory.url, minimumSize: 100_000)
+        }
+
+        #expect(scan.items.map(\.name).sorted() == ["00008030-0001", "Des.ipsw"])
+        #expect(scan.unreadableLocations.map(\.lastPathComponent) == ["Downloads", "00008030-0002"])
+        #expect(scan.keptElsewhere.map(\.url.lastPathComponent).contains("iPhone Software Updates"))
+        #expect(scan.keptElsewhere.allSatisfy { $0.isOnASilentDisk && $0.link.lastPathComponent == "iTunes" })
+    }
+
     @Test func aDiskImageIsNotSuggestedWhileTheAttachedImagesAreNotKnown() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("Downloads/Tool-1.dmg", bytes: 400_000)

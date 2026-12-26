@@ -223,7 +223,7 @@ public enum IntelInspector {
 
         // Read here rather than taken from the Plug-ins page, whose list is as old as its last scan. Apple's own are
         // left out, as that page leaves them out.
-        for plugin in Plugins.installed(in: environment, unreadable: &unreadable)
+        for plugin in await Plugins.installed(in: environment, unreadable: &unreadable)
         where !Task.isCancelled && !exclusions.excludes(plugin.url) {
             guard isIntelOnly(bundle: plugin.url, unreadable: &unreadable), !AppleCode.isApples(plugin.url),
                   isNew(plugin.url)
@@ -365,7 +365,7 @@ public enum IntelInspector {
                 $0.size != $1.size ? SizeTotal([$0.size]) > SizeTotal([$1.size]) : $0.name < $1.name
             },
             unreadable: unread,
-            needsFullDiskAccess: FullDiskAccess.wouldOpen(anyOf: unread),
+            needsFullDiskAccess: await FullDiskAccess.wouldOpen(anyThatAnswersAmong: unread),
             closedJobs: closedJobs,
             unansweredJobs: backgroundItems.unanswered.kinds
         )

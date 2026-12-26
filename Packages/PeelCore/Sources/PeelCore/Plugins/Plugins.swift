@@ -228,7 +228,7 @@ public enum Plugins {
         let apps = installedApps + outOfSight
         let claimants = apps.map(Claimant.init)
         var unreadable: [URL] = []
-        let found = installed(in: environment, unreadable: &unreadable)
+        let found = await installed(in: environment, unreadable: &unreadable)
             .filter { !exclusions.excludes($0.url) && !exclusions.holds($0.url) }
         // A few at a time, as the other scans measure: the guard's answer and the size each take a while, and a Mac
         // used for music can hold more than a thousand plug-ins.
@@ -266,7 +266,7 @@ public enum Plugins {
         return PluginScan(
             plugins: sorted,
             unreadable: unreadable,
-            needsFullDiskAccess: FullDiskAccess.wouldOpen(anyOf: unreadable)
+            needsFullDiskAccess: await FullDiskAccess.wouldOpen(anyThatAnswersAmong: unreadable)
         )
     }
 
@@ -298,10 +298,11 @@ public enum Plugins {
     private static let webKitPlugInType = "WBPL".utf8.reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
 
     /// The plug-ins in the user's Library and the Mac's, each with its kind, whether it is there for every account,
-    /// and whether it is the copy Mail keeps of one. A folder that is there and can't be listed joins `unreadable`.
+    /// and whether it is the copy Mail keeps of one. A folder that is there and can't be listed joins `unreadable`, as
+    /// does whatever is on a disk that does not answer.
     static func installed(
         in environment: SearchEnvironment, unreadable: inout [URL]
-    ) -> [(url: URL, category: Plugin.Category, isForAllUsers: Bool, isMailsCopy: Bool)] {
+    ) async -> [(url: URL, category: Plugin.Category, isForAllUsers: Bool, isMailsCopy: Bool)] {
         let libraries = [
             (environment.homeDirectory.appending(path: "Library", directoryHint: .isDirectory), false),
             (environment.rootDirectory.appending(path: "Library", directoryHint: .isDirectory), true),
@@ -310,7 +311,15 @@ public enum Plugins {
         for (library, isForAllUsers) in libraries {
             for (folder, category) in folders {
                 let directory = library.appending(path: folder.rawValue, directoryHint: .isDirectory)
-                for url in bundles(in: directory, category: category, unreadable: &unreadable) where !Task.isCancelled {
+                guard await !directory.leadsToASilentDisk() else {
+                    unreadable.append(directory)
+                    continue
+                }
+                var there = entries(of: directory, unreadable: &unreadable)
+                let silent = await SlowRead.silentEntries(among: there.map(\.lastPathComponent), in: directory)
+                unreadable += there.filter { silent.contains($0.lastPathComponent) }
+                there.removeAll { silent.contains($0.lastPathComponent) }
+                for url in bundles(among: there, category: category, unreadable: &unreadable) where !Task.isCancelled {
                     found.append((url, category, isForAllUsers, folder.holdsMailsCopies))
                 }
             }
@@ -374,13 +383,9 @@ public enum Plugins {
         .contactsPlugIns: ["bundle"],
     ]
 
-    /// Returns the plug-ins in `directory`, looking one level down inside folders that are not plug-ins
+    /// The plug-ins among `entries` of a folder, looking one level down inside folders that are not plug-ins
     /// themselves. A vendor can keep its plug-ins in a folder of its own, such as `VST3/<Company>/<Name>.vst3`. A
     /// folder that is there and can't be listed joins `unreadable`.
-    static func bundles(in directory: URL, category: Plugin.Category, unreadable: inout [URL]) -> [URL] {
-        bundles(among: entries(of: directory, unreadable: &unreadable), category: category, unreadable: &unreadable)
-    }
-
     static func bundles(among entries: [URL], category: Plugin.Category, unreadable: inout [URL]) -> [URL] {
         entries.flatMap { url -> [URL] in
             if isPluginBundle(url, category: category) { return [url] }
@@ -399,8 +404,7 @@ public enum Plugins {
             return []
         }
         guard info.st_mode & S_IFMT == S_IFDIR else { return [] }
-        guard let names = try? FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false))
-        else {
+        guard let names = try? FolderEntries.names(at: directory.path(percentEncoded: false)) else {
             unreadable.append(directory)
             return []
         }
