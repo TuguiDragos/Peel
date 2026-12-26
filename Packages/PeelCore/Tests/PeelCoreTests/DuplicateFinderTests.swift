@@ -1411,8 +1411,51 @@ struct DuplicateFinderTests {
         let group = try #require(scan.groups.first)
         let kept = try #require(group.files.first)
         #expect(PathPattern.comparablePath(of: kept.url) == PathPattern.comparablePath(of: mine))
-        #expect(Set(group.files.filter { $0.heldBack == .holdsWhatAToolKeeps }.compactMap(\.keptBy)) == ["ComfyUI", "InvokeAI"])
+        #expect(Set(group.files.filter { $0.heldBack == .holdsWhatAToolKeeps }.compactMap(\.keptBy?.name)) == ["ComfyUI", "InvokeAI"])
         #expect(group.suggestedFiles.isEmpty)
+    }
+
+    @Test(arguments: [
+        (AppWithItsOwnFolder.obsidian, [".obsidian/app.json"], "Attachments"),
+        (.logseq, ["logseq/config.edn"], "assets"),
+        (.calibre, ["metadata.db", "metadata_db_prefs_backup.json"], "Author/Title (1)"),
+        (.zotero, ["zotero.sqlite", "storage/ABCD2345/.zotero-ft-cache"], "storage/ABCD2345"),
+        (.abletonLive, ["Ableton Project Info/Project8_1.cfg"], "Samples/Imported"),
+    ])
+    func aCopyAnAppFindsByItsPlaceStays(app: AppWithItsOwnFolder, marks: [String], folder: String) async throws {
+        let directory = try TemporaryDirectory()
+        let contents = randomData(count: 200_000)
+        let mine = try directory.file("home/Pictures/map.png", contents: contents)
+        try directory.file("home/Pictures/only here.txt", contents: Data("a".utf8))
+        try directory.file("home/Documents/Work/\(folder)/map.png", contents: contents)
+        let earlier = Date.now.addingTimeInterval(-2 * 24 * 3_600)
+        try FileManager.default.setAttributes([.creationDate: earlier], ofItemAtPath: mine.path(percentEncoded: false))
+
+        let before = try #require(try await scan(directory).groups.first)
+        #expect(before.suggestedFiles.map { $0.url.path(percentEncoded: false).contains("/Work/") } == [true])
+        for mark in marks { try directory.file("home/Documents/Work/\(mark)", contents: Data(mark.utf8)) }
+
+        let group = try #require(try await scan(directory).groups.first)
+        #expect(group.files.map(\.keptBy) == [nil, .app(app)])
+        #expect(group.suggestedFiles.isEmpty)
+    }
+
+    @Test func aFolderAnAppKeepsIsNotOfferedWhole() async throws {
+        let directory = try TemporaryDirectory()
+        let contents = randomData(count: 200_000), note = randomData(count: 5_000)
+        for place in ["Documents/Vault/Attachments", "Pictures/Maps"] {
+            try directory.file("home/\(place)/map.png", contents: contents)
+        }
+        for place in ["Backup/Notes", "Desktop/Notes"] {
+            try directory.file("home/\(place)/Vault/note.md", contents: note)
+            try directory.file("home/\(place)/Vault/map.png", contents: contents)
+        }
+        #expect(try await !scan(directory).folderGroups.isEmpty)
+        for vault in ["Documents/Vault", "Backup/Notes/Vault", "Desktop/Notes/Vault"] {
+            try directory.file("home/\(vault)/.obsidian/app.json", contents: Data("{}".utf8))
+        }
+
+        #expect(try await scan(directory).folderGroups.isEmpty)
     }
 
     @Test func asksWhatAToolKeepsOnlyOfTheFoldersWithATwin() async throws {

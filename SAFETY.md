@@ -1474,6 +1474,9 @@ A copy marked Stays is never moved, and its note says why.
 - **Folders of developer tools.** A copy in a folder a developer tool keeps, such as a model in the store of Ollama,
   LM Studio, or Hugging Face, is marked Stays with the name of the tool, since the tool looks for it there by name. No
   folder that is such a folder, holds one, or sits in one is offered.
+- **Folders of apps that find files by their place.** The same holds in a vault of Obsidian, a graph of Logseq, a
+  library of calibre, the data folder of Zotero, and a project of Ableton Live. Without its copy there, a note would
+  show no image and a library no book. Peel knows such a folder by what the app keeps at its top, such as `.obsidian`.
 - **Keep its copies.** A copy in a folder you keep, chosen in Scan Settings or with `peel duplicates --keep <folder>`,
   stays the same way, and the others of its group can all go. No folder that is that folder, holds it, or sits in it
   is offered.

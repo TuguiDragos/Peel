@@ -255,15 +255,18 @@ struct ExplainingCheckboxTests {
         #expect(shown.box.accessibilityHelp() == "Copy.txt. " + String(localized: "Peel always keeps at least one copy."))
     }
 
-    @Test(arguments: [(HoldBack.inAFolderYouKeep, "pin"), (.holdsWhatAToolKeeps, "hammer"), (.locked, "lock")])
-    func aCopyThatStaysShowsWhyInPlaceOfItsBox(reason: HoldBack, symbol: String) async throws {
+    @Test(arguments: [
+        (HoldBack.inAFolderYouKeep, nil, "pin"), (.holdsWhatAToolKeeps, .developerTool("LM Studio"), "hammer"),
+        (.holdsWhatAToolKeeps, .app(.obsidian), "square.grid.2x2"), (.locked, nil, "lock"),
+    ] as [(HoldBack, CopyKeeper?, String)])
+    func aCopyThatStaysShowsWhyInPlaceOfItsBox(reason: HoldBack, keeper: CopyKeeper?, symbol: String) async throws {
         let defaults = try MadeUpDefaults()
         defer { defaults.forget() }
         func row(_ heldBack: HoldBack?) -> DuplicateFileRow {
             let copies = [heldBack, nil].enumerated().map { index, heldBack in
                 DuplicateFile(
                     url: URL(filePath: "/org.example/\(index)/Copy.txt"), size: 210_000, reclaimableSize: 210_000,
-                    allocatedSize: 212_992, identity: FileIdentity(stat()), heldBack: heldBack
+                    allocatedSize: 212_992, identity: FileIdentity(stat()), heldBack: heldBack, keptBy: keeper
                 )
             }
             return DuplicateFileRow(
@@ -277,7 +280,8 @@ struct ExplainingCheckboxTests {
         #expect(Self.checkbox(in: movable) != nil, "the same wait shows the box of a copy that can go")
         #expect(Self.checkbox(in: staying) == nil)
         #expect(row(reason).whyNot?.symbol == symbol)
-        #expect(row(reason).whyNot?.spoken == String(localized: "Stays") + ". " + String(localized: reason.explanation))
+        let why = String(localized: reason.explanation(keptBy: keeper?.name))
+        #expect(row(reason).whyNot?.spoken == String(localized: "Stays") + ". " + why)
     }
 
     @Test func aFolderThatStaysShowsWhyInPlaceOfItsBox() async throws {

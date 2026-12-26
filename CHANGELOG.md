@@ -977,6 +977,9 @@ Every change is below, in detail.
 
 #### Duplicates
 
+- A copy in a folder where an app finds its files by their place stays, with the name of the app: a vault of Obsidian, a
+  graph of Logseq, a library of calibre, the data folder of Zotero, or a project of Ableton Live. Peel suggested moving
+  it when your other copy was older, and the note then showed no image. No such folder is offered whole either.
 - A scan of many folders takes much less time. Peel checked every folder it looked through against what developer tools
   keep, and now checks only a folder that has a twin. Stop ends this step too.
 - In a group of identical folders, the folder's symbol and Keep sit on the middle of the capitals of its path.

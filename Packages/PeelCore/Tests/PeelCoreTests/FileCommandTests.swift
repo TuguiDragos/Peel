@@ -992,7 +992,7 @@ struct FileCommandTests {
 
         #expect(DuplicatesCommand.rows(for: group).map { $0[0] }.sorted() == ["keep", "stays"])
         #expect(DuplicatesCommand.notes(for: scan).contains(
-            "1 copy is in a folder a developer tool keeps and looks in by name (ComfyUI), so Peel lists it as a copy that stays and never moves it."
+            "1 copy is in a folder an app or a tool keeps and looks in by name (ComfyUI), so Peel lists it as a copy that stays and never moves it."
         ))
         let json = try Output.jsonText(DuplicatesCommand.found(in: scan))
         let found = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])

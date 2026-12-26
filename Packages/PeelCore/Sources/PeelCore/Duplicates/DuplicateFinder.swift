@@ -249,6 +249,7 @@ public struct DuplicateFinder: Sendable {
         let environment = SearchEnvironment(homeDirectory: homeDirectory, rootDirectory: URL(filePath: "/"))
         let removalGuard = RemovalGuard(environment: environment, exclusions: exclusions)
         let toolsFolders = await DeveloperCaches.FoldersLeftToDeveloper.read(home: homeDirectory)
+        let appsFolders = AppsOwnFolders()
         // A folder kept is searched too, or its copies of what is elsewhere would never be found.
         let chosenPaths = Set(options.folders.map(Self.path(of:)))
         let chosen = options.folders + options.keptFolders.filter { !chosenPaths.contains(Self.path(of: $0)) }
@@ -275,6 +276,7 @@ public struct DuplicateFinder: Sendable {
                 exclusions: exclusions,
                 neverProjects: neverProjects,
                 isKeptByATool: { toolsFolders.holdsWhatAToolKeeps($0) || toolsFolders.toolKeeping($0) != nil },
+                appsFolders: appsFolders,
                 keptFolders: kept,
                 isDataless: isDataless
             ).groups(
@@ -353,9 +355,13 @@ public struct DuplicateFinder: Sendable {
         let made = try await Self.walk { [listing = FullDiskAccess.listing] isGivenUp throws(CancellationError) in
             var groups: [DuplicateGroup] = []
             var folders: [URL: ParentAccess] = [:]
+            let keeper = { (copy: URL) in
+                toolsFolders.toolKeeping(copy).map(CopyKeeper.developerTool)
+                    ?? appsFolders.app(atOrAbove: copy.deletingLastPathComponent()).map(CopyKeeper.app)
+            }
             for members in finalGroups + Self.grouped(verified) {
                 guard !isGivenUp() else { throw CancellationError() }
-                if let group = makeGroup(members, toolsFolders: toolsFolders, kept: kept, folders: &folders) {
+                if let group = makeGroup(members, keptBy: keeper, kept: kept, folders: &folders) {
                     groups.append(group)
                 }
             }
@@ -381,8 +387,8 @@ public struct DuplicateFinder: Sendable {
         var heldBack: HoldBack? = nil
         /// What keeps a copy held back as `inTheCloud` in step with the other devices.
         var syncedBy: SyncKeeper? = nil
-        /// The tool that keeps a copy held back as `holdsWhatAToolKeeps`.
-        var keptBy: String? = nil
+        /// What keeps a copy held back as `holdsWhatAToolKeeps`.
+        var keptBy: CopyKeeper? = nil
     }
 
     typealias HashedCandidate = (item: Candidate, digest: ContentDigest)
@@ -545,7 +551,7 @@ public struct DuplicateFinder: Sendable {
     /// with each such set, unless a copy that stays already keeps it. `folders` keeps what each folder allows, asked
     /// once: on a network disk each question is a round trip.
     private func makeGroup(
-        _ members: [HashedCandidate], toolsFolders: DeveloperCaches.FoldersLeftToDeveloper, kept: Set<String>,
+        _ members: [HashedCandidate], keptBy keeper: (URL) -> CopyKeeper?, kept: Set<String>,
         folders: inout [URL: ParentAccess]
     ) -> DuplicateGroup? {
         let order = KeepOrder(home: homeDirectory)
@@ -560,11 +566,12 @@ public struct DuplicateFinder: Sendable {
             }
             .sorted { $0.rank < $1.rank }
         guard copies.count > 1 else { return nil }
-        // A copy in a folder a developer tool keeps, such as a model in its store, is one the tool looks for by name.
+        // A copy in a folder a developer tool or an app keeps, such as a model in its store or an image in a vault, is
+        // one it looks for by name.
         for index in copies.indices where copies[index].item.heldBack == nil {
-            guard let tool = toolsFolders.toolKeeping(copies[index].item.url) else { continue }
+            guard let keeper = keeper(copies[index].item.url) else { continue }
             copies[index].item.heldBack = .holdsWhatAToolKeeps
-            copies[index].item.keptBy = tool
+            copies[index].item.keptBy = keeper
         }
         for index in copies.indices where copies[index].item.heldBack == nil {
             let url = copies[index].item.url, folder = url.deletingLastPathComponent()

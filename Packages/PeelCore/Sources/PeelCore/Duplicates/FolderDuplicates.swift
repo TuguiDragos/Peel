@@ -13,6 +13,7 @@ struct FolderDuplicates: Sendable {
     private let managed: Set<String>
     private let neverProjects: Set<String>
     private let isKeptByATool: @Sendable (URL) -> Bool
+    private let appsFolders: AppsOwnFolders
     /// The folders the person keeps, as `DuplicateFinder.path(of:)` writes them.
     private let keptFolders: Set<String>
     private let isDataless: @Sendable (URL) -> Bool
@@ -23,6 +24,7 @@ struct FolderDuplicates: Sendable {
         exclusions: Exclusions = .none,
         neverProjects: Set<String> = [],
         isKeptByATool: @escaping @Sendable (URL) -> Bool = { _ in false },
+        appsFolders: AppsOwnFolders = AppsOwnFolders(),
         keptFolders: Set<String> = [],
         isDataless: @escaping @Sendable (URL) -> Bool = { FileSize.isDataless($0) }
     ) {
@@ -30,6 +32,7 @@ struct FolderDuplicates: Sendable {
         self.exclusions = exclusions
         self.neverProjects = neverProjects
         self.isKeptByATool = isKeptByATool
+        self.appsFolders = appsFolders
         self.keptFolders = keptFolders
         self.isDataless = isDataless
     }
@@ -53,6 +56,16 @@ struct FolderDuplicates: Sendable {
         var totalHeld: Int64 = 0
         var shape: SHA256.Digest?
         var heldBack: HoldBack?
+
+        /// Whether an app keeps this folder as its own, told by the names in it.
+        var isAnApps: Bool {
+            AppWithItsOwnFolder.marking { mark in
+                let names = mark.split(separator: "/", maxSplits: 1).map(String.init)
+                let child = children.first { $0.name == names[0] }?.folder
+                guard names.count > 1 else { return child != nil || files.contains { $0.name == names[0] } }
+                return child?.files.contains { $0.name == names[1] } == true
+            } != nil
+        }
 
         init(url: URL, identity: FileIdentity, isNeverOffered: Bool) {
             self.url = url
@@ -334,6 +347,15 @@ struct FolderDuplicates: Sendable {
         return digest
     }
 
+    /// Whether `folder` is, holds, or sits inside a folder an app keeps as its own.
+    private func touchesAnAppsFolder(_ folder: Folder) -> Bool {
+        holdsAnAppsFolder(folder) || appsFolders.app(atOrAbove: folder.url) != nil
+    }
+
+    private func holdsAnAppsFolder(_ folder: Folder) -> Bool {
+        folder.children.contains { $0.folder.isAnApps || holdsAnAppsFolder($0.folder) }
+    }
+
     /// Whether `url` is, holds, or sits inside a folder the person keeps: offered whole, it would take a copy they
     /// keep. Its files are compared one by one instead.
     private func touchesAFolderYouKeep(_ url: URL) -> Bool {
@@ -371,9 +393,11 @@ struct FolderDuplicates: Sendable {
         var candidates: [Folder] = []
         for alike in byShape.values where alike.count > 1 {
             guard !isGivenUp() else { throw CancellationError() }
-            // What a tool keeps is one long table, so it is asked only about a folder with a twin. Offered whole, such
-            // a folder would take what the tool looks for there by name.
-            let offered = alike.filter { !touchesAFolderYouKeep($0.url) && !isKeptByATool($0.url) }
+            // What a tool keeps is one long table, and what an app keeps is asked of the disk, so both only about a
+            // folder with a twin. Offered whole, it would take what they look for there by name.
+            let offered = alike.filter {
+                !touchesAFolderYouKeep($0.url) && !isKeptByATool($0.url) && !touchesAnAppsFolder($0)
+            }
             if offered.count > 1 { candidates += offered }
         }
         return candidates

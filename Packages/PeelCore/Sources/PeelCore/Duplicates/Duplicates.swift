@@ -28,6 +28,19 @@ public enum DuplicateScanProgress: Sendable, Hashable {
     case verifying(bytesRead: Int64, bytesToRead: Int64)
 }
 
+/// What finds a copy by its place in a folder of its own, so the copy stays there.
+public enum CopyKeeper: Sendable, Hashable {
+    case developerTool(String)
+    case app(AppWithItsOwnFolder)
+
+    public var name: String {
+        switch self {
+        case .developerTool(let name): name
+        case .app(let app): app.name
+        }
+    }
+}
+
 public struct DuplicateFile: Sendable, Hashable, Identifiable {
     public let url: URL
     public let size: Int64
@@ -47,8 +60,8 @@ public struct DuplicateFile: Sendable, Hashable, Identifiable {
     public var heldBack: HoldBack? = nil
     /// What keeps a copy held back as `inTheCloud` in step with the other devices.
     public var syncedBy: SyncKeeper? = nil
-    /// The developer tool that keeps a copy held back as `holdsWhatAToolKeeps` in a folder of its own.
-    public var keptBy: String? = nil
+    /// What keeps a copy held back as `holdsWhatAToolKeeps` in a folder of its own.
+    public var keptBy: CopyKeeper? = nil
 
     /// True for a copy that syncs through iCloud Drive or a cloud's File Provider, rather than through an app that
     /// keeps folders in step between devices, such as Syncthing.

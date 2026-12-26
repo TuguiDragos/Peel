@@ -156,7 +156,7 @@ struct DuplicateFileRow: View {
         if let heldBack = file.heldBack {
             return ExplainingCheckbox.WhyNot(
                 heading: String(localized: "Stays"),
-                detail: String(localized: heldBack.explanation(keptInStepBy: file.syncedBy, keptBy: file.keptBy)),
+                detail: String(localized: heldBack.explanation(keptInStepBy: file.syncedBy, keptBy: file.keptBy?.name)),
                 symbol: file.stayingSymbol, tint: heldBack == .inTheCloud ? .accentColor : nil
             )
         }
@@ -259,13 +259,12 @@ extension DuplicateFile {
         Self.syncSymbol(throughACloud: syncsThroughACloud)
     }
 
-    /// The mark of why a copy stays: how it syncs, the Developer page's hammer for a tool's own copy, a pin for a copy
-    /// in a folder the person keeps, a tag for the Finder tags, comment, or resource fork the others lack, or a lock
-    /// for one nothing can move.
+    /// The mark of why a copy stays: how it syncs, the symbol of Developer or Applications for one a tool or an app
+    /// looks for there, a pin for a folder the person keeps, a tag for what the others lack (`FileExtras`), or a lock.
     var stayingSymbol: String {
         switch heldBack {
         case .inTheCloud: syncSymbol
-        case .holdsWhatAToolKeeps: "hammer"
+        case .holdsWhatAToolKeeps: if case .app? = keptBy { Tool.applications.systemImage } else { "hammer" }
         case .inAFolderYouKeep: "pin"
         case .keepsWhatTheOthersLack: "tag"
         default: DuplicateFolderRow.stayingSymbol

@@ -1027,7 +1027,7 @@ struct DuplicatesCommand: AsyncParsableCommand {
         let syncedBy: [SyncRecord]
         /// The copies with Finder tags, a Finder comment, or a resource fork the others lack, never moved.
         let stays: [String]
-        /// The copies in a folder a developer tool keeps and looks in by name, each with the tool, never moved.
+        /// The copies in a folder a developer tool or an app keeps and looks in by name, each with it, never moved.
         let keptByTools: [KeptRecord]
         /// The copies in a folder given with `--keep`, never moved.
         let inKeptFolders: [String]
@@ -1168,10 +1168,10 @@ struct DuplicatesCommand: AsyncParsableCommand {
         }
         let keptByTools = scan.groups.flatMap(\.files).filter { $0.heldBack == .holdsWhatAToolKeeps }
         if !keptByTools.isEmpty {
-            let tools = keptByTools.compactMap(\.keptBy).reduce(into: [String]()) { tools, tool in
-                if !tools.contains(tool) { tools.append(tool) }
+            let keepers = keptByTools.compactMap(\.keptBy?.name).reduce(into: [String]()) { names, name in
+                if !names.contains(name) { names.append(name) }
             }
-            notes.append("\(Output.count(keptByTools.count, "copy is", "copies are")) in a folder a developer tool keeps and looks in by name (\(tools.joined(separator: ", "))), so Peel lists \(asCopies(keptByTools.count)).")
+            notes.append("\(Output.count(keptByTools.count, "copy is", "copies are")) in a folder an app or a tool keeps and looks in by name (\(keepers.joined(separator: ", "))), so Peel lists \(asCopies(keptByTools.count)).")
         }
         let inKeptFolders = scan.groups.reduce(0) { total, group in
             total + group.files.count { $0.heldBack == .inAFolderYouKeep }
@@ -1235,7 +1235,7 @@ struct DuplicatesCommand: AsyncParsableCommand {
                     syncedBy: keepers(of: group.files).compactMap(\.record),
                     stays: group.files.filter { $0.heldBack == .keepsWhatTheOthersLack }.map { Output.path($0.url) },
                     keptByTools: group.files.filter { $0.heldBack == .holdsWhatAToolKeeps }.compactMap { file in
-                        file.keptBy.map { KeptRecord(path: Output.path(file.url), tool: $0) }
+                        file.keptBy.map { KeptRecord(path: Output.path(file.url), tool: $0.name) }
                     },
                     inKeptFolders: group.files.filter { $0.heldBack == .inAFolderYouKeep }.map { Output.path($0.url) },
                     cannotMove: cannotMove(group.files.map { ($0.url, $0.heldBack) }),
