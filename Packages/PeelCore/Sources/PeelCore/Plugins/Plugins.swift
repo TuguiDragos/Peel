@@ -375,10 +375,14 @@ public enum Plugins {
     /// themselves. A vendor can keep its plug-ins in a folder of its own, such as `VST3/<Company>/<Name>.vst3`. A
     /// folder that is there and can't be listed joins `unreadable`.
     static func bundles(in directory: URL, category: Plugin.Category, unreadable: inout [URL]) -> [URL] {
-        entries(of: directory, unreadable: &unreadable).flatMap { url -> [URL] in
+        bundles(among: entries(of: directory, unreadable: &unreadable), category: category, unreadable: &unreadable)
+    }
+
+    static func bundles(among entries: [URL], category: Plugin.Category, unreadable: inout [URL]) -> [URL] {
+        entries.flatMap { url -> [URL] in
             if isPluginBundle(url, category: category) { return [url] }
             guard isFolder(url) else { return [] }
-            return entries(of: url, unreadable: &unreadable).filter { isPluginBundle($0, category: category) }
+            return Self.entries(of: url, unreadable: &unreadable).filter { isPluginBundle($0, category: category) }
         }
     }
 

@@ -254,11 +254,12 @@ public enum SpaceRemoval {
         func sort(
             _ folder: URL, leaving owned: [[String]], owner: Set<String>?, isAnExtensions: Bool = false,
             onlyFiles inside: Bool = false
-        ) {
-            let children: [URL]
+        ) async {
+            let children: [URL], silent: Set<String>
             switch ScanReads.listing(of: folder) {
             case .names(let names):
                 children = names.map { folder.appending(path: $0) }
+                silent = await SlowRead.silentLinks(among: names, in: folder)
             case .holdsTooMany:
                 closed.append((folder, .tooManyToList))
                 return
@@ -275,9 +276,13 @@ public enum SpaceRemoval {
                 if ProtectedData.isLeftByFinder(name) { continue }
                 if item.leavesMacOSsOwn, SpaceInventory.isMacOSsOwn(name) { continue }
                 if own.contains(Naming.normalized(name)) { continue }
+                if silent.contains(name) {
+                    if !exclusions.excludesByName(child) { closed.append((child, .diskDidNotAnswer)) }
+                    continue
+                }
                 // macOS files older reports in a folder of its own there, such as `Retired`, which stays.
                 if holdsReports, child.isRealFolder {
-                    sort(child, leaving: [], owner: owner, isAnExtensions: isAnExtensions, onlyFiles: true)
+                    await sort(child, leaving: [], owner: owner, isAnExtensions: isAnExtensions, onlyFiles: true)
                     continue
                 }
                 if onlyFiles, child.isRealFolder { continue }
@@ -288,14 +293,14 @@ public enum SpaceRemoval {
                 if isAnExtensions || extensions.contains(Naming.normalized(name)) { usedByExtensions.insert(child) }
                 let listed = owned.filter { fnmatch($0[0], name, FNM_CASEFOLD) == 0 }
                 if item.keepsItsFolders, child.isRealFolder, !listed.contains(where: { $0.count == 1 }) {
-                    sort(
+                    await sort(
                         child, leaving: listed.map { Array($0.dropFirst()) }, owner: app,
                         isAnExtensions: isAnExtensions, onlyFiles: true
                     )
                     continue
                 }
                 if app == nil, !listed.isEmpty, !listed.contains(where: { $0.count == 1 }), child.isRealFolder {
-                    sort(
+                    await sort(
                         child, leaving: listed.map { Array($0.dropFirst()) }, owner: owner,
                         isAnExtensions: isAnExtensions
                     )
@@ -344,7 +349,7 @@ public enum SpaceRemoval {
             if let container, own.contains(container) { continue }
             let owner = container.flatMap { running[$0] }
                 ?? item.usedWhileOpenBy.lazy.compactMap { running[Naming.normalized($0)] }.first
-            sort(
+            await sort(
                 url, leaving: developerFolders.inside(url), owner: owner,
                 isAnExtensions: container.map(extensions.contains) == true
             )

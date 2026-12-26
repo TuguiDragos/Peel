@@ -38,6 +38,7 @@ final class ScanReads: Sendable {
     private let listings = Mutex<[String: Entry<Listing>]>([:])
     private let refusals = Mutex<[Asked: Entry<Bool>]>([:])
     private let folders = Mutex<[String: Entry<Bool>]>([:])
+    private let silent = Mutex<[String: Entry<Set<String>>]>([:])
     private let parents = Mutex<[String: Entry<ParentAccess>]>([:])
 
     init(
@@ -58,6 +59,10 @@ final class ScanReads: Sendable {
 
     func isRealFolder(_ url: URL) async -> Bool {
         await remembered(in: folders, for: Self.key(of: url)) { url.isRealFolder }
+    }
+
+    func silentLinks(among names: [String], in folder: URL) async -> Set<String> {
+        await remembered(in: silent, for: Self.key(of: folder)) { await SlowRead.silentLinks(among: names, in: folder) }
     }
 
     func parentAccess(_ folder: URL) async -> ParentAccess {
@@ -119,7 +124,7 @@ final class ScanReads: Sendable {
     /// The first to ask reads, outside the lock, so a slow read holds no other question. Whoever asks the same while
     /// it reads waits for that answer, without holding a thread.
     private func remembered<Key: Hashable & Sendable, Value: Sendable>(
-        in memory: borrowing Mutex<[Key: Entry<Value>]>, for key: Key, reading: () -> Value
+        in memory: borrowing Mutex<[Key: Entry<Value>]>, for key: Key, reading: () async -> Value
     ) async -> Value {
         let turn: Turn<Value> = memory.withLock { entries in
             switch entries[key] {
@@ -134,7 +139,7 @@ final class ScanReads: Sendable {
         case .answered(let value):
             return value
         case .read:
-            let value = reading()
+            let value = await reading()
             let waiting = memory.withLock { entries in
                 defer { entries[key] = .known(value) }
                 guard case .reading(let waiting) = entries[key] else { return [CheckedContinuation<Value, Never>]() }
@@ -144,20 +149,13 @@ final class ScanReads: Sendable {
             return value
         case .wait:
             return await withCheckedContinuation { continuation in
-                let joined: Turn<Value> = memory.withLock { entries in
-                    switch entries[key] {
-                    case .known(let value): return .answered(value)
-                    case .reading(let waiting):
-                        entries[key] = .reading(waiting + [continuation])
-                        return .wait
-                    case nil: return .read
-                    }
+                let known: Value? = memory.withLock { entries in
+                    if case .known(let value) = entries[key] { return value }
+                    // Nothing asked about is ever forgotten, so whoever asked first is still reading.
+                    if case .reading(let waiting) = entries[key] { entries[key] = .reading(waiting + [continuation]) }
+                    return nil
                 }
-                switch joined {
-                case .answered(let value): continuation.resume(returning: value)
-                case .read: continuation.resume(returning: reading())
-                case .wait: break
-                }
+                if let known { continuation.resume(returning: known) }
             }
         }
     }

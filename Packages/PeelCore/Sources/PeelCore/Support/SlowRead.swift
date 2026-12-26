@@ -72,6 +72,24 @@ enum SlowRead {
         ) { _ in read() }
     }
 
+    /// The links among `names`, the entries of `folder`, whose disk does not answer: following one waits for good.
+    static func silentLinks(among names: [String], in folder: URL) async -> Set<String> {
+        let folder = PathPattern.comparablePath(of: folder)
+        let links = names.filter { name in
+            var info = stat()
+            return lstat("\(folder)/\(name)", &info) == 0 && info.st_mode & S_IFMT == S_IFLNK
+        }
+        guard !links.isEmpty else { return [] }
+        let silent = await links.concurrentMap(width: 16) { name in
+            let link = "\(folder)/\(name)"
+            return await answer(about: link) {
+                var info = stat()
+                return stat(link, &info)
+            } == nil
+        }
+        return Set(zip(links, silent).filter(\.1).map(\.0))
+    }
+
     /// Its one waiter is woken once: by the answer, by the end of the budget, or by its own cancellation.
     final class Answer<T: Sendable>: Sendable {
         private struct State {

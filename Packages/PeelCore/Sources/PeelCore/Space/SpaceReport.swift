@@ -858,17 +858,18 @@ public enum SpaceInventory {
     ) async -> SpaceReport {
         let containers = appContainers(in: home)
         let groups = groupContainers(in: home)
-        let found = definitions.map { definition in
-            (definition, places(
+        var found: [(definition: Definition, places: Places)] = []
+        for definition in definitions {
+            found.append((definition, await places(
                 of: definition, home: home, root: root, userCache: userCache, exclusions: exclusions,
                 containers: containers, groups: groups
-            ))
+            )))
         }
         var seen: Set<String> = []
-        let keptElsewhere = found.flatMap(\.1.behindALink).filter {
+        let keptElsewhere = found.flatMap(\.places.behindALink).filter {
             seen.insert(PathPattern.comparablePath(of: $0)).inserted
         }
-        let wanted = found.filter { !$0.1.toRead.isEmpty }.map { ($0.0, $0.1.toRead) }
+        let wanted = found.filter { !$0.places.toRead.isEmpty }.map { ($0.definition, $0.places.toRead) }
         let asksSimctl = wanted.contains { definition, _ in definition.commands.contains { $0.need != nil } }
         async let simctlHelp = asksSimctl ? simctlRuntimeHelp() : nil
 
@@ -923,22 +924,27 @@ public enum SpaceInventory {
         )
     }
 
+    private typealias Places = (toRead: [URL], behindALink: [URL], areExcluded: Bool)
+
     /// The places of `definition` on this Mac that Peel reads, and those it leaves out because a link leads there.
     private static func places(
         of definition: Definition, home: URL, root: URL, userCache: URL?, exclusions: Exclusions, containers: [URL],
         groups: [URL]
-    ) -> (toRead: [URL], behindALink: [URL], areExcluded: Bool) {
+    ) async -> Places {
         let named = definition.urls(home: home, root: root, userCache: userCache)
-            .filter { FileManager.default.fileExists(atPath: PathPattern.comparablePath(of: $0)) }
+        let linked = await LinkedPlace.places(among: named, home: home)
+        let here = named.filter {
+            !$0.isBehindALink(in: home) && FileManager.default.fileExists(atPath: PathPattern.comparablePath(of: $0))
+        }
         let inContainers = definition.containerFolders.flatMap { folder in
             containers.map { $0.appending(path: folder, directoryHint: .isDirectory) }.filter(\.isRealFolder)
         } + (definition.groupContainerFolder.map { folder in
             groups.map { $0.appending(path: folder, directoryHint: .isDirectory) }.filter(\.isRealFolder)
         } ?? [])
-        let kept = named.filter { !exclusions.excludes($0) }
-        let toRead = kept.filter { !$0.isBehindALink(in: home) } + inContainers.filter { !exclusions.excludes($0) }
-        let behindALink = kept.filter { $0.isBehindALink(in: home) }
-        return (toRead, behindALink, toRead.isEmpty && behindALink.isEmpty && !(named + inContainers).isEmpty)
+        let toRead = (here + inContainers).filter { !exclusions.excludes($0) }
+        let behindALink = linked.filter { !exclusions.excludesByName($0) }
+        let isAnywhere = !(here + inContainers + linked).isEmpty
+        return (toRead, behindALink, isAnywhere && toRead.isEmpty && behindALink.isEmpty)
     }
 
     /// What a name leads to among the areas of Space. Nothing is measured, so the size of an area is not known.
@@ -959,7 +965,7 @@ public enum SpaceInventory {
         }
         let home = environment.homeDirectory
         let root = environment.rootDirectory
-        let places = places(
+        let places = await places(
             of: definition, home: home, root: root, userCache: environment.userCacheDirectory, exclusions: exclusions,
             containers: definition.containerFolders.isEmpty ? [] : appContainers(in: home),
             groups: definition.groupContainerFolder == nil ? [] : groupContainers(in: home)

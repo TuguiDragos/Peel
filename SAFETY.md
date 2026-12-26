@@ -1070,7 +1070,8 @@ These are never listed either:
   of itself a browser built on Chromium, such as Chrome, can leave, named for the identifier of the browser. That copy
   is listed once the browser is gone, and nothing else in the folder ever is.
 - **A place behind a link.** A place Orphaned Files searches that is a link, or that it reaches only through one, is
-  left out. It is listed at the end of the page, under Not Searched, with where its link leads.
+  left out. It is listed at the end of the page, under Not Searched, with where its link leads. So is any other link it
+  meets to a disk that does not answer.
 - **Folders of developer tools.** A folder the Developer page knows as belonging to a tool, such as the cache of
   Carthage, is left to that page, unless Peel saw the app it is named for go. The folder of a tool with no app is left
   to that page too when a gone app only had the same name, such as the cache of `brew` once the Homebrew app is gone.
@@ -1242,9 +1243,10 @@ History. The bar at the foot of the page says how many pages hold something sele
 - **A folder with too many items.** In an area, a folder that holds more than 20,000 items is listed as one row and
   left alone, since that is too many to read quickly. Nothing inside it is listed. Installers and Backups and Build
   Artifacts name such a folder on their pages.
+- **A link to a disk that does not answer** is left alone too, and its row says so.
 - **An area behind a link.** An area whose folder is a link, or one Peel reaches only through a link, is left out,
   since Peel does not follow the link. It is listed at the end of the page, under Not Searched, with where its link
-  leads.
+  leads, also when the disk there is not connected or does not answer.
 - **2 disks.** When your home folder is on another disk than macOS, the head of the page shows each disk, the
   startup disk first, with the snapshots kept on it.
 - **Parts of macOS.** A part of macOS is never asked to quit to empty a cache, since macOS starts it again.

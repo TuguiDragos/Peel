@@ -246,24 +246,39 @@ struct OrphanScannerTests {
         #expect(scan.leavingOut(given: [:], installedApps: [], tools: .notKnown).keptElsewhere == scan.keptElsewhere)
     }
 
-    /// A link to a folder that is not there stands in for one to a disk that never answers.
-    @Test(arguments: [true, false]) func aPlaceBehindALinkIsLeftOutWhenItsDiskNeverAnswers(answers: Bool) async throws {
+    @Test func whatALinkLeadsToADiskNotConnectedOrSilentIsNamedAndTheRestIsListed() async throws {
         let directory = try TemporaryDirectory()
-        try directory.directory("home/Library")
-        let caches = directory.url.appending(path: "home/Library/Caches")
-        try FileManager.default.createSymbolicLink(at: caches, withDestinationURL: directory.url.appending(path: "gone"))
-        let scanner = OrphanScanner(
-            environment: SearchEnvironment(
-                homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
-                rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
-            ),
-            isRegisteredApp: { _ in false }, systemApps: [], systemExtensions: { [] },
-            present: { answers ? await URL.present(among: $0) : nil }
-        )
+        try directory.file("home/Library/Caches/org.example.gone/cache.db", bytes: 8_000)
+        try directory.directory("home/Library/Application Support/Tide")
+        // A place of its own, and inside Application Support too.
+        let recents = "com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments"
+        let recent = "Application Support/\(recents)/org.example.gone.sfl3"
+        try directory.directory("home/Library/Application Support/\(recents)")
+        for (link, disk) in [
+            ("Logs", "Away/Logs"), ("Audio", "Silent/Audio"), ("Developer", "Silent/Developer"),
+            ("Caches/org.example.silent", "Silent/cache"), ("Application Support/Tide/org.example.gone", "Silent/data"),
+            (recent, "Silent/recent"),
+        ] {
+            try FileManager.default.createSymbolicLink(
+                at: directory.url.appending(path: "home/Library/\(link)"),
+                withDestinationURL: URL(filePath: "/Volumes/org.example.\(disk)")
+            )
+        }
+        let gone = ["org.example.gone", "org.example.silent"].map {
+            RememberedApp(bundleIdentifier: $0, name: $0, teamIdentifier: nil, lastSeen: .now, lastPath: "/\($0).app")
+        }
 
-        let left = await scanner.scan(installedApps: []).keptElsewhere.map(\.url.lastPathComponent)
+        let scan = await SlowRead.$isSilent.withValue({ link in
+            (try? FileManager.default.destinationOfSymbolicLink(atPath: link))?.contains("Silent") == true
+        }) {
+            await scanner(in: directory).scan(installedApps: [], remembered: gone)
+        }
 
-        #expect(left == (answers ? [] : ["Caches"]))
+        #expect(scan.groups.flatMap(\.items).map(\.url.lastPathComponent) == ["org.example.gone"])
+        #expect(Set(scan.keptElsewhere.map(\.url.lastPathComponent)).isSuperset(
+            of: ["Logs", "VST3", "Developer", "org.example.silent", "org.example.gone", "org.example.gone.sfl3"]
+        ))
+        #expect(Set(scan.keptElsewhere).count == scan.keptElsewhere.count)
     }
 
     @Test func aGoneAppsAgentThatOpensItsHelperIsListedWithWhatIsNamedForIt() async throws {

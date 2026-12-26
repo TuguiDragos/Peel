@@ -722,6 +722,7 @@ Every change is below, in detail.
   reaches only through one in your home folder, is left out. It is listed at the end of the page, under Not Searched,
   with where its link leads and Show in Finder, and `peel orphans` names it. What was at the far end of the link was
   listed as left by apps that are gone, and a link to a network disk that stopped answering kept the scan from ending.
+  Any other link in your Library to such a disk is listed there too.
 - The settings of a plug-in that came with no app, such as a screen saver or an audio plug-in, are no longer listed
   while the plug-in is here, and neither is a folder with its name.
 - What a running program has open, runs from, or listens at a socket in is no longer recommended.
@@ -896,6 +897,9 @@ Every change is below, in detail.
 - When a rescan brings that line or takes it away, the list fades in once, as it does for an area, and the bar of the
   disk stays in its place. The areas jumped, and the bar slid.
 - Areas of the same size, and areas whose size is not known, keep one order at every scan. They could trade places.
+- When a folder such as `~/Library/Developer`, or something inside an area, is a link to a network disk that stopped
+  answering, Space lists the rest and names what it left alone. Its scan never ended.
+- A folder that is a link to a disk that is not connected is named under Not Searched. It showed nowhere.
 
 #### Developer
 

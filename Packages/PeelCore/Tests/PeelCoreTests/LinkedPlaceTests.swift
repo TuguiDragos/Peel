@@ -49,6 +49,20 @@ struct LinkedPlaceTests {
         #expect(place.target.map(PathPattern.comparablePath) == PathPattern.comparablePath(of: elsewhere))
     }
 
+    /// The disk writes the name past the link with a capital, which reading it would show.
+    @Test func asksNothingPastTheLink() throws {
+        let directory = try TemporaryDirectory()
+        try directory.directory("elsewhere/Machines")
+        let home = try directory.directory("home")
+        try FileManager.default.createSymbolicLink(
+            at: home.appending(path: ".Minikube"), withDestinationURL: directory.url.appending(path: "elsewhere")
+        )
+
+        let place = LinkedPlace(home.appending(path: ".minikube/machines"), home: home)
+
+        #expect(place.spelled.pathComponents.suffix(2) == [".Minikube", "machines"])
+    }
+
     @Test func namesWhereALinkLeadsWhenNothingIsThere() throws {
         let directory = try TemporaryDirectory()
         let home = try directory.directory("home")

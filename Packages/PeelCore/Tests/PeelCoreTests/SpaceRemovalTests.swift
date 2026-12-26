@@ -1317,6 +1317,29 @@ struct SpaceRemovalTests {
         #expect(plan.selection(keeping: [vendor, system], canUseHelper: true) == [vendor, system])
     }
 
+    @Test func aLinkToASilentDiskIsListedAsLeftAloneUnlessItIsExcluded() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Caches/org.example.app/blob")
+        let caches = directory.url.appending(path: "home/Library/Caches")
+        for name in ["org.example.silent", "org.example.excluded"] {
+            try FileManager.default.createSymbolicLink(
+                at: caches.appending(path: name), withDestinationURL: URL(filePath: "/Volumes/org.example.Silent")
+            )
+        }
+        let exclusions = Exclusions(paths: [caches.appending(path: "org.example.excluded")])
+
+        let plan = await SlowRead.$isSilent.withValue({ $0.contains("/Caches/org.example.") }) {
+            await SpaceRemoval.plan(
+                for: item(directory), environment: environment(directory), exclusions: exclusions, running: [:]
+            )
+        }
+
+        #expect(plan.removable.map(\.lastPathComponent) == ["org.example.app", "org.example.silent"])
+        #expect(plan.heldBack.map { [$0.key.lastPathComponent: $0.value] } == [
+            ["org.example.silent": .diskDidNotAnswer],
+        ])
+    }
+
     @Test(.permissionsHold) func listsAFolderItCannotLookIntoAsLeftAlone() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Caches/org.example.app/closed/blob")

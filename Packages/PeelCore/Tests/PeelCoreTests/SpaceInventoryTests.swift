@@ -72,6 +72,27 @@ struct SpaceInventoryTests {
         }
     }
 
+    @Test func aPlaceBehindALinkToADiskThatIsNotConnectedOrDoesNotAnswerIsNamed() async throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home/Library").deletingLastPathComponent()
+        for (link, disk) in [("Library/Caches", "Away/Caches"), ("Library/Developer", "Silent/Developer")] {
+            try FileManager.default.createSymbolicLink(
+                at: home.appending(path: link), withDestinationURL: URL(filePath: "/Volumes/org.example.\(disk)")
+            )
+        }
+
+        let report = await SlowRead.$isSilent.withValue({ $0.hasSuffix("/Library/Developer") }) {
+            await SpaceInventory.scan(
+                home: home, root: directory.url.appending(path: "root"), minimumSize: 1, measure: LeftoverScanner.walk,
+                simctlRuntimeHelp: { nil }
+            )
+        }
+
+        let names = report.keptElsewhere.map(\.url.lastPathComponent)
+        #expect(names.contains("Caches") && names.contains("Devices"))
+        #expect(report.keptElsewhere.first?.target != nil)
+    }
+
     @Test func aNameLeadsToItsAreaOrSaysWhyThereIsNone() async throws {
         let directory = try TemporaryDirectory()
         let home = try directory.directory("home")

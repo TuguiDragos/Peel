@@ -34,7 +34,6 @@ public struct OrphanScanner: Sendable {
     private let programReading: ProgramReading
     private let readOpenFiles: @Sendable () -> OpenFiles
     private let hasFullDiskAccess: @Sendable (_ home: URL) -> Bool
-    private let present: @Sendable ([URL]) async -> Set<URL>?
 
     public init(
         environment: SearchEnvironment = .current, exclusions: Exclusions = .none,
@@ -65,10 +64,8 @@ public struct OrphanScanner: Sendable {
         openFiles: @escaping @Sendable () -> OpenFiles = { OpenFiles() },
         hasFullDiskAccess: @escaping @Sendable (_ home: URL) -> Bool = {
             FullDiskAccess.currentState(home: $0) == .granted
-        },
-        present: @escaping @Sendable ([URL]) async -> Set<URL>? = { await URL.present(among: $0) }
+        }
     ) {
-        self.present = present
         self.hasFullDiskAccess = hasFullDiskAccess
         self.teamOfProgram = teamOfProgram
         self.programReading = programReading
@@ -122,25 +119,25 @@ public struct OrphanScanner: Sendable {
             (Plugins.folders.map { ($0.folder, $0.category as Plugin.Category?) } + [(.frameworks, nil)])
                 .map { (url: base.appending(path: "Library/\($0.rawValue)", directoryHint: .isDirectory), category: $1) }
         }
-        return await folders.concurrentMap(width: folders.count) { folder in
-            await SlowRead.answer(within: FileSize.budget) { _ in
-                Self.loadedCode(in: folder.url, category: folder.category)
+        return await folders.concurrentMap(width: folders.count) { folder -> [InstalledApp] in
+            let path = PathPattern.comparablePath(of: folder.url)
+            guard case .names(let names) = await SlowRead.answer(about: path, { ScanReads.listing(of: folder.url) })
+            else { return [] }
+            let silent = await SlowRead.silentLinks(among: names, in: folder.url)
+            return await SlowRead.answer(about: path) {
+                Self.loadedCode(
+                    among: names.filter { !silent.contains($0) }.map { folder.url.appending(path: $0) },
+                    category: folder.category
+                )
             } ?? []
         }.flatMap(\.self)
     }
 
-    /// The plug-ins of `category` in `folder`, or the frameworks when it is nil.
-    private static func loadedCode(in folder: URL, category: Plugin.Category?) -> [InstalledApp] {
-        let bundles: [URL]
-        if let category {
-            // The scan names a folder of plug-ins it could not read.
-            var unreadable: [URL] = []
-            bundles = Plugins.bundles(in: folder, category: category, unreadable: &unreadable)
-        } else if case .names(let names) = ScanReads.listing(of: folder) {
-            bundles = names.map { folder.appending(path: $0) }
-        } else {
-            return []
-        }
+    /// The plug-ins of `category` among `entries` of its folder, or the frameworks when it is nil.
+    private static func loadedCode(among entries: [URL], category: Plugin.Category?) -> [InstalledApp] {
+        // The scan names a folder of plug-ins it could not read.
+        var unreadable: [URL] = []
+        let bundles = category.map { Plugins.bundles(among: entries, category: $0, unreadable: &unreadable) } ?? entries
         return bundles.compactMap { url in
             DeclaredIdentifier.of(url, kind: category == nil ? .frameworks : .plugIns).map {
                 InstalledApp(url: url, bundleIdentifier: $0, name: url.deletingPathExtension().lastPathComponent)
@@ -191,11 +188,10 @@ public struct OrphanScanner: Sendable {
             gone, installedApps: installedApps, home: environment.homeDirectory, tools: tools
         )
 
-        let linked = environment.locations.map(\.url).filter { $0.isBehindALink(in: environment.homeDirectory) }
-        // A link can lead to a disk that never answers, and what is there is then left out too.
-        let there = await present(linked) ?? Set(linked)
-        let keptElsewhere = linked.filter { there.contains($0) && !exclusions.excludes($0) }
-        let skipped = Set(keptElsewhere.map(PathPattern.comparablePath))
+        let linked = await LinkedPlace.places(among: environment.locations.map(\.url), home: environment.homeDirectory)
+        var keptElsewhere = linked.filter { !exclusions.excludesByName($0) }
+        let skipped = Set(linked.map(PathPattern.comparablePath))
+        var named = skipped
         let isRead = { (location: SearchLocation) in !skipped.contains(PathPattern.comparablePath(of: location.url)) }
         let results = await withTaskGroup(of: (location: SearchLocation, result: LocationResult).self) { group in
             let home = environment.homeDirectory.path(percentEncoded: false)
@@ -233,9 +229,12 @@ public struct OrphanScanner: Sendable {
         var crowdedFolders: [CrowdedFolder] = []
         for (_, result) in results.sorted(by: { Self.isNearer($0.location, than: $1.location) }) {
             switch result {
-            case .found(let items, let cutShort, let unreadable, let crowded):
+            case .found(let items, let cutShort, let unreadable, let crowded, let silent):
                 found += items.filter { seen.insert(PathPattern.comparablePath(of: $0.item.url)).inserted }
                 unreadableLocations += unreadable
+                keptElsewhere += silent.filter {
+                    named.insert(PathPattern.comparablePath(of: $0)).inserted && !exclusions.excludesByName($0)
+                }
                 if let cutShort { cutShortLocations.append(cutShort) }
                 crowdedFolders += crowded
             case .unreadable(let location):
@@ -538,8 +537,9 @@ public struct OrphanScanner: Sendable {
             return .found([], cutShort: nil, unreadable: [], crowded: [crowded])
         }
         let parent = ParentAccess(location.url)
+        let silent = await SlowRead.silentLinks(among: entries, in: location.url)
         var found: [(identifier: String, item: OrphanItem)] = []
-        for name in entries {
+        for name in entries where !silent.contains(name) {
             let url = location.url.appending(path: name)
             let host = (name as NSString).deletingPathExtension
             guard NativeMessagingManifest.startsNothing(at: url), !ProtectedData.isApplesName(host),
@@ -558,7 +558,9 @@ public struct OrphanScanner: Sendable {
                 scanIdentity: ScanIdentity(ofItemAt: url)
             )))
         }
-        return .found(found, cutShort: nil, unreadable: [])
+        return .found(
+            found, cutShort: nil, unreadable: [], silentLinks: silent.map { location.url.appending(path: $0) }
+        )
     }
 
     /// Checks `items` again against `installedApps` and the apps Peel remembers, and returns the ones that are still
@@ -883,10 +885,12 @@ public struct OrphanScanner: Sendable {
         walk: @escaping LeftoverScanner.Measure
     ) async -> (items: [(identifier: String, item: OrphanItem)], unreadable: [SearchLocation]) {
         guard case .names(let entries) = ScanReads.listing(of: location.url) else { return ([], []) }
+        let silent = await SlowRead.silentLinks(among: entries, in: location.url)
         let parent = ParentAccess(location.url)
         var candidates: [Candidate] = []
         var unreadable: [SearchLocation] = []
-        for name in entries.sorted() where location.considers(fileName: name) && !Task.isCancelled {
+        for name in entries.sorted()
+        where location.considers(fileName: name) && !silent.contains(name) && !Task.isCancelled {
             let url = location.url.appending(path: name)
             guard !listed.contains(PathPattern.comparablePath(of: url)), isAFileAFolderOrALink(url),
                   !FileAccess.cannotBeRemoved(url), !ProtectedData.refuses(url.path(percentEncoded: false), home: home)
@@ -1007,7 +1011,7 @@ public struct OrphanScanner: Sendable {
         /// search could not look into, and `crowded` those it did not read.
         case found(
             [(identifier: String, item: OrphanItem)], cutShort: SearchLocation?, unreadable: [SearchLocation],
-            crowded: [CrowdedFolder] = []
+            crowded: [CrowdedFolder] = [], silentLinks: [URL] = []
         )
         case unreadable(SearchLocation)
     }
@@ -1053,10 +1057,12 @@ public struct OrphanScanner: Sendable {
         }
 
         let parent = ParentAccess(location.url)
+        let considered = entries.filter(location.considers(fileName:))
+        let silent = await SlowRead.silentLinks(among: considered, in: location.url)
         var candidates: [Candidate] = []
         var nobodysFolders: [URL] = []
         var notLookedInto: [URL] = []
-        for name in entries where location.considers(fileName: name) {
+        for name in considered where !silent.contains(name) {
             guard !Task.isCancelled else { break }
             let url = location.url.appending(path: name)
             guard isAFileAFolderOrALink(url), location.kind == .temporaryItems || !FileAccess.cannotBeRemoved(url)
@@ -1133,7 +1139,8 @@ public struct OrphanScanner: Sendable {
             found,
             cutShort: inside.stoppedIn.map { SearchLocation(kind: location.kind, url: $0) },
             unreadable: (notLookedInto + inside.unreadable).map { SearchLocation(kind: location.kind, url: $0) },
-            crowded: inside.crowded
+            crowded: inside.crowded,
+            silentLinks: silent.map { location.url.appending(path: $0) } + inside.silentLinks
         )
     }
 
