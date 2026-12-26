@@ -611,6 +611,34 @@ struct FileCommandTests {
         }
     }
 
+    @Test func emptyingAnAreaFailsWhileTheExclusionsCannotBeRead() async throws {
+        let directory = try TemporaryDirectory()
+        let caches = try directory.file("home/Library/Caches/org.example.big/cache.db").deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let item = SpaceItem(
+            id: "caches", category: .library, urls: [caches], size: SizeTotal([nil]), handling: .trash
+        )
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home"), rootDirectory: directory.url.appending(path: "root")
+        )
+        let unreadable = Exclusions.unreadable(because: nil)
+        let plan = await SpaceRemoval.plan(for: item, environment: environment, exclusions: unreadable, running: [:])
+        func empty(_ arguments: String...) async throws -> String {
+            let collected = Output.Collected()
+            try await Output.$collected.withValue(collected) {
+                try await (command(["space", "caches", "--remove"] + arguments) as SpaceCommand).clean(
+                    item, plan: plan, exclusions: unreadable, environment: environment,
+                    using: TrashService(environment: environment, exclusions: unreadable)
+                )
+            }
+            return collected.output
+        }
+
+        #expect(try await empty("--dry-run").hasPrefix("Nothing here is safe to suggest."))
+        await #expect(throws: AppLookup.Failure.self) { try await empty("-y") }
+        #expect(plan.removable.isEmpty)
+    }
+
     @Test func theListOfAreasSaysWhatPeelLeftOut() throws {
         let directory = try TemporaryDirectory()
         let home = try directory.directory("home")

@@ -135,12 +135,7 @@ struct Cleanup {
             }
             return
         }
-        // The guard then refuses everything, which says nothing of the items, so no refusal is recorded.
-        guard service.knowsTheExclusions else {
-            throw AppLookup.Failure.exclusionsUnreadable(
-                ExclusionStore.defaultURL.path(percentEncoded: false), service.whyExclusionsAreUnreadable
-            )
-        }
+        try service.requireTheExclusions()
         // Refused items never reach the move, so their failures are built here and recorded, just as the app
         // records the refusals its service reports.
         let refused = items.compactMap { item in item.refusal.map { TrashFailure(url: item.url, reason: $0) } }

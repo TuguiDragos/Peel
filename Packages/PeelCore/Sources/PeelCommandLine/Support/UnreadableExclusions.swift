@@ -24,3 +24,13 @@ enum UnreadableExclusions {
         return exclusions
     }
 }
+
+extension TrashService {
+    /// Fails while the exclusions can't be read: the guard then refuses everything, which says nothing of the items.
+    func requireTheExclusions() throws {
+        guard !knowsTheExclusions else { return }
+        throw AppLookup.Failure.exclusionsUnreadable(
+            ExclusionStore.defaultURL.path(percentEncoded: false), whyExclusionsAreUnreadable
+        )
+    }
+}

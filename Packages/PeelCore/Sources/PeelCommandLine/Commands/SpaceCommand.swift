@@ -309,6 +309,7 @@ struct SpaceCommand: AsyncParsableCommand {
         }
         let notes = Self.notes(for: plan) + staying
         guard !suggested.isEmpty else {
+            if !removal.dryRun { try service.requireTheExclusions() }
             if output.json {
                 try Output.json(Cleanup.Report.nothingMoves(dryRun: removal.dryRun, items: heldBack))
             } else {

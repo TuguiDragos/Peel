@@ -450,11 +450,7 @@ struct RestoreCommand: AsyncParsableCommand {
     }
 
     func run(in log: RemovalLog, using service: TrashService) async throws {
-        guard service.knowsTheExclusions else {
-            throw AppLookup.Failure.exclusionsUnreadable(
-                ExclusionStore.defaultURL.path(percentEncoded: false), service.whyExclusionsAreUnreadable
-            )
-        }
+        try service.requireTheExclusions()
         let outcome = await log.loadForgettingWhatIsBack()
         guard let records = outcome.records else {
             throw CommandFailure("Peel couldn't read its History.\(outcome.problem.map { " \($0.summary)" } ?? "")")
