@@ -54,6 +54,38 @@ struct LeftoverScannerTests {
         #expect(alias.leadsTo == nil)
     }
 
+    @Test func goesOnPastLinksToASilentDiskAndNamesThoseThatMayBeTheApps() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Application Support/org.example.tide/library.db", bytes: 64)
+        for link in [
+            "Caches/org.example.tide", "Caches/com.other.app", "Audio/Plug-Ins/VST", "Audio/Plug-Ins/VST3/Reef.vst3",
+            "Application Support/Vendor/org.example.tide", "LaunchAgents/com.other.agent.plist",
+        ] {
+            let url = directory.url.appending(path: "home/Library/\(link)")
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(), withIntermediateDirectories: true
+            )
+            try FileManager.default.createSymbolicLink(
+                at: url, withDestinationURL: URL(filePath: "/Volumes/org.example.Silent")
+            )
+        }
+        let app = InstalledApp(
+            url: try directory.directory("root/Applications/Tide.app"), bundleIdentifier: "org.example.tide",
+            name: "Tide", teamIdentifier: "ABCDE12345"
+        )
+
+        let scan = await SlowRead.$isSilent.withValue({ place in
+            (try? FileManager.default.destinationOfSymbolicLink(atPath: place))?.contains("Silent") == true
+        }) {
+            await LeftoverScanner(environment: environment(in: directory)).scan(app, installedApps: [app])
+        }
+
+        #expect(scan.leftovers.map(\.kind) == [.applicationSupport])
+        #expect(Set(scan.unreadableLocations.map { $0.url.pathComponents.suffix(2).joined(separator: "/") }) == [
+            "Caches/org.example.tide", "Plug-Ins/VST", "VST3/Reef.vst3", "Vendor/org.example.tide",
+        ])
+    }
+
     @Test func findsAFolderAnAppHidWithADotBeforeItsIdentifier() async throws {
         let directory = try TemporaryDirectory()
         try directory.directory("home/Library/Application Support/.org.example.app.backups")

@@ -113,4 +113,14 @@ struct FileAccessTests {
         let isOnAReadOnlyDisk = ParentAccess(calculator.deletingLastPathComponent()).isOnAReadOnlyDisk
         #expect(FileAccess.requiresPrivilegesToRemove(calculator) || isOnAReadOnlyDisk)
     }
+
+    @Test func asksNothingAgainAboutWhatAScanGaveUpOn() async {
+        let silent = URL(filePath: "/Volumes/org.example.Silent"), other = URL(filePath: "/Library")
+
+        await SlowRead.$isSilent.withValue({ $0 == "/Volumes/org.example.Silent" }) {
+            #expect(FileAccess.answering([silent, other]) == [other])
+            let closed = await FileAccess.closed(among: [silent, other], within: 60) { _ in .permissions }
+            #expect(closed.byPermissions == 1)
+        }
+    }
 }

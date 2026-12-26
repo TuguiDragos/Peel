@@ -72,6 +72,11 @@ enum SlowRead {
         ) { _ in read() }
     }
 
+    static func isStillAsked(about url: URL) -> Bool {
+        let place = PathPattern.comparablePath(of: url)
+        return isSilent(place) || stillAsked.withLock { $0.contains(place) }
+    }
+
     /// The links among `names`, the entries of `folder`, whose disk does not answer: following one waits for good.
     static func silentLinks(among names: [String], in folder: URL) async -> Set<String> {
         let folder = PathPattern.comparablePath(of: folder)

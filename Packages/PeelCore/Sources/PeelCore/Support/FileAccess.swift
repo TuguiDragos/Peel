@@ -53,6 +53,11 @@ public enum FileAccess {
         }
     }
 
+    /// Those of `items` a scan has not given up on, so asking about them again waits for no silent disk.
+    public static func answering(_ items: [URL]) -> [URL] {
+        items.filter { !SlowRead.isStillAsked(about: $0) }
+    }
+
     /// An item on a disk that does not answer within `budget` is not counted.
     @concurrent public static func closed(
         among items: [URL], within budget: TimeInterval = FileSize.budget
@@ -70,7 +75,11 @@ public enum FileAccess {
     ) async -> Closed {
         await withTaskGroup(of: FullDiskAccess.Refusal?.self) { group in
             for item in items {
-                group.addTask { await SlowRead.answer(within: budget) { _ in whatCloses(item) } ?? nil }
+                group.addTask {
+                    await SlowRead.answer(about: PathPattern.comparablePath(of: item), within: budget) {
+                        whatCloses(item)
+                    } ?? nil
+                }
             }
             return await group.reduce(into: Closed()) { closed, refusal in
                 if refusal == .permissions { closed.byPermissions += 1 }

@@ -238,7 +238,8 @@ enum Output {
     }
 
     private static func staysClosed(_ folders: [URL]) -> String? {
-        let closed = answersInTime(for: folders, FullDiskAccess.isRefusedByPrivacy).count { $0 == true }
+        let closed = answersInTime(for: FileAccess.answering(folders), FullDiskAccess.isRefusedByPrivacy)
+            .count { $0 == true }
         guard closed > 0, !FullDiskAccess.mayBeMissing() else { return nil }
         let which = closed < folders.count ? "some of them" : closed == 1 ? "it" : "them"
         return "macOS keeps \(which) closed to your terminal app even with Full Disk Access."
@@ -299,7 +300,7 @@ enum Output {
     static func whyNotRead(
         _ items: [URL], within budget: TimeInterval, asking isClosed: @escaping @Sendable (URL) -> Bool
     ) -> String? {
-        let closed = answersInTime(for: items, within: budget, isClosed).count { $0 == true }
+        let closed = answersInTime(for: FileAccess.answering(items), within: budget, isClosed).count { $0 == true }
         if closed == 0 { return nil }
         if closed < items.count { return "The permissions of some of them don't let your account read them." }
         return closed == 1

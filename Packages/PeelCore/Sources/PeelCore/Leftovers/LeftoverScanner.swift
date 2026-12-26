@@ -87,8 +87,9 @@ public struct LeftoverScanner: Sendable {
     private func appsInTheFoldersOfPlugIns() async -> [String: URL] {
         var apps: [String: URL] = [:]
         for location in environment.locations where location.kind == .plugIns {
-            guard case .names(let names) = await reads.listing(of: location.url) else { continue }
-            for name in names where PathComponents.isNamedAsAnApp(name) {
+            guard case .names(let names) = await reads.listing(ofThePlace: location.url) else { continue }
+            let silent = await reads.silentLinks(among: names, in: location.url)
+            for name in names where PathComponents.isNamedAsAnApp(name) && !silent.contains(name) {
                 let url = location.url.appending(path: name, directoryHint: .isDirectory)
                 guard let identifier = Plugins.declaredIdentifier(at: url)?.lowercased(), apps[identifier] == nil
                 else { continue }
@@ -155,7 +156,9 @@ public struct LeftoverScanner: Sendable {
     func scan(_ app: InstalledApp, matcher: LeftoverMatcher) async -> LeftoverScan {
         // Spelled as on disk, as the end of a link is, so the two compare.
         let bundle = PathPattern.comparablePath(of: PathPattern.canonicalWithoutOpening(app.url))
-        let jobsNamingTheApp = Self.jobsNaming(app, in: environment.locations, matcher: matcher, teamOf: teamOf)
+        let jobsNamingTheApp = await Self.jobsNaming(
+            app, in: environment.locations, matcher: matcher, reads: reads, teamOf: teamOf
+        )
         let results = await withTaskGroup(of: (location: SearchLocation, result: LocationResult).self) { group in
             // Safari's web app container is read only for one of its web apps: anything inside another app's
             // container makes macOS ask for its data unless Peel has Full Disk Access.
@@ -226,7 +229,7 @@ public struct LeftoverScanner: Sendable {
             unreadableLocations: unreadableLocations.sorted(by: byPath),
             cutShortLocations: cutShortLocations.sorted(by: byPath),
             crowdedFolders: crowdedFolders.eachOnce,
-            needsFullDiskAccess: FullDiskAccess.wouldOpen(anyOf: unreadableLocations.map(\.url))
+            needsFullDiskAccess: await FullDiskAccess.wouldOpen(anyThatAnswersAmong: unreadableLocations.map(\.url))
         )
     }
 
@@ -322,7 +325,7 @@ public struct LeftoverScanner: Sendable {
         if location.kind == .codeSignClones {
             entries = location.clones(of: [identifier].compactMap(\.self))
         } else {
-            switch await reads.listing(of: location.url) {
+            switch await reads.listing(ofThePlace: location.url) {
             case .names(let names):
                 entries = names
                 ScanCount.current?.add(entries.count)
@@ -337,6 +340,7 @@ public struct LeftoverScanner: Sendable {
         }
 
         let parent = await reads.parentAccess(location.url)
+        let silent = await reads.silentLinks(among: entries, in: location.url)
         var toMeasure: [Found] = []
         var nobodysFolders: [URL] = []
         var makersItems: [URL] = []
@@ -345,7 +349,7 @@ public struct LeftoverScanner: Sendable {
 
         // The guard reads every spelling of a path from the disk, so it is asked only about what the scan would
         // take or walk into, and what it refuses is left out of both, as is what the person excluded.
-        for name in entries where location.considers(fileName: name) {
+        for name in entries where location.considers(fileName: name) && !silent.contains(name) {
             // A canceled scan stops here, since nobody will read what it finds.
             guard !Task.isCancelled else { break }
             let url = location.url.appending(path: name)
@@ -396,9 +400,21 @@ public struct LeftoverScanner: Sendable {
         return .found(
             reached,
             cutShort: inside.stoppedIn.map { SearchLocation(kind: location.kind, url: $0) },
-            unreadable: inside.unreadable.map { SearchLocation(kind: location.kind, url: $0) }, crowded: inside.crowded,
-            jobs: jobs
+            unreadable: (inside.unreadable + mayBeTheApps(
+                silent.filter(location.considers(fileName:)).map { location.url.appending(path: $0) },
+                kind: location.kind, matcher: matcher
+            )).map { SearchLocation(kind: location.kind, url: $0) },
+            crowded: inside.crowded, jobs: jobs
         )
+    }
+
+    /// Those of `links`, whose disk does not answer, that may be the app's by their names. A plug-in's says nothing.
+    private static func mayBeTheApps(
+        _ links: [URL], kind: SearchLocation.Kind, matcher: LeftoverMatcher
+    ) -> [URL] {
+        links.filter { link in
+            kind == .plugIns || !kind.isForLinks && matcher.match(fileName: link.lastPathComponent, kind: kind) != nil
+        }
     }
 
     private static let makersPlaces: Set<SearchLocation.Kind> = [
@@ -435,7 +451,10 @@ public struct LeftoverScanner: Sendable {
             var items = [folder]
             if !inside.isEmpty {
                 let entries = if case .names(let names) = await reads.listing(of: folder) { names } else { [String]() }
-                items = entries.filter { !$0.hasPrefix(".") }.map { folder.appending(path: $0) }.filter { item in
+                let silent = await reads.silentLinks(among: entries, in: folder)
+                items = entries.filter { !$0.hasPrefix(".") && !silent.contains($0) }.map {
+                    folder.appending(path: $0)
+                }.filter { item in
                     !inside.contains { PathComponents.isPath($0, atOrInside: PathPattern.comparablePath(of: item)) }
                 }
             }
@@ -525,7 +544,9 @@ public struct LeftoverScanner: Sendable {
                 .contains(where: matcher.namesTheAppOrItsMaker(folder:))
             return folder
         }
-        return (found, search.stoppedIn, search.unreadable.filter(mayHoldTheAppsFiles), crowded)
+        let unreadable = search.unreadable.filter(mayHoldTheAppsFiles)
+            + mayBeTheApps(search.silentLinks, kind: kind, matcher: matcher)
+        return (found, search.stoppedIn, unreadable, crowded)
     }
 
     /// What a search took, less what one of Apple's packages installed, which is Apple's whatever its name says. Only
@@ -781,14 +802,18 @@ public struct LeftoverScanner: Sendable {
     }
 
     private static func jobsNaming(
-        _ app: InstalledApp, in locations: [SearchLocation], matcher: LeftoverMatcher, teamOf: (URL) -> String?
-    ) -> [JobNamingTheApp] {
+        _ app: InstalledApp, in locations: [SearchLocation], matcher: LeftoverMatcher, reads: ScanReads,
+        teamOf: (URL) -> String?
+    ) async -> [JobNamingTheApp] {
         guard let identifier = app.bundleIdentifier?.lowercased(), let team = app.teamIdentifier else { return [] }
         let own = Set([identifier] + app.embeddedBundleIdentifiers.map { $0.lowercased() })
         var found: [JobNamingTheApp] = []
         for location in locations where location.kind == .launchDaemons || location.kind == .launchAgents {
-            let plists = try? FileManager.default.contentsOfDirectory(at: location.url, includingPropertiesForKeys: nil)
-            for plist in plists ?? [] where plist.pathExtension == "plist" {
+            guard case .names(let names) = await reads.listing(ofThePlace: location.url) else { continue }
+            let silent = await reads.silentLinks(among: names, in: location.url)
+            for name in names where !silent.contains(name) {
+                let plist = location.url.appending(path: name)
+                guard plist.pathExtension == "plist" else { continue }
                 // A job whose program sits in an app is that app's, whatever its file names.
                 guard let job = JobDefinition(contentsOf: plist), let program = job.program, program.hasPrefix("/"),
                       PathComponents.outermostApp(of: program) == nil,

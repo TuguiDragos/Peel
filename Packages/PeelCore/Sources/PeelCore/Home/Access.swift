@@ -76,6 +76,15 @@ public enum FullDiskAccess {
         folders.contains { listing($0) == .privacy } && mayBeMissing(listing: listing)
     }
 
+    /// The same, asking nothing of a disk that does not answer.
+    static func wouldOpen(anyThatAnswersAmong folders: [URL]) async -> Bool {
+        let isRefused = isRefusedByPrivacy
+        let refused = await folders.concurrentMap(width: 4) { folder in
+            await SlowRead.answer(about: PathPattern.comparablePath(of: folder)) { isRefused(folder) } == true
+        }
+        return refused.contains(true) && mayBeMissing()
+    }
+
     public static func mayBeMissing() -> Bool {
         mayBeMissing(listing: whyUnlistable)
     }

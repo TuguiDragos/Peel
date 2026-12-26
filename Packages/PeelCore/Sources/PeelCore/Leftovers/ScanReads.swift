@@ -53,6 +53,13 @@ final class ScanReads: Sendable {
         await remembered(in: listings, for: Self.key(of: folder)) { list(folder) }
     }
 
+    /// `listing(of:)` for a place a search starts from, which can be a link to a disk that never answers.
+    func listing(ofThePlace folder: URL) async -> Listing {
+        await remembered(in: listings, for: Self.key(of: folder)) { [list] in
+            await SlowRead.answer(about: PathPattern.comparablePath(of: folder)) { list(folder) } ?? .unreadable
+        }
+    }
+
     func refuses(_ path: String, home: String) async -> Bool {
         await remembered(in: refusals, for: Asked(path: path, home: home)) { guardRefuses(path, home) }
     }
