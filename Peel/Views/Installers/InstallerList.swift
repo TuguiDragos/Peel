@@ -58,20 +58,10 @@ struct InstallerList: View {
             phase(filtered), scan: installers.scanRun,
             rows: installers.scan?.items.map { AnyHashable($0.id) }
         ) {
-            if installers.sections.isEmpty, !installers.unreadable.isEmpty {
-                ContentUnavailableView {
-                    Label("Not Everything Could Be Read", systemImage: "exclamationmark.triangle")
-                } description: {
-                    UnreadableFoldersDetail(
-                        folders: installers.unreadable, needsFullDiskAccess: installers.needsFullDiskAccess
-                    )
-                } actions: {
-                    EmptyStateActions {
-                        UnreadableFoldersActions(
-                            folders: installers.unreadable, needsFullDiskAccess: installers.needsFullDiskAccess
-                        )
-                    }
-                }
+            if installers.sections.isEmpty, !installers.unread.isEmpty {
+                NotEverythingRead(
+                    places: installers.unread, more: installers.keptElsewhere.isEmpty ? [] : [keptElsewhere]
+                )
             } else if installers.sections.isEmpty {
                 ContentUnavailableView {
                     Label("Nothing Left Over", systemImage: "checkmark.seal")
@@ -128,8 +118,7 @@ struct InstallerList: View {
         .announcesScan(
             installers.isScanning,
             found: installers.summary(canUseHelper: helper.canAct),
-            couldNotLook: installers.sections.isEmpty && !installers.unreadable.isEmpty
-                ? "Not Everything Could Be Read" : nil,
+            couldNotLook: installers.unread.title,
             wasStopped: installers.scanRun.wasStopped
         )
         .toolbar {
@@ -181,7 +170,7 @@ struct InstallerList: View {
     /// What a page that found nothing says above the places a link leaves out, on macOS 27: the page's message on
     /// macOS 26 stays as it is written in its scan state.
     @ViewBuilder private var messageAboveThePlacesNotSearched: some View {
-        if installers.unreadable.isEmpty {
+        if installers.unread.isEmpty {
             ContentUnavailableView {
                 Label("Nothing Left Over", systemImage: "checkmark.seal")
             } description: {
@@ -189,19 +178,7 @@ struct InstallerList: View {
                 Text("Peel did not search the places below, which it reaches through a link.")
             }
         } else {
-            ContentUnavailableView {
-                Label("Not Everything Could Be Read", systemImage: "exclamationmark.triangle")
-            } description: {
-                UnreadableFoldersDetail(
-                    folders: installers.unreadable, needsFullDiskAccess: installers.needsFullDiskAccess
-                )
-            } actions: {
-                EmptyStateActions {
-                    UnreadableFoldersActions(
-                        folders: installers.unreadable, needsFullDiskAccess: installers.needsFullDiskAccess
-                    )
-                }
-            }
+            NotEverythingRead(places: installers.unread)
         }
     }
 

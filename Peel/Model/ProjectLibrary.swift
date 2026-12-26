@@ -94,6 +94,10 @@ final class ProjectLibrary {
         await refresh()
     }
 
+    var unread: UnreadPlaces {
+        UnreadPlaces(unreadable: unreadable, needsFullDiskAccess: needsFullDiskAccess, crowded: crowded)
+    }
+
     func group(of project: URL?) -> ProjectGroup? {
         groups?.first { $0.project == project }
     }

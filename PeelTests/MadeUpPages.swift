@@ -94,12 +94,18 @@ final class MadeUpPages {
     func page(_ page: SkeletonMatrixTests.Page, gate: Gate) -> Made {
         let history = history(empty: page != .history, gate: page == .history ? gate : nil)
         let made = made(page, history: history, gate: gate)
+        return Made(view: AnyView(inPeel(made.view, history: history)), begin: made.begin, hasAnswer: made.hasAnswer)
+    }
+
+    /// `view` among the models the window of Peel gives every page.
+    func inPeel(_ view: some View, history: RemovalHistoryStore? = nil) -> some View {
+        let history = history ?? self.history(empty: true)
         let carrier = SelectionCarrier(tools: [:], apps: apps, history: history, outcome: outcome)
-        let view = made.view
+        return view
             .environment(history).environment(carrier).environment(outcome).environment(apps)
             .environment(helper).environment(home).environment(homebrew).environment(exclusions)
-            .environment(BackgroundItemLibrary()).environment(ListColumn()).environment(LifetimeStats())
-        return Made(view: AnyView(view), begin: made.begin, hasAnswer: made.hasAnswer)
+            .environment(PeelUpdater()).environment(BackgroundItemLibrary()).environment(ListColumn())
+            .environment(LifetimeStats())
     }
 
     /// The page of one thing a list found, with the scan it rests for: none for a page that rests while Peel changes
@@ -115,14 +121,8 @@ final class MadeUpPages {
     }
 
     func pageOfOneThing(_ page: PageAtRestTests.Page) async throws -> OneThing {
-        let history = history(empty: true, gate: nil)
-        let carrier = SelectionCarrier(tools: [:], apps: apps, history: history, outcome: outcome)
         var made = try await oneThing(page)
-        made.view = AnyView(made.view
-            .environment(history).environment(carrier).environment(outcome).environment(apps)
-            .environment(helper).environment(home).environment(homebrew).environment(exclusions)
-            .environment(PeelUpdater()).environment(BackgroundItemLibrary()).environment(ListColumn())
-            .environment(LifetimeStats()))
+        made.view = AnyView(inPeel(made.view))
         return made
     }
 

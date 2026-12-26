@@ -37,6 +37,22 @@ struct OrphanEmptyStateTests {
         #expect(OrphanList.phase(of: nothing, searchText: "", leavesARow: false) == .message)
     }
 
+    @Test func aFolderTooFullToReadIsNotNoOrphanedFiles() {
+        let caches = SearchLocation(kind: .caches, url: URL(filePath: "/Users/me/Library/Caches"))
+        let crowded = CrowdedFolder(url: caches.url, entries: 48_213)
+
+        for (scan, sentences) in [
+            (OrphanScan(groups: [], unreadableLocations: [], crowdedFolders: [crowded]), 1),
+            (OrphanScan(groups: [], unreadableLocations: [], cutShortLocations: [caches]), 1),
+            (OrphanScan(groups: [], unreadableLocations: [caches]), 0),
+        ] {
+            #expect(scan.unread.title == "Not Everything Could Be Read")
+            #expect(scan.unread.passedBy.filter { $0.contains("/Users/me/Library/Caches,") }.count == sentences)
+            #expect(!OrphanList.offersSearch(scan), "a notice over the list would say it twice")
+        }
+        #expect(OrphanScan(groups: [], unreadableLocations: []).unread.title == nil)
+    }
+
     @Test func aSearchThatLeavesNoRowIsTheMessageOfThePage() throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }

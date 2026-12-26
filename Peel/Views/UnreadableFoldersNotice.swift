@@ -187,22 +187,30 @@ struct UnreadableFoldersDetail: View {
     var saying: Text?
     /// A few words for the page, with the sentence and why in a circled i beside them.
     var title: Text?
+    /// What else the page has to say, under them, or alone when Peel read every folder.
+    var more: [String] = []
     @State private var counted = ClosedFolders()
 
     private var question: ClosedFolders.Question {
         ClosedFolders.Question(folders: folders, access: home.fullDiskAccess)
     }
 
-    private var text: Text {
+    private var paragraphs: [Text] {
+        let more = more.map { Text(verbatim: $0) }
+        guard !folders.isEmpty || needsFullDiskAccess else { return more }
         let closed = counted.closed(for: question)
         let help = home.fullDiskAccessHelp(isNeeded: needsFullDiskAccess, closed: closed)
         guard let saying else {
             let why = UnreadableFoldersNotice.detail(count: folders.count, closed: closed, help: help)
-            return Text("\(Text("Peel did not read ^[\(folders.count) folder](inflect: true)."))\n\n\(Text(verbatim: why))")
+            return [Text("Peel did not read ^[\(folders.count) folder](inflect: true)."), Text(verbatim: why)] + more
         }
-        guard let why = UnreadableFoldersNotice.reason(count: folders.count, closed: closed, help: help)
-        else { return saying }
-        return Text("\(saying)\n\n\(Text(verbatim: why))")
+        let why = UnreadableFoldersNotice.reason(count: folders.count, closed: closed, help: help)
+        return [saying] + [why].compactMap(\.self).map { Text(verbatim: $0) } + more
+    }
+
+    private var text: Text {
+        let paragraphs = paragraphs
+        return paragraphs.dropFirst().reduce(paragraphs.first ?? Text(verbatim: "")) { Text("\($0)\n\n\($1)") }
     }
 
     var body: some View {

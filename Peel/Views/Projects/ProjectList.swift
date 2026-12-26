@@ -57,27 +57,16 @@ struct ProjectList: View {
                 }
             } else if !searchText.isEmpty, projects.groups?.isEmpty == false, filtered.isEmpty {
                 ContentUnavailableView.search(text: searchText)
-            } else if projects.groups?.isEmpty == true, projects.needsFullDiskAccess || !projects.unreadable.isEmpty {
-                ContentUnavailableView {
-                    Label("Not Everything Could Be Read", systemImage: "exclamationmark.triangle")
-                } description: {
-                    UnreadableFoldersDetail(
-                        folders: projects.unreadable, needsFullDiskAccess: projects.needsFullDiskAccess
-                    )
-                    unsearchableReasons
-                } actions: {
-                    EmptyStateActions {
-                        UnreadableFoldersActions(
-                            folders: projects.unreadable,
-                            needsFullDiskAccess: projects.needsFullDiskAccess
-                        )
-                    }
-                }
+            } else if projects.groups?.isEmpty == true, !projects.unread.isEmpty {
+                NotEverythingRead(
+                    places: projects.unread,
+                    more: projects.unsearchable.isEmpty ? [] : [Self.reasons(projects.unsearchable)]
+                )
             } else if projects.groups?.isEmpty == true, !projects.unsearchable.isEmpty {
                 ContentUnavailableView {
                     Label("Not Everything Could Be Searched", systemImage: "exclamationmark.triangle")
                 } description: {
-                    unsearchableReasons
+                    Text(verbatim: Self.reasons(projects.unsearchable))
                 }
             } else if projects.groups?.isEmpty == true {
                 ContentUnavailableView(
@@ -136,8 +125,7 @@ struct ProjectList: View {
             projects.isScanning,
             found: projects.summary,
             couldNotLook: projects.folders.isEmpty ? "No Folders Yet"
-                : !projects.unreadable.isEmpty ? "Not Everything Could Be Read"
-                : !projects.unsearchable.isEmpty ? "Not Everything Could Be Searched" : nil,
+                : projects.unread.title ?? (projects.unsearchable.isEmpty ? nil : "Not Everything Could Be Searched"),
             wasStopped: projects.scanRun.wasStopped
         )
         .toolbar {
@@ -193,12 +181,6 @@ struct ProjectList: View {
         }
         .rescanOnExclusionChange("ProjectList") { await projects.refresh() }
         .rescanAfterPutBack(.projects) { await projects.refresh() }
-    }
-
-    @ViewBuilder private var unsearchableReasons: some View {
-        if !projects.unsearchable.isEmpty {
-            Text(verbatim: Self.reasons(projects.unsearchable))
-        }
     }
 
     static func reasons(_ folders: [(url: URL, reason: ProjectArtifacts.Refusal)]) -> String {

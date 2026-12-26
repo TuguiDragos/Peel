@@ -65,7 +65,8 @@ struct OrphanList: View {
             if orphans.scan?.otherAccountsMayOwn == true {
                 Self.otherAccountsNotice
             }
-            if let scan = orphans.scan {
+            // With nothing listed, the page's own message says what these would.
+            if let scan = orphans.scan, Self.offersSearch(scan) {
                 SkippedFolderNotices(
                     crowded: scan.crowdedFolders, cutShort: scan.cutShortLocations.map(\.url), subject: .orphans
                 )
@@ -86,13 +87,13 @@ struct OrphanList: View {
             .listRows()
             if pagePhase == .content, let scan = orphans.scan, Self.opensWithNothingFound(scan) {
                 Group {
-                    if scan.unreadableLocations.isEmpty {
+                    if scan.unread.isEmpty {
                         ContentUnavailableView(
                             "No Orphaned Files", systemImage: "checkmark.seal",
                             description: Text("Peel found no orphaned files, but it did not search the places below, which it reaches through a link.")
                         )
                     } else {
-                        notEverythingRead(scan.unreadableLocations)
+                        notEverythingRead(scan.unread)
                     }
                 }
                 .listRowSeparator(.hidden)
@@ -158,8 +159,8 @@ struct OrphanList: View {
                         )
                     }
                 }
-            } else if listsNothing, let unreadable = orphans.scan?.unreadableLocations, !unreadable.isEmpty {
-                notEverythingRead(unreadable)
+            } else if listsNothing, let unread = orphans.scan?.unread, !unread.isEmpty {
+                notEverythingRead(unread)
             } else if listsNothing {
                 ContentUnavailableView(
                     "No Orphaned Files",
@@ -184,7 +185,7 @@ struct OrphanList: View {
             orphans.isScanning,
             found: orphans.summary(canUseHelper: helper.canAct),
             couldNotLook: !library.readEverything ? "Not Every App Could Be Read"
-                : orphans.scan?.unreadableLocations.isEmpty == false ? "Not Everything Could Be Read" : nil,
+                : orphans.scan?.unread.title,
             wasStopped: orphans.scanRun.wasStopped
         )
         .toolbar {
@@ -277,24 +278,11 @@ struct OrphanList: View {
         orphans.scan == nil && !orphans.scanRun.wasStopped
     }
 
-    /// What the page says when it found nothing and could not read `unreadable`, with the folders to show.
-    private func notEverythingRead(_ unreadable: [SearchLocation]) -> some View {
-        ContentUnavailableView {
-            Label("Not Everything Could Be Read", systemImage: "exclamationmark.triangle")
-        } description: {
-            UnreadableFoldersDetail(
-                folders: unreadable.map(\.url),
-                needsFullDiskAccess: orphans.scan?.needsFullDiskAccess == true,
-                saying: Text("No orphaned files were found, but Peel did not read ^[\(unreadable.count) folder](inflect: true), so there may be some there.")
-            )
-        } actions: {
-            EmptyStateActions {
-                UnreadableFoldersActions(
-                    folders: unreadable.map(\.url),
-                    needsFullDiskAccess: orphans.scan?.needsFullDiskAccess == true
-                )
-            }
-        }
+    private func notEverythingRead(_ places: UnreadPlaces) -> some View {
+        NotEverythingRead(
+            places: places,
+            saying: Text("No orphaned files were found, but Peel did not read ^[\(places.unreadable.count) folder](inflect: true), so there may be some there.")
+        )
     }
 
     /// True once a scan found nothing at all to list, before any search, and left out no place it reaches through a
@@ -548,6 +536,15 @@ private struct OwnersUnreadableNotice: View {
     }
 }
 
+extension OrphanScan {
+    var unread: UnreadPlaces {
+        UnreadPlaces(
+            unreadable: unreadableLocations.map(\.url), needsFullDiskAccess: needsFullDiskAccess,
+            crowded: crowdedFolders, cutShort: cutShortLocations.map(\.url)
+        )
+    }
+}
+
 /// Orphaned Files while its first scan runs: the note about the Mac's other accounts and the row of what needs an
 /// administrator where they showed last time, then the groups, each with its mark, second line and figure where it
 /// had them.
@@ -644,10 +641,11 @@ private struct OrphanSkeleton: View {
                 (group.rememberedApp == nil ? 0 : hasSecondLine) | (group.confidence.tint == nil ? 0 : hasMark)
                     | (group.figure(canUseHelper: canUseHelper) == nil ? 0 : hasFigure)
             },
-            SkeletonNotice.kinds(
-                unread: [], needsFullDiskAccess: false, crowded: scan.crowdedFolders.count,
-                cutShort: scan.cutShortLocations.count
-            ),
+            OrphanList.offersSearch(scan)
+                ? SkeletonNotice.kinds(
+                    unread: [], needsFullDiskAccess: false, crowded: scan.crowdedFolders.count,
+                    cutShort: scan.cutShortLocations.count
+                ) : [],
             Array(repeating: 0, count: scan.keptElsewhere.count),
         ]
     }

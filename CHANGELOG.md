@@ -699,6 +699,9 @@ Every change is below, in detail.
 
 #### Orphaned Files
 
+- When nothing is listed and Peel left a folder unread because it holds too many items, or looked through only part of
+  one, the page names it in its middle and says that not everything could be read. It said No Orphaned Files under the
+  note that named the folder.
 - Files named like an app you have installed are no longer recommended, and their group names that app. Some apps keep
   files under a name other than their own identifier, such as settings named for the organization that makes them. Peel
   took those for leftovers, and was sure of it after six months without a change. `peel orphans` says the same.
@@ -936,6 +939,8 @@ Every change is below, in detail.
 - A `.DS_Store` Finder wrote, or a file dated in the future, no longer counts as a change in a project.
 - A package named like the key file of a wallet, such as `lodash.keys`, no longer makes Peel say that a wallet or a
   signing key is inside `node_modules` or, in Developer, the cache of Yarn. Only a file with such a name counts as one.
+- When nothing is listed and a folder you chose holds too many items to read, the page names it, with Show in Finder,
+  as `peel projects` does. It said that nothing was built there.
 - A folder your account cannot move, such as the `node_modules` of a project built with `sudo`, or one locked in
   Finder, is left alone with the reason, here and in `peel projects`. It was recommended, and then refused.
 - On a disk that keeps no marks of its own, such as exFAT or FAT, Leave these out of Time Machine says why it marks

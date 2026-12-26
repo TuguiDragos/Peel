@@ -65,6 +65,10 @@ final class InstallerLibrary {
         scan?.crowded ?? []
     }
 
+    var unread: UnreadPlaces {
+        UnreadPlaces(unreadable: unreadable, needsFullDiskAccess: needsFullDiskAccess, crowded: crowded)
+    }
+
     func follow(canUseHelper: Bool) {
         let kept = Self.selection(selectedURLs, in: scan?.items ?? [], canUseHelper: canUseHelper)
         if kept != selectedURLs { selectedURLs = kept }

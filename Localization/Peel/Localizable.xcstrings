@@ -191186,6 +191186,17 @@
         }
       }
     },
+    "Peel did not look inside %@, which holds %lld items, too many to read." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Peel did not look inside %1$@, which holds %2$lld items, too many to read."
+          }
+        }
+      }
+    },
+    "Peel did not look inside %@, which holds too many items to read." : {},
     "Peel did not move these: a folder inside each holds too many items for a quick look, and Peel did not look through all of it, so it cannot tell whether something it protects, such as a library or a wallet, is there." : {
       "localizations" : {
         "cs" : {
@@ -201930,6 +201941,7 @@
         }
       }
     },
+    "Peel looked inside only part of %@, which holds more folders than Peel looks through." : {},
     "Peel looks for apps in the Applications folders and in the folders on this list. Apps on a disk that is not connected still count as installed, so their files are not listed as orphaned." : {
       "localizations" : {
         "cs" : {
