@@ -49,6 +49,34 @@ struct RemovalGuardTests {
         #expect(other.refusal(of: vendor) == nil)
     }
 
+    @Test func keepsByNameWhatALinkLeadsToOnASilentDisk() throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        let cache = try directory.directory("home/Library/Caches/org.example.tide")
+        try directory.directory("home/Library/Application Support")
+        for (link, target) in [
+            ("nas", "/Volumes/org.example.Silent"), ("Movies", "/Volumes/org.example.Silent/Movies"),
+            ("Library/Application Support/Bitcoin", "../../nas/Bitcoin"),
+        ] {
+            try FileManager.default.createSymbolicLink(
+                atPath: home.appending(path: link).path(percentEncoded: false), withDestinationPath: target
+            )
+        }
+        let disk = URL(filePath: "/Volumes/org.example.Silent")
+
+        let guardian = SlowRead.$isSilent.withValue({ _ in true }) {
+            RemovalGuard(environment: SearchEnvironment(
+                homeDirectory: home, rootDirectory: directory.url.appending(path: "root")
+            ))
+        }
+
+        #expect(guardian.refusal(of: home.appending(path: "Movies")) == .staysItself)
+        #expect(guardian.refusal(of: disk.appending(path: "Movies")) == .staysItself)
+        #expect(guardian.refusal(of: home.appending(path: "Library/Application Support/Bitcoin")) == .holdsProtectedData)
+        #expect(guardian.refusal(of: disk.appending(path: "Bitcoin/wallets/main/wallet.dat")) == .protectedLocation)
+        #expect(guardian.refusal(of: cache) == nil)
+    }
+
     /// The protected trees sit in the same few folders, so each folder above them is read once.
     @Test func protectedObjectsReadEachPathOnce() throws {
         let directory = try TemporaryDirectory()

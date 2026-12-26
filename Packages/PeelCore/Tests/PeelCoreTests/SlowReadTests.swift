@@ -68,6 +68,27 @@ struct SlowReadTests {
         #expect(asked.withLock { $0 } == 2)
     }
 
+    @Test func whoeverCannotWaitOnATaskWaitsOnceForAPlaceThatDoesNotAnswer() async throws {
+        let silent = "/Volumes/Silent \(UUID().uuidString)"
+        let answer = DispatchSemaphore(value: 0), asked = Mutex(0)
+        let ask = { (budget: TimeInterval) in
+            SlowRead.answersNow(about: ["/", silent], within: budget) { place in
+                guard place == silent else { return 1 }
+                asked.withLock { $0 += 1 }
+                answer.wait()
+                return 2
+            }
+        }
+
+        #expect(ask(0.5).last == .some(nil))
+        #expect(ask(3_600) == [1, nil])
+        #expect(asked.withLock { $0 } == 1)
+
+        answer.signal()
+        answer.signal()
+        try await until("the disk answers") { ask(60) == [1, 2] }
+    }
+
     /// A read that works in steps stops once nobody waits for it.
     @Test func tellsAReadThatNobodyWaitsForAnymore() async throws {
         let started = DispatchSemaphore(value: 0)

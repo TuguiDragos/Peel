@@ -62,6 +62,11 @@ enum FollowedPath {
         }
     }
 
+    /// Where `path` leads as far as the folders `isAsked` takes say: past them, only its names are followed.
+    static func place(of path: String, asking isAsked: (String) -> Bool) -> String {
+        follow(path, reading: { isAsked($0) ? link(at: $0) : nil }, Learned(path))
+    }
+
     /// The same for whoever can't wait on a task: asked right away, but of no disk that is still being asked.
     static func placesNow(of path: String) -> Set<String> {
         placesWhileAsked(path) ?? [follow(path, reading: link(at:), Learned(path))]

@@ -72,6 +72,30 @@ enum SlowRead {
         ) { _ in read() }
     }
 
+    /// The same of several places at once, for whoever cannot wait on a task: it holds its thread for `budget` at most.
+    static func answersNow<T: Sendable>(
+        about places: [String], within budget: TimeInterval = FileSize.budget, _ read: @escaping @Sendable (String) -> T
+    ) -> [T?] {
+        let every = DispatchGroup()
+        let asked = places.map { place -> Answer<T>? in
+            guard !isSilent(place), !stillAsked.withLock({ $0.contains(place) }) else { return nil }
+            let answer = Answer<T>()
+            every.enter()
+            let thread = Thread {
+                if !answer.give(read(place)) { stillAsked.withLock { _ = $0.remove(place) } }
+                every.leave()
+            }
+            thread.stackSize = 512 * 1_024
+            thread.qualityOfService = .userInitiated
+            thread.start()
+            return answer
+        }
+        _ = every.wait(timeout: .now() + budget)
+        return zip(places, asked).map { place, answer in
+            answer?.now { stillAsked.withLock { _ = $0.insert(place) } }
+        }
+    }
+
     static func isStillAsked(about url: URL) -> Bool {
         let place = PathPattern.comparablePath(of: url)
         return isSilent(place) || stillAsked.withLock { $0.contains(place) }
@@ -149,6 +173,12 @@ enum SlowRead {
             } onCancel: {
                 wake(givingUp)
             }
+            return state.withLock { $0.isGivenUp ? nil : $0.value }
+        }
+
+        /// The answer if it has come, given up otherwise, for a wait timed elsewhere.
+        func now(givingUp: @Sendable () -> Void) -> T? {
+            wake(givingUp)
             return state.withLock { $0.isGivenUp ? nil : $0.value }
         }
 

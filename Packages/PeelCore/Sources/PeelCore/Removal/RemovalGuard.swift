@@ -83,6 +83,7 @@ struct RemovalGuard: Sendable {
     /// record of a cask, which goes with the cask's app.
     private static let caskroom = PathComponents.of("/usr/local/caskroom")
 
+    private let places: ProtectedPlaces
     private let protectedPaths: Set<String>
     private let protectedTrees: [[String]]
     private let protectedObjects: ProtectedObjects
@@ -121,28 +122,20 @@ struct RemovalGuard: Sendable {
         paths += Set(paths).flatMap(ProtectedObjects.ancestors)
         paths += locations.filter { $0.kind.sitsInABrowsersOwnData }.map { $0.url.path(percentEncoded: false) }
         let trees = ProtectedData.homeTrees.map { home.appending(path: $0).path(percentEncoded: false) }
+            + ProtectedData.systemFolders
+        let places = ProtectedPlaces(paths + trees, home: self.home)
+        self.places = places
         // Many of these paths repeat, and every spelling of one is read from the disk, so each is read once.
         var named: [String: Set<String>] = [:]
         func names(_ path: String) -> Set<String> {
             if let known = named[path] { return known }
-            let found = Self.names(of: path)
+            let found = places.names(of: path)
             named[path] = found
             return found
         }
         protectedPaths = Set(paths.flatMap(names))
-        protectedTrees = Set((trees + ProtectedData.systemFolders).flatMap(names)).map(PathComponents.of)
-        protectedObjects = ProtectedObjects(trees: trees + ProtectedData.systemFolders, folders: paths)
-    }
-
-    /// Every lower-cased spelling of `path`, as written and as located on disk. A home kept on another disk is
-    /// reached through a link, and Spotlight names files by the disk they are on, so both forms must match.
-    private static func names(of path: String) -> Set<String> {
-        let path = normalized(path)
-        var names = ProtectedData.spellings(of: path)
-        if let located = PathPattern.locatedWithoutOpening(path), located != path {
-            names.formUnion(ProtectedData.spellings(of: located))
-        }
-        return names
+        protectedTrees = Set(trees.flatMap(names)).map(PathComponents.of)
+        protectedObjects = ProtectedObjects(trees: trees, folders: paths, read: places.object(at:followingLinks:))
     }
 
     func allowsRemoval(of url: URL) -> Bool {
@@ -208,6 +201,7 @@ struct RemovalGuard: Sendable {
         // A path can be written several ways (`/var` for `/private/var`, a different case), and a Put Back
         // destination does not exist yet. `located` names the part that exists the way the kernel does.
         guard let located = PathPattern.located(path) else { return .protectedLocation }
+        guard !places.isOnASilentDisk(located) else { return .couldNotLookInside }
         guard !Self.isInsideAnApp(located) else { return .protectedLocation }
         let type = Self.type(of: item?.path(percentEncoded: false) ?? located)
         // The kernel's own name for the item is judged too: `/.vol/<device>/<inode>` names a file by its numbers
@@ -299,7 +293,7 @@ struct RemovalGuard: Sendable {
         PathComponents.of(path).contains(where: ProtectedData.isALibrary)
     }
 
-    private static func normalized(_ path: String) -> String {
+    static func normalized(_ path: String) -> String {
         let standardized = (path as NSString).standardizingPath
         return standardized.count > 1 && standardized.hasSuffix("/") ? String(standardized.dropLast()) : standardized
     }

@@ -342,4 +342,24 @@ struct HomeOnAnotherDiskTests {
         try FileManager.default.removeItem(atPath: top + "/.Trashes")
         try FileManager.default.moveItem(atPath: top + "/.Trashes-aside", toPath: top + "/.Trashes")
     }
+
+    @Test func nothingMovesFromADiskThatDidNotAnswerWhenTheGuardWasMade() async throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        let disk = try await ScratchVolume(fileSystem: "APFS", mountedAt: directory.url.appending(path: "Disk"))
+        let file = disk.url.appending(path: "blob")
+        try Data(count: 64).write(to: file)
+        try FileManager.default.createSymbolicLink(
+            at: home.appending(path: "Movies"), withDestinationURL: disk.url.appending(path: "Movies")
+        )
+        let makingTheGuard = {
+            RemovalGuard(environment: SearchEnvironment(
+                homeDirectory: home, rootDirectory: directory.url.appending(path: "root")
+            ))
+        }
+
+        #expect(makingTheGuard().refusal(of: file) == nil)
+        #expect(SlowRead.$isSilent.withValue({ _ in true }, operation: makingTheGuard).refusal(of: file)
+            == .couldNotLookInside)
+    }
 }

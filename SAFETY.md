@@ -223,8 +223,9 @@ Peel finds a library, a browser profile with a wallet, or such work by looking 1
   resolving a path folds none of them, and the Trash takes a file under each. So Peel asks the system what it calls
   the item, from an open descriptor and not from the text, and asks the disk what the item *is*. The places the table
   names in your home, `/Library/Keychains`, and each folder that stays itself are known by their device and inode as
-  well as by name, wherever a link leads them. An item is refused when it, or any folder it really sits in, is one of
-  them. That also catches a file name that begins with a combining accent, whose start a text comparison cannot see.
+  well as by name, wherever a link leads them. While the disk a link leads to does not answer, Peel goes by the names
+  alone, and nothing on that disk moves. An item is refused when it, or any folder it really sits in, is one of them.
+  That also catches a file name that begins with a combining accent, whose start a text comparison cannot see.
   Every other rule on this page judges an item by its names: as written, where it really sits, and as the system names
   it, spelled as the disk stores it.
 - **Between the check and the move.** A check made by name and a move made by name are 2 looks at the disk. Between
