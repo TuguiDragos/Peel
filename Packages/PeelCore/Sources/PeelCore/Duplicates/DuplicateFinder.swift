@@ -51,10 +51,11 @@ public struct DuplicateFinder: Sendable {
         self.budget = budget
     }
 
+    /// Asked of the home's disk alone, since the app opens with them: a link among them can lead to a silent one.
     public var defaultFolders: [URL] {
         Self.suggestedFolders
+            .filter { homeDirectory.appending(path: $0, directoryHint: .notDirectory).isThere }
             .map { homeDirectory.appending(path: $0, directoryHint: .isDirectory) }
-            .filter { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }
     }
 
     /// The apps of macOS that keep their media in a folder of the home.

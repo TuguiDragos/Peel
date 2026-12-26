@@ -1014,6 +1014,8 @@ Every change is below, in detail.
 
 #### Every page
 
+- Peel opens while Movies, Music, or another folder of your account is a link to a network disk that stopped answering.
+  No window came up, and only Force Quit ended it.
 - A tool whose setting moved its folder to a network disk that stopped answering, such as LM Studio with its models on
   a server, no longer holds Orphaned Files, Duplicates, an area of Space, or the page of an app. They never ended.
 - When a folder Peel protects, such as Movies, Pictures, or the folder of a wallet, is a link to a network disk that

@@ -7,6 +7,19 @@ import PeelPrivileged
 import Testing
 
 struct DuplicateFinderTests {
+    @Test func startsWithTheFoldersOfTheHomeWithoutAskingWhereALinkLeads() throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        try directory.directory("home/Documents")
+        try FileManager.default.createSymbolicLink(
+            at: home.appending(path: "Movies"), withDestinationURL: URL(filePath: "/Volumes/org.example.Away/Movies")
+        )
+
+        let folders = DuplicateFinder(homeDirectory: home, exclusions: .none).defaultFolders
+
+        #expect(folders.map(\.lastPathComponent) == ["Documents", "Movies"])
+    }
+
     @Test func oneCopyOfAGroupCanNeverBeSelected() {
         let copies = ["/a/one", "/b/one", "/c/one"].map { URL(filePath: $0) }
 
