@@ -70,6 +70,33 @@ struct SpaceInventoryTests {
         }
     }
 
+    @Test func aNameLeadsToItsAreaOrSaysWhyThereIsNone() async throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        try directory.file("home/Library/Logs/org.example.tide.log")
+        let elsewhere = try directory.directory("disk/Caches")
+        let caches = home.appending(path: "Library/Caches")
+        try FileManager.default.createSymbolicLink(at: caches, withDestinationURL: elsewhere)
+        let docker = try directory.directory("home/Library/Containers/com.docker.docker/Data/vms")
+        let environment = SearchEnvironment(homeDirectory: home, rootDirectory: directory.url.appending(path: "root"))
+        func answer(_ name: String, exclusions: Exclusions = .none) async -> String {
+            switch await SpaceInventory.area(named: name, in: environment, exclusions: exclusions) {
+            case .area(let item, _): "\(item.id) \(item.urls.map(\.lastPathComponent)) \(item.size.isComplete)"
+            case .unknown: "unknown"
+            case .notOnThisMac: "not here"
+            case .excluded: "excluded"
+            case .keptElsewhere(let places): "a link to \(places.compactMap(\.target?.lastPathComponent))"
+            }
+        }
+
+        #expect(await answer("Logs") == "logs [\"Logs\"] false")
+        #expect(await answer("caches") == "a link to [\"Caches\"]")
+        #expect(await answer("docker") == "docker [\"vms\"] false")
+        #expect(await answer("docker", exclusions: Exclusions(paths: [docker])) == "excluded")
+        #expect(await answer("utm") == "not here")
+        #expect(await answer("tide") == "unknown")
+    }
+
     @Test func aStoppedScanStops() async throws {
         let directory = try TemporaryDirectory()
         let paths = SpaceInventory.definitions.flatMap(\.paths)

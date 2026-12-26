@@ -58,20 +58,19 @@ struct SpaceCommand: AsyncParsableCommand {
 
     func run() async throws {
         let exclusions = await UnreadableExclusions.load()
-        // An area named on the command line is measured whatever its size, as the app's page of it is.
-        let report = await ProgressLine.counting {
-            await SpaceInventory.scan(keeping: Set([area].compactMap(\.self)), exclusions: exclusions)
-        }
         guard let area else {
-            return try list(report.items)
+            return try list(await ProgressLine.counting { await SpaceInventory.scan(exclusions: exclusions) }.items)
         }
-        guard let item = report.items.first(where: { $0.id == area }) else {
-            throw CommandFailure("Space has no area called \(Output.quoted(area)). See `peel space`.")
-        }
+        let (item, keptElsewhere) = try Self.area(
+            area, in: await SpaceInventory.area(named: area, exclusions: exclusions)
+        )
         guard item.handling == .trash else {
-            throw CommandFailure("Peel only shows \(area): its own app or tool is the one to empty it.")
+            throw CommandFailure("Peel only shows \(item.id): its own app or tool is the one to empty it.")
         }
-        let plan = await SpaceRemoval.plan(for: item, exclusions: exclusions, running: await RunningCopies.current)
+        let running = await RunningCopies.current
+        let plan = await ProgressLine.counting {
+            await SpaceRemoval.plan(for: item, exclusions: exclusions, running: running)
+        }
         if remove {
             let service = TrashService(exclusions: exclusions)
             return try await clean(item, plan: plan, exclusions: exclusions, using: service)
@@ -84,6 +83,21 @@ struct SpaceCommand: AsyncParsableCommand {
             Output.table(Self.rows(for: plan))
         }
         Self.notes(for: plan).forEach(Output.note)
+        if !keptElsewhere.isEmpty { Output.note(Output.keptElsewhereNote(for: keptElsewhere)) }
+    }
+
+    static func area(
+        _ name: String, in found: SpaceInventory.Named
+    ) throws -> (item: SpaceItem, keptElsewhere: [LinkedPlace]) {
+        let name = Output.quoted(name)
+        let nothing = "Space has nothing to list for \(name)"
+        switch found {
+        case .area(let item, let keptElsewhere): return (item, keptElsewhere)
+        case .unknown: throw CommandFailure("Space has no area called \(name). See `peel space`.")
+        case .notOnThisMac: throw CommandFailure("\(nothing): its folders are not on this Mac.")
+        case .excluded: throw CommandFailure("\(nothing): you excluded its folders. See `peel exclusions list`.")
+        case .keptElsewhere(let places): throw CommandFailure("\(nothing). \(Output.keptElsewhereNote(for: places))")
+        }
     }
 
     private func list(_ items: [SpaceItem]) throws {

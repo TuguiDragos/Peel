@@ -266,6 +266,15 @@ enum Output {
         }
     }
 
+    static func keptElsewhereNote(for places: [LinkedPlace]) -> String {
+        let named = places.map { place in
+            let (folder, link) = (plain(path(place.spelled)), plain(path(place.link)))
+            let target = place.target.map { " to \(plain(path($0)))" } ?? ""
+            return folder + (folder == link ? " (a link\(target))" : " (through \(link), a link\(target))")
+        }
+        return "Peel does not follow a link to a folder kept elsewhere, so it leaves out \(list(named))."
+    }
+
     /// What a scan did not read whole, in the app's words.
     static func skippedNotes(
         crowded: [CrowdedFolder], cutShort: [SearchLocation], leftInside: String, leftInSkipped: String

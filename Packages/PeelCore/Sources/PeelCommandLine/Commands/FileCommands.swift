@@ -281,10 +281,7 @@ struct OrphansCommand: AsyncParsableCommand {
             let folders = scan.unreadableLocations.map(\.url)
             notes.append(Output.unreadableNote(for: folders, needsFullDiskAccess: scan.needsFullDiskAccess))
         }
-        if !scan.keptElsewhere.isEmpty {
-            let elsewhere = scan.keptElsewhere.map { Output.plain(Output.path($0.url)) }
-            notes.append("Peel does not follow a link to a folder kept elsewhere, so it leaves out \(elsewhere.joined(separator: ", ")).")
-        }
+        if !scan.keptElsewhere.isEmpty { notes.append(Output.keptElsewhereNote(for: scan.keptElsewhere)) }
         notes += Output.skippedNotes(
             crowded: scan.crowdedFolders, cutShort: scan.cutShortLocations,
             leftInside: "An orphaned file inside it stays where it is.",

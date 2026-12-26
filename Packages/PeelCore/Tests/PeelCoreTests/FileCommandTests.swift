@@ -489,6 +489,9 @@ struct FileCommandTests {
         #expect(link["path"] as? String == Output.path(caches))
         #expect(link["link"] as? String == Output.path(caches))
         #expect(link["leadsTo"] as? String == Output.path(elsewhere))
+        #expect(OrphansCommand.notes(for: scan, ownersUnreadable: false) == [
+            "Peel does not follow a link to a folder kept elsewhere, so it leaves out \(Output.path(caches)) (a link to \(Output.path(elsewhere)))."
+        ])
     }
 
     @Test func aGroupWhoseProductHomebrewMayHaveInstalledNamesHowToTakeItOffItsList() throws {
@@ -583,6 +586,26 @@ struct FileCommandTests {
         #expect(stays == ["org.example.daemon openInAProgram"])
         #expect(await logs.removals.load().records?.map(\.source) == ["caches"])
         #expect(socket.descriptor >= 0)
+    }
+
+    @Test func aSpaceAreaThatIsNotListedSaysWhy() throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        let elsewhere = try directory.directory("disk/Library")
+        let library = home.appending(path: "Library")
+        try FileManager.default.createSymbolicLink(at: library, withDestinationURL: elsewhere)
+        let caches = LinkedPlace(library.appending(path: "Caches"), home: home)
+        let left = "\(Output.path(library))/Caches (through \(Output.path(library)), a link to \(Output.path(elsewhere)))"
+
+        for (found, sentence) in [
+            (SpaceInventory.Named.unknown, "Space has no area called caches. See `peel space`."),
+            (.notOnThisMac, "Space has nothing to list for caches: its folders are not on this Mac."),
+            (.excluded, "Space has nothing to list for caches: you excluded its folders. See `peel exclusions list`."),
+            (.keptElsewhere([caches]), "Space has nothing to list for caches. Peel does not follow a link to a folder kept elsewhere, so it leaves out \(left)."),
+        ] {
+            let failure = #expect(throws: CommandFailure.self) { try SpaceCommand.area("caches", in: found) }
+            #expect(failure?.description == sentence)
+        }
     }
 
     @Test func aSpaceAreaIsNamedToBeEmptied() throws {

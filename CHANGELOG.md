@@ -171,7 +171,8 @@ Every change is below, in detail.
 #### `peel`
 
 - `peel space` lists the areas Space measures, each by an identifier, and `peel space <area>` what one of them holds.
-  With `--remove`, it moves what the app would suggest of that area.
+  With `--remove`, it moves what the app would suggest of that area. When it has nothing to list for an area, it says
+  why: the folders of the area are not on this Mac, you excluded them, or they are behind a link.
 - `peel duplicates --keep <folder>` keeps every copy in that folder, as Keep its copies does, and looks in it too.
 - The JSON of `peel duplicates` lists under `shared` the copies in /Users/Shared, which Peel never suggests, for
   folders as for files.

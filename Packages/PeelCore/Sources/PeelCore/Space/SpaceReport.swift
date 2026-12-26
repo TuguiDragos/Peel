@@ -849,24 +849,17 @@ public enum SpaceInventory {
     ) async -> SpaceReport {
         let containers = appContainers(in: home)
         let groups = groupContainers(in: home)
-        let existing = { (place: URL) in FileManager.default.fileExists(atPath: PathPattern.comparablePath(of: place)) }
+        let found = definitions.map { definition in
+            (definition, places(
+                of: definition, home: home, root: root, userCache: userCache, exclusions: exclusions,
+                containers: containers, groups: groups
+            ))
+        }
         var seen: Set<String> = []
-        let keptElsewhere = definitions.flatMap { $0.urls(home: home, root: root, userCache: userCache) }.filter {
-            existing($0) && $0.isBehindALink(in: home) && !exclusions.excludes($0)
-                && seen.insert(PathPattern.comparablePath(of: $0)).inserted
+        let keptElsewhere = found.flatMap(\.1.behindALink).filter {
+            seen.insert(PathPattern.comparablePath(of: $0)).inserted
         }
-        let wanted = definitions.compactMap { definition -> (Definition, [URL])? in
-            let urls = definition.urls(home: home, root: root, userCache: userCache)
-                .filter { existing($0) && !$0.isBehindALink(in: home) }
-                + definition.containerFolders.flatMap { folder in
-                    containers.map { $0.appending(path: folder, directoryHint: .isDirectory) }.filter(\.isRealFolder)
-                }
-                + (definition.groupContainerFolder.map { folder in
-                    groups.map { $0.appending(path: folder, directoryHint: .isDirectory) }.filter(\.isRealFolder)
-                } ?? [])
-            let kept = urls.filter { !exclusions.excludes($0) }
-            return kept.isEmpty ? nil : (definition, kept)
-        }
+        let wanted = found.filter { !$0.1.toRead.isEmpty }.map { ($0.0, $0.1.toRead) }
         let asksSimctl = wanted.contains { definition, _ in definition.commands.contains { $0.need != nil } }
         async let simctlHelp = asksSimctl ? simctlRuntimeHelp() : nil
 
@@ -918,6 +911,60 @@ public enum SpaceInventory {
             needsFullDiskAccess: items.contains(where: \.needsFullDiskAccess),
             keptElsewhere: keptElsewhere.map { LinkedPlace($0, home: home) }
         )
+    }
+
+    /// The places of `definition` on this Mac that Peel reads, and those it leaves out because a link leads there.
+    private static func places(
+        of definition: Definition, home: URL, root: URL, userCache: URL?, exclusions: Exclusions, containers: [URL],
+        groups: [URL]
+    ) -> (toRead: [URL], behindALink: [URL], areExcluded: Bool) {
+        let named = definition.urls(home: home, root: root, userCache: userCache)
+            .filter { FileManager.default.fileExists(atPath: PathPattern.comparablePath(of: $0)) }
+        let inContainers = definition.containerFolders.flatMap { folder in
+            containers.map { $0.appending(path: folder, directoryHint: .isDirectory) }.filter(\.isRealFolder)
+        } + (definition.groupContainerFolder.map { folder in
+            groups.map { $0.appending(path: folder, directoryHint: .isDirectory) }.filter(\.isRealFolder)
+        } ?? [])
+        let kept = named.filter { !exclusions.excludes($0) }
+        let toRead = kept.filter { !$0.isBehindALink(in: home) } + inContainers.filter { !exclusions.excludes($0) }
+        let behindALink = kept.filter { $0.isBehindALink(in: home) }
+        return (toRead, behindALink, toRead.isEmpty && behindALink.isEmpty && !(named + inContainers).isEmpty)
+    }
+
+    /// What a name leads to among the areas of Space. Nothing is measured, so the size of an area is not known.
+    public enum Named: Sendable {
+        case area(SpaceItem, keptElsewhere: [LinkedPlace])
+        case unknown
+        case notOnThisMac
+        case excluded
+        case keptElsewhere([LinkedPlace])
+    }
+
+    @concurrent
+    public static func area(
+        named name: String, in environment: SearchEnvironment = .current, exclusions: Exclusions = .none
+    ) async -> Named {
+        guard let definition = definitions.first(where: { $0.id.caseInsensitiveCompare(name) == .orderedSame }) else {
+            return .unknown
+        }
+        let home = environment.homeDirectory
+        let root = environment.rootDirectory
+        let places = places(
+            of: definition, home: home, root: root, userCache: environment.userCacheDirectory, exclusions: exclusions,
+            containers: definition.containerFolders.isEmpty ? [] : appContainers(in: home),
+            groups: definition.groupContainerFolder == nil ? [] : groupContainers(in: home)
+        )
+        let keptElsewhere = places.behindALink.map { LinkedPlace($0, home: home) }
+        guard !places.toRead.isEmpty else {
+            if !keptElsewhere.isEmpty { return .keptElsewhere(keptElsewhere) }
+            return places.areExcluded ? .excluded : .notOnThisMac
+        }
+        let help = definition.commands.contains { $0.need != nil } ? await Simctl.runtimeHelp() : nil
+        let item = item(
+            definition, urls: places.toRead, size: SizeTotal(known: 0, isComplete: false), home: home, root: root,
+            simctlRuntimeHelp: help
+        )
+        return .area(item, keptElsewhere: keptElsewhere)
     }
 
     static func item(
