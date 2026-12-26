@@ -30,7 +30,12 @@ struct HomebrewTerminalNoteTests {
         let sudo = HomebrewPackage(name: "battery", kind: .cask, upgradeNeedsAnAdministrator: true)
         let plain = HomebrewPackage(name: "wget", kind: .formula)
 
+        let byHand = HomebrewPackage(name: "byhand", kind: .cask, isInstalledByHand: true)
+
         #expect(HomebrewList.saysItNeedsTerminal(sudo, everyChangeGoesThere: false))
+        #expect(HomebrewList.saysItNeedsTerminal(byHand, everyChangeGoesThere: false))
+        #expect(HomebrewDetailView.copyUpgrade(of: byHand).key == "Copy Reinstall Command")
+        #expect(HomebrewDetailView.copyUpgrade(of: sudo).key == "Copy Upgrade Command")
         #expect(!HomebrewList.saysItNeedsTerminal(plain, everyChangeGoesThere: false))
         #expect(!HomebrewList.saysItNeedsTerminal(sudo, everyChangeGoesThere: true))
         #expect(!HomebrewList.saysItNeedsTerminal(plain, everyChangeGoesThere: true))

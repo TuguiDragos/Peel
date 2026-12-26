@@ -195,6 +195,8 @@ struct AppPageHeader: View {
             "Homebrew has it, but did not install this copy. Update from the app or its homepage."
         case .homebrew where upgradeRefusal != nil:
             upgradeRefusal ?? .excludedApp
+        case .homebrew where library.cask(for: plan.app)?.isInstalledByHand == true:
+            HomebrewDetailView.installedByHand
         case .homebrew where library.cask(for: plan.app)?.upgradeNeedsAnAdministrator == true:
             Self.homebrewNeedsTerminal
         case .homebrew where homebrew.overrides.contains(.cleansUp):
@@ -251,10 +253,9 @@ struct AppPageHeader: View {
         }
     }
 
-    /// Whether the cask's upgrade is left to Terminal: it asks for an administrator's password, which only Terminal
-    /// can give, or Homebrew would clean up after it.
+    /// Whether the cask's upgrade is left to Terminal: only Terminal can run it, or Homebrew would clean up after it.
     private var upgradeNeedsTerminal: Bool {
-        library.cask(for: plan.app)?.upgradeNeedsAnAdministrator == true || homebrew.overrides.contains(.cleansUp)
+        library.cask(for: plan.app)?.upgradeNeedsTerminal == true || homebrew.overrides.contains(.cleansUp)
             || homebrew.leavesChangesToTerminal
     }
 
@@ -278,11 +279,8 @@ struct AppPageHeader: View {
         case .homebrew where upgradeNeedsTerminal:
             if let cask = library.cask(for: plan.app) {
                 CopyButton(
-                    text: Homebrew.terminalCommand(
-                        "\(homebrew.wordForTerminal) upgrade --cask \(Homebrew.lastWord(naming: cask.fullName))",
-                        keeping: homebrew.keptFormulaeNow
-                    ),
-                    title: "Copy Upgrade Command"
+                    text: homebrew.terminalCommand(Homebrew.upgradeWords(for: cask), on: cask),
+                    title: HomebrewDetailView.copyUpgrade(of: cask)
                 )
             }
         case .homebrew:

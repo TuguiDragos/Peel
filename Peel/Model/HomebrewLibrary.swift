@@ -821,6 +821,12 @@ final class HomebrewLibrary {
         installation.flatMap { try? readExclusions().keptFormulae(inCellar: $0.cellar).get() } ?? []
     }
 
+    /// The command of `words` for `package`, to run in Terminal with the word that runs this Homebrew there.
+    func terminalCommand(_ words: [String], on package: HomebrewPackage) -> String {
+        let command = [wordForTerminal] + words + [Homebrew.lastWord(naming: package.fullName)]
+        return Homebrew.terminalCommand(command.joined(separator: " "), keeping: keptFormulaeNow)
+    }
+
     /// The formulae Homebrew is told to keep, or what Peel says when it runs nothing.
     private enum Keeping {
         case formulae([String])

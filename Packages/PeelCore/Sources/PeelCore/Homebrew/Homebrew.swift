@@ -62,6 +62,8 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// The same for its uninstall.
     public private(set) var uninstallNeedsAnAdministrator: Bool
     private(set) var removals: [CaskLinkRemoval] = []
+    /// True for a cask that comes as an installer the person opens (`installer manual`). `brew upgrade` refuses it.
+    public let isInstalledByHand: Bool
     /// The login items a cask's `uninstall` stanza removes, which Homebrew asks System Events to do: from Peel, which
     /// may not send Apple Events, that step fails and the login item stays.
     public let uninstallLoginItems: [String]
@@ -132,10 +134,16 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     }
 
     /// Whether Upgrade All takes it along when it is out of date: a pinned package is held at its version on purpose,
-    /// a cask whose upgrade needs an administrator is upgraded in Terminal, and Peel's own updates itself.
+    /// a cask whose upgrade needs Terminal is upgraded there, and Peel's own updates itself.
     public var joinsUpgradeAll: Bool {
-        isStillUpgraded && !isPinned && !upgradeNeedsAnAdministrator && !isMissingItsApps
+        isStillUpgraded && !isPinned && !upgradeNeedsTerminal && !isMissingItsApps
             && !isStoppedMidUpgrade && !isPeelItself
+    }
+
+    /// True for a cask only a command run in Terminal brings up to date: `sudo` asks for a password there, and the
+    /// output of one installed by hand names the installer to open.
+    public var upgradeNeedsTerminal: Bool {
+        upgradeNeedsAnAdministrator || isInstalledByHand
     }
 
     /// True for a cask whose apps are all gone from where Homebrew put them. A cask with no app whose receipts are
@@ -368,6 +376,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         retirement: HomebrewRetirement? = nil,
         upgradeNeedsAnAdministrator: Bool = false,
         uninstallNeedsAnAdministrator: Bool = false,
+        isInstalledByHand: Bool = false,
         uninstallLoginItems: [String] = [],
         appUpdatesItself: Bool = false,
         bundleVersion: String? = nil
@@ -397,6 +406,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         self.retirement = retirement
         self.upgradeNeedsAnAdministrator = upgradeNeedsAnAdministrator
         self.uninstallNeedsAnAdministrator = uninstallNeedsAnAdministrator
+        self.isInstalledByHand = isInstalledByHand
         self.uninstallLoginItems = uninstallLoginItems
         self.appUpdatesItself = appUpdatesItself
         self.bundleVersion = bundleVersion
@@ -656,6 +666,7 @@ struct CaskArtifact: Decodable, Sendable {
     /// script when it says `sudo`. `launchctl` tries with `sudo` and goes on without it, and `zap` is not run.
     let uninstallNeedsAnAdministrator: Bool
     let removals: [CaskLinkRemoval]
+    let isInstalledByHand: Bool
 
     private static let removalKeys = ["trash", "delete"]
     private static let stepsRunAsRoot = ["pkgutil", "delete", "kext"]
@@ -718,6 +729,7 @@ struct CaskArtifact: Decodable, Sendable {
         uninstallNeedsAnAdministrator = removesAsRoot
             || (uninstalling + installing.filter(\.isUndoneByAnUninstall)).contains(where: \.alwaysUsesSudo)
         removals = uninstalling.compactMap(\.removal)
+        isInstalledByHand = (raw["installer"]?.dictionaries ?? []).contains { $0["manual"] != nil }
     }
 }
 
@@ -1682,6 +1694,15 @@ public enum Homebrew {
         ).transcript()
     }
 
+    /// The words of the command that brings `package` up to date in Terminal, before its name. Homebrew never upgrades
+    /// a cask installed by hand, while a reinstall gets its new installer.
+    public static func upgradeWords(for package: HomebrewPackage) -> [String] {
+        switch package.kind {
+        case .formula: ["upgrade", "--formula"]
+        case .cask: [package.isInstalledByHand ? "reinstall" : "upgrade", "--cask"]
+        }
+    }
+
     /// The words of the command that uninstalls `package`, before its name. `brew uninstall` deletes one version of a
     /// formula and leaves the others unless `--force` is there, which would also delete one that is pinned.
     public static func uninstallWords(for package: HomebrewPackage) -> [String] {
@@ -1830,6 +1851,7 @@ public enum Homebrew {
                 upgradeNeedsAnAdministrator: cask.artifacts?.contains(where: \.upgradeNeedsAnAdministrator) ?? false,
                 uninstallNeedsAnAdministrator: cask.artifacts?.contains(where: \.uninstallNeedsAnAdministrator)
                     ?? false,
+                isInstalledByHand: cask.artifacts?.contains(where: \.isInstalledByHand) ?? false,
                 uninstallLoginItems: cask.artifacts?.flatMap(\.uninstallLoginItems) ?? [],
                 appUpdatesItself: cask.autoUpdates ?? false,
                 bundleVersion: cask.bundleShortVersion

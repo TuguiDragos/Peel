@@ -583,6 +583,23 @@ struct HomebrewTests {
         ])
     }
 
+    /// `brew upgrade` refuses a cask with a `manual` installer every time (`cask/upgrade.rb`).
+    @Test func aCaskInstalledByHandIsNeverUpgradedFromPeel() throws {
+        let json = """
+            {"formulae": [], "casks": [
+              {"token": "byhand", "installed": "1.0", "version": "2.0", "outdated": true, "artifacts": [
+                {"installer": [{"manual": "Tide Installer.app"}]}, {"uninstall": [{"quit": "org.example.tide"}]}]},
+              {"token": "script", "installed": "1.0", "version": "2.0", "outdated": true, "artifacts": [
+                {"installer": [{"script": {"executable": "Install Tide", "sudo": false}}]}]}]}
+            """
+        let casks = try #require(Homebrew.parseInstalled(Data(json.utf8)))
+
+        #expect(casks.map(\.name) == ["byhand", "script"])
+        #expect(casks.map(\.waitsForAnUpgrade) == [true, true])
+        #expect(casks.map(\.joinsUpgradeAll) == [false, true])
+        #expect(casks.map(Homebrew.upgradeWords) == [["reinstall", "--cask"], ["upgrade", "--cask"]])
+    }
+
     /// Without `--force`, `brew uninstall` deletes one version and leaves the others installed.
     @Test func anUninstallDeletesEveryVersionOfAFormula() async throws {
         let directory = try TemporaryDirectory()

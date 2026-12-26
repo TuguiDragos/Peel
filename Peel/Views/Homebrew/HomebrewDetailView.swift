@@ -220,6 +220,11 @@ struct HomebrewDetailView: View {
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
+                    if package.isInstalledByHand, homebrew.waitsForAnUpgrade(package), upgradeRefusal == nil {
+                        Text(Self.installedByHand)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
                     if homebrew.leavesChangesToTerminal,
                        homebrew.waitsForAnUpgrade(package) && !package.isPeelItself && upgradeRefusal == nil
                         || isUninstalledInTerminal {
@@ -249,11 +254,7 @@ struct HomebrewDetailView: View {
                     }
                     if isUninstalledInTerminal {
                         CopyButton(
-                            text: Homebrew.terminalCommand(
-                                ([homebrew.wordForTerminal] + Homebrew.uninstallWords(for: package)
-                                    + [Homebrew.lastWord(naming: package.fullName)]).joined(separator: " "),
-                                keeping: homebrew.keptFormulaeNow
-                            ),
+                            text: homebrew.terminalCommand(Homebrew.uninstallWords(for: package), on: package),
                             title: "Copy Uninstall Command"
                         )
                     } else {
@@ -289,7 +290,8 @@ struct HomebrewDetailView: View {
                 // With Check for app updates off the page offers no upgrade, so the scan gives the way to its fix.
                 HomebrewVulnerabilitySections(
                     advisory: advisory, package: package,
-                    upgradeCommand: homebrew.hidesTheUpgrade(of: package) ? upgradeCommand : nil
+                    upgradeCommand: homebrew.hidesTheUpgrade(of: package)
+                        ? homebrew.terminalCommand(Homebrew.upgradeWords(for: package), on: package) : nil
                 )
             }
         }
@@ -389,13 +391,10 @@ struct HomebrewDetailView: View {
         package.isPeelItself && package.waitsForAnUpgrade
     }
 
-    /// What upgrades the package in Terminal, with the word that runs this Homebrew there.
-    private var upgradeCommand: String {
-        let kind = package.kind == .cask ? "--cask" : "--formula"
-        return Homebrew.terminalCommand(
-            "\(homebrew.wordForTerminal) upgrade \(kind) \(Homebrew.lastWord(naming: package.fullName))",
-            keeping: homebrew.keptFormulaeNow
-        )
+    static let installedByHand: LocalizedStringResource = "Homebrew does not upgrade a cask that you install by hand. Run the command in Terminal. It removes this version and names the new installer, which you then open."
+
+    static func copyUpgrade(of package: HomebrewPackage) -> LocalizedStringResource {
+        package.isInstalledByHand ? "Copy Reinstall Command" : "Copy Upgrade Command"
     }
 
     /// The step that brings the package up to date.
@@ -415,9 +414,12 @@ struct HomebrewDetailView: View {
                 .disabled(!updater.canCheckForUpdates)
             } else if homebrew.waitsForAnUpgrade(package) {
                 if upgradeRefusal == nil,
-                   package.upgradeNeedsAnAdministrator || homebrew.overrides.contains(.cleansUp)
+                   package.upgradeNeedsTerminal || homebrew.overrides.contains(.cleansUp)
                      || homebrew.leavesChangesToTerminal {
-                    CopyButton(text: upgradeCommand, title: "Copy Upgrade Command")
+                    CopyButton(
+                        text: homebrew.terminalCommand(Homebrew.upgradeWords(for: package), on: package),
+                        title: Self.copyUpgrade(of: package)
+                    )
                 } else {
                     Button("Upgrade") {
                         isConfirmingUpgrade = true

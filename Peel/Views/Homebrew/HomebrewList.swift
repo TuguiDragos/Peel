@@ -450,7 +450,7 @@ struct HomebrewList: View {
     /// Whether an update's row says it needs Terminal: only a package that does on its own, and none while the note
     /// above the lists says every upgrade and uninstall goes there.
     static func saysItNeedsTerminal(_ package: HomebrewPackage, everyChangeGoesThere: Bool) -> Bool {
-        package.upgradeNeedsAnAdministrator && !everyChangeGoesThere
+        package.upgradeNeedsTerminal && !everyChangeGoesThere
     }
 
     @ViewBuilder
