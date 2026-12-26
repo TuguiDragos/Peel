@@ -1201,12 +1201,13 @@ History. The bar at the foot of the page says how many pages hold something sele
   minutes, in `~/Library/Caches`, in the folder macOS gives your account for caches, or in the container of an app. It
   is also such a log in the Library at the top of the disk or in the folder of Homebrew (`/opt/homebrew/var/log`),
   which a running service may hold open. It is also a cache or a log a program has open, runs from, or listens at a
-  socket in. What an open app is still writing to stays until you quit the app.
+  socket in, and one named for an extension or a service that macOS runs for an app, such as an extension in Finder or
+  Safari, which nobody can quit. What an open app is still writing to stays until you quit the app.
 - **Why 15 minutes.** Peel knows the caches of an open app only by the names of the app and by 2 folders. One is the
   folder named for its maker, which the apps of that maker share (`Adobe` while an Adobe app is open). The other is
   the folder a Chromium browser keeps its caches in, which its maker names (`BraveSoftware` for Brave, `Google` for
-  Google Chrome). A program may still be using a cache under a name of its own, such as an extension that runs without
-  its app.
+  Google Chrome). A program may still be using a cache under a name of its own, such as an agent that runs in the
+  background.
 - **What macOS keeps for its own services.** macOS keeps caches and logs for its own services in `~/Library/Caches`
   and `~/Library/Logs`, such as the caches of Spotlight or the logs of Siri, and in the containers of apps from Apple.
   Space lists them, and Select Recommended passes them by. In the Library at the top of the disk, Space never lists

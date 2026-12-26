@@ -10,8 +10,8 @@ public enum SpaceRemoval {
     public struct Plan: Sendable {
         /// Folders and files that will be moved to the Trash.
         public let removable: [URL]
-        /// Those left alone because the app that owns them is open, each with the name of that app.
-        public let inUse: [(url: URL, name: String)]
+        /// Those left alone because an app that uses them is open, each with the names of those apps.
+        public let inUse: [(url: URL, names: [String])]
         /// Folders left to Developer, each a tool's own folder with something inside that Developer lists.
         public let leftToDeveloper: [URL]
         /// The size of each removable item, which is what emptying frees. One whose size is not known is missing
@@ -40,7 +40,7 @@ public enum SpaceRemoval {
         /// The open apps whose folders are left alone, each named once and sorted, by the names the user knows, not
         /// the folder names. One app can write to several folders, by its name and by its identifier.
         public var appsToQuit: [String] {
-            Set(inUse.map(\.name)).sorted()
+            Set(inUse.flatMap(\.names)).sorted()
         }
 
         /// What Peel recommends of this plan, which Select Recommended selects: every item it could measure that
@@ -85,11 +85,10 @@ public enum SpaceRemoval {
         exclusions: Exclusions = .none,
         running: [RunningCopies.Process]
     ) async -> Plan {
-        let others = running.filter { $0.identifier != getpid() }
+        let names = NamesInUse(running)
         return await plan(
             for: item, environment: environment, exclusions: exclusions,
-            running: namesOfRunningApps(others.filter { !$0.isPartOfMacOS }),
-            macOS: Set(namesOfRunningApps(others.filter(\.isPartOfMacOS)).keys), own: peelsOwnNames(running)
+            running: names.apps, macOS: names.macOS, extensions: names.extensions, own: names.own
         )
     }
 
@@ -98,14 +97,16 @@ public enum SpaceRemoval {
         for item: SpaceItem,
         environment: SearchEnvironment,
         exclusions: Exclusions = .none,
-        running: [String: String] = [:],
+        running: [String: Set<String>] = [:],
         macOS: Set<String> = [],
+        extensions: Set<String> = [],
         own: Set<String> = [],
         measure: @escaping LeftoverScanner.Measure = LeftoverScanner.walk,
         openFiles: OpenFiles = OpenFiles()
     ) async -> Plan {
         let children = children(
-            of: item, environment: environment, exclusions: exclusions, running: running, macOS: macOS, own: own
+            of: item, environment: environment, exclusions: exclusions, running: running, macOS: macOS,
+            extensions: extensions, own: own
         )
         let macOSsOwn = MacOSsOwnItems(environment: environment)
         let reach = HelperReach(environment: environment)
@@ -123,9 +124,10 @@ public enum SpaceRemoval {
             let needsAnAdministrator = FileAccess.requiresPrivilegesToRemove(child)
             if needsAnAdministrator { needsTheHelper.insert(child) }
             let beyond: HoldBack? = needsAnAdministrator && reach.isBeyond(child) ? .beyondTheHelper : nil
-            heldBack[child] = beyond ?? item.heldBack
-                ?? (macOSsOwn.contains(child) || children.keptByMacOS.contains(child)
-                    ? .keptByMacOS : HoldBack.seen(in: contents))
+            let isMacOSs = macOSsOwn.contains(child) || children.keptByMacOS.contains(child)
+            let seen = HoldBack.seen(in: contents)
+                ?? (children.usedByExtensions.contains(child) ? .usedByAnExtension : nil)
+            heldBack[child] = beyond ?? item.heldBack ?? (isMacOSs ? .keptByMacOS : seen)
                 ?? (DeveloperCaches.isARustHome(child) ? .holdsWhatAToolKeeps : nil)
                 ?? (openFiles.holders(of: child).isEmpty ? nil : .openInAProgram)
                 ?? (item.holdsBackRecentWrites && HoldBack.wasWrittenRecently(child, contents: contents)
@@ -166,12 +168,11 @@ public enum SpaceRemoval {
         environment: SearchEnvironment = .current,
         exclusions: Exclusions = .none,
         running: [RunningCopies.Process]
-    ) async -> (removable: [URL], inUse: [(url: URL, name: String)]) {
-        let others = running.filter { $0.identifier != getpid() }
+    ) async -> (removable: [URL], inUse: [(url: URL, names: [String])]) {
+        let names = NamesInUse(running)
         return await movableNow(
             in: item, environment: environment, exclusions: exclusions,
-            running: namesOfRunningApps(others.filter { !$0.isPartOfMacOS }),
-            macOS: Set(namesOfRunningApps(others.filter(\.isPartOfMacOS)).keys), own: peelsOwnNames(running)
+            running: names.apps, macOS: names.macOS, extensions: names.extensions, own: names.own
         )
     }
 
@@ -180,12 +181,14 @@ public enum SpaceRemoval {
         in item: SpaceItem,
         environment: SearchEnvironment,
         exclusions: Exclusions = .none,
-        running: [String: String] = [:],
+        running: [String: Set<String>] = [:],
         macOS: Set<String> = [],
+        extensions: Set<String> = [],
         own: Set<String> = []
-    ) async -> (removable: [URL], inUse: [(url: URL, name: String)]) {
+    ) async -> (removable: [URL], inUse: [(url: URL, names: [String])]) {
         let children = children(
-            of: item, environment: environment, exclusions: exclusions, running: running, macOS: macOS, own: own
+            of: item, environment: environment, exclusions: exclusions, running: running, macOS: macOS,
+            extensions: extensions, own: own
         )
         // What the plan lists with a reason it can still move for, such as a folder too full for a quick look.
         let listed = children.closed.filter { !$0.why.cannotBeMoved }.map(\.url)
@@ -197,12 +200,12 @@ public enum SpaceRemoval {
     /// written one.
     public static func moving(
         _ chosen: Set<URL>,
-        offeredNow now: (removable: [URL], inUse: [(url: URL, name: String)]),
+        offeredNow now: (removable: [URL], inUse: [(url: URL, names: [String])]),
         written: Set<URL>
     ) -> (removable: [URL], failures: [TrashFailure]) {
         let removable = now.removable.filter { chosen.contains($0) && !written.contains($0) }
         let inUse = now.inUse.filter { chosen.contains($0.url) }.map {
-            TrashFailure(url: $0.url, reason: .heldOpen(by: [$0.name]))
+            TrashFailure(url: $0.url, reason: .heldOpen(by: $0.names))
         }
         let changed = written.sorted { $0.path() < $1.path() }.map { TrashFailure(url: $0, reason: .changedSinceScan) }
         return (removable, inUse + changed)
@@ -222,26 +225,31 @@ public enum SpaceRemoval {
         of item: SpaceItem,
         environment: SearchEnvironment,
         exclusions: Exclusions,
-        running: [String: String],
+        running: [String: Set<String>],
         macOS: Set<String>,
+        extensions: Set<String>,
         own: Set<String>
     ) -> (
-        removable: [URL], inUse: [(url: URL, name: String)], leftToDeveloper: [URL], refused: [URL: GuardRefusal],
-        unreadable: [URL], closed: [(url: URL, why: HoldBack)], keptByMacOS: Set<URL>
+        removable: [URL], inUse: [(url: URL, names: [String])], leftToDeveloper: [URL], refused: [URL: GuardRefusal],
+        unreadable: [URL], closed: [(url: URL, why: HoldBack)], keptByMacOS: Set<URL>, usedByExtensions: Set<URL>
     ) {
         // An area only its own app or tool should empty, such as a virtual machine's disks, offers nothing.
-        guard item.handling == .trash else { return ([], [], [], [:], [], [], []) }
+        guard item.handling == .trash else { return ([], [], [], [:], [], [], [], []) }
         let removalGuard = RemovalGuard(environment: environment, exclusions: exclusions)
         var removable: [URL] = []
-        var inUse: [(url: URL, name: String)] = []
+        var inUse: [(url: URL, names: [String])] = []
         var leftToDeveloper: [URL] = []
         var refused: [URL: GuardRefusal] = [:]
         var unreadable: [URL] = []
         var closed: [(url: URL, why: HoldBack)] = []
         var keptByMacOS: Set<URL> = []
+        var usedByExtensions: Set<URL> = []
         let macOSsOwn = MacOSsOwnItems(environment: environment)
         let filesOnly = Set(item.onlyFilesIn.map(PathPattern.comparablePath))
-        func sort(_ folder: URL, leaving owned: [[String]], owner: String?, onlyFiles inside: Bool = false) {
+        func sort(
+            _ folder: URL, leaving owned: [[String]], owner: Set<String>?, isAnExtensions: Bool = false,
+            onlyFiles inside: Bool = false
+        ) {
             let children: [URL]
             switch ScanReads.listing(of: folder) {
             case .names(let names):
@@ -264,7 +272,7 @@ public enum SpaceRemoval {
                 if own.contains(Naming.normalized(name)) { continue }
                 // macOS files older reports in a folder of its own there, such as `Retired`, which stays.
                 if holdsReports, child.isRealFolder {
-                    sort(child, leaving: [], owner: owner, onlyFiles: true)
+                    sort(child, leaving: [], owner: owner, isAnExtensions: isAnExtensions, onlyFiles: true)
                     continue
                 }
                 if onlyFiles, child.isRealFolder { continue }
@@ -272,13 +280,20 @@ public enum SpaceRemoval {
                 let isMacOSs = macOS.contains(Naming.normalized(name))
                 if isMacOSs { keptByMacOS.insert(child) }
                 let app = isMacOSs ? nil : owner ?? running[Naming.normalized(name)]
+                if isAnExtensions || extensions.contains(Naming.normalized(name)) { usedByExtensions.insert(child) }
                 let listed = owned.filter { fnmatch($0[0], name, FNM_CASEFOLD) == 0 }
                 if item.keepsItsFolders, child.isRealFolder, !listed.contains(where: { $0.count == 1 }) {
-                    sort(child, leaving: listed.map { Array($0.dropFirst()) }, owner: app, onlyFiles: true)
+                    sort(
+                        child, leaving: listed.map { Array($0.dropFirst()) }, owner: app,
+                        isAnExtensions: isAnExtensions, onlyFiles: true
+                    )
                     continue
                 }
                 if app == nil, !listed.isEmpty, !listed.contains(where: { $0.count == 1 }), child.isRealFolder {
-                    sort(child, leaving: listed.map { Array($0.dropFirst()) }, owner: owner)
+                    sort(
+                        child, leaving: listed.map { Array($0.dropFirst()) }, owner: owner,
+                        isAnExtensions: isAnExtensions
+                    )
                     continue
                 }
                 switch removalGuard.refusal(of: child) {
@@ -305,7 +320,7 @@ public enum SpaceRemoval {
                     break
                 }
                 if let app {
-                    inUse.append((child, app))
+                    inUse.append((child, app.sorted()))
                 } else if !listed.isEmpty {
                     leftToDeveloper.append(child)
                 } else {
@@ -319,23 +334,52 @@ public enum SpaceRemoval {
         // A place a link leads away from since the scan is read no more than one the scan found so.
         for url in item.urls where !url.isBehindALink(in: environment.homeDirectory) {
             // Everything in an app's container is that app's, whatever its name, and so is an area an open app uses.
-            let owner = macOSsOwn.container(holding: url).flatMap { running[Naming.normalized($0)] }
+            let container = macOSsOwn.container(holding: url).map(Naming.normalized)
+            if let container, own.contains(container) { continue }
+            let owner = container.flatMap { running[$0] }
                 ?? item.usedWhileOpenBy.lazy.compactMap { running[Naming.normalized($0)] }.first
-            sort(url, leaving: developerFolders.inside(url), owner: owner)
+            sort(
+                url, leaving: developerFolders.inside(url), owner: owner,
+                isAnExtensions: container.map(extensions.contains) == true
+            )
         }
-        return (removable, inUse, leftToDeveloper, refused, unreadable, closed, keptByMacOS)
+        return (removable, inUse, leftToDeveloper, refused, unreadable, closed, keptByMacOS, usedByExtensions)
     }
 
-    /// Maps each name an open app answers to, normalized, to the app's display name. The names are the bundle
+    private struct NamesInUse {
+        let apps: [String: Set<String>]
+        let macOS: Set<String>
+        let extensions: Set<String>
+        /// Space leaves Peel's own folders alone: Peel runs whenever Space plans, and they are no other app's to quit.
+        let own: Set<String>
+
+        init(_ running: [RunningCopies.Process]) {
+            let isPeels = { (process: RunningCopies.Process) in
+                process.identifier == getpid() || process.bundleIdentifier.map(Identifier.isPeels) == true
+            }
+            let others = running.filter { !isPeels($0) }
+            let names = { (processes: [RunningCopies.Process]) in Set(namesOfRunningApps(processes).keys) }
+            let open = others.filter { !$0.isPartOfMacOS }
+            apps = namesOfRunningApps(open.filter { !$0.isAnExtensionOrService })
+            macOS = names(others.filter(\.isPartOfMacOS))
+            extensions = names(open.filter(\.isAnExtensionOrService))
+            own = names(running.filter(isPeels))
+        }
+    }
+
+    /// Maps each name an open app answers to, normalized, to the names a person knows it by. The names are the bundle
     /// identifier, its last part, and the bundle's file name, since many cache and log folders carry the app's
     /// name rather than its identifier (`Firefox`, `Zed`), the application groups its signature claims, whose
     /// group containers it shares with other apps of its maker, the folders its updater fills while it runs, and its
     /// maker's name.
-    static func namesOfRunningApps(_ running: [RunningCopies.Process]) -> [String: String] {
-        var names: [String: String] = [:]
+    static func namesOfRunningApps(_ running: [RunningCopies.Process]) -> [String: Set<String>] {
+        let byPlace = Dictionary(running.compactMap { process in
+            process.bundleURL.map { (PathPattern.comparablePath(of: $0), process) }
+        }) { first, _ in first }
+        var names: [String: Set<String>] = [:]
         for process in running {
             let bundle = process.bundleURL?.deletingPathExtension().lastPathComponent
-            guard let displayed = process.name else { continue }
+            guard let displayed = whatQuits(process, among: byPlace).name else { continue }
             let spellings = [
                 process.bundleIdentifier,
                 process.bundleIdentifier?.split(separator: ".").last.map(String.init),
@@ -343,27 +387,31 @@ public enum SpaceRemoval {
             ].compactMap(\.self) + (process.bundleURL.map(AppInspector.applicationGroups) ?? [])
                 + updaterFolders(of: process) + [chromiumCacheFolder(of: process)].compactMap(\.self)
             for spelling in spellings where Naming.isSignificant(spelling) {
-                names[Naming.normalized(spelling)] = displayed
+                names[Naming.normalized(spelling), default: []].insert(displayed)
             }
             // A folder named for the maker is shared by all of its apps, so the name counts even when many folders
             // carry it, as `Adobe` does.
             if let maker = makersFolder(of: process), Naming.isLongEnough(Naming.normalized(maker)) {
-                names[Naming.normalized(maker)] = displayed
+                names[Naming.normalized(maker), default: []].insert(displayed)
             }
         }
         return names
+    }
+
+    /// An app with its icon in the Dock quits on its own wherever it sits, as Simulator does inside Xcode.
+    private static func whatQuits(
+        _ process: RunningCopies.Process, among open: [String: RunningCopies.Process]
+    ) -> RunningCopies.Process {
+        guard !process.isRegularApp, let place = process.bundleURL else { return process }
+        let around = PathComponents.andTheFoldersAround(PathPattern.comparablePath(of: place)).dropFirst()
+            .compactMap { open[$0] }
+        return around.first(where: \.isRegularApp) ?? around.last ?? process
     }
 
     /// The name of the maker in the identifier of an open app, which the folder its apps share goes by: `adobe` for
     /// `com.adobe.Photoshop`.
     static func makersFolder(of process: RunningCopies.Process) -> String? {
         process.bundleIdentifier.flatMap(Identifier.vendor(of:))?.split(separator: ".").last.map(String.init)
-    }
-
-    /// The names Peel's own folders go by, from its own process among `running`. Space leaves them alone: Peel runs
-    /// whenever Space plans, and they are no other app's to quit.
-    static func peelsOwnNames(_ running: [RunningCopies.Process]) -> Set<String> {
-        Set(namesOfRunningApps(running.filter { $0.identifier == getpid() }).keys)
     }
 
     /// The name a plan gives an open app, the one the person knows: Finder's, else its identifier.

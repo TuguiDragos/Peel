@@ -111,7 +111,10 @@ struct SpaceCommand: AsyncParsableCommand {
     static func rows(for plan: SpaceRemoval.Plan) -> [[String]] {
         plan.removable.map { url in
             [Output.size(plan.sizes[url]), Output.path(url), whyItStays(url, in: plan).map { "\($0.summary), kept" } ?? "suggested"]
-        } + plan.inUse.map { [Output.size(nil), Output.path($0.url), "\(Output.plain($0.name)) is open, kept"] }
+        } + plan.inUse.map { item in
+            let apps = item.names.map(Output.plain).formatted(.list(type: .and))
+            return [Output.size(nil), Output.path(item.url), "\(apps) \(item.names.count == 1 ? "is" : "are") open, kept"]
+        }
     }
 
     static func records(for plan: SpaceRemoval.Plan) -> [ItemRecord] {

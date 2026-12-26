@@ -1266,6 +1266,8 @@ extension HoldBack {
             "Not selected: other apps can load it on their own, such as music apps."
         case .keptByMacOS:
             "Not selected: macOS keeps this for its own services, which may be using it right now."
+        case .usedByAnExtension:
+            "Not selected: an extension or service that macOS runs for an app may be using this right now."
         case .openedFromMail:
             "Not selected: Mail keeps a copy here of each attachment you open, and one you edited may exist nowhere else."
         case .crashReport:

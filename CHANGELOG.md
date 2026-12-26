@@ -865,6 +865,9 @@ Every change is below, in detail.
   spindump, and Animoji) are no longer suggested.
 - On macOS 27, Hidden App Caches no longer suggests the caches of two services of macOS, agentmanagerd and
   siriusergroundingd.
+- Space no longer asks you to quit what you cannot, such as the Finder extension of Peel, an extension in Safari, a
+  helper inside an open app, or a service of macOS. It names the app, and every open app that shares a folder. The
+  folder of an extension is listed, not selected, and says why.
 - On macOS 27, Space no longer asks you to quit Siri AI, which macOS starts at login with no Dock icon, before it
   moves caches.
 - While an app is open, App Caches leaves the cache folder named for its maker, which the apps of that maker share,

@@ -211,6 +211,8 @@ public enum HoldBack: String, Sendable, Hashable {
     case loadedByOtherApps
     /// What macOS keeps for its own services, which may be using it at any moment (`MacOSsOwnItems`).
     case keptByMacOS
+    /// Named for an extension or a service macOS runs for an app, which nobody can quit.
+    case usedByAnExtension
     /// A copy Mail keeps of an attachment that was opened. One that was edited may exist nowhere else.
     case openedFromMail
     /// A report macOS wrote when the app crashed, which its developer may still ask for.

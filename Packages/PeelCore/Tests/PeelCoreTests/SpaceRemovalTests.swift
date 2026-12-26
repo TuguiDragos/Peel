@@ -16,7 +16,7 @@ struct SpaceRemovalTests {
 
         let moving = SpaceRemoval.moving(
             [chosen, open, written],
-            offeredNow: (removable: [unchosen, chosen, written], inUse: [(url: open, name: "Example")]),
+            offeredNow: (removable: [unchosen, chosen, written], inUse: [(url: open, names: ["Example"])]),
             written: [written]
         )
 
@@ -153,15 +153,28 @@ struct SpaceRemovalTests {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Caches/com.tuguidragos.Peel/Cache.db")
         try directory.file("home/Library/Caches/org.example.editor/Cache.db")
-        let running = [
-            RunningCopies.Process(identifier: getpid(), bundleIdentifier: "com.tuguidragos.Peel", bundleURL: nil),
-            RunningCopies.Process(identifier: getpid() + 1, bundleIdentifier: "org.example.editor", bundleURL: nil),
-        ]
+        let extensions = "home/Library/Containers/com.tuguidragos.Peel.FinderExtension/Data/Library/Caches"
+        try directory.file("\(extensions)/Cache.db")
+        let area = SpaceItem(
+            id: "caches", category: .library,
+            urls: item(directory).urls + [directory.url.appending(path: extensions, directoryHint: .isDirectory)],
+            size: SizeTotal(known: 0, isComplete: true), handling: .trash
+        )
+        for (planner, peel) in [("the app", getpid()), ("peel", getpid() + 1)] {
+            let running = [
+                RunningCopies.Process(identifier: peel, bundleIdentifier: "com.tuguidragos.Peel", bundleURL: nil),
+                RunningCopies.Process(
+                    identifier: getpid() + 2, bundleIdentifier: "com.tuguidragos.Peel.FinderExtension",
+                    bundleURL: URL(filePath: "/Applications/Peel.app/Contents/PlugIns/PeelFinder.appex")
+                ),
+                RunningCopies.Process(identifier: getpid() + 3, bundleIdentifier: "org.example.editor", bundleURL: nil),
+            ]
 
-        let plan = await SpaceRemoval.plan(for: item(directory), environment: environment(directory), running: running)
+            let plan = await SpaceRemoval.plan(for: area, environment: environment(directory), running: running)
 
-        #expect(plan.inUse.map(\.name) == ["org.example.editor"], "Peel asked the person to quit Peel")
-        #expect(!plan.removable.contains { $0.lastPathComponent == "com.tuguidragos.Peel" })
+            #expect(plan.appsToQuit == ["org.example.editor"], "\(planner) asked the person to quit Peel")
+            #expect(plan.removable.isEmpty)
+        }
     }
 
     @Test(.fillsAFolderPastALimit) func anAreaTooFullToListIsLeftAloneWithItsReason() async throws {
@@ -217,7 +230,7 @@ struct SpaceRemovalTests {
 
         let plan = await SpaceRemoval.plan(for: item(directory), environment: environment(directory), running: running)
 
-        #expect(plan.inUse.map(\.name) == ["Editor"])
+        #expect(plan.inUse.map(\.names) == [["Editor"]])
         #expect(Set(plan.heldBack.filter { $0.value == .keptByMacOS }.keys.map(\.lastPathComponent)) == [
             "com.apple.AuthenticationServicesCore.AuthenticationServicesAgent", "org.example.systemagent",
         ])
@@ -395,10 +408,10 @@ struct SpaceRemovalTests {
 
         let open = await SpaceRemoval.plan(
             for: library, environment: environment(directory),
-            running: [Naming.normalized("com.apple.logic10"): "Logic Pro"]
+            running: [Naming.normalized("com.apple.logic10"): ["Logic Pro"]]
         )
         #expect(open.removable.isEmpty)
-        #expect(Set(open.inUse.map(\.name)) == ["Logic Pro"])
+        #expect(open.appsToQuit == ["Logic Pro"])
         #expect(open.inUse.count == 3)
     }
 
@@ -665,7 +678,7 @@ struct SpaceRemovalTests {
         let plan = await SpaceRemoval.plan(
             for: item(directory),
             environment: environment(directory),
-            running: ["comspotifyclient": "Spotify", "client": "Spotify"]
+            running: ["comspotifyclient": ["Spotify"], "client": ["Spotify"]]
         )
 
         #expect(plan.removable.map(\.lastPathComponent) == ["com.gone.app"])
@@ -737,7 +750,7 @@ struct SpaceRemovalTests {
 
         let plan = await SpaceRemoval.plan(
             for: item, environment: environment(directory),
-            running: [Naming.normalized("ABCDE12345.org.example.shared"): "Chat Example"]
+            running: [Naming.normalized("ABCDE12345.org.example.shared"): ["Chat Example"]]
         )
 
         let group = { (url: URL) in url.pathComponents.dropLast(3).last ?? "" }
@@ -827,7 +840,7 @@ struct SpaceRemovalTests {
         try directory.file("home/Library/Caches/com.spotify.client/audio.db")
         try directory.file("home/Library/Caches/com.gone.app/old.db")
         try directory.file("home/Library/Caches/Coursier/v1/https/repo.jar")
-        let running = ["comspotifyclient": "Spotify"]
+        let running: [String: Set<String>] = ["comspotifyclient": ["Spotify"]]
 
         let plan = await SpaceRemoval.plan(for: item(directory), environment: environment(directory), running: running)
         let now = await SpaceRemoval.movableNow(
@@ -845,12 +858,12 @@ struct SpaceRemovalTests {
         let plan = await SpaceRemoval.plan(for: item(directory), environment: environment(directory), running: [:])
 
         let now = await SpaceRemoval.movableNow(
-            in: item(directory), environment: environment(directory), running: ["comspotifyclient": "Spotify"]
+            in: item(directory), environment: environment(directory), running: ["comspotifyclient": ["Spotify"]]
         )
 
         #expect(plan.removable.map(\.lastPathComponent).sorted() == ["com.gone.app", "com.spotify.client"])
         #expect(now.removable.map(\.lastPathComponent) == ["com.gone.app"])
-        #expect(now.inUse.map { "\($0.url.lastPathComponent): \($0.name)" } == ["com.spotify.client: Spotify"])
+        #expect(now.inUse.map { "\($0.url.lastPathComponent): \($0.names)" } == [#"com.spotify.client: ["Spotify"]"#])
     }
 
     /// Many cache and log folders are named after the app rather than its bundle identifier, such as `Firefox`,
@@ -909,6 +922,64 @@ struct SpaceRemovalTests {
         )
 
         #expect(plan.appsToQuit == ["Zed"], "the note would read \(plan.appsToQuit.formatted(.list(type: .and)))")
+    }
+
+    @Test func namesTheOpenAppAndNeverAHelperInsideIt() {
+        let browser = "/Applications/Browser Example.app"
+        let process = { (identifier: String, place: String, hasADockIcon: Bool) in
+            RunningCopies.Process(
+                identifier: 1, bundleIdentifier: identifier, bundleURL: URL(filePath: place), isRegularApp: hasADockIcon
+            )
+        }
+        let content = process("org.example.content", "\(browser)/Contents/MacOS/Content.app", false)
+        let names = SpaceRemoval.namesOfRunningApps([
+            process("org.example.browser", browser, true), content,
+            process("org.example.simulator", "\(browser)/Contents/Applications/Simulator.app", true),
+        ])
+
+        #expect(names["orgexamplecontent"] == ["Browser Example"])
+        #expect(names["orgexamplesimulator"] == ["Simulator"], "an app of its own, which stays open without the other")
+        #expect(names["example"] == ["Browser Example", "Simulator"])
+        #expect(SpaceRemoval.namesOfRunningApps([content])["orgexamplecontent"] == ["Content"])
+    }
+
+    @Test func listsWhatAnExtensionUsesAndAsksToQuitNothing() async throws {
+        let directory = try TemporaryDirectory()
+        for name in ["org.example.browser", "org.example.browser.share", "org.example.service"] {
+            try directory.file("home/Library/Caches/\(name)/Cache.db")
+        }
+        let process = { (identifier: String, place: String) in
+            RunningCopies.Process(
+                identifier: 1, bundleIdentifier: identifier, bundleURL: URL(filePath: place), isRegularApp: false
+            )
+        }
+        let extensions = [
+            process("org.example.browser.share", "/Applications/Browser.app/Contents/PlugIns/Share.appex"),
+            process("org.example.service", "/Library/Example/XPCServices/Service.xpc"),
+        ]
+
+        let plan = await SpaceRemoval.plan(
+            for: item(directory), environment: environment(directory), running: extensions
+        )
+
+        #expect(plan.appsToQuit.isEmpty)
+        #expect(plan.suggested.map(\.lastPathComponent) == ["org.example.browser"])
+        #expect(Set(plan.heldBack.filter { $0.value == .usedByAnExtension }.keys.map(\.lastPathComponent)) == [
+            "org.example.browser.share", "org.example.service",
+        ])
+        #expect(plan.selectableRows(canUseHelper: false).selectable.count == 3)
+    }
+
+    @Test func namesEveryOpenAppThatSharesAFolder() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("home/Library/Caches/Adobe/Shared/data_0")
+        let open = ["photo", "video"].map {
+            RunningCopies.Process(identifier: 1, bundleIdentifier: "com.adobe.example\($0)", bundleURL: nil)
+        }
+
+        let plan = await SpaceRemoval.plan(for: item(directory), environment: environment(directory), running: open)
+
+        #expect(plan.appsToQuit == ["com.adobe.examplephoto", "com.adobe.examplevideo"])
     }
 
     /// A cache folder is not always only a cache. A JetBrains IDE and Android Studio keep `LocalHistory` (the
@@ -1070,7 +1141,7 @@ struct SpaceRemovalTests {
         let plan = await SpaceRemoval.plan(
             for: item(directory),
             environment: environment(directory),
-            running: ["comopenapp": "Open"]
+            running: ["comopenapp": ["Open"]]
         )
 
         #expect(plan.sizes.keys.map(\.lastPathComponent) == ["com.gone.app"])

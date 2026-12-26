@@ -34,14 +34,18 @@ public enum RunningCopies {
             )
         }
 
-        /// True for part of macOS, which starts it again when needed: anything in `/System` but the apps people open,
-        /// which have their icon in the Dock. macOS 27 starts Siri AI from `/System/Applications` with none.
+        /// True for part of macOS, which starts it again when needed. macOS 27 starts Siri AI from the system's own
+        /// Applications folder with no icon in the Dock, and the content processes of WebKit come with no place.
         var isPartOfMacOS: Bool {
-            guard let bundleURL else { return false }
+            guard let bundleURL else { return bundleIdentifier.map(ProtectedData.isApplesName) == true }
             let path = PathPattern.comparablePath(of: bundleURL)
-            guard PathComponents.isPath(path, inside: "/System") else { return false }
-            if PathComponents.isPath(path, inside: "/System/Volumes/Data") { return false }
-            return !PathComponents.isPath(path, inside: "/System/Applications") || !isRegularApp
+            if OpenFiles.isMacOSsOwn(path) { return true }
+            return !isRegularApp && PathComponents.isPath(path, inside: "/System")
+                && !PathComponents.isPath(path, inside: "/System/Volumes/Data")
+        }
+
+        var isAnExtensionOrService: Bool {
+            ["appex", "xpc"].contains(bundleURL?.pathExtension)
         }
 
         /// The name a person knows it by: its bundle's name as Finder shows it, else its identifier.

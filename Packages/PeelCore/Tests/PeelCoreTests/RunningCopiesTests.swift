@@ -20,6 +20,22 @@ struct RunningCopiesTests {
         #expect(!mail.isPartOfMacOS)
     }
 
+    @Test func aServiceOfMacOSIsPartOfItWhereverItRunsFrom() {
+        let isPartOfMacOS = { (identifier: String?, place: String?) in
+            RunningCopies.Process(
+                identifier: 1, bundleIdentifier: identifier, bundleURL: place.map { URL(filePath: $0) },
+                isRegularApp: false
+            ).isPartOfMacOS
+        }
+
+        #expect(isPartOfMacOS("com.apple.sharingd", "/usr/libexec/sharingd"))
+        #expect(isPartOfMacOS(nil, "/usr/sbin/universalaccessd"))
+        #expect(isPartOfMacOS("com.apple.WebKit.WebContent", nil))
+        #expect(!isPartOfMacOS("org.example.tide", nil))
+        #expect(!isPartOfMacOS("com.apple.dt.Xcode", "/Applications/Xcode.app"))
+        #expect(!isPartOfMacOS("org.example.tide", "/System/Volumes/Data/Applications/Tide.app"))
+    }
+
     @Test func aProcessInsideAnotherAppQuitsWithIt() {
         let firefox = URL(filePath: "/Applications/Firefox.app")
         let content = firefox.appending(path: "Contents/MacOS/plugin-container.app")

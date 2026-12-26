@@ -653,7 +653,7 @@ final class MadeUpPages {
     private static var plan: SpaceRemoval.Plan {
         let inside = (0..<14).map { library("Caches/org.example.cache\($0)") }
         var plan = SpaceRemoval.Plan(
-            removable: inside, inUse: [(library("Caches/open"), "Reef")], leftToDeveloper: [library("Caches/pip")],
+            removable: inside, inUse: [(library("Caches/open"), ["Reef"])], leftToDeveloper: [library("Caches/pip")],
             sizes: Dictionary(uniqueKeysWithValues: inside.map { ($0, 4_096_000) })
         )
         plan.heldBack = [inside[2]: .writtenRecently, inside[5]: .holdsDocuments]

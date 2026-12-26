@@ -158023,6 +158023,7 @@
         }
       }
     },
+    "Not selected: an extension or service that macOS runs for an app may be using this right now." : {},
     "Not selected: an open zsh loads completions from here as it needs them, and would lose them until it starts again." : {
       "localizations" : {
         "cs" : {
