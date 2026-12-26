@@ -369,10 +369,12 @@ public enum Installers {
             }
             if item.heldBack == .inTheCloud { item.syncedBy = syncKeeper(item.url) }
             if item.heldBack == .openInAProgram { item.openBy = openFiles.holders(of: item.url) }
-            guard item.requiresPrivileges, item.heldBack?.cannotBeMoved != true, reach.isBeyond(item.url) else {
-                return item
+            guard item.heldBack?.cannotBeMoved != true else { return item }
+            if let nobody = FileAccess.whyNobodyCanMove(item.url) {
+                item.heldBack = nobody
+            } else if item.requiresPrivileges, reach.isBeyond(item.url) {
+                item.heldBack = .beyondTheHelper
             }
-            item.heldBack = .beyondTheHelper
             return item
         }
         return InstallerScan(

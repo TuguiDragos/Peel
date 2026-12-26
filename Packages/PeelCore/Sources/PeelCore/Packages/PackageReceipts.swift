@@ -616,8 +616,8 @@ public enum PackageReceipts {
                 ?? (isShared ? .sharedWithEveryone : nil) ?? (isFilledByOthers ? .holdsWhatOthersPut : nil)
             let heldBack: HoldBack? = if SignInPlugIns.isOne(url, root: volume) {
                 .signInPlugIn
-            } else if parent.isOnAReadOnlyDisk {
-                .onAReadOnlyDisk
+            } else if let nobody = parent.whyNobodyCanMove(url) {
+                nobody
             } else if requiresPrivileges && reach.isBeyond(url) {
                 .beyondTheHelper
             } else {

@@ -59,10 +59,10 @@ public struct FoundFile: Sendable, Hashable, Identifiable {
     public var identity: FileIdentity?
     /// Why Peel doesn't recommend moving it, or nil.
     public var heldBack: HoldBack?
-    /// True when it is on a disk mounted to be read only, so nothing can move it.
-    public var isOnAReadOnlyDisk = false
+    /// Why nobody can move it, an administrator included (`ParentAccess.whyNobodyCanMove(_:)`).
+    public var whyNobodyCanMove: HoldBack?
     /// True when File Search leaves it where it is: only an administrator could move it, or nobody can.
-    public var isLeftAlone: Bool { requiresPrivileges || isOnAReadOnlyDisk }
+    public var isLeftAlone: Bool { requiresPrivileges || whyNobodyCanMove != nil }
 
     public var id: URL { url }
 
@@ -258,16 +258,17 @@ public enum FileSearch {
                     results.isTruncated = true
                     break listing
                 }
+                let parent = ParentAccess(url.deletingLastPathComponent())
                 results.files.append(FoundFile(
                     url: url,
                     size: ReclaimableSpace.of(url),
                     length: Int64(candidate.info.st_size),
                     modificationDate: Date(timeIntervalSince1970: TimeInterval(candidate.info.st_mtimespec.tv_sec)),
-                    requiresPrivileges: FileAccess.requiresPrivilegesToRemove(url),
+                    requiresPrivileges: parent.requiresPrivileges(toRemove: url),
                     belongsToAnApp: candidate.belongsToAnApp,
                     identity: FileIdentity(candidate.info),
                     heldBack: heldBack(url, environment: environment, repositories: &repositories),
-                    isOnAReadOnlyDisk: FileAccess.isOnAReadOnlyDisk(url)
+                    whyNobodyCanMove: parent.whyNobodyCanMove(url)
                 ))
             }
         }

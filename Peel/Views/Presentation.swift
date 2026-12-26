@@ -462,6 +462,7 @@ extension TrashFailure.Reason {
         case .notTheSameBytes: String(localized: "Read again, it does not hold the same bytes as the copy Peel was keeping, so Peel left it.", bundle: bundle)
         case .notPermitted: String(localized: "macOS did not allow it and did not say why. Home shows which permissions Peel is missing.", bundle: bundle)
         case .locked: String(localized: "It is locked. In Finder, choose File > Get Info and deselect Locked, then try again.", bundle: bundle)
+        case .folderLocked: String(localized: "The folder it is in is locked. In Finder, choose File > Get Info for that folder and deselect Locked, then try again.", bundle: bundle)
         case .needsHelper: String(localized: "It needs administrator access, which the Peel helper provides. Settings > Helper says what the helper needs.", bundle: bundle)
         case .movedWithoutATrace: String(localized: "It is in the Trash, but macOS didn’t say where, so it can only be put back from Finder.", bundle: bundle)
         case .somethingElseMoved(let name): String(localized: "Something else was at that path by the time it moved. It is in the Trash as \(name), and Finder can put it back.", bundle: bundle)
@@ -538,6 +539,10 @@ extension TrashFailure.Reason {
             return several
                 ? String(localized: "They are locked. In Finder, choose File > Get Info for each and deselect Locked, then drag them to the Trash.", bundle: bundle)
                 : String(localized: "It is locked. In Finder, choose File > Get Info and deselect Locked, then drag it to the Trash.", bundle: bundle)
+        case .folderLocked:
+            return several
+                ? String(localized: "The folder each is in is locked. In Finder, choose File > Get Info for that folder and deselect Locked, then drag them to the Trash.", bundle: bundle)
+                : String(localized: "The folder it is in is locked. In Finder, choose File > Get Info for that folder and deselect Locked, then drag it to the Trash.", bundle: bundle)
         case .heldOpen(let processes), .heldOpenByAJob(let processes), .heldOpenWithoutADockIcon(let processes):
             let names = processes.formatted(.list(type: .and))
             return several
@@ -559,6 +564,7 @@ extension TrashFailure.Reason {
         case .lastCopy: String(localized: "The copies Peel was keeping have changed or moved since the scan, so these may be the last ones, and Peel left them. Scan again to review them.", bundle: bundle)
         case .notTheSameBytes: String(localized: "Read again, they do not hold the same bytes as the copies Peel was keeping, so Peel left them.", bundle: bundle)
         case .locked: String(localized: "They are locked. In Finder, choose File > Get Info for each and deselect Locked, then try again.", bundle: bundle)
+        case .folderLocked: String(localized: "The folder each is in is locked. In Finder, choose File > Get Info for that folder and deselect Locked, then try again.", bundle: bundle)
         case .needsHelper: String(localized: "They need administrator access, which the Peel helper provides. Settings > Helper says what the helper needs.", bundle: bundle)
         case .movedWithoutATrace: String(localized: "They are in the Trash, but macOS did not say where, so they can only be put back from Finder.", bundle: bundle)
         case .somethingElseMoved(let name): String(localized: "Something else was at those paths by the time they moved. Each is in the Trash as \(name), and Finder can put it back.", bundle: bundle)

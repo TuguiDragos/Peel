@@ -24,6 +24,26 @@ struct SharedReasonsTextTests {
         #expect(HoldBack.closedByPermissions.explanation.key == "Not selected: its own permissions keep your account out, which Full Disk Access does not change.")
     }
 
+    @Test func aFileAndAPlugInNobodyCanMoveSayWhy() {
+        func file(_ whyNobodyCanMove: HoldBack?, needsAnAdministrator: Bool = false) -> FoundFile {
+            FoundFile(
+                url: URL(filePath: "/org.example/Hxe"), size: 1, length: 1, modificationDate: .distantPast,
+                requiresPrivileges: needsAnAdministrator, whyNobodyCanMove: whyNobodyCanMove
+            )
+        }
+        var plugIn = Plugin(
+            url: URL(filePath: "/org.example/Hxe.vst3"), name: "Hxe", bundleIdentifier: nil, version: nil, category: .vst3,
+            isInstalledForAllUsers: false, size: 1, requiresPrivileges: false, refusal: nil
+        )
+
+        #expect(file(nil).whyItStays == nil && plugIn.whyItStays == nil)
+        #expect(file(nil, needsAnAdministrator: true).whyItStays?.key
+            == "File Search moves only what your account can move. Use Finder for this one.")
+        plugIn.whyNobodyCanMove = .locked
+        #expect(file(.locked).whyItStays == HoldBack.locked.explanation)
+        #expect(plugIn.whyItStays == HoldBack.locked.explanation)
+    }
+
     @Test func aSystemExtensionRowSaysWhoRemovesItTheSameOn26And27() {
         #expect(HoldBack.systemExtension.explanation.key == "Left alone: macOS removes this system extension only when its app goes to the Trash in Finder. If the app is gone, install it again, use the feature that needs the extension and allow it when macOS asks, then move the app to the Trash in Finder and restart.")
         #expect(HoldBack.deletableSystemExtension.explanation.key == "Left alone: only macOS removes this system extension. Delete it in System Settings > General > Login Items & Extensions > By Category > Network Extensions.")

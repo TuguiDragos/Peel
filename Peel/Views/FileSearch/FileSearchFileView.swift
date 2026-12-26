@@ -35,12 +35,8 @@ struct FileSearchFileView: View {
                 LabeledContent("Modified") {
                     Text(file.modificationDate, format: .sinceNow)
                 }
-                if file.isOnAReadOnlyDisk {
-                    Text("This disk cannot be changed, so nothing on it can be moved.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                } else if file.requiresPrivileges {
-                    Text("File Search moves only what your account can move. Use Finder for this one.")
+                if let whyItStays = file.whyItStays {
+                    Text(whyItStays)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -66,5 +62,13 @@ struct FileSearchFileView: View {
         .groupedForm()
         .navigationTitle(Text(verbatim: file.url.lastPathComponent))
         .toolbar(removing: .title)
+    }
+}
+
+extension FoundFile {
+    /// Why File Search leaves the file where it is, or nil for one it can move.
+    var whyItStays: LocalizedStringResource? {
+        whyNobodyCanMove?.explanation ?? (requiresPrivileges
+            ? "File Search moves only what your account can move. Use Finder for this one." : nil)
     }
 }

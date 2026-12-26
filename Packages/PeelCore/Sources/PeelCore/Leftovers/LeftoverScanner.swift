@@ -648,8 +648,8 @@ public struct LeftoverScanner: Sendable {
             (.holdsALibrary, nil)
         } else if work == .found {
             (.holdsWorkKeptInACache, nil)
-        } else if parent.isOnAReadOnlyDisk {
-            (.onAReadOnlyDisk, nil)
+        } else if let nobody = parent.whyNobodyCanMove(url) {
+            (nobody, nil)
         } else if [wallet, library, work].contains(.tooMany) {
             (.tooManyToLookThrough, nil)
         } else if !requiresPrivileges, [wallet, library, work].contains(.notKnown) {

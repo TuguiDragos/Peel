@@ -122,8 +122,8 @@ final class RemovalPlan: UninstallPlan {
         uninstallation?.isAppBeyondTheHelper ?? false
     }
 
-    var isAppOnAReadOnlyDisk: Bool {
-        uninstallation?.isAppOnAReadOnlyDisk ?? false
+    var whyNobodyCanMoveTheApp: HoldBack? {
+        uninstallation?.whyNobodyCanMoveTheApp
     }
 
     var isAppInTheTrash: Bool {

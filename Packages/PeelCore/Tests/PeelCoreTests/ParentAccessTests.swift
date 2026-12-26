@@ -45,5 +45,8 @@ struct ParentAccessTests {
         let result = await service.trash([folder], usingHelperFor: [])
         #expect(result.failures.map(\.reason) == [.locked])
         #expect(!folder.isMissing)
+        let inside = folder.appending(path: "cache.db")
+        #expect(!FileAccess.requiresPrivilegesToRemove(inside))
+        #expect(await service.trash([inside], usingHelperFor: []).failures.map(\.reason) == [.folderLocked])
     }
 }

@@ -47,6 +47,26 @@ struct PluginsTests {
         #expect(scan.unreadable.map(\.lastPathComponent) == ["Vendor"])
     }
 
+    @Test func saysWhichPlugInIsLockedInFinder() async throws {
+        let directory = try TemporaryDirectory()
+        for name in ["Reverb", "Synth"] {
+            try directory.directory("home/Library/Audio/Plug-Ins/VST3/\(name).vst3/Contents")
+        }
+        let reverb = directory.url.appending(path: "home/Library/Audio/Plug-Ins/VST3/Reverb.vst3")
+        let path = reverb.path(percentEncoded: false)
+        #expect(chflags(path, UInt32(UF_IMMUTABLE)) == 0)
+        defer { chflags(path, 0) }
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+
+        let scan = await Plugins.scan(environment: environment)
+
+        #expect(scan.plugins.map(\.name) == ["Reverb", "Synth"])
+        #expect(scan.plugins.map(\.whyNobodyCanMove) == [.locked, nil])
+    }
+
     @Test func readsAPlugInsLocalizedNameAgainAfterAnUpdate() throws {
         let directory = try TemporaryDirectory()
         let info = try PropertyListSerialization.data(

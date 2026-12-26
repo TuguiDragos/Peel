@@ -261,11 +261,7 @@ struct FileSearchList: View {
 
     static func warning(for file: FoundFile) -> String? {
         let lines = [
-            file.isOnAReadOnlyDisk
-                ? String(localized: "This disk cannot be changed, so nothing on it can be moved.")
-                : file.requiresPrivileges
-                ? String(localized: "File Search moves only what your account can move. Use Finder for this one.")
-                : nil,
+            file.whyItStays.map { String(localized: $0) },
             file.belongsToAnApp
                 ? String(localized: "An app keeps this in its Library folder, and may be using it right now.")
                 : nil,

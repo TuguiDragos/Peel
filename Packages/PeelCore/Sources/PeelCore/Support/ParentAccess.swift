@@ -9,6 +9,8 @@ struct ParentAccess {
     /// True when the folder is on a disk mounted to be read only (`access(2)` fails with `EROFS`), where nobody can
     /// move anything, an administrator included.
     let isOnAReadOnlyDisk: Bool
+    /// True when the folder is locked in Finder, so nothing directly in it leaves it, whoever asks.
+    let isLocked: Bool
     /// Who owns the folder, when it is sticky.
     let stickyOwner: uid_t?
 
@@ -18,38 +20,50 @@ struct ParentAccess {
         let answer = access(path, W_OK)
         isWritable = answer == 0
         isOnAReadOnlyDisk = answer != 0 && errno == EROFS
-        stickyOwner = stat(path, &info) == 0 && info.st_mode & S_ISVTX != 0 ? info.st_uid : nil
+        let isThere = stat(path, &info) == 0
+        isLocked = isThere && info.st_flags & UInt32(UF_IMMUTABLE) != 0
+        stickyOwner = isThere && info.st_mode & S_ISVTX != 0 ? info.st_uid : nil
     }
 
-    /// False on a disk mounted to be read only, where an administrator can't move it either.
+    /// False for what an administrator can't move either.
     func requiresPrivileges(toRemove url: URL) -> Bool {
         requiresPrivileges(toRemove: url, whose: Self.status(of: url))
     }
 
     private func requiresPrivileges(toRemove url: URL, whose status: stat?) -> Bool {
-        guard !isOnAReadOnlyDisk else { return false }
+        guard whyNobodyCanMove(whose: status) == nil else { return false }
         guard isWritable else { return true }
         guard let status else { return false }
         if let stickyOwner,
            Self.stickyFolderKeeps(itemOwnedBy: status.st_uid, folderOwnedBy: stickyOwner, from: getuid()) {
             return true
         }
-        // A lock keeps an administrator out too, and the move says it is locked.
-        let isLocked = status.st_flags & (UInt32(UF_IMMUTABLE) | UInt32(SF_IMMUTABLE)) != 0
+        // The system's own lock keeps an administrator out too.
+        let isLocked = status.st_flags & UInt32(SF_IMMUTABLE) != 0
         guard status.st_mode & S_IFMT == S_IFDIR else { return false }
         return !isLocked && access(url.path(percentEncoded: false), W_OK) != 0
     }
 
-    /// Why `url` would stay in this folder, which a scan says before the person chooses it.
-    func whyItStays(_ url: URL) -> HoldBack? {
+    /// Why nobody can take `url` out of this folder, an administrator included.
+    func whyNobodyCanMove(_ url: URL) -> HoldBack? {
+        whyNobodyCanMove(whose: Self.status(of: url))
+    }
+
+    private func whyNobodyCanMove(whose status: stat?) -> HoldBack? {
         if isOnAReadOnlyDisk { return .onAReadOnlyDisk }
-        let status = Self.status(of: url)
         if let status, status.st_flags & UInt32(UF_IMMUTABLE) != 0 { return .locked }
+        return isLocked ? .inALockedFolder : nil
+    }
+
+    /// Why `url` would stay in this folder with only this account asking, which a scan says before the person chooses
+    /// it.
+    func whyItStays(_ url: URL) -> HoldBack? {
+        let status = Self.status(of: url)
+        if let nobody = whyNobodyCanMove(whose: status) { return nobody }
         guard requiresPrivileges(toRemove: url, whose: status) else { return nil }
-        let folder = url.deletingLastPathComponent()
-        if FileAccess.isLockedInFinder(folder) { return .inALockedFolder }
         // What macOS guards for privacy takes a permission of Peel, not an administrator.
-        return [url, folder].contains(where: FileAccess.isProtectedByPrivacy) ? nil : .beyondTheHelper
+        return [url, url.deletingLastPathComponent()].contains(where: FileAccess.isProtectedByPrivacy)
+            ? nil : .beyondTheHelper
     }
 
     private static func status(of url: URL) -> stat? {

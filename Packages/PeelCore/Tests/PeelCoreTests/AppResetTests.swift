@@ -62,6 +62,21 @@ struct AppResetTests {
     }
 
     /// The confirmation names what a group costs only when something of that group is selected.
+    @Test func listsASettingsFileLockedInFinderAndNeverSelectsIt() async throws {
+        let directory = try TemporaryDirectory()
+        let settings = try directory.file("Library/Preferences/com.example.app.plist", bytes: 4096)
+        try directory.file("Library/Caches/com.example.app/cache", bytes: 4096)
+        let path = settings.path(percentEncoded: false)
+        #expect(chflags(path, UInt32(UF_IMMUTABLE)) == 0)
+        defer { chflags(path, 0) }
+
+        let reset = await AppReset.prepare(app(), installedApps: [app()], environment: home(directory))
+
+        let reasons = Dictionary(uniqueKeysWithValues: reset.items.map { ($0.kind, $0.whyNobodyCanMove) })
+        #expect(reasons == [.preferences: .locked, .caches: nil])
+        #expect(reset.suggestedSelection.map(\.lastPathComponent) == ["com.example.app"])
+    }
+
     @Test func tellsWhichGroupsASelectionReaches() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("Library/Preferences/com.example.app.plist", bytes: 4096)

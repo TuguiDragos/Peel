@@ -148,11 +148,11 @@ struct SearchingTests {
         let disk = try await ScratchVolume(fileSystem: "APFS", mountedAt: directory.url.appending(path: "Disk"))
         let file = disk.url.appending(path: "Tool.dmg")
         try Data(count: 16).write(to: file)
-        #expect(!FileAccess.isOnAReadOnlyDisk(file))
+        #expect(FileAccess.whyNobodyCanMove(file) == nil)
 
         try await disk.remount(at: disk.url, readOnly: true)
 
-        #expect(FileAccess.isOnAReadOnlyDisk(file))
+        #expect(FileAccess.whyNobodyCanMove(file) == .onAReadOnlyDisk)
         #expect(!FileAccess.requiresPrivilegesToRemove(file), "an administrator can't move it either")
         withExtendedLifetime(disk) {}
     }
@@ -162,7 +162,7 @@ struct SearchingTests {
         let url = try directory.file("a.dmg")
         let file = FoundFile(
             url: url, size: 16, length: 16, modificationDate: .now, requiresPrivileges: false,
-            identity: FileIdentity.of(url), isOnAReadOnlyDisk: true
+            identity: FileIdentity.of(url), whyNobodyCanMove: .onAReadOnlyDisk
         )
         var selection = SearchSelection()
 

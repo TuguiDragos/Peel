@@ -103,6 +103,25 @@ struct FileSearchTests {
         return try #require(FileSearch.makeQuery(for: criteria))
     }
 
+    @Test func aFileLockedInFinderIsListedAndLeftAlone() throws {
+        let directory = try TemporaryDirectory()
+        let paths = try ["free.txt", "locked.txt"].map {
+            try directory.file("home/\($0)", bytes: 16).path(percentEncoded: false)
+        }
+        #expect(chflags(paths[1], UInt32(UF_IMMUTABLE)) == 0)
+        defer { chflags(paths[1], 0) }
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url
+        )
+
+        let results = FileSearch.results(from: paths, environment: environment, refusal: { _ in nil })
+
+        let found = Dictionary(uniqueKeysWithValues: results.files.map { ($0.url.lastPathComponent, $0) })
+        #expect(found.mapValues(\.whyNobodyCanMove) == ["free.txt": nil, "locked.txt": .locked])
+        #expect(found["locked.txt"]?.isLeftAlone == true && found["free.txt"]?.isLeftAlone == false)
+    }
+
     @Test func aStoppedSearchStopsJudgingWhatItFound() async throws {
         let directory = try TemporaryDirectory()
         let paths = try (1...5).map { try directory.file("home/file\($0).txt", bytes: 16).path(percentEncoded: false) }

@@ -25,6 +25,22 @@ struct SpaceRemovalTests {
         #expect(moving.failures.map(\.reason) == [.heldOpen(by: ["Example"]), .changedSinceScan])
     }
 
+    @Test func whatIsLockedInFinderIsLeftAloneWithTheReason() async throws {
+        let directory = try TemporaryDirectory()
+        for name in ["org.example.locked", "org.example.free"] {
+            try directory.file("home/Library/Caches/\(name)/data.db")
+        }
+        let path = directory.url.appending(path: "home/Library/Caches/org.example.locked").path(percentEncoded: false)
+        #expect(chflags(path, UInt32(UF_IMMUTABLE)) == 0)
+        defer { chflags(path, 0) }
+
+        let plan = await SpaceRemoval.plan(for: item(directory), environment: environment(directory), running: [:])
+
+        let reasons = Dictionary(uniqueKeysWithValues: plan.heldBack.map { ($0.key.lastPathComponent, $0.value) })
+        #expect(reasons == ["org.example.locked": .locked])
+        #expect(plan.selectableRows(canUseHelper: true).selectable.map(\.lastPathComponent) == ["org.example.free"])
+    }
+
     @Test func whatThePersonChoseGoesUnlessItWasWrittenSinceThePlan() async throws {
         let directory = try TemporaryDirectory()
         var caches = item(directory)

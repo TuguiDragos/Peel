@@ -738,6 +738,25 @@ struct InstallersTests {
         #expect(heldBack["Other-3.dmg"] == .some(nil))
     }
 
+    @Test func anInstallerLockedInFinderIsLeftAloneWithTheReason() async throws {
+        let directory = try TemporaryDirectory()
+        let locked = try directory.file("home/Downloads/Tool-1.dmg", bytes: 400_000)
+        try directory.file("home/Desktop/Tool-2.dmg", bytes: 400_000)
+        let paths = [locked, locked.deletingLastPathComponent()].map { $0.path(percentEncoded: false) }
+        defer { for path in paths { chflags(path, 0) } }
+
+        for (path, reason) in zip(paths, [HoldBack.locked, .inALockedFolder]) {
+            for other in paths { chflags(other, other == path ? UInt32(UF_IMMUTABLE) : 0) }
+            let scan = await Installers.scan(
+                installedApps: [], home: directory.url.appending(path: "home", directoryHint: .isDirectory),
+                root: directory.url.appending(path: "root", directoryHint: .isDirectory), minimumSize: 100_000
+            )
+
+            #expect(scan.items.first { $0.name == "Tool-1.dmg" }?.heldBack == reason)
+            #expect(scan.items.movableItems(canUseHelper: true).map(\.name) == ["Tool-2.dmg"])
+        }
+    }
+
     /// An item only an administrator can move goes through the helper, which takes a macOS installer from
     /// Applications and anything in the home's Library, and nothing else in the home folder. One it would refuse
     /// cannot be selected at all.

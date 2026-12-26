@@ -40,6 +40,8 @@ public struct Plugin: Sendable, Hashable, Identifiable {
     /// Why Peel would refuse to move it, such as an exclusion, exclusions not read yet, or a folder inside that macOS
     /// won't let Peel look into. Such a plug-in is listed and never offered.
     public let refusal: GuardRefusal?
+    /// Why nobody can move it, an administrator included (`ParentAccess.whyNobodyCanMove(_:)`).
+    public var whyNobodyCanMove: HoldBack?
     /// True when, moved through Peel's helper, it could not come back from History: code is loaded from its folder,
     /// and it isn't root's alone (the helper's `.loadsCode`).
     public var staysInTheTrash = false
@@ -248,6 +250,7 @@ public enum Plugins {
                 requiresPrivileges: requiresPrivileges,
                 refusal: removalGuard.refusal(of: item.url)
             )
+            plugin.whyNobodyCanMove = folder.whyNobodyCanMove(item.url)
             plugin.staysInTheTrash = requiresPrivileges
                 && reach.refusal(ofPuttingBack: item.url, at: item.url) == .loadsCode
             plugin.isMailsCopy = item.isMailsCopy

@@ -1147,11 +1147,15 @@ struct PrivacyResetTests {
         let directory = try TemporaryDirectory()
         let url = try directory.directory("Applications/Locked.app")
         let locked = InstalledApp(url: url, bundleIdentifier: "org.example.locked", name: "Locked")
-        #expect(chflags(url.path(percentEncoded: false), UInt32(UF_IMMUTABLE)) == 0)
-        defer { chflags(url.path(percentEncoded: false), 0) }
+        let paths = [url, url.deletingLastPathComponent()].map { $0.path(percentEncoded: false) }
+        defer { for path in paths { chflags(path, 0) } }
 
-        #expect(await PrivacyReset.goingNow([locked], with: service(in: directory)).isEmpty)
-        #expect(await service(in: directory).refusalsNow(ofApps: [url], lettingTheirProgramsRun: []) == [url: .locked])
+        for (path, reason) in zip(paths, [TrashFailure.Reason.locked, .folderLocked]) {
+            for other in paths { chflags(other, other == path ? UInt32(UF_IMMUTABLE) : 0) }
+            #expect(await PrivacyReset.goingNow([locked], with: service(in: directory)).isEmpty)
+            let refusals = await service(in: directory).refusalsNow(ofApps: [url], lettingTheirProgramsRun: [])
+            #expect(refusals == [url: reason])
+        }
     }
 
     /// macOS keeps one set of permissions for every copy of an app, so no copy is reset while one that was to go stays.

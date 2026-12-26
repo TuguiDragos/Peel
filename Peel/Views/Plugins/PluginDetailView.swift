@@ -79,8 +79,8 @@ struct PluginDetailView: View {
 
             Section {
                 RemovalsHeldBanner()
-                if let refusal = plugin.refusal {
-                    Text(refusal.explanation)
+                if let whyItStays = plugin.whyItStays {
+                    Text(whyItStays)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -97,7 +97,7 @@ struct PluginDetailView: View {
                     isConfirmingRemoval = true
                 }
                 .buttonStyle(keptAtRest: .borderedProminent)
-                .disabled(isLocked || plugin.refusal != nil || plugins.isRemoving || !history.mayMove)
+                .disabled(isLocked || plugin.whyItStays != nil || plugins.isRemoving || !history.mayMove)
                 // Off from the start of a scan, it dims only once the page does.
                 .rests(while: plugins.isScanning)
             }
@@ -131,11 +131,15 @@ struct PluginDetailView: View {
     }
 
     private var isLocked: Bool {
-        plugin.requiresPrivileges && plugin.refusal == nil && !helper.canAct
+        plugin.requiresPrivileges && plugin.whyItStays == nil && !helper.canAct
     }
 }
 
 extension Plugin {
+    var whyItStays: LocalizedStringResource? {
+        refusal?.explanation ?? whyNobodyCanMove?.explanation
+    }
+
     /// What the question before a move says, a paragraph each.
     var whenMoved: [LocalizedStringResource] {
         let forAllUsers: [LocalizedStringResource] = isInstalledForAllUsers

@@ -77,13 +77,42 @@ struct UninstallationTests {
 
         let plan = await Uninstallation.prepare(app, installedApps: [app], environment: environment)
 
-        #expect(plan.isAppOnAReadOnlyDisk && !plan.appRequiresPrivileges && !plan.isAppBeyondTheHelper)
+        #expect(plan.whyNobodyCanMoveTheApp == .onAReadOnlyDisk)
+        #expect(!plan.appRequiresPrivileges && !plan.isAppBeyondTheHelper)
         #expect(plan.appStays(canUseHelper: true) && plan.selectable(canUseHelper: true).isEmpty)
         let cache = try #require(plan.scan.leftovers.first { $0.url.lastPathComponent == "org.example.reader" })
         #expect(cache.match.heldBack == .onAReadOnlyDisk && !cache.requiresPrivileges)
         let why = UninstallCommand.whyItStays(plan)?.description ?? ""
         #expect(why.contains("can only be read") && !why.contains("administrator"), "\(why)")
         withExtendedLifetime(disk) {}
+    }
+
+    @Test func whatIsLockedInFinderStaysAtTheUninstallWithTheReason() async throws {
+        let directory = try TemporaryDirectory()
+        let settings = try directory.file("home/Library/Preferences/org.example.reader.plist")
+        try directory.file("home/Library/Caches/org.example.reader/cache.db")
+        let bundle = try directory.directory("Applications/Reader.app")
+        let locked = [settings, bundle].map { $0.path(percentEncoded: false) }
+        #expect(chflags(locked[0], UInt32(UF_IMMUTABLE)) == 0)
+        defer { for path in locked { chflags(path, 0) } }
+        let app = InstalledApp(url: bundle, bundleIdentifier: "org.example.reader", name: "Reader")
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+
+        let plan = await Uninstallation.prepare(app, installedApps: [app], environment: environment)
+        #expect(chflags(locked[1], UInt32(UF_IMMUTABLE)) == 0)
+        let ofALockedApp = await Uninstallation.prepare(app, installedApps: [app], environment: environment)
+
+        let reasons = plan.scan.leftovers.map { ($0.url.lastPathComponent, $0.match.heldBack) }
+        #expect(reasons.first { $0.0 == "org.example.reader.plist" }?.1 == .locked)
+        let suggested = plan.suggestedSelection(canUseHelper: true).map(\.lastPathComponent)
+        #expect(Set(suggested) == ["Reader.app", "org.example.reader"])
+        #expect(ofALockedApp.whyNobodyCanMoveTheApp == .locked && ofALockedApp.appStays(canUseHelper: true))
+        #expect(BulkUninstallation(uninstallations: [ofALockedApp]).selectable(canUseHelper: true)
+            .isDisjoint(with: [bundle]))
+        #expect(UninstallCommand.whyItStays(ofALockedApp)?.description.contains("Get Info") == true)
     }
 
     @Test(arguments: [[], nil] as [Set<String>?])
@@ -758,7 +787,7 @@ struct UninstallationTests {
 
     /// When an app removes itself, nobody reviews a list first, so a match on its name is not enough. Only what
     /// is certainly its own or named inside its own identifier goes, and nothing that needs the helper. If the
-    /// app itself needs the helper, nothing goes at all.
+    /// app itself needs the helper, nothing goes at all. What is locked is asked too, so it is named with what stayed.
     @Test func takesOnlyWhatIsCertainWhenNobodyReviewsTheList() {
         let own = leftover("com.example.app")
         let named = leftover("Example", confidence: .likely)
@@ -766,9 +795,11 @@ struct UninstallationTests {
         let rootOwned = leftover("daemon.plist", requiresPrivileges: true)
         let tool = leftover("com.example.App.CLI", confidence: .likely)
         let sharedTool = leftover("com.example.app.Sync", confidence: .likely, sharedWith: ["com.example.other"])
-        let plan = uninstallation(leftovers: [own, named, shared, rootOwned, tool, sharedTool])
+        let locked = leftover("com.example.app.plist").heldBack(.locked)
+        let kept = leftover("com.example.app.keys").heldBack(.holdsKeys)
+        let plan = uninstallation(leftovers: [own, named, shared, rootOwned, tool, sharedTool, locked, kept])
 
-        #expect(plan.unreviewedSelection == [app.url, own.url, tool.url])
+        #expect(plan.unreviewedSelection == [app.url, own.url, tool.url, locked.url])
         #expect(uninstallation(appRequiresPrivileges: true, leftovers: [own]).unreviewedSelection.isEmpty)
     }
 

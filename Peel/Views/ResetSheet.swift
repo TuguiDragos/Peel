@@ -180,7 +180,7 @@ struct ResetSheet: View {
                                 SelectMenu(
                                     list: SelectableRows(
                                         rows: items.map(\.url),
-                                        selectable: items.map(\.url),
+                                        selectable: items.filter { $0.whyNobodyCanMove == nil }.map(\.url),
                                         recommended: items.map(\.url).filter(plan.suggested.contains)
                                     ),
                                     place: Text(group.title),
@@ -251,7 +251,9 @@ struct ResetSheet: View {
             url: item.url,
             icon: .symbol(item.kind.symbolName),
             detail: nil,
+            warning: item.whyNobodyCanMove.map { String(localized: $0.explanation) },
             size: item.size,
+            isLeftAlone: item.whyNobodyCanMove != nil,
             isFirst: isFirst,
             hasNoteColumn: false,
             selection: plan, isSelected: plan.isSelected(item.url)

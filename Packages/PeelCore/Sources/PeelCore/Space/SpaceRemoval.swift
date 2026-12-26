@@ -124,16 +124,18 @@ public enum SpaceRemoval {
         }
         for (child, contents) in measured {
             sizes[child] = contents.flatMap { $0.couldNotBeRead ? nil : $0.size }
-            let needsAnAdministrator = FileAccess.requiresPrivilegesToRemove(child)
+            let parent = ParentAccess(child.deletingLastPathComponent())
+            let needsAnAdministrator = parent.requiresPrivileges(toRemove: child)
             if needsAnAdministrator { needsTheHelper.insert(child) }
-            let beyond: HoldBack? = needsAnAdministrator && reach.isBeyond(child) ? .beyondTheHelper : nil
+            let stays = parent.whyNobodyCanMove(child)
+                ?? (needsAnAdministrator && reach.isBeyond(child) ? .beyondTheHelper : nil)
             if item.holdsBackRecentWrites, HoldBack.wasWrittenRecently(child, contents: contents) {
                 writtenRecently.insert(child)
             }
             let isMacOSs = macOSsOwn.contains(child) || children.keptByMacOS.contains(child)
             let seen = HoldBack.seen(in: contents)
                 ?? (children.usedByExtensions.contains(child) ? .usedByAnExtension : nil)
-            heldBack[child] = beyond ?? item.heldBack ?? (isMacOSs ? .keptByMacOS : seen)
+            heldBack[child] = stays ?? item.heldBack ?? (isMacOSs ? .keptByMacOS : seen)
                 ?? (DeveloperCaches.isARustHome(child) ? .holdsWhatAToolKeeps : nil)
                 ?? (openFiles.holders(of: child).isEmpty ? nil : .openInAProgram)
                 ?? (writtenRecently.contains(child) ? .writtenRecently : nil)

@@ -375,7 +375,7 @@ struct AppDetailView: View {
             isLocked: plan.appRequiresPrivileges && !helper.canAct,
             isExcluded: plan.isExcluded,
             isLeftAlone: plan.app.isSystemProtected || plan.app.enclosingPackage != nil || plan.isAppBeyondTheHelper
-                || plan.isAppOnAReadOnlyDisk || plan.isAppInTheTrash || plan.removedElsewhere != nil,
+                || plan.whyNobodyCanMoveTheApp != nil || plan.isAppInTheTrash || plan.removedElsewhere != nil,
             appIdentifier: plan.app.bundleIdentifier,
             isReadOnly: isReadOnly,
             selection: plan, isSelected: plan.isSelected(plan.app.url)
@@ -467,10 +467,8 @@ struct AppDetailView: View {
         if plan.isAppInTheTrash {
             return String(localized: Self.inTheTrash(plan.app, otherCopies: plan.otherCopies, stays: plan.appStays))
         }
-        if plan.isAppOnAReadOnlyDisk {
-            return String(localized: HoldBack.onAReadOnlyDisk.explanation)
-        }
-        return plan.isAppBeyondTheHelper ? String(localized: HoldBack.beyondTheHelper.explanation) : nil
+        let stays = plan.whyNobodyCanMoveTheApp ?? (plan.isAppBeyondTheHelper ? .beyondTheHelper : nil)
+        return stays.map { String(localized: $0.explanation) }
     }
 
     /// What the row of an app already in the Trash says. Where uninstalling it in its place would reset its privacy

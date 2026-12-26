@@ -23,6 +23,8 @@ public struct AppReset: Sendable {
         /// The folder its scan walked down from to reach it, into real folders alone (`Leftover.foundBelow`).
         public var foundBelow: URL? = nil
         public var scanIdentity: ScanIdentity? = nil
+        /// Why nobody can move it, such as a settings file locked in Finder. It is listed and never selected.
+        public var whyNobodyCanMove: HoldBack? = nil
 
         public var id: URL { url }
     }
@@ -72,7 +74,11 @@ public struct AppReset: Sendable {
 
     /// The default selection: the settings group only, which the app rebuilds by itself.
     public var suggestedSelection: Set<URL> {
-        Set(items(in: .settings).map(\.url))
+        selectable.intersection(items(in: .settings).map(\.url))
+    }
+
+    public var selectable: Set<URL> {
+        Set(items.filter { $0.whyNobodyCanMove == nil }.map(\.url))
     }
 
     public func groups(in selection: Set<URL>) -> Set<Group> {
@@ -247,6 +253,7 @@ public struct AppReset: Sendable {
             // copy of the app shares its settings, and a reset waits for every copy to quit.
             let isCertainlyTheApps = leftover.match.confidence == .certain && leftover.match.sharedWith.isEmpty
             let isOffered = leftover.match.heldBack == nil
+                || (leftover.match.heldBack?.cannotLeaveItsFolder == true && leftover.isMeasured)
                 || (leftover.kind == .containers && leftover.match.heldBack.map(lookedPast.contains) == true)
             return isCertainlyTheApps && isOffered && !leftover.requiresPrivileges
         }
@@ -256,7 +263,8 @@ public struct AppReset: Sendable {
             guard !(keepsAppData && group == .appData) else { return nil }
             return Item(
                 url: leftover.url, kind: leftover.kind, group: group, size: leftover.size,
-                foundBelow: leftover.foundBelow, scanIdentity: leftover.scanIdentity
+                foundBelow: leftover.foundBelow, scanIdentity: leftover.scanIdentity,
+                whyNobodyCanMove: leftover.match.heldBack
             )
         }
 
@@ -314,7 +322,7 @@ public struct AppReset: Sendable {
             guard let seen, HoldBack.seen(in: seen) == nil, KeptOnlyHere.reason(seenIn: seen) == nil else { continue }
             items.append(Item(
                 url: url, kind: folder.kind, group: folder.group, size: seen.size, foundBelow: foundBelow,
-                scanIdentity: identity
+                scanIdentity: identity, whyNobodyCanMove: FileAccess.whyNobodyCanMove(url)
             ))
         }
         let preferences = container.appending(path: containerPreferenceFolder, directoryHint: .isDirectory)
@@ -336,7 +344,7 @@ public struct AppReset: Sendable {
             guard let seen, HoldBack.seen(in: seen) == nil else { continue }
             items.append(Item(
                 url: file, kind: .preferences, group: .settings, size: seen.size, foundBelow: foundBelow,
-                scanIdentity: identity
+                scanIdentity: identity, whyNobodyCanMove: FileAccess.whyNobodyCanMove(file)
             ))
         }
         return items

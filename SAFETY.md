@@ -785,6 +785,9 @@ Such a row has a symbol where its checkbox would be. Click the symbol to see why
   app, never with this one.
 - **What Peel refuses to move:** anything that syncs to your other devices, the container of an app that holds your
   documents, and a folder around a photo or music library.
+- **What is locked in Finder,** itself or the folder it is in, and what is on a disk that can only be read. Nobody can
+  move it, an administrator included, and every page that moves something to the Trash says so on its row. To move what
+  is locked, choose File > Get Info in Finder, deselect Locked, and rescan.
 - **An authorization plug-in.** macOS loads one from `/Library/Security/SecurityAgentPlugins` when a rule of its
   authorization database names it, at login among others, and taking away one a rule still names can keep anyone from
   logging in. No public tool lists every rule. So Peel shows it on the page of the app, in Orphaned Files, and in

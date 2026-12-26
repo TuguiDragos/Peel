@@ -553,7 +553,7 @@ public struct OrphanScanner: Sendable {
                 size: contents.flatMap { $0.couldNotBeRead ? nil : $0.size },
                 modificationDate: contents?.newestChange,
                 requiresPrivileges: parent.requiresPrivileges(toRemove: url),
-                heldBack: parent.isOnAReadOnlyDisk ? .onAReadOnlyDisk : nil,
+                heldBack: parent.whyNobodyCanMove(url),
                 foundBelow: location.url,
                 scanIdentity: ScanIdentity(ofItemAt: url)
             )))
@@ -1175,8 +1175,8 @@ public struct OrphanScanner: Sendable {
             .holdsALibrary
         } else if work == .found {
             .holdsWorkKeptInACache
-        } else if parent.isOnAReadOnlyDisk {
-            .onAReadOnlyDisk
+        } else if let nobody = parent.whyNobodyCanMove(url) {
+            nobody
         } else if [wallet, library, work].contains(.tooMany) {
             .tooManyToLookThrough
         } else if !requiresPrivileges, [wallet, library, work].contains(.notKnown) {

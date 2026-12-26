@@ -143,7 +143,7 @@ final class ResetPlan {
         }) else { return }
         selectedURLs = choices.update(
             selectedURLs,
-            selectable: Set(result.items.map(\.url)),
+            selectable: result.selectable,
             suggested: result.suggestedSelection
         )
         reset = result

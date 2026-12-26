@@ -849,10 +849,8 @@ struct UninstallCommand: AsyncParsableCommand {
             return never
         }
         guard !uninstallation.isAppInTheTrash else { return nil }
-        if uninstallation.isAppOnAReadOnlyDisk {
-            return CommandFailure(
-                "\(Output.plain(app.name)) is on a disk that can only be read, so nothing can move it to the Trash."
-            )
+        if let nobody = uninstallation.whyNobodyCanMoveTheApp {
+            return CommandFailure("\(Output.plain(app.name)) is \(nobody.summary).")
         }
         // macOS 27 can keep an app whose bundle `access(2)` reads as writable, so the privacy check comes first.
         let isProtected = isProtectedByPrivacy(app.url)

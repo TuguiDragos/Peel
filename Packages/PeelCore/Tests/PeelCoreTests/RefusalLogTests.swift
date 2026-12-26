@@ -446,7 +446,7 @@ struct RefusalLogTests {
 
     private static let everyReason: [TrashFailure.Reason] = [
         .guarded(nil), .changedSinceScan, .changeNotKnown, .claimedSinceScan, .lastCopy, .notTheSameBytes,
-        .notPermitted, .locked, .needsHelper,
+        .notPermitted, .locked, .folderLocked, .needsHelper,
         .movedWithoutATrace, .somethingElseMoved(named: "x 2"), .historyUnreadable,
         .historyCannotBeWritten(.folderNotWritable(URL(filePath: "/Users/me/Library/Application Support/Peel/"))),
         .peelRemovesItself, .heldOpen(by: ["Figma Agent", "java"]), .heldOpenByAJob(by: ["Figma Agent", "java"]),

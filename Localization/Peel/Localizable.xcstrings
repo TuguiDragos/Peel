@@ -272565,6 +272565,8 @@
         }
       }
     },
+    "The folder each is in is locked. In Finder, choose File > Get Info for that folder and deselect Locked, then drag them to the Trash." : {},
+    "The folder each is in is locked. In Finder, choose File > Get Info for that folder and deselect Locked, then try again." : {},
     "The folder it goes back to is locked. In Finder, choose File > Get Info for that folder and deselect Locked, then try again." : {
       "localizations" : {
         "cs" : {
@@ -272777,6 +272779,8 @@
         }
       }
     },
+    "The folder it is in is locked. In Finder, choose File > Get Info for that folder and deselect Locked, then drag it to the Trash." : {},
+    "The folder it is in is locked. In Finder, choose File > Get Info for that folder and deselect Locked, then try again." : {},
     "The folder it’s in couldn’t be found." : {
       "localizations" : {
         "cs" : {
@@ -292807,6 +292811,7 @@
       }
     },
     "This disk cannot be changed, so nothing on it can be moved." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

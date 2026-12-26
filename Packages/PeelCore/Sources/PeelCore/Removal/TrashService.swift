@@ -147,6 +147,8 @@ public struct TrashFailure: Sendable, Hashable {
         case notPermitted
         /// It is locked, as Finder's Get Info locks an item, so it cannot move until the lock is taken off.
         case locked
+        /// The folder it is in is locked so.
+        case folderLocked
         /// It needs administrator rights, and the helper that has them is not installed or not allowed.
         case needsHelper
         /// It is in the Trash, but macOS did not say where and Peel could not find it, so only Finder can put it back.
@@ -219,7 +221,7 @@ extension TrashFailure.Reason {
         case .historyUnreadable, .historyCannotBeWritten, .peelRemovesItself, .needsHelper, .noTrashOnThisDisk,
              .noRoomOnItsDisk, .diskNotConnected, .linkOnTheWay: false
         case .guarded, .changedSinceScan, .changeNotKnown, .claimedSinceScan, .lastCopy, .notTheSameBytes,
-             .notPermitted, .locked, .movedWithoutATrace,
+             .notPermitted, .locked, .folderLocked, .movedWithoutATrace,
              .somethingElseMoved, .heldOpen, .heldOpenByAJob, .heldOpenWithoutADockIcon, .peelRunsFromIt,
              .heldByAnotherAccount,
              .openForAnotherUser,
@@ -248,6 +250,7 @@ extension TrashFailure.Reason {
         case .notTheSameBytes: "not-the-same-bytes"
         case .notPermitted: "not-permitted"
         case .locked: "locked"
+        case .folderLocked: "folder-locked"
         case .needsHelper: "needs-helper"
         case .movedWithoutATrace: "moved-without-a-trace"
         case .somethingElseMoved: "something-else-moved"
@@ -304,6 +307,7 @@ extension TrashFailure.Reason {
         case "not-the-same-bytes": self = .notTheSameBytes
         case "not-permitted": self = .notPermitted
         case "locked": self = .locked
+        case "folder-locked": self = .folderLocked
         case "needs-helper": self = .needsHelper
         case "moved-without-a-trace": self = .movedWithoutATrace
         case "something-else-moved": self = .somethingElseMoved(named: detail ?? "")
@@ -715,8 +719,8 @@ public struct TrashService: Sendable {
                 refusals[app] = refusal
                 continue
             }
-            if FileAccess.isLocked(app) {
-                refusals[app] = FileAccess.isLockedInFinder(app) ? .locked : .notPermitted
+            if let lock = Self.lock(on: app) ?? (FileAccess.isLocked(app) ? .notPermitted : nil) {
+                refusals[app] = lock
                 continue
             }
             let mayRun = running.contains(app)
@@ -857,12 +861,12 @@ public struct TrashService: Sendable {
                     return
                 }
                 let reason = Self.reason(for: error)
-                let isLocked = reason == .notPermitted && FileAccess.isLockedInFinder(url)
+                let lock = reason == .notPermitted ? Self.lock(on: url) : nil
                 let code: SystemError? = if case .failed = reason { SystemError(error) } else { nil }
-                let isAnotherTeamsApp = reason == .notPermitted && !isLocked && url.isNamedAsAnApp
+                let isAnotherTeamsApp = reason == .notPermitted && lock == nil && url.isNamedAsAnApp
                     && teamOf(url).map { $0 != CodeSigning.currentTeam } == true
                 result.failures.append(TrashFailure(
-                    url: url, reason: isLocked ? .locked : reason, error: code, isAnotherTeamsApp: isAnotherTeamsApp
+                    url: url, reason: lock ?? reason, error: code, isAnotherTeamsApp: isAnotherTeamsApp
                 ))
             }
         }
@@ -1246,14 +1250,23 @@ public struct TrashService: Sendable {
         return await stopJobs(jobs.filter { moved.contains($0.plist) }, canUseHelper)
     }
 
+    /// What Finder locked that keeps `url` in place, which macOS calls only an operation not permitted.
+    private static func lock(on url: URL) -> TrashFailure.Reason? {
+        switch FileAccess.whyNobodyCanMove(url) {
+        case .locked: .locked
+        case .inALockedFolder: .folderLocked
+        default: nil
+        }
+    }
+
     /// A helper's refusal with what Peel can tell of the item from here, since the helper sends only its fixed
-    /// sentence or what macOS said: the guard's own reason for something it holds, where a link still leads, or that
-    /// Finder locked the item, which macOS calls only an operation not permitted.
+    /// sentence or what macOS said: the guard's own reason for something it holds, where a link still leads, or the
+    /// lock that keeps it.
     private func explained(_ failure: TrashFailure) -> TrashFailure {
         guard case .failed(let message) = failure.reason else { return failure }
         guard let sentence = FixedSentence(message) else {
-            guard FileAccess.isLockedInFinder(failure.url) else { return failure }
-            return TrashFailure(url: failure.url, reason: .locked, error: failure.error)
+            guard let lock = Self.lock(on: failure.url) else { return failure }
+            return TrashFailure(url: failure.url, reason: lock, error: failure.error)
         }
         let reason: TrashFailure.Reason? = switch sentence {
         case .irreplaceable: removalGuard.refusal(of: failure.url).map { .guarded($0) }

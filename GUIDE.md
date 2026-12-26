@@ -73,9 +73,9 @@ its signing team, or a Homebrew cask that names it.
 - **Shown, and left to you:** what another app also uses, what may exist nowhere else, and what Peel only guesses
   at. What may exist nowhere else is, for example, a crypto wallet, a password database, a repository, local mail,
   or game saves. Guesses wait under Review Before Removing.
-- **Cannot be selected:** what Peel never moves, such as anything that syncs to your other devices, an app
-  container that holds your documents, or a folder around a photo or music library. Such a row has a symbol where
-  its checkbox would be. Click the symbol to see why the row stays.
+- **Cannot be selected:** what is locked in Finder, and what Peel never moves, such as anything that syncs to your
+  other devices, an app container that holds your documents, or a folder around a photo or music library. Such a row
+  has a symbol where its checkbox would be. Click the symbol to see why the row stays.
 - **What only an administrator can move** goes through the helper. What the helper is not allowed to move stays
   where it is, and Orphaned Files lists it under Needs an Administrator, with how to remove it in Finder.
 

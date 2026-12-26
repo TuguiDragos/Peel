@@ -8,10 +8,10 @@ public enum FileAccess {
         ParentAccess(url.deletingLastPathComponent()).requiresPrivileges(toRemove: url)
     }
 
-    /// True when the disk `url` is on is mounted to be read only, so nothing can move it, Finder and an administrator
-    /// included: `access(2)` fails with `EROFS`.
-    public static func isOnAReadOnlyDisk(_ url: URL) -> Bool {
-        ParentAccess(url.deletingLastPathComponent()).isOnAReadOnlyDisk
+    /// Why nobody can move `url`, an administrator included: its disk can only be read, or it, or its folder, is locked
+    /// in Finder.
+    static func whyNobodyCanMove(_ url: URL) -> HoldBack? {
+        ParentAccess(url.deletingLastPathComponent()).whyNobodyCanMove(url)
     }
 
     /// True when macOS's privacy protection, rather than the permissions or a lock, keeps this process from

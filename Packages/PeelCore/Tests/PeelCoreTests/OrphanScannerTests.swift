@@ -24,6 +24,19 @@ struct OrphanScannerTests {
         withExtendedLifetime(disk) {}
     }
 
+    @Test func anOrphanLockedInFinderIsLeftAloneWithTheReason() async throws {
+        let directory = try TemporaryDirectory()
+        let cache = try directory.directory("home/Library/Caches/com.gone.app")
+        let path = cache.path(percentEncoded: false)
+        #expect(chflags(path, UInt32(UF_IMMUTABLE)) == 0)
+        defer { chflags(path, 0) }
+
+        let scan = await scanner(in: directory).scan(installedApps: installed)
+
+        let item = try #require(scan.groups.flatMap(\.items).first { $0.url.lastPathComponent == "com.gone.app" })
+        #expect(item.leftAlone == .locked && !item.requiresPrivileges)
+    }
+
     @Test(.fillsAFolderPastALimit) func namesACrowdedHomeFolderOnceThoughTwoPlacesReadIt() async throws {
         let directory = try TemporaryDirectory()
         let home = try directory.directory("home")
