@@ -687,6 +687,8 @@ Every change is below, in detail.
 - What is named for an input method or another app in a folder macOS loads plug-ins from, such as its preferences,
   belongs to that app from when it is installed. The page of another app of the same maker no longer lists it before
   macOS registers that app, and the page of an app it is named under leaves it unselected, as it does once macOS has.
+- The page of Parallels Desktop, VMware Fusion, or VirtualBox lists the virtual machines the app keeps in your home
+  folder, with their size, so they no longer stay behind unseen. They are never selected for you.
 - The folder of a developer tool with no app stays unselected when an app with the name of that tool goes, such as the
   cache and the logs of `brew` when you uninstall the Homebrew app, or the cache of `pip` for an app called PiP. The
   row says that a developer tool may still use it. `peel uninstall` leaves such a folder too.
@@ -872,6 +874,8 @@ Every change is below, in detail.
   list once you had quit the app.
 - A cache that you select yourself on Space goes to the Trash even while a program keeps writing to it. One of a service
   of macOS stayed at every try, with a message that it had changed after Peel looked at it.
+- Once Docker Desktop, OrbStack, UTM, Parallels Desktop, VMware Fusion, or VirtualBox is gone, Space says to move the
+  machines you no longer need to the Trash in Finder. It sent you to the app that was gone, or gave its commands.
 - On macOS 27, Space no longer asks you to quit Siri AI, which macOS starts at login with no Dock icon, before it
   moves caches.
 - While an app is open, App Caches leaves the cache folder named for its maker, which the apps of that maker share,

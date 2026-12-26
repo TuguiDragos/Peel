@@ -341,14 +341,16 @@ public enum SpaceInventory {
             category: .virtualMachines,
             paths: ["Library/Containers/com.docker.docker/Data/vms"],
             handling: .readOnly,
-            commands: ["docker system prune"]
+            commands: ["docker system prune"],
+            managedBy: ManagingApps(identifiers: ["com.docker.docker"], leftBehind: .holdsVirtualMachines)
         ),
         Definition(
             id: "orbstack",
             category: .virtualMachines,
             paths: ["Library/Group Containers/HUAQ24HBR6.dev.orbstack/data"],
             handling: .readOnly,
-            commands: ["orb delete <name>", "docker image prune -a"]
+            commands: ["orb delete <name>", "docker image prune -a"],
+            managedBy: ManagingApps(identifiers: ["dev.kdrag0n.MacVirt"], leftBehind: .holdsVirtualMachines)
         ),
         Definition(
             id: "colima",
@@ -362,19 +364,22 @@ public enum SpaceInventory {
             id: "utm",
             category: .virtualMachines,
             paths: ["Library/Containers/com.utmapp.UTM/Data/Documents"],
-            handling: .readOnly
+            handling: .readOnly,
+            managedBy: ManagingApps(identifiers: ["com.utmapp.UTM"], leftBehind: .holdsVirtualMachines)
         ),
         Definition(
             id: "parallels",
             category: .virtualMachines,
             paths: ["Parallels"],
-            handling: .readOnly
+            handling: .readOnly,
+            managedBy: ManagingApps(identifiers: ["com.parallels.desktop.console"], leftBehind: .holdsVirtualMachines)
         ),
         Definition(
             id: "vmware",
             category: .virtualMachines,
             paths: ["Virtual Machines.localized"],
-            handling: .readOnly
+            handling: .readOnly,
+            managedBy: ManagingApps(identifiers: ["com.vmware.fusion"], leftBehind: .holdsVirtualMachines)
         ),
         Definition(
             id: "podman",
@@ -401,7 +406,8 @@ public enum SpaceInventory {
             id: "virtualbox",
             category: .virtualMachines,
             paths: ["VirtualBox VMs"],
-            handling: .readOnly
+            handling: .readOnly,
+            managedBy: ManagingApps(identifiers: ["org.virtualbox.app.VirtualBox"], leftBehind: .holdsVirtualMachines)
         ),
         Definition(
             id: "vagrant",
@@ -935,6 +941,8 @@ public enum SpaceInventory {
             )
         }
         let managingAppIsMissing = definition.managedBy.map { !$0.oneIsOnThisMac } ?? false
+        let isRemovedByHand = definition.isRemovedByHand
+            || managingAppIsMissing && definition.managedBy?.isRemovedByHandOnceGone == true
         return SpaceItem(
             id: definition.id,
             category: definition.category,
@@ -946,10 +954,10 @@ public enum SpaceInventory {
             holdsBackRecentWrites: definition.holdsBackRecentWrites,
             onlyFilesIn: definition.onlyFilesIn(home: home, root: root),
             keepsItsFolders: definition.keepsItsFolders,
-            commands: definition.commands.filter { $0.isKnown(simctlRuntimeHelp: help) }.map(\.line),
+            commands: isRemovedByHand
+                ? [] : definition.commands.filter { $0.isKnown(simctlRuntimeHelp: help) }.map(\.line),
             managingAppIsMissing: managingAppIsMissing,
-            isRemovedByHand: definition.isRemovedByHand
-                || managingAppIsMissing && definition.managedBy?.isRemovedByHandOnceGone == true,
+            isRemovedByHand: isRemovedByHand,
             usedWhileOpenBy: definition.usedWhileOpenBy,
             inContainers: counted,
             placesNotCounted: counted.isEmpty ? nil : urls.filter { url in

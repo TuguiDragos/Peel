@@ -99,11 +99,13 @@ nonisolated extension SpaceItem {
             hint: LocalizedStringResource(
                 "Docker Desktop > Settings > Resources",
                 comment: "Docker Desktop's own menus, which are English in every language."
-            )
+            ),
+            hintWithoutItsApp: "Move what you no longer need to the Trash in Finder"
         ),
         "orbstack": Words(
             title: LocalizedStringResource("OrbStack", comment: "A product's name, never translated."),
-            detail: "OrbStack’s machines and images."
+            detail: "OrbStack’s machines and images.",
+            hintWithoutItsApp: "Move what you no longer need to the Trash in Finder"
         ),
         "colima": Words(
             title: LocalizedStringResource("Colima", comment: "A product's name, never translated."),
@@ -112,17 +114,20 @@ nonisolated extension SpaceItem {
         "utm": Words(
             title: LocalizedStringResource("UTM", comment: "A product's name, never translated."),
             detail: "UTM virtual machines.",
-            hint: "Delete the machine in UTM"
+            hint: "Delete the machine in UTM",
+            hintWithoutItsApp: "Move what you no longer need to the Trash in Finder"
         ),
         "parallels": Words(
             title: LocalizedStringResource("Parallels", comment: "A product's name, never translated."),
             detail: "Parallels virtual machines.",
-            hint: "Remove the machine in Parallels Desktop and choose to move its files to the Trash"
+            hint: "Remove the machine in Parallels Desktop and choose to move its files to the Trash",
+            hintWithoutItsApp: "Move what you no longer need to the Trash in Finder"
         ),
         "vmware": Words(
             title: LocalizedStringResource("VMware Fusion", comment: "A product's name, never translated."),
             detail: "VMware virtual machines.",
-            hint: "Delete the machine in VMware Fusion and choose to move its files to the Trash"
+            hint: "Delete the machine in VMware Fusion and choose to move its files to the Trash",
+            hintWithoutItsApp: "Move what you no longer need to the Trash in Finder"
         ),
         "podman": Words(
             title: LocalizedStringResource("Podman", comment: "A product's name, never translated."),
@@ -139,7 +144,8 @@ nonisolated extension SpaceItem {
         "virtualbox": Words(
             title: LocalizedStringResource("VirtualBox", comment: "A product's name, never translated."),
             detail: "VirtualBox virtual machines.",
-            hint: "Remove the machine in VirtualBox and choose to delete all its files"
+            hint: "Remove the machine in VirtualBox and choose to delete all its files",
+            hintWithoutItsApp: "Move what you no longer need to the Trash in Finder"
         ),
         "vagrant": Words(
             title: "Vagrant Boxes",

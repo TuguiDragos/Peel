@@ -851,6 +851,12 @@ struct SpaceInventoryTests {
             "whisky": "com.isaacmarovitz.Whisky",
             "rancher-desktop": "io.rancherdesktop.app",
             "genymotion": "com.genymobile.genymotion",
+            "docker": "com.docker.docker",
+            "orbstack": "dev.kdrag0n.MacVirt",
+            "utm": "com.utmapp.UTM",
+            "parallels": "com.parallels.desktop.console",
+            "vmware": "com.vmware.fusion",
+            "virtualbox": "org.virtualbox.app.VirtualBox",
         ]
         for (id, identifier) in managed {
             let area = try #require(SpaceInventory.definitions.first { $0.id == id })
@@ -890,6 +896,23 @@ struct SpaceInventoryTests {
         #expect(item(managedBy: ["org.example.gone"]).managingAppIsMissing)
         #expect(!item(managedBy: ["com.apple.finder"]).managingAppIsMissing)
         #expect(!item(managedBy: nil).managingAppIsMissing)
+    }
+
+    @Test func anAreaIsGivenNoCommandOfAnAppThatIsGone() {
+        let home = URL(filePath: "/Users/someone/", directoryHint: .isDirectory)
+        let commands = { (identifier: String) in
+            let area = SpaceInventory.Definition(
+                id: "machines", category: .virtualMachines, paths: ["Machines"], handling: .readOnly,
+                commands: ["tide prune"], managedBy: .init(identifiers: [identifier], leftBehind: .holdsVirtualMachines)
+            )
+            return SpaceInventory.item(
+                area, urls: [], size: SizeTotal(known: 0, isComplete: true), home: home, root: home,
+                simctlRuntimeHelp: nil
+            ).commands
+        }
+
+        #expect(commands("org.example.gone").isEmpty)
+        #expect(commands("com.apple.finder") == ["tide prune"])
     }
 
     @Test func anAreaNothingLooksAfterIsRemovedByHand() {

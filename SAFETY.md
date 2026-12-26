@@ -771,8 +771,8 @@ never selects for you, and what it tells you along the way.
   a place where an app keeps what may exist only on this Mac, are shown with the reason and not selected. [What is
   selected for you](#what-is-selected-for-you) lists every kind.
 - **Simulators and virtual machines.** Uninstalling Xcode lists the simulators it made in your home folder, with the
-  apps installed in them and their data, shown and never selected. Uninstalling Genymotion or Rancher Desktop lists
-  its virtual machines the same way.
+  apps installed in them and their data, shown and never selected. Uninstalling Genymotion, Rancher Desktop, Parallels
+  Desktop, VMware Fusion, or VirtualBox lists its virtual machines the same way.
 
 #### What cannot be selected
 
@@ -1223,11 +1223,12 @@ History. The bar at the foot of the page says how many pages hold something sele
 - **What an app or a tool manages itself is measured and left to it,** such as the simulators of Xcode, the disk of
   Docker, the toolchains of Rust, the NDK versions of Android, the versions of Node.js that nvm installed and of Python
   that pyenv or uv installed, and the conversations of Claude Code, which Claude Code deletes itself after the days its
-  settings name. The same goes for the virtual machines and Windows bottles of VirtualBuddy, CrossOver, Whisky, Wine,
-  Tart, Lume, Anka, Rancher Desktop, the container tool from Apple, and Genymotion. When a command frees the space,
-  Space gives it for you to copy into Terminal. Peel never runs it, since it deletes for good. Once Xcode is gone, the
-  Simulators area says to install it again before using its settings. Once the app that makes such machines or bottles
-  is gone, their area says to move what you no longer need to the Trash in Finder.
+  settings name. The same goes for the virtual machines and Windows bottles of OrbStack, UTM, Parallels Desktop, VMware
+  Fusion, VirtualBox, VirtualBuddy, CrossOver, Whisky, Wine, Tart, Lume, Anka, Rancher Desktop, the container tool
+  from Apple, and Genymotion. When a command frees the space, Space gives it for you to copy into Terminal. Peel never
+  runs it, since it deletes for good. Once Xcode is gone, the Simulators area says to install it again before using its
+  settings. Once the app that makes such machines or bottles is gone, their area says to move what you no longer need
+  to the Trash in Finder, and gives no command of that app.
 - **What the formulae keep** in the `var` folder of Homebrew (`/opt/homebrew/var`, or `/usr/local/var` on an
   Intel-based Mac), such as the data of a database, is listed folder by folder and only shown, since `brew uninstall`
   leaves it. A folder no installed formula names in its own file says so. What a formula keeps in the `etc` folder of
