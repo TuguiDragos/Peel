@@ -747,6 +747,9 @@ Every change is below, in detail.
   Apple silicon, comes with the command that uninstalls it there. The page only said that it goes when Homebrew
   uninstalls the formula, so `brew uninstall` in Terminal could delete the good copy the other Homebrew holds. The note
   names the Homebrew that holds the package.
+- On an Intel Mac, the page of what runs natively there says that there is nothing to do, where it said to remove it. On
+  Apple silicon, the page of an app built for Intel says to look for a version for Apple silicon first, as Apple does,
+  and that of an app that opens as Intel says to look for an update. Both said to remove the app.
 
 #### Package Receipts
 

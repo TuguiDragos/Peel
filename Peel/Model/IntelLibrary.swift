@@ -113,8 +113,7 @@ extension IntelFinding.Kind {
             }
         }
         return switch self {
-        case .app:
-            "This copy is built for Intel only, so it needs Rosetta to run. If its maker offers a version for Apple silicon, install that one instead."
+        case .app: "This copy is built for Intel only, so it needs Rosetta to run."
         case .insideApp: "This part inside the app is Intel only. It runs through Rosetta, or not at all."
         case .plugin: "This plug-in is Intel only, so it needs Rosetta to load."
         case .driver: "This driver is Intel only. The device it serves may stop working without Rosetta."

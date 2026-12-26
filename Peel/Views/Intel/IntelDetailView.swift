@@ -122,10 +122,12 @@ struct IntelDetailView: View {
                 let package = Self.package(
                     holding: finding, among: homebrew.packages, of: homebrew.installation?.prefix
                 )
-                // Shown once Homebrew has answered, or the button to its page would take its place a moment later.
-                let command = package == nil && (homebrew.packages != nil || !homebrew.isInstalled)
-                    ? finding.formula?.uninstallCommand ?? finding.cask?.uninstallCommand : nil
                 let advice = Self.advice(for: finding, hasReceipt: receipt != nil)
+                // Shown once Homebrew has answered, or the button to its page would take its place a moment later.
+                let isLeftToTerminal = advice.isToRemoveIt && package == nil
+                    && (homebrew.packages != nil || !homebrew.isInstalled)
+                let command = isLeftToTerminal
+                    ? finding.formula?.uninstallCommand ?? finding.cask?.uninstallCommand : nil
                 HStack(spacing: 8) {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(advice.step)
@@ -135,7 +137,11 @@ struct IntelDetailView: View {
                         }
                     }
                     Spacer(minLength: 8)
-                    review(of: app, package: package)
+                    if advice.isToRemoveIt {
+                        review(of: app, package: package).buttonStyle(.borderedProminent)
+                    } else {
+                        review(of: app, package: package)
+                    }
                 }
                 if let command {
                     CopyableLines(caption: Text("Run this in Terminal to uninstall it."), lines: [command])
@@ -176,46 +182,35 @@ struct IntelDetailView: View {
     @ViewBuilder
     private func review(of app: InstalledApp?, package: HomebrewPackage.ID?) -> some View {
         if let app {
-            let button = Button("Review in Applications") {
+            Button("Review in Applications") {
                 library.selection = app.id
                 // Selecting the app does not switch tools by itself, so Applications is requested too.
                 Navigator.shared.requestedTool = .applications
-            }
-            // A part inside the app never goes alone, so removing the app isn't the step to lead with.
-            if finding.kind == .insideApp {
-                button
-            } else {
-                button.buttonStyle(.borderedProminent)
             }
         } else if finding.isOnThePlugInsPage {
             Button("Review in Plug-ins") {
                 plugins.selection = finding.url
                 Navigator.shared.requestedTool = .plugins
             }
-            .buttonStyle(.borderedProminent)
         } else if let receipt {
             Button("Review in Package Receipts") {
                 packages.selection = receipt
                 Navigator.shared.requestedTool = .packages
             }
-            .buttonStyle(.borderedProminent)
         } else if let package {
             Button("Review in Homebrew") {
                 homebrew.selection = .package(package)
                 Navigator.shared.requestedTool = .homebrew
             }
-            .buttonStyle(.borderedProminent)
         } else if let job = finding.job {
             Button("Review in Background Items") {
                 backgroundItems.selection = job
                 Navigator.shared.requestedTool = .backgroundItems
             }
-            .buttonStyle(.borderedProminent)
         } else if finding.kind == .javaRuntime, finding.formula == nil {
             Button("Show in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting([finding.url])
             }
-            .buttonStyle(.borderedProminent)
         }
     }
 
@@ -226,20 +221,32 @@ struct IntelDetailView: View {
     struct Advice {
         let step: LocalizedStringResource
         var why: LocalizedStringResource?
+        /// False where the step is another one, so the button to the page that removes it isn't the one to press first.
+        var isToRemoveIt = true
     }
 
     /// A driver, a tool in `/usr/local`, or a plug-in the Plug-ins page doesn't list is left to the software that
-    /// installed it, which knows what else goes with it.
-    static func advice(for finding: IntelFinding, hasReceipt: Bool) -> Advice {
+    /// installed it, which knows what else goes with it. For an app, Apple says to look for its new version first
+    /// (support.apple.com/102527).
+    static func advice(
+        for finding: IntelFinding, hasReceipt: Bool, onAppleSilicon: Bool = HostArchitecture.isAppleSilicon
+    ) -> Advice {
+        guard onAppleSilicon || finding.noLongerLoaded != nil else {
+            return Advice(
+                step: "Nothing to do on this Mac",
+                why: "It runs natively here. It matters only on a Mac with Apple silicon.", isToRemoveIt: false
+            )
+        }
         let withItsSoftware = Advice(
-            step: "Remove it with its software", why: "The software that installed it may have an uninstaller of its own."
+            step: "To remove it, use the software it came with",
+            why: "The software that installed it may have an uninstaller of its own."
         )
         // A Mac can have two Homebrews, each with a package of the same name.
         if let formula = finding.formula {
             let homebrew = formula.prefix.fullPath
             return finding.kind == .javaRuntime
                 ? Advice(
-                    step: "Remove it with Homebrew",
+                    step: "To remove it, use Homebrew",
                     why: "The Homebrew in \(homebrew) installed it with the formula \(formula.name), so uninstall that formula rather than moving the folder."
                 )
                 : Advice(
@@ -256,27 +263,38 @@ struct IntelDetailView: View {
         switch finding.kind {
         case .driver, .commandLineTool:
             return withItsSoftware
+        case .app where finding.prefersIntel:
+            return Advice(
+                step: "Look for an update",
+                why: "The app already has a version for Apple silicon. Its maker decides which one opens first.",
+                isToRemoveIt: false
+            )
         case .app:
-            return Advice(step: "Remove it in Applications", why: "There you see everything that goes with the app.")
+            return Advice(
+                step: "Look for a version for Apple silicon",
+                why: "Look in the App Store, on the website of its maker, or for Check for Updates in the app. If there is none and you no longer need the app, remove it in Applications.",
+                isToRemoveIt: false
+            )
         case .insideApp:
             return Advice(
-                step: "Comes with its app", why: "It cannot be removed on its own. An update of the app may replace it."
+                step: "Comes with its app", why: "It cannot be removed on its own. An update of the app may replace it.",
+                isToRemoveIt: false
             )
         case .plugin:
-            return finding.isOnThePlugInsPage ? Advice(step: "Remove it in Plug-ins") : withItsSoftware
+            return finding.isOnThePlugInsPage ? Advice(step: "To remove it, use Plug-ins") : withItsSoftware
         case .backgroundItem:
             return Advice(
-                step: "Remove it with its software",
+                step: withItsSoftware.step,
                 why: "Background Items moves only the file of the job, not the program it runs."
             )
         case .javaRuntime where hasReceipt:
             return Advice(
-                step: "Remove it in Package Receipts",
+                step: "To remove it, use Package Receipts",
                 why: "A package installed it, so Package Receipts can move it and History can put it back."
             )
         case .javaRuntime:
             return Advice(
-                step: "Remove it in Finder",
+                step: "To remove it, use Finder",
                 why: "A Java runtime is its folder. Finder asks for an administrator password where needed."
             )
         }

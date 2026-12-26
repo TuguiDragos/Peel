@@ -111296,6 +111296,7 @@
         }
       }
     },
+    "It runs natively here. It matters only on a Mac with Apple silicon." : {},
     "It runs none until you choose it again or use the usual places." : {
       "localizations" : {
         "cs" : {
@@ -130272,6 +130273,9 @@
         }
       }
     },
+    "Look for a version for Apple silicon" : {},
+    "Look for an update" : {},
+    "Look in the App Store, on the website of its maker, or for Check for Updates in the app. If there is none and you no longer need the app, remove it in Applications." : {},
     "Looked at ^[%lld item](inflect: true)" : {
       "localizations" : {
         "cs" : {
@@ -166913,6 +166917,7 @@
         }
       }
     },
+    "Nothing to do on this Mac" : {},
     "Nothing to do. On this account the helper moves apps." : {
       "localizations" : {
         "cs" : {
@@ -224231,6 +224236,7 @@
       }
     },
     "Remove it in Applications" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -224337,6 +224343,7 @@
       }
     },
     "Remove it in Finder" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -224443,6 +224450,7 @@
       }
     },
     "Remove it in Package Receipts" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -224549,6 +224557,7 @@
       }
     },
     "Remove it in Plug-ins" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -224655,6 +224664,7 @@
       }
     },
     "Remove it with Homebrew" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -224761,6 +224771,7 @@
       }
     },
     "Remove it with its software" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -268380,6 +268391,7 @@
         }
       }
     },
+    "The app already has a version for Apple silicon. Its maker decides which one opens first." : {},
     "The app has no identifier Peel can name a copy after." : {
       "localizations" : {
         "cs" : {
@@ -281028,6 +281040,7 @@
       }
     },
     "There you see everything that goes with the app." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -292444,7 +292457,9 @@
         }
       }
     },
+    "This copy is built for Intel only, so it needs Rosetta to run." : {},
     "This copy is built for Intel only, so it needs Rosetta to run. If its maker offers a version for Apple silicon, install that one instead." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -298001,6 +298016,11 @@
         }
       }
     },
+    "To remove it, use Finder" : {},
+    "To remove it, use Homebrew" : {},
+    "To remove it, use Package Receipts" : {},
+    "To remove it, use Plug-ins" : {},
+    "To remove it, use the software it came with" : {},
     "To remove one model, use the commands of %@ in Terminal. They delete for good, without the Trash, and Peel never runs them." : {
       "localizations" : {
         "cs" : {

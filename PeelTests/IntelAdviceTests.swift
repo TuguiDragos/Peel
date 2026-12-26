@@ -18,11 +18,39 @@ struct IntelAdviceTests {
 
     private func advice(
         _ kind: IntelFinding.Kind, formula: String? = nil, cask: String? = nil, onPlugIns: Bool = false,
-        receipt: Bool = false
+        receipt: Bool = false, onAppleSilicon: Bool = true
     ) -> IntelDetailView.Advice {
         IntelDetailView.advice(
-            for: finding(kind, formula: formula, cask: cask, onPlugIns: onPlugIns), hasReceipt: receipt
+            for: finding(kind, formula: formula, cask: cask, onPlugIns: onPlugIns), hasReceipt: receipt,
+            onAppleSilicon: onAppleSilicon
         )
+    }
+
+    @Test(arguments: IntelFinding.Kind.allCases)
+    func nothingIsToDoOnAnIntelMac(kind: IntelFinding.Kind) {
+        let advice = advice(kind, onAppleSilicon: false)
+
+        #expect(advice.step.key == "Nothing to do on this Mac")
+        #expect(!advice.isToRemoveIt)
+    }
+
+    @Test func whatNothingLoadsIsToRemoveOnAnIntelMacToo() {
+        var generator = finding(.plugin, onPlugIns: true)
+        generator.noLongerLoaded = .quickLookGenerator
+
+        let advice = IntelDetailView.advice(for: generator, hasReceipt: false, onAppleSilicon: false)
+
+        #expect(advice.step.key == "To remove it, use Plug-ins")
+    }
+
+    @Test func anAppIsReplacedOrUpdatedBeforeItIsRemoved() {
+        var universal = finding(.app)
+        universal.prefersIntel = true
+        let opensAsIntel = IntelDetailView.advice(for: universal, hasReceipt: false, onAppleSilicon: true)
+
+        #expect(advice(.app).step.key == "Look for a version for Apple silicon")
+        #expect(opensAsIntel.step.key == "Look for an update")
+        #expect(!advice(.app).isToRemoveIt && !opensAsIntel.isToRemoveIt)
     }
 
     @Test func thePageOfHomebrewIsOfferedOnlyWhenItReadsTheOneThatHoldsIt() {
@@ -51,17 +79,16 @@ struct IntelAdviceTests {
 
     @Test func eachFindingSaysTheStepWithWhyInItsNote() {
         #expect(advice(.commandLineTool, formula: "x").step.key == "Installed by Homebrew")
-        #expect(advice(.driver).step.key == "Remove it with its software")
-        #expect(advice(.app).step.key == "Remove it in Applications")
-        #expect(advice(.app).why?.key == "There you see everything that goes with the app.")
+        #expect(advice(.driver).step.key == "To remove it, use the software it came with")
         #expect(advice(.insideApp).step.key == "Comes with its app")
-        #expect(advice(.plugin, onPlugIns: true).step.key == "Remove it in Plug-ins")
+        #expect(!advice(.insideApp).isToRemoveIt)
+        #expect(advice(.plugin, onPlugIns: true).step.key == "To remove it, use Plug-ins")
         #expect(advice(.plugin, onPlugIns: true).why == nil)
-        #expect(advice(.plugin).step.key == "Remove it with its software")
+        #expect(advice(.plugin).step.key == "To remove it, use the software it came with")
         #expect(advice(.backgroundItem).why?.key == "Background Items moves only the file of the job, not the program it runs.")
-        #expect(advice(.javaRuntime).step.key == "Remove it in Finder")
-        #expect(advice(.javaRuntime, receipt: true).step.key == "Remove it in Package Receipts")
-        #expect(advice(.javaRuntime, formula: "openjdk").step.key == "Remove it with Homebrew")
+        #expect(advice(.javaRuntime).step.key == "To remove it, use Finder")
+        #expect(advice(.javaRuntime, receipt: true).step.key == "To remove it, use Package Receipts")
+        #expect(advice(.javaRuntime, formula: "openjdk").step.key == "To remove it, use Homebrew")
     }
 
     @Test func theOtherSentencesAreShorter() {
