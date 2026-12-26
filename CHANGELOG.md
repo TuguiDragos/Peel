@@ -778,6 +778,9 @@ Every change is below, in detail.
   while the question is open.
 - A folder macOS makes in `/etc` or `/var`, such as `/etc/manpaths.d`, that holds only a file of one package is no
   longer offered whole as that package: only the file is.
+- A folder of a package in which something else wrote is one row, left to you, once its parts would be more than 50 or
+  when it is a repository. One new file could turn it into thousands of rows, as with XQuartz, each of them measured,
+  so the page took many seconds to open.
 
 #### Homebrew
 

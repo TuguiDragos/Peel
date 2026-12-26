@@ -409,13 +409,14 @@ public enum PackageReceipts {
     static func leftSomethingOutside(
         _ identifier: String, app: URL, accountHome: URL? = nil, macOS: FoldersMacOSMakes, pkgutil: Pkgutil
     ) async -> Bool {
-        guard let (_, _, installLocation) = await description(of: identifier, pkgutil: pkgutil),
+        guard let (_, volume, installLocation) = await description(of: identifier, pkgutil: pkgutil),
               let listing = await pkgutil(["--files", identifier])
         else { return true }
         let bundle = PathPattern.comparablePath(of: PathPattern.canonical(app))
         return topLevel(
             files: lines(of: listing), installLocation: installLocation.path(percentEncoded: false),
-            accountHome: accountHome?.path(percentEncoded: false), macOS: macOS
+            volume: volume.path(percentEncoded: false), accountHome: accountHome?.path(percentEncoded: false),
+            macOS: macOS
         ).onDisk
             .contains { !PathComponents.isPath(PathPattern.comparablePath(of: URL(filePath: $0)), atOrInside: bundle) }
     }
@@ -425,13 +426,14 @@ public enum PackageReceipts {
     static func nothingLeftOnDisk(
         _ identifier: String, accountHome: URL?, macOS: FoldersMacOSMakes, pkgutil: Pkgutil
     ) async -> Bool? {
-        guard let (info, _, installLocation) = await description(of: identifier, pkgutil: pkgutil),
+        guard let (info, volume, installLocation) = await description(of: identifier, pkgutil: pkgutil),
               let listing = await pkgutil(["--files", identifier])
         else { return nil }
         let files = lines(of: listing)
         let found = topLevel(
             files: files, installLocation: installLocation.path(percentEncoded: false),
-            accountHome: accountHome?.path(percentEncoded: false), macOS: macOS
+            volume: volume.path(percentEncoded: false), accountHome: accountHome?.path(percentEncoded: false),
+            macOS: macOS
         )
         let throughScripts = isInstalledThroughScripts(
             files: files, installLocation: info["install-location"] as? String ?? "",
@@ -571,7 +573,8 @@ public enum PackageReceipts {
         let files = lines(of: listing)
         let found = topLevel(
             files: files, installLocation: installLocation.path(percentEncoded: false),
-            accountHome: askedVolume?.path(percentEncoded: false), macOS: macOS
+            volume: volume.path(percentEncoded: false), accountHome: askedVolume?.path(percentEncoded: false),
+            macOS: macOS
         )
         let throughScripts = listing != nil && isInstalledThroughScripts(
             files: files, installLocation: info["install-location"] as? String ?? "",
@@ -730,6 +733,10 @@ public enum PackageReceipts {
     /// How many levels deep the search goes into a folder that also holds files this package did not install.
     private static let deepestDescent = 6
 
+    /// How many parts of a folder are listed on their own. A folder with more stays one item: nobody reads through
+    /// hundreds of rows, and each is measured.
+    private static let mostParts = 50
+
     /// Where `file`, as a receipt lists it, is for a package installed at `root`. `standardizingPath` writes `/etc` for
     /// `/private/etc` while that path is on the disk, so whatever a receipt's path is compared with is written so too.
     static func installedPath(of file: String, at root: String) -> String {
@@ -746,6 +753,7 @@ public enum PackageReceipts {
     static func topLevel(
         files: [String],
         installLocation: String,
+        volume: String = "/",
         accountHome: String? = nil,
         macOS: FoldersMacOSMakes = .none,
         home: String = URL.homeDirectory.path(percentEncoded: false),
@@ -759,9 +767,10 @@ public enum PackageReceipts {
         let shared = Set(sharedDirectories.map { $0.lowercased() }).union(macOS.onTheDisk)
         let sharedAtHome = Set(sharedInTheHome.map { $0.lowercased() }).union(macOS.inAHome)
         let accountFolder = accountHome.map { ($0 as NSString).standardizingPath.lowercased() }
+        let disk = (volume as NSString).standardizingPath.lowercased()
         let isSharedWhenLowered = { (path: String) in
             guard let accountFolder, path == accountFolder || path.hasPrefix(accountFolder + "/") else {
-                return shared.contains(path)
+                return path == disk || shared.contains(path)
             }
             return sharedAtHome.contains(path == accountFolder ? "/" : String(path.dropFirst(accountFolder.count)))
         }
@@ -783,23 +792,32 @@ public enum PackageReceipts {
         .filter(exists)
 
         var othersFilled: Set<String> = []
-        let onDisk = outermost
-            .flatMap {
-                onlyWhatThisPackageWrote(
-                    $0, listed: folded, namesInside: namesInside, exists: exists, othersFilled: &othersFilled
-                )
-            }
-            .sorted()
+        func parts(of path: String) -> [String] {
+            onlyWhatThisPackageWrote(
+                path, listed: folded, namesInside: namesInside, exists: exists, othersFilled: &othersFilled
+            )
+        }
+        var onDisk = outermost.flatMap(parts).sorted()
+        // A receipt never lists the folder its package was installed into, which is one item for the same reasons.
+        if !onDisk.isEmpty, !isShared(root), onDisk.count > mostParts || isARepository(namesInside(root) ?? []) {
+            if parts(of: root) != [root] { othersFilled.insert(root) }
+            onDisk = [root]
+        }
         let onlyShared = !paths.isEmpty
             && zip(paths, lowered).allSatisfy { path, lowered in path == root || isSharedWhenLowered(lowered) }
         return (onDisk, onDisk.filter { !ProtectedData.refuses($0, home: home) }, othersFilled, onlyShared)
     }
 
+    private static func isARepository(_ names: [String]) -> Bool {
+        !FileSize.repositoryMarkers.isDisjoint(with: names)
+    }
+
     /// Returns `path` when this package installed everything inside it, at any depth, and otherwise the parts
     /// inside it that the package did install, so a vendor folder that two of its products share is never offered
-    /// whole. A bundle the package made is one item: an app that updated itself does not match its receipt file by
-    /// file. In a bundle something else made, only what the package wrote there is. `listed` holds the package's paths
-    /// in lowercase.
+    /// whole. A repository, whose tool changes its files without a receipt, and a folder that would fall into too many
+    /// parts stay one item, in `othersFilled`. A bundle the package made is one item: an app that updated itself does
+    /// not match its receipt file by file. In a bundle something else made, only what the package wrote there is.
+    /// `listed` holds the package's paths in lowercase.
     static func onlyWhatThisPackageWrote(
         _ path: String,
         listed: Set<String>,
@@ -813,25 +831,23 @@ public enum PackageReceipts {
         else { return [path] }
         let inside = names.map { (path as NSString).appendingPathComponent($0) }
         let own = inside.filter { listed.contains($0.lowercased()) }
-        func parts(_ depth: Int) -> [String] {
-            own.flatMap {
+        let isAllOwn = own.count == inside.count, isARepository = isARepository(names)
+        var parts: [String] = []
+        if isAllOwn || !isARepository && own.count <= mostParts && depth < deepestDescent {
+            parts = own.flatMap {
                 onlyWhatThisPackageWrote(
-                    $0, listed: listed, namesInside: namesInside, exists: exists, depth: depth,
-                    othersFilled: &othersFilled
+                    $0, listed: listed, namesInside: namesInside, exists: exists,
+                    depth: isAllOwn ? depth : depth + 1, othersFilled: &othersFilled
                 )
             }
+            if isAllOwn, parts == own, !own.contains(where: othersFilled.contains) { return [path] }
         }
-        if own.count == inside.count {
-            let found = parts(depth)
-            return found == own && !own.contains(where: othersFilled.contains) ? [path] : found
-        }
-        // Nothing inside is listed, or the search went as deep as it goes: the folder is still the only thing this
-        // receipt can name, and what else is in it is not this package's.
-        guard !own.isEmpty, depth < deepestDescent else {
+        // The folder is still the only thing this receipt can name, and what else is in it is not this package's.
+        guard !parts.isEmpty, parts.count <= mostParts, !isARepository else {
             othersFilled.insert(path)
             return [path]
         }
-        return parts(depth + 1)
+        return parts
     }
 
     /// `path` when it is an app, or else the apps a level or two inside it, as far as the guard looks for an excluded

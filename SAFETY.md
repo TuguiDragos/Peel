@@ -1083,7 +1083,8 @@ These are never listed either:
 <summary><h3>Package Receipts</h3></summary>
 
 - **A folder a package made that now holds what something else put there** is never selected for you, since that may
-  be the files of another program or yours.
+  be the files of another program or yours. Peel lists in its place the parts of it the package made, while there are at
+  most 50 of them. A folder that is a repository is never listed in parts, since its files change without a receipt.
 - **What another package lists too** is never selected for you, also when it is inside a folder that package lists whole.
   A framework two packages write into, such as Python with two versions from python.org, is not listed whole: each
   package shows its own version.

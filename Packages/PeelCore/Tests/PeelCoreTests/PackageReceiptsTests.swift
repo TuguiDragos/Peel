@@ -462,6 +462,92 @@ struct PackageReceiptsTests {
         #expect(found.othersFilled.isEmpty)
     }
 
+    /// The rows `package` gets for `files`, installed at `location` of a volume where `written` was put besides.
+    private func items(
+        of files: [String], at location: String = "/", besides written: [String]
+    ) async throws -> [PackageReceipt.Item] {
+        let directory = try TemporaryDirectory()
+        let volume = PathPattern.canonical(directory.url)
+        let folders = Set(files.map { ($0 as NSString).deletingLastPathComponent })
+        for file in files + written where !folders.contains(file) {
+            try directory.file((location as NSString).appendingPathComponent(file), bytes: 1)
+        }
+        let listing = files.joined(separator: "\n")
+        let pkgutil: PackageReceipts.Pkgutil = { arguments in
+            switch arguments.first {
+            case "--pkgs-plist": PkgutilAnswer.packages("org.example.tide")
+            case "--pkg-info-plist":
+                PkgutilAnswer.packageInfo(
+                    "org.example.tide", volume: volume.path(percentEncoded: false), location: location
+                )
+            case "--files": listing
+            default: nil
+            }
+        }
+        let environment = SearchEnvironment(homeDirectory: volume.appending(path: "home"), rootDirectory: volume)
+        let scan = await PackageReceipts.list(exclusions: .none, pkgutil: pkgutil, environment: environment)
+        return try #require(scan.receipts.first).items
+    }
+
+    @Test func aFolderThatWouldFallIntoHundredsOfPartsStaysOneItem() async throws {
+        let files = ["Tide"] + (0..<120).map { "Tide/part-\($0).dat" }
+
+        let whole = try await items(of: files, besides: [])
+        #expect(whole.map(\.url.lastPathComponent) == ["Tide"])
+        #expect(whole.first?.heldBack == nil)
+
+        let filled = try await items(of: files, besides: ["Tide/written-later.db"])
+        #expect(filled.map(\.url.lastPathComponent) == ["Tide"])
+        #expect(filled.first?.heldBack == .holdsWhatOthersPut)
+
+        let deeper = try await items(of: ["Vendor", "Vendor/bin", "Vendor/bin/tide"] + files.map { "Vendor/\($0)" }, besides: [
+            "Vendor/Tide/written-later.db",
+        ])
+        #expect(deeper.map(\.url.lastPathComponent) == ["Tide", "bin"])
+        #expect(deeper.map(\.heldBack) == [.holdsWhatOthersPut, nil])
+    }
+
+    @Test(arguments: [50, 51]) func aFolderFallsIntoAtMostFiftyParts(parts: Int) {
+        let own = (0..<parts).map { "part-\($0)" }
+        let found = PackageReceipts.topLevel(
+            files: ["Tide"] + own.map { "Tide/\($0)" }, installLocation: "/Library/Application Support",
+            namesInside: { $0.hasSuffix("/Tide") ? own + ["written-later"] : nil }, exists: { _ in true }
+        )
+        #expect(found.offered.count == (parts == 50 ? 50 : 1))
+        #expect(found.othersFilled.count == (parts == 50 ? 0 : 1))
+    }
+
+    /// A package can be installed straight into a folder of its own, which its receipt then never lists.
+    @Test func theFolderAPackageWasInstalledIntoIsOneItemRatherThanHundreds() async throws {
+        let sounds = (0..<120).map { "sound-\($0).wav" }, location = "Library/Audio/Sounds/Tide/All"
+
+        let whole = try await items(of: sounds, at: location, besides: [])
+        #expect(whole.map(\.url.lastPathComponent) == ["All"])
+        #expect(whole.first?.heldBack == nil)
+
+        let filled = try await items(of: sounds, at: location, besides: ["mine.wav"])
+        #expect(filled.map(\.url.lastPathComponent) == ["All"])
+        #expect(filled.first?.heldBack == .holdsWhatOthersPut)
+
+        let few = try await items(of: ["bin", "bin/tide", "notes.txt"], at: location, besides: [])
+        #expect(few.map(\.url.lastPathComponent) == ["bin", "notes.txt"])
+
+        // The root of a disk is never an item, however many files a package wrote there.
+        #expect(try await items(of: sounds, besides: []).count == 120)
+    }
+
+    @Test func nothingInsideARepositoryIsRecommendedFromAReceipt() async throws {
+        let clone = [".git", ".git/HEAD", ".git/config", "bin", "bin/tool", "lib", "lib/tool.rb"]
+
+        let below = try await items(of: ["tool"] + clone.map { "tool/\($0)" }, besides: ["tool/lib/added-since.rb"])
+        #expect(below.map(\.url.lastPathComponent) == ["tool"])
+        #expect(below.first?.heldBack == .holdsRepository)
+
+        let itself = try await items(of: clone, at: "opt/tool", besides: ["lib/added-since.rb"])
+        #expect(itself.map(\.url.lastPathComponent) == ["tool"])
+        #expect(itself.first?.heldBack == .holdsRepository)
+    }
+
     @Test func offersALinkThePackageInstalledAsOneItemWithoutLookingThrough() throws {
         let directory = try TemporaryDirectory()
         let root = directory.url.path(percentEncoded: false)
