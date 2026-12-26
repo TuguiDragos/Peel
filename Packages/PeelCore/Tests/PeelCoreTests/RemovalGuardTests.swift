@@ -77,6 +77,21 @@ struct RemovalGuardTests {
         #expect(guardian.refusal(of: cache) == nil)
     }
 
+    @Test func whereASilentLinkLeadsIsNotKnownWithoutTheMountsSoNothingMoves() throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        let movies = home.appending(path: "Movies")
+        try FileManager.default.createSymbolicLink(at: movies, withDestinationURL: URL(filePath: "/Volumes/Silent"))
+        let places = { (mounts: MountTable) in
+            SlowRead.$isSilent.withValue({ _ in true }) {
+                ProtectedPlaces([movies.path()], home: home.path(), mounts: { mounts })
+            }
+        }
+
+        #expect(places(MountTable(mounts: [], isKnown: false)).isOnASilentDisk("/Users/me/Downloads/file"))
+        #expect(!places(.now()).isOnASilentDisk("/Users/me/Downloads/file"))
+    }
+
     /// The protected trees sit in the same few folders, so each folder above them is read once.
     @Test func protectedObjectsReadEachPathOnce() throws {
         let directory = try TemporaryDirectory()

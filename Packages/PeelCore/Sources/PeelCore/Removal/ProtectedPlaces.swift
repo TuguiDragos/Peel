@@ -14,10 +14,10 @@ struct ProtectedPlaces: Sendable {
     }
 
     private let behindALink: [String: Answer]
-    /// Where the disks that did not answer are mounted.
+    /// Where the disks that did not answer are mounted, or every disk when that is not known.
     private let silentDisks: [[String]]
 
-    init(_ paths: some Sequence<String>, home: String) {
+    init(_ paths: some Sequence<String>, home: String, mounts: () -> MountTable = MountTable.now) {
         var links = Links(home: home)
         var behind: [String: Set<String>] = [:]
         for path in paths {
@@ -38,11 +38,11 @@ struct ProtectedPlaces: Sendable {
         var silent: [[String]] = []
         for (link, read) in zip(found, read) {
             let known = read ?? {
-                let mounts = MountTable.now()
+                let mounts = mounts()
                 let own = [mounts.place(holding: home), mounts.place(holding: "/")]
                 let end = FollowedPath.place(of: link) { mounts.isKnown && own.contains(mounts.place(holding: $0)) }
-                let disk = mounts.place(holding: end)
-                if !own.contains(disk) { silent.append(disk) }
+                let disk = end == link ? [] : mounts.place(holding: end)
+                if end == link || !own.contains(disk) { silent.append(disk) }
                 return Self.byName(behind[link, default: []], behind: link, leadingTo: end)
             }()
             answers.merge(known) { answer, _ in answer }

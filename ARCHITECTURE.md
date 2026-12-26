@@ -490,7 +490,8 @@ uninstall can happen without its question, once the person turned that question 
   of another app makes macOS ask for the data of that app.
 - **Without waiting for good.** A place behind a link is asked about with a time limit (`ProtectedPlaces`), all the
   links at once, since it can be on a network disk whose server is gone. One that does not answer is kept by name: the
-  one written, and the one its link leads to.
+  one written, and the one its link leads to. Nothing moves from that disk then, or from any disk when the table of
+  what is mounted cannot be read.
 - **Name by name.** A path is read name by name (`PathComponents`), never as text, since a slash and a combining mark
   after it are one Swift `Character`
 - **What syncs to other devices** is refused too (`SyncedFolders`), since the Trash would take it from those devices.
