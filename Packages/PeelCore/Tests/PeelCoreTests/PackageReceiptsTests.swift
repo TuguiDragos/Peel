@@ -721,9 +721,12 @@ struct PackageReceiptsTests {
         let directory = try TemporaryDirectory()
         let volume = PathPattern.canonical(directory.url)
         try directory.file("Applications/Mixer.app/Contents/Info.plist", bytes: 16)
-        let locations = ["org.example.mixer": "tmp/MXR", "org.example.mixer.scripts": "", "org.example.gone": "Applications"]
+        let locations = [
+            "org.example.mixer": "tmp/MXR", "org.example.mixer.away": "tmp/MXR", "org.example.gone": "Applications",
+        ]
         let listings = [
             "org.example.mixer": "Mixer.app\nMixer.app/Contents\nMixer.app/Contents/Info.plist",
+            "org.example.mixer.away": "Away.app\nAway.app/Contents\nAway.app/Contents/Info.plist",
             "org.example.mixer.scripts": "",
             "org.example.mixer.folders": "Library\nLibrary/LaunchDaemons\nusr\nusr/local\nusr/local/bin",
             "org.example.gone": "Gone.app\nGone.app/Contents",
@@ -732,7 +735,8 @@ struct PackageReceiptsTests {
             switch arguments.first {
             case "--pkgs-plist":
                 return PkgutilAnswer.packages(
-                    "org.example.gone", "org.example.mixer", "org.example.mixer.scripts", "org.example.mixer.folders"
+                    "org.example.gone", "org.example.mixer", "org.example.mixer.away", "org.example.mixer.scripts",
+                    "org.example.mixer.folders"
                 )
             case "--pkg-info-plist":
                 // The folders every package shares are known on the startup disk, so this one was installed there.
@@ -752,8 +756,8 @@ struct PackageReceiptsTests {
         let receipts = scan.receipts
 
         let byScripts = receipts.filter { $0.identifier.hasPrefix("org.example.mixer") }
-        #expect(byScripts.count == 3)
-        #expect(byScripts.allSatisfy { $0.installedThroughItsScripts && !$0.nothingLeftOnDisk })
+        #expect(byScripts.count == 4 && !byScripts.contains(where: \.nothingLeftOnDisk))
+        #expect(byScripts.filter { !$0.installedThroughItsScripts }.map(\.identifier) == ["org.example.mixer"], "found")
         let gone = try #require(receipts.first { $0.identifier == "org.example.gone" })
         #expect(gone.nothingLeftOnDisk && !gone.installedThroughItsScripts)
     }

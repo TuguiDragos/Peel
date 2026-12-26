@@ -1371,7 +1371,7 @@ public enum Homebrew {
     static func checkedOnThisMac(
         _ packages: [HomebrewPackage],
         pkgutil: @escaping PackageReceipts.Pkgutil,
-        installedApps: @escaping @Sendable () async -> [URL] = { await AppCatalog.installedApps().map(\.url) }
+        installedApps: @escaping @Sendable () async -> [URL] = { await AppCatalog.places() }
     ) async -> [HomebrewPackage] {
         let receipts = await PackageReceipts.identifiers(pkgutil: pkgutil)
         let onThisMac = AskedOnce(installedApps)

@@ -141,6 +141,15 @@ public enum AppCatalog {
         await scan(in: directories).apps
     }
 
+    /// Where the installed apps are, for a rule that needs no more: reading each app costs milliseconds.
+    static func places(in environment: SearchEnvironment = .current) async -> [URL] {
+        await directories(in: environment).concurrentMap(width: 4) { await bundles(in: $0) }.flatMap(\.self)
+    }
+
+    private static func bundles(in folder: URL) async -> [URL] {
+        await SlowRead.answer(within: FileSize.budget) { appBundles(in: folder, unless: $0).bundles } ?? []
+    }
+
     /// Reads the apps in the Applications folders and in the folders the person chose, and says which of those it
     /// looked in (`chosenFolders`, nil when their list cannot be read). `home` is the account each app is read for.
     @concurrent
@@ -413,7 +422,7 @@ public enum AppCatalog {
         guard lstat(PathPattern.comparablePath(of: folder), &info) == 0, info.st_mode & S_IFMT == S_IFDIR,
               looksInside(folder)
         else { return [] }
-        return await SlowRead.answer(within: FileSize.budget) { appBundles(in: folder, unless: $0).bundles } ?? []
+        return await bundles(in: folder)
     }
 
     private static func byName(_ lhs: InstalledApp, _ rhs: InstalledApp) -> Bool {

@@ -163,6 +163,10 @@ public enum PackageReceipts {
             if let installedApps { return await installedApps() }
             return await AppCatalog.installedApps(in: await AppCatalog.directories(in: environment))
         }
+        let places = AskedOnce {
+            if let installedApps { return await installedApps().map(\.url) }
+            return await AppCatalog.places(in: environment)
+        }
         guard let packages = packageList(in: await pkgutil(["--pkgs-plist"])) else {
             return PackageScan(receipts: [], couldNotAsk: true)
         }
@@ -185,7 +189,7 @@ public enum PackageReceipts {
                 macOS: macOS,
                 installed: installed,
                 environment: environment,
-                apps: { await apps.answer().map(\.url) }
+                apps: { await places.answer() }
             )
             return (found, Self.signedParts(of: found, teamOf: teamOf))
         }

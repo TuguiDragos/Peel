@@ -19,6 +19,22 @@ struct AppCatalogTests {
         #expect(lookedOnMain.withLock { $0 } == false, "the window waits for a disk that may not answer")
     }
 
+    @Test func theInstalledAppsArePlacedWithNoneOfThemRead() async throws {
+        let directory = try TemporaryDirectory()
+        let info = try PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleIdentifier": "org.example.tide"], format: .xml, options: 0
+        )
+        let app = try directory.file("home/Applications/Tools/Tide.app/Contents/Info.plist", contents: info)
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+
+        #expect(await AppCatalog.places(in: environment).map(\.lastPathComponent) == ["Tide.app"])
+        #expect(!AppCatalog.remembers(app))
+    }
+
     @Test func aRequestToShowAnAppIsAnsweredOnAThreadOfItsOwnWithinItsBudget() async throws {
         let directory = try TemporaryDirectory()
         let disk = DispatchSemaphore(value: 0)
