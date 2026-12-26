@@ -91,25 +91,15 @@ public struct DuplicateGroup: Sendable, Hashable, Identifiable {
         files.allSatisfy { $0.heldBack == .inTheCloud }
     }
 
-    /// True when a copy that syncs to other devices is among the files, so the page says what such a copy means.
-    public var holdsASyncedCopy: Bool {
+    var holdsASyncedCopy: Bool {
         files.contains { $0.heldBack == .inTheCloud }
-    }
-
-    /// True when a copy stays for the Finder tags, comment, or resource fork the others lack.
-    public var holdsACopyWithWhatOthersLack: Bool {
-        files.contains { $0.heldBack == .keepsWhatTheOthersLack }
-    }
-
-    public var holdsACopyInAFolderYouKeep: Bool {
-        files.contains { $0.heldBack == .inAFolderYouKeep }
     }
 
     /// True when a copy stays on this Mac with the same bytes, for what the others lack or in a folder the person
     /// keeps, so every copy that may move can go. A copy that syncs or that a tool keeps is not one: another device
     /// or the tool can remove it.
     public var holdsACopyThatKeepsTheBytes: Bool {
-        holdsACopyWithWhatOthersLack || holdsACopyInAFolderYouKeep
+        files.contains { $0.heldBack == .keepsWhatTheOthersLack || $0.heldBack == .inAFolderYouKeep }
     }
 
     /// The copies Peel suggests moving: every one that may move but the first, which it keeps, or every one when a

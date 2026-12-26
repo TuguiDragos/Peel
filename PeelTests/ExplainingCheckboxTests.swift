@@ -239,6 +239,31 @@ struct ExplainingCheckboxTests {
         #expect(shown.box.accessibilityHelp() == "Copy.txt. " + String(localized: "Peel always keeps at least one copy."))
     }
 
+    @Test(arguments: [(HoldBack.inAFolderYouKeep, "pin"), (.holdsWhatAToolKeeps, "hammer")])
+    func aCopyThatStaysShowsWhyInPlaceOfItsBox(reason: HoldBack, symbol: String) async throws {
+        let defaults = try MadeUpDefaults()
+        defer { defaults.forget() }
+        func row(_ heldBack: HoldBack?) -> DuplicateFileRow {
+            let copies = [heldBack, nil].enumerated().map { index, heldBack in
+                DuplicateFile(
+                    url: URL(filePath: "/org.example/\(index)/Copy.txt"), size: 210_000, reclaimableSize: 210_000,
+                    allocatedSize: 212_992, identity: FileIdentity(stat()), heldBack: heldBack
+                )
+            }
+            return DuplicateFileRow(
+                duplicates: DuplicateLibrary(defaults: defaults.defaults), preview: QuickLookTarget(), file: copies[0],
+                group: DuplicateGroup(id: "org.example", files: copies), isSelected: false, canChangeSelection: true
+            )
+        }
+        let movable = try await Self.laidOut(row(nil), width: 560)
+        let staying = try await Self.laidOut(row(reason), width: 560)
+
+        #expect(Self.checkbox(in: movable) != nil, "the same wait shows the box of a copy that can go")
+        #expect(Self.checkbox(in: staying) == nil)
+        #expect(row(reason).whyNot?.symbol == symbol)
+        #expect(row(reason).whyNot?.spoken == String(localized: "Stays") + ". " + String(localized: reason.explanation))
+    }
+
     @Test func theFolderDuplicatesKeepsHasItsBoxLitAndSaysWhy() async throws {
         let defaults = try MadeUpDefaults()
         defer { defaults.forget() }

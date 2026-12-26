@@ -977,6 +977,8 @@ Every change is below, in detail.
   the kept copy changed and showing the group at every scan.
 - A folder on another disk mounted inside a chosen folder is no longer offered as a copy of a folder on this Mac.
   Choose the disk itself to compare what it holds.
+- Clicking the mark of a copy that stays opens a note with the reason, as on the other pages. It showed only while the
+  pointer rested on the row, and the note beside Copies could give it the reason of another copy.
 
 #### iCloud Drive
 

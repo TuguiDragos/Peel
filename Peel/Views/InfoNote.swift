@@ -251,19 +251,26 @@ private func noteTint(isAlbum: Bool) -> Color {
     isAlbum ? Album.orangeInk : .accentColor
 }
 
-/// A section's heading, with a note beside it holding what would otherwise be a paragraph under it.
-func heading(_ title: LocalizedStringResource, _ detail: LocalizedStringResource) -> some View {
-    titled(title, detail, isHeading: true)
+/// A section's heading, with a note beside it holding what would otherwise be a paragraph or two under it.
+func heading(
+    _ title: LocalizedStringResource, _ detail: LocalizedStringResource, _ more: LocalizedStringResource? = nil
+) -> some View {
+    titled(title, detail, more, isHeading: true)
 }
 
 /// A title with its note beside it, which is safe as a row's label: the label of a `LabeledContent` never acts
 /// on the row.
-func titled(_ title: LocalizedStringResource, _ detail: LocalizedStringResource, isHeading: Bool = false) -> some View {
+func titled(
+    _ title: LocalizedStringResource, _ detail: LocalizedStringResource, _ more: LocalizedStringResource? = nil,
+    isHeading: Bool = false
+) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: 5) {
         Text(title)
             .barInSkeleton()
             .accessibilityAddTraits(isHeading ? .isHeader : [])
             .accessibilityHeading(isHeading ? .h2 : .unspecified)
-        InfoNote(name: String(localized: title), detail: Text(detail))
+        InfoNote(
+            name: String(localized: title), detail: more.map { Text("\(Text(detail))\n\n\(Text($0))") } ?? Text(detail)
+        )
     }
 }

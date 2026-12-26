@@ -28,7 +28,7 @@ struct DuplicateGroupView: View {
                 }
                 .listRowSeparator(.hidden)
             } header: {
-                heading("Copies", copiesNote)
+                heading("Copies", Self.copiesNote(on: group), Self.staysNote(for: group.files.map(\.heldBack)))
             }
             .disabled(duplicates.isRemoving)
         }
@@ -42,23 +42,16 @@ struct DuplicateGroupView: View {
         .quickLookPreview(Bindable(preview).url, in: group.files.map(\.url))
     }
 
-    /// What the note beside Copies says, which follows what the group holds.
-    private var copiesNote: LocalizedStringResource {
-        if group.everyCopySyncs {
-            "These copies sync to your other devices, so Peel lists them and never moves one: the Trash would take it from every device."
-        } else if group.holdsACopyInAFolderYouKeep, group.holdsASyncedCopy || group.holdsACopyWithWhatOthersLack {
-            "Selected copies go to the Trash. A copy marked Stays is in a folder you keep, syncs to your other devices, or has Finder tags, a Finder comment, or a resource fork the others lack, and is never moved."
-        } else if group.holdsACopyInAFolderYouKeep {
-            "Selected copies go to the Trash. A copy marked Stays is in a folder you keep and is never moved, so every other copy may go."
-        } else if group.holdsASyncedCopy, group.holdsACopyWithWhatOthersLack {
-            "Selected copies go to the Trash. A copy marked Stays syncs to your other devices, or has Finder tags, a Finder comment, or a resource fork the others don’t, and is never moved."
-        } else if group.holdsASyncedCopy {
-            "Selected copies go to the Trash. Peel always keeps at least one. A copy marked Stays syncs to your other devices and is never moved."
-        } else if group.holdsACopyWithWhatOthersLack {
-            "Selected copies go to the Trash. A copy marked Stays has Finder tags, a Finder comment, or a resource fork the others don’t, and is never moved."
-        } else {
-            "Selected copies go to the Trash. Peel always keeps at least one."
-        }
+    static func copiesNote(on group: DuplicateGroup) -> LocalizedStringResource {
+        group.everyCopySyncs
+            ? "These copies sync to your other devices, so Peel lists them and never moves one: the Trash would take it from every device."
+            : "Selected copies go to the Trash. Peel always keeps at least one."
+    }
+
+    /// What Stays means, on a page where some copies are marked so and others are not.
+    static func staysNote(for reasons: [HoldBack?]) -> LocalizedStringResource? {
+        reasons.contains(nil) && reasons.contains { $0 != nil }
+            ? "A copy marked Stays is never moved. Click its symbol to see why." : nil
     }
 
     private var header: some View {
@@ -139,45 +132,37 @@ struct DuplicateFileRow: View {
         }
     }
 
-    @ViewBuilder
     private var copy: some View {
-        if let heldBack = file.heldBack {
-            // No checkbox: the copy can never be selected, and a disabled one would dim the very words the
-            // person reads here, where the copy is. The mark of why it stays stands where the other rows'
-            // checkbox stands, 16 points wide and 5 before the item, so the copies of a group line up.
-            MarkBeforeLines(spacing: 5) {
-                Image(systemName: file.stayingSymbol)
-                    .rowTint(heldBack == .inTheCloud ? .accentColor : nil)
-                    .frame(width: 16)
-                    .centeredOnPixels(minHeight: 16)
-                    .accessibilityHidden(true)
-            } lines: {
-                item
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityHint(Text(heldBack.explanation(keptInStepBy: file.syncedBy, keptBy: file.keptBy)))
-            .help(Text(heldBack.explanation(keptInStepBy: file.syncedBy, keptBy: file.keptBy)))
-        } else {
-            MarkBeforeLines(spacing: 5) {
-                ExplainingCheckbox(
-                    isOn: Binding(get: { isSelected }, set: { duplicates.setSelected($0, file, in: group) }),
-                    label: spokenCopy,
-                    help: help,
-                    whyNot: canChangeSelection ? nil : ExplainingCheckbox.WhyNot(
-                        heading: file.url.lastPathComponent,
-                        detail: String(localized: "Peel always keeps at least one copy.")
-                    )
-                )
-            } lines: {
-                item
-                    .contentShape(.rect)
-                    .onTapGesture { duplicates.setSelected(!isSelected, file, in: group) }
-                    .checkboxTitle()
-                    // The checkbox's label already reads the copy.
-                    .accessibilityHidden(true)
-            }
-            .help(Text(verbatim: help))
+        MarkBeforeLines(spacing: 5) {
+            ExplainingCheckbox(
+                isOn: Binding(get: { isSelected }, set: { duplicates.setSelected($0, file, in: group) }),
+                label: spokenCopy,
+                help: help,
+                whyNot: whyNot
+            )
+        } lines: {
+            item
+                .contentShape(.rect)
+                .onTapGesture { duplicates.setSelected(!isSelected, file, in: group) }
+                .checkboxTitle()
+                // The checkbox's label already reads the copy.
+                .accessibilityHidden(true)
         }
+        .help(Text(verbatim: help))
+    }
+
+    /// Why the copy cannot be selected. The mark of one that stays stands where the other rows' checkbox stands.
+    var whyNot: ExplainingCheckbox.WhyNot? {
+        if let heldBack = file.heldBack {
+            return ExplainingCheckbox.WhyNot(
+                heading: String(localized: "Stays"),
+                detail: String(localized: heldBack.explanation(keptInStepBy: file.syncedBy, keptBy: file.keptBy)),
+                symbol: file.stayingSymbol, tint: heldBack == .inTheCloud ? .accentColor : nil
+            )
+        }
+        return canChangeSelection ? nil : ExplainingCheckbox.WhyNot(
+            heading: file.url.lastPathComponent, detail: String(localized: "Peel always keeps at least one copy.")
+        )
     }
 
     @ViewBuilder
@@ -208,14 +193,14 @@ struct DuplicateFileRow: View {
     }
 
     private var help: String {
-        canChangeSelection ? file.url.fullPath : String(localized: "Peel always keeps at least one copy.")
+        whyNot?.detail ?? file.url.fullPath
     }
 
     /// What VoiceOver hears for the checkbox: the words of the row beside it.
     private var spokenCopy: String {
         let modified = String(localized: "Modified \(file.modificationDate, format: .sinceNow)")
-        let kept = isSelected ? nil : String(localized: "Keep")
-        return [file.url.abbreviatedPath, modified, kept, file.size.byteCount].compactMap(\.self)
+        let mark = file.heldBack != nil ? String(localized: "Stays") : isSelected ? nil : String(localized: "Keep")
+        return [file.url.abbreviatedPath, modified, mark, file.size.byteCount].compactMap(\.self)
             .joined(separator: ", ")
     }
 
