@@ -528,7 +528,7 @@ struct HomebrewReceiptTests {
         let packages = await PackageReceipts.packages(matching: patterns, pkgutil: pkgutil)
         let cask = HomebrewPackage(name: "example", kind: .cask, installedVersion: "1.0", packageIdentifiers: patterns)
             .kept(inCaskroom: installed.caskroom)
-            .noting(packagedApps: await PackageReceipts.apps(installedBy: packages, pkgutil: pkgutil))
+            .noting(packagedApps: await PackageReceipts.apps(installedBy: packages, pkgutil: pkgutil) { [] })
 
         #expect(cask.packagedApps == [app.url, other.url].map(PathPattern.comparablePath(of:)).sorted())
         let alone = await Uninstallation.prepare(

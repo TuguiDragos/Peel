@@ -276680,6 +276680,7 @@
         }
       }
     },
+    "The receipt of this package does not say where its files are." : {},
     "The receipts are not where macOS keeps receipts." : {
       "localizations" : {
         "cs" : {
@@ -294370,6 +294371,7 @@
       }
     },
     "This package’s scripts put its files in place, so its receipt doesn’t say where they are." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

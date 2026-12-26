@@ -1274,12 +1274,14 @@ public enum Homebrew {
     /// wrote apps, and whether their apps are gone.
     static func checkedOnThisMac(
         _ packages: [HomebrewPackage],
-        pkgutil: @escaping PackageReceipts.Pkgutil
+        pkgutil: @escaping PackageReceipts.Pkgutil,
+        installedApps: @escaping @Sendable () async -> [URL] = { await AppCatalog.installedApps().map(\.url) }
     ) async -> [HomebrewPackage] {
         let receipts = await PackageReceipts.identifiers(pkgutil: pkgutil)
+        let onThisMac = AskedOnce(installedApps)
         return await packages.concurrentMap(width: PackageReceipts.concurrentReceipts) { package in
             let named = await PackageReceipts.packages(matching: package.packageIdentifiers, pkgutil: pkgutil)
-            let apps = await PackageReceipts.apps(installedBy: named, pkgutil: pkgutil)
+            let apps = await PackageReceipts.apps(installedBy: named, pkgutil: pkgutil) { await onThisMac.answer() }
             return package.noting(receipts: receipts).noting(packages: named).noting(packagedApps: apps)
                 .checkingWhatItInstalled()
         }

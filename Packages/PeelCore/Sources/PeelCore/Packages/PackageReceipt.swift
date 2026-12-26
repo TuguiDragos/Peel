@@ -66,8 +66,9 @@ public struct PackageReceipt: Sendable, Hashable, Identifiable {
     /// False when `pkgutil` did not say what the package installed, because it failed or ran out of time.
     /// Nothing can then be said about what is left, and an empty list is not "nothing left".
     public var isFileListKnown = true
-    /// True when the package's scripts put its files in place: it installed into a temporary folder, or listed
-    /// nothing. Its receipt then doesn't say where they are, so nothing is judged left or gone from it.
+    /// True when something other than the installer put the package's files in place: it installed into a temporary
+    /// folder or a cache, or listed nothing. Its receipt then doesn't say where they are, so nothing is judged left or
+    /// gone from it.
     public var installedThroughItsScripts = false
     /// The apps the package put on this Mac that are still where it put them. Excluding one leaves the receipt alone
     /// too, which is asked of the exclusions as they stand whenever it counts.

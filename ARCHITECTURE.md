@@ -93,7 +93,8 @@ more. It then adds 4 things:
 - **The installer receipt that proves the app:** its 2 files in `/private/var/db/receipts`, or in `Library/Receipts`
   in the home folder, for a package installed for one account. What the package installed stays with the Package
   Receipts page, which lists it only while the receipt is there. So a receipt whose package left more outside the app
-  is held back.
+  is held back. A receipt can name a cache or a temporary folder its files only passed through, so every reader asks
+  one function where they are (`PackageReceipts.listing(of:)`).
 - **The folder of the cask in the Homebrew Caskroom,** when Homebrew installed the app
   (`HomebrewPackage.caskroomFolder`), and, for an app already in the Trash, once the place Homebrew put it in is
   empty (`CaskEvidence.cask(ofAppInTheTrash:in:remembered:)`).

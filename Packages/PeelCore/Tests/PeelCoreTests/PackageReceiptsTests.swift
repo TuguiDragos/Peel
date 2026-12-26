@@ -758,6 +758,93 @@ struct PackageReceiptsTests {
         #expect(gone.nothingLeftOnDisk && !gone.installedThroughItsScripts)
     }
 
+    /// What a receipt says, and who finds it, once Microsoft AutoUpdate brought an app up to date: it installs into a
+    /// copy of the app in a cache that only root can look into, and then puts the copy back, so macOS notes the cache.
+    /// What the package lists is a patch, with files its script uses that never get into the app.
+    private func updated(
+        appHolding files: [String], cacheHolding clone: [String] = []
+    ) async throws -> (receipt: PackageReceipt, ofTheApp: [String], itsOwn: [String], isFound: Bool) {
+        let directory = try TemporaryDirectory()
+        let volume = PathPattern.canonical(directory.url)
+        let info = try PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleIdentifier": "org.example.note", "CFBundleName": "Example Note"],
+            format: .xml, options: 0
+        )
+        for file in files {
+            try directory.file("Applications/Example Note.app/\(file)", contents: file.hasSuffix(".plist") ? info : Data([1]))
+        }
+        let updater = try directory.directory("Library/Caches/org.example.updater")
+        try directory.directory("Library/Caches/org.example.updater/Clones.noindex")
+        for file in clone { try directory.file("Library/Caches/org.example.updater/Clones.noindex/\(file)", bytes: 1) }
+        let permissions = { (mode: Int) in
+            try FileManager.default.setAttributes(
+                [.posixPermissions: mode], ofItemAtPath: updater.path(percentEncoded: false)
+            )
+        }
+        if clone.isEmpty { try permissions(0o444) }
+        defer { try? permissions(0o755) }
+        let listing = [
+            "Example Note.app", "Example Note.app/Contents", "Example Note.app/Contents/Info.plist",
+            "Example Note.app/Contents/Kit.framework", "Example Note.app/Contents/Kit.framework/Kit.patchfile",
+        ].joined(separator: "\n")
+        let pkgutil: PackageReceipts.Pkgutil = { arguments in
+            switch arguments.first {
+            case "--pkgs-plist": PkgutilAnswer.packages("org.example.package.note")
+            case "--pkg-info-plist":
+                PkgutilAnswer.packageInfo(
+                    "org.example.package.note", volume: volume.path(percentEncoded: false),
+                    location: "Library/Caches/org.example.updater/Clones.noindex"
+                )
+            case "--files": listing
+            case "--file-info-plist": arguments[1] == "/Example Note.app"
+                ? PkgutilAnswer.fileInfo(arguments[1], packages: "org.example.package.note")
+                : PkgutilAnswer.fileInfo(arguments[1])
+            default: nil
+            }
+        }
+        let app = volume.appending(path: "Applications/Example Note.app", directoryHint: .isDirectory)
+        let environment = SearchEnvironment(homeDirectory: volume.appending(path: "home"), rootDirectory: volume)
+        let scan = await PackageReceipts.list(exclusions: .none, pkgutil: pkgutil, environment: environment)
+        return (
+            try #require(scan.receipts.first),
+            await PackageReceipts.receipts(
+                installing: app, exclusions: .none, pkgutil: pkgutil, environment: environment
+            ).map(\.identifier),
+            await PackageReceipts.receipts(writingOnly: app, pkgutil: pkgutil),
+            await PackageReceipts.apps(installedBy: ["org.example.package.note"], pkgutil: pkgutil) { [app] }
+                .contains(PathPattern.comparablePath(of: app))
+        )
+    }
+
+    @Test func anAppItsUpdaterInstalledFromACacheIsStillWhatItsPackageInstalled() async throws {
+        let note = try await updated(appHolding: ["Contents/Info.plist", "Contents/Kit.framework/Kit"])
+
+        #expect(note.receipt.installedApps == ["Example Note"])
+        #expect(note.receipt.items.map(\.url.lastPathComponent) == ["Example Note.app"])
+        #expect(!note.receipt.nothingLeftOnDisk && !note.receipt.installedThroughItsScripts)
+        #expect(note.ofTheApp == ["org.example.package.note"])
+        #expect(note.itsOwn == ["org.example.package.note"])
+        #expect(note.isFound)
+    }
+
+    /// Nothing then says whether what the package installed is gone.
+    @Test(arguments: [[], ["Contents/Info.plist", "Contents/MacOS/Note"]]) func aCacheAnUpdaterUsedSaysNothingOfAnAppItCannotFind(
+        appHolding files: [String]
+    ) async throws {
+        let note = try await updated(appHolding: files)
+
+        #expect(note.receipt.installedThroughItsScripts && !note.receipt.nothingLeftOnDisk)
+        #expect(note.receipt.items.isEmpty && note.receipt.apps.isEmpty)
+        #expect(note.ofTheApp.isEmpty && note.itsOwn.isEmpty && !note.isFound)
+    }
+
+    @Test func whatAPackageLeftInACacheIsListedThere() async throws {
+        let note = try await updated(appHolding: [], cacheHolding: ["Example Note.app/Contents/Info.plist"])
+
+        #expect(note.receipt.items.map { $0.url.deletingLastPathComponent().lastPathComponent } == ["Clones.noindex"])
+        #expect(!note.receipt.installedThroughItsScripts)
+    }
+
     @Test func aReceiptThatListsALinkToTheAppIsStillTheAppsReceipt() async throws {
         let directory = try TemporaryDirectory()
         let volume = PathPattern.canonical(directory.url)

@@ -1085,6 +1085,10 @@ These are never listed either:
 - **A folder a package made that now holds what something else put there** is never selected for you, since that may
   be the files of another program or yours. Peel lists in its place the parts of it the package made, while there are at
   most 50 of them. A folder that is a repository is never listed in parts, since its files change without a receipt.
+- **An app its updater put back in its place.** Microsoft AutoUpdate installs an update into a copy of the app in a
+  cache and then puts the copy back, so the receipt names that cache. Peel looks for the app among the installed ones,
+  by its name and by the folders the receipt lists. When it finds none, it says that the receipt does not say where its
+  files are, not that they are gone.
 - **What another package lists too** is never selected for you, also when it is inside a folder that package lists whole.
   A framework two packages write into, such as Python with two versions from python.org, is not listed whole: each
   package shows its own version.

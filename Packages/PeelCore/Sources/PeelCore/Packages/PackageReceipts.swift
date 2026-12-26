@@ -158,7 +158,11 @@ public enum PackageReceipts {
         let removalGuard = RemovalGuard(environment: environment, exclusions: exclusions)
         let reach = HelperReach(environment: environment)
         let shared = sharedFolders(in: environment)
-        let installed = InstalledSystemExtensions(asking: systemExtensions)
+        let installed = AskedOnce(systemExtensions)
+        let apps = AskedOnce {
+            if let installedApps { return await installedApps() }
+            return await AppCatalog.installedApps(in: await AppCatalog.directories(in: environment))
+        }
         guard let packages = packageList(in: await pkgutil(["--pkgs-plist"])) else {
             return PackageScan(receipts: [], couldNotAsk: true)
         }
@@ -180,7 +184,8 @@ public enum PackageReceipts {
                 shared: shared,
                 macOS: macOS,
                 installed: installed,
-                environment: environment
+                environment: environment,
+                apps: { await apps.answer().map(\.url) }
             )
             return (found, Self.signedParts(of: found, teamOf: teamOf))
         }
@@ -200,7 +205,7 @@ public enum PackageReceipts {
             }
             return results
         }
-        let settled = await withMakersSteps(found, environment: environment, installedApps: installedApps)
+        let settled = await withMakersSteps(found, environment: environment, installedApps: apps)
         let history = InstallHistory.entries(onVolume: environment.rootDirectory)
         return PackageScan(
             receipts: heldBackWhereShared(settled)
@@ -219,14 +224,10 @@ public enum PackageReceipts {
     /// is each part of an agent or of an app that Peel never moves, whichever package put it there.
     private static func withMakersSteps(
         _ packages: [(found: Found, signed: [SignedPart])], environment: SearchEnvironment,
-        installedApps: (@Sendable () async -> [InstalledApp])?
+        installedApps: AskedOnce<[InstalledApp]>
     ) async -> [Found] {
         guard packages.contains(where: { !$0.signed.isEmpty }), !Task.isCancelled else { return packages.map(\.found) }
-        let apps = if let installedApps {
-            await installedApps()
-        } else {
-            await AppCatalog.installedApps(in: await AppCatalog.directories(in: environment))
-        }
+        let apps = await installedApps.answer()
         return packages.map { package in
             var found = package.found, receipt = found.receipt
             for part in package.signed {
@@ -354,7 +355,7 @@ public enum PackageReceipts {
         let removalGuard = RemovalGuard(environment: environment, exclusions: exclusions)
         let reach = HelperReach(environment: environment)
         let shared = sharedFolders(in: environment)
-        let installed = InstalledSystemExtensions(asking: systemExtensions)
+        let installed = AskedOnce(systemExtensions)
         var macOS: FoldersMacOSMakes?
         for domain in asked {
             let identifiers = await packages(listing: wanted, pkgutil: domain.pkgutil)
@@ -370,7 +371,8 @@ public enum PackageReceipts {
                     shared: shared,
                     macOS: macOS ?? .none,
                     installed: installed,
-                    environment: environment
+                    environment: environment,
+                    apps: { [url] }
                 )
                 guard found.installs(wanted) else { continue }
                 receipts.append(found.receipt)
@@ -388,13 +390,13 @@ public enum PackageReceipts {
         let names = PathComponents.of(bundle.path(percentEncoded: false))
         var found: [String] = []
         for identifier in identifiers.sorted() where !Task.isCancelled {
-            guard let (_, _, installLocation) = await description(of: identifier, pkgutil: pkgutil),
-                  let listing = await pkgutil(["--files", identifier])
+            guard let listing = await listing(of: identifier, pkgutil: pkgutil, apps: { [app] }),
+                  let files = listing.files
             else { continue }
-            let location = PathComponents.of(PathPattern.canonical(installLocation).path(percentEncoded: false))
+            let location = PathComponents.of(PathPattern.canonical(listing.place).path(percentEncoded: false))
             guard names.starts(with: location) else { continue }
             let wanted = Array(names.dropFirst(location.count))
-            let entries = lines(of: listing).map { PathComponents.of($0).filter { $0 != "." } }
+            let entries = files.map { PathComponents.of($0).filter { $0 != "." } }
             let isTheAppOrOnTheWay = { (entry: [String]) in entry.starts(with: wanted) || wanted.starts(with: entry) }
             // A package installed into the app itself lists only what is inside it, so it wrote the app and no more.
             if wanted.isEmpty || entries.contains(wanted), entries.allSatisfy(isTheAppOrOnTheWay) {
@@ -409,15 +411,10 @@ public enum PackageReceipts {
     static func leftSomethingOutside(
         _ identifier: String, app: URL, accountHome: URL? = nil, macOS: FoldersMacOSMakes, pkgutil: Pkgutil
     ) async -> Bool {
-        guard let (_, volume, installLocation) = await description(of: identifier, pkgutil: pkgutil),
-              let listing = await pkgutil(["--files", identifier])
+        guard let listing = await listing(of: identifier, pkgutil: pkgutil, apps: { [app] }), listing.files != nil
         else { return true }
         let bundle = PathPattern.comparablePath(of: PathPattern.canonical(app))
-        return topLevel(
-            files: lines(of: listing), installLocation: installLocation.path(percentEncoded: false),
-            volume: volume.path(percentEncoded: false), accountHome: accountHome?.path(percentEncoded: false),
-            macOS: macOS
-        ).onDisk
+        return topLevel(of: listing, accountHome: accountHome, macOS: macOS).onDisk
             .contains { !PathComponents.isPath(PathPattern.comparablePath(of: URL(filePath: $0)), atOrInside: bundle) }
     }
 
@@ -426,28 +423,17 @@ public enum PackageReceipts {
     static func nothingLeftOnDisk(
         _ identifier: String, accountHome: URL?, macOS: FoldersMacOSMakes, pkgutil: Pkgutil
     ) async -> Bool? {
-        guard let (info, volume, installLocation) = await description(of: identifier, pkgutil: pkgutil),
-              let listing = await pkgutil(["--files", identifier])
+        guard let listing = await listing(of: identifier, pkgutil: pkgutil, apps: { [] }), listing.files != nil
         else { return nil }
-        let files = lines(of: listing)
-        let found = topLevel(
-            files: files, installLocation: installLocation.path(percentEncoded: false),
-            volume: volume.path(percentEncoded: false), accountHome: accountHome?.path(percentEncoded: false),
-            macOS: macOS
-        )
-        let throughScripts = isInstalledThroughScripts(
-            files: files, installLocation: info["install-location"] as? String ?? "",
-            listsOnlySharedFolders: found.listsOnlySharedFolders
-        )
-        return !throughScripts && found.onDisk.isEmpty
+        let found = topLevel(of: listing, accountHome: accountHome, macOS: macOS)
+        return !isInstalledThroughScripts(listing, listsOnlySharedFolders: found.listsOnlySharedFolders)
+            && found.onDisk.isEmpty
     }
 
     /// Whether a package's own files went where its scripts put them, so its receipt says nothing of where: it lists
-    /// nothing, only folders every package shares, or a temporary install location.
-    static func isInstalledThroughScripts(
-        files: [String], installLocation: String, listsOnlySharedFolders: Bool
-    ) -> Bool {
-        files.isEmpty || isTemporary(installLocation: installLocation) || listsOnlySharedFolders
+    /// nothing, only folders every package shares, or a place they only passed through.
+    private static func isInstalledThroughScripts(_ listing: Listing, listsOnlySharedFolders: Bool) -> Bool {
+        listing.files?.isEmpty == true || !listing.isPlaceKnown || listsOnlySharedFolders
     }
 
     /// The packages whose receipts list the bundle at `path`, as `pkgutil` names them: it matches a path literally
@@ -553,10 +539,11 @@ public enum PackageReceipts {
         reach: HelperReach,
         shared: [String],
         macOS: FoldersMacOSMakes,
-        installed: InstalledSystemExtensions,
-        environment: SearchEnvironment
+        installed: AskedOnce<[AppExtension]?>,
+        environment: SearchEnvironment,
+        apps installedApps: () async -> [URL]
     ) async -> Found {
-        guard let (info, volume, installLocation) = await description(of: identifier, pkgutil: pkgutil) else {
+        guard let listing = await listing(of: identifier, pkgutil: pkgutil, apps: installedApps) else {
             // `pkgutil` named the package but did not describe it. It stays listed, with what it installed unknown,
             // rather than vanishing from the page.
             let unknown = PackageReceipt(
@@ -569,17 +556,10 @@ public enum PackageReceipts {
             return Found(receipt: unknown, files: [])
         }
 
-        let listing = await pkgutil(["--files", identifier])
-        let files = lines(of: listing)
-        let found = topLevel(
-            files: files, installLocation: installLocation.path(percentEncoded: false),
-            volume: volume.path(percentEncoded: false), accountHome: askedVolume?.path(percentEncoded: false),
-            macOS: macOS
-        )
-        let throughScripts = listing != nil && isInstalledThroughScripts(
-            files: files, installLocation: info["install-location"] as? String ?? "",
-            listsOnlySharedFolders: found.listsOnlySharedFolders
-        )
+        let info = listing.info, volume = listing.volume, files = listing.files ?? []
+        let installLocation = listing.place
+        let found = topLevel(of: listing, accountHome: askedVolume, macOS: macOS)
+        let throughScripts = isInstalledThroughScripts(listing, listsOnlySharedFolders: found.listsOnlySharedFolders)
         // An app's own rules reach the rest of its package, as they reach its files on its page, and a folder an app
         // sits in moves that app too. What else a folder holds isn't this package's, even when the folder is.
         let listedApps = appsListed(in: files, at: installLocation.path(percentEncoded: false))
@@ -665,8 +645,8 @@ public enum PackageReceipts {
                 volume: volume,
                 items: items,
                 // Judged from the disk: `items` leaves out what is excluded or protected, even while it is there.
-                nothingLeftOnDisk: listing != nil && !throughScripts && found.onDisk.isEmpty,
-                isFileListKnown: listing != nil,
+                nothingLeftOnDisk: listing.files != nil && !throughScripts && found.onDisk.isEmpty,
+                isFileListKnown: listing.files != nil,
                 installedThroughItsScripts: throughScripts,
                 apps: ownApps,
                 makersUninstaller: homebrews
@@ -690,12 +670,59 @@ public enum PackageReceipts {
         return (info, volume, volume.appending(path: location, directoryHint: .isDirectory))
     }
 
-    /// Whether a package's install location, relative to its volume, is one of the temporary folders an installer's
-    /// scripts move files out of.
-    static func isTemporary(installLocation location: String) -> Bool {
-        let names = PathComponents.of(location).filter { $0 != "." }
-        let place = names.first == "private" ? Array(names.dropFirst()) : names
+    /// What a package lists, and the folder its lines are relative to.
+    private struct Listing {
+        let info: [String: Any]
+        let volume: URL
+        /// Nil when `pkgutil` doesn't list them.
+        let files: [String]?
+        let place: URL
+        /// False when the files only passed through `place`, and nothing says where they went from there.
+        let isPlaceKnown: Bool
+    }
+
+    /// What `identifier` lists and where that is. `apps` are the ones it may have installed, asked for only when its
+    /// receipt names a place its files passed through.
+    private static func listing(
+        of identifier: String, onlyFolders: Bool = false, pkgutil: Pkgutil, apps: () async -> [URL]
+    ) async -> Listing? {
+        guard let (info, volume, place) = await description(of: identifier, pkgutil: pkgutil) else { return nil }
+        let files = await pkgutil(["--files", identifier] + (onlyFolders ? ["--only-dirs"] : [])).map(lines)
+        let listing = { (place: URL, isKnown: Bool) in
+            Listing(info: info, volume: volume, files: files, place: place, isPlaceKnown: isKnown)
+        }
+        let location = PathComponents.of(info["install-location"] as? String ?? "").filter { $0 != "." }
+        guard isTemporary(location) || isInACache(location), let files else { return listing(place, true) }
+        if let app = await app(listedIn: files, among: apps) {
+            return listing(app.deletingLastPathComponent(), true)
+        }
+        return listing(place, isInACache(location) && files.contains { path(of: $0, in: place).isThere })
+    }
+
+    /// The one of `apps` that a package lists, with nothing outside it: it has that name and holds every folder of the
+    /// list. The files prove less, since an update also lists patches its scripts use and never put in the app.
+    private static func app(listedIn files: [String], among apps: () async -> [URL]) async -> URL? {
+        let entries = files.map { PathComponents.of($0).filter { $0 != "." } }.filter { !$0.isEmpty }
+        let folders = Set(entries.map { $0.dropLast().joined(separator: "/") }).subtracting([""])
+        guard let name = entries.first?.first, PathComponents.isNamedAsAnApp(name), !folders.isEmpty,
+              entries.allSatisfy({ $0.first == name })
+        else { return nil }
+        return await apps().first { app in
+            app.lastPathComponent.caseInsensitiveCompare(name) == .orderedSame
+                && folders.allSatisfy { path(of: $0, in: app.deletingLastPathComponent()).isRealFolder }
+        }
+    }
+
+    /// Whether an install location, relative to its volume, is one of the temporary folders an installer's scripts move
+    /// files out of.
+    private static func isTemporary(_ location: [String]) -> Bool {
+        let place = location.first == "private" ? Array(location.dropFirst()) : location
         return place.first == "tmp" || (place.first == "var" && ["tmp", "folders"].contains(place.dropFirst().first))
+    }
+
+    /// Whether it is in a cache, where Microsoft AutoUpdate installs into a copy of an app that it then puts back.
+    private static func isInACache(_ location: [String]) -> Bool {
+        zip(location, location.dropFirst()).contains { $0 == ("Library", "Caches") }
     }
 
     private static func path(of file: String, in installLocation: URL) -> URL {
@@ -712,13 +739,17 @@ public enum PackageReceipts {
         return identifiers
     }
 
-    /// Where the packages of `identifiers` wrote apps.
-    static func apps(installedBy identifiers: Set<String>, pkgutil: Pkgutil) async -> [String] {
+    /// Where the packages of `identifiers` put apps, of which `installedApps` are on this Mac.
+    static func apps(
+        installedBy identifiers: Set<String>, pkgutil: Pkgutil, installedApps: () async -> [URL]
+    ) async -> [String] {
         var apps: Set<String> = []
         for identifier in identifiers where !Task.isCancelled {
-            guard let (_, _, installLocation) = await description(of: identifier, pkgutil: pkgutil) else { continue }
-            for folder in lines(of: await pkgutil(["--files", identifier, "--only-dirs"])) {
-                let app = path(of: folder, in: installLocation)
+            guard let listing = await listing(
+                of: identifier, onlyFolders: true, pkgutil: pkgutil, apps: installedApps
+            ) else { continue }
+            for folder in listing.files ?? [] {
+                let app = path(of: folder, in: listing.place)
                 if app.isNamedAsAnApp { apps.insert(PathPattern.comparablePath(of: app)) }
             }
         }
@@ -746,6 +777,18 @@ public enum PackageReceipts {
     static func installedPath(of file: String, at root: String) -> String {
         let relative = file.hasPrefix("./") ? String(file.dropFirst(2)) : file
         return ((root as NSString).appendingPathComponent(relative) as NSString).standardizingPath
+    }
+
+    /// The part of `listing` that is on the disk. In a place its files passed through, only what can be seen is there.
+    private static func topLevel(
+        of listing: Listing, accountHome: URL?, macOS: FoldersMacOSMakes
+    ) -> (onDisk: [String], offered: [String], othersFilled: Set<String>, listsOnlySharedFolders: Bool) {
+        topLevel(
+            files: listing.files ?? [], installLocation: listing.place.path(percentEncoded: false),
+            volume: listing.volume.path(percentEncoded: false),
+            accountHome: accountHome?.path(percentEncoded: false), macOS: macOS,
+            exists: { listing.isPlaceKnown ? !URL(filePath: $0).isMissing : URL(filePath: $0).isThere }
+        )
     }
 
     /// Returns the outermost existing paths that are this package's own, never a shared directory such as
@@ -928,20 +971,19 @@ public enum PackageReceipts {
     }
 }
 
-/// Which system extensions macOS has installed, asked at most once for a scan, and only once an app carries one.
-actor InstalledSystemExtensions {
-    private let asking: AppExtensions.SystemExtensionsAnswer
-    private var asked: Task<[AppExtension]?, Never>?
+/// What a scan asks at most once, and only when it needs it, such as which system extensions macOS has installed.
+/// Stopping the scan stops the question.
+actor AskedOnce<Answer: Sendable> {
+    private let asking: @Sendable () async -> Answer
+    private var asked: Task<Answer, Never>?
 
-    init(asking: @escaping AppExtensions.SystemExtensionsAnswer) {
+    init(_ asking: @escaping @Sendable () async -> Answer) {
         self.asking = asking
     }
 
-    func answer() async -> [AppExtension]? {
-        if let asked { return await asked.value }
-        let asking = asking
-        let task = Task { await asking() }
+    func answer() async -> Answer {
+        let task = asked ?? Task { [asking] in await asking() }
         asked = task
-        return await task.value
+        return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
     }
 }

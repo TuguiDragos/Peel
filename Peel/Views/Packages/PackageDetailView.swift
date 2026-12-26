@@ -280,7 +280,7 @@ struct PackageDetailView: View {
         if !receipt.isFileListKnown {
             "macOS didn’t say what this package installed, so Peel can’t tell what is left."
         } else if receipt.installedThroughItsScripts {
-            "This package’s scripts put its files in place, so its receipt doesn’t say where they are."
+            "The receipt of this package does not say where its files are."
         } else if receipt.nothingLeftOnDisk {
             "Nothing on the receipt of this package is left on this Mac."
         } else {
