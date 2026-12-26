@@ -138,6 +138,7 @@
   "See every theme and setting": "すべてのテーマと設定を見る",
   "Speaks 18&nbsp;languages.": "18言語に対応。",
   "Peel uses the first language it speaks among the ones your Mac lists, <strong>and names places and commands as macOS does in that&nbsp;language.</strong>": "Peelは、Macに設定されている言語のうち、Peelが対応している最初の言語を使い、<strong>場所やコマンドを、その言語のmacOSと同じ名前で表示します。</strong>",
+  "Apps that recommend Peel.": "Peelをおすすめしているアプリ。",
   "Questions.": "よくある質問。",
   "What is Peel?": "Peelとは何ですか?",
   "Peel is a free, open source app for macOS that uninstalls apps together with the files they leave behind, and tells you why each file belongs to the app. It also frees disk space, looks after Homebrew and what runs in the background, and sets up Terminal. And it changes settings macOS already has, many of them out of sight.": "Peelは、アプリを残存ファイルごとアンインストールし、各ファイルがそのアプリのものである理由を示す、macOS用の無料でオープンソースのアプリです。ディスク領域を解放したり、Homebrewやバックグラウンドで動作するものを管理したり、ターミナルを設定したりすることもできます。さらに、macOSにもともとある設定を変更でき、その多くは普段は目に触れない設定です。",

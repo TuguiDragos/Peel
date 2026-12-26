@@ -138,6 +138,7 @@
   "See every theme and setting": "Alle Themen und Einstellungen ansehen",
   "Speaks 18&nbsp;languages.": "Spricht 18&nbsp;Sprachen.",
   "Peel uses the first language it speaks among the ones your Mac lists, <strong>and names places and commands as macOS does in that&nbsp;language.</strong>": "Peel verwendet von den Sprachen, die dein Mac auflistet, die erste, die es spricht, <strong>und benennt Orte und Befehle so, wie macOS es in dieser Sprache&nbsp;tut.</strong>",
+  "Apps that recommend Peel.": "Apps, die Peel empfehlen.",
   "Questions.": "Fragen.",
   "What is Peel?": "Was ist Peel?",
   "Peel is a free, open source app for macOS that uninstalls apps together with the files they leave behind, and tells you why each file belongs to the app. It also frees disk space, looks after Homebrew and what runs in the background, and sets up Terminal. And it changes settings macOS already has, many of them out of sight.": "Peel ist eine kostenlose Open-Source-App für macOS, die Apps samt den Dateien deinstalliert, die sie hinterlassen, und dir sagt, warum jede Datei zur App gehört. Außerdem gibt Peel Speicherplatz frei, kümmert sich um Homebrew und um das, was im Hintergrund läuft, und richtet Terminal ein. Und Peel ändert Einstellungen, die macOS bereits hat, viele davon versteckt.",

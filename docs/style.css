@@ -2222,6 +2222,73 @@ main :is(p, .faq li) a:not(.more) {
   view-transition-name: stickers;
 }
 
+/* Apps whose makers recommend Peel: a card for each, which is one link to the app's own site. Three cards fill
+   the column Questions has. */
+.apps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 820px;
+  margin: 40px auto 0;
+  padding: 0;
+  list-style: none;
+}
+
+.apps li {
+  flex: 0 1 266px;
+  min-width: 0;
+}
+
+.apps a {
+  display: grid;
+  justify-items: center;
+  padding: 34px 20px 26px;
+  border-radius: 16px;
+  background: rgba(255, 242, 224, 0.045);
+  color: var(--text);
+  text-align: center;
+  touch-action: manipulation;
+}
+
+.apps img {
+  width: 96px;
+  height: 96px;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.16));
+}
+
+.apps strong {
+  margin-top: 20px;
+  font-family: var(--font-rounded);
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.19;
+  letter-spacing: 0;
+}
+
+.apps span {
+  margin-top: 12px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.016em;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .apps a:hover {
+    background: rgba(255, 242, 224, 0.075);
+    text-decoration: none;
+  }
+
+  .apps a:hover span {
+    color: var(--text);
+  }
+}
+
 /* The round mark of a question stands level with its first line, as far from the end of the card as from its top. */
 .faq {
   --question-type: 19px;
