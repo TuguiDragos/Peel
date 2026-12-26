@@ -193,19 +193,13 @@ import Testing
         #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 
-    @Test func theBadgesOfACopyReadApartAndTheNotesNameThemAsTheyRead() throws {
+    @Test func theBadgesOfACopyReadApartAndTheNoteNamesTheOneThatStaysAsItReads() throws {
         let strings = try Self.localizable()
-        let notes = [
-            "Selected copies go to the Trash. Peel always keeps at least one. A copy marked Stays syncs to your other devices and is never moved.",
-            "Selected copies go to the Trash. A copy marked Stays has Finder tags, a Finder comment, or a resource fork the others don’t, and is never moved.",
-            "Selected copies go to the Trash. A copy marked Stays syncs to your other devices, or has Finder tags, a Finder comment, or a resource fork the others don’t, and is never moved.",
-        ]
+        let note = "A copy marked Stays is never moved. Click its symbol to see why."
         for language in try Self.declaredLanguages() {
             let stays = try #require(Self.value(of: "Stays", in: language, strings))
             #expect(Self.value(of: "Keep", in: language, strings) != stays, "\(language)")
-            for note in notes {
-                #expect(Self.value(of: note, in: language, strings)?.contains(stays) == true, "\(language): \(note)")
-            }
+            #expect(Self.value(of: note, in: language, strings)?.contains(stays) == true, "\(language)")
         }
     }
 
@@ -603,9 +597,11 @@ struct CatalogChecker {
     static let straightApostrophe: Set<String> = ["nl"]
     /// The languages whose macOS writes App Store with a no-break space, so a line never breaks inside the name.
     static let appStoreHeldTogether: Set<String> = ["cs", "de", "es", "fr", "ko", "nl", "pl", "ru", "uk"]
-    /// Keys whose numbers are positions, with no word that changes with them, so they need no plural variation.
+    /// Keys whose numbers are positions, or stand after a colon, with no word that changes with them.
     static let countsWithoutAgreement: Set<String> = [
         "Step %lld of %lld", "%@, line %lld", "This isn’t a valid property list. Look at line %lld.",
+        "Files that go without their app: %lld", "Empty folders that go too: %lld",
+        "Apps with steps for you before or after they go, listed on this page: %lld",
     ]
     /// Languages where `one` covers more than 1, so a `one` form without the number would also show for other
     /// counts. In French and Portuguese 0 takes `one`, and in Russian and Ukrainian 21 and 101 do.
