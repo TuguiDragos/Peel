@@ -556,6 +556,7 @@ struct FileCommandTests {
         let directory = try TemporaryDirectory()
         let logs = logs(in: directory)
         try directory.file("home/Library/Caches/org.example.big/cache.db", bytes: 4_000)
+        let root = try directory.file("home/Library/Caches/org.example.root/cache.db").deletingLastPathComponent()
         let socket = try directory.listeningSocket(at: "home/Library/Caches/org.example.daemon/control.sock")
         let caches = directory.url.appending(path: "home/Library/Caches", directoryHint: .isDirectory)
         let item = SpaceItem(
@@ -566,7 +567,8 @@ struct FileCommandTests {
             homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
             rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
         )
-        let plan = await SpaceRemoval.plan(for: item, environment: environment, openFiles: OpenFiles(excluding: nil))
+        var plan = await SpaceRemoval.plan(for: item, environment: environment, openFiles: OpenFiles(excluding: nil))
+        plan.needsTheHelper = Set(plan.removable.filter { $0.lastPathComponent == root.lastPathComponent })
         let collected = Output.Collected()
 
         try await Output.$collected.withValue(collected) {
@@ -583,8 +585,9 @@ struct FileCommandTests {
             (item["stays"] as? String).map { ((item["path"] as? String ?? "") as NSString).lastPathComponent + " " + $0 }
         }
         #expect((report["moved"] as? [String])?.map { ($0 as NSString).lastPathComponent } == ["org.example.big"])
-        #expect(stays == ["org.example.daemon openInAProgram"])
+        #expect(Set(stays) == ["org.example.daemon openInAProgram", "org.example.root needsAdministrator"])
         #expect(await logs.removals.load().records?.map(\.source) == ["caches"])
+        #expect(await logs.refusals.load().records?.isEmpty == true)
         #expect(socket.descriptor >= 0)
     }
 
@@ -606,6 +609,69 @@ struct FileCommandTests {
             let failure = #expect(throws: CommandFailure.self) { try SpaceCommand.area("caches", in: found) }
             #expect(failure?.description == sentence)
         }
+    }
+
+    @Test func theListOfAreasSaysWhatPeelLeftOut() throws {
+        let directory = try TemporaryDirectory()
+        let home = try directory.directory("home")
+        let link = home.appending(path: "Movies")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: try directory.directory("disk"))
+        var messages = SpaceItem(
+            id: "messages", category: .library, urls: [home.appending(path: "Library/Messages")],
+            size: SizeTotal(known: 0, isComplete: false), handling: .readOnly
+        )
+        messages.unread = messages.urls
+        messages.late = [home.appending(path: "Library/Attachments")]
+        let report = SpaceReport(
+            items: [messages], snapshots: [], needsFullDiskAccess: true, keptElsewhere: [LinkedPlace(link, home: home)]
+        )
+
+        let json = try json(of: SpaceCommand.report(for: report))
+        let (path, late) = (Output.path(messages.urls[0]), Output.path(messages.late[0]))
+
+        #expect((json["areas"] as? [[String: Any]])?.map { $0["id"] as? String } == ["messages"])
+        #expect(json["unreadableLocations"] as? [String] == [path, late])
+        #expect(json["keptElsewhere"] as? [String] == [Output.path(link)])
+        #expect((json["keptElsewhereLinks"] as? [[String: Any]])?.first?["leadsTo"] as? String != nil)
+        #expect(json["needsFullDiskAccess"] as? Bool == true && json["closedEvenWithFullDiskAccess"] as? Bool == false)
+        #expect(SpaceCommand.notes(for: report) == [
+            "Peel could not read all of \(path), so more may be there than this says. \(Output.fullDiskAccessAdvice)",
+            "Peel stopped measuring \(late) after 8 seconds, so its size is not known.",
+            Output.keptElsewhereNote(for: report.keptElsewhere),
+        ])
+    }
+
+    @Test func whatASpaceAreaHoldsIsListedWithWhyEachPartStays() throws {
+        let caches = URL(filePath: "/Users/someone/Library/Caches", directoryHint: .isDirectory)
+        func place(_ name: String) -> URL { caches.appending(path: name) }
+        var plan = SpaceRemoval.Plan(
+            removable: [place("tide"), place("root")], inUse: [(url: place("mail"), names: ["Mail"])],
+            leftToDeveloper: [place("pip")], sizes: [place("tide"): 40, place("root"): 30]
+        )
+        plan.developerSizes = [place("pip"): 900]
+        plan.needsTheHelper = [place("root")]
+        plan.refused = [place("wallet"): .holdsProtectedData]
+        let area = SpaceItem(
+            id: "caches", category: .library, urls: [caches], size: SizeTotal(known: 0, isComplete: false),
+            handling: .trash
+        )
+
+        let json = try json(of: SpaceCommand.report(for: plan, of: area, keptElsewhere: []))
+        let items = (json["items"] as? [[String: Any]] ?? []).map { item in
+            let name = ((item["path"] as? String ?? "") as NSString).lastPathComponent
+            return "\(name) \(item["size"] as? Int ?? -1) \(item["stays"] as? String ?? "goes")"
+        }
+
+        #expect(json["area"] as? String == "caches")
+        #expect(items == [
+            "tide 40 goes", "root 30 needsAdministrator", "mail -1 usedByAnOpenApp", "pip 900 leftToDeveloper",
+            "wallet -1 holds-protected-data",
+        ])
+    }
+
+    private func json(of report: SpaceCommand.Report) throws -> [String: Any] {
+        let text = try Output.jsonText(report)
+        return try #require(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
     }
 
     @Test func aSpaceAreaIsNamedToBeEmptied() throws {

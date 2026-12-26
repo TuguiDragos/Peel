@@ -10,7 +10,7 @@ struct Cleanup {
         let url: URL
         /// Nil when the size isn't known, as for a folder that didn't answer in time. It is never shown as zero.
         let size: Int64?
-        /// Why the item stays, or nil when it moves: the removal guard's answer, or `.needsHelper`.
+        /// Why the item stays, or nil when it moves: the removal guard's answer.
         let refusal: TrashFailure.Reason?
     }
 
@@ -31,17 +31,10 @@ struct Cleanup {
         source: String,
         sourceKey: String? = nil,
         tool: String,
-        needingAdministrator: Set<URL> = [],
         service: TrashService
     ) -> Cleanup {
         Cleanup(
-            items: items.map {
-                Item(
-                    url: $0.url,
-                    size: $0.size,
-                    refusal: needingAdministrator.contains($0.url) ? .needsHelper : service.refusal(of: $0.url)
-                )
-            },
+            items: items.map { Item(url: $0.url, size: $0.size, refusal: service.refusal(of: $0.url)) },
             source: source,
             sourceKey: sourceKey,
             tool: tool

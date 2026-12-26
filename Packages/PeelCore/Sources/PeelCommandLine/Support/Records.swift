@@ -148,6 +148,32 @@ struct FileRecord: Encodable {
     let size: MeasuredSize
 }
 
+/// A place left out with the link on its way, and where that link leads, `null` when it cannot be read.
+struct KeptElsewhereLink: Encodable {
+    let path: String
+    let link: String
+    let leadsTo: String?
+
+    init(_ place: LinkedPlace) {
+        path = Output.path(place.url)
+        link = Output.path(place.link)
+        leadsTo = place.target.map(Output.path)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case path
+        case link
+        case leadsTo
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(path, forKey: .path)
+        try container.encode(link, forKey: .link)
+        try container.encode(leadsTo, forKey: .leadsTo)
+    }
+}
+
 /// A move that failed, with its reason in the words `peel history --refused` uses and its detail, or `null`.
 struct FailureRecord: Encodable {
     let path: String

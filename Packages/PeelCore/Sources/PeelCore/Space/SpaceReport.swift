@@ -56,6 +56,9 @@ public struct SpaceItem: Sendable, Hashable, Identifiable {
     public var placeNotes: [URL: PlaceNote] = [:]
     /// True when a folder of the area did not answer within `FileSize.budget`, so nothing says how big it is.
     public var ranOutOfTime = false
+    /// The folders Peel could not read whole, and those that ran out of time.
+    public var unread: [URL] = []
+    public var late: [URL] = []
     public var needsFullDiskAccess = false
     public var staysClosedWithFullDiskAccess = false
 
@@ -693,6 +696,8 @@ public enum SpaceInventory {
         let ranOutOfTime: Bool
         /// What each measured place took.
         var parts: [URL: SizeTotal] = [:]
+        var unread: [URL] = []
+        var late: [URL] = []
 
         /// Listed whatever its size when a folder ran out of time, since it may be the biggest one, or when nothing
         /// in it could be read, so the person learns Peel couldn't look; otherwise by what was seen.
@@ -746,7 +751,9 @@ public enum SpaceInventory {
         return Measured(
             size: SizeTotal(combining: measured.map(\.size) + (isWhole ? [] : [unknown])),
             ranOutOfTime: !isWhole || measured.contains(where: \.ranOutOfTime),
-            parts: Dictionary(zip(urls, measured.map(\.size)), uniquingKeysWith: { first, _ in first })
+            parts: Dictionary(zip(urls, measured.map(\.size)), uniquingKeysWith: { first, _ in first }),
+            unread: zip(urls, measured).filter { !$1.size.isComplete && !$1.ranOutOfTime }.map(\.0),
+            late: zip(urls, measured).filter(\.1.ranOutOfTime).map(\.0)
         )
     }
 
@@ -898,6 +905,8 @@ public enum SpaceInventory {
                 item.placeNotes = definition.placeNotes?(urls) ?? [:]
             }
             item.ranOutOfTime = measured.ranOutOfTime
+            item.unread = measured.unread
+            item.late = measured.late
             if !measured.size.isComplete, urls.contains(where: { FullDiskAccess.whyUnlistable($0) == .privacy }) {
                 item.needsFullDiskAccess = mayBeMissing
                 item.staysClosedWithFullDiskAccess = !mayBeMissing

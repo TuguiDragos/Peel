@@ -28,6 +28,18 @@ struct SpaceCommand: AsyncParsableCommand {
         let paths: [String]
     }
 
+    /// What the list of areas, or of what one holds, writes as JSON, with what it left out.
+    struct Report: Encodable {
+        var area: String?
+        var areas: [AreaRecord]?
+        var items: [ItemRecord]?
+        let unreadableLocations: [String]
+        let keptElsewhere: [String]
+        let keptElsewhereLinks: [KeptElsewhereLink]
+        let needsFullDiskAccess: Bool
+        let closedEvenWithFullDiskAccess: Bool
+    }
+
     struct ItemRecord: Encodable {
         let path: String
         let size: MeasuredSize
@@ -59,7 +71,7 @@ struct SpaceCommand: AsyncParsableCommand {
     func run() async throws {
         let exclusions = await UnreadableExclusions.load()
         guard let area else {
-            return try list(await ProgressLine.counting { await SpaceInventory.scan(exclusions: exclusions) }.items)
+            return try list(await ProgressLine.counting { await SpaceInventory.scan(exclusions: exclusions) })
         }
         let (item, keptElsewhere) = try Self.area(
             area, in: await SpaceInventory.area(named: area, exclusions: exclusions)
@@ -68,22 +80,25 @@ struct SpaceCommand: AsyncParsableCommand {
             throw CommandFailure("Peel only shows \(item.id): its own app or tool is the one to empty it.")
         }
         let running = await RunningCopies.current
-        let plan = await ProgressLine.counting {
+        var plan = await ProgressLine.counting {
             await SpaceRemoval.plan(for: item, exclusions: exclusions, running: running)
         }
         if remove {
             let service = TrashService(exclusions: exclusions)
             return try await clean(item, plan: plan, exclusions: exclusions, using: service)
         }
+        plan.developerSizes = await ProgressLine.counting { await SpaceRemoval.sizesLeftToDeveloper(in: plan) }
+        let rows = Self.rows(of: plan)
         if output.json {
-            try Output.json(Self.records(for: plan))
-        } else if plan.removable.isEmpty {
+            try Output.json(Self.report(for: plan, of: item, keptElsewhere: keptElsewhere))
+        } else if rows.isEmpty {
             Output.line("Nothing here can be moved.")
         } else {
-            Output.table(Self.rows(for: plan))
+            Output.table(rows.map { row in
+                [Output.size(row.size), Output.path(row.url), row.stays.map { "\($0.summary), kept" } ?? "suggested"]
+            })
         }
-        Self.notes(for: plan).forEach(Output.note)
-        if !keptElsewhere.isEmpty { Output.note(Output.keptElsewhereNote(for: keptElsewhere)) }
+        Self.notes(for: plan, keptElsewhere: keptElsewhere).forEach(Output.note)
     }
 
     static func area(
@@ -100,19 +115,48 @@ struct SpaceCommand: AsyncParsableCommand {
         }
     }
 
-    private func list(_ items: [SpaceItem]) throws {
+    func list(_ report: SpaceReport) throws {
         if output.json {
-            try Output.json(items.map {
+            try Output.json(Self.report(for: report))
+        } else if report.items.isEmpty {
+            Output.line("No area takes much room.")
+        } else {
+            Output.table(report.items.map { [Output.size($0.size), $0.id, $0.handling == .trash ? "" : "only shown"] })
+        }
+        Self.notes(for: report).forEach(Output.note)
+    }
+
+    static func report(for report: SpaceReport) -> Report {
+        Report(
+            areas: report.items.map {
                 AreaRecord(
                     id: $0.id, category: $0.category.rawValue, size: MeasuredSize($0.size),
                     handling: $0.handling == .trash ? "trash" : "readOnly", paths: $0.urls.map(Output.path)
                 )
-            })
-        } else if items.isEmpty {
-            Output.line("No area takes much room.")
-        } else {
-            Output.table(items.map { [Output.size($0.size), $0.id, $0.handling == .trash ? "" : "only shown"] })
+            },
+            unreadableLocations: report.items.flatMap { $0.unread + $0.late }.map(Output.path),
+            keptElsewhere: report.keptElsewhere.map { Output.path($0.url) },
+            keptElsewhereLinks: report.keptElsewhere.map(KeptElsewhereLink.init),
+            needsFullDiskAccess: report.needsFullDiskAccess,
+            closedEvenWithFullDiskAccess: report.staysClosedWithFullDiskAccess
+        )
+    }
+
+    /// Why the size of an area is not known, or may be more, and what the list leaves out.
+    static func notes(for report: SpaceReport) -> [String] {
+        var notes: [String] = []
+        let (unread, late) = (report.items.flatMap(\.unread), report.items.flatMap(\.late))
+        if !unread.isEmpty {
+            let note = "Peel could not read all of \(Output.list(Output.named(unread))), so more may be there than this says."
+            let access = Output.accessNote(for: unread, needsFullDiskAccess: report.needsFullDiskAccess)
+            notes.append([note, Output.whyNotRead(unread), access].compactMap(\.self).joined(separator: " "))
         }
+        if !late.isEmpty {
+            let size = late.count == 1 ? "its size is" : "their sizes are"
+            notes.append("Peel stopped measuring \(Output.list(Output.named(late))) after \(Int(FileSize.budget)) seconds, so \(size) not known.")
+        }
+        if !report.keptElsewhere.isEmpty { notes.append(Output.keptElsewhereNote(for: report.keptElsewhere)) }
+        return notes
     }
 
     /// Why `url` stays when `--remove` empties the area, or nil when it moves.
@@ -122,28 +166,52 @@ struct SpaceCommand: AsyncParsableCommand {
         return plan.needsTheHelper.contains(url) ? ("needsAdministrator", "needs an administrator, move it in the Peel app") : nil
     }
 
-    static func rows(for plan: SpaceRemoval.Plan) -> [[String]] {
-        plan.removable.map { url in
-            [Output.size(plan.sizes[url]), Output.path(url), whyItStays(url, in: plan).map { "\($0.summary), kept" } ?? "suggested"]
-        } + plan.inUse.map { item in
-            let apps = item.names.map(Output.plain).formatted(.list(type: .and))
-            return [Output.size(nil), Output.path(item.url), "\(apps) \(item.names.count == 1 ? "is" : "are") open, kept"]
-        }
+    /// What an area holds: what `--remove` moves, and why the rest stays.
+    struct Row {
+        let url: URL
+        let size: Int64?
+        let stays: (name: String, summary: String)?
     }
 
-    static func records(for plan: SpaceRemoval.Plan) -> [ItemRecord] {
-        plan.removable.map { url in
-            let stays = whyItStays(url, in: plan)
-            return ItemRecord(
-                path: Output.path(url), size: MeasuredSize(plan.sizes[url]), suggested: stays == nil, stays: stays?.name
+    static func rows(of plan: SpaceRemoval.Plan) -> [Row] {
+        plan.removable.map { Row(url: $0, size: plan.sizes[$0], stays: whyItStays($0, in: plan)) }
+            + plan.inUse.map { item in
+                let apps = item.names.map(Output.plain).formatted(.list(type: .and))
+                return Row(
+                    url: item.url, size: nil,
+                    stays: ("usedByAnOpenApp", "\(apps) \(item.names.count == 1 ? "is" : "are") open")
+                )
+            }
+            + plan.leftToDeveloper.map { folder in
+                let why = "`peel caches` lists it with the developer tools"
+                return Row(url: folder, size: plan.developerSizes?[folder], stays: ("leftToDeveloper", why))
+            }
+            + plan.refused.sorted { $0.key.path < $1.key.path }.map { url, refusal in
+                Row(url: url, size: nil, stays: (refusal.name, refusal.summary))
+            }
+    }
+
+    static func report(for plan: SpaceRemoval.Plan, of item: SpaceItem, keptElsewhere: [LinkedPlace]) -> Report {
+        Report(
+            area: item.id,
+            items: rows(of: plan).map { row in
+                ItemRecord(
+                    path: Output.path(row.url), size: MeasuredSize(row.size), suggested: row.stays == nil,
+                    stays: row.stays?.name
+                )
+            },
+            unreadableLocations: plan.unreadable.map(Output.path),
+            keptElsewhere: keptElsewhere.map { Output.path($0.url) },
+            keptElsewhereLinks: keptElsewhere.map(KeptElsewhereLink.init),
+            needsFullDiskAccess: plan.needsFullDiskAccess,
+            closedEvenWithFullDiskAccess: Output.closedEvenWithFullDiskAccess(
+                plan.unreadable, needsFullDiskAccess: plan.needsFullDiskAccess
             )
-        } + plan.inUse.map {
-            ItemRecord(path: Output.path($0.url), size: MeasuredSize(nil), suggested: false, stays: "usedByAnOpenApp")
-        }
+        )
     }
 
     /// The apps to quit, and the folders Peel couldn't look into, said on standard error whatever the output.
-    static func notes(for plan: SpaceRemoval.Plan) -> [String] {
+    static func notes(for plan: SpaceRemoval.Plan, keptElsewhere: [LinkedPlace] = []) -> [String] {
         var notes: [String] = []
         if !plan.appsToQuit.isEmpty {
             let apps = plan.appsToQuit.map(Output.plain).formatted(.list(type: .and))
@@ -152,6 +220,7 @@ struct SpaceCommand: AsyncParsableCommand {
         if !plan.unreadable.isEmpty {
             notes.append(Output.unreadableNote(for: plan.unreadable, needsFullDiskAccess: plan.needsFullDiskAccess))
         }
+        if !keptElsewhere.isEmpty { notes.append(Output.keptElsewhereNote(for: keptElsewhere)) }
         return notes
     }
 
@@ -166,13 +235,13 @@ struct SpaceCommand: AsyncParsableCommand {
         recordingIn log: RemovalLog = RemovalLog(),
         refusals: RefusalLog = RefusalLog()
     ) async throws {
-        let suggested = plan.removable.filter(plan.suggested.contains)
-        let left = plan.removable.filter { !plan.suggested.contains($0) }
-        let heldBack = left.compactMap { url in
-            Self.whyItStays(url, in: plan).map { Cleanup.Report.Item(url, size: plan.sizes[url], stays: $0.name) }
-        } + plan.inUse.map { Cleanup.Report.Item($0.url, size: nil, stays: "usedByAnOpenApp") }
-        let staying = left.compactMap { url in
-            Self.whyItStays(url, in: plan).map { "\(Output.plain(Output.path(url))) stays: \($0.summary)" }
+        let rows = Self.rows(of: plan)
+        let suggested = rows.filter { $0.stays == nil }
+        let heldBack = rows.compactMap { row in
+            row.stays.map { Cleanup.Report.Item(row.url, size: row.size, stays: $0.name) }
+        }
+        let staying = rows.compactMap { row in
+            row.stays.map { "\(Output.plain(Output.path(row.url))) stays: \($0.summary)" }
         }
         let notes = Self.notes(for: plan) + staying
         guard !suggested.isEmpty else {
@@ -185,11 +254,10 @@ struct SpaceCommand: AsyncParsableCommand {
             return
         }
         let cleanup = Cleanup.of(
-            suggested.map { (url: $0, size: plan.sizes[$0]) },
+            suggested.map { (url: $0.url, size: $0.size) },
             source: item.id,
             sourceKey: "space.\(item.id)",
             tool: "space",
-            needingAdministrator: plan.needsTheHelper,
             service: service
         )
         try await cleanup.run(

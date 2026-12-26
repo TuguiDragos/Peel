@@ -161,24 +161,6 @@ struct CleanupTests {
         #expect(collected.notes.contains("Start Over in History"))
     }
 
-    /// The command line never uses the helper, so what needs administrator access stays and says so.
-    @Test func leavesWhatNeedsAdministratorAccessForTheApp() throws {
-        let directory = try TemporaryDirectory()
-        let cache = try directory.file("home/Library/Caches/com.example.editor/blob", bytes: 20)
-        let system = try directory.file("home/Library/Caches/com.example.other/blob", bytes: 30)
-        let plan = Cleanup.of(
-            [(cache, 20), (system, 30)],
-            source: "Editor",
-            tool: "developer",
-            needingAdministrator: [system],
-            service: try service(in: directory)
-        )
-
-        #expect(plan.moving.map(\.url) == [cache])
-        #expect(plan.staying.first?.refusal == .needsHelper)
-        #expect(plan.total.known == 20)
-    }
-
     /// The moves are counted on the service the run moves through, and History goes to a folder of the test's
     /// own: a dry run that moved would otherwise go unnoticed, or write into the user's History.
     @Test func aDryRunMovesNothing() async throws {

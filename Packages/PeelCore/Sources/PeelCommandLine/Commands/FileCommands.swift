@@ -33,26 +33,6 @@ struct OrphansCommand: AsyncParsableCommand {
         let needsFullDiskAccess: Bool
         let closedEvenWithFullDiskAccess: Bool
 
-        /// A place left out with the link on its way, and where that link leads, `null` when it cannot be read.
-        struct KeptElsewhereLink: Encodable {
-            let path: String
-            let link: String
-            let leadsTo: String?
-
-            private enum CodingKeys: String, CodingKey {
-                case path
-                case link
-                case leadsTo
-            }
-
-            func encode(to encoder: any Encoder) throws {
-                var container = encoder.container(keyedBy: CodingKeys.self)
-                try container.encode(path, forKey: .path)
-                try container.encode(link, forKey: .link)
-                try container.encode(leadsTo, forKey: .leadsTo)
-            }
-        }
-
         struct ForAnAdministrator: Encodable {
             let path: String
             let size: MeasuredSize
@@ -354,11 +334,7 @@ struct OrphansCommand: AsyncParsableCommand {
             },
             unreadableLocations: scan.unreadableLocations.map { Output.path($0.url) },
             keptElsewhere: scan.keptElsewhere.map { Output.path($0.url) },
-            keptElsewhereLinks: scan.keptElsewhere.map {
-                Report.KeptElsewhereLink(
-                    path: Output.path($0.url), link: Output.path($0.link), leadsTo: $0.target.map(Output.path)
-                )
-            },
+            keptElsewhereLinks: scan.keptElsewhere.map(KeptElsewhereLink.init),
             cutShortLocations: scan.cutShortLocations.map { Output.path($0.url) },
             notLookedInside: scan.crowdedFolders.map(Output.CrowdedRecord.init),
             needsFullDiskAccess: scan.needsFullDiskAccess,

@@ -66,6 +66,8 @@ struct SpaceInventoryTests {
             #expect(report.items.first { $0.id == "messages" }?.whyUnknown == why)
             #expect(report.items.first { $0.id == "tv" }?.whyUnknown == .ranOutOfTime)
             #expect(report.items.first { $0.id == "podcasts" }?.whyUnknown == .couldNotBeRead)
+            #expect(Set(report.items.flatMap(\.unread)) == [messages, podcasts])
+            #expect(report.items.flatMap(\.late) == [tv])
             #expect(report.needsFullDiskAccess == (access == .missing))
         }
     }
