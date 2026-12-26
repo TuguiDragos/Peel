@@ -899,14 +899,14 @@ Every change is below, in detail.
 
 #### Developer
 
+- When the setting of a tool moved its folder to a network disk that stopped answering, such as the models of LM Studio
+  on a server, Developer lists the rest and says that the disk did not answer. Its scan never ended.
 - A tool whose rows are files, such as the models of GPT4All, titles them Files, with a document beside their count,
   rather than Folders.
 - With `~/.cache` linked to another folder, such as your home folder, Developer and `peel caches` no longer suggest
   what is at the far end of the link as a tool's cache, and name the folder as kept elsewhere. Folders of yours named
   like a tool, such as `~/gh`, were suggested.
 - Oh My Zsh's completions are no longer suggested while a zsh is open, which loads them from there as it needs them and
-- When the setting of a tool moved its folder to a network disk that stopped answering, such as the models of LM Studio
-  on a server, Developer lists the rest and says that the disk did not answer. Its scan never ended.
   would lose them until it starts again.
 - A tool the page names for an Electron app, such as ComfyUI or LM Studio, lists that app's Electron caches too, which
   showed nowhere before.

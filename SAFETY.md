@@ -1300,11 +1300,11 @@ History. The bar at the foot of the page says how many pages hold something sele
 - **A cache behind a link.** A cache you moved to another disk and left as a link is named on the page of its tool,
   and Peel does not follow the link. The same goes for a cache Peel reaches only through a link on its way, such as a
   `~/.cache` that leads to another folder.
-
-</details>
 - **A folder on a disk that does not answer.** A setting of a tool can move a folder to a network disk, such as the
   models of LM Studio. When that disk does not answer in a few seconds, the row says so, with its size as Unknown, and
   cannot be selected. The rest of the page is listed as always.
+
+</details>
 
 <details>
 <summary><h3>Build Artifacts</h3></summary>
