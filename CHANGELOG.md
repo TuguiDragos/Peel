@@ -827,6 +827,10 @@ Every change is below, in detail.
 - More casks that need an administrator password go to Terminal from the start: one with a keyboard layout, one whose
   uninstall deletes a root certificate, and one with a file in a folder only an administrator can change, such as the
   demos of KiCad. Peel offered Upgrade or Uninstall for them, and Homebrew stopped halfway, at the password.
+- A pinned package has a note with the command that unpins it, and Uninstall stays off until then. Homebrew refuses to
+  uninstall such a package, which you learned only after Peel had quit its app, and the Pinned badge gave `brew unpin`
+  without the name it needs.
+- When Homebrew refuses an uninstall, the app that Peel quit for it opens again.
 - A cask that you install by hand, such as Little Snitch 4, gives the command that gets its new installer and says what
   to do with it. Homebrew refuses to upgrade such a cask, yet Peel offered Upgrade, or a command that never worked, and
   took it along in Upgrade All.

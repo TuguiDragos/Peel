@@ -458,8 +458,8 @@ Upgrade, and Uninstall. Clean Up has 2 deeper cleanups: downloads older than 30 
   The page gives the command that gets the new installer, which you then open.
 - **Apps quit first.** Homebrew replaces or deletes the app of a cask even while it runs. So Peel asks the app to
   quit first, and opens it again after an upgrade.
-- **When Uninstall stays off,** the reason is beside it. Uninstall and Upgrade both stay off for a package you
-  excluded.
+- **When Uninstall stays off,** the reason is beside it or in a note above it. Uninstall and Upgrade both stay off for a
+  package you excluded, and for one you pinned with `brew pin`, whose note gives the command that unpins it.
 - **A package from a tap Homebrew does not trust.** Homebrew cannot say whether a newer version is out, and leaves such
   a formula out of its own list. Peel lists it all the same, in an exported Brewfile too, and its page gives the command
   that trusts it.

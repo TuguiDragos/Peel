@@ -12,6 +12,11 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         public var changesApps: Bool {
             self == .cask
         }
+
+        /// The option that tells `brew` a name is of this kind, since a formula and a cask can share one.
+        public var option: String {
+            self == .cask ? "--cask" : "--formula"
+        }
     }
 
     public let name: String
@@ -1438,7 +1443,7 @@ public enum Homebrew {
         onOutput: @escaping @Sendable (Data) -> Void
     ) async throws(CommandFailure) -> String {
         let arguments = Self.arguments(
-            ["upgrade", package.kind == .cask ? "--cask" : "--formula"], naming: [package.name]
+            ["upgrade", package.kind.option], naming: [package.name]
         )
         return try await execute(
             arguments, autoUpdate: true, timeout: nil, inWritingOrder: true, onOutput: onOutput,
@@ -1487,7 +1492,7 @@ public enum Homebrew {
         for (kind, options, names) in calls where !wasStopped {
             do {
                 let attempt = try await execute(
-                    arguments(["upgrade", kind == .cask ? "--cask" : "--formula"], naming: names), kind, options
+                    arguments(["upgrade", kind.option], naming: names), kind, options
                 )
                 output += attempt.output
                 didFail = didFail || attempt.status != 0
@@ -1697,17 +1702,13 @@ public enum Homebrew {
     /// The words of the command that brings `package` up to date in Terminal, before its name. Homebrew never upgrades
     /// a cask installed by hand, while a reinstall gets its new installer.
     public static func upgradeWords(for package: HomebrewPackage) -> [String] {
-        switch package.kind {
-        case .formula: ["upgrade", "--formula"]
-        case .cask: [package.isInstalledByHand ? "reinstall" : "upgrade", "--cask"]
-        }
+        [package.isInstalledByHand ? "reinstall" : "upgrade", package.kind.option]
     }
 
     /// The words of the command that uninstalls `package`, before its name. `brew uninstall` deletes one version of a
     /// formula and leaves the others unless `--force` is there, which would also delete one that is pinned.
     public static func uninstallWords(for package: HomebrewPackage) -> [String] {
-        guard package.kind == .formula else { return ["uninstall", "--cask"] }
-        return ["uninstall", "--formula"] + (package.hasOlderVersions && !package.isPinned ? ["--force"] : [])
+        ["uninstall", package.kind.option] + (package.hasOlderVersions && !package.isPinned ? ["--force"] : [])
     }
 
     @concurrent

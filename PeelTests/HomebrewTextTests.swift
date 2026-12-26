@@ -16,6 +16,13 @@ struct HomebrewTextTests {
         #expect(code.joined() == "brew trust example/test")
     }
 
+    @Test func theNoteOfAPinnedPackageGivesTheWholeCommand() {
+        let note = HomebrewDetailView.pinnedNote(unpinning: "brew unpin --formula node@22")
+
+        let code = note.runs.filter { $0.inlinePresentationIntent == .code }.map { String(note[$0.range].characters) }
+        #expect(code.joined() == "brew unpin --formula node@22")
+    }
+
     @Test func theNotesAreShortAndSayWhatTheCodeDoes() {
         #expect(HomebrewList.aboutHomebrew.key == "Homebrew installs command-line tools as formulae and apps as casks. Peel runs Homebrew commands here and shows what they report. Forget is done by Peel itself: it moves the Homebrew receipt of a cask to the Trash.")
         #expect(HomebrewList.updateNote.key == "Gets the newest Homebrew and its list of packages, so run it before looking for updates. It upgrades nothing, though Homebrew may rename a package, reinstall pkgconf, or delete an old copy of its core taps.")

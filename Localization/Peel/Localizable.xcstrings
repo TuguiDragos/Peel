@@ -47669,6 +47669,7 @@
         }
       }
     },
+    "Copy Unpin Command" : {},
     "Copy Upgrade Command" : {
       "localizations" : {
         "cs" : {
@@ -86507,6 +86508,7 @@
       }
     },
     "Homebrew keeps a pinned package at its version when it upgrades the rest. Run `%@` to let it upgrade again." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -86718,6 +86720,7 @@
         }
       }
     },
+    "Homebrew keeps this package pinned" : {},
     "Homebrew leaves %@, with any data or settings the formula kept there." : {
       "localizations" : {
         "cs" : {
@@ -87461,6 +87464,7 @@
         }
       }
     },
+    "Homebrew neither upgrades nor uninstalls a pinned package. `%@` lets it do both again." : {},
     "Homebrew never removes it." : {
       "localizations" : {
         "cs" : {
