@@ -30,7 +30,6 @@ public enum GuardRefusal: Sendable, Hashable, CaseIterable {
     case couldNotLookInside
     /// A folder inside holds more entries than Peel reads to make sure nothing it never moves is there.
     case tooManyToLookThrough
-    /// The disk it is on does not answer, as a network disk whose server is gone.
     case diskDidNotAnswer
 
     /// Each kind of refusal once, the cloud standing for every keeper.

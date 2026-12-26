@@ -23,7 +23,6 @@ public struct BulkUninstallation: Sendable {
         public var isMeasured = true
         /// Needs administrator rights, and the helper can't move it. Shown, never selected, never moved.
         public var isBeyondTheHelper = false
-        /// Why nobody can move an app, an administrator included. Shown, never selected, never moved.
         public var whyNobodyCanMoveTheApp: HoldBack?
         /// Only an administrator can move it, and nothing else holds it back, for every chosen app it belongs to.
         public var isLeftForAnAdministrator = false
@@ -228,8 +227,6 @@ public struct BulkUninstallation: Sendable {
         Set(items.filter { !$0.isApplication && $0.apps.contains(reference) }.map(\.url))
     }
 
-    /// How many of `urls` are files that go along with their app, and how many go without it, since an app that uses
-    /// them stays or is in the Trash already.
     public func files(among urls: Set<URL>) -> (withTheirApp: Int, withoutIt: Int) {
         let staying = staying(selected: urls)
         let going = Set(uninstallations.filter { urls.contains($0.app.url) }.map(\.app.reference)).subtracting(staying)

@@ -2,9 +2,8 @@ import Darwin
 import Foundation
 
 extension ProtectedData {
-    /// Whether what is at `inside` in rclone's cache folder, `cache`, exists nowhere else: a file written to a mounted
-    /// remote and not uploaded yet, or the listings `rclone bisync` starts its next run from. Without them it runs only
-    /// with `--resync`, which brings back what was deleted since. The rest of the folder comes back from the remote.
+    /// A file written to a mounted remote and not uploaded yet exists nowhere else, and neither do the listings
+    /// `rclone bisync` starts from: its `--resync` in their place brings back what was deleted since.
     static func rcloneKeepsWork(in cache: String, at inside: ArraySlice<String>) -> Finding {
         var left = FolderEntries.lookLimit
         switch inside.first?.lowercased() {
@@ -38,8 +37,7 @@ extension ProtectedData {
         return finding
     }
 
-    /// `vfsMeta` holds what rclone knows of each file in `vfs`, as JSON under the same path, with `Dirty` true until
-    /// the file is uploaded (`vfs/vfscache/item.go`). At most `left` of them are looked at, as many as a look reads.
+    /// `vfsMeta` holds a JSON for each file in `vfs`, with `Dirty` true until it is uploaded (`vfs/vfscache/item.go`).
     private static func rcloneHasToUpload(_ path: String, looking left: inout Int) -> Finding {
         var info = stat()
         guard lstat(path, &info) == 0 else { return [ENOENT, ENOTDIR].contains(errno) ? .nothing : .notKnown }

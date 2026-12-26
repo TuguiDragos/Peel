@@ -263,7 +263,6 @@ struct OrphanScannerTests {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Caches/org.example.gone/cache.db", bytes: 8_000)
         try directory.directory("home/Library/Application Support/Tide")
-        // A place of its own, and inside Application Support too.
         let recents = "com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments"
         let recent = "Application Support/\(recents)/org.example.gone.sfl3"
         try directory.directory("home/Library/Application Support/\(recents)")
@@ -782,8 +781,6 @@ struct OrphanScannerTests {
         #expect(items.contains { $0.url.lastPathComponent == "org.example.inkpot" && $0.heldBack == nil })
     }
 
-    /// Qt names an app's settings for its organization (`QSettings`), a Unity player its data for the company
-    /// (`Application.persistentDataPath`), and an app can keep a folder named for an identifier it no longer has.
     @Test(arguments: [
         ("Library/Preferences/org.example-group.Tide.plist", "net.tidemakers.tide"),
         ("Library/Application Support/unity.ExampleGames.Tide/save1.dat", "com.ExampleGames.Tide"),
@@ -811,7 +808,6 @@ struct OrphanScannerTests {
         #expect(withoutTide.confidence.level == .certain)
     }
 
-    /// Unity names the folder of a game's saves for its company, and nothing brings them back.
     @Test func theSavesOfAGameThatIsGoneAreListedAndNeverRecommended() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Application Support/unity.ExampleGames.Tide/save1.dat")
@@ -820,7 +816,6 @@ struct OrphanScannerTests {
         #expect(group.selectableRows(canUseHelper: true).recommended.isEmpty)
     }
 
-    /// The cask of an app lists what the app leaves behind, so its settings are the app's under any name.
     @Test func whatTheCaskOfAnInstalledAppNamesIsNotOrphaned() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("home/Library/Preferences/com.former.shoal.plist")
@@ -843,7 +838,6 @@ struct OrphanScannerTests {
         #expect(still.map(\.url.lastPathComponent) == ["com.former.sandbar"])
         #expect(asked.withLock { $0 } == 2)
 
-        // Peel saw it go as an app of its own, and the cask of a suite can name what each of its apps leaves.
         let gone = RememberedApp(
             bundleIdentifier: "com.former.shoal", name: "Shoal", teamIdentifier: nil, lastSeen: .now,
             lastPath: "/Applications/Shoal \(UUID().uuidString).app"

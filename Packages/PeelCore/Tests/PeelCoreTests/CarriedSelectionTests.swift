@@ -174,8 +174,7 @@ struct CarriedSelectionTests {
     }
 
     /// What a part's tool refused for the item itself leaves its selection, so the next Move to Trash, on any page,
-    /// does not carry it again. What was refused for Peel's own state, or for its disk, stays selected for when that is
-    /// put right.
+    /// does not carry it again. What was refused for Peel's own state stays selected for when that is put right.
     @Test func whatWasRefusedForItselfLeavesTheSelection() async {
         let parts = [
             part("space", "caches", ["com.apple.akd": 10, "Kept.app": 20, "Gone": 30, "Later": 40, "nas": 50]),

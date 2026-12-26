@@ -3,10 +3,8 @@ internal import PeelPrivileged
 
 public struct InstalledApp: Sendable, Hashable, Identifiable {
     public let url: URL
-    /// Where `url` led when the app was read, if a link stands on its way. This and `requiresPrivileges` are kept so
-    /// that a page draws without asking the app's disk, which may no longer answer.
+    /// Where `url` led when the app was read, kept so that a page draws without asking a disk that may not answer.
     let realURL: URL?
-    /// Whether moving the app needed an administrator when it was read.
     public let requiresPrivileges: Bool
     /// Nil for an app whose Info.plist names none, which macOS still opens.
     public let bundleIdentifier: String?

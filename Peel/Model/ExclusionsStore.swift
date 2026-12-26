@@ -47,15 +47,12 @@ final class ExclusionsStore {
         await inTurn { [self] in show(withUnsaved(await store.load())) }
     }
 
-    /// Leaves alone what a disk that was silent while the list was read names once it answers.
     func followSilentDisks() async {
         for await _ in Exclusions.lateAnswers() {
             await inTurn { [self] in show(exclusions.withLateAnswers()) }
         }
     }
 
-    /// Adds `paths`, except those too broad to exclude, which it returns. Where a link among them leads is asked of
-    /// its disk away from the main thread.
     func add(paths: [URL]) async -> [URL] {
         let tooBroad = await Self.tooBroad(among: paths)
         let kept = paths.filter { !tooBroad.contains($0) }
@@ -80,8 +77,7 @@ final class ExclusionsStore {
         await change { $0.bundleIdentifiers.subtract(bundleIdentifiers) }
     }
 
-    /// Takes off the list what excludes the item at `url`, `app` being its identifier when it is an app. False when
-    /// that is a folder or an app around it, which holds other things too, and stays for Settings to take off.
+    /// False when a folder or an app around it excludes the item: that holds other things, and stays for Settings.
     func include(_ url: URL, app: String?) async -> Bool {
         let reasons = await Self.reasons(excluding: url, app: app, on: exclusions)
         guard !reasons.isEmpty, reasons.folders.isEmpty, reasons.apps.isEmpty else { return false }

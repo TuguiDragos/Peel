@@ -27,7 +27,6 @@ final class DuplicateLibrary {
             defaults.set(keptFolders.map { $0.path(percentEncoded: false) }.sorted(), forKey: Self.keptFoldersKey)
         }
     }
-    /// The names of the chosen folders as Finder writes them, each kept while its disk does not answer.
     private(set) var names: [URL: String] = [:]
     private(set) var reasons: [URL: DuplicateFinder.Refusal] = [:]
     @ObservationIgnored private let defaults: UserDefaults
@@ -67,8 +66,7 @@ final class DuplicateLibrary {
     private var scanTask: Task<Void, Never>?
     /// Numbers each scan, so a stopped scan that finishes late can't replace a newer scan's results.
     private var generation = 0
-    /// Judges the list again for a folder just kept, or no longer kept. A move waits for it, so no copy goes from a
-    /// folder the person has just chosen to keep.
+    /// A move waits for it, so no copy goes from a folder the person has just chosen to keep.
     @ObservationIgnored private var judging: Task<Void, Never>?
 
     typealias Scanning = @Sendable (
@@ -144,7 +142,6 @@ final class DuplicateLibrary {
         return refused
     }
 
-    /// Learns the names of the chosen folders before their list shows, all at once, since a disk may not answer.
     func lookAtFolders() async {
         await withTaskGroup { group in
             for folder in folders { group.addTask { await self.look(at: folder) } }
@@ -194,7 +191,6 @@ final class DuplicateLibrary {
         select([], folders: [])
     }
 
-    /// Keeps the copies in `folder`, or no longer, in the scans to come and in the list on screen.
     func keepCopies(_ isKept: Bool, in folder: URL) {
         if isKept { keptFolders.insert(folder) } else { keptFolders.remove(folder) }
         judging = Task { [earlier = judging] in

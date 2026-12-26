@@ -206,8 +206,7 @@ enum KeychainKey {
         ]
     }
 
-    /// The one keychain the key is read from. Any program of the account can put a keychain of its own first among
-    /// those macOS searches, with an item there under the same names.
+    /// Any program can put a keychain of its own, with an item of these names, first among those macOS searches.
     @diagnose(DeprecatedDeclaration, as: ignored, reason: "Nothing newer names one keychain kept in a file (TN3137)")
     static var loginKeychain: SecKeychain? {
         let file = URL.homeDirectory.appending(path: "Library/Keychains/login.keychain-db")
@@ -238,9 +237,8 @@ enum KeychainKey {
         }
     }
 
-    /// Before it gives an app an item another program made, macOS asks for the person's password in the name of that
-    /// app. Such an item is no key of Peel's, so it counts as none. No option of `SecItemCopyMatching` keeps macOS from
-    /// asking about a keychain kept in a file, only this switch, which is the whole process's while the key is read.
+    /// Only this switch, the whole process's while the key is read, keeps macOS from asking for a password in the name
+    /// of Peel about an item another program made. Such an item is no key of Peel's.
     @diagnose(DeprecatedDeclaration, as: ignored, reason: "The only switch for a keychain kept in a file")
     private static func withNoQuestion<Answer>(_ read: () -> Answer) -> Answer {
         var mayAsk: DarwinBoolean = true
@@ -255,8 +253,7 @@ enum KeychainKey {
         return [errSecSuccess, errSecItemNotFound].contains(SecItemDelete(deleting as CFDictionary))
     }
 
-    /// The key where Peel puts it, and in the default keychain, where Peel 1.4 put it. An item another program named
-    /// alike in a keychain of its own stays there.
+    /// The key where Peel puts it, and in the default keychain, where Peel 1.4 put it.
     static var deleting: [String: Any]? {
         guard let loginKeychain else { return nil }
         var item = query
@@ -300,8 +297,7 @@ public enum GuardedPlace: Sendable, Hashable {
     /// A group container, named by its group.
     case groupContainer(String)
 
-    /// The guarded place something put at `url` lands in, also when a link or another name of the disk leads there. The
-    /// disk is asked without opening a folder, since macOS asks the person before Peel opens one in another app's data.
+    /// Asked without opening a folder, since macOS asks the person before Peel opens one in another app's data.
     static func reached(by url: URL, home: URL) -> GuardedPlace? {
         guard !url.isOnASilentDisk else { return named(by: url, home: home) }
         let located = PathPattern.locatedWithoutOpening(url.path(percentEncoded: false)).flatMap {
@@ -310,8 +306,7 @@ public enum GuardedPlace: Sendable, Hashable {
         return located ?? named(by: url, home: home)
     }
 
-    /// The guarded place `url` names as it is written, under the home or under the folder a link leads to in its place,
-    /// which is how Spotlight names a file in a home kept on another disk.
+    /// Also under the folder a link leads to, as Spotlight names a file in a home kept on another disk.
     static func named(by url: URL, home: URL) -> GuardedPlace? {
         GuardedPlace(of: url, home: home) ?? GuardedPlace(of: url, home: PathPattern.canonicalWithoutOpening(home))
     }
@@ -335,16 +330,12 @@ public enum GuardedPlace: Sendable, Hashable {
     }
 }
 
-/// What the seals of some records say before their items go back.
 public struct SealAnswers: Sendable {
-    /// Why each item that stays in the Trash does, by its record.
     public private(set) var refusals: [RemovalRecord.ID: RestoreFailure] = [:]
-    /// The records Peel can't check.
     public private(set) var unchecked: Set<RemovalRecord.ID> = []
 
     public init() {}
 
-    /// Away from the main actor, since asking where an item goes back to can wait on a disk.
     @concurrent
     public static func of(
         _ records: [RemovalRecord], by seal: HistorySeal?, on disks: MountedDisks, confirmed: Set<GuardedPlace> = []
@@ -359,7 +350,6 @@ public struct SealAnswers: Sendable {
     }
 }
 
-/// The items of a Put Back whose records Peel can't check, and the places macOS guards the person said yes to.
 public struct UncheckedItems: Sendable {
     private let items: Set<TrashedItem>
     private let confirmed: Set<GuardedPlace>
@@ -369,8 +359,7 @@ public struct UncheckedItems: Sendable {
         self.confirmed = confirmed
     }
 
-    /// Why `item` stays out of `place`: the person didn't say yes to it, and no record Peel wrote names it, as when a
-    /// link put on the path since the move leads there.
+    /// A link put on the path since the move can lead to a place no record names, which needs the person's yes too.
     func refusal(of item: TrashedItem, into place: GuardedPlace?, home: URL) -> RestoreFailure? {
         guard let place, !confirmed.contains(place),
               items.contains(item) || place != GuardedPlace.named(by: item.originalURL, home: home)

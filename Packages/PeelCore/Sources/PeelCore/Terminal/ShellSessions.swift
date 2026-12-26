@@ -40,7 +40,6 @@ public enum ShellSessions: Sendable, Equatable {
         return .zsh(startupFile: named.folder.appending(path: ".zshenv", directoryHint: .notDirectory))
     }
 
-    /// The shell a new window of Terminal opens: the one its settings name, or else the login shell of the account.
     static func shellInTerminal() -> String? {
         shell(terminalSetting: TerminalSettings().shell(), loginShell: loginShell())
     }
@@ -109,14 +108,12 @@ public enum ShellSessions: Sendable, Equatable {
         /// The folders such a value may name: given under a condition, or with a variable the text doesn't set or can't
         /// settle, taken from the environment or, for XDG's, its default.
         var candidates: [URL] = []
-        /// The variables the session sets and the folders the text plainly gives others, which a later value may name.
+        /// The folders the text plainly gives other variables, which a later value may name.
         var variables: [String: String] = [:]
         /// The variables the text gives a value it can't settle, so a value that reads one can't be settled either.
         var unsettledVariables: Set<String> = []
-        /// The files the startup files load, whose lines count where they are loaded.
         var loaded: [URL] = []
 
-        /// Where zsh looks for the next startup file.
         var folder: URL { folders.last ?? .homeDirectory }
     }
 
@@ -211,21 +208,17 @@ public enum ShellSessions: Sendable, Equatable {
 }
 
 extension ShellSessions.NamedFolders {
-    /// Before zsh reads any startup file, in a session that sets `zdotdir`.
     init(folders: [URL], zdotdir: String?) {
         self.init(folders: folders, variables: zdotdir.map { ["ZDOTDIR": $0] } ?? [:])
     }
 
-    /// Takes in what the startup file at `url` says, when there is one.
     mutating func read(_ url: URL, home: URL) {
         guard let data = BoundedRead.data(at: url, maximum: ShellReferences.maximumBytes) else { return }
         read(String(decoding: data, as: UTF8.self), home: home)
     }
 
-    /// Takes in what a zsh startup file says, read from its text and never by running it. Only an assignment on a line
-    /// of its own, outside any block the text opens, with a value written plainly, names a folder: a path, with `~`,
-    /// `$HOME`, or `${NAME:-default}`, its parts quoted or not. Any other assignment leaves ZDOTDIR unsettled, and so
-    /// does a value that reads a variable given a value any other way. A file it loads is read where it loads it.
+    /// Read from its text and never by running it. Only a plain path, given on a line of its own and outside any block,
+    /// names a folder. Any other assignment leaves ZDOTDIR unsettled.
     mutating func read(_ text: String, home homeFolder: URL, underACondition: Bool = false) {
         let home = homeFolder.pathAsHOME
         let outside = underACondition ? 1 : 0
@@ -270,7 +263,7 @@ extension ShellSessions.NamedFolders {
         }
     }
 
-    /// Reads a file the text loads, with what is known up to there. One that stays closed may give ZDOTDIR any folder.
+    /// A file that stays closed may give ZDOTDIR any folder.
     private mutating func follow(_ written: Substring, home: URL, underACondition: Bool) {
         let always = underACondition ? nil : path(startingWith: written, home: home.pathAsHOME, isAGuess: false)
         guard let path = (always ?? path(startingWith: written, home: home.pathAsHOME, isAGuess: true))?.path
@@ -293,8 +286,7 @@ extension ShellSessions.NamedFolders {
 
     private enum Reach { case notThere, staysClosed, canBeRead }
 
-    /// Whether Peel opens a file the text loads. One stays closed where another disk or a cloud would have to send it,
-    /// or where macOS would ask the person first.
+    /// A file stays closed where another disk or a cloud would have to send it, or where macOS would ask the person.
     private static func reach(of file: URL, home: URL) -> Reach {
         let isOnAnotherDisk = { (file: URL) in file.path(percentEncoded: false).hasPrefix("/Volumes/") }
         guard !isOnAnotherDisk(file) else { return .staysClosed }
@@ -309,8 +301,7 @@ extension ShellSessions.NamedFolders {
         return isGuarded && FullDiskAccess.currentState(home: home) != .granted ? .staysClosed : .canBeRead
     }
 
-    /// The variables a line gives a value: `NAME=`, `NAME+=`, `${NAME=…}`, `${NAME:=…}`, `${NAME::=…}`, or an
-    /// `unset`. Read byte by byte, since a pattern tried at every letter makes a long startup file take seconds.
+    /// Read byte by byte: a pattern tried at every letter makes a long startup file take seconds.
     private static func variablesGivenAValue(by code: Substring) -> Set<String> {
         var names: Set<String> = []
         for equals in code.utf8.indices where code.utf8[equals] == UInt8(ascii: "=") {
@@ -331,7 +322,6 @@ extension ShellSessions.NamedFolders {
         return names
     }
 
-    /// Where the line runs `command`, and what follows it there.
     private static func runs(of command: String, in code: Substring) -> [(start: Substring.Index, rest: Substring)] {
         guard let first = command.utf8.first else { return [] }
         var found: [(Substring.Index, Substring)] = []
@@ -364,7 +354,6 @@ extension ShellSessions.NamedFolders {
     private static let opensABlock: Set<Substring> = ["if", "case", "for", "while", "until", "select", "repeat", "{"]
     private static let closesABlock: Set<Substring> = ["fi", "esac", "done", "}"]
 
-    /// How many blocks a line opens, less those it closes, counted by the words that open and close them in zsh.
     private static func blocksOpened(by code: Substring) -> Int {
         code.split { $0.isWhitespace || $0 == ";" }.reduce(0) { count, word in
             if opensABlock.contains(word) || word.hasSuffix("{") && !word.hasPrefix("$") { return count + 1 }
@@ -373,8 +362,6 @@ extension ShellSessions.NamedFolders {
         }
     }
 
-    /// The folder a value names. Nil when it isn't a plain path, or when anything but a `;` follows the word, such as
-    /// `&&` or a redirection.
     private func folder(namedBy value: Substring, home: String, isAGuess: Bool = false) -> URL? {
         guard let (path, rest) = path(startingWith: value, home: home, isAGuess: isAGuess),
               rest.allSatisfy({ $0 == ";" || $0.isWhitespace })
@@ -382,8 +369,7 @@ extension ShellSessions.NamedFolders {
         return URL(filePath: (path as NSString).standardizingPath, directoryHint: .isDirectory)
     }
 
-    /// The absolute path the first word of `written` names, read as zsh reads one word: parts in double quotes, in
-    /// single quotes, and bare, written one after the other. Nil when any part holds what a plain path can't.
+    /// Read as zsh reads one word: parts in double quotes, in single quotes, and bare, one after the other.
     private func path(
         startingWith written: Substring, home: String, isAGuess: Bool
     ) -> (path: String, rest: Substring)? {
@@ -405,7 +391,6 @@ extension ShellSessions.NamedFolders {
                     part = part.dropFirst()
                 }
             }
-            // Nothing inside single quotes stands for anything else.
             guard let expanded = first == "'" ? String(part) : expanding(part, home: home, isAGuess: isAGuess),
                   path.utf8.count + expanded.utf8.count <= Int(PATH_MAX)
             else { return nil }
@@ -416,8 +401,7 @@ extension ShellSessions.NamedFolders {
         return (path, rest)
     }
 
-    /// `part` with `$NAME`, `${NAME}`, and `${NAME:-default}` worked out, or nil when what it names isn't plain, isn't
-    /// settled, unless `isAGuess`, or is longer than any path. zsh doesn't expand the value of a variable again.
+    /// zsh doesn't expand the value of a variable again.
     private func expanding(_ part: Substring, home: String, isAGuess: Bool, nesting: Int = 0) -> String? {
         var expanded = ""
         var rest = part
@@ -468,7 +452,6 @@ extension ShellSessions.NamedFolders {
 
     private static let deepestNesting = 8
 
-    /// Where the XDG Base Directory Specification puts, in the home folder, each folder its variable doesn't name.
     private static let xdgDefaults = [
         "XDG_CONFIG_HOME": "/.config", "XDG_DATA_HOME": "/.local/share", "XDG_STATE_HOME": "/.local/state",
         "XDG_CACHE_HOME": "/.cache",
@@ -476,6 +459,5 @@ extension ShellSessions.NamedFolders {
 
     private static let notPlain: Set<Character> = ["$", "`", "\\", "(", ")", "{", "}", "*", "?", "["]
 
-    /// What ends an unquoted word in zsh besides a space, beginning another command, a pipe, or a redirection.
     private static let wordEnds: Set<Character> = [";", "&", "|", "<", ">"]
 }

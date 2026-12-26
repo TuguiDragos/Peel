@@ -20,7 +20,6 @@ struct ExplainingCheckbox: View {
         let detail: String
         /// Drawn in place of the box, for a row that can never be selected, such as one only an administrator can move.
         var symbol: String?
-        /// The color of a symbol that has one of its own, as the cloud of a copy that syncs.
         var tint: Color?
         /// True when the heading names an item (`NoteCard.headingIsAName`).
         var headingIsAName = false

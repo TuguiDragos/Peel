@@ -30,8 +30,7 @@ extension RowSelection {
         select(selection)
     }
 
-    /// Keeps what was chosen as the page lists `rows` in place of `earlier` (`SelectableRows.keeping(_:after:)`). Both
-    /// are read as if the helper could act, since a change of the helper alone changes nothing Peel recommends.
+    /// Both are read as if the helper could act, since a change of the helper alone changes nothing Peel recommends.
     func keepSelection(
         in rows: @autoclosure () -> [SelectableRows<URL>], after earlier: @autoclosure () -> [SelectableRows<URL>]
     ) {

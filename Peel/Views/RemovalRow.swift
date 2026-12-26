@@ -120,8 +120,7 @@ struct RemovalRow: View {
         }
     }
 
-    /// Why the row cannot be selected: the reason its page gives, or what the helper would do for it. A reason stands
-    /// under the name of the item, since most begin with the words of the badge.
+    /// A reason stands under the name of the item, since most begin with the words of the badge.
     var whyNot: ExplainingCheckbox.WhyNot? {
         guard let badgeKind else { return nil }
         let badge = String(localized: badgeKind.title)

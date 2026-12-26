@@ -185,12 +185,10 @@ public enum ProjectArtifacts {
     }
 
     enum Proof: Sendable {
-        /// The settings `venv` and virtualenv write in an environment.
         static let venv = Proof.holds("pyvenv.cfg")
-        /// Where conda keeps the history of an environment.
         static let conda = Proof.holds("conda-meta/history")
 
-        /// A file the tool always writes inside.
+        /// A file the tool always writes inside, as `venv` writes `pyvenv.cfg`.
         case holds(String)
         /// That file, inside or in a folder directly inside: tox and Nox tag the folder that holds their environments.
         case holdsAtOrOneLevelDown(String)
@@ -1875,8 +1873,8 @@ public enum ProjectArtifacts {
     /// answer for, installed packages, which change when installed, and what Finder writes in a folder it has shown.
     private static let passedByForActivity: Set<String> = [".git", "node_modules", ".DS_Store"]
 
-    /// Stops at the first change within `recentlyActive`, which alone answers the question. The date of a plain folder
-    /// does not count: it says only that something came or went, as an artifact Peel moved.
+    /// Stops at the first change within `recentlyActive`, which alone answers the question.
+    /// The date of a plain folder does not count, since moving an artifact out changes it.
     static func lastActivity(
         in project: URL,
         ignoring artifacts: Set<String>,
@@ -1964,7 +1962,6 @@ public enum ProjectArtifacts {
         return CrowdedFolder(url: folder, entries: count)
     }
 
-    /// Whether a folder directly inside `folder` is a Python environment.
     static func holdsPythonEnvironments(_ folder: URL) -> Bool {
         (contents(of: folder) ?? []).contains { Proof.venv.holds(at: $0) || Proof.conda.holds(at: $0) }
     }

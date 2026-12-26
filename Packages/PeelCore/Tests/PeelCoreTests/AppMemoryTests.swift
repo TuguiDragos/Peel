@@ -224,7 +224,6 @@ struct AppMemoryTests {
         #expect(gone.stillInstalled() == nil)
     }
 
-    /// An update can change an app's identifier, and the app goes on using what it kept under the one it had.
     @Test func anAppWhoseUpdateChangedItsIdentifierHasNotLeft() async throws {
         let directory = try TemporaryDirectory()
         let place = try directory.file(

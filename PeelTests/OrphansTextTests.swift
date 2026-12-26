@@ -13,7 +13,6 @@ struct OrphansTextTests {
         #expect(AdministratorItemsView.howToRemove.key == "Only an administrator can move these, and the Peel\u{00A0}helper cannot. To remove one, show it in Finder, drag it to the Trash, and enter an administrator name and password.")
     }
 
-    /// A badge that names what may still use the files is not followed by a sentence that says nothing claims them.
     @Test func aPageNeverSaysNothingClaimsWhatItsBadgeSaysMayBeInUse() {
         func said(_ reason: OrphanConfidence.Reason) -> String? {
             var group = OrphanGroup(identifier: "org.example.tide", items: [])

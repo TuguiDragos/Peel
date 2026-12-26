@@ -127,9 +127,7 @@ struct UninstallQuestionTests {
 
     private nonisolated static let languages = Bundle.main.localizations.filter { $0 != "Base" }
 
-    /// Whether the alert with `notes` is no taller than 600 points, since a 13 inch Mac set to Larger Text shows 633
-    /// under the menu bar, and keeps them over its whole width, which macOS takes from an alert too tall for how wide
-    /// it is.
+    /// No taller than 600 points: a 13 inch Mac set to Larger Text shows 633 under the menu bar.
     private func fits(_ notes: [Text], under words: UninstallQuestion.Words, in language: String) throws -> Bool {
         var environment = EnvironmentValues()
         environment.locale = Locale(identifier: language)
@@ -171,7 +169,6 @@ struct UninstallQuestionTests {
             let app = InstalledApp(
                 url: URL(filePath: "/Applications/\(name).app"), bundleIdentifier: identifier, name: name
             )
-            // An app with a warning or a certificate has no command to run first.
             let first = identifier == nil && uninstaller == nil ? [command(name, afterwards: false)] : []
             let notes = UninstallQuestion.notes(
                 about: app, uninstaller: uninstaller, commands: first + [command(name, afterwards: true)],

@@ -34,7 +34,7 @@ struct MountTable: Sendable {
         } + alsoMounted)
     }
 
-    /// The deepest file system holding `path`: of several at one place, the one mounted last, which hides the others.
+    /// Of several at one place, the one mounted last, which hides the others.
     func mount(holding path: String) -> Mount? {
         let names = PathComponents.of(path)
         return mounts.reduce(nil) { deepest, mount in

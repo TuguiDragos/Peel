@@ -58,7 +58,6 @@ public struct SpaceItem: Sendable, Hashable, Identifiable {
     public var placeNotes: [URL: PlaceNote] = [:]
     /// True when a folder of the area did not answer within `FileSize.budget`, so nothing says how big it is.
     public var ranOutOfTime = false
-    /// The folders Peel could not read whole, and those that ran out of time.
     public var unread: [URL] = []
     public var late: [URL] = []
     public var needsFullDiskAccess = false
@@ -937,7 +936,6 @@ public enum SpaceInventory {
 
     private typealias Places = (toRead: [URL], behindALink: [URL], areExcluded: Bool)
 
-    /// The places of `definition` on this Mac that Peel reads, and those it leaves out because a link leads there.
     private static func places(
         of definition: Definition, home: URL, root: URL, userCache: URL?, exclusions: Exclusions, containers: [URL],
         groups: [URL]
@@ -958,7 +956,6 @@ public enum SpaceInventory {
         return (toRead, behindALink, isAnywhere && toRead.isEmpty && behindALink.isEmpty)
     }
 
-    /// What a name leads to among the areas of Space. Nothing is measured, so the size of an area is not known.
     public enum Named: Sendable {
         case area(SpaceItem, keptElsewhere: [LinkedPlace])
         case unknown
@@ -995,7 +992,6 @@ public enum SpaceInventory {
         return .area(item, keptElsewhere: keptElsewhere)
     }
 
-    /// What each place of an area takes, less what is excluded inside it.
     public struct PlaceSizes: Sendable {
         public let sizes: [URL: SizeTotal]
         public let unread: [URL]

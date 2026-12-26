@@ -23,7 +23,6 @@ public struct AppReset: Sendable {
         /// The folder its scan walked down from to reach it, into real folders alone (`Leftover.foundBelow`).
         public var foundBelow: URL? = nil
         public var scanIdentity: ScanIdentity? = nil
-        /// Why nobody can move it, such as a settings file locked in Finder. It is listed and never selected.
         public var whyNobodyCanMove: HoldBack? = nil
 
         public var id: URL { url }

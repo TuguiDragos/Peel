@@ -960,8 +960,7 @@ public struct MakersUninstaller: Sendable, Hashable {
         )
     }
 
-    /// The step of Homebrew for Homebrew itself, when the installer package `identifier` put it in `place`. No team
-    /// signs its files, so it is known by the prefix, the one `uninstall.sh` takes when it is given none.
+    /// No team signs Homebrew's files, so it is known by the prefix, the one `uninstall.sh` takes when given none.
     static func ofHomebrew(
         installedBy identifier: String, in place: URL, environment: SearchEnvironment,
         onAppleSilicon: Bool = HostArchitecture.isAppleSilicon
@@ -1158,13 +1157,11 @@ public struct MakersUninstaller: Sendable, Hashable {
         }
     }
 
-    /// The one product of `team` that names `part`.
     private static func product(naming part: String, team: String) -> Product? {
         let products = naming(part).filter { $0.team == team }
         return products.count == 1 ? products[0] : nil
     }
 
-    /// The installed app of the product `team` signs that names `part`.
     static func app(ofTheProductNaming part: String, team: String, among installed: [InstalledApp]) -> InstalledApp? {
         product(naming: part, team: team).flatMap { app(of: $0, among: installed) }
     }

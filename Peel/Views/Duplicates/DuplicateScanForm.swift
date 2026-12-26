@@ -2,8 +2,7 @@ import PeelCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// What a scan looks at, in a popover from the toolbar: a change applies to the next scan and costs no results, but for
-/// the folders whose copies are kept, which the list follows at once.
+/// A change applies to the next scan and costs no results, but the list follows the folders kept at once.
 struct DuplicateScanForm: View {
     static let foldersNote: LocalizedStringResource = "Peel compares files by their full contents, and a folder is a copy only when every file in it matches. Repositories, projects, node_modules, and libraries such as Photos are left alone. A copy with its own tags or comment, or one that syncs, is never moved."
 
@@ -94,8 +93,7 @@ struct DuplicateScanForm: View {
     }
 }
 
-/// A row for a folder chosen for the scan. A folder a scan would set aside, such as a suggested one that syncs to other
-/// devices now, says why under its name.
+/// A folder a scan would set aside, such as a suggested one that syncs to other devices now, says why under its name.
 private struct FolderRow: View {
     @Environment(DuplicateLibrary.self) private var duplicates
     let folder: URL

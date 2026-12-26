@@ -2,7 +2,7 @@ import AppKit
 import FinderSync
 import PeelCore
 
-/// A place of System Settings Peel opens. All of them open here, so `FrontmostApp` hears what each is opened for.
+/// Every place opens through here, so `FrontmostApp` hears what System Settings is opened for.
 enum SystemSettings: Equatable {
     case fullDiskAccess
     case loginItems

@@ -29,7 +29,6 @@ public struct DiskSpace: Sendable, Hashable {
         return disks
     }
 
-    /// The local snapshots of each disk Space shows, which can take `diskutil` as long as `LocalSnapshots.list` waits.
     @concurrent
     public static func snapshots(home: URL = .homeDirectory) async -> [DiskSnapshots] {
         await places(home: home).concurrentMap(width: 2) { place in

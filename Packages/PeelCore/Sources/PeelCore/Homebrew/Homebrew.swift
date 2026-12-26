@@ -13,7 +13,6 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
             self == .cask
         }
 
-        /// The option that tells `brew` a name is of this kind, since a formula and a cask can share one.
         public var option: String {
             self == .cask ? "--cask" : "--formula"
         }
@@ -44,7 +43,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// Where Homebrew put what else an installed cask places, such as a font or a manual page. `brew uninstall` removes
     /// these too.
     public let otherTargets: [String]
-    /// Those of them that are folders of apps (`suite`), which Homebrew replaces and deletes whole.
+    /// Folders of apps, which Homebrew replaces and deletes whole.
     private(set) var suites: [String] = []
     /// Paths the cask's `uninstall` stanza removes, as written, which `brew uninstall` and an upgrade run. `zap` is
     /// left out: Peel never runs it.
@@ -63,10 +62,8 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// Set when Homebrew has deprecated or disabled the package.
     public let retirement: HomebrewRetirement?
     /// True for a cask whose upgrade runs a step as root with `sudo`, which asks for a password that only a
-    /// terminal can give: a step its definition gives root (`CaskArtifact`), or, once `checkingWhatItInstalled` asked
-    /// the disk, a change where this account may not write.
+    /// terminal can give.
     public private(set) var upgradeNeedsAnAdministrator: Bool
-    /// The same for its uninstall.
     public private(set) var uninstallNeedsAnAdministrator: Bool
     private(set) var removals: [CaskLinkRemoval] = []
     /// True for a cask that comes as an installer the person opens, which `brew upgrade` refuses (`cask/upgrade.rb`).
@@ -89,15 +86,12 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// True for a cask whose app updates itself while Homebrew's settings leave such casks to their apps, so that
     /// Homebrew never counts it outdated. Set by `noting(_:)`.
     public private(set) var isLeftToItsApp = false
-    /// The tap of a package whose definition Homebrew could not read, so it knows no newer version: a cask it listed
-    /// with no source and no address, or a formula it left out.
+    /// The tap of a package whose definition Homebrew could not read, so it knows no newer version.
     public private(set) var tapWithoutDefinition: String?
-    /// The tap Homebrew does not trust when that is why it could not read this package's definition. Set by
-    /// `noting(untrustedTaps:)`.
+    /// The tap Homebrew does not trust, when that is why it could not read the definition.
     public private(set) var untrustedTap: String?
     /// True for an installed formula that Homebrew leaves out of its list, since it could not load it.
     public private(set) var isUnread = false
-    /// True for a formula with more than one version installed: an upgrade from Peel leaves the last one for Clean Up.
     private(set) var hasOlderVersions = false
     /// The entries of `packageIdentifiers` whose receipts are installed, lowercased. `noting(receipts:)` sets
     /// them, so the cask carries this proof to every place that checks it.
@@ -146,8 +140,6 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
             && !isStoppedMidUpgrade && !isPeelItself
     }
 
-    /// True for a cask only a command run in Terminal brings up to date: `sudo` asks for a password there, and the
-    /// output of one installed by hand names the installer to open.
     public var upgradeNeedsTerminal: Bool {
         upgradeNeedsAnAdministrator || isInstalledByHand
     }
@@ -207,9 +199,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
 
     /// What the cask's `uninstall` stanza deletes for good that may be the person's own work, as it is on the disk now.
     public struct DeletedForGood: Sendable, Equatable {
-        /// The places that may hold what exists only on this Mac (`KeptOnlyHere`).
         public var places: [URL] = []
-        /// The folders of Python environments, as Miniconda, Miniforge, and Anaconda keep theirs in their own `envs`.
         public var environments: [URL] = []
 
         public init(places: [URL] = [], environments: [URL] = []) {
@@ -220,8 +210,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         public var isEmpty: Bool { places.isEmpty && environments.isEmpty }
     }
 
-    /// What of the person's an uninstall by Homebrew deletes. Of a place that keeps environments, only the folder they
-    /// are in is named, since the rest of it is what Homebrew installed.
+    /// Of a place that keeps environments, only their folder is named: the rest is what Homebrew installed.
     public func deletesForGood(
         home: URL = .homeDirectory, root: URL = URL(filePath: "/", directoryHint: .isDirectory)
     ) -> DeletedForGood {
@@ -242,7 +231,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
 
     /// Returns a copy that notes whether what the installed cask put on the Mac is all gone, asked of the disk now: its
     /// apps, or, with none, the receipts in `receipts` of the packages it installed. An app on a disk that is not
-    /// connected is not gone. It also notes where this account may not write what the cask changes.
+    /// connected is not gone.
     public func checkingWhatItInstalled(
         receipts: URL = URL(filePath: "/private/var/db/receipts", directoryHint: .isDirectory)
     ) -> HomebrewPackage {
@@ -672,11 +661,8 @@ struct CaskArtifact: Decodable, Sendable {
     let quitIdentifiers: [String]
     /// Installer receipts the cask forgets, which can be matched against the receipts on this Mac.
     let packageIdentifiers: [String]
-    /// True when a step of an upgrade always runs as root: an installer package, a script or a step that says `sudo`,
-    /// a keyboard layout, or a step that removes the old version.
     let upgradeNeedsAnAdministrator: Bool
-    /// True when a step of an uninstall always does. In the `uninstall` stanza `pkgutil`, `delete` and `kext` do, and a
-    /// script when it says `sudo`. `launchctl` tries with `sudo` and goes on without it, and `zap` is not run.
+    /// `pkgutil`, `delete` and `kext` run as root, and a script when it says `sudo`; `launchctl` goes on without it.
     let uninstallNeedsAnAdministrator: Bool
     let removals: [CaskLinkRemoval]
     let isInstalledByHand: Bool
@@ -842,8 +828,7 @@ public enum Homebrew {
         case unavailable
     }
 
-    /// How `sudo` stopped a command, in the words `sudo` and Homebrew write in English in the environment Peel runs
-    /// Homebrew in. Nil when it did not.
+    /// Read in English, the language `sudo` and Homebrew write in the environment Peel runs Homebrew in.
     public static func stoppedBySudo(in transcript: String) -> StoppedBySudo? {
         let says = { (words: [String]) in words.contains(where: transcript.contains) }
         if says(["a terminal is required to read the password", "a password is required"]) {
@@ -852,8 +837,7 @@ public enum Homebrew {
         return says(["sudo is unavailable or disabled", "sudo is unavailable or HOMEBREW_NO_SUDO"]) ? .unavailable : nil
     }
 
-    /// The app App Management kept Homebrew from changing, nil when it kept none. Homebrew says that the permission is
-    /// missing from "your terminal" (`app_management.rb`), while macOS asks it of the program that runs Homebrew, Peel.
+    /// Homebrew names "your terminal" (`app_management.rb`), while macOS asks the permission of what runs it: Peel.
     public static func appKeptByAppManagement(in transcript: String) -> URL? {
         for line in transcript.split(whereSeparator: \.isNewline) {
             guard let end = line.range(of: "' because your terminal does not have App Management permissions")?.lowerBound,
@@ -1517,8 +1501,7 @@ public enum Homebrew {
         return output
     }
 
-    /// What `HOMEBREW_CASK_OPTS` said when Homebrew installed `cask`. It reads the variable again at an upgrade
-    /// (`cask/config.rb`), and without it would move the app to `/Applications`.
+    /// Without the `HOMEBREW_CASK_OPTS` of its install, an upgrade moves the app to `/Applications` (`cask/config.rb`).
     static func caskOptions(of cask: HomebrewPackage) -> String? {
         struct Config: Decodable {
             let env: [String: CaskValue]?
@@ -1580,8 +1563,7 @@ public enum Homebrew {
 
     /// Homebrew's own Brewfile for this Mac, from `brew bundle dump`: the taps with the addresses they came from,
     /// what was installed on request, and what this Mac trusts, as `brew bundle` reads them back on a new Mac.
-    /// Homebrew leaves the formulae of `unread` out of it. Like `installedPackages()`, it is asked only once Homebrew's
-    /// definitions are on this Mac.
+    /// Like `installedPackages()`, it is asked only once Homebrew's definitions are on this Mac.
     @concurrent
     public static func brewfile(
         from installation: HomebrewInstallation, alsoNaming unread: [HomebrewPackage]
@@ -1597,8 +1579,7 @@ public enum Homebrew {
         )
     }
 
-    /// A Brewfile is Ruby that `brew bundle` runs, while a folder in the Cellar can be called anything, so only a name
-    /// Homebrew could have given is written.
+    /// A Brewfile is Ruby that `brew bundle` runs, so only a name Homebrew could have given is written in it.
     static func brewfile(_ dump: String, alsoNaming unread: [HomebrewPackage]) -> String {
         let lines = unread.filter { $0.isInstalledOnRequest && $0.fullName.utf8.allSatisfy(isUsedInNames) }
             .map { "brew \"\($0.fullName)\"\n" }
@@ -1707,14 +1688,12 @@ public enum Homebrew {
         ).transcript()
     }
 
-    /// The words of the command that brings `package` up to date in Terminal, before its name. Homebrew never upgrades
-    /// a cask installed by hand, while a reinstall gets its new installer.
+    /// Homebrew never upgrades a cask installed by hand, while a reinstall gets its new installer.
     public static func upgradeWords(for package: HomebrewPackage) -> [String] {
         [package.isInstalledByHand ? "reinstall" : "upgrade", package.kind.option]
     }
 
-    /// The words of the command that uninstalls `package`, before its name. `brew uninstall` deletes one version of a
-    /// formula and leaves the others unless `--force` is there, which would also delete one that is pinned.
+    /// `brew uninstall` deletes one version of a formula; with `--force` all of them, a pinned one too.
     public static func uninstallWords(for package: HomebrewPackage) -> [String] {
         ["uninstall", package.kind.option] + (package.hasOlderVersions && !package.isPinned ? ["--force"] : [])
     }
@@ -1808,7 +1787,6 @@ public enum Homebrew {
         return URL(filePath: path, directoryHint: .isDirectory)
     }
 
-    /// The installed packages of Homebrew's answer, asked for at `askedAt`, and the formulae of `cellar` it leaves out.
     static func parseInstalled(
         _ data: Data, caskroom: URL? = nil, cellar: URL? = nil, askedAt: Date = .now
     ) -> [HomebrewPackage]? {
@@ -1878,8 +1856,7 @@ public enum Homebrew {
         }
     }
 
-    /// The formulae in `cellar` that Homebrew left out of `named`, its answer, without a word, since it could not load
-    /// them, as each one's receipt describes it. It does so for one from a tap it does not trust.
+    /// Homebrew leaves out without a word a formula it could not load, such as one from a tap it does not trust.
     private static func leftOut(of named: Set<String>, in cellar: URL, askedAt: Date) -> [HomebrewPackage] {
         (formulae(inCellar: cellar) ?? []).subtracting(named).compactMap { name in
             let rack = cellar.appending(path: name, directoryHint: .isDirectory)
@@ -1908,7 +1885,6 @@ public enum Homebrew {
             .filter { !$0.hasPrefix(".") }
     }
 
-    /// What Homebrew writes in the folder of a formula it installs, `INSTALL_RECEIPT.json` (`tab.rb`).
     private struct FormulaReceipt: Decodable {
         struct Source: Decodable {
             let tap: String?

@@ -148,7 +148,6 @@ struct FileRecord: Encodable {
     let size: MeasuredSize
 }
 
-/// A place left out with the link on its way, and where that link leads, `null` when it cannot be read.
 struct KeptElsewhereLink: Encodable {
     let path: String
     let link: String

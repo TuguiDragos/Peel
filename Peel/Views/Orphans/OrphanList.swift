@@ -205,8 +205,7 @@ struct OrphanList: View {
                 }
             }
         }
-        // Scans again when the apps, what could not be read of them, or what Homebrew's casks say of them changes: an
-        // older list would call an installed app's files orphaned. It never restarts a first scan the user stopped.
+        // An older list would call an installed app's files orphaned. It never restarts a first scan the user stopped.
         .task(id: orphans.canScan(library) ? orphans.basis(of: library) : nil) {
             guard orphans.canScan(library), orphans.scannedAgainst != orphans.basis(of: library),
                   !(orphans.scan == nil && orphans.scanRun.wasStopped)

@@ -787,7 +787,7 @@ struct UninstallationTests {
 
     /// When an app removes itself, nobody reviews a list first, so a match on its name is not enough. Only what
     /// is certainly its own or named inside its own identifier goes, and nothing that needs the helper. If the
-    /// app itself needs the helper, nothing goes at all. What is locked is asked too, so it is named with what stayed.
+    /// app itself needs the helper, nothing goes at all.
     @Test func takesOnlyWhatIsCertainWhenNobodyReviewsTheList() {
         let own = leftover("com.example.app")
         let named = leftover("Example", confidence: .likely)

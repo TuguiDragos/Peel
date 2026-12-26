@@ -22,7 +22,6 @@ public enum PathComponents {
         return names.count > folderNames.count && names.starts(with: folderNames)
     }
 
-    /// The absolute `path` and each folder around it, the nearest first, but for the root of the disk.
     public static func andTheFoldersAround(_ path: some StringProtocol) -> [String] {
         let names = of(path)
         return names.indices.reversed().map { "/" + names[...$0].joined(separator: "/") }

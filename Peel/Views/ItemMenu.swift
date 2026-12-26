@@ -7,8 +7,8 @@ import SwiftUI
 /// Excluding adds the item to the list Settings keeps, and every tool stops offering it; an excluded item's menu
 /// takes it off again. An app is added by its identifier, as Settings does, so it stays excluded wherever it moves.
 /// Excluding is off while the list can't be read, since adding to it then would start it over and drop what
-/// it held, and for anything Settings refuses as too broad. The menu goes by the name of the item, since it is drawn on
-/// the main thread, and where a link leads is asked once a command is chosen.
+/// it held, and for anything Settings refuses as too broad.
+/// Drawn on the main thread, so where a link leads is asked only once a command is chosen.
 struct ItemMenu: View {
     @Environment(\.openSettings) private var openSettings
     let url: URL

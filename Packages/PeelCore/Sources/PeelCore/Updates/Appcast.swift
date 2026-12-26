@@ -77,8 +77,7 @@ enum Appcast {
         }
     }
 
-    /// Picks the release notes in the user's language, then notes with no language, then the first. The system picks a
-    /// language even when none matches, so its pick is used only when the user reads that language and notes have it.
+    /// The system picks a language even when none matches, so its pick counts only when the user reads that language.
     static func preferred<Value>(
         _ notes: [(language: String, value: Value)],
         languages: [String] = Locale.preferredLanguages

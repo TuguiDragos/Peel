@@ -53,7 +53,6 @@ struct HomebrewWhatStaysTests {
         #expect(String(localized: HomebrewDetailView.WhatStays.environmentsNote([environments])) == String(localized: "Homebrew also deletes the environments in \("/opt/homebrew/Caskroom/miniconda/base/envs") for good. To keep one, save the list of its packages first, for example with `conda env export`."))
     }
 
-    /// The question of Uninstall and the command for Terminal say the same.
     @Test func everyUninstallSaysFirstThatHomebrewDeletesForGood() {
         let uses = Text(verbatim: "It is in use.")
         let stays = HomebrewDetailView.WhatStays(name: "example", loginItems: ["Example"])

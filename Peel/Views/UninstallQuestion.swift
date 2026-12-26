@@ -21,8 +21,7 @@ enum UninstallQuestion {
     /// The alert's own width, less its margins of 16 points.
     static let narrowest: CGFloat = 228
     static let widest: CGFloat = 600
-    /// An alert with notes is at least this wide: macOS draws a narrower one, once it is tall, 520 points wide with the
-    /// notes in a strip at its side.
+    /// Once it is tall, macOS draws a narrower alert 520 points wide, with the notes in a strip at its side.
     static let narrowestWithNotes: CGFloat = 340
     /// About how much of a line the message's last line may be for the alert to widen and take it up.
     private static let shortLastLine: CGFloat = 0.5
@@ -69,7 +68,6 @@ enum UninstallQuestion {
         }
     }
 
-    /// What the person should know before one app moves, or only its files when `app` is nil.
     static func notes(
         about app: InstalledApp?, uninstaller: UninstallsItself.Uninstaller?, commands: [CommandToRun], leftEmpty: [URL]
     ) -> [Text] {
@@ -82,8 +80,7 @@ enum UninstallQuestion {
         return notes + [pointing(to: commands), self.leftEmpty(leftEmpty)].compactMap(\.self).map { Text($0) }
     }
 
-    /// Where the commands are, since the page gives each with its sentence. The warning about an app that uninstalls
-    /// itself gives the command of its uninstaller already.
+    /// The warning about an app that uninstalls itself gives the command of its uninstaller already.
     static func pointing(to commands: [CommandToRun]) -> LocalizedStringResource? {
         let commands = commands.filter { !$0.isInsteadOfTheMove }
         return switch (commands.contains { !$0.isForAfterwards }, commands.contains(where: \.isForAfterwards)) {
@@ -94,8 +91,6 @@ enum UninstallQuestion {
         }
     }
 
-    /// What the person should know before several apps move, each fact on a line. The page gives each app its steps, so
-    /// one line counts the apps that have any.
     struct SeveralApps {
         var staying: [String] = []
         var filesWithoutTheirApp = 0

@@ -10,8 +10,7 @@ public struct Exclusions: Sendable, Codable, Hashable {
     public var bundleIdentifiers: Set<String> {
         didSet { appFolderNames = Self.folderNames(of: bundleIdentifiers) }
     }
-    /// Every way each excluded path can be written, worked out once, since that asks the path's disk. A list read from
-    /// its file goes by the names in it until `followingLinks` has asked the disks.
+    /// Worked out once, since it asks the path's disk. A list just read goes by its own names until `followingLinks`.
     private var written: [URL: Set<String>] = [:]
     /// All of `written`, each as its names, since paths are compared name by name.
     private var spellings: [[String]] = []
@@ -110,14 +109,12 @@ public struct Exclusions: Sendable, Codable, Hashable {
         spell(self.paths.reduce(into: [:]) { $0[$1] = Self.names(of: $1, following) })
     }
 
-    /// The list with the names `other` knows for the paths they share.
     func knowing(_ other: Exclusions) -> Exclusions {
         var list = self
         list.spell(written.merging(other.written.filter { paths.contains($0.key) }) { _, known in known })
         return list
     }
 
-    /// Takes `known` for how the paths can be written, and asks the disk only about the others.
     private mutating func spell(_ known: [URL: Set<String>]) {
         written = known
         for path in paths where written[path] == nil { written[path] = Self.names(of: path, FollowedPath.placesNow) }
@@ -125,10 +122,8 @@ public struct Exclusions: Sendable, Codable, Hashable {
         spellings = written.values.joined().map(PathComponents.of).filter { !$0.isEmpty }
     }
 
-    /// The list with the links on the way to each path followed, so a path is left alone under the name of the place
-    /// it leads to as well. A disk that doesn't answer within `budget` holds up neither the other paths nor the list:
-    /// what is on it is left alone by the names known without asking it. A canceled task still gets the whole list,
-    /// since a move is judged by it.
+    /// A disk that doesn't answer within `budget` holds up neither the other paths nor the list: what is on it is left
+    /// alone by the names known. A canceled task still gets the whole list, since a move is judged by it.
     func followingLinks(
         within budget: TimeInterval = FileSize.budget,
         reading link: @escaping @Sendable (_ path: String) -> String? = FollowedPath.link(at:)
@@ -146,7 +141,6 @@ public struct Exclusions: Sendable, Codable, Hashable {
         return list
     }
 
-    /// The list with the places a disk that was silent has named since. It asks no disk.
     public func withLateAnswers() -> Exclusions {
         var list = self
         list.spell(written.reduce(into: [:]) { names, entry in
@@ -155,10 +149,8 @@ public struct Exclusions: Sendable, Codable, Hashable {
         return list
     }
 
-    /// Tells each time a disk that was silent while a list was read has answered.
     public static func lateAnswers() -> AsyncStream<Void> { FollowedPath.lateAnswers() }
 
-    /// Every way `url` can be written, once `following` says where the links on its way lead.
     private static func names(of url: URL, _ following: (_ path: String) -> Set<String>) -> Set<String> {
         let path = PathPattern.comparablePath(of: url)
         let places = following(path).map { PathPattern.comparablePath(of: URL(filePath: $0)) }
@@ -208,7 +200,6 @@ public struct Exclusions: Sendable, Codable, Hashable {
         return written.values.contains { !$0.isDisjoint(with: asked) }
     }
 
-    /// Every way `url` can be written, as the list knows it, or else as its disk says.
     private func names(of url: URL) -> Set<String> {
         written[url.standardized] ?? Self.names(of: url, FollowedPath.placesNow)
     }
@@ -221,8 +212,7 @@ public struct Exclusions: Sendable, Codable, Hashable {
         return excludes(spellings: Self.spellings(of: url))
     }
 
-    /// The same by the name of `url` alone, asking no disk, for what is drawn, as `reasons(excludingByName:app:)` and
-    /// `isTooBroad(byName:)` are. Whatever moves is judged by `excludes(_:)`, which also knows where a link leads.
+    /// By the name of `url` alone, for what is drawn. Whatever moves is judged by `excludes(_:)`, which asks the disk.
     public func excludesByName(_ url: URL) -> Bool {
         excludes(spellings: Self.namesAlone(of: url))
     }
@@ -318,7 +308,6 @@ public struct Exclusions: Sendable, Codable, Hashable {
         }.map { inside[$0] }
     }
 
-    /// Whether one of `paths` is below one of `folders`.
     private static func isAny(of paths: Set<String>, insideAnyOf folders: Set<String>) -> Bool {
         let folders = folders.map(PathComponents.of)
         return paths.map(PathComponents.of).contains { path in
@@ -328,7 +317,6 @@ public struct Exclusions: Sendable, Codable, Hashable {
 
     /// Every way `url` can be written (see `ProtectedData.spellings(of:)`). An exclusion has to match all of
     /// them, or an item under `/var`, `/tmp` or `/etc` would slip past it when named through `/private`.
-    /// What is on a disk that does not answer goes by its name, and by where a link on the other disks leads.
     private static func spellings(of url: URL) -> Set<String> {
         let path = PathPattern.comparablePath(of: url)
         guard OwnDisks.networkDisk(of: path).map(SlowRead.isSilentNow) != true else {
@@ -383,7 +371,6 @@ public struct Exclusions: Sendable, Codable, Hashable {
         app.bundleIdentifier.map(excludes(bundleIdentifier:)) == true || excludes(app.url)
     }
 
-    /// The same by what the reading of `app` found, for what is drawn.
     public func excludesByName(_ app: InstalledApp) -> Bool {
         app.bundleIdentifier.map(excludes(bundleIdentifier:)) == true || excludesByName(app.url)
             || app.realURL.map(excludesByName) == true

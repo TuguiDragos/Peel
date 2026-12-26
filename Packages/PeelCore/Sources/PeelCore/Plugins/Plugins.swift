@@ -40,7 +40,6 @@ public struct Plugin: Sendable, Hashable, Identifiable {
     /// Why Peel would refuse to move it, such as an exclusion, exclusions not read yet, or a folder inside that macOS
     /// won't let Peel look into. Such a plug-in is listed and never offered.
     public let refusal: GuardRefusal?
-    /// Why nobody can move it, an administrator included (`ParentAccess.whyNobodyCanMove(_:)`).
     public var whyNobodyCanMove: HoldBack?
     /// True when, moved through Peel's helper, it could not come back from History: code is loaded from its folder,
     /// and it isn't root's alone (the helper's `.loadsCode`).
@@ -298,8 +297,7 @@ public enum Plugins {
     private static let webKitPlugInType = "WBPL".utf8.reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
 
     /// The plug-ins in the user's Library and the Mac's, each with its kind, whether it is there for every account,
-    /// and whether it is the copy Mail keeps of one. A folder that is there and can't be listed joins `unreadable`, as
-    /// does whatever is on a disk that does not answer.
+    /// and whether it is the copy Mail keeps of one. A folder that is there and can't be listed joins `unreadable`.
     static func installed(
         in environment: SearchEnvironment, unreadable: inout [URL]
     ) async -> [(url: URL, category: Plugin.Category, isForAllUsers: Bool, isMailsCopy: Bool)] {

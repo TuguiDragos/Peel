@@ -8,8 +8,7 @@ public enum FileAccess {
         ParentAccess(url.deletingLastPathComponent()).requiresPrivileges(toRemove: url)
     }
 
-    /// Why nobody can move `url`, an administrator included: its disk can only be read, or it, or its folder, is locked
-    /// in Finder.
+    /// An administrator included: its disk can only be read, or it, or its folder, is locked in Finder.
     static func whyNobodyCanMove(_ url: URL) -> HoldBack? {
         ParentAccess(url.deletingLastPathComponent()).whyNobodyCanMove(url)
     }
@@ -53,7 +52,6 @@ public enum FileAccess {
         }
     }
 
-    /// Those of `items` a scan has not given up on, so asking about them again waits for no silent disk.
     public static func answering(_ items: [URL]) -> [URL] {
         items.filter { !SlowRead.isStillAsked(about: $0) }
     }

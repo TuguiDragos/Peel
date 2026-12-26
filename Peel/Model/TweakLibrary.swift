@@ -36,7 +36,6 @@ final class TweakLibrary {
     /// saved with the session ID, so they survive quitting Peel and are dropped after the next login.
     private(set) var waitingForLogOut: Set<Tweak.ID>
 
-    /// The library of this Mac: over its settings, its Dock, and its processes.
     convenience init() {
         self.init(
             store: TweakStore(), defaults: PeelPreferences.store, dockTiles: DockTiles(), restart: TweakRestart.run
@@ -148,7 +147,7 @@ final class TweakLibrary {
         tweak.empties.isEmpty || !isOn(tweak, state: state) || holdsWhatIsKeptInTheDock
     }
 
-    /// Saves the lists of the Dock that `tweak` empties before the Dock can empty them.
+    /// The lists are saved before the Dock can empty them.
     private func switchOn(_ tweak: Tweak) -> TweakLedger.Outcome {
         guard !tweak.empties.isEmpty else { return ledger.turnOn(tweak, in: store) }
         let keptBefore = keptDockLists
@@ -162,7 +161,6 @@ final class TweakLibrary {
         return outcome
     }
 
-    /// Puts back what the person keeps in the Dock once the switch that emptied its lists was turned off elsewhere.
     @discardableResult
     func putBackWhatTheDockEmptied() -> Task<Void, Never>? {
         guard !keptDockLists.isEmpty, !isTurningAllOff,
@@ -334,7 +332,6 @@ final class TweakLibrary {
         refresh()
     }
 
-    /// Restarts the Dock with its lists kept as the switch that empties them comes on, and put back as it goes off.
     private func restartWhatReads(_ changed: [Tweak], by needed: Tweak.Restart) async {
         guard let emptying = changed.first(where: { !$0.empties.isEmpty }) else { return await restart(needed) }
         if store.state(of: emptying).isOn {

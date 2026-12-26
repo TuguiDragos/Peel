@@ -141,7 +141,6 @@ public struct ManagedAgent: Sendable, Hashable {
         !teams(naming: identifier).isEmpty
     }
 
-    /// The teams of the agents whose families hold `identifier`.
     static func teams(naming identifier: String) -> Set<String> {
         let identifier = identifier.lowercased()
         return Set(known.filter { $0.families.contains { $0.holds(identifier) } }.map(\.team))

@@ -19,11 +19,10 @@ final class TerminalLibrary {
     private let home: URL
     private var ledger: TerminalThemeLedger
     private(set) var themeInUse: TerminalTheme?
-    /// The profile Terminal's first window opens with when it isn't the one new windows use and either is a theme of
-    /// Peel: Terminal keeps the two apart, in Settings > General.
+    /// The profile Terminal's first window opens with when it isn't the theme new windows use: Terminal keeps the two
+    /// apart, in Settings > General.
     private(set) var opensWith: String?
     private(set) var profileInUse: String?
-    /// What Put Back would do, or nil when there is nothing to put back.
     private(set) var puttingBack: TerminalThemeLedger.PuttingBack?
     private(set) var isTerminalOpen = false
     private(set) var isQuittingTerminal = false
@@ -67,8 +66,7 @@ final class TerminalLibrary {
         showsWindowSwitch = TerminalWindows.switchMatters()
     }
 
-    /// Put Back stands on the card of the theme in use, and on every card once none is, as after you chose another
-    /// profile in Terminal or deleted the theme there.
+    /// On every card once no theme is in use, as after you chose another profile in Terminal or deleted the theme.
     func offersPutBack(on theme: TerminalTheme) -> Bool {
         puttingBack != nil && (themeInUse == nil || themeInUse == theme)
     }

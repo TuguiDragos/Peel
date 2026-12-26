@@ -15,20 +15,18 @@ extension URL {
         return lstat(PathPattern.comparablePath(of: self), &info) == 0 && info.st_mode & S_IFMT == S_IFLNK
     }
 
-    /// True for a link, or for a place in `home` that Peel reaches through one, and for a place on a disk mounted there
-    /// that does not answer. macOS keeps links of its own above the home, such as `/var`, so a place outside it counts
-    /// only when it is a link itself. The place comes last: asking about it could wait for a disk that never answers.
+    /// True for a link, or for a place in `home` that Peel reaches through one. macOS keeps links of its own above the
+    /// home, such as `/var`, so a place outside it counts only when it is a link itself.
+    /// The place itself is asked last, since its disk may never answer.
     func isBehindALink(in home: URL) -> Bool {
         TrashService.hasALinkOnTheWay(self, below: home) || isOnASilentDisk || isSymbolicLink
     }
 
-    /// Asked of the disk now. A link here is not followed.
     var isOnASilentDisk: Bool {
         OwnDisks.networkDisk(of: PathPattern.comparablePath(of: self), followingALinkThere: false)
             .map(SlowRead.isSilentNow) == true
     }
 
-    /// Whether the disk this leads to does not answer, asked without holding the caller's thread.
     func leadsToASilentDisk() async -> Bool {
         guard let disk = OwnDisks.networkDisk(of: PathPattern.comparablePath(of: self)) else { return false }
         return await SlowRead.answer(about: disk.path) {} == nil

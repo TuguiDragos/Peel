@@ -184,8 +184,7 @@ final class AppLibrary {
     }
     @ObservationIgnored let choicesByHand = ChoicesByHand()
 
-    /// Adds an app to the batch or takes it out, and then clears the row, so the page shows the batch: in this order an
-    /// app shown and then picked never leaves both, and keeps what was changed on its page.
+    /// In this order, an app shown and then picked never leaves both, and keeps what was changed on its page.
     func setPicked(_ isPicked: Bool, _ app: InstalledApp.ID) {
         if isPicked { picked.insert(app) } else { picked.remove(app) }
         selection = nil

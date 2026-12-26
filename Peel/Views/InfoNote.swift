@@ -251,7 +251,7 @@ private func noteTint(isAlbum: Bool) -> Color {
     isAlbum ? Album.orangeInk : .accentColor
 }
 
-/// A section's heading, with a note beside it holding what would otherwise be a paragraph or two under it.
+/// A section's heading, with a note beside it holding what would otherwise be a paragraph under it.
 func heading(
     _ title: LocalizedStringResource, _ detail: LocalizedStringResource, _ more: LocalizedStringResource? = nil
 ) -> some View {

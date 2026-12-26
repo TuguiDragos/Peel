@@ -1,8 +1,7 @@
 import Foundation
 import Testing
 
-/// A hosted test runs Peel's own code, which reaches this Mac's own files, settings, and processes unless it is given
-/// stand-ins, so each of these is given one wherever a test makes it.
+/// A hosted test reaches this Mac's own files, settings, and processes unless it is given stand-ins.
 struct StandInsInTestsTests {
     @Test("What a test makes takes a stand-in for what it reaches on this Mac", arguments: [
         ("AppLibrary(", "appMemory:"), ("AppMemory(", "url:"),
@@ -28,7 +27,6 @@ struct StandInsInTestsTests {
         #expect(without.isEmpty, "\(without.joined(separator: "\n"))")
     }
 
-    /// Each call of `name` in `text`, its arguments up to the parenthesis that closes them, and its line.
     private static func calls(of name: String, in text: String) -> [(text: Substring, line: Int)] {
         var calls: [(text: Substring, line: Int)] = []
         var searchFrom = text.startIndex

@@ -2,8 +2,7 @@ public import Foundation
 internal import PeelPrivileged
 import Synchronization
 
-/// The Dock's lists: the apps the person keeps in it, the recent ones it shows beside them, and the folders and files
-/// the person keeps on its other side.
+/// The Dock's lists: the apps kept in it, the recent ones, and the folders and files on its other side.
 public enum DockList: String, Codable, Sendable {
     case persistent = "persistent-apps"
     case recent = "recent-apps"
@@ -16,16 +15,14 @@ public enum DockList: String, Codable, Sendable {
 public protocol DockTileStore: Sendable {
     func tiles(in list: DockList) -> [Any]?
     func setTiles(_ tiles: [Any], in list: DockList) -> Bool
-    /// Returns once the Dock has ended, which macOS starts again at once. As it quits, the Dock saves the lists it
-    /// holds, unless it is ended `withoutSaving`.
+    /// As it quits, the Dock saves the lists it holds, unless it is ended `withoutSaving`. macOS starts it again.
     func endTheDock(withoutSaving: Bool) async
     /// Whether a configuration profile sets the list, which then can't be changed.
     func isSetByAProfile(_ list: DockList) -> Bool
 }
 
 extension DockTileStore {
-    /// Restarts the Dock on what `change` wrote. The Dock can save its own lists over that as it quits, so `change`
-    /// runs again on what it left, and answers whether it wrote.
+    /// The Dock can save its own lists over what `change` wrote as it quits, so `change` runs again on what it left.
     func restartTheDock(on change: () -> Bool) async {
         await endTheDock(withoutSaving: false)
         for _ in 0..<3 {
@@ -35,8 +32,7 @@ extension DockTileStore {
     }
 }
 
-/// The Dock's own lists, read and written through CFPreferences as the Tweaks are, never in its file: cfprefsd keeps
-/// its own copy of the domain. The Dock reads the lists again when it starts.
+/// Read and written through CFPreferences, never in the Dock's file: cfprefsd keeps its own copy of the domain.
 public struct DockPreferences: DockTileStore {
     private let domain: String
 
@@ -241,7 +237,6 @@ public struct DockTiles: Sendable {
         }
     }
 
-    /// `settled` holds the lists each app needs nothing more in.
     private func putBackOnce(_ keys: Set<String>) -> (wrote: Bool, settled: [String: Set<DockList>]) {
         let remembered = read() ?? [:]
         let removed = keys.compactMap { key in remembered[key].map { (key: key, entries: $0) } }
@@ -268,16 +263,13 @@ public struct DockTiles: Sendable {
         return (wrote, settled)
     }
 
-    /// Restarts the Dock on a change of its settings.
     func restartTheDock() async {
         await inTurn(locking: true) { await store.endTheDock(withoutSaving: false) }
     }
 
-    /// The last change of the lists, which the next one waits for.
     private static let last = Mutex<Task<Void, Never>?>(nil)
 
-    /// Makes one change of the lists at a time, the Dock's restart included, since the second look at them would undo
-    /// an Undo made between the two. `locking` keeps other processes out as well.
+    /// One change at a time, the Dock's restart included: its second look would undo an Undo made between the two.
     func inTurn<Answer: Sendable>(
         locking: Bool, _ change: @escaping @Sendable () async -> Answer
     ) async -> Answer {
@@ -369,12 +361,11 @@ public struct DockTiles: Sendable {
         PathPattern.comparablePath(of: app)
     }
 
-    /// The Dock's lists of apps no configuration profile sets.
+    /// The Dock's lists no configuration profile sets.
     private var changeableLists: [DockList] {
         DockList.ofApps.filter { !store.isSetByAProfile($0) }
     }
 
-    /// Taken out `again`, an app keeps what the first look remembered of its tile in the other list.
     func remember(_ removed: [String: [Removed]], again: Bool) -> Bool {
         change { entries in
             for (key, tiles) in removed {

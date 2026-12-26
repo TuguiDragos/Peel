@@ -690,7 +690,6 @@ private struct SeveralAppsSkeleton: View {
     }
 
     struct Rows: View {
-        /// Whether moving one of the apps needs the helper while it can't act.
         let needsHelper: Bool
         let toKnowFirst: [Text]
         let commands: [CommandToRun]

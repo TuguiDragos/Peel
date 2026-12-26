@@ -94,7 +94,7 @@ extension DeveloperCaches {
             return folders.compactMap(\.self)
         }
 
-        /// Where the tool keeps the folder in `named`. Only real folders count: a link moves nothing.
+        /// Only real folders count: a link moves nothing.
         func places(in named: URL) -> [URL] {
             let found: [URL] = switch self {
             case .npmCache(let inside), .yarnGlobalFolder(let inside), .goModuleCache(let inside),

@@ -71,8 +71,6 @@ struct LeftoverMatcherTests {
         #expect(match("\(identifier).plist", in: .preferences, for: pretender) == nil)
     }
 
-    /// A label is only what the bundle says, so the file of another maker's job, and what is named like it, stay for
-    /// review. The job of the app itself is known by its program (`LeftoverScannerTests`).
     @Test func aJobLabelABundleOnlyDeclaresNeverSelectsAnotherMakersJob() throws {
         let directory = try TemporaryDirectory()
         for (path, plist) in [
@@ -294,7 +292,6 @@ struct LeftoverMatcherTests {
         #expect(result.isRecommended)
     }
 
-    /// The agent of a sandboxed app is named with the app's group, whose name `group.` or the app's team begins.
     @Test func anAgentNamedWithTheGroupOfItsAppIsOfTheSameMaker() throws {
         let labels = ["group.com.example-maker.tide.helper", "AAAAAAAAAA.com.example-maker.sync", "group.net.other.sync"]
         let tide = app("com.example-maker.tide", name: "Tide", embedded: labels)
@@ -378,8 +375,6 @@ struct LeftoverMatcherTests {
         }
     }
 
-    /// macOS can know the app an embedded identifier names in a place the Applications folders are not, and an app
-    /// inside this one is only a part of it.
     @Test func anAppElsewhereSharesWhatAnotherOnlyEmbedsUnderItsIdentifier() throws {
         let claimer = app("org.example.claimer", name: "Claimer", embedded: ["net.other.suite", "net.other.kit"])
         let registered = [
@@ -403,8 +398,6 @@ struct LeftoverMatcherTests {
         #expect(shown.sharedWith == ["org.example.claimer"])
     }
 
-    /// Chrome Canary's identifier goes further than Chrome's, so its helpers are its own. A helper Chrome would carry
-    /// under Canary's identifier is both apps'.
     @Test func whatAnAppEmbedsIsAsMuchItsOwnAsItsIdentifierSays() throws {
         let helper = "com.google.Chrome.canary.framework.AlertNotificationService"
         let chrome = app("com.google.Chrome", name: "Google Chrome")

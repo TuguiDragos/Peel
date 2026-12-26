@@ -142,8 +142,6 @@ struct HistorySealTests {
         withExtendedLifetime(disk) {}
     }
 
-    /// The names macOS answers to that `realpath` keeps, and a link put there once the person was asked, are only known
-    /// from the folder that is held for the move.
     @Test func anItemPeelCannotCheckGoesIntoNoGuardedPlaceWhateverItsFolderIsCalled() async throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
@@ -193,7 +191,6 @@ struct HistorySealTests {
         #expect(await service.restore([other], unchecked: UncheckedItems([other])).failures == [nil])
     }
 
-    /// The seal covers the path as Peel wrote it, and a program can put a link on that path since.
     @Test func aLinkPutOnThePathSinceTheMoveIsAskedAboutEvenForARecordPeelWrote() async throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
@@ -220,7 +217,6 @@ struct HistorySealTests {
         #expect(await service.restore([named.trashedItem]).failures == [nil])
     }
 
-    /// The home folder of an account can be a link to another disk, and Spotlight names a file there by its real path.
     @Test func aPlaceIsNamedWhicheverWayTheHomeIsWritten() async throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
@@ -370,7 +366,6 @@ struct HistorySealTests {
         #expect(lines.map { seal.trust(of: $0) }.allSatisfy { $0 == .sealed })
     }
 
-    /// Any program can put a keychain of its own first among those macOS searches.
     @Test func theKeyIsAskedOfTheLoginKeychainAlone() throws {
         let login = try #require(KeychainKey.loginKeychain)
         let added = KeychainKey.adding(SymmetricKey(size: .bits256), to: login)

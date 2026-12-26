@@ -243,7 +243,6 @@ struct ShellSessionsTests {
         #expect((byTheText == nil) == unsettled.contains { zshenv.contains($0) })
     }
 
-    /// What startup files that load others hold, and whether their text settles which `.zshrc` zsh reads.
     struct Loading: Sendable, CustomTestStringConvertible {
         let testDescription: String
         let files: [String: String]

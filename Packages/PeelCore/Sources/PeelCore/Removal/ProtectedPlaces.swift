@@ -2,8 +2,7 @@ import Darwin
 import Foundation
 internal import PeelPrivileged
 
-/// What the disk says of the places the guard keeps. A link can lead one to a disk that never answers, and one can be
-/// mounted on the way to it: the place is then kept by name, the one written and the one a link leads to.
+/// A place on a disk that never answers is kept by its names: the one written, and where a link on the way leads.
 struct ProtectedPlaces: Sendable {
     typealias Object = ProtectedObjects.Object
 
@@ -55,8 +54,7 @@ struct ProtectedPlaces: Sendable {
         silentDisks = silent
     }
 
-    /// Whether `path` is on a disk that does not answer now, or did not say what else of it the guard keeps, so nothing
-    /// there moves. Only the disks of macOS and of the home are read to tell where `path` leads.
+    /// Nothing moves there. Only the disks of macOS and of the home are read to tell where `path` leads.
     func isOnASilentDisk(_ path: String) -> Bool {
         if OwnDisks.networkDisk(of: path).map(SlowRead.isSilentNow) == true { return true }
         guard !silentDisks.isEmpty else { return false }
@@ -64,8 +62,7 @@ struct ProtectedPlaces: Sendable {
         return silentDisks.contains { names.starts(with: $0) }
     }
 
-    /// Every lower-cased spelling of `path`, as written and as located on disk. A home kept on another disk is
-    /// reached through a link, and Spotlight names files by the disk they are on, so both forms must match.
+    /// A home on another disk is reached through a link, while Spotlight names files by their disk: both must match.
     func names(of path: String) -> Set<String> {
         elsewhere[path]?.names ?? Self.names(of: path)
     }
@@ -101,10 +98,8 @@ struct ProtectedPlaces: Sendable {
 
     private struct Ways {
         private enum Way {
-            /// With where it leads as the kernel names it, as the table of mounts does.
             case clear(String)
             case missing
-            /// From the first link on it, or the first place another disk is mounted.
             case elsewhere(String)
         }
 

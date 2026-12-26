@@ -59,7 +59,6 @@ public struct FoundFile: Sendable, Hashable, Identifiable {
     public var identity: FileIdentity?
     /// Why Peel doesn't recommend moving it, or nil.
     public var heldBack: HoldBack?
-    /// Why nobody can move it, an administrator included (`ParentAccess.whyNobodyCanMove(_:)`).
     public var whyNobodyCanMove: HoldBack?
     /// True when File Search leaves it where it is: only an administrator could move it, or nobody can.
     public var isLeftAlone: Bool { requiresPrivileges || whyNobodyCanMove != nil }

@@ -76,8 +76,7 @@ struct HomeBannerTests {
         #expect(standard.command == "sfltool resetbtm")
     }
 
-    /// A switch left off and one macOS does not follow read alike (`SMAppService.h`), so after a restart for anything
-    /// at all the card still leads to the switch, and says for whom its command is.
+    /// A switch left off and one macOS does not follow read alike (`SMAppService.h`).
     @Test func aSwitchLeftOffStillLeadsToItAfterARestart() async throws {
         let madeUp = try MadeUpDefaults()
         defer { madeUp.forget() }
@@ -103,7 +102,6 @@ struct HomeBannerTests {
         #expect(after.action(for: .helper) == nil, "the card holds the button of its permission")
     }
 
-    /// macOS says so itself before it runs the command, and so do the card and the guide.
     @Test func theCommandTurnsOnEveryBackgroundItemAsMacOSSays() throws {
         let table = URL(filePath: "/System/Library/Frameworks/CoreServices.framework/Frameworks/SharedFileList.framework/Resources/Localizable.loctable")
         let words = try #require(NSDictionary(contentsOf: table) as? [String: Any])
@@ -204,7 +202,6 @@ struct HomeBannerTests {
         }
     }
 
-    /// Install, which Home offers first beside Full Disk Access, takes the person to Login Items & Extensions.
     @Test func aVisitPeelAskedForSomethingElseLeavesFullDiskAccessToTurnOn() async throws {
         let madeUp = try MadeUpDefaults()
         defer { madeUp.forget() }

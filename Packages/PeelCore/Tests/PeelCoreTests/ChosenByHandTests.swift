@@ -147,7 +147,6 @@ struct ChosenByHandTests {
         #expect(page.start(with: suggested, changedBy: chosen, in: ofTide) == [caches.url])
     }
 
-    /// Its files were chosen for it going: selected now, they would go and leave it without them.
     @Test func nothingChosenForAnAppThatWentIsSelectedOnceItHasToStay() {
         let (caches, review) = (Self.file("Tide"), Self.file("Tides", confidence: .possible))
         let ofTide = Self.uninstallation(Self.tide, [caches, review], needsTheHelper: true)
@@ -187,8 +186,6 @@ struct ChosenByHandTests {
         #expect(several.update(started, in: two, canUseHelper: true) == selected.union([Self.reef.url]))
     }
 
-    /// Reef was changed while the helper was away, so nothing of Tide comes back on this page. The next one suggests
-    /// it again, as it was left.
     @Test func whatWasDeselectedStaysSoOnTheNextPageThoughAnotherAppWasChangedMeanwhile() {
         let (caches, logs) = (Self.file("Tide"), Self.file("Tide Logs"))
         let ofReef = Self.uninstallation(Self.reef, [Self.file("Reef")])
@@ -208,7 +205,6 @@ struct ChosenByHandTests {
         #expect(started == [Self.reef.url, Self.tide.url, logs.url])
     }
 
-    /// A choice made while the helper is away joins the ones made before it went.
     @Test func whatWasDeselectedStaysSoWhenSomethingIsSelectedWhileTheHelperIsAway() {
         let (caches, logs) = (Self.file("Tide"), Self.file("Tide Logs"))
         let review = Self.file("Tides", confidence: .possible)

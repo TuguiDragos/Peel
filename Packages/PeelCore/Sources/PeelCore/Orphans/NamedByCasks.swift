@@ -1,11 +1,9 @@
 import Darwin
 internal import PeelPrivileged
 
-/// The identifiers the casks of the installed apps name files for. A cask lists what its app leaves behind, so what is
-/// named for one of these is that app's, whatever the app's own identifier is.
+/// A cask lists what its app leaves behind, so what is named for one of these is that app's, whatever its identifier.
 struct NamedByCasks: Sendable {
     private var identifiers: Set<String> = []
-    /// Those a cask writes with a wildcard, such as `com.example.tide*`.
     private var patterns: Set<String> = []
 
     init(_ casks: [HomebrewPackage], installedApps: [InstalledApp]) {
@@ -19,14 +17,12 @@ struct NamedByCasks: Sendable {
         }
     }
 
-    /// Whether `identifier`, or what is before one of its dots, is one of them.
     func names(_ identifier: String) -> Bool {
         let name = Self.identifier(atTheEndOf: identifier)
         return identifiers.contains { name == $0 || name.hasPrefix($0 + ".") }
             || patterns.contains { fnmatch($0, name, 0) == 0 }
     }
 
-    /// What `path` ends with, without what a file's kind adds after the identifier or a group before it, lowercased:
     /// `com.example.tide*` for `~/Library/Preferences/com.example.Tide*.plist`.
     private static func identifier(atTheEndOf path: String) -> String {
         let name = String(path.split(separator: "/").last ?? "")

@@ -39,7 +39,6 @@ struct PlugInsWithNoAppTests {
             if isHere { try put(identifier, at: path, in: directory) }
             try directory.file("home/Library/Preferences/\(identifier).plist")
         }
-        // The folder of a synthesizer, found by the name its identifier teaches, can hold the presets a person made.
         try directory.directory("home/Library/Application Support/Tide")
 
         let scan = await scanner(in: directory).scan(installedApps: [])

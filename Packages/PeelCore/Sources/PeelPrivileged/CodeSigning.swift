@@ -13,7 +13,6 @@ public enum CodeSigning {
     /// The team identifier of the running process, or nil for an ad hoc or unsigned build.
     public static let currentTeam: String? = running?.team
 
-    /// The build in the running process's signed Info.plist, or nil when its signature binds none.
     public static let currentBuild: String? = running?.build
 
     /// Read once, since the code of a process cannot change while it runs.
@@ -25,8 +24,7 @@ public enum CodeSigning {
 
     typealias Signer = (identifier: String?, team: String?, build: String?)
 
-    /// What the signature of running code says of it. macOS reads that from the file at the program's path, which can
-    /// be another file by now, so nothing is read before macOS answers that the file is the code that runs.
+    /// The signature is read from the file at the program's path, so macOS first has to say it is the code that runs.
     static func signer(ofRunning code: SecCode) -> Signer? {
         var staticCode: SecStaticCode?
         var information: CFDictionary?

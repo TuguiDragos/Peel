@@ -78,8 +78,7 @@ public struct DeveloperEnvironment: Sendable, Hashable, Identifiable {
         public var isTheTools = true
         /// The newest write inside, from the walk that measured it. It is shown and never decides what is selected.
         public var lastWritten: Date?
-        /// Why it cannot move, a secret seen inside, a clone of another repository than the one its tool names, or a
-        /// write in the last minutes where a program may still use it.
+        /// Why it stays: it cannot move, holds a secret or another repository, or was written in the last minutes.
         public var heldBack: HoldBack?
         public var syncedBy: SyncKeeper?
         /// True for a file, which a pattern can name as well as a folder, as GPT4All's models.
@@ -102,8 +101,7 @@ public struct DeveloperEnvironment: Sendable, Hashable, Identifiable {
         public var isRecommended: Bool { keptBecause == nil }
 
         /// Why Peel doesn't recommend this location, or nil when it does, which the page and `peel caches` both say:
-        /// a secret seen inside or why it cannot move at all, then what isn't known, since it may hide anything else,
-        /// then the rest.
+        /// a secret seen inside first, then what isn't known, since it may hide anything else, then the rest.
         public var keptBecause: Kept? {
             if let heldBack, heldBack.isASecret || heldBack.cannotBeMoved { return .heldBack(heldBack) }
             if let whyNotMeasured { return .heldBack(whyNotMeasured) }
@@ -597,8 +595,7 @@ public enum DeveloperCaches {
                     }
                 }
             }
-            // A tool's configuration can move a cache into a place Space shows, and the folder it names is the
-            // tool's own there.
+            // A tool's configuration can move a cache into a place Space shows.
             let settings = ToolSettings(home: home, root: root)
             let moves = DeveloperCaches.definitions.flatMap { definition in
                 definition.folders.flatMap { folder in
@@ -623,8 +620,7 @@ public enum DeveloperCaches {
             return FoldersLeftToDeveloper(folders: usual + moved.flatMap(\.self))
         }
 
-        /// Not through `comparablePath`: standardizing drops `/private` only from a path that exists, and most paths in
-        /// the table don't.
+        /// Not through `comparablePath`, which drops `/private` only from a path that exists: most in the table don't.
         private static func names(_ url: URL) -> [String] {
             PathComponents.of(PathPattern.canonical(url).path(percentEncoded: false))
         }
@@ -2283,15 +2279,13 @@ public enum DeveloperCaches {
 
     private typealias Row = (url: URL, folder: Folder, project: String?, root: URL?)
 
-    /// What a tool keeps of `folder` in `places`, not measured, and the places kept behind a link. `openFiles` is asked
-    /// only about what is in the temporary folder.
+    /// Nothing is measured. `openFiles` is asked only about what is in the temporary folder.
     private static func rows(
         of folder: Folder, at places: [URL], root: URL, home: URL, exclusions: Exclusions,
         openFiles: () -> OpenFiles
     ) -> (found: [Row], linked: [URL]) {
         let all = places.filter { folder.takes($0) && !exclusions.excludes($0) }
-        // A place behind a link is kept elsewhere as much as a place that is one: `~/.cache` linked to the home would
-        // make the person's `~/gh` GitHub CLI's cache.
+        // Kept elsewhere: `~/.cache` linked to the home would make the person's `~/gh` GitHub CLI's cache.
         let rows = all.filter { !$0.isBehindALink(in: root) }.flatMap { place in
             if !folder.launchers.isEmpty { return folder.olderVersions(in: place, home: home) }
             return folder.runsTheFirst == nil ? folder.rows(in: place) : folder.buildsBesideTheOneItRuns(in: place)
@@ -2300,11 +2294,9 @@ public enum DeveloperCaches {
             guard !exclusions.excludes(url), !exclusions.holds(url) else { return nil }
             let project = folder.rowsAreProjectState ? Self.goneProject(at: url) : nil
             guard !folder.rowsAreProjectState || project != nil else { return nil }
-            // Skips a folder that holds work kept nowhere else, such as the state Deno's scripts keep in
-            // `location_data`. Removing it would lose that work.
+            // Work kept nowhere else, such as the state Deno's scripts keep in `location_data`, would be lost.
             guard ProtectedData.holdsWorkKeptInACache(url.path(percentEncoded: false)) != .found else { return nil }
-            // Skips a symbolic link, which is how people move a big cache to another disk. Moving the link frees
-            // nothing.
+            // People move a big cache to another disk with a link, and moving the link frees nothing.
             guard (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) != true else { return nil }
             guard folder.base != .userTemporary || openFiles().holders(of: url).isEmpty else { return nil }
             return (url, folder, project, root)
@@ -2370,8 +2362,6 @@ public enum DeveloperCaches {
         )
     }
 
-    /// What a tool keeps on this Mac, not measured. A link in the home and a setting can both lead to a disk that never
-    /// answers, so each is asked about on a thread of its own.
     private static func read(
         _ definition: Definition, in search: SearchEnvironment, exclusions: Exclusions,
         preference: (String) -> String?, settings: ToolSettings, openFiles: OpenFiles
@@ -2421,7 +2411,6 @@ public enum DeveloperCaches {
                 if rows == nil { silent.append((move.placeByName(in: named), folder)) }
             }
         }
-        // A setting can name the folder the tool uses anyway.
         var seen: Set<String> = []
         let isNew = { (url: URL) in
             !exclusions.excludesByName(url) && seen.insert(url.path(percentEncoded: false)).inserted

@@ -7,8 +7,7 @@ public enum HelperWait: Sendable, Equatable {
     case afterSystemSettings
     case afterARestart
 
-    /// `stillWaitingIn` is the start of the Mac in which Peel first read it still waiting after System Settings came
-    /// forward, kept across a restart while it waits, and `start` the one the Mac runs in now (`SystemBoot.session`).
+    /// `stillWaitingIn` is the start of the Mac in which Peel first read it waiting after System Settings came forward.
     public init(
         waitingSince: Date, readAt: Date, systemSettingsShownAt: Date?, stillWaitingIn: String?, start: String?
     ) {
@@ -22,8 +21,7 @@ public enum HelperWait: Sendable, Equatable {
     }
 }
 
-/// The start of the Mac Peel runs in, by the name the kernel gives each (`kern.bootsessionuuid`, `kern_sysctl.c` in
-/// Apple's xnu). The time of the start says less: the kernel moves it whenever the clock is set.
+/// Not the time of the start, which the kernel moves whenever the clock is set (`kern_sysctl.c` in Apple's xnu).
 public enum SystemBoot {
     public static var session: String? {
         var size = 0

@@ -68,9 +68,9 @@ public enum ShellReferences {
     private static let endsAPath = Set(" \t\r\u{0B}\u{0C}/\"'`:;,|&()}]<>".utf8)
 
     /// The files zsh, bash, tcsh and fish read when a shell starts: `.zshenv` where the session's ZDOTDIR or the home
-    /// puts it, zsh's other three there and in each folder `.zshenv` or `.zprofile` plainly gives ZDOTDIR, the files
-    /// those two load, and the rest in the home folder. No shell is asked: one would run those very files, which any
-    /// program of the account can write, as a child of Peel.
+    /// puts it, zsh's other three there and in each folder `.zshenv` or `.zprofile` plainly gives ZDOTDIR, and the
+    /// rest in the home folder. No shell is asked: one would run those very files, which any program of the account
+    /// can write, as a child of Peel.
     static func startupFiles(
         home: URL, environment: [String: String] = ProcessInfo.processInfo.environment
     ) -> [URL] {

@@ -119,9 +119,7 @@ public struct DuplicateFinder: Sendable {
         await judged(folders, by: refusal(of:)).map(\.reason)
     }
 
-    /// What the list of folders shows of a chosen one: its name as Finder writes it, and why a scan would set it aside.
     public struct Look: Sendable {
-        /// Nil when its disk did not answer.
         public let name: String?
         public let reason: Refusal?
     }
@@ -540,9 +538,7 @@ public struct DuplicateFinder: Sendable {
             .values.filter { $0.count > 1 }.map(Array.init)
     }
 
-    /// The group of `members`, the copy Peel suggests keeping first, before the folders the person keeps are weighed
-    /// (`DuplicateGroup.judged(keeping:)`), or nil when fewer than two can be compared. `folders` keeps what each
-    /// folder allows, asked once: on a network disk each question is a round trip.
+    /// `folders` keeps what each folder allows, asked once: on a network disk each question is a round trip.
     private func makeGroup(
         _ members: [HashedCandidate], keptBy keeper: (URL) -> CopyKeeper?, folders: inout [URL: ParentAccess]
     ) -> DuplicateGroup? {
@@ -561,8 +557,7 @@ public struct DuplicateFinder: Sendable {
         let files = copies.map { item, extras, frees, _ in
             var heldBack = item.heldBack, keptBy: CopyKeeper?
             if heldBack == nil {
-                // A copy in a folder a developer tool or an app keeps, such as a model in its store or an image in a
-                // vault, is one it looks for by name.
+                // What a tool or an app keeps in its folder, such as an image in a vault, is looked for by name.
                 keptBy = keeper(item.url)
                 let folder = item.url.deletingLastPathComponent()
                 if keptBy == nil, folders[folder] == nil { folders[folder] = ParentAccess(folder) }
@@ -701,7 +696,6 @@ public struct DuplicateFinder: Sendable {
         PathPattern.comparablePath(of: url)
     }
 
-    /// The path of `folder` as it is written and as its links lead, or the first alone while its disk does not answer.
     static func paths(to folder: URL) async -> Set<String> {
         let written = path(of: folder)
         let resolved = await SlowRead.answer(about: written) { path(of: folder.resolvingSymlinksInPath()) }

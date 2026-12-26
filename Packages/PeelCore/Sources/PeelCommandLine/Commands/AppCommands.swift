@@ -587,7 +587,7 @@ struct UninstallCommand: AsyncParsableCommand {
     }
 
     /// Why the move would leave the app itself where it is now, by every check it makes, a program running from the
-    /// bundle among them, or nil when it would move or is in the Trash already.
+    /// bundle among them, or nil when it would move.
     static func refusalOfTheMove(
         of uninstallation: Uninstallation, by service: TrashService
     ) async -> TrashFailure.Reason? {
@@ -819,8 +819,7 @@ struct UninstallCommand: AsyncParsableCommand {
         return CommandFailure("Moving \(name) to the Trash needs administrator access. Remove it with the Peel app.")
     }
 
-    /// Why the app stays, in the order `peel uninstall` stops at each reason. An app it never moves has that one alone,
-    /// since quitting the app or taking it off the exclusions would not let it go.
+    /// An app Peel never moves has that reason alone: quitting it or taking it off the exclusions would not let it go.
     static func reasonsItStays(
         _ uninstallation: Uninstallation, excluded: String? = nil, running: String?
     ) -> [String] {
@@ -839,8 +838,7 @@ struct UninstallCommand: AsyncParsableCommand {
             ?? keptByMacOS(app) ?? partOfAnotherPackage(app)
     }
 
-    /// Why `peel uninstall` leaves the app itself where it is, in the words it says it, or nil when it moves it or it
-    /// is in the Trash already.
+    /// Why `peel uninstall` leaves the app itself where it is, in the words it says it, or nil when it moves it.
     static func whyItStays(
         _ uninstallation: Uninstallation, isProtectedByPrivacy: (URL) -> Bool = FileAccess.isProtectedByPrivacy
     ) -> CommandFailure? {

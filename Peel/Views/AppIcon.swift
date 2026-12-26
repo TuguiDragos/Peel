@@ -89,8 +89,8 @@ extension IconDrawing {
 }
 
 /// The icons rows draw, so a list scrolled quickly does not build them again. The icon of an app is read from its
-/// bundle, which takes a while, so it is built away from the main thread and the row shows `anyApp` until it arrives.
-/// So is the icon of anything on a disk that may not answer, with the icon of its kind until then.
+/// bundle, which can be on a disk that does not answer, so it is built away from the main thread and the row shows
+/// `anyApp` until it arrives.
 enum IconCache {
     /// `AppInspector` asks IconServices only about an app Launch Services knows.
     nonisolated private static let apps = AppIconStore(

@@ -5,7 +5,6 @@ import Testing
 
 @MainActor
 struct ChoicesByHandTests {
-    /// Three apps on a made-up home, each with caches of its own.
     private struct Apps {
         let root = FileManager.default.temporaryDirectory.appending(
             path: "ChoicesByHandTests-\(UUID().uuidString)", directoryHint: .isDirectory

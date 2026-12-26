@@ -2,13 +2,11 @@ import AppKit
 import PeelCore
 import SwiftUI
 
-/// The places a scan did not read, or read only in part, which a page that found nothing names instead of saying that
-/// nothing is there.
+/// A page that found nothing names these instead of saying that nothing is there.
 struct UnreadPlaces: Equatable {
     var unreadable: [URL] = []
     var needsFullDiskAccess = false
     var crowded: [CrowdedFolder] = []
-    /// The folders whose folders the scan did not all reach.
     var cutShort: [URL] = []
 
     var isEmpty: Bool { self == UnreadPlaces() }
@@ -27,7 +25,6 @@ struct UnreadPlaces: Equatable {
     }
 }
 
-/// The message of a page that found nothing and left `places` unread, with what `UnreadableFoldersDetail` takes.
 struct NotEverythingRead: View {
     let places: UnreadPlaces
     var saying: Text?

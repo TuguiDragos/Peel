@@ -8,7 +8,6 @@ struct CommandToRun: Identifiable {
     let command: String
     /// True for one still to run once the app is gone, which the alert after the move gives again.
     let isForAfterwards: Bool
-    /// True for the uninstaller of the app itself, which the person can run rather than have Peel move the app.
     var isInsteadOfTheMove = false
     /// What more there is to know, in the circled i beside `said`.
     var more: Text?
@@ -84,8 +83,7 @@ struct CommandToRun: Identifiable {
     /// Homebrew's record of a cask whose app Peel moved, said above the command that takes the app off its list.
     static let homebrewKeepsListingIt: LocalizedStringResource = "Homebrew installed this app and will keep listing it as installed. To take it off that list, run this command. Homebrew then carries out the uninstall steps the cask defines, which can delete files for good."
 
-    /// What takes `cask` off Homebrew's list once Peel moved its app. `brew` is the word that runs that Homebrew in
-    /// Terminal (`Homebrew.wordForTerminal`).
+    /// `brew` is the word that runs that Homebrew in Terminal (`Homebrew.wordForTerminal`).
     private static func takingOffHomebrewsList(_ cask: HomebrewPackage, brew: String) -> String {
         "\(brew) uninstall --cask \(Homebrew.lastWord(naming: cask.name))"
     }

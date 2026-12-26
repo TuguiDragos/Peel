@@ -24,8 +24,7 @@ public enum FolderEntries {
         }
     }
 
-    /// The names in the folder at `path`, the ones Foundation lists, which leaves out `._` files. Foundation also asks
-    /// each disk mounted on one of them, and one may never answer.
+    /// As Foundation lists them, without `._` files. Foundation also asks each disk mounted there, which may be silent.
     public static func names(at path: String) throws -> [String] {
         let failure = { POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         guard let folder = opendir(path) else { throw failure() }

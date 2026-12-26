@@ -40,7 +40,6 @@ struct SpaceCommand: AsyncParsableCommand {
         }
     }
 
-    /// What the list of areas, or of what one holds, writes as JSON, with what it left out.
     struct Report: Encodable {
         var area: AreaRecord?
         var areas: [AreaRecord]?
@@ -158,7 +157,6 @@ struct SpaceCommand: AsyncParsableCommand {
         )
     }
 
-    /// Why a size is not known, or may be more, and what is left out.
     private static func notes(
         unread: [URL], late: [URL], needsFullDiskAccess: Bool, keptElsewhere: [LinkedPlace]
     ) -> [String] {
@@ -176,7 +174,6 @@ struct SpaceCommand: AsyncParsableCommand {
         return notes
     }
 
-    /// An area Peel only lists: its places, who empties it, and the commands of its tool.
     func show(_ item: SpaceItem, sizes: SpaceInventory.PlaceSizes, keptElsewhere: [LinkedPlace]) throws {
         let places = item.urls.map { (url: $0, size: sizes.sizes[$0] ?? SizeTotal([nil])) }
         if output.json {
@@ -229,7 +226,6 @@ struct SpaceCommand: AsyncParsableCommand {
         return plan.needsTheHelper.contains(url) ? ("needsAdministrator", "needs an administrator, move it in the Peel app") : nil
     }
 
-    /// What an area holds: what `--remove` moves, and why the rest stays.
     struct Row {
         let url: URL
         let size: Int64?

@@ -221,13 +221,12 @@ struct IntelDetailView: View {
     struct Advice {
         let step: LocalizedStringResource
         var why: LocalizedStringResource?
-        /// False where the step is another one, so the button to the page that removes it isn't the one to press first.
         var isToRemoveIt = true
     }
 
     /// A driver, a tool in `/usr/local`, or a plug-in the Plug-ins page doesn't list is left to the software that
-    /// installed it, which knows what else goes with it. For an app, Apple says to look for its new version first
-    /// (support.apple.com/102527).
+    /// installed it, which knows what else goes with it.
+    /// For an app, Apple says to look for its new version first (support.apple.com/102527).
     static func advice(
         for finding: IntelFinding, hasReceipt: Bool, onAppleSilicon: Bool = HostArchitecture.isAppleSilicon
     ) -> Advice {

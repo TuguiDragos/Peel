@@ -2,8 +2,7 @@ import Foundation
 import Observation
 import PeelCore
 
-/// The line an account that is not an administrator adds to its shell to run `peel`, as Settings last read it, so a
-/// page that opens again has it from its first frame.
+/// The line as Settings last read it, so a page that opens again has it from its first frame.
 @Observable
 final class LineForTheShell {
     static let shared = LineForTheShell { @concurrent in

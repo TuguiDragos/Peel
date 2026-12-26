@@ -408,7 +408,6 @@ public struct LeftoverScanner: Sendable {
         )
     }
 
-    /// Those of `links`, whose disk does not answer, that may be the app's by their names. A plug-in's says nothing.
     private static func mayBeTheApps(
         _ links: [URL], kind: SearchLocation.Kind, matcher: LeftoverMatcher
     ) -> [URL] {
@@ -797,7 +796,6 @@ public struct LeftoverScanner: Sendable {
         let file: String
         let program: String
         let reason: MatchReason
-        /// The other apps that answer to a label this one only carries.
         let sharedWith: [String]
     }
 

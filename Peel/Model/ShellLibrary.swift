@@ -77,8 +77,7 @@ final class ShellLibrary {
         let reading = readings
         let shell = ShellSessions.inTerminal(terminal, home: home)
         let byTheText = await shell?.zshrcByTheText(home: home)
-        // Nothing is shown from a reading stopped because the page went away, which isn't zsh not answering, nor from
-        // one a later reading overtook.
+        // A reading stopped because the page went away isn't zsh not answering, and a later one may have overtaken it.
         guard !Task.isCancelled, reading == readings else { return }
         let answer = zshAnswer.flatMap { $0.shell == shell ? $0 : nil }
         show(shell, startupFile: answer?.startupFile ?? byTheText, answer: answer, known: known)

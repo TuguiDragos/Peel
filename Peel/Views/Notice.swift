@@ -81,7 +81,6 @@ struct Notice<Actions: View>: View {
         .modifier(panel)
     }
 
-    /// Built as the notice is, so the command starts where the words above it do.
     private var command: some View {
         MarkBeforeLines(spacing: markGap) {
             Group {

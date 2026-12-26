@@ -17,10 +17,9 @@ public struct Uninstallation: Sendable {
     /// True when the app needs administrator rights and the helper can't move it, so it is never selected. An app
     /// inside another package stays as part of it instead, the one reason its page gives.
     public var isAppBeyondTheHelper = false
-    /// Why nobody can move the app, an administrator included (`ParentAccess.whyNobodyCanMove(_:)`).
     public var whyNobodyCanMoveTheApp: HoldBack?
     /// True when the app is already in the Trash, where Watch the Trash finds it: its bundle can't move again, so
-    /// nothing about moving it holds its files back, it is never selected or counted, and what it left behind still is.
+    /// it is never selected or counted, and what it left behind still is.
     public var isAppInTheTrash = false
     public var uninstallsItself: UninstallsItself?
     public var installedSystemExtensions = CarriedSystemExtensions.none
@@ -516,10 +515,8 @@ public struct Uninstallation: Sendable {
         return (inside.location.kind, components)
     }
 
-    /// True when the app itself would stay: excluded, removed elsewhere, kept by macOS, part of another package,
-    /// beyond the helper, locked, on a disk that can only be read, or needing the helper while it is not there. Nothing
-    /// of it is then selected for the user: while it stays, its files are not leftovers. For an app macOS keeps, what
-    /// it holds is data in use.
+    /// True when the app itself would stay. Nothing of it is then selected for the user: while it stays, its files are
+    /// not leftovers. For an app macOS keeps, what it holds is data in use.
     public func appStays(canUseHelper: Bool) -> Bool {
         isExcluded || removedElsewhere != nil || app.isSystemProtected || app.enclosingPackage != nil
             || isAppBeyondTheHelper || whyNobodyCanMoveTheApp != nil

@@ -3,8 +3,7 @@ import Foundation
 internal import PeelPrivileged
 import Synchronization
 
-/// An app that finds the files of a folder of its own by their place there, as a note in a vault names the image it
-/// shows. The folder is known by what the app keeps at its top, each name from the app's own documentation or source.
+/// An app that finds the files of its own folder by their place there, as a note in a vault names its image.
 public enum AppWithItsOwnFolder: Sendable, Hashable, CaseIterable {
     case obsidian, logseq, calibre, zotero, abletonLive
 
@@ -18,7 +17,6 @@ public enum AppWithItsOwnFolder: Sendable, Hashable, CaseIterable {
         }
     }
 
-    /// What stands at the folder's top: one name of each list.
     private var marks: [[String]] {
         switch self {
         // help.obsidian.md/data-storage
@@ -35,13 +33,11 @@ public enum AppWithItsOwnFolder: Sendable, Hashable, CaseIterable {
         }
     }
 
-    /// The app a folder is of, `holds` saying whether a name stands at its top.
     static func marking(_ holds: (String) -> Bool) -> AppWithItsOwnFolder? {
         allCases.first { $0.marks.allSatisfy { $0.contains(where: holds) } }
     }
 }
 
-/// Which app a folder is of, or sits in a folder of, each folder on the way asked once.
 final class AppsOwnFolders: Sendable {
     private let answers = Mutex<[String: AppWithItsOwnFolder?]>([:])
 

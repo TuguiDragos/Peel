@@ -2,8 +2,7 @@ import Foundation
 internal import PeelPrivileged
 import Synchronization
 
-/// The disks of macOS and of the home, which Peel asks right away. Any other can be a network disk that stopped
-/// answering, and it would hold whoever asks.
+/// The disks of macOS and of the home. Any other can be a network disk that stopped answering, and hold whoever asks.
 struct OwnDisks {
     let mounts: MountTable
     fileprivate let own: [[String]]
@@ -18,26 +17,22 @@ struct OwnDisks {
         mounts.isKnown && own.contains(mounts.place(holding: path))
     }
 
-    /// A link in `path` is not followed.
     func another(holding path: String) -> MountTable.Mount? {
         guard mounts.isKnown, let mount = mounts.mount(holding: path), !own.contains(mount.place) else { return nil }
         return mount
     }
 
-    /// Where `path` leads as far as these disks tell.
     func end(of path: String) -> String {
         FollowedPath.place(of: path, asking: hold)
     }
 
-    /// The network disk `path` leads to, or is on when a link there is not followed: only such a disk falls silent.
+    /// Only a network disk falls silent.
     static func networkDisk(of path: String, followingALinkThere: Bool = true) -> MountTable.Mount? {
         Held.asked { $0.networkDisk(of: path, followingALinkThere: followingALinkThere) }
     }
 
-    /// The disks as they were at most a second ago.
     static var held: OwnDisks { Held.asked { $0.disks } }
 
-    /// The names in `folder`, named as the kernel names it, where a disk is mounted.
     func mounted(in folder: String) -> Set<String> {
         let names = PathComponents.of(folder)
         return Set(mounts.mounts.lazy.filter { $0.place.dropLast() == names[...] }.compactMap(\.place.last))
@@ -45,7 +40,6 @@ struct OwnDisks {
 
     /// The disks and where folders lead, found once a second: a scan asks about item after item in the same folders.
     struct Held {
-        /// Where a path leads, and the disk there when it is another one.
         private struct Place {
             let end: String
             let disk: MountTable.Mount?
@@ -54,7 +48,6 @@ struct OwnDisks {
         private static let last = Mutex<Held?>(nil)
 
         let disks = OwnDisks()
-        /// The disks mounted in each folder, by name.
         private let mounted: [String: [String: MountTable.Mount]]
         private let isAnyOnTheNetwork: Bool
         private let made = ContinuousClock.now
@@ -86,7 +79,6 @@ struct OwnDisks {
             return disk?.isOnTheNetwork == true ? disk : nil
         }
 
-        /// Found from the folder above, so a folder is asked about once, however much is in it.
         private mutating func place(of path: String, followingALinkThere: Bool) -> Place {
             let slash = path.utf8.lastIndex(of: UInt8(ascii: "/")) ?? path.startIndex
             let above = String(path[..<slash]), name = String(path.utf8[slash...].dropFirst()) ?? ""

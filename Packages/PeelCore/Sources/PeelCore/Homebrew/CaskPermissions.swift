@@ -1,8 +1,7 @@
 import Darwin
 import Foundation
 
-/// Where Homebrew changes what a cask put on this Mac with `sudo`, which asks for a password only a terminal can give:
-/// it tries as this account first, so only what this account may not write counts (`cask/artifact/moved.rb`).
+/// Homebrew tries as this account first, and only then with `sudo` (`cask/artifact/moved.rb`).
 enum CaskPermissions {
     /// An upgrade empties a folder and fills it again, and replaces anything else in the folder around it.
     static func upgradeNeedsSudo(_ target: URL) -> Bool {
@@ -23,7 +22,6 @@ enum CaskPermissions {
     }
 }
 
-/// A step of the `*_steps` stanzas of a cask (`install_steps.rb`), as far as it says when Homebrew uses `sudo`.
 struct CaskStep {
     let type: String?
     let alwaysUsesSudo: Bool
@@ -46,11 +44,9 @@ struct CaskStep {
     }
 }
 
-/// What a step takes away, with `sudo` only where this account may not write (`"sudo": "if_needed"`), such as the
-/// links OrbStack puts in `/usr/local/bin`.
+/// What a step takes away with `"sudo": "if_needed"`: as root only where this account may not write.
 struct CaskLinkRemoval: Sendable, Hashable {
     let patterns: [String]
-    /// What the link of an item leads to has to hold, when the step says so.
     let destination: String?
 
     var needsSudo: Bool {

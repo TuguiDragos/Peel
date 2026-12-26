@@ -71,8 +71,6 @@ public struct FileIdentity: Sendable, Hashable {
         return FileIdentity(info)
     }
 
-    /// A name for what is at `url` now, a folder or a link included, that changes once it is edited or replaced. It is
-    /// asked on a thread of its disk, since a row asks as it shows: nil when nothing is there or nothing answers.
     public static func stamp(of url: URL) async -> String? {
         let path = url.path(percentEncoded: false)
         return await SlowRead.answer(about: OwnDisks.held.mountPoint(of: path)) { () -> String? in

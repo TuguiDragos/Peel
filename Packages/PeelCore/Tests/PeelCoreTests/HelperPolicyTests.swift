@@ -68,8 +68,6 @@ struct HelperPolicyTests {
         #expect(!satisfies("info[CFBundleVersion] >= \"\(build)9\""), "a floor above the build let the code through")
     }
 
-    /// macOS reads the signature of a running program from the file at its path, so a file put there since the program
-    /// started would answer for it, and the helper would then serve whoever signed that file.
     @Test func whatAProgramReadsOfItselfIsNeverTheFilePutInItsPlace() throws {
         let directory = try TemporaryDirectory()
         let program = try directory.runningProgram("helper/example-helper")

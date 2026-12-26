@@ -169,7 +169,6 @@ struct SlowReadTests {
         #expect(await SlowRead.silentEntries(among: names, in: home) == [])
     }
 
-    /// A folder on this Mac stands in for a network disk that answers.
     private func networkDisk(at place: URL) -> MountTable.Mount {
         let path = PathPattern.comparablePath(of: place)
         return MountTable.Mount(

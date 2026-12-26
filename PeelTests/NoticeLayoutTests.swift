@@ -150,7 +150,6 @@ struct NoticeLayoutTests {
         #expect(withCommand.panel.height > alone.panel.height + 20)
     }
 
-    /// The lines of each panel on the white page, read just inside the left edge of the first.
     private func panels(in pixels: Rendered, at x: CGFloat) -> [Range<Int>] {
         let column = Int(x * pixels.scale)
         return (0..<pixels.lines).filter { pixels.gray(column, $0) < 254 }.reduce(into: []) { panels, y in

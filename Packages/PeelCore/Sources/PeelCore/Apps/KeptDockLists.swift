@@ -38,8 +38,7 @@ public struct KeptDockLists: Sendable, Equatable {
 }
 
 extension DockTiles {
-    /// What `lists` hold now, over what is `kept` already. An empty list leaves what was kept for it, since the Dock
-    /// may have emptied it meanwhile.
+    /// An empty list leaves what was kept for it, since the Dock may have emptied it meanwhile.
     public func keeping(_ lists: [DockList], over kept: KeptDockLists) -> KeptDockLists {
         var kept = kept
         for list in lists {
@@ -48,8 +47,7 @@ extension DockTiles {
         return kept
     }
 
-    /// Restarts the Dock for a setting that empties `lists`, and answers what to keep: as it quits, the Dock may save
-    /// what the person changed in it just before.
+    /// The lists are read once the Dock has quit: as it quits, it may save what the person changed just before.
     public func restartTheDock(keeping lists: [DockList], over kept: KeptDockLists) async -> KeptDockLists {
         await inTurn(locking: true) {
             await store.endTheDock(withoutSaving: false)
@@ -57,8 +55,7 @@ extension DockTiles {
         }
     }
 
-    /// Puts what is `kept` back in `lists`, before the tiles added meanwhile, and answers what stays kept: a list macOS
-    /// didn't save. For a setting turned off `elsewhere`, maybe long ago, only an empty list is filled.
+    /// For a setting turned off `elsewhere`, maybe long ago, only an empty list is filled.
     @concurrent
     public func putBack(_ kept: KeptDockLists, in lists: [DockList], elsewhere: Bool = false) async -> KeptDockLists {
         let (still, gone) = await whatIsStillThere(of: kept)
@@ -87,8 +84,7 @@ extension DockTiles {
         }
     }
 
-    /// The Dock adds an app it doesn't keep to its recent ones, and shows one that is in both lists twice. Answers
-    /// whether it wrote.
+    /// The Dock adds an app it doesn't keep to its recent ones, and shows one that is in both lists twice.
     private func takeWhatIsKeptOutOfTheRecentApps() -> Bool {
         let kept = store.tiles(in: .persistent) ?? []
         let (paths, identifiers) = (Set(kept.compactMap(Self.path(of:))), Set(kept.compactMap(Self.identifier(of:))))
@@ -100,8 +96,6 @@ extension DockTiles {
         return others.count < recent.count && store.setTiles(others, in: .recent)
     }
 
-    /// `kept` without the tiles of what has gone from a connected disk, or all of it when a disk doesn't answer, and
-    /// the tiles of the apps that went, by where each was, for when History puts one back.
     private func whatIsStillThere(of kept: KeptDockLists) async -> (kept: KeptDockLists, gone: [String: [Removed]]) {
         await SlowRead.answer(within: FileSize.budget) { _ in
             var (still, gone) = (kept, [String: [Removed]]())
@@ -130,7 +124,6 @@ extension DockTiles {
         } ?? true
     }
 
-    /// A tile is known by where it leads or, with no path, as a spacer or a web address, by the Dock's number for it.
     private static func tiles(of tiles: [Any], missingFrom others: [Any]) -> [Any] {
         let there = Set(others.compactMap(name(of:)))
         return tiles.filter { tile in

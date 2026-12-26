@@ -10,8 +10,7 @@ public struct OrphanScanner: Sendable {
 
     public let environment: SearchEnvironment
     public let exclusions: Exclusions
-    /// The casks Homebrew knows for the installed apps, asked for only once something looks orphaned, since `peel` runs
-    /// Homebrew for them.
+    /// Asked for only once something looks orphaned, since `peel` runs Homebrew for them.
     private let casks: @Sendable () async -> [HomebrewPackage]
     private let isRegisteredApp: @Sendable (String) -> Bool
     private let knownPlaces: @Sendable (String) -> [URL]
@@ -112,8 +111,6 @@ public struct OrphanScanner: Sendable {
         )
     }
 
-    /// The plug-ins and frameworks on this Mac that declare an identifier, each as an app of its own. A folder of them
-    /// can be a link to a disk that never answers, so each is read, and given up on, apart from the others.
     private func loadedCode() async -> [InstalledApp] {
         let folders = [environment.homeDirectory, environment.rootDirectory].flatMap { base in
             (Plugins.folders.map { ($0.folder, $0.category as Plugin.Category?) } + [(.frameworks, nil)])
@@ -133,7 +130,6 @@ public struct OrphanScanner: Sendable {
         }.flatMap(\.self)
     }
 
-    /// The plug-ins of `category` among `entries` of its folder, or the frameworks when it is nil.
     private static func loadedCode(among entries: [URL], category: Plugin.Category?) -> [InstalledApp] {
         // The scan names a folder of plug-ins it could not read.
         var unreadable: [URL] = []
@@ -360,8 +356,7 @@ public struct OrphanScanner: Sendable {
         )
     }
 
-    /// `found` without what the casks of the installed apps name. What an app Peel saw go was named for stays that
-    /// app's, though the cask of a suite names it for the apps still here, and so does what leads into a gone app.
+    /// What an app Peel saw go was named for stays that app's, though the cask of a suite names it too.
     private func leavingOutWhatCasksName(
         _ found: [(identifier: String, item: OrphanItem)], installedApps: [InstalledApp], gone: [RememberedApp]
     ) async -> [(identifier: String, item: OrphanItem)] {

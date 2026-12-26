@@ -1,8 +1,7 @@
 import AppKit
 import Foundation
 
-/// An icon held as pixels, in light and in dark. macOS reads the icon of a file or an app again from its disk for each
-/// size and look it has not drawn yet, which waits for good once that disk stopped answering.
+/// macOS reads an icon again from its disk for each size and look not drawn yet, and waits for good on a silent disk.
 struct IconPixels: Equatable {
     private static let sides: [CGFloat] = [16, 32, 64]
 

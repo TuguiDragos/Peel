@@ -8,7 +8,6 @@ final class SpaceLibrary: RowSelection {
     /// The disks the bands show, read on their own: after each scan, when the page appears, and when Peel comes
     /// forward.
     private(set) var disks: [DiskSpace] = []
-    /// The local snapshots of each of them, listed beside the scan, which does not wait for `diskutil`.
     private(set) var snapshots: [DiskSnapshots] = []
     @ObservationIgnored private var snapshotListing = 0
     /// Whether Apple Intelligence is turned on, which macOS 27's bands need before they say what it can keep.

@@ -1114,8 +1114,7 @@ struct LeftoverScannerTests {
         #expect(ofAnother["net.helpers.tunnel"] != true)
     }
 
-    /// As a VPN client installs its job: only the copy of the file inside the app names the app, and the one on the
-    /// Mac has nothing but the label the app carries.
+    /// As a VPN client installs its job: only the copy of the file inside the app names the app.
     @Test func aJobUnderALabelTheAppCarriesIsTheAppsOnlyWhenItsTeamSignedTheProgram() async throws {
         let directory = try TemporaryDirectory()
         let program = try directory.file("root/Library/PrivilegedHelperTools/tunnel-client/tunnel")

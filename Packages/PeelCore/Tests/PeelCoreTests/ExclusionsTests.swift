@@ -810,7 +810,6 @@ struct ExclusionsReachEveryScannerTests {
         }
     }
 
-    /// What a view asks while it is drawn goes by names, since a link can lead to a disk that does not answer.
     @Test func aQuestionByNameFollowsNoLink() throws {
         let directory = try TemporaryDirectory()
         let named = try directory.file("Work/report.txt"), work = named.deletingLastPathComponent()

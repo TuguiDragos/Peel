@@ -20,7 +20,6 @@ public struct PackageReceipt: Sendable, Hashable, Identifiable {
         /// or a repository), or `/Users/Shared`, which every account on the Mac uses. Or why it cannot be moved at
         /// all: it needs an administrator, and the helper would refuse it.
         public var heldBack: HoldBack?
-        /// The other reason the item stays, when `heldBack` is that the helper can't move it.
         public var alsoHeldBack: HoldBack? = nil
         /// How an app the package installed is removed instead, by the rules its own page follows.
         public var removedElsewhere: RemovedElsewhere?
@@ -38,7 +37,6 @@ public struct PackageReceipt: Sendable, Hashable, Identifiable {
 
         public var id: URL { url }
 
-        /// Adds a reason the item stays, unless it has one beside the helper not reaching it.
         mutating func holdBack(_ reason: HoldBack) {
             if heldBack == nil {
                 heldBack = reason

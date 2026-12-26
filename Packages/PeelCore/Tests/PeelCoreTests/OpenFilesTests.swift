@@ -399,7 +399,6 @@ struct OpenFilesTests {
         #expect(named == ["perl"] && relative == ["perl"])
     }
 
-    /// What `answer` finds while `program` runs, once it has written its first line.
     private func whileRunning<Answer>(
         _ program: URL, _ arguments: [String], in folder: URL, answer: () throws -> Answer
     ) throws -> Answer {

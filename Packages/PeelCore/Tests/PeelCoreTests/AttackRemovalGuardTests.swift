@@ -1000,7 +1000,6 @@ struct AttackRemovalGuardTests {
         }
     }
 
-    /// What `rclone mount` wrote and could not upload before it stopped waits in its cache folder alone.
     @Test func filesRcloneHasNotUploadedYetStay() throws {
         let directory = try TemporaryDirectory()
         let home = directory.url.appending(path: "home", directoryHint: .isDirectory)

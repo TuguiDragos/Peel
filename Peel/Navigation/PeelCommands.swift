@@ -48,7 +48,6 @@ final class PageCommands {
 }
 
 extension EnvironmentValues {
-    /// Where a page offers its commands. The menu bar reads the shared ones.
     @Entry var pageCommands = PageCommands.shared
 }
 

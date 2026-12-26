@@ -2,8 +2,7 @@ import Foundation
 @testable import PeelCore
 import PeelPrivileged
 
-/// A disk that does not answer, mounted at each of `places` while `test` runs: no Mac can make one on demand. It
-/// answers again whenever `isSilent` says so.
+/// A disk that does not answer, mounted at each of `places` while `test` runs: no Mac can make one on demand.
 enum UnansweringDisk {
     static func mounted<T>(
         at places: [URL], onTheNetwork: Bool = true, while isSilent: @escaping @Sendable () -> Bool = { true },
@@ -24,7 +23,6 @@ enum UnansweringDisk {
         }
     }
 
-    /// A place is asked about as it is written and as the kernel names it.
     private static func standIn(
         for places: [URL], onTheNetwork: Bool
     ) -> (mounts: [MountTable.Mount], asked: Set<String>) {

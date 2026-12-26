@@ -2,8 +2,7 @@ public import AppKit
 public import Foundation
 import Synchronization
 
-/// The icons of files on this Mac's own disks by path, built on any thread. `NSCache` lets them go when memory is
-/// short, since a row can build one again.
+/// The icons of files on this Mac's own disks, built on any thread. `NSCache` lets them go when memory is short.
 public final class FileIconCache: Sendable {
     /// "You can add, remove, and query items in the cache from different threads" (`NSCache.h`).
     nonisolated(unsafe) private let held = NSCache<NSString, NSImage>()
@@ -34,8 +33,7 @@ public final class FileIconCache: Sendable {
     }
 
     /// Keeps an icon of `url` once `draw` has drawn it, unless one is kept. `draw` gets an image that nothing else
-    /// holds, since only one thread at a time may use one. A file on any other disk shows the icon of its kind first,
-    /// so that one is drawn.
+    /// holds, since only one thread at a time may use one.
     func keep(_ url: URL, drawnBy draw: (NSImage) -> Void) {
         guard isOnAnOwnDisk(url) else { return draw(AppInspector.iconOfItsKind(url)) }
         let key = Self.key(of: url)

@@ -270,8 +270,7 @@ struct InflectionMarkupTests {
         return source[(end ?? source.startIndex)...].split(separator: "\n", omittingEmptySubsequences: false).dropFirst()
     }
 
-    /// Each of these asks the disk, and on a network disk that stopped answering the app's main thread would wait for
-    /// its server: what the app shows reads such facts from the models, read off that thread.
+    /// On a network disk that stopped answering, each of these would hold the main thread: the models read such facts.
     @Test func whatTheAppShowsNeverAsksTheDiskForAPath() throws {
         let ofADisk = /fileExists\(|displayName\(atPath:|icon\(forFile: (?!Bundle\.main)|\bl?stat\(|resourceValues\(/
         let root = LineLengthTests.repository.path(percentEncoded: false)

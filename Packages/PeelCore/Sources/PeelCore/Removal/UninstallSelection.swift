@@ -4,11 +4,10 @@ public import Foundation
 /// helper comes and goes.
 ///
 /// When an app comes to stay, what it holds was chosen for it going, so none of it stays selected: its files would
-/// go and leave it without them. When it can go again, Peel's suggestion comes back for it as the person had changed
-/// it, but only if they left the selection as Peel made it meanwhile. On several apps' page, an app whose bundle the
-/// person deselects stays too, and selecting the bundle again brings back its files as they were
-/// (`personChanged(from:to:in:)`). Two copies of an app share its files, which stay while either copy does, and each
-/// copy's bundle goes or stays on its own.
+/// go and leave it without them. When it can go again, Peel's suggestion comes back for it only if the person left
+/// the selection as Peel made it. On several apps' page, an app whose bundle the person deselects stays too, and
+/// selecting the bundle again brings back its files as they were (`personChanged(from:to:in:)`). Two copies of an
+/// app share its files, which stay while either copy does, and each copy's bundle goes or stays on its own.
 public struct UninstallSelection: Sendable {
     /// Whether an app stays, and what it holds: its files, and the bundle of each chosen copy.
     private struct App {
@@ -23,8 +22,7 @@ public struct UninstallSelection: Sendable {
     /// The files that left the selection as apps came to stay, each with the apps keeping it out, by
     /// `InstalledApp.reference`: those that came to stay after it was selected.
     private var setAside: [URL: Set<String>] = [:]
-    /// The apps that had to stay at the last update, by where each is, and what the person had changed of an app before
-    /// it had to, but for what stayed selected, until the suggestion for it comes back.
+    /// The apps that had to stay at the last update, and what the person had changed of each before it had to.
     var hadToStay: Set<URL> = []
     var changedBefore: [URL: ChosenByHand.Changes] = [:]
     /// What a checkbox can select as of the last update.
@@ -90,8 +88,7 @@ public struct UninstallSelection: Sendable {
         return back.isEmpty ? updated : start(with: updated, changedBy: back, in: bulk)
     }
 
-    /// Keeps what was `chosen` for the apps that have to stay from now on and is not `selected` any more, and answers
-    /// what was chosen for those whose suggestion just came back.
+    /// Answers what was chosen for the apps whose suggestion just came back, and keeps it for those that now stay.
     private mutating func changed(
         _ chosen: [URL: ChosenByHand], nowStaying staying: Set<URL>, isAsMade: Bool, now selected: Set<URL>
     ) -> [URL: ChosenByHand] {
@@ -134,10 +131,8 @@ public struct UninstallSelection: Sendable {
         return result
     }
 
-    /// Whether the app known by `reference` stayed at the last change.
     func keeps(_ reference: String) -> Bool { stayed[reference] == true }
 
-    /// What `selected` changes of the last suggestion, but for the files that left the selection with their app.
     func changes(in selected: Set<URL>) -> (selected: Set<URL>, deselected: Set<URL>) {
         let changes = kept.changes(in: selected)
         return (changes.selected, changes.deselected.subtracting(setAside.keys))

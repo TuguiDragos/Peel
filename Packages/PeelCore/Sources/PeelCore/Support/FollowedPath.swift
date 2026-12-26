@@ -5,7 +5,6 @@ import Synchronization
 
 /// Where the links on the way to a path lead, without waiting for good for a disk that stopped answering.
 enum FollowedPath {
-    /// How far following a path has come: the path itself, with the links met so far followed.
     private final class Learned: Sendable {
         private let path: Mutex<String>
 
@@ -18,10 +17,7 @@ enum FollowedPath {
     }
 
     private struct State {
-        /// Where each path led when it was last followed to its end.
         var known: [String: String] = [:]
-        /// The paths whose wait ended before their disk answered, each with a thread that still asks it: no other one
-        /// is started for the same path.
         var stillAsked: [String: Learned] = [:]
         var lateAnswerCount = 0
         var followers: [UUID: AsyncStream<Void>.Continuation] = [:]
@@ -33,9 +29,7 @@ enum FollowedPath {
 
     private static let state = Mutex(State())
 
-    /// Where `path` leads once every link on its way is followed. When a disk on the way doesn't answer within
-    /// `budget`: with the links before that disk followed, which already name the place on it, and where the path led
-    /// the last time.
+    /// When a disk doesn't answer within `budget`: the links before it followed, and where the path led the last time.
     static func places(
         of path: String, within budget: TimeInterval,
         reading link: @escaping @Sendable (_ path: String) -> String? = link(at:)
@@ -62,7 +56,6 @@ enum FollowedPath {
         }
     }
 
-    /// Where `path` leads as far as the folders `isAsked` takes say: past them, only its names are followed.
     static func place(of path: String, asking isAsked: (String) -> Bool) -> String {
         follow(path, reading: { isAsked($0) ? link(at: $0) : nil }, Learned(path))
     }
@@ -112,7 +105,6 @@ enum FollowedPath {
         return "/" + behind.joined(separator: "/")
     }
 
-    /// Where the link at `path` leads, or nil when it is no link. `readlink(2)` follows nothing.
     static func link(at path: String) -> String? {
         var buffer = [CChar](repeating: 0, count: Int(PATH_MAX))
         let count = readlink(path, &buffer, buffer.count)

@@ -20,7 +20,6 @@ final class OrphanLibrary {
     var groupToGive: OrphanGroup?
     var selectedURLs: Set<URL> = []
 
-    /// What a scan is checked against: the apps listed, and what Homebrew's casks say of them.
     struct Basis: Equatable {
         let apps: AppLibrary.Listing
         let evidence: Int
@@ -49,8 +48,7 @@ final class OrphanLibrary {
         readOwners()
     }
 
-    /// Whether the apps are read and Homebrew was asked about them. Before that, files of an installed app would be
-    /// listed and then go.
+    /// Until Homebrew was asked about the apps, files of an installed one would be listed and then go.
     func canScan(_ library: AppLibrary) -> Bool {
         library.hasLoaded && homebrew.hasLookedForEvidence
     }

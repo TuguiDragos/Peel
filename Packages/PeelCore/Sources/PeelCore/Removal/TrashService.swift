@@ -149,7 +149,6 @@ public struct TrashFailure: Sendable, Hashable {
         case notPermitted
         /// It is locked, as Finder's Get Info locks an item, so it cannot move until the lock is taken off.
         case locked
-        /// The folder it is in is locked so.
         case folderLocked
         /// It needs administrator rights, and the helper that has them is not installed or not allowed.
         case needsHelper
@@ -350,7 +349,6 @@ public enum RestoreFailure: Sendable, Hashable {
     case needsHelper
     /// The guard refuses the place it would go back to, for this reason.
     case notAllowed(GuardRefusal)
-    /// The disk it goes back to does not answer.
     case diskDidNotAnswer
     /// The helper's own rule refuses the place it would go back to, in the helper's words.
     case notAllowedByTheHelper(String)
@@ -393,9 +391,8 @@ public enum RestoreFailure: Sendable, Hashable {
 
 extension RemovalRecord {
     /// Why Put Back leaves this item in the Trash before anything moves, by what its seal says: a record something
-    /// else wrote moves nothing, and one Peel can't check goes back into a place macOS guards only when the person said
-    /// so of that place (`confirmed`). The place is the one the item reaches with `disks` mounted, asked of the disk. A
-    /// seal covers the path as Peel wrote it, so a place that only a link put on it since leads to waits for that too.
+    /// else wrote moves nothing, and one Peel can't check goes back into a place macOS guards only once the person said
+    /// so (`confirmed`).
     public func refusalBySeal(
         _ trust: HistorySeal.Trust, on disks: MountedDisks, confirmed: Set<GuardedPlace> = [],
         home: URL = .homeDirectory
@@ -927,8 +924,7 @@ public struct TrashService: Sendable {
         firstLinkOnTheWay(url, below: folder) != nil
     }
 
-    /// The first folder below `folder` on the way to `url`, `url` itself left out, that is a link, or where a disk that
-    /// does not answer is mounted.
+    /// The first folder between `folder` and `url` that is a link, or where a disk that does not answer is mounted.
     static func firstLinkOnTheWay(_ url: URL, below folder: URL) -> URL? {
         let names = PathComponents.of(PathPattern.comparablePath(of: url))
         let above = PathComponents.of(PathPattern.comparablePath(of: folder))
@@ -1268,7 +1264,6 @@ public struct TrashService: Sendable {
         return await stopJobs(jobs.filter { moved.contains($0.plist) }, canUseHelper)
     }
 
-    /// What Finder locked that keeps `url` in place, which macOS calls only an operation not permitted.
     private static func lock(on url: URL) -> TrashFailure.Reason? {
         switch FileAccess.whyNobodyCanMove(url) {
         case .locked: .locked
@@ -1278,8 +1273,8 @@ public struct TrashService: Sendable {
     }
 
     /// A helper's refusal with what Peel can tell of the item from here, since the helper sends only its fixed
-    /// sentence or what macOS said: the guard's own reason for something it holds, where a link still leads, or the
-    /// lock that keeps it.
+    /// sentence or what macOS said: the guard's own reason for something it holds, where a link still leads, or that
+    /// Finder locked the item, which macOS calls only an operation not permitted.
     private func explained(_ failure: TrashFailure) -> TrashFailure {
         guard case .failed(let message) = failure.reason else { return failure }
         guard let sentence = FixedSentence(message) else {
@@ -1544,7 +1539,6 @@ public struct TrashService: Sendable {
         return nil
     }
 
-    /// The same, and last whether the place waits for the person's word.
     private func refusal(
         ofPuttingBack item: TrashedItem, canUseHelper: Bool, unchecked: UncheckedItems
     ) -> RestoreFailure? {
@@ -1796,7 +1790,6 @@ public struct TrashService: Sendable {
         let refusal: GuardRefusal
     }
 
-    /// The same for an item on its way back, which stays in the Trash.
     struct StaysOnceHeld: Error {
         let why: RestoreFailure
     }

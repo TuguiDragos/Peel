@@ -141,7 +141,6 @@ public enum AppCatalog {
         await scan(in: directories).apps
     }
 
-    /// Where the installed apps are, for a rule that needs no more: reading each app costs milliseconds.
     static func places(in environment: SearchEnvironment = .current) async -> [URL] {
         await directories(in: environment).concurrentMap(width: 4) { await bundles(in: $0) }.flatMap(\.self)
     }

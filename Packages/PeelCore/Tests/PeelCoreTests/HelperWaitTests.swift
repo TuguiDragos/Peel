@@ -27,7 +27,6 @@ struct HelperWaitTests {
         #expect(wait(shownAfter: nil, readAfter: 0, stillIn: "one", start: nil) == .afterSystemSettings)
     }
 
-    /// Its time would not do: the kernel moves it with the clock, so a clock set forward would read as a restart.
     @Test func everyStartOfTheMacHasANameOfItsOwn() throws {
         let session = try #require(SystemBoot.session)
         #expect(UUID(uuidString: session) != nil)

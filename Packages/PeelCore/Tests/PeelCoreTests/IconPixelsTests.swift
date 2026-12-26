@@ -10,7 +10,6 @@ struct IconPixelsTests {
         let count = Mutex(0)
     }
 
-    /// White in light and black in dark, it counts how often it is drawn.
     private static func icon(counting drawn: Drawn) -> NSImage {
         NSImage(size: NSSize(width: 64, height: 64), flipped: false) { frame in
             drawn.count.withLock { $0 += 1 }

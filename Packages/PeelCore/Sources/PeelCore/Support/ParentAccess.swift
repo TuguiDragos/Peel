@@ -9,7 +9,7 @@ struct ParentAccess {
     /// True when the folder is on a disk mounted to be read only (`access(2)` fails with `EROFS`), where nobody can
     /// move anything, an administrator included.
     let isOnAReadOnlyDisk: Bool
-    /// True when the folder is locked in Finder, so nothing directly in it leaves it, whoever asks.
+    /// Nothing directly in a folder locked in Finder leaves it, whoever asks.
     let isLocked: Bool
     /// Who owns the folder, when it is sticky.
     let stickyOwner: uid_t?
@@ -44,7 +44,6 @@ struct ParentAccess {
         return !isLocked && access(url.path(percentEncoded: false), W_OK) != 0
     }
 
-    /// Why nobody can take `url` out of this folder, an administrator included.
     func whyNobodyCanMove(_ url: URL) -> HoldBack? {
         whyNobodyCanMove(whose: Self.status(of: url))
     }
@@ -55,8 +54,6 @@ struct ParentAccess {
         return isLocked ? .inALockedFolder : nil
     }
 
-    /// Why `url` would stay in this folder with only this account asking, which a scan says before the person chooses
-    /// it.
     func whyItStays(_ url: URL) -> HoldBack? {
         let status = Self.status(of: url)
         if let nobody = whyNobodyCanMove(whose: status) { return nobody }

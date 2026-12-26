@@ -187,7 +187,6 @@ struct UnreadableFoldersDetail: View {
     var saying: Text?
     /// A few words for the page, with the sentence and why in a circled i beside them.
     var title: Text?
-    /// What else the page has to say, under them, or alone when Peel read every folder.
     var more: [String] = []
     @State private var counted = ClosedFolders()
 

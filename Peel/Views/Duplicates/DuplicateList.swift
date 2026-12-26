@@ -231,8 +231,6 @@ struct DuplicateList: View {
         return Self.summary(of: scan, found: duplicates.summary)
     }
 
-    /// What VoiceOver hears when a scan ends: what it found, then the folders Peel couldn't read, the chosen folders it
-    /// set aside, and the groups it left out, each kind in its own words.
     static func summary(of scan: DuplicateScan, found: AttributedString?) -> AttributedString? {
         var words = [found ?? scan.whyNothingMoves.map(Self.words(for:))].compactMap(\.self)
         guard !words.isEmpty || scan.leftOut != nil else { return nil }

@@ -12,8 +12,6 @@ enum DockProcess {
             .first { $0.value == program && RunningProgram.isThisAccounts($0.key) }?.key
     }
 
-    /// Returns once the Dock has ended: asked to quit, or killed when `withoutSaving` or when it hasn't quit within
-    /// `limit` seconds.
     static func end(withoutSaving: Bool, within limit: TimeInterval = 5) async {
         guard let dock = identifier else { return }
         if !withoutSaving {

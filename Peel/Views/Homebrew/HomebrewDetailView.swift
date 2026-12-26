@@ -9,7 +9,6 @@ struct HomebrewDetailView: View {
     @Environment(RemovalHistoryStore.self) private var history
     @Environment(PeelUpdater.self) private var updater
     @State private var isConfirmingUninstall = false
-    /// What uses this package, read when Uninstall is pressed.
     @State private var inUse: PackageInUse?
     @State private var leftInTheSystem: LeftInTheSystem?
     @State private var commandToRunFirst: CommandToRunFirst?
@@ -33,8 +32,7 @@ struct HomebrewDetailView: View {
     }
 
     static let stoppedMidUpgradeNote: LocalizedStringResource = "Its app is still in a Homebrew folder. Reinstalling the cask in Terminal puts it back."
-    /// Why Homebrew offers no newer version of a package from a tap it does not trust, and how to trust it. Attributed,
-    /// so the command between backticks is drawn as code, which `Text` does not do for a plain string.
+    /// Attributed, so the command between backticks is drawn as code, which `Text` does not do for a plain string.
     static func untrustedTapNote(of kind: HomebrewPackage.Kind, tap: String, word: String) -> AttributedString {
         switch kind {
         case .cask:
@@ -477,7 +475,6 @@ struct HomebrewDetailView: View {
         return lines.dropFirst().reduce(lines[0]) { Text("\($0)\n\n\($1)") }
     }
 
-    /// What the question of Uninstall says, a paragraph each.
     static func whatUninstallDoes(keepsDependencies: Bool, whatUsesIt: Text?, stays: WhatStays) -> [Text] {
         let deletes = keepsDependencies
             ? Text("Homebrew deletes the package for good: nothing goes to the Trash, and History can’t put it back. It won’t do this while another package needs it.")

@@ -37,8 +37,8 @@ public struct DownloadOrigins: Sendable {
             whereFrom(bundle) ?? quarantinedDownload(of: bundle)
         }
 
-        /// Whether anything on `url` says it was downloaded, rather than sent by someone or written on this Mac: Disk
-        /// Utility, `hdiutil create`, `pkgbuild` and `curl` leave neither the address nor the quarantine mark.
+        /// Whether anything on `url` says it was downloaded, with or without an address: Disk Utility,
+        /// `hdiutil create`, `pkgbuild` and `curl` leave neither the address nor the quarantine mark.
         func showsADownload(_ url: URL) -> Bool {
             if whereFrom(url) != nil { return true }
             guard let mark = QuarantineMark(on: url), mark.isADownload else { return false }
@@ -65,8 +65,7 @@ public struct DownloadOrigins: Sendable {
 
     /// The quarantine attribute, `flags;time;agent;identifier`, the last naming the file's row in the database.
     private struct QuarantineMark {
-        /// The first flag, `QTN_FLAG_DOWNLOAD` in WebKit's sources: macOS marks all that a sandboxed app writes too,
-        /// without it. `sharingd` is AirDrop.
+        /// `QTN_FLAG_DOWNLOAD` in WebKit's sources: what a sandboxed app writes lacks it. `sharingd` is AirDrop.
         let isADownload: Bool
         let identifier: String?
 

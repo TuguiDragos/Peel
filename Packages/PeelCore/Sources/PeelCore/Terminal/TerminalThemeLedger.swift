@@ -41,7 +41,7 @@ public struct TerminalThemeLedger {
         case onlyTakesThemesOut
     }
 
-    /// What Put Back would do now, or nil when it would change nothing. Profiles that can't be read may hold anything.
+    /// Nil when it would change nothing. Profiles that can't be read may hold anything.
     public func puttingBack(in terminal: some TerminalSettingsStoring) -> PuttingBack? {
         guard before != nil else { return nil }
         guard let profiles = terminal.profiles() else { return .givesBackAProfile }
@@ -130,14 +130,12 @@ public struct TerminalThemeLedger {
         return .changed
     }
 
-    /// The profile each role gets back. A role on another profile was changed by the person and stays, unless the theme
-    /// is gone: Terminal itself moves a role off a profile deleted there, which is no choice of a profile.
+    /// Terminal itself moves a role off a profile deleted there, which is no choice the person made.
     private func rolesToPutBack(
         among profiles: [String: [String: Any]], in terminal: some TerminalSettingsStoring
     ) -> [TerminalProfileRole: String?] {
         let isGone = chosen.map { profiles[$0] == nil } ?? false
-        // Terminal adds its own profiles, and names one for a role that names none, only as it first opens. After
-        // that, a role with no name, or with the name of a deleted profile, opens with any of them.
+        // Terminal names a profile for a role that has none only as it first opens. Later it opens with any of them.
         let (hasSetItselfUp, initial) = (terminal.hasSetItselfUp, terminal.initialProfileName)
         return TerminalProfileRole.allCases.reduce(into: [:]) { given, role in
             guard isGone || terminal.profileName(for: role) == chosen else { return }
@@ -147,7 +145,6 @@ public struct TerminalThemeLedger {
         }
     }
 
-    /// The themes of Peel still as Peel wrote them that no role is on once the roles have what they get back.
     private func themesToTakeOut(
         among profiles: [String: [String: Any]], leaving given: [TerminalProfileRole: String?],
         in terminal: some TerminalSettingsStoring

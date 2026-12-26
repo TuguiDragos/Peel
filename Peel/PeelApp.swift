@@ -132,8 +132,7 @@ struct PeelApp: App {
         let (installers, duplicates, fileSearch) = (InstallerLibrary(), DuplicateLibrary(), FileSearchLibrary())
         _library = State(initialValue: library)
         _trashMonitor = State(initialValue: TrashMonitor { trashed in
-            // An old copy thrown away while another is installed, as some updaters do, leaves nothing behind, and
-            // neither does a link to an app.
+            // An old copy thrown away while another is installed, or a link to an app, leaves nothing behind.
             guard AppInspector.isAnAppThatLeft(trashed.url, among: library.apps) else { return }
             guard trashed.cameInAFolder else {
                 notifications.notify(applicationTrashed: trashed.url)

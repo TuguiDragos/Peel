@@ -1,13 +1,10 @@
 public import Foundation
 
-/// What the person changed of Peel's suggestion for an app, which the next page made for it starts from. A row left as
-/// suggested follows the new page, since the other chosen apps can change what it suggests.
+/// What the person changed of Peel's suggestion for an app, which the next page made for it starts from.
 public struct ChosenByHand: Sendable, Equatable {
     struct Changes: Equatable {
         fileprivate var selected: Set<URL> = []
         fileprivate var deselected: Set<URL> = []
-        /// Whether the app stayed on that page, and whether it was deselected on the page of several apps, which keeps
-        /// its files out of the selection too.
         fileprivate var stayed = false
         fileprivate var keepsItsFiles = false
 
@@ -17,7 +14,6 @@ public struct ChosenByHand: Sendable, Equatable {
             return changes
         }
 
-        /// These changes of `app` on top of `earlier` ones: what was selected since is no longer deselected.
         fileprivate func after(_ earlier: Changes?, of app: URL) -> Changes {
             guard let earlier else { return self }
             var both = self
@@ -34,8 +30,7 @@ public struct ChosenByHand: Sendable, Equatable {
     }
 
     var changes = Changes()
-    /// For an app that had to stay on that page, what they had changed before it had to, which counts again once it can
-    /// go. What is selected again meanwhile is in `changes` alone, so once deselected it does not come back.
+    /// For an app that had to stay, what they had changed before it had to, which counts again once it can go.
     var before: Changes?
 
     /// Without what moved to the Trash: put back, it is as new to the page as anything a scan finds.
@@ -46,7 +41,6 @@ public struct ChosenByHand: Sendable, Equatable {
 }
 
 extension UninstallSelection {
-    /// What the person changed for an app, asked at each change they make.
     public mutating func chosenByHand(_ selected: Set<URL>, in uninstallation: Uninstallation) -> ChosenByHand {
         let (app, changes) = (uninstallation.app, changes(in: selected))
         return withWhatWasChangedBefore(
@@ -61,7 +55,6 @@ extension UninstallSelection {
             ? ChosenByHand(changes: changes, before: before) : ChosenByHand(changes: changes.after(before, of: app))
     }
 
-    /// The same for each chosen app, by where it is.
     public mutating func chosenByHand(_ selected: Set<URL>, in bulk: BulkUninstallation) -> [URL: ChosenByHand] {
         let changes = changes(in: selected)
         let apps = bulk.uninstallations.map(\.app)
@@ -85,8 +78,7 @@ extension UninstallSelection {
         }) { first, _ in first }
     }
 
-    /// What a page just made takes of what was `chosen` of an app. What was selected of an app that could go then and
-    /// has to stay now is left out, or it would lose those files, and comes back once it can go.
+    /// What was selected of an app that has to stay now is left out, or it would lose those files, until it can go.
     private mutating func changes(of app: InstalledApp, from chosen: ChosenByHand) -> ChosenByHand.Changes {
         var changes = chosen.changes
         guard keeps(app.reference) else { return changes.after(chosen.before, of: app.url) }
@@ -97,7 +89,6 @@ extension UninstallSelection {
         return changes
     }
 
-    /// The selection a page just made starts with: what Peel `suggested`, with what the person chose before over it.
     public mutating func start(
         with suggested: Set<URL>, changedBy chosen: ChosenByHand, in uninstallation: Uninstallation
     ) -> Set<URL> {

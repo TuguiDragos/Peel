@@ -23,7 +23,6 @@ public enum SpaceRemoval {
         /// Why a removable item is left for the person to choose, from what measuring it saw or a program holding it
         /// open. One missing here holds nothing that keeps it from being selected.
         public var heldBack: [URL: HoldBack] = [:]
-        /// The removable items something wrote to in the last 15 minutes, whatever reason `heldBack` gives.
         var writtenRecently: Set<URL> = []
         /// The removable items only an administrator can move, which go through the helper.
         public var needsTheHelper: Set<URL> = []
@@ -56,8 +55,7 @@ public enum SpaceRemoval {
             needsTheHelper.contains(url) && heldBack[url]?.cannotBeMoved != true && !canUseHelper
         }
 
-        /// What stays selected in the area as the helper comes or goes, or as this plan takes the place of `earlier`
-        /// (`SelectableRows.keeping(_:after:)`). Nothing is selected for the person.
+        /// Kept as the helper comes or goes, or as this plan replaces `earlier`. Nothing is selected for the person.
         public func selection(
             keeping selected: Set<URL>, after earlier: Plan? = nil, canUseHelper: Bool
         ) -> Set<URL> {
@@ -171,8 +169,7 @@ public enum SpaceRemoval {
         return sizes
     }
 
-    /// What a move of `chosen` takes from `item`, asked just before it moves. What an app opened since `plan` holds
-    /// stays, and so does what was written since. What was being written to already goes, as the person chose.
+    /// Asked just before the move: what an app opened since `plan` holds stays, and so does what was written since.
     @concurrent
     public static func moving(
         _ chosen: Set<URL>, of plan: Plan?, in item: SpaceItem, environment: SearchEnvironment = .current,
@@ -188,7 +185,6 @@ public enum SpaceRemoval {
         return moving(chosen, offeredNow: now, written: written)
     }
 
-    /// What of `item` can move now, measuring nothing, and what an app open now keeps.
     @concurrent
     static func movableNow(
         in item: SpaceItem,
@@ -208,7 +204,6 @@ public enum SpaceRemoval {
         return (children.removable + listed, children.inUse)
     }
 
-    /// The failures are each chosen folder an app opened since holds, and each one `written` since.
     static func moving(
         _ chosen: Set<URL>,
         offeredNow now: (removable: [URL], inUse: [(url: URL, names: [String])]),
@@ -222,7 +217,6 @@ public enum SpaceRemoval {
         return (removable, inUse + changed)
     }
 
-    /// Which of `urls` something wrote to in the last 15 minutes, read again now.
     @concurrent
     static func writtenRecently(_ urls: [URL]) async -> Set<URL> {
         // Four at a time, as the other measurements go. One not measured, on a task canceled, goes by its own date.

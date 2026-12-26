@@ -231,7 +231,6 @@ struct GeneralSettingsView: View {
 
     static let turnOnlyRunningAppsOffFirst: LocalizedStringResource = "While Only apps that are running is on, Peel holds what you keep in the Dock. Turn it off in Tweaks first, or that does not come back."
 
-    /// What the question before Remove Peel says, a paragraph each.
     static func removePeelMessage(first: String?, files: String, holdsWhatIsKeptInTheDock: Bool) -> String {
         [first, files, holdsWhatIsKeptInTheDock ? String(localized: turnOnlyRunningAppsOffFirst) : nil]
             .compactMap(\.self).joined(separator: "\n\n")
@@ -827,7 +826,6 @@ extension GeneralSettingsView {
     }
 }
 
-/// The command that removes a copy of Peel Homebrew installed, and what to do before running it.
 struct RemovedWithHomebrew: View {
     let command: String
     let holdsWhatIsKeptInTheDock: Bool

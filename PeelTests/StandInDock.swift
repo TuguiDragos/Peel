@@ -3,8 +3,7 @@ import Foundation
 import PeelCore
 import Synchronization
 
-/// Holds its lists in memory and saves them as it quits. One that shows only the apps that are running holds neither
-/// list of what is kept in the Dock.
+/// One that shows only the apps that are running holds neither list of what is kept in the Dock.
 final class StandInDock: DockTileStore {
     let showsOnlyRunningApps = Atomic(false)
     let restarts = Atomic(0)
@@ -37,7 +36,6 @@ final class StandInDock: DockTileStore {
 }
 
 extension TweakLibrary {
-    /// A library whose settings, Dock, and restarts are all stand-ins, so no test reaches those of the Mac it runs on.
     static func overStandIns(
         store: FakeTweakStore = FakeTweakStore(), keepingIn made: MadeUpDefaults, dock: StandInDock = StandInDock([:]),
         restart: @escaping @Sendable (Tweak.Restart) async -> Void = { _ in },

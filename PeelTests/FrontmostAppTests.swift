@@ -40,7 +40,6 @@ struct FrontmostAppTests {
         #expect(frontmost.mayHaveTurnedOnFullDiskAccess)
     }
 
-    /// It may never open, and the person may then go there by hand.
     @Test func onlyTheNextAppInFrontIsWhatPeelOpened() {
         let frontmost = FrontmostApp(observing: false)
         frontmost.peelOpens(.loginItems)
@@ -49,7 +48,6 @@ struct FrontmostAppTests {
         #expect(frontmost.mayHaveTurnedOnFullDiskAccess)
     }
 
-    /// A place opened any other way would count as a visit to Full Disk Access.
     @Test func systemSettingsOpensInOnePlaceAlone() throws {
         let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let sources = try #require(FileManager.default.enumerator(

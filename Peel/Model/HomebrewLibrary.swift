@@ -118,7 +118,6 @@ final class HomebrewLibrary {
 
         var succeeded: Bool { ending == .finished }
 
-        /// The app App Management kept a failed command from changing.
         var keptApp: String? {
             guard ending == .failed else { return nil }
             return Homebrew.appKeptByAppManagement(in: output)?.deletingPathExtension().lastPathComponent
@@ -637,8 +636,7 @@ final class HomebrewLibrary {
         return (found, installed, await preview, overridden)
     }
 
-    /// Runs `command` once the apps it changes have quit, if it still `may`, since the exclusions can change meanwhile.
-    /// They open again after it: an upgrade leaves them there, and so does an uninstall Homebrew refuses.
+    /// The exclusions can change while the apps quit, so `may` is asked after. The apps open again after the command.
     func run(
         _ command: Command, afterQuitting quit: QuitBeforeHomebrew, if may: @escaping () -> Bool = { true }
     ) {
@@ -832,7 +830,6 @@ final class HomebrewLibrary {
         installation.flatMap { try? readExclusions().keptFormulae(inCellar: $0.cellar).get() } ?? []
     }
 
-    /// The command of `words` for `package`, to run in Terminal with the word that runs this Homebrew there.
     func terminalCommand(_ words: [String], on package: HomebrewPackage) -> String {
         let command = [wordForTerminal] + words + [Homebrew.lastWord(naming: package.fullName)]
         return Homebrew.terminalCommand(command.joined(separator: " "), keeping: keptFormulaeNow)

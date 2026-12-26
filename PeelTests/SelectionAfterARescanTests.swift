@@ -4,14 +4,11 @@ import Foundation
 import Synchronization
 import Testing
 
-/// Each page that recommends, scanned twice with a row of each kind selected: the one Peel recommended and no longer
-/// does leaves the selection, and the one chosen against its advice stays.
 @MainActor
 struct SelectionAfterARescanTests {
     private nonisolated static let recommended = URL(filePath: "/Users/you/Library/Caches/org.example.tide")
     private nonisolated static let advisedAgainst = URL(filePath: "/Users/you/Library/Caches/org.example.reef")
 
-    /// The two rows, each with its reason: none for the recommended one until the second scan.
     private nonisolated final class Rows: Sendable {
         private let scans = Mutex(0)
 

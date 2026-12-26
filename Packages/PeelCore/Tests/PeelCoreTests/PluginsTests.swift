@@ -102,7 +102,6 @@ struct PluginsTests {
         #expect(Plugins.name(of: plugIn, info: nil) == "Echo Two")
     }
 
-    /// The bundle at `path` with `count` languages nobody speaks, and its name in English.
     private static func bundle(
         _ path: String, withLanguages count: Int, in directory: borrowing TemporaryDirectory
     ) throws -> URL {

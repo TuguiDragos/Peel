@@ -109,7 +109,6 @@ struct OrphanDetailView: View {
         return lines.isEmpty ? nil : lines.joined(separator: "\n\n")
     }
 
-    /// What the page says of a group no app Peel saw left behind, or nil when its badge names what may still use it.
     static func nobodyClaims(_ group: OrphanGroup) -> LocalizedStringResource? {
         switch group.confidence.reasons.first {
         case .running, .namedLikeAnInstalledApp, .loadedByOtherApps: nil

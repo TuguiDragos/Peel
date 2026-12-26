@@ -352,8 +352,7 @@ public enum ProtectedData: Sendable {
 
     /// Whether a path under a `Caches` folder is at or inside one of those folders, or holds one a level or two
     /// down, and whether a Library's `Caches` folder holds one three levels down, which is how deep they sit
-    /// (`Caches/JetBrains/<product>/LocalHistory`). In the cache folder of rclone, whether it holds what rclone has not
-    /// uploaded yet. It reads the disk, so it needs the path as spelled on disk.
+    /// (`Caches/JetBrains/<product>/LocalHistory`). It reads the disk, so it needs the path as spelled on disk.
     public static func holdsWorkKeptInACache(_ path: String) -> Finding {
         guard let whole = WholeLook.current else { return workKeptInACache(path) }
         return whole.remembered("work", in: path) { workKeptInACache(path) }
@@ -626,7 +625,7 @@ public enum ProtectedData: Sendable {
         return spellings(named: [path as String, path.standardizingPath, path.resolvingSymlinksInPath])
     }
 
-    /// `spellings(of:)` for a file known by each of `paths`, without asking the disk.
+    /// `spellings(of:)` without asking the disk.
     public static func spellings(named paths: Set<String>) -> Set<String> {
         let names = paths.reduce(into: Set()) { $0.formUnion(privateNames(of: $1)) }
         return Set(names.map { name in

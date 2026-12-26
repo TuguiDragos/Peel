@@ -768,7 +768,6 @@ struct AppInspectorTests {
         #expect(AppInspector.whyUnreadable(empty) == .noInfo)
     }
 
-    /// The page of an app says whether it is excluded without asking its disk, which can stop answering.
     @Test func anAppReadThroughALinkKeepsWhereTheLinkLed() throws {
         let info = try PropertyListSerialization.data(
             fromPropertyList: ["CFBundleIdentifier": "org.example.tide"], format: .xml, options: 0

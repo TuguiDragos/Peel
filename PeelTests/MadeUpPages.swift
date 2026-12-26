@@ -97,7 +97,6 @@ final class MadeUpPages {
         return Made(view: AnyView(inPeel(made.view, history: history)), begin: made.begin, hasAnswer: made.hasAnswer)
     }
 
-    /// `view` among the models the window of Peel gives every page.
     func inPeel(_ view: some View, history: RemovalHistoryStore? = nil) -> some View {
         let history = history ?? self.history(empty: true)
         let carrier = SelectionCarrier(tools: [:], apps: apps, history: history, outcome: outcome)

@@ -494,8 +494,7 @@ enum KeptOnlyHere {
         return item.dropFirst(base.count)
     }
 
-    /// Unity's `Application.persistentDataPath`: a game made with it keeps its saves in
-    /// `~/Library/Application Support/unity.<company>.<product>`.
+    /// Unity's `Application.persistentDataPath`, where a game made with it keeps its saves.
     private static func isAUnityGames(_ rest: [String]) -> Bool {
         guard rest.count >= 3, rest.starts(with: ["library", "application support"]) else { return false }
         return rest[2].hasPrefix("unity.") && Identifier.componentCount(of: rest[2]) >= 3

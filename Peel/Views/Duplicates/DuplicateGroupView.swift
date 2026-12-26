@@ -48,7 +48,6 @@ struct DuplicateGroupView: View {
             : "Selected copies go to the Trash. Peel always keeps at least one."
     }
 
-    /// What Stays means, on a page where some copies are marked so and others are not.
     static func staysNote(for reasons: [HoldBack?]) -> LocalizedStringResource? {
         reasons.contains(nil) && reasons.contains { $0 != nil }
             ? "A copy marked Stays is never moved. Click its symbol to see why." : nil
@@ -151,7 +150,6 @@ struct DuplicateFileRow: View {
         .help(Text(verbatim: help))
     }
 
-    /// Why the copy cannot be selected. The mark of one that stays stands where the other rows' checkbox stands.
     var whyNot: ExplainingCheckbox.WhyNot? {
         if let heldBack = file.heldBack {
             return ExplainingCheckbox.WhyNot(
@@ -259,8 +257,6 @@ extension DuplicateFile {
         Self.syncSymbol(throughACloud: syncsThroughACloud)
     }
 
-    /// The mark of why a copy stays: how it syncs, the symbol of Developer or Applications for one a tool or an app
-    /// looks for there, a pin for a folder the person keeps, a tag for what the others lack (`FileExtras`), or a lock.
     var stayingSymbol: String {
         switch heldBack {
         case .inTheCloud: syncSymbol

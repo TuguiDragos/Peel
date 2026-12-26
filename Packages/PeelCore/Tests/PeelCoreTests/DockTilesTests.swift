@@ -10,7 +10,6 @@ struct DockTilesTests {
         let saved = Mutex<[DockList: Data]>([:])
         let refusing = Mutex<Set<DockList>>([])
         let forced = Mutex<Set<DockList>>([])
-        /// The lists the Dock holds and is still to save, which it does as it quits.
         let unsaved = Mutex<[DockList: Data]>([:])
         let neverGivesUp = Atomic(false)
         let duringItsFirstEnd = Mutex<(@Sendable () async -> Void)?>(nil)

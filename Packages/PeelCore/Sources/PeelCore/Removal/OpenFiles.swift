@@ -108,8 +108,6 @@ struct OpenFiles {
         return holding(names, isAnApp: false, lettingItsProgramsRun: false).contains { $0.hold == .runs }
     }
 
-    /// The programs of this account that run from inside `places`, but for the processes `quitting` and what runs from
-    /// the same apps as they do.
     func namesOfWhatRuns(inside places: [URL], besides quitting: Set<pid_t>) -> [String] {
         let app = { (pid: pid_t) in programs[pid].flatMap(PathComponents.outermostApp) }
         let quit = Set(quitting.compactMap(app))
@@ -230,9 +228,8 @@ struct OpenFiles {
     }
 
     /// The scripts a process runs when its program is one that runs a script named as an argument (Node.js, Deno,
-    /// Bun, Python, Ruby or Perl), and the command it was started by, such as the link `.venv/bin/python3`: it loads
-    /// from beside each as long as it runs, as a program runs from its own file. A relative name counts when it names
-    /// a file in the folder the process works in.
+    /// Bun, Python, Ruby or Perl): it loads from beside each as long as it runs, as a program runs from its own file.
+    /// A relative name counts when it names a file in the folder the process works in.
     private static func scripts(runBy pid: pid_t, program: String?) -> [String] {
         // The Python that Xcode, Homebrew and python.org install runs as `Python`.
         guard let name = program.map({ URL(filePath: $0).lastPathComponent.lowercased() }),
@@ -254,9 +251,8 @@ struct OpenFiles {
         return paths.map { $0.path(percentEncoded: false) }
     }
 
-    /// How a process of this account was started, as `sysctl` gives it (`KERN_PROCARGS2`): the count of its arguments,
-    /// the path of its program as it was named and the zero bytes after it, then each argument and each variable of its
-    /// environment, ended by a zero byte.
+    /// `KERN_PROCARGS2` gives the count of the arguments, the path of the program as it was named and the zero bytes
+    /// after it, then each argument and each variable of the environment, ended by a zero byte.
     static func start(of pid: pid_t) -> (command: String, arguments: [String])? {
         var maximum: Int32 = 0
         var size = MemoryLayout<Int32>.size

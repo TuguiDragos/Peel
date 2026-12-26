@@ -155,7 +155,6 @@ struct UninstallSelectionTests {
         #expect(changed.update([possible.url], in: plan, canUseHelper: true) == [possible.url])
     }
 
-    /// What the person changed before the helper went is still theirs once it is back and the app can go again.
     @Test func whatThePersonChangedBeforeTheHelperWentIsAsTheyLeftItOnceItIsBack() {
         let (own, logs) = (leftover("com.example.app"), leftover("com.example.app.logs"))
         let possible = leftover("Example", confidence: .possible)

@@ -57,7 +57,6 @@ struct FolderDuplicates: Sendable {
         var shape: SHA256.Digest?
         var heldBack: HoldBack?
 
-        /// Whether an app keeps this folder as its own, told by the names in it.
         var isAnApps: Bool {
             AppWithItsOwnFolder.marking { mark in
                 let names = mark.split(separator: "/", maxSplits: 1).map(String.init)
@@ -347,7 +346,6 @@ struct FolderDuplicates: Sendable {
         return digest
     }
 
-    /// Whether `folder` is, holds, or sits inside a folder an app keeps as its own.
     private func touchesAnAppsFolder(_ folder: Folder) -> Bool {
         holdsAnAppsFolder(folder) || appsFolders.app(atOrAbove: folder.url) != nil
     }
@@ -393,8 +391,7 @@ struct FolderDuplicates: Sendable {
         var candidates: [Folder] = []
         for alike in byShape.values where alike.count > 1 {
             guard !isGivenUp() else { throw CancellationError() }
-            // What a tool keeps is one long table, and what an app keeps is asked of the disk, so both only about a
-            // folder with a twin. Offered whole, it would take what they look for there by name.
+            // Offered whole, it would take what a tool or an app looks for there by name.
             let offered = alike.filter {
                 !touchesAFolderYouKeep($0.url) && !isKeptByATool($0.url) && !touchesAnAppsFolder($0)
             }

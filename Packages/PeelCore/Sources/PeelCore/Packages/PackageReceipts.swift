@@ -224,8 +224,7 @@ public enum PackageReceipts {
     }
 
     /// The receipts `found`, each naming the maker's step when its product left: the installed apps are read to tell.
-    /// Every item of a product with no app is left to that step, since moving one would leave the rest behind, and so
-    /// is each part of an agent or of an app that Peel never moves, whichever package put it there.
+    /// Every item of a product with no app is left to that step, since moving one would leave the rest behind.
     private static func withMakersSteps(
         _ packages: [(found: Found, signed: [SignedPart])], environment: SearchEnvironment,
         installedApps: AskedOnce<[InstalledApp]>
@@ -253,8 +252,7 @@ public enum PackageReceipts {
         }
     }
 
-    /// A name a maker or an agent gives its parts, the package's own or the label of a job it wrote (`item`), with the
-    /// team that signed what bears it, since a name is only what the package says.
+    /// A name and the team that signed what bears it, since a name is only what the package says.
     private struct SignedPart {
         let name: String
         let team: String
@@ -295,8 +293,7 @@ public enum PackageReceipts {
         return info.st_mode & S_IFMT == S_IFREG && info.st_mode & 0o111 != 0 && info.st_size > 0
     }
 
-    /// The receipts `found`, each item another package lists too held back in both. What a package adds inside a bundle
-    /// another made, as the documentation of Python in its framework, is its own.
+    /// An item another package lists too is held back in both: moving it would leave the other package without it.
     private static func heldBackWhereShared(_ found: [Found]) -> [PackageReceipt] {
         var receipts = found.map(\.receipt)
         var places: [String: [(package: Int, item: Int)]] = [:]
@@ -507,7 +504,6 @@ public enum PackageReceipts {
         /// Where the package put what it lists. One installed into a bundle, an app's own folder, made that bundle.
         var installLocation: URL?
 
-        /// Where everything it lists is, in lowercase.
         var listed: Set<String> {
             guard let root = installLocation?.path(percentEncoded: false) else { return [] }
             return Set(files.map { installedPath(of: $0, at: root).lowercased() })
@@ -679,15 +675,13 @@ public enum PackageReceipts {
     private struct Listing {
         let info: [String: Any]
         let volume: URL
-        /// Nil when `pkgutil` doesn't list them.
         let files: [String]?
         let place: URL
         /// False when the files only passed through `place`, and nothing says where they went from there.
         let isPlaceKnown: Bool
     }
 
-    /// What `identifier` lists and where that is. Installer updates an app where it finds it (`BundleIsRelocatable` in
-    /// `man pkgbuild`), though the receipt keeps the package's own place, so one missing there is sought among `apps`.
+    /// Installer updates an app where it finds it (`BundleIsRelocatable`, `man pkgbuild`), not where the receipt says.
     private static func listing(
         of identifier: String, onlyFolders: Bool = false, pkgutil: Pkgutil, apps: () async -> [URL]
     ) async -> Listing? {
@@ -709,7 +703,6 @@ public enum PackageReceipts {
         )
     }
 
-    /// The app a package lists when it lists nothing outside it but the folders on the way.
     private struct ListedApp {
         let path: String
         let files: [String]
@@ -727,8 +720,7 @@ public enum PackageReceipts {
                 .map { $0.dropFirst(app.count - 1).joined(separator: "/") }
         }
 
-        /// Whether `app` is the one listed: it has its name and holds every folder of the list. The files prove less,
-        /// since an update also lists patches its scripts use and never put in the app.
+        /// By its folders, not its files: an update also lists patches its scripts use and never put in the app.
         func isAt(_ app: URL) -> Bool {
             let folders = Set(files.map { ($0 as NSString).deletingLastPathComponent }).subtracting([""])
             return app.lastPathComponent.caseInsensitiveCompare(name) == .orderedSame && folders.count > 1
@@ -736,8 +728,7 @@ public enum PackageReceipts {
         }
     }
 
-    /// Whether an install location, relative to its volume, is one of the temporary folders an installer's scripts move
-    /// files out of.
+    /// The temporary folders an installer's scripts move files out of.
     private static func isTemporary(_ location: [String]) -> Bool {
         let place = location.first == "private" ? Array(location.dropFirst()) : location
         return place.first == "tmp" || (place.first == "var" && ["tmp", "folders"].contains(place.dropFirst().first))
@@ -790,8 +781,7 @@ public enum PackageReceipts {
     /// How many levels deep the search goes into a folder that also holds files this package did not install.
     private static let deepestDescent = 6
 
-    /// How many parts of a folder are listed on their own. A folder with more stays one item: nobody reads through
-    /// hundreds of rows, and each is measured.
+    /// A folder with more parts stays one item: nobody reads through hundreds of rows, and each is measured.
     private static let mostParts = 50
 
     /// Where `file`, as a receipt lists it, is for a package installed at `root`. `standardizingPath` writes `/etc` for
@@ -801,7 +791,6 @@ public enum PackageReceipts {
         return ((root as NSString).appendingPathComponent(relative) as NSString).standardizingPath
     }
 
-    /// The part of `listing` that is on the disk. In a place its files passed through, only what can be seen is there.
     private static func topLevel(
         of listing: Listing, accountHome: URL?, macOS: FoldersMacOSMakes
     ) -> (onDisk: [String], offered: [String], othersFilled: Set<String>, listsOnlySharedFolders: Bool) {
@@ -943,7 +932,6 @@ public enum PackageReceipts {
         }
     }
 
-    /// The outermost apps whose `Info.plist` a receipt lists, for a package installed at `root`.
     private static func appsListed(in files: [String], at root: String) -> [String] {
         Set(files.lazy.filter { $0.hasSuffix(".app/Contents/Info.plist") }.compactMap { file in
             PathComponents.outermostApp(of: installedPath(of: file, at: root))
@@ -958,8 +946,7 @@ public enum PackageReceipts {
     }
 
     /// Whether the package made `bundle`, rather than writing only inside it: its receipt lists the bundle's own
-    /// `Info.plist`, or a framework's `Resources` link, which `pkgutil` lists as one line with nothing through it, and
-    /// every version a framework holds.
+    /// `Info.plist`, or a framework's `Resources` link, which `pkgutil` lists as one line with nothing through it.
     private static func made(_ bundle: String, listed: Set<String>, namesInside: (String) -> [String]?) -> Bool {
         let inside = { (bundle as NSString).appendingPathComponent($0) }
         let lists = { listed.contains(inside($0).lowercased()) }
@@ -970,8 +957,8 @@ public enum PackageReceipts {
             .allSatisfy { lists($0) || namesInside(inside($0)) == nil }
     }
 
-    /// A folder with an extension and an `Info.plist` in `Contents`, or in `Resources` for a framework or for one of
-    /// its versions. A dot alone is no bundle: `Logitech.localized` is a plain folder.
+    /// A folder with an extension and an `Info.plist` in `Contents`, or in `Resources` for a framework. A dot alone
+    /// is no bundle: `Logitech.localized` is a plain folder.
     private static func isBundle(_ path: String, exists: (String) -> Bool) -> Bool {
         let versions = (path as NSString).deletingLastPathComponent as NSString
         let isAVersion = versions.lastPathComponent == "Versions"
@@ -989,8 +976,7 @@ public enum PackageReceipts {
     }
 }
 
-/// What a scan asks at most once, and only when it needs it, such as which system extensions macOS has installed.
-/// Stopping the scan stops the question.
+/// What a scan asks at most once, and only when it needs it. Stopping the scan stops the question.
 actor AskedOnce<Answer: Sendable> {
     private let asking: @Sendable () async -> Answer
     private var asked: Task<Answer, Never>?

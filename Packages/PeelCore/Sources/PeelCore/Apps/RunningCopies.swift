@@ -165,8 +165,7 @@ public enum RunningCopies {
     }
 
     /// Returns the processes in `running` that a Homebrew command on `cask` would replace or delete from under them:
-    /// those of its apps, as `belonging(to:)` finds them, those in the folder of a suite, and those its definition
-    /// names to quit.
+    /// those of its apps, those in the folder of a suite, and those its definition names to quit.
     public static func belonging(
         toCask cask: HomebrewPackage,
         apps: [InstalledApp],

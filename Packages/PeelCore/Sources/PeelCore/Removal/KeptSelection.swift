@@ -24,7 +24,6 @@ public struct KeptSelection: Sendable {
         return made
     }
 
-    /// What `selected` holds that the last update didn't suggest, and what it lacks of what that suggested.
     func changes(in selected: Set<URL>) -> (selected: Set<URL>, deselected: Set<URL>) {
         let suggested = Set(offered.filter(\.value).keys)
         return (selected.intersection(offered.keys).subtracting(suggested), suggested.subtracting(selected))
@@ -35,7 +34,6 @@ public struct KeptSelection: Sendable {
         offered[url] != nil
     }
 
-    /// Takes `urls` as chosen by the person, so they stay selected though Peel no longer suggests them.
     mutating func keepAsChosen(_ urls: Set<URL>) {
         for url in urls where hasOffered(url) {
             offered[url] = false

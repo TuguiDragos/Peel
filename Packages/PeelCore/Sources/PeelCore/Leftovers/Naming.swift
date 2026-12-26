@@ -24,15 +24,13 @@ enum Naming {
         return normalized(name.lowercased().hasSuffix(suffix) ? String(name.dropLast(suffix.count)) : name)
     }
 
-    /// Words real identifiers hold for a platform, a build, or a kind of program, which name no app, as the last ones
-    /// of `com.spotify.client`, `com.figma.Desktop`, and `com.postmanlabs.mac`.
+    /// Words that name no app though an identifier holds them, as `com.spotify.client` and `com.figma.Desktop` do.
     private static let identifierWords: Set<String> = [
         "android", "arm64", "client", "com", "darwin", "desktop", "dist", "ios", "ipad", "iphone", "linux", "mac",
         "macos", "macosx", "main", "mobile", "native", "net", "org", "osx", "prod", "product", "production",
         "release", "script", "server", "stable", "standalone", "studio", "toolbox", "widget", "windows", "www", "x64",
     ]
 
-    /// Whether `word`, normalized, can name an app where an identifier holds it.
     static func namesAnApp(_ word: String) -> Bool {
         isSignificant(word) && !channelWords.contains(word) && !identifierWords.contains(word)
     }
@@ -104,7 +102,6 @@ enum Naming {
         return isSignificant(base) ? base : nil
     }
 
-    /// Splits words written together: "AltTab" becomes "Alt Tab".
     static func separatingWords(in name: String) -> String {
         var separated = ""
         var previous: Character?
@@ -214,8 +211,7 @@ enum Identifier {
         return (String(team), String(remainder))
     }
 
-    /// `name` without the team identifier or `group.` a group begins with, or both. The agent of a sandboxed app is
-    /// named with its group as well, since macOS lets the app reach only a service named so.
+    /// The agent of a sandboxed app is named with its group too: macOS lets the app reach only a service named so.
     static func unscoped(_ name: String) -> String {
         let scoped = teamScoped(name)?.remainder ?? name
         return withoutGroupPrefix(scoped) ?? scoped
@@ -237,8 +233,7 @@ enum Identifier {
         return components.count >= 4 ? components.prefix(3).joined(separator: ".") : nil
     }
 
-    /// The parts after the domain an identifier begins with, or after a domain many makers share: `example` and `Tide`
-    /// in `com.example.Tide`, and `tide` in `com.electron.tide`.
+    /// `example` and `Tide` in `com.example.Tide`, and `tide` in `com.electron.tide`, a domain many makers share.
     static func partsAfterTheDomain(_ identifier: String) -> ArraySlice<Substring> {
         let parts = withoutCatalystPrefix(identifier).split(separator: ".")
         return parts.dropFirst(sharedDomains.contains(parts.prefix(2).joined(separator: ".").lowercased()) ? 2 : 1)

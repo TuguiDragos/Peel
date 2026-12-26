@@ -75,7 +75,6 @@ struct PackageReceiptMakersTests {
         #expect(besideAnotherProduct?.makersUninstaller?.maker == "Box")
     }
 
-    /// The receipt of `package`, which wrote only the files of launchd jobs, by label, each with the program it starts.
     private func receipt(
         _ package: String, ofJobs jobs: KeyValuePairs<String, String>, signedBy team: String,
         installed: [InstalledApp], asked: @escaping @Sendable (URL) -> Void = { _ in }

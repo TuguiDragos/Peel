@@ -3,15 +3,13 @@ import Foundation
 import Synchronization
 import Testing
 
-/// A disk that stopped answering, as a network disk does, with links leading to it or on it: whoever asks about
-/// something on it waits until `answer()`.
+/// A disk that stopped answering: whoever asks about something on it waits until `answer()`.
 private final class SilentDisk: Sendable {
     let folder = URL(filePath: "/Volumes/Silent \(UUID().uuidString)", directoryHint: .notDirectory)
     private let links = Mutex<[String: String]>([:])
     private let asked = Mutex(0)
     private let answers = DispatchSemaphore(value: 0)
 
-    /// How many times somebody began to follow a path on it.
     var timesAsked: Int { asked.withLock { $0 } }
 
     func isLinked(from url: URL, to place: String) {
@@ -39,7 +37,6 @@ private final class SilentDisk: Sendable {
 struct SilentDiskTests {
     private let home = URL(filePath: "/Users/someone-\(UUID().uuidString)", directoryHint: .isDirectory)
 
-    /// The list as it comes from its file.
     private func saved(_ urls: [URL]) throws -> Exclusions {
         try JSONDecoder().decode(Exclusions.self, from: JSONEncoder().encode(Exclusions(paths: Set(urls))))
     }
@@ -149,7 +146,6 @@ struct SilentDiskTests {
         try await until("the move is judged by what the disk said") { judge.refusal(of: report) == .excluded }
     }
 
-    /// A page is drawn on the main thread, where a question to a disk that does not answer freezes the window.
     @Test func nothingDrawnAsksADiskAboutAnItem() throws {
         let asks = /\.excludes(?:\((?!bundleIdentifier:)|\))|\(excluding:|isTooBroad\((?!byName:)|requiresPrivilegesTo/
         let root = LineLengthTests.repository.path(percentEncoded: false)

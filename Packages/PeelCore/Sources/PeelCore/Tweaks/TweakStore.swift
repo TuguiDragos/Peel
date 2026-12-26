@@ -288,8 +288,7 @@ public struct TweakStore: Sendable, TweakStoring {
 }
 
 public enum TweakRestart {
-    /// Quits the system process that owns a setting. macOS starts it again at once, and it reads the setting as it
-    /// starts. This needs no administrator rights.
+    /// Quits the system process that owns a setting, which macOS starts again at once. It needs no administrator.
     @concurrent
     public static func run(_ restart: Tweak.Restart) async {
         let name: String

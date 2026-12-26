@@ -462,7 +462,6 @@ struct PackageReceiptsTests {
         #expect(found.othersFilled.isEmpty)
     }
 
-    /// The receipt of a package that lists `files` at `location` of a volume where `written` was put besides.
     private func receipt(
         _ identifier: String = "org.example.tide", of files: [String], at location: String = "/", besides written: [String]
     ) async throws -> PackageReceipt {
@@ -521,7 +520,6 @@ struct PackageReceiptsTests {
         #expect(found.othersFilled.count == (parts == 50 ? 0 : 1))
     }
 
-    /// A package can be installed straight into a folder of its own, which its receipt then never lists.
     @Test func theFolderAPackageWasInstalledIntoIsOneItemRatherThanHundreds() async throws {
         let sounds = (0..<120).map { "sound-\($0).wav" }, location = "Library/Audio/Sounds/Tide/All"
 
@@ -785,7 +783,6 @@ struct PackageReceiptsTests {
         )
     }
 
-    /// The same for an app in `folder` that its package lists under `prefix` at `location`, where it left `clone`.
     private func note(
         in folder: String, holding files: [String], listedAt location: String, under prefix: String = "",
         besides others: [String] = [], whereItLeft clone: [String] = []
@@ -854,7 +851,6 @@ struct PackageReceiptsTests {
         #expect(note.isFound)
     }
 
-    /// Nothing then says whether what the package installed is gone.
     @Test(arguments: [[], ["Contents/Info.plist", "Contents/MacOS/Note"]]) func aCacheAnUpdaterUsedSaysNothingOfAnAppItCannotFind(
         appHolding files: [String]
     ) async throws {
@@ -1842,7 +1838,6 @@ struct PackageReceiptsTests {
         #expect(items.first { $0.url.lastPathComponent == "Vendor Own" }?.heldBack == nil)
     }
 
-    /// A maker names each version of a product a package of its own, and the newer one adds a file.
     @Test func anItemInsideWhatAnotherPackageListsIsHeldBackInBoth() async throws {
         let directory = try TemporaryDirectory()
         let volume = PathPattern.canonical(directory.url)
@@ -1952,7 +1947,6 @@ struct PackageReceiptsTests {
         #expect(items.allSatisfy { $0.heldBack == .listedByAnotherPackage })
     }
 
-    /// `elsewhere` gives the install location of a package that is not at `location`.
     private static func packages(
         _ files: [String: String], on volume: URL, at location: String, elsewhere: [String: String] = [:]
     ) -> PackageReceipts.Pkgutil {

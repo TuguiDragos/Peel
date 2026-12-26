@@ -4,7 +4,7 @@ import Synchronization
 
 /// The exclusions saved in Peel's folder now, beside those a service was given, read again whenever their file
 /// changes: an exclusion saved since, as by `peel exclusions add` while a page moves things or before a Put Back,
-/// keeps what has not moved yet. So does a place a silent disk has named since.
+/// keeps what has not moved yet.
 final class SavedExclusions: Sendable {
     /// The file as it was when it was last read, nil while it is not there.
     private struct Stamp: Equatable {

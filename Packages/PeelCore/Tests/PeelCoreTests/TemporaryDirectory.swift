@@ -51,7 +51,6 @@ struct TemporaryDirectory: ~Copyable {
         return directoryURL
     }
 
-    /// Writes at `path`, in rclone's `vfsMeta`, what rclone notes of a file in its cache, as its JSON encoder does.
     @discardableResult
     func rcloneKnows(_ path: String, hasToUpload: Bool) throws -> URL {
         let lines = [
@@ -222,7 +221,6 @@ func setAttribute(_ name: String, _ value: Data, on url: URL) throws {
     try #require(status == 0)
 }
 
-/// Launch Services' list of downloads, made at `url` as macOS makes it.
 func quarantineEvents(at url: URL, _ inserting: [String]) throws {
     let create = "CREATE TABLE LSQuarantineEvent (LSQuarantineEventIdentifier TEXT PRIMARY KEY NOT NULL, LSQuarantineTimeStamp REAL, LSQuarantineAgentBundleIdentifier TEXT, LSQuarantineAgentName TEXT, LSQuarantineDataURLString TEXT, LSQuarantineSenderName TEXT, LSQuarantineSenderAddress TEXT, LSQuarantineTypeNumber INTEGER, LSQuarantineOriginTitle TEXT, LSQuarantineOriginURLString TEXT, LSQuarantineOriginAlias BLOB)"
     let process = Process()

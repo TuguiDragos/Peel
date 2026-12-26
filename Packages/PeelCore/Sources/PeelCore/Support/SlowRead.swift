@@ -56,10 +56,8 @@ enum SlowRead {
 
     /// The reads about one place, one at a time on one thread: a disk that never answers costs one, whoever asks.
     private struct Asking {
-        /// The network disk the place is on, whose other places then wait for nothing either.
         let disk: String?
         var next: [@Sendable () -> Void]
-        /// True once a wait ran out of time, until the read under way comes back.
         var isSilent = false
     }
 
@@ -68,8 +66,7 @@ enum SlowRead {
     /// For a test: no test can make a disk that never answers.
     @TaskLocal static var isSilent: @Sendable (_ place: String) -> Bool = { _ in false }
 
-    /// `answer`, for a read about `place`, which waits for the ones before it, or nil at once while one of them ran out
-    /// of time and has not come back: it would wait as long. One whose asker was stopped says nothing of the disk.
+    /// Nil at once while an earlier read about `place` ran out of time and has not come back: it would wait as long.
     static func answer<T: Sendable>(
         about place: String, within budget: TimeInterval = FileSize.budget, _ read: @escaping @Sendable () -> T
     ) async -> T? {
@@ -79,7 +76,7 @@ enum SlowRead {
         return await answer.wait(budget, runningOut: { noteSilence(of: place) })
     }
 
-    /// The same of several places at once, for whoever cannot wait on a task: it holds its thread for `budget` at most.
+    /// For whoever cannot wait on a task: it holds its thread for `budget` at most.
     static func answersNow<T: Sendable>(
         about places: [String], within budget: TimeInterval = FileSize.budget, _ read: @escaping @Sendable (String) -> T
     ) -> [T?] {
@@ -151,16 +148,13 @@ enum SlowRead {
         asking.withLock { $0[place]?.isSilent = true }
     }
 
-    /// Returns once `disk` answers. macOS tells what it remembers of a network disk even when the server is gone
-    /// (`nfs_getattrcache`, Apple's NFS client), so the question is about a name nobody has.
+    /// macOS answers from memory for a server that is gone (`nfs_getattrcache`), so a name nobody has is asked about.
     private static func wait(for disk: MountTable.Mount) {
         var info = stat()
         _ = lstat("\(disk.path)/.\(UUID().uuidString)", &info)
         lastAnswers.withLock { $0[disk.path] = .now }
     }
 
-    /// The entries among `names` of `folder` that are, or lead to, a disk that does not answer: a question about one
-    /// waits for good.
     static func silentEntries(among names: [String], in folder: URL) async -> Set<String> {
         let folder = PathPattern.comparablePath(of: folder)
         let links = Set(names.filter { FollowedPath.link(at: "\(folder)/\($0)") != nil })
@@ -187,8 +181,7 @@ enum SlowRead {
     /// The disk that has just answered, for the read about it that follows, which would otherwise wait for itself.
     @TaskLocal private static var askedDisk: String?
 
-    /// Whether `disk` does not answer now, for whoever cannot wait on a task. One that answered in the last second is
-    /// not asked again, so many items on it cost a question now and then.
+    /// A disk that answered in the last second is not asked again, so many items on it cost a question now and then.
     static func isSilentNow(_ disk: MountTable.Mount) -> Bool {
         isSilent(disk, unlessHeardWithin: .seconds(1))
     }
@@ -232,8 +225,7 @@ enum SlowRead {
         }
 
         /// With no `budget`, only the answer or the task's cancellation wakes the waiter. `givingUp` runs in the step
-        /// that gives the answer up, so it always comes before a late answer is turned away, and `runningOut` with it
-        /// when the budget did.
+        /// that gives the answer up, so it always comes before a late answer is turned away.
         func wait(
             _ budget: TimeInterval?,
             while isAsked: @escaping @Sendable () -> Bool = AppDataQuestion.isOnScreen,
@@ -264,7 +256,6 @@ enum SlowRead {
             return state.withLock { $0.isGivenUp ? nil : $0.value }
         }
 
-        /// The answer if it has come, given up otherwise, for a wait timed elsewhere.
         func now(givingUp: @Sendable () -> Void) -> T? {
             wake(givingUp)
             return state.withLock { $0.isGivenUp ? nil : $0.value }

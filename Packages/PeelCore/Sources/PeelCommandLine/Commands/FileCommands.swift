@@ -184,7 +184,6 @@ struct OrphansCommand: AsyncParsableCommand {
         let remembered = await AppMemory().load()
         let running = await RunningCopies.current
         let exclusions = await UnreadableExclusions.load()
-        // Homebrew answers while the folders are read, and the scan waits for it only once something looks orphaned.
         let homebrew = Task { await CaskLookup.evidence(for: apps) }
         let homebrewFailed = Mutex(false)
         let scanner = OrphanScanner(exclusions: exclusions) {
@@ -1031,7 +1030,6 @@ struct DuplicatesCommand: AsyncParsableCommand {
         let keptByTools: [KeptRecord]
         /// The copies in a folder given with `--keep`, never moved.
         let inKeptFolders: [String]
-        /// The copies nothing can take out of their folder, each with why.
         let cannotMove: [PathAndReason]
         /// The copies in /Users/Shared, which every account may use, never suggested.
         let shared: [String]

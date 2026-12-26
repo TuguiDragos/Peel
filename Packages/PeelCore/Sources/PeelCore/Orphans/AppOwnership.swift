@@ -13,8 +13,7 @@ struct AppOwnership: Sendable {
     /// The folders the Developer page's table names as a tool's.
     private let toolsFolders: DeveloperCaches.FoldersLeftToDeveloper?
 
-    /// `loadedCode` are the plug-ins and frameworks on this Mac: an installer can put one in place with no app, so what
-    /// is named for one is its own, unless it came with one of `goneApps`, the identifiers of apps Peel saw leave.
+    /// An installer can put a plug-in in place with no app, so what is named for one of `loadedCode` is its own.
     init(
         installedApps: [InstalledApp],
         loadedCode: [InstalledApp] = [],
@@ -126,8 +125,6 @@ struct AppOwnership: Sendable {
         gone.app(beginning: OrphanScanner.groupingKey(for: identifier).lowercased())
     }
 
-    /// The apps Peel saw installed that are gone, by their identifiers and their makers (`Identifier.vendor(of:)`), all
-    /// lowercased.
     private struct GoneApps {
         let identifiers: Set<String>
         private let makers: Set<String>
@@ -144,7 +141,6 @@ struct AppOwnership: Sendable {
             return key.indices.filter { key[$0] == "." }.map { String(key[..<$0]) }.last(where: identifiers.contains)
         }
 
-        /// Whether the plug-in of `identifier` is one of theirs, or of one of their makers.
         func brought(_ identifier: String) -> Bool {
             let plugIn = identifier.lowercased()
             return app(beginning: plugIn) != nil || Identifier.vendor(of: plugIn).map(makers.contains) ?? false

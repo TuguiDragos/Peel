@@ -76,7 +76,6 @@ public enum FullDiskAccess {
         folders.contains { listing($0) == .privacy } && mayBeMissing(listing: listing)
     }
 
-    /// The same, asking nothing of a disk that does not answer.
     static func wouldOpen(anyThatAnswersAmong folders: [URL]) async -> Bool {
         let isRefused = isRefusedByPrivacy
         let refused = await folders.concurrentMap(width: 4) { folder in
@@ -187,8 +186,7 @@ public enum CommandLineTool {
         public let line: String
     }
 
-    /// What an account that is not an administrator adds to the startup file its shell reads to run `peel` from
-    /// anywhere, since the link takes `sudo`. Finding that file can mean reading long startup files.
+    /// What an account that is not an administrator adds to its shell's startup file, since the link takes `sudo`.
     @concurrent public static func shellLine(embedded: URL) async -> ShellLine? {
         shellLine(embedded: embedded, shell: ShellSessions.shellInTerminal(), home: .homeDirectory)
     }

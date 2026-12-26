@@ -1,16 +1,10 @@
 public import Foundation
 
-/// What uses a package about to be uninstalled. `brew uninstall` looks at neither (`uninstall.rb`): it deletes the
-/// package from under what runs from it, and leaves the job of `brew services` naming a program that is gone.
+/// `brew uninstall` looks at none of this (`uninstall.rb`): it deletes the package from under what uses it.
 public struct PackageInUse: Sendable, Hashable {
-    /// The programs that run from the package's folder or hold a file in it.
     public let programs: [String]
-    /// What stops the job `brew services` keeps for a formula and takes its file away, to run in Terminal.
     public var stopCommand: String?
-    /// What Homebrew keeps under the formula's name in its `var` and `etc`, which `brew uninstall` leaves: the data of
-    /// a database, say, or a server's settings. Homebrew warns about its `etc` folder only once it is gone
-    /// (`uninstall.rb`), and says nothing of `var`. Then the models the tool keeps in the home, as the Developer
-    /// page's table names them, which it leaves too.
+    /// What `brew uninstall` leaves: the formula's `var` and `etc`, such as the data of a database, and its models.
     public var dataFolders: [URL] = []
 
     public var isEmpty: Bool { programs.isEmpty && stopCommand == nil }
@@ -24,7 +18,6 @@ public struct PackageInUse: Sendable, Hashable {
         )
     }
 
-    /// What runs from anything Homebrew placed for `cask`, but for the apps Peel asks to quit first, `quitting`.
     @concurrent
     public static func of(cask: HomebrewPackage, quitting: Set<pid_t>) async -> PackageInUse {
         let places = (cask.appTargets + cask.packagedApps + cask.otherTargets).map { URL(filePath: $0) }
@@ -41,7 +34,6 @@ public struct PackageInUse: Sendable, Hashable {
         func hasAJob(in library: URL, _ place: String) -> Bool {
             jobs.contains { !library.appending(path: "Library/\(place)/\($0).plist").isMissing }
         }
-        // What `brew services start` writes, in the home's Library, or in the Mac's when it ran under `sudo`.
         let stop = "\(brew) services stop \(Homebrew.lastWord(naming: name))"
         let stopCommand =
             hasAJob(in: home, "LaunchAgents") || !jobs.isDisjoint(with: loaded) ? stop
@@ -55,8 +47,7 @@ public struct PackageInUse: Sendable, Hashable {
         )
     }
 
-    /// The names `brew services` knows a formula's job by (`service.rb`): its own, the one it gave before 6.0.22, and
-    /// the one a formula can choose, which names the file Homebrew keeps in the folder of each version.
+    /// The names `service.rb` gives a job: the formula's, the one before 6.0.22, and the one in each version's folder.
     private static func jobNames(ofFormula name: String, in folder: URL) -> Set<String> {
         func contents(of folder: URL) -> [URL] {
             (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []

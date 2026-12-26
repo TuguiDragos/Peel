@@ -383,7 +383,7 @@ public enum FileSize {
             || walletFileSuffixes.contains { name.hasSuffix($0) } && isAFile()
     }
 
-    /// Whether `url` is a regular file, taken for one when its kind can't be read.
+    /// Taken for one when its kind can't be read.
     private static func isAFile(_ url: URL) -> Bool {
         (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile != false
     }

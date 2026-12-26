@@ -2342,7 +2342,6 @@ struct DeveloperCachesTests {
         #expect(byName["Notes 17.09.2026, 10.00.xcarchive"]?.kind == .archives)
     }
 
-    /// `sudo` in a person's home leaves caches of root's.
     @Test(.permissionsHold) func aCacheTheAccountCannotMoveIsLeftAloneWithTheReason() async throws {
         let directory = try TemporaryDirectory()
         let (pip, go, sccache) = ("Library/Caches/pip", "Library/Caches/go-build", "Library/Caches/Mozilla.sccache")

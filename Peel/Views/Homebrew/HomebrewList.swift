@@ -861,8 +861,7 @@ struct HomebrewOutputView: View {
         result.keptApp.map { .appManagementRefused(app: $0) }
     }
 
-    /// What to do when `sudo` stopped the command. Nil on an account that may use it when the settings of Homebrew turn
-    /// it off, which the output says.
+    /// Nil on an account that may use `sudo` when the settings of Homebrew turn it off, which the output says.
     static func sudoNote(on output: String, isAdministrator: Bool) -> LocalizedStringResource? {
         switch Homebrew.stoppedBySudo(in: output) {
         case nil: nil

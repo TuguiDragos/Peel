@@ -425,8 +425,8 @@ public enum Installers {
         return lstat(url.path(percentEncoded: false), &info) == 0 ? info.st_dev : nil
     }
 
-    /// What `folder`, one of the person's own, holds, but for Finder's hidden items and what is on a disk that does not
-    /// answer. A folder holding more than a scan reads is counted rather than read, and noted in `crowded`.
+    /// What `folder`, one of the person's own, holds, Finder's hidden items left out. A folder holding more than a scan
+    /// reads is counted rather than read, and noted in `crowded`.
     private static func entries(of folder: URL, crowded: inout [CrowdedFolder]) async -> [URL] {
         switch ScanReads.listing(of: folder) {
         case .names(let names):
@@ -995,12 +995,12 @@ public enum Installers {
         return items
     }
 
-    /// What `folder`, a place an app or macOS keeps files in, holds, but for what `entries` leaves out. Like it, this
-    /// counts a folder holding more than a scan reads rather than reading it, and notes it in `crowded`.
+    /// What `folder`, a place an app or macOS keeps files in, holds, Finder's hidden items left out. Like `entries`,
+    /// it counts a folder holding more than a scan reads rather than reading it, and notes it in `crowded`.
     private static func files(in folder: URL, crowded: inout [CrowdedFolder]) async -> [URL] {
         let path = folder.path(percentEncoded: false), disks = OwnDisks.held
-        // Without a count from the file system, the names are read a few at a time. Foundation would ask each disk
-        // mounted there, which may never answer.
+        // Without a count from the file system, the names are read a few at a time.
+        // Foundation would ask each disk mounted there, which may never answer.
         guard let count = FolderEntries.count(at: path), disks.mounted(in: disks.end(of: path)).isEmpty else {
             return await entries(of: folder, crowded: &crowded)
         }

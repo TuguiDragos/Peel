@@ -32,7 +32,6 @@ public struct OrphanConfidence: Sendable, Hashable {
         case writtenAfterItLeft(name: String, written: Date)
         /// An app by the same maker is still installed, and apps by one maker can share group folders.
         case sameMakerStillInstalled
-        /// The files are named like this installed app, which may keep them under a name other than its identifier.
         case namedLikeAnInstalledApp(name: String)
         /// Something with this identifier, by this name, is running right now.
         case running(String)

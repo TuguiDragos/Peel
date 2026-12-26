@@ -96,7 +96,6 @@ public enum HoldBack: String, Sendable, Hashable {
     case holdsAnExclusion
     /// The folder did not answer in time, so neither its size nor what it holds is known.
     case notMeasured
-    /// Its disk did not answer, as a network disk whose server is gone does not.
     case diskDidNotAnswer
     /// macOS refused to let Peel read inside, so what the folder holds is not known, and zero would be a wrong
     /// size. From macOS 27, another team's container is refused outright rather than prompted for.
@@ -186,7 +185,6 @@ public enum HoldBack: String, Sendable, Hashable {
     case onAReadOnlyDisk
     /// Locked as Finder's Get Info locks an item (`UF_IMMUTABLE`), which keeps an administrator from moving it too.
     case locked
-    /// In a folder locked so, which nothing can leave.
     case inALockedFolder
     /// Removed by the app's own uninstaller once the app has moved (`UninstallsItself`). Moved first, the file of
     /// the job that runs the uninstaller would stop it, and the rest of its cleanup would never happen.
@@ -287,7 +285,6 @@ public enum HoldBack: String, Sendable, Hashable {
             || self == .inAFolderYouKeep
     }
 
-    /// True when nothing takes the item out of its folder, which `ParentAccess` says.
     public var cannotLeaveItsFolder: Bool {
         [.onAReadOnlyDisk, .locked, .inALockedFolder, .beyondTheHelper].contains(self)
     }

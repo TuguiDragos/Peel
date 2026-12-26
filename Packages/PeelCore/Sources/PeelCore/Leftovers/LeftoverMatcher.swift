@@ -180,16 +180,14 @@ struct LeftoverMatcher: Sendable {
                 continue
             }
             if rival.family == .identifier, evidence.family == .identifier {
-                // The app whose own identifier names all that the other claims through keeps the item, as Chrome Canary
-                // does beside Chrome. Otherwise one of them only carries what names it, and they share it.
+                // The app whose own identifier says more keeps it, as Chrome Canary beside Chrome. Else they share it.
                 let isOurs = !runsItsProgram && evidence.own >= rival.specificity
                 let isTheirs = runsItsProgram || rival.own >= evidence.specificity
                 if isTheirs, !isOurs { return nil }
                 if isOurs == isTheirs { share(with: other) }
             } else if evidence.isAnotherMakers || rival.isAnotherMakers
                 || rival.family != evidence.family && rival.confidence >= .likely && evidence.confidence >= .likely {
-                // What a bundle carries of another maker takes nothing from anyone, and of a likely claim by name and
-                // one by identifier neither wins, whatever their ranks.
+                // Another maker's identifier takes nothing from anyone. A likely name and identifier share the item.
                 share(with: other)
             } else if rival.rank > evidence.rank {
                 return nil
@@ -388,7 +386,6 @@ extension LeftoverMatcher {
         let isAWord: Bool
         /// How much of the key the app's own identifier names, whatever longer one the claim is through.
         let own: Int
-        /// True for a claim through an identifier of another maker, which the bundle only says it carries.
         let isAnotherMakers: Bool
 
         init(
@@ -449,7 +446,6 @@ extension LeftoverMatcher {
         let isAnotherMakers: Bool
     }
 
-    /// How a name begins that continues an identifier of the app or of something inside it.
     struct Prefix {
         let text: String
         let isAnotherMakers: Bool
@@ -562,7 +558,6 @@ extension LeftoverMatcher {
             Naming.isSignificant(candidate.key) ? Evidence(unproven: reason, for: candidate) : nil
         }
 
-        /// How much of `key` this app's own identifier names, with the separator after it.
         private func own(in key: String) -> Int {
             guard let identifier, key.hasPrefix(identifier), Identifier.isValid(identifier) else { return 0 }
             let separator = String(key.dropFirst(identifier.count).prefix(1))

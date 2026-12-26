@@ -124,11 +124,9 @@ final class HomeModel {
     /// Full Disk Access only applies to a new process, so Peel offers to reopen itself.
     private(set) var needsRelaunchForFullDiskAccess = false
     private(set) var fullDiskAccess = AccessState.unknown
-    /// `FrontmostApp.mayHaveTurnedOnFullDiskAccess` when Full Disk Access was last read, so a step that follows a visit
-    /// to System Settings is decided from a reading taken after it.
+    /// `FrontmostApp.mayHaveTurnedOnFullDiskAccess` when Full Disk Access was last read.
     private var systemSettingsCameForwardAtRead = false
-    /// The start of the Mac in which Home first read the helper still waiting after System Settings came forward, kept
-    /// across a restart.
+    /// The start of the Mac in which Home first read the helper still waiting after System Settings came forward.
     private var helperStillWaitingIn: String?
     /// The wait of this run of Peel that `helperStillWaitingIn` belongs to, nil for one kept from an earlier run.
     private var helperStillWaitingFor: Date?
@@ -271,8 +269,7 @@ final class HomeModel {
         )
     }
 
-    /// Keeps the start of the Mac in which Home first read the helper still waiting after System Settings came forward,
-    /// so a restart since is known, and forgets it once the helper no longer waits or waits anew.
+    /// Keeps the start of the Mac, so a restart since is known, until the helper no longer waits or waits anew.
     private func noteHelperWait() {
         guard helper.hasChecked else { return }
         guard let since = helper.waitingSince else {

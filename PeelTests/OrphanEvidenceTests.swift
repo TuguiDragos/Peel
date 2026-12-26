@@ -6,7 +6,6 @@ import Testing
 
 @MainActor
 struct OrphanEvidenceTests {
-    /// Listed before Homebrew answers, files its casks tie to an installed app would show and then go.
     @Test func thePageScansOnceHomebrewWasAskedAndWithWhatItKnows() async throws {
         let root = FileManager.default.temporaryDirectory.appending(
             path: "OrphanEvidenceTests-\(UUID().uuidString)", directoryHint: .isDirectory
