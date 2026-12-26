@@ -105,12 +105,13 @@ Every change is below, in detail.
 #### Package Receipts
 
 - The receipt of a product with no app names the way out its maker gives, and leaves every item of the package to it:
-  macFUSE, Git Credential Manager, Vagrant, Finch, osquery, OpenZFS on OS X, Flox, Tenable Nessus, and Enclave. That
-  way is the uninstaller of the maker, the commands of its page, a script its package put on the Mac, or
-  `brew uninstall --cask` while Homebrew may have installed the product. A script, or the Homebrew command that runs
-  it with `sudo`, is named only while root alone can change that script.
+  macFUSE, Git Credential Manager, Vagrant, Finch, osquery, OpenZFS on OS X, Flox, Tenable Nessus, Enclave, and
+  Homebrew itself. That way is the uninstaller of the maker, the commands of its page, a script its package put on the
+  Mac, or `brew uninstall --cask` while Homebrew may have installed the product. A script, or the Homebrew command that
+  runs it with `sudo`, is named only while root alone can change that script.
 - Where that way out deletes for good what you keep there, as everything in `/nix` for Flox, in `/Library/Nessus` for
-  Nessus, and in `/etc/enclave` for the script of Enclave, the page says so first.
+  Nessus, in `/etc/enclave` for the script of Enclave, and in `/opt/homebrew/Cellar` for Homebrew, the page says so
+  first.
 
 #### Homebrew
 

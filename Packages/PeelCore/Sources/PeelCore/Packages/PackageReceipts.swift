@@ -605,6 +605,9 @@ public enum PackageReceipts {
             }
         }
         let uninstaller = uninstallers.first
+        let homebrews = MakersUninstaller.ofHomebrew(
+            installedBy: identifier, in: installLocation, environment: environment
+        )
         var items: [PackageReceipt.Item] = []
         var seen: Set<String> = []
         for path in found.offered {
@@ -644,7 +647,7 @@ public enum PackageReceipts {
                 removedElsewhere: url.isNamedAsAnApp
                     ? removedApps[place]
                     : apps.lazy.filter { PathComponents.isPath(PathPattern.comparablePath(of: $0.url), inside: place) }
-                        .compactMap(rule).first ?? removedWithItsApp,
+                        .compactMap(rule).first ?? removedWithItsApp ?? homebrews.map(RemovedElsewhere.byItsMaker),
                 uninstallsItself: uninstallers.first {
                     PathComponents.isPath(PathPattern.comparablePath(of: $0.app.url), atOrInside: place)
                 },
@@ -665,7 +668,8 @@ public enum PackageReceipts {
                 nothingLeftOnDisk: listing != nil && !throughScripts && found.onDisk.isEmpty,
                 isFileListKnown: listing != nil,
                 installedThroughItsScripts: throughScripts,
-                apps: ownApps
+                apps: ownApps,
+                makersUninstaller: homebrews
             ),
             files: files,
             installLocation: installLocation

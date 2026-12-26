@@ -462,10 +462,10 @@ struct PackageReceiptsTests {
         #expect(found.othersFilled.isEmpty)
     }
 
-    /// The rows `package` gets for `files`, installed at `location` of a volume where `written` was put besides.
-    private func items(
-        of files: [String], at location: String = "/", besides written: [String]
-    ) async throws -> [PackageReceipt.Item] {
+    /// The receipt of a package that lists `files` at `location` of a volume where `written` was put besides.
+    private func receipt(
+        _ identifier: String = "org.example.tide", of files: [String], at location: String = "/", besides written: [String]
+    ) async throws -> PackageReceipt {
         let directory = try TemporaryDirectory()
         let volume = PathPattern.canonical(directory.url)
         let folders = Set(files.map { ($0 as NSString).deletingLastPathComponent })
@@ -475,18 +475,22 @@ struct PackageReceiptsTests {
         let listing = files.joined(separator: "\n")
         let pkgutil: PackageReceipts.Pkgutil = { arguments in
             switch arguments.first {
-            case "--pkgs-plist": PkgutilAnswer.packages("org.example.tide")
+            case "--pkgs-plist": PkgutilAnswer.packages(identifier)
             case "--pkg-info-plist":
-                PkgutilAnswer.packageInfo(
-                    "org.example.tide", volume: volume.path(percentEncoded: false), location: location
-                )
+                PkgutilAnswer.packageInfo(identifier, volume: volume.path(percentEncoded: false), location: location)
             case "--files": listing
             default: nil
             }
         }
         let environment = SearchEnvironment(homeDirectory: volume.appending(path: "home"), rootDirectory: volume)
         let scan = await PackageReceipts.list(exclusions: .none, pkgutil: pkgutil, environment: environment)
-        return try #require(scan.receipts.first).items
+        return try #require(scan.receipts.first)
+    }
+
+    private func items(
+        of files: [String], at location: String = "/", besides written: [String]
+    ) async throws -> [PackageReceipt.Item] {
+        try await receipt(of: files, at: location, besides: written).items
     }
 
     @Test func aFolderThatWouldFallIntoHundredsOfPartsStaysOneItem() async throws {
@@ -546,6 +550,26 @@ struct PackageReceiptsTests {
         let itself = try await items(of: clone, at: "opt/tool", besides: ["lib/added-since.rb"])
         #expect(itself.map(\.url.lastPathComponent) == ["tool"])
         #expect(itself.first?.heldBack == .holdsRepository)
+    }
+
+    @Test func theReceiptOfHomebrewNamesItsOwnUninstaller() async throws {
+        let clone = [".git", ".git/HEAD", "bin", "bin/brew", "Library", "Library/brew.rb"]
+        let homebrew = try await receipt(
+            "sh.brew.homebrew", of: clone, at: "opt/homebrew", besides: ["Cellar/tide/1.0/tide"]
+        )
+        let uninstaller = try #require(homebrew.makersUninstaller)
+
+        #expect(uninstaller.step == .command(Homebrew.uninstallCommand))
+        #expect(uninstaller.deletesForGood.map { ($0 as NSString).lastPathComponent } == ["Cellar"])
+        #expect(homebrew.items.map(\.removedElsewhere) == [.byItsMaker(uninstaller)])
+        #expect(homebrew.selectableRows(canUseHelper: true).selectable.isEmpty)
+
+        let others = [
+            try await receipt("org.example.tide", of: clone, at: "opt/homebrew", besides: []),
+            try await receipt("sh.brew.homebrew", of: clone, at: "opt/tide", besides: []),
+            try await receipt("sh.brew.homebrew", of: [".git", ".git/HEAD"], at: "opt/homebrew", besides: []),
+        ]
+        #expect(others.allSatisfy { $0.makersUninstaller == nil && !$0.items.isEmpty })
     }
 
     @Test func offersALinkThePackageInstalledAsOneItemWithoutLookingThrough() throws {

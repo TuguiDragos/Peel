@@ -1095,7 +1095,7 @@ These are never listed either:
 - **The parts another package put there** follow the rules of the app they belong to. Examples are the background jobs
   of Munki, and the licensing agent of iLok License Manager. So does the file of such a job in any other package.
 - **A product with no app.** When the maker of such a product documents its own way out, the receipt names that way
-  and offers none of its items. The 9 products are below.
+  and offers none of its items. The 10 products are below.
 
 <details>
 <summary><strong>The products with no app, and the way out each receipt names</strong></summary>
@@ -1126,6 +1126,9 @@ These are never listed either:
 - **Tenable Nessus.** The receipt names the commands its page gives, after a warning that they delete everything in
   `/Library/Nessus` for good, with the scans and policies Nessus keeps there. Then, while Homebrew may have installed
   it, it names `brew uninstall --cask`, since Homebrew leaves what Nessus wrote in that folder.
+- **Homebrew itself,** when its installer package put it in `/opt/homebrew`. The receipt names the command Homebrew
+  gives for uninstalling it, after a warning that the command deletes for good everything in the `Cellar` and the
+  `Caskroom` there, which hold what Homebrew installed.
 - **Enclave.** The receipt names `brew uninstall --cask` while Homebrew may have installed it, which keeps the
   settings and private keys Enclave holds in `/etc/enclave`. Otherwise it names the uninstall script its package puts
   in `/Applications/enclave`, after a warning that it deletes everything in `/etc/enclave` for good. Each is named

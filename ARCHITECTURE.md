@@ -289,7 +289,8 @@ Node.js was given to run.
   uninstaller would take that app too. It is never found for a part the step leaves on purpose (`Product.leaving`)
   either, such as the package of the Anka agent, which Package Receipts weighs like any other.
 - **A product with no app** is named only by such parts (`MakersUninstaller.productHasNoApp`). Its receipt leaves
-  every item to that step.
+  every item to that step. So does the receipt of Homebrew itself, known by its prefix, since no team signs its files
+  (`MakersUninstaller.ofHomebrew`).
 - **An app whose own command removes it.** For what such an app left, Peel names the other way its maker documents
   (`Documented.inTheAppOtherwise`), such as `tmectl uninstall` for TimeMachineEditor, while that way is on the Mac.
 - **A product Homebrew may have installed.** For such a product, Peel names `brew uninstall --cask` in place of the

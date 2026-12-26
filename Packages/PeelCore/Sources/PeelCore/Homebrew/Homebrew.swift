@@ -771,8 +771,14 @@ public enum Homebrew {
     public static func askedForAPassword(in transcript: String) -> Bool {
         ["a terminal is required to read the password", "a password is required"].contains(where: transcript.contains)
     }
-    /// The command brew.sh gives for installing Homebrew. Its script says what it will do and waits before doing it.
-    public static let installCommand = "/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\""
+    /// The commands Homebrew gives for installing and uninstalling it. Each script says what it will do and asks first.
+    public static let installCommand = running("install.sh")
+    public static let uninstallCommand = running("uninstall.sh")
+
+    private static func running(_ script: String) -> String {
+        "/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/\(script))\""
+    }
+
     public static let website = URL(string: "https://brew.sh")!
     /// How long Homebrew lets its last check for new versions stand before it checks again on its own: the default of
     /// `HOMEBREW_AUTO_UPDATE_SECS` (`man brew`).
