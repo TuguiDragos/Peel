@@ -328,7 +328,7 @@ struct OpenFilesTests {
 
         let refusal = OpenFiles().refusal(of: log.deletingLastPathComponent(), lettingItsProgramsRun: false)
 
-        #expect(OpenFiles.arguments(of: daemon.processIdentifier)?.suffix(3) == ["-", main, "9.2"])
+        #expect(OpenFiles.start(of: daemon.processIdentifier)?.arguments.suffix(3) == ["-", main, "9.2"])
         #expect(refusal == .heldByABuildTool(by: ["Gradle"]))
     }
 
@@ -362,6 +362,61 @@ struct OpenFilesTests {
         #expect(refusal == .heldOpen(by: ["node"]))
     }
 
+    @Test func aPythonHoldsItsScriptAndTheEnvironmentItRunsFrom() throws {
+        let directory = try TemporaryDirectory()
+        let script = Data("import sys\nprint('ready', flush=True)\nsys.stdin.read()\n".utf8)
+        try directory.file("Code/web/server.py", contents: script)
+        try directory.file("Code/other/server.py", contents: script)
+        let project = directory.url.appending(path: "Code/web", directoryHint: .isDirectory)
+        for folder in ["Code/web/.venv", "Code/other/.venv"] {
+            let environment = directory.url.appending(path: folder).path(percentEncoded: false)
+            let arguments = ["-I", "-m", "venv", "--without-pip", environment]
+            try Process.run(URL(filePath: "/usr/bin/python3"), arguments: arguments).waitUntilExit()
+        }
+
+        let files = try whileRunning(project.appending(path: ".venv/bin/python3"), ["-I", "-B", "server.py"], in: project) {
+            OpenFiles()
+        }
+
+        #expect(files.holders(of: project.appending(path: "server.py")) == ["Python"])
+        #expect(files.holders(of: project.appending(path: ".venv")) == ["Python"])
+        #expect(files.holders(of: directory.url.appending(path: "Code/other")).isEmpty)
+    }
+
+    @Test func aProgramStartedThroughALinkHoldsTheLink() throws {
+        let directory = try TemporaryDirectory()
+        let bin = try directory.directory("Code/api/env/bin")
+        let link = bin.appending(path: "perl")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: URL(filePath: "/usr/bin/perl"))
+        let program = ["-e", "$| = 1; print qq(ready\n); <STDIN>;"]
+        let environment = directory.url.appending(path: "Code/api/env")
+
+        let named = try whileRunning(link, program, in: directory.url) { OpenFiles().holders(of: environment) }
+        let relative = try whileRunning(
+            URL(filePath: "/bin/zsh"), ["-fc", "exec bin/perl \"$@\"", "zsh"] + program, in: environment
+        ) { OpenFiles().holders(of: environment) }
+
+        #expect(named == ["perl"] && relative == ["perl"])
+    }
+
+    /// What `answer` finds while `program` runs, once it has written its first line.
+    private func whileRunning<Answer>(
+        _ program: URL, _ arguments: [String], in folder: URL, answer: () throws -> Answer
+    ) throws -> Answer {
+        let process = Process()
+        process.executableURL = program
+        process.arguments = arguments
+        process.currentDirectoryURL = folder
+        let input = Pipe()
+        let output = Pipe()
+        process.standardInput = input
+        process.standardOutput = output
+        try process.run()
+        defer { process.terminate() }
+        #expect(try output.fileHandleForReading.read(upToCount: 6) == Data("ready\n".utf8))
+        return try answer()
+    }
+
     @Test func aScriptNamedFromTheFolderItsProgramWorksInHoldsIt() throws {
         let directory = try TemporaryDirectory()
         let script = Data("$| = 1; print qq(ready\\n); <STDIN>;\n".utf8)
@@ -372,18 +427,7 @@ struct OpenFilesTests {
             try script.write(to: directory.url.appending(path: file))
         }
         func holders(running script: String, from folder: URL, of item: URL) throws -> [String] {
-            let perl = Process()
-            perl.executableURL = URL(filePath: "/usr/bin/perl")
-            perl.arguments = [script]
-            perl.currentDirectoryURL = folder
-            let input = Pipe()
-            let output = Pipe()
-            perl.standardInput = input
-            perl.standardOutput = output
-            try perl.run()
-            defer { perl.terminate() }
-            #expect(try output.fileHandleForReading.read(upToCount: 6) == Data("ready\n".utf8))
-            return OpenFiles().holders(of: item)
+            try whileRunning(URL(filePath: "/usr/bin/perl"), [script], in: folder) { OpenFiles().holders(of: item) }
         }
 
         #expect(try holders(running: "server.pl", from: project, of: project) == ["perl"])

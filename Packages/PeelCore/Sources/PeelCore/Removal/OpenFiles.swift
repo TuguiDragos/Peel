@@ -51,7 +51,7 @@ struct OpenFiles {
             let process = Self.name(of: pid, program: path)
             let isJava = path.map { URL(filePath: $0).lastPathComponent == "java" } == true
             let daemon = owner == .thisAccount && isJava
-                ? Self.arguments(of: pid).flatMap(BuildDaemon.running(with:)) : nil
+                ? Self.start(of: pid).flatMap { BuildDaemon.running(with: $0.arguments) } : nil
             files += paths.map { (PathComponents.of($0.path), process, pid, $0.hold, owner, daemon) }
         }
         self.files = Self.sorted(files)
@@ -230,25 +230,34 @@ struct OpenFiles {
     }
 
     /// The scripts a process runs when its program is one that runs a script named as an argument (Node.js, Deno,
-    /// Bun, Python, Ruby or Perl): it loads from beside each as long as it runs, as a program runs from its own file.
-    /// A relative name counts when it names a file in the folder the process works in.
+    /// Bun, Python, Ruby or Perl), and the command it was started by, such as the link `.venv/bin/python3`: it loads
+    /// from beside each as long as it runs, as a program runs from its own file. A relative name counts when it names
+    /// a file in the folder the process works in.
     private static func scripts(runBy pid: pid_t, program: String?) -> [String] {
-        guard let name = program.map({ URL(filePath: $0).lastPathComponent }),
-              ["node", "deno", "bun", "ruby", "perl"].contains(name) || name.hasPrefix("python")
+        // The Python that Xcode, Homebrew and python.org install runs as `Python`.
+        guard let name = program.map({ URL(filePath: $0).lastPathComponent.lowercased() }),
+              ["node", "deno", "bun", "ruby", "perl"].contains(name) || name.hasPrefix("python"),
+              let start = start(of: pid)
         else { return [] }
-        let arguments = (arguments(of: pid) ?? []).dropFirst()
-        let folder = arguments.contains { !$0.hasPrefix("/") } ? currentFolder(of: pid) : nil
-        return arguments.compactMap { argument in
+        let names = start.arguments.dropFirst()
+        let folder = (names + [start.command]).contains { !$0.hasPrefix("/") } ? currentFolder(of: pid) : nil
+        func absolute(_ name: String) -> String? { name.hasPrefix("/") ? name : folder.map { $0 + "/" + name } }
+        var paths = names.compactMap { name -> URL? in
             var info = stat()
-            let path = argument.hasPrefix("/") ? argument : folder.map { $0 + "/" + argument }
-            guard let path, argument.hasPrefix("/") || lstat(path, &info) == 0 else { return nil }
-            return PathPattern.canonicalWithoutOpening(URL(filePath: path)).path(percentEncoded: false)
+            guard let path = absolute(name), name.hasPrefix("/") || lstat(path, &info) == 0 else { return nil }
+            return PathPattern.canonicalWithoutOpening(URL(filePath: path))
         }
+        if let command = absolute(start.command).map({ URL(filePath: $0) }) {
+            let folder = PathPattern.canonicalWithoutOpening(command.deletingLastPathComponent())
+            paths.append(folder.appending(path: command.lastPathComponent))
+        }
+        return paths.map { $0.path(percentEncoded: false) }
     }
 
-    /// The arguments a process of this account was started with, as `sysctl` gives them (`KERN_PROCARGS2`): their
-    /// count, the program's path and the zero bytes after it, then each argument, ended by a zero byte.
-    static func arguments(of pid: pid_t) -> [String]? {
+    /// How a process of this account was started, as `sysctl` gives it (`KERN_PROCARGS2`): the count of its arguments,
+    /// the path of its program as it was named and the zero bytes after it, then each argument and each variable of its
+    /// environment, ended by a zero byte.
+    static func start(of pid: pid_t) -> (command: String, arguments: [String])? {
         var maximum: Int32 = 0
         var size = MemoryLayout<Int32>.size
         var name = [CTL_KERN, KERN_ARGMAX]
@@ -258,17 +267,14 @@ struct OpenFiles {
         name = [CTL_KERN, KERN_PROCARGS2, pid]
         guard sysctl(&name, u_int(name.count), &buffer, &size, nil, 0) == 0, size > MemoryLayout<Int32>.size
         else { return nil }
-        let count = buffer.withUnsafeBytes { $0.loadUnaligned(as: Int32.self) }
-        var index = MemoryLayout<Int32>.size
-        while index < size, buffer[index] != 0 { index += 1 }
-        while index < size, buffer[index] == 0 { index += 1 }
-        var arguments: [String] = []
-        while arguments.count < count, index < size {
-            let end = buffer[index..<size].firstIndex(of: 0) ?? size
-            arguments.append(String(decoding: buffer[index..<end], as: UTF8.self))
-            index = end + 1
-        }
-        return arguments
+        let count = Int(max(buffer.withUnsafeBytes { $0.loadUnaligned(as: Int32.self) }, 0))
+        let named = buffer[MemoryLayout<Int32>.size..<size].prefix { $0 != 0 }
+        let strings = buffer[named.endIndex..<size].drop { $0 == 0 }
+            .split(separator: 0, omittingEmptySubsequences: false).map { String(decoding: $0, as: UTF8.self) }
+        // A Python built as a framework runs again as its own `Python.app`, and keeps here the command it was given.
+        let launcher = "__PYVENV_LAUNCHER__="
+        let command = strings.dropFirst(count).first { $0.hasPrefix(launcher) }?.dropFirst(launcher.count)
+        return (command.map(String.init) ?? String(decoding: named, as: UTF8.self), Array(strings.prefix(count)))
     }
 
     /// A user account starts at 501 on macOS, and the accounts below it are the system's services; `nobody` is -2.

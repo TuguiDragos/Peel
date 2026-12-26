@@ -1037,6 +1037,9 @@ Every change is below, in detail.
 - An item locked in Finder, itself or the folder it is in, is left alone with the reason and how to unlock it, on every
   page that moves something to the Trash, in an uninstall, and in a reset. It was offered like any other, and refused
   only once you moved it.
+- A script Python runs, and the environment it runs from, such as `.venv`, stay in place while it runs, as with
+  Node.js. Peel did not see a Python from Xcode or Homebrew, so the environment of a running server could go to the
+  Trash, and Build Artifacts recommended what builds left in its project.
 - Peel opens while Movies, Music, or another folder of your account is a link to a network disk that stopped answering.
   No window came up, and only Force Quit ended it.
 - A tool whose setting moved its folder to a network disk that stopped answering, such as LM Studio with its models on

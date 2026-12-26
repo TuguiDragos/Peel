@@ -303,7 +303,7 @@ other programs of your account are using:
 - the files and named pipes they hold open
 - the UNIX sockets they listen at, where their clients find them by name
 - the program each process runs
-- the script a program such as Node.js or Python was given to run
+- the script a program such as Node.js or Python was given to run, and the environment it runs from, such as `.venv`
 
 A file or folder with one of them inside stays where it is. Peel names the program: an app as Finder names it, or as
 Activity Monitor lists one with no icon in the Dock. It leaves out the helpers that run from inside a named app, since
