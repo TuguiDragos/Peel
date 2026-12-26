@@ -16913,6 +16913,11 @@
       }
     },
     "A copy marked Stays is never moved. Click its symbol to see why." : {},
+    "A copy stays in a folder whose copies you keep, as you chose in Scan Settings." : {},
+    "A copy stays where an app or a tool looks for it by name: %@." : {},
+    "A copy that nothing can move stays, such as one that is locked or on a disk that can only be read." : {},
+    "A copy that syncs to your other devices stays." : {},
+    "A copy with Finder tags, a Finder comment, or a resource fork the others lack stays." : {},
     "A file, not a link, is at %@, so it may not be Peel’s, and Peel offers no command that would replace it." : {
       "localizations" : {
         "cs" : {
@@ -127101,6 +127106,7 @@
         }
       }
     },
+    "Left out: ^[%lld group](inflect: true) in which every copy stays" : {},
     "Left the Trash" : {
       "localizations" : {
         "cs" : {

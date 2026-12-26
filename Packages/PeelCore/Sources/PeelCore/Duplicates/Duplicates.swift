@@ -226,17 +226,16 @@ public struct DuplicateFolderGroup: Sendable, Hashable, Identifiable {
         )
     }
 
-    /// The group as the scan found it, judged as a `DuplicateGroup` is, or nil when a folder of it holds one of `kept`:
-    /// moved whole, it would take copies the person keeps.
-    func judged(keeping kept: Set<String>) -> DuplicateFolderGroup? {
+    /// The group as the scan found it, judged as a `DuplicateGroup` is. None of it goes when a folder of it holds one
+    /// of `kept`: moved whole, it would take copies the person keeps.
+    func judged(keeping kept: Set<String>) -> DuplicateFolderGroup {
+        guard !kept.isEmpty else { return self }
+        let paths = folders.map { DuplicateFinder.path(of: $0.url) }
+        let holdsOne = paths.contains { path in kept.contains { PathComponents.isPath($0, inside: path) } }
         var folders = folders
-        for index in folders.indices where !kept.isEmpty {
-            let path = DuplicateFinder.path(of: folders[index].url)
-            if kept.contains(where: { PathComponents.isPath(path, atOrInside: $0) }) {
-                folders[index].heldBack = .inAFolderYouKeep
-            } else if kept.contains(where: { PathComponents.isPath($0, inside: path) }) {
-                return nil
-            }
+        for (index, path) in paths.enumerated()
+        where holdsOne || kept.contains(where: { PathComponents.isPath(path, atOrInside: $0) }) {
+            folders[index].heldBack = .inAFolderYouKeep
         }
         return DuplicateFolderGroup(id: id, folders: folders)
     }
@@ -273,6 +272,26 @@ public struct DuplicateScan: Sendable {
     private(set) var found: (groups: [DuplicateGroup], folderGroups: [DuplicateFolderGroup])?
     /// The folders whose copies the person keeps, as `DuplicateFinder.path(of:)` writes them.
     private(set) var kept: Set<String> = []
+    /// The groups found and not listed, since every copy in them stays.
+    private(set) var notListed: (groups: [DuplicateGroup], folderGroups: [DuplicateFolderGroup]) = ([], []) {
+        didSet { leftOut = LeftOut(notListed.groups, notListed.folderGroups) }
+    }
+    public private(set) var leftOut: LeftOut?
+
+    public struct LeftOut: Sendable, Hashable {
+        public let groups: Int
+        public let reasons: Set<HoldBack>
+        public let keepers: [String]
+
+        init?(_ files: [DuplicateGroup], _ folders: [DuplicateFolderGroup]) {
+            groups = files.count + folders.count
+            guard groups > 0 else { return nil }
+            let copies = files.flatMap(\.files)
+            reasons = Set(copies.compactMap(\.heldBack) + folders.flatMap(\.folders).compactMap(\.heldBack))
+            keepers = Set(copies.compactMap(\.keptBy?.name))
+                .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        }
+    }
 
     /// A chosen folder the scan did not look in, and why.
     public struct FolderSetAside: Sendable, Hashable {
@@ -324,18 +343,18 @@ public struct DuplicateScan: Sendable {
         return Set(files + folders)
     }
 
-    /// The scan with its lists judged for `kept`, the most that can be freed first.
     func judged(keeping kept: Set<String>) -> DuplicateScan {
         var scan = self
         let found = found ?? (groups, folderGroups)
         scan.found = found
         scan.kept = kept
-        scan.groups = Self.mostFirst(found.groups.map { $0.judged(keeping: kept) }.filter(\.isWorthListing)) {
+        let groups = found.groups.map { $0.judged(keeping: kept) }
+        let folderGroups = found.folderGroups.map { $0.judged(keeping: kept) }
+        scan.groups = Self.mostFirst(groups.filter(\.isWorthListing)) { ($0.reclaimableSize, $0.size, $0.id) }
+        scan.folderGroups = Self.mostFirst(folderGroups.filter(\.isWorthListing)) {
             ($0.reclaimableSize, $0.size, $0.id)
         }
-        scan.folderGroups = Self.mostFirst(
-            found.folderGroups.compactMap { $0.judged(keeping: kept) }.filter(\.isWorthListing)
-        ) { ($0.reclaimableSize, $0.size, $0.id) }
+        scan.notListed = (groups.filter { !$0.isWorthListing }, folderGroups.filter { !$0.isWorthListing })
         return scan
     }
 
@@ -500,9 +519,11 @@ public struct DuplicateScan: Sendable {
             groups.map { DuplicateFolderGroup(id: $0.id, folders: $0.folders.filter { !urls.contains($0.url) }) }
                 .filter { $0.folders.count > 1 }
         }
+        let files = left(of: groups + notListed.groups), folders = left(of: folderGroups + notListed.folderGroups)
         var scan = self
-        scan.groups = left(of: groups).filter(\.isWorthListing)
-        scan.folderGroups = left(of: folderGroups).filter(\.isWorthListing)
+        scan.groups = files.filter(\.isWorthListing)
+        scan.folderGroups = folders.filter(\.isWorthListing)
+        scan.notListed = (files.filter { !$0.isWorthListing }, folders.filter { !$0.isWorthListing })
         scan.found = found.map { (left(of: $0.groups), left(of: $0.folderGroups)) }
         return scan
     }

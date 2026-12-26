@@ -101,6 +101,15 @@ struct DuplicateSummaryView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
             }
+            if let leftOut = scan.leftOut {
+                Notice(
+                    title: Text(DuplicateList.title(for: leftOut)),
+                    detail: Text(verbatim: DuplicateList.whyEveryCopyStays(in: leftOut)),
+                    kind: .note
+                ) {}
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+            }
             ContentUnavailableView {
                 Label("Duplicates Found", systemImage: "doc.on.doc")
             } description: {

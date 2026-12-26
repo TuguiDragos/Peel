@@ -1497,6 +1497,8 @@ A copy marked Stays is never moved, and its note says why.
 
 #### What is never offered or compared
 
+- **Groups in which every copy stays** are left out of the list, except those that sync. The page and `peel duplicates`
+  say how many there are and why their copies stay, and never that there are no duplicates.
 - **Never offered.** Nothing inside a repository, a project, `node_modules`, a photo or music library, an app, or
   another package. No hidden file or folder, such as the settings of a tool in `~/.config`
 - **Counted only toward the folder around it.** An app, another package, or anything hidden. That includes a document

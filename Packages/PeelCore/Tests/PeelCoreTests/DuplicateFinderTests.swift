@@ -1441,6 +1441,28 @@ struct DuplicateFinderTests {
         #expect(group.suggestedFiles.isEmpty)
     }
 
+    @Test func theGroupsInWhichEveryCopyStaysAreCounted() async throws {
+        let directory = try TemporaryDirectory()
+        let map = randomData(count: 200_000), film = randomData(count: 300_000)
+        for name in ["map", "map copy"] { try directory.file("home/Notes/\(name).png", contents: map) }
+        for name in ["sea", "sea copy"] { try directory.file("home/Films/\(name).mov", contents: film) }
+        #expect(try await scan(directory).leftOut == nil)
+        try directory.file("home/Notes/.obsidian/app.json", contents: Data("{}".utf8))
+
+        let found = try await scan(directory)
+        #expect(found.groups.map(\.files.count) == [2] && found.whyNothingMoves == nil)
+        #expect(found.leftOut?.groups == 1 && found.leftOut?.keepers == ["Obsidian"])
+        #expect(found.leftOut?.reasons == [.holdsWhatAToolKeeps])
+
+        let films = directory.url.appending(path: "home/Films", directoryHint: .isDirectory)
+        let kept = await found.keeping(true, copiesIn: films, files: [], folders: []).scan
+        #expect(kept.groups.isEmpty && kept.leftOut?.groups == 2)
+        #expect(kept.leftOut?.reasons == [.holdsWhatAToolKeeps, .inAFolderYouKeep])
+        let sea = try #require(found.groups.first?.files.first?.url)
+        #expect(kept.removing([sea]).leftOut == found.leftOut)
+        #expect(await kept.keeping(false, copiesIn: films, files: [], folders: []).scan.leftOut == found.leftOut)
+    }
+
     @Test func aFolderAnAppKeepsIsNotOfferedWhole() async throws {
         let directory = try TemporaryDirectory()
         let contents = randomData(count: 200_000), note = randomData(count: 5_000)
@@ -1578,6 +1600,7 @@ struct DuplicateFinderTests {
         let inside = URL(filePath: "/Users/me/Documents/Trip/Day 1")
         let around = await kept.scan.keeping(true, copiesIn: inside, files: kept.files, folders: kept.folders)
         #expect(around.scan.folderGroups.isEmpty && around.folders.isEmpty, "moved whole, it would take what is kept")
+        #expect(around.scan.leftOut?.groups == 1 && around.scan.leftOut?.reasons == [.inAFolderYouKeep])
 
         let back = await kept.scan.keeping(false, copiesIn: pictures, files: kept.files, folders: kept.folders)
         #expect(back.files == [suggested[1].url] && back.folders == [trips[1].url])

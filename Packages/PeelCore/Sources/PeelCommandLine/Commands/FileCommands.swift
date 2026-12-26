@@ -1053,9 +1053,16 @@ struct DuplicatesCommand: AsyncParsableCommand {
         let shared: [String]
     }
 
+    struct LeftOutRecord: Encodable {
+        let groups: Int
+        let reasons: [String]
+        let keptBy: [String]
+    }
+
     struct Found: Encodable {
         let folders: [FolderRecord]
         let files: [Record]
+        let leftOut: LeftOutRecord
         let unreadableLocations: [String]
         /// Files the scan found and could not read, which it compared with nothing.
         let unreadFiles: [String]
@@ -1118,7 +1125,7 @@ struct DuplicatesCommand: AsyncParsableCommand {
         if output.json {
             try Output.json(Self.found(in: scan))
         } else if scan.groups.isEmpty, scan.folderGroups.isEmpty {
-            Output.line("No duplicates found.")
+            Output.line(Self.nothingToMove(in: scan))
         } else {
             for group in scan.folderGroups {
                 Output.line(Self.heading(for: group))
@@ -1185,7 +1192,21 @@ struct DuplicatesCommand: AsyncParsableCommand {
             guard count > 0 else { continue }
             notes.append("\(Output.count(count, one, several)), so Peel lists \(asCopies(count)).")
         }
-        return notes
+        return notes + (scan.leftOut.map { [note(for: $0)] } ?? [])
+    }
+
+    private static func note(for leftOut: DuplicateScan.LeftOut) -> String {
+        var others = leftOut.reasons
+        let reasons: [(HoldBack, String)] = [
+            (.holdsWhatAToolKeeps, "A copy stays where an app or a tool looks for it by name (\(leftOut.keepers.joined(separator: ", ")))."),
+            (.inAFolderYouKeep, "A copy stays in a folder you keep."),
+            (.inTheCloud, "A copy that syncs to your other devices stays."),
+            (.keepsWhatTheOthersLack, "A copy with Finder tags, a Finder comment, or a resource fork the others lack stays."),
+        ].filter { others.remove($0.0) != nil }
+        return (["Left out: \(Output.count(leftOut.groups, "group", "groups")) in which every copy stays."]
+            + reasons.map(\.1)
+            + (others.isEmpty ? [] : ["A copy that nothing can move stays, such as one that is locked or on a disk that can only be read."]))
+            .joined(separator: " ")
     }
 
     private static let whereCopiesStay: [(HoldBack, String, String)] = [
@@ -1242,6 +1263,10 @@ struct DuplicatesCommand: AsyncParsableCommand {
                     shared: group.files.filter(\.isSharedWithEveryone).map { Output.path($0.url) }
                 )
             },
+            leftOut: LeftOutRecord(
+                groups: scan.leftOut?.groups ?? 0, reasons: (scan.leftOut?.reasons ?? []).map(\.rawValue).sorted(),
+                keptBy: scan.leftOut?.keepers ?? []
+            ),
             unreadableLocations: scan.unreadableLocations.map(Output.path),
             unreadFiles: scan.unreadFiles.map(Output.path),
             skippedLocations: scan.skippedLocations.map { Output.path($0.url) },
@@ -1317,7 +1342,7 @@ struct DuplicatesCommand: AsyncParsableCommand {
     /// What `clean` says when there is nothing to move, and why.
     static func nothingToMove(in scan: DuplicateScan) -> String {
         switch scan.whyNothingMoves {
-        case nil: "No duplicates found."
+        case nil: scan.leftOut == nil ? "No duplicates found." : "No duplicates listed."
         case .everyOtherCopySyncs: "Nothing to move: every other copy syncs to your other devices."
         case .theOthersAreShared:
             "Nothing to move: the other copies are in /Users/Shared, which every account on this Mac may use, so Peel suggests none of them."

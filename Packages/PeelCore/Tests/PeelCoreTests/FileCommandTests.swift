@@ -996,6 +996,25 @@ struct FileCommandTests {
         #expect(FileManager.default.fileExists(atPath: synced.url.path(percentEncoded: false)))
     }
 
+    @Test func saysThatEveryCopyItFoundStays() async throws {
+        let directory = try TemporaryDirectory()
+        let contents = Data((0..<4_000).map { _ in UInt8.random(in: 0...255) })
+        for name in ["map", "map copy"] { try directory.file("home/Notes/\(name).png", contents: contents) }
+        try directory.file("home/Notes/.obsidian/app.json", contents: Data("{}".utf8))
+        let notes = directory.url.appending(path: "home/Notes", directoryHint: .isDirectory)
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let scan = try await DuplicateFinder(homeDirectory: home).scan(.everySize(in: [notes]))
+
+        #expect(DuplicatesCommand.nothingToMove(in: scan) == "No duplicates listed.")
+        #expect(DuplicatesCommand.notes(for: scan) == [
+            "Left out: 1 group in which every copy stays. A copy stays where an app or a tool looks for it by name (Obsidian).",
+        ])
+        let json = try Output.jsonText(DuplicatesCommand.found(in: scan))
+        let found = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        let leftOut = try #require(found["leftOut"] as? [String: Any])
+        #expect(leftOut["groups"] as? Int == 1 && leftOut["keptBy"] as? [String] == ["Obsidian"])
+        #expect(leftOut["reasons"] as? [String] == [HoldBack.holdsWhatAToolKeeps.rawValue])
+    }
 
     @Test func saysWhichToolKeepsACopyThatStays() async throws {
         let directory = try TemporaryDirectory()

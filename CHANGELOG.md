@@ -1011,6 +1011,8 @@ Every change is below, in detail.
   was selected and counted in what would be freed, and then refused.
 - A chosen folder on a disk that can only be read is set aside with the reason wherever the disk is mounted, and when a
   link leads to it. Its copies were suggested, though nothing there can move.
+- When a scan leaves out groups because every copy in them stays, the page and `peel duplicates` say how many and why.
+  When it left out all it found, they said that there were no duplicates.
 
 #### iCloud Drive
 

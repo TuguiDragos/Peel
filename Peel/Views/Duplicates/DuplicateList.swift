@@ -153,12 +153,24 @@ struct DuplicateList: View {
                             if !scan.unreadFiles.isEmpty {
                                 Text(Self.leftOut(scan.unreadFiles.count))
                             }
+                            if let leftOut = scan.leftOut {
+                                Text(Self.title(for: leftOut))
+                            }
                         } actions: {
                             EmptyStateActions {
                                 UnreadableFoldersActions(
                                     folders: scan.unreadableLocations,
                                     needsFullDiskAccess: scan.needsFullDiskAccess
                                 )
+                            }
+                        }
+                    } else if scan.groups.isEmpty, scan.folderGroups.isEmpty, let leftOut = scan.leftOut {
+                        ContentUnavailableView {
+                            Label("All Results Left Out", systemImage: "eye.slash")
+                        } description: {
+                            VStack(spacing: 8) {
+                                Text(Self.title(for: leftOut))
+                                Text(verbatim: Self.whyEveryCopyStays(in: leftOut))
                             }
                         }
                     } else if scan.groups.isEmpty, scan.folderGroups.isEmpty {
@@ -186,6 +198,24 @@ struct DuplicateList: View {
         .motion(.step, value: stage.saysBusy)
     }
 
+    static func title(for leftOut: DuplicateScan.LeftOut) -> LocalizedStringResource {
+        "Left out: ^[\(leftOut.groups) group](inflect: true) in which every copy stays"
+    }
+
+    static func whyEveryCopyStays(in leftOut: DuplicateScan.LeftOut) -> String {
+        var others = leftOut.reasons
+        let reasons: [(HoldBack, LocalizedStringResource)] = [
+            (.holdsWhatAToolKeeps, "A copy stays where an app or a tool looks for it by name: \(leftOut.keepers.formatted(.list(type: .and)))."),
+            (.inAFolderYouKeep, "A copy stays in a folder whose copies you keep, as you chose in Scan Settings."),
+            (.inTheCloud, "A copy that syncs to your other devices stays."),
+            (.keepsWhatTheOthersLack, "A copy with Finder tags, a Finder comment, or a resource fork the others lack stays."),
+        ].filter { others.remove($0.0) != nil }
+        return (reasons.map(\.1)
+            + (others.isEmpty ? [] : ["A copy that nothing can move stays, such as one that is locked or on a disk that can only be read."]))
+            .map { String(localized: $0) }
+            .joined(separator: "\n")
+    }
+
     /// What VoiceOver hears when the copies a scan found would all stay.
     static func words(for reason: DuplicateScan.NothingMoves) -> AttributedString {
         switch reason {
@@ -196,20 +226,25 @@ struct DuplicateList: View {
         }
     }
 
-    /// What VoiceOver hears when a scan ends: what it found, then the folders Peel couldn't read and the chosen
-    /// folders it set aside, each kind in its own words.
     private var summary: AttributedString? {
         guard let scan = duplicates.scan else { return duplicates.summary }
-        let found = duplicates.summary ?? scan.whyNothingMoves.map(Self.words(for:))
-        guard var words = found else { return nil }
+        return Self.summary(of: scan, found: duplicates.summary)
+    }
+
+    /// What VoiceOver hears when a scan ends: what it found, then the folders Peel couldn't read, the chosen folders it
+    /// set aside, and the groups it left out, each kind in its own words.
+    static func summary(of scan: DuplicateScan, found: AttributedString?) -> AttributedString? {
+        var words = [found ?? scan.whyNothingMoves.map(Self.words(for:))].compactMap(\.self)
+        guard !words.isEmpty || scan.leftOut != nil else { return nil }
         if !scan.unreadableLocations.isEmpty {
             let count = scan.unreadableLocations.count
-            words = words + " " + AttributedString(localized: "Peel couldn’t look in ^[\(count) folder](inflect: true).")
+            words.append(AttributedString(localized: "Peel couldn’t look in ^[\(count) folder](inflect: true)."))
         }
         if !scan.skippedLocations.isEmpty {
-            words = words + " " + AttributedString(localized: "Some folders couldn’t be searched.")
+            words.append(AttributedString(localized: "Some folders couldn’t be searched."))
         }
-        return words
+        if let leftOut = scan.leftOut { words.append(AttributedString(localized: title(for: leftOut))) }
+        return words.dropFirst().reduce(words[0]) { $0 + " " + $1 }
     }
 
     /// Each folder set aside and why, as many as an alert lists.
