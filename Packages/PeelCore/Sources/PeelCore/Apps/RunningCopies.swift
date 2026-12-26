@@ -161,7 +161,8 @@ public enum RunningCopies {
     }
 
     /// Returns the processes in `running` that a Homebrew command on `cask` would replace or delete from under them:
-    /// those of its apps, as `belonging(to:)` finds them, and those its definition names to quit.
+    /// those of its apps, as `belonging(to:)` finds them, those in the folder of a suite, and those its definition
+    /// names to quit.
     public static func belonging(
         toCask cask: HomebrewPackage,
         apps: [InstalledApp],
@@ -170,7 +171,11 @@ public enum RunningCopies {
     ) -> [Process] {
         let own = Set(apps.flatMap { belonging(to: $0, among: running, installedApps: installedApps) })
         return running.filter { process in
-            own.contains(process) || (process.mayBeQuit && process.bundleIdentifier.map(cask.quits) == true)
+            guard !own.contains(process) else { return true }
+            guard process.mayBeQuit else { return false }
+            if let place = process.bundleURL.map(PathPattern.comparablePath),
+               cask.suites.contains(where: { PathComponents.isPath(place, inside: $0) }) { return true }
+            return process.bundleIdentifier.map(cask.quits) == true
         }
     }
 

@@ -831,6 +831,11 @@ Every change is below, in detail.
   uninstall such a package, which you learned only after Peel had quit its app, and the Pinned badge gave `brew unpin`
   without the name it needs.
 - When Homebrew refuses an uninstall, the app that Peel quit for it opens again.
+- An open app of a cask that installs a folder of apps, such as Fiji, or one placed as an artifact, such as Isabelle, is
+  asked to quit before Homebrew replaces or deletes it, as any other app is. Such a folder you deleted by hand is under
+  Not Found on This Mac.
+- The question before Uninstall names a program that runs from a cask too, such as `adb` or the `dart` of Flutter. Where
+  the uninstall goes to Terminal, the page also names each open app of the cask, which nothing asks to quit there.
 - A cask that you install by hand, such as Little Snitch 4, gives the command that gets its new installer and says what
   to do with it. Homebrew refuses to upgrade such a cask, yet Peel offered Upgrade, or a command that never worked, and
   took it along in Upgrade All.

@@ -87,6 +87,28 @@ struct HomebrewReceiptTests {
         #expect(!known.checkingWhatItInstalled().isMissingWhatItInstalled)
     }
 
+    @Test func aSuiteIsGoneOrStoppedMidUpgradeAsAnAppIs() throws {
+        let directory = try TemporaryDirectory()
+        let caskroom = try directory.directory("Caskroom")
+        let suite = directory.url.appending(path: "Applications/Atlas").path(percentEncoded: false)
+        let json = """
+            {"formulae": [], "casks": [{"token": "atlas", "installed": "1.0", "version": "1.0", "artifacts": [
+              {"suite": ["Atlas"], "target": "\(suite)"}]}]}
+            """
+        let cask = try #require(Homebrew.parseInstalled(Data(json.utf8), caskroom: caskroom)?.first)
+        let gone = cask.checkingWhatItInstalled()
+        #expect(gone.isMissingWhatItInstalled && gone.isMissingItsApps)
+
+        try directory.file("Caskroom/atlas/1.0.upgrading/Atlas/Atlas.app/Contents/Info.plist")
+        #expect(cask.checkingWhatItInstalled().isStoppedMidUpgrade)
+        try directory.directory("Applications/Atlas")
+        #expect(cask.checkingWhatItInstalled().isStoppedMidUpgrade)
+
+        try directory.file("Applications/Atlas/Atlas.app/Contents/Info.plist")
+        let installed = cask.checkingWhatItInstalled()
+        #expect(!installed.isMissingWhatItInstalled && !installed.isStoppedMidUpgrade)
+    }
+
     @Test func aCaskStoppedMidUpgradeKeepsItsAppInTheCaskroom() throws {
         let installed = try Installed()
         let target = installed.directory.url.appending(path: "root/Applications/Example.app", directoryHint: .isDirectory)

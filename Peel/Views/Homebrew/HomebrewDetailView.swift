@@ -9,8 +9,8 @@ struct HomebrewDetailView: View {
     @Environment(RemovalHistoryStore.self) private var history
     @Environment(PeelUpdater.self) private var updater
     @State private var isConfirmingUninstall = false
-    /// What uses this formula, read when Uninstall is pressed. Nil for a cask, whose apps are asked to quit.
-    @State private var inUse: FormulaInUse?
+    /// What uses this package, read when Uninstall is pressed.
+    @State private var inUse: PackageInUse?
     @State private var leftInTheSystem: LeftInTheSystem?
     @State private var commandToRunFirst: CommandToRunFirst?
     @State private var deletesForGood = HomebrewPackage.DeletedForGood()
@@ -126,7 +126,7 @@ struct HomebrewDetailView: View {
                 ) {}
             }
 
-            if package.isMissingWhatItInstalled, package.appTargets.isEmpty {
+            if package.isMissingWhatItInstalled, !package.isMissingItsApps {
                 Notice(
                     title: Text("macOS has no receipt for its packages"),
                     detail: Text(Self.packagesGoneNote),
@@ -447,7 +447,7 @@ struct HomebrewDetailView: View {
     /// Read as the page shows and as Peel comes forward, so what the page says matches the Mac.
     private func readWhatTheCommandDoes() async {
         readWhatItLeaves()
-        if homebrew.leavesChangesToTerminal { await readWhatUsesIt() }
+        if isUninstalledInTerminal { await readWhatUsesIt() }
     }
 
     private func readWhatItLeaves() {
@@ -459,11 +459,18 @@ struct HomebrewDetailView: View {
     }
 
     private func readWhatUsesIt() async {
-        guard package.kind == .formula, let cellar = homebrew.installation?.cellar else {
-            inUse = nil
-            return
+        switch package.kind {
+        case .cask:
+            // In Terminal nothing asks its apps to quit.
+            let quitting = isUninstalledInTerminal ? [] : QuitBeforeHomebrew([package], library: library).processes
+            inUse = await PackageInUse.of(cask: package, quitting: Set(quitting.map(\.processIdentifier)))
+        case .formula:
+            guard let cellar = homebrew.installation?.cellar else {
+                inUse = nil
+                return
+            }
+            inUse = await PackageInUse.of(formula: package.name, cellar: cellar)
         }
-        inUse = await FormulaInUse.of(formula: package.name, cellar: cellar)
     }
 
     private var uninstallMessage: Text {
@@ -548,7 +555,7 @@ struct HomebrewDetailView: View {
         }
     }
 
-    /// What Homebrew won't look at before it deletes a formula, said before it does.
+    /// What Homebrew won't look at before it deletes a package, said before it does.
     private var whatUsesIt: Text? {
         guard let inUse else { return nil }
         let programs = inUse.programs.formatted(.list(type: .and))

@@ -44,6 +44,8 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// Where Homebrew put what else an installed cask places, such as a font or a manual page. `brew uninstall` removes
     /// these too.
     public let otherTargets: [String]
+    /// Those of them that are folders of apps (`suite`), which Homebrew replaces and deletes whole.
+    private(set) var suites: [String] = []
     /// Paths the cask's `uninstall` stanza removes, as written, which `brew uninstall` and an upgrade run. `zap` is
     /// left out: Peel never runs it.
     public let uninstallPatterns: [String]
@@ -154,7 +156,7 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
     /// True for a cask whose apps are all gone from where Homebrew put them. A cask with no app whose receipts are
     /// gone is still upgraded, and the upgrade writes them again.
     public var isMissingItsApps: Bool {
-        isMissingWhatItInstalled && !appTargets.isEmpty
+        isMissingWhatItInstalled && !(appTargets + suites).isEmpty
     }
 
     /// Whether this cask installed the package `identifier` names, as its `pkgutil` entries say.
@@ -246,17 +248,22 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         receipts: URL = URL(filePath: "/private/var/db/receipts", directoryHint: .isDirectory)
     ) -> HomebrewPackage {
         var checked = self
-        let places = appTargets.map { URL(filePath: $0, directoryHint: .isDirectory) }
-            .filter { !$0.isOnADiskNotConnected }
-        let missing = places.filter(\.isMissing)
+        let connected = { (paths: [String]) in
+            paths.map { URL(filePath: $0, directoryHint: .isDirectory) }.filter { !$0.isOnADiskNotConnected }
+        }
+        let apps = connected(appTargets)
+        let folders = connected(suites)
+        let missing = (apps + folders).filter(\.isMissing)
         // Stopped while Homebrew moves the app, an upgrade can leave an empty folder in its place.
-        let withoutTheApp = places.filter { !AppBundleLayout.isAnApp($0) }
+        let withoutTheApp = apps.filter { !AppBundleLayout.isAnApp($0) }
+            + folders.filter { $0.isMissing || CaskEvidence.holdsNothing($0) }
         checked.isStoppedMidUpgrade = caskroomFolder.map {
             Self.holdsMidUpgrade(withoutTheApp.map(\.lastPathComponent), in: $0)
         } ?? false
-        checked.isMissingWhatItInstalled = caskroomFolder != nil && !checked.isStoppedMidUpgrade && (appTargets.isEmpty
+        let placed = appTargets.count + suites.count
+        checked.isMissingWhatItInstalled = caskroomFolder != nil && !checked.isStoppedMidUpgrade && (placed == 0
             ? Self.packagesAreGone(packageIdentifiers, receipts: receipts)
-            : missing.count == appTargets.count)
+            : missing.count == placed)
         let targets = (appTargets + otherTargets + commandLinks).map { URL(filePath: $0, directoryHint: .notDirectory) }
             .filter { !$0.isOnADiskNotConnected }
         let removesWithSudo = removals.contains(where: \.needsSudo)
@@ -317,8 +324,9 @@ public struct HomebrewPackage: Sendable, Hashable, Identifiable {
         return noted
     }
 
-    func takingAway(_ removals: [CaskLinkRemoval]) -> HomebrewPackage {
+    func placing(suites: [String], takingAway removals: [CaskLinkRemoval]) -> HomebrewPackage {
         var noted = self
+        noted.suites = suites
         noted.removals = removals
         return noted
     }
@@ -655,6 +663,7 @@ struct CaskArtifact: Decodable, Sendable {
     let appTargets: [String]
     let commandLinks: [String]
     let otherTargets: [String]
+    let suites: [String]
     let uninstallPatterns: [String]
     let uninstallDeletes: [String]
     let uninstallLoginItems: [String]
@@ -682,18 +691,21 @@ struct CaskArtifact: Decodable, Sendable {
         // A cask writes its app plainly, inside a folder, or as `{"target": "Krita.app"}` when it renames it.
         let app = raw["app"]
         isAnApp = app != nil
-        appNames = ((app?.strings ?? []) + (app?.dictionaries ?? []).flatMap { $0["target"]?.strings ?? [] })
-            .map { ($0 as NSString).lastPathComponent }
-            .filter { !$0.isEmpty }
         // Homebrew writes where each artifact it moves goes, installed or not:
         // `{"app": [...], "target": "/Applications/Krita.app"}`.
-        appTargets = app == nil ? [] : (raw["target"]?.strings ?? []).filter { $0.hasPrefix("/") }
+        let targets = (raw["target"]?.strings ?? []).filter { $0.hasPrefix("/") }
+        // A few casks place their app as an `artifact`, which can be anything.
+        let placed = raw["artifact"] == nil ? [] : targets.filter(PathComponents.isNamedAsAnApp)
+        appNames = ((app?.strings ?? []) + (app?.dictionaries ?? []).flatMap { $0["target"]?.strings ?? [] } + placed)
+            .map { ($0 as NSString).lastPathComponent }
+            .filter { !$0.isEmpty }
+        appTargets = app == nil ? placed : targets
         // A command's link is written the same way: `{"binary": [...], "target": "/opt/homebrew/bin/studio"}`, and
         // so is the link to a script Homebrew writes to run the app's program (`command_wrapper`).
         let linksACommand = raw["binary"] != nil || raw["command_wrapper"] != nil
-        let targets = (raw["target"]?.strings ?? []).filter { $0.hasPrefix("/") }
         commandLinks = linksACommand ? targets : []
-        otherTargets = app == nil && !linksACommand ? targets : []
+        otherTargets = app == nil && placed.isEmpty && !linksACommand ? targets : []
+        suites = raw["suite"] == nil ? [] : targets
         uninstallPatterns = (raw["uninstall"]?.dictionaries ?? []).flatMap { stanza in
             (Self.removalKeys + ["rmdir"]).flatMap { stanza[$0]?.strings ?? [] }
         }
@@ -1856,7 +1868,9 @@ public enum Homebrew {
                 uninstallLoginItems: cask.artifacts?.flatMap(\.uninstallLoginItems) ?? [],
                 appUpdatesItself: cask.autoUpdates ?? false,
                 bundleVersion: cask.bundleShortVersion
-            ).takingAway(cask.artifacts?.flatMap(\.removals) ?? [])
+            ).placing(
+                suites: cask.artifacts?.flatMap(\.suites) ?? [], takingAway: cask.artifacts?.flatMap(\.removals) ?? []
+            )
             let listed = cask.isWithoutDefinition ? cask.tap.map(package.listedWithoutDefinition) ?? package : package
             guard let caskroom, cask.installed != nil else { return listed }
             return listed.kept(inCaskroom: caskroom)

@@ -12,7 +12,7 @@ public enum HomebrewReceipt {
               let folder = cask.caskroomFolder,
               FileAccess.isARealFolder(folder)
         else { return [] }
-        let destinations = [PathPattern.comparablePath(of: folder)] + cask.appTargets
+        let destinations = [PathPattern.comparablePath(of: folder)] + cask.appTargets + cask.suites
         var links: [URL] = []
         for location in environment.locations where location.kind.isForLinks {
             for destination in destinations {

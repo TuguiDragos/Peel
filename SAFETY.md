@@ -1149,8 +1149,9 @@ These are never listed either:
 - **Uninstall stays off,** with the reason beside it, for a cask whose app Peel leaves alone on the page of that app,
   such as one with a system extension, and for a package you excluded. Upgrade stays off for a package you excluded
   too, since an upgrade replaces what is installed.
-- **A formula in use.** Homebrew deletes a formula from under what runs from it too, and leaves its `brew services`
-  job behind. So the question before Uninstall names what uses the formula and the command that stops the job.
+- **A package in use.** Homebrew deletes a package from under what runs from it too, and leaves the `brew services` job
+  of a formula behind. So the question before Uninstall names the command that stops the job and each program that
+  runs from the package, except the apps Peel asks to quit first.
 - **What you made.** Some casks delete a folder with your work in it, such as the Python environments in the `envs` of
   Miniconda, or the sites of MAMP. The page names that folder first.
 - **An uninstall that goes to Terminal** has no question, so what the question says stands beside the command to copy.

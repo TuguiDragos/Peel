@@ -108,6 +108,18 @@ struct OpenFiles {
         return holding(names, isAnApp: false, lettingItsProgramsRun: false).contains { $0.hold == .runs }
     }
 
+    /// The programs of this account that run from inside `places`, but for the processes `quitting` and what runs from
+    /// the same apps as they do.
+    func namesOfWhatRuns(inside places: [URL], besides quitting: Set<pid_t>) -> [String] {
+        let app = { (pid: pid_t) in programs[pid].flatMap(PathComponents.outermostApp) }
+        let quit = Set(quitting.compactMap(app))
+        let left = places.flatMap { holding($0, lettingItsProgramsRun: false) }.filter { file in
+            file.hold == .runs && file.owner == .thisAccount && !quitting.contains(file.pid)
+                && app(file.pid).map(quit.contains) != true
+        }.map(holder)
+        return Set(left.filter { one in !left.contains(where: one.goesWith) }.map(\.process)).sorted()
+    }
+
     /// Whether a process of this account runs a program called `name`, wherever it is.
     func runsAProgram(named name: String) -> Bool {
         programs.values.contains { URL(filePath: $0).lastPathComponent == name }
@@ -146,21 +158,23 @@ struct OpenFiles {
            holding.allSatisfy({ $0.hold == .runs && $0.owner == .thisAccount }) {
             return .inUseAsAnInputSource
         }
-        return Self.refusal(heldBy: holding.map { file in
-            let app = file.owner == .thisAccount ? NSRunningApplication(processIdentifier: file.pid) : nil
-            let program = programs[file.pid]
-            let hasNoDockIcon = app.map { $0.activationPolicy != .regular } ?? false
-            let name = app.flatMap {
-                Self.name(ofAppAt: $0.bundleURL, calledByItself: $0.localizedName, hasNoDockIcon: hasNoDockIcon)
-            }
-            return Holder(
-                process: name ?? file.process, owner: file.owner,
-                isMacOSsOwn: program.map(Self.isMacOSsOwn) ?? false, daemon: file.daemon,
-                isAJob: jobs.contains(file.pid), hasNoDockIcon: hasNoDockIcon,
-                app: app?.bundleURL.map(PathPattern.comparablePath),
-                outermostApp: program.flatMap(PathComponents.outermostApp)
-            )
-        })
+        return Self.refusal(heldBy: holding.map(holder))
+    }
+
+    private func holder(of file: File) -> Holder {
+        let app = file.owner == .thisAccount ? NSRunningApplication(processIdentifier: file.pid) : nil
+        let program = programs[file.pid]
+        let hasNoDockIcon = app.map { $0.activationPolicy != .regular } ?? false
+        let name = app.flatMap {
+            Self.name(ofAppAt: $0.bundleURL, calledByItself: $0.localizedName, hasNoDockIcon: hasNoDockIcon)
+        }
+        return Holder(
+            process: name ?? file.process, owner: file.owner,
+            isMacOSsOwn: program.map(Self.isMacOSsOwn) ?? false, daemon: file.daemon,
+            isAJob: jobs.contains(file.pid), hasNoDockIcon: hasNoDockIcon,
+            app: app?.bundleURL.map(PathPattern.comparablePath),
+            outermostApp: program.flatMap(PathComponents.outermostApp)
+        )
     }
 
     /// What a refusal calls an app that holds an item: as Finder and the Dock name it, where the person quits it, or,

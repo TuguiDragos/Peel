@@ -1,12 +1,12 @@
 public import Foundation
 
-/// What uses a formula about to be uninstalled. `brew uninstall` looks at neither (`uninstall.rb`): it deletes the
-/// formula from under what runs from it, and leaves the job of `brew services` naming a program that is gone.
-public struct FormulaInUse: Sendable, Hashable {
-    /// The programs that run from the formula's folder or hold a file in it.
+/// What uses a package about to be uninstalled. `brew uninstall` looks at neither (`uninstall.rb`): it deletes the
+/// package from under what runs from it, and leaves the job of `brew services` naming a program that is gone.
+public struct PackageInUse: Sendable, Hashable {
+    /// The programs that run from the package's folder or hold a file in it.
     public let programs: [String]
-    /// What stops the job `brew services` keeps for the formula and takes its file away, to run in Terminal.
-    public let stopCommand: String?
+    /// What stops the job `brew services` keeps for a formula and takes its file away, to run in Terminal.
+    public var stopCommand: String?
     /// What Homebrew keeps under the formula's name in its `var` and `etc`, which `brew uninstall` leaves: the data of
     /// a database, say, or a server's settings. Homebrew warns about its `etc` folder only once it is gone
     /// (`uninstall.rb`), and says nothing of `var`. Then the models the tool keeps in the home, as the Developer
@@ -16,7 +16,7 @@ public struct FormulaInUse: Sendable, Hashable {
     public var isEmpty: Bool { programs.isEmpty && stopCommand == nil }
 
     @concurrent
-    public static func of(formula name: String, cellar: URL) async -> FormulaInUse {
+    public static func of(formula name: String, cellar: URL) async -> PackageInUse {
         let loaded = Launchctl.parseList(await Launchctl.run(["list"]).output) ?? [:]
         return of(
             formula: name, cellar: cellar, home: .homeDirectory, root: URL(filePath: "/", directoryHint: .isDirectory),
@@ -24,10 +24,18 @@ public struct FormulaInUse: Sendable, Hashable {
         )
     }
 
+    /// What runs from anything Homebrew placed for `cask`, but for the apps Peel asks to quit first, `quitting`.
+    @concurrent
+    public static func of(cask: HomebrewPackage, quitting: Set<pid_t>) async -> PackageInUse {
+        let places = (cask.appTargets + cask.packagedApps + cask.otherTargets).map { URL(filePath: $0) }
+            + [cask.caskroomFolder].compactMap(\.self)
+        return PackageInUse(programs: OpenFiles().namesOfWhatRuns(inside: places, besides: quitting))
+    }
+
     /// `loaded` are the labels of this account's jobs, since `brew services run` leaves no file in the Library.
     static func of(
         formula name: String, cellar: URL, home: URL, root: URL, brew: String, loaded: Set<String> = []
-    ) -> FormulaInUse {
+    ) -> PackageInUse {
         let folder = cellar.appending(path: name, directoryHint: .isDirectory)
         let jobs = jobNames(ofFormula: name, in: folder)
         func hasAJob(in library: URL, _ place: String) -> Bool {
@@ -39,7 +47,7 @@ public struct FormulaInUse: Sendable, Hashable {
             hasAJob(in: home, "LaunchAgents") || !jobs.isDisjoint(with: loaded) ? stop
             : hasAJob(in: root, "LaunchDaemons") ? "sudo \(stop)" : nil
         let prefix = cellar.deletingLastPathComponent()
-        return FormulaInUse(
+        return PackageInUse(
             programs: OpenFiles().holders(of: folder),
             stopCommand: stopCommand,
             dataFolders: ["var", "etc"].map { prefix.appending(path: "\($0)/\(name)") }.filter { !$0.isMissing }

@@ -142,6 +142,29 @@ struct RunningCopiesTests {
         #expect(quit.map(\.identifier) == [1, 2, 3])
     }
 
+    /// Homebrew replaces and deletes the whole folder of a `suite`.
+    @Test func whateverRunsFromTheFolderOfASuiteIsQuitFirst() throws {
+        let json = """
+            {"formulae": [], "casks": [{"token": "atlas", "installed": "1.0", "version": "1.0", "artifacts": [
+              {"suite": ["Atlas"], "target": "/Applications/Atlas"},
+              {"artifact": ["Tide.app"], "target": "/Applications/Tide.app"}]}]}
+            """
+        let cask = try #require(Homebrew.parseInstalled(Data(json.utf8))?.first)
+        let tide = InstalledApp(
+            url: URL(filePath: "/Applications/Tide.app", directoryHint: .isDirectory), bundleIdentifier: "org.example.tide", name: "Tide"
+        )
+        let running = [
+            process("org.example.atlas", at: "/Applications/Atlas/Atlas.app", pid: 1),
+            process("org.example.plotter", at: "/Applications/Atlas/Tools/Plotter.app", pid: 2),
+            process("org.example.other", at: "/Applications/Atlas Pro.app", pid: 3),
+        ]
+
+        #expect(cask.appTargets == ["/Applications/Tide.app"] && cask.appNames == ["Tide.app"])
+        #expect(CaskEvidence.installedCask(for: tide, in: [cask]) != nil)
+        let quit = RunningCopies.belonging(toCask: cask, apps: [], among: running, installedApps: [])
+        #expect(quit.map(\.identifier) == [1, 2])
+    }
+
     @Test func whatACaskQuitsByAWildcardIsQuitFirstAndItsAppsOpenAgain() {
         let cask = HomebrewPackage(name: "atlas", kind: .cask, quitIdentifiers: ["org.example.atlas*"])
         let places = ["Atlas 3", "Atlas 4", "Tide"].map { "/Applications/\($0).app" }
