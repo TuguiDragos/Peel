@@ -298275,7 +298275,7 @@
         }
       }
     },
-    "This page says what to run in Terminal afterwards." : {
+    "This page says what to run in Terminal afterward." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -298381,7 +298381,7 @@
         }
       }
     },
-    "This page says what to run in Terminal before it goes, and afterwards." : {
+    "This page says what to run in Terminal before it goes, and afterward." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {

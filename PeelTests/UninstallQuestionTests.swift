@@ -112,8 +112,8 @@ struct UninstallQuestionTests {
         #expect(line([]) == nil)
         #expect(line([uninstaller]) == nil)
         #expect(line([first]) == "This page says what to run in Terminal before it goes.")
-        #expect(line([uninstaller, after]) == "This page says what to run in Terminal afterwards.")
-        #expect(line([first, after]) == "This page says what to run in Terminal before it goes, and afterwards.")
+        #expect(line([uninstaller, after]) == "This page says what to run in Terminal afterward.")
+        #expect(line([first, after]) == "This page says what to run in Terminal before it goes, and afterward.")
     }
 
     @Test func theNotesAboutOneAppAreOfTheAppOnlyWhenItGoes() {

@@ -84,9 +84,9 @@ enum UninstallQuestion {
     static func pointing(to commands: [CommandToRun]) -> LocalizedStringResource? {
         let commands = commands.filter { !$0.isInsteadOfTheMove }
         return switch (commands.contains { !$0.isForAfterwards }, commands.contains(where: \.isForAfterwards)) {
-        case (true, true): "This page says what to run in Terminal before it goes, and afterwards."
+        case (true, true): "This page says what to run in Terminal before it goes, and afterward."
         case (true, false): "This page says what to run in Terminal before it goes."
-        case (false, true): "This page says what to run in Terminal afterwards."
+        case (false, true): "This page says what to run in Terminal afterward."
         case (false, false): nil
         }
     }

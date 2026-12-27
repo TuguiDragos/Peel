@@ -177,7 +177,7 @@ The page shows every match with its reason.
   its own keeps its selection by that rule. A page that selects nothing for them keeps what they chose, but for a row
   it recommended before the scan and no longer does (`SelectableRows.keeping`).
 - Among several apps, an app whose bundle the person deselects stays, and its files leave the selection with it
-  (`UninstallSelection`). One they select afterwards stays selected.
+  (`UninstallSelection`). One they select afterward stays selected.
 - The page is made again when the batch changes, when the app updates, and when the person comes back from another
   page. While the checkbox or the row of an app is chosen in the list, each new page starts from what the person changed
   of the suggestion for it (`ChosenByHand`). A row left as suggested follows the suggestion of the new page.
