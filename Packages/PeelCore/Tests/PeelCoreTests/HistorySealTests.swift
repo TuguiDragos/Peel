@@ -277,6 +277,80 @@ struct HistorySealTests {
         }
     }
 
+    @Test func theSealCoversWhatPutBackReadsOfARecord() throws {
+        let covered = try fieldsUnderTheSeal(
+            of: written("tide", 5).sealed(by: seal), changedAsIn: written("ferry", 7), trust: seal.trust(of:)
+        )
+        #expect(covered == [
+            "id", "batch", "originalURL", "trashedURL", "disk", "date", "identity", "replacedBy", "stoppedJob",
+        ])
+    }
+
+    @Test func theSealCoversWhatPutBackReadsOfALineOfTheJournal() throws {
+        func line(_ name: String, _ number: Int) throws -> RemovalJournal.Entry {
+            RemovalJournal.Entry(
+                writer: RemovalJournal.Writer(pid: 100 + Int32(number), started: 1), batch: UUID(),
+                item: try trashed(name, number), record: try written(name, number),
+                part: RemovalPart(source: name, sourceKey: name, tool: name), disk: disk(name), size: Int64(number),
+                sharedStorage: number == 5, isBeforeTheMove: number == 5
+            )
+        }
+        var tide = try line("tide", 5)
+        tide.seal = seal.seal(tide)
+
+        let ferry = try line("ferry", 7)
+        #expect(try fieldsUnderTheSeal(of: tide, changedAsIn: ferry, trust: seal.trust(of:)) == ["batch", "item", "disk"])
+        let ofTheItem = try fieldsUnderTheSeal(of: tide.item, changedAsIn: ferry.item) { item in
+            var changed = tide
+            changed.item = item
+            return seal.trust(of: changed)
+        }
+        #expect(ofTheItem == ["originalURL", "trashedURL", "date", "identity", "stoppedJob", "replacedBy"])
+    }
+
+    private func trashed(_ name: String, _ number: Int) throws -> TrashedItem {
+        func identity(_ inode: Int) throws -> TrashedItem.Identity {
+            let written = Data(#"{"inode": \#(inode), "birth": 6}"#.utf8)
+            return try JSONDecoder().decode(TrashedItem.Identity.self, from: written)
+        }
+        return TrashedItem(
+            originalURL: URL(filePath: "/Users/someone/Projects/\(name)"),
+            trashedURL: URL(filePath: "/Users/someone/.Trash/\(name)"),
+            date: Date(timeIntervalSinceReferenceDate: 800_000_000 + Double(number)), identity: try identity(number),
+            stoppedJob: "org.example.\(name)", replacedBy: try identity(number + 100)
+        )
+    }
+
+    private func disk(_ name: String) -> TrashedDisk {
+        TrashedDisk(volume: name, path: ".Trashes/501/\(name)", originalPath: name)
+    }
+
+    private func written(_ name: String, _ number: Int) throws -> RemovalRecord {
+        RemovalRecord(
+            batch: UUID(), item: try trashed(name, number), size: Int64(number), source: name, sourceKey: name,
+            tool: name, sharedStorage: number == 5, disk: disk(name)
+        )
+    }
+
+    /// The fields of `sealed` whose change to what `other` holds there breaks the seal. Every field has to hold
+    /// something, so a new one is weighed here too.
+    private func fieldsUnderTheSeal<Value: Codable>(
+        of sealed: Value, changedAsIn other: Value, trust: (Value) -> HistorySeal.Trust
+    ) throws -> Set<String> {
+        func fields(_ value: Value) throws -> [String: Any] {
+            try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(value)) as? [String: Any])
+        }
+        let (mine, others) = (try fields(sealed), try fields(other))
+        #expect(mine.keys.sorted() == Mirror(reflecting: sealed).children.compactMap(\.label).sorted())
+        return Set(try mine.keys.filter { field in
+            guard field != "seal" else { return false }
+            var changed = mine
+            changed[field] = others[field]
+            let read = try JSONDecoder().decode(Value.self, from: JSONSerialization.data(withJSONObject: changed))
+            return trust(read) == .forged
+        })
+    }
+
     /// A process that has ended, which no running process can be taken for.
     private func endedProcess() throws -> RemovalJournal.Writer {
         let process = Process()

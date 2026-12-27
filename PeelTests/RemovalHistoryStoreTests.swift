@@ -348,6 +348,45 @@ struct RemovalHistoryStoreTests {
         }
     }
 
+    @Test func aRecordSomethingElseWroteNeverReachesTheMove() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func record(_ name: String) -> RemovalRecord {
+            let item = TrashedItem(
+                originalURL: folder.appending(path: "home/Projects/\(name)"),
+                trashedURL: folder.appending(path: "home/.Trash/\(name)"), date: .now
+            )
+            return RemovalRecord(
+                batch: UUID(), item: item, size: 4, source: "Example", tool: Tool.applications.rawValue
+            )
+        }
+        let seal = HistorySeal(key: SymmetricKey(size: .bits256))
+        var changed = record("changed.txt")
+        changed.seal = seal.broken
+        let log = RemovalLog(url: folder.appending(path: "removals.json"))
+        _ = await log.add([changed])
+        let asked = Mutex<[String]>([])
+        let history = RemovalHistoryStore(
+            log: log, refusals: RefusalLog(url: folder.appending(path: "refusals.json")),
+            knowsTheExclusions: { true },
+            restoring: { items, _, _ in
+                asked.withLock { $0 += items.map(\.originalURL.lastPathComponent) }
+                return TrashService.Restored(failures: items.map { _ in nil }, movedAside: items.map { _ in nil })
+            }
+        )
+
+        let stayed = await HistorySeal.$standIn.withValue(seal) {
+            _ = await log.add([record("kept.txt")])
+            await history.load()
+            return await history.restore(history.records, canUseHelper: false, confirmed: [.documents])
+        }
+
+        #expect(asked.withLock { $0 } == ["kept.txt"])
+        #expect(stayed.map(\.failure) == [.changedOutsidePeel])
+        #expect(history.records.map(\.id) == [changed.id])
+        #expect(history.failures[changed.id] == .changedOutsidePeel)
+    }
+
     @Test func asksAboutThePlaceALinkLeadsToAndPassesOnTheOneAllowed() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
