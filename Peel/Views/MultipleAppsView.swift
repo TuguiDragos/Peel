@@ -10,8 +10,6 @@ struct MultipleAppsView: View {
     @State private var plan: BulkRemovalPlan
     @State private var quitting = QuitBeforeRemoving()
     @State private var progress = MoveProgress()
-    /// The row the keyboard stands on, which the arrow keys move and Space checks.
-    @State private var keyboardRow: URL?
     @Environment(RemovalOutcome.self) private var outcome
 
     init(apps: [InstalledApp], choicesByHand: ChoicesByHand) {
@@ -25,7 +23,10 @@ struct MultipleAppsView: View {
     var body: some View {
         let isOnlyToRead = Self.isOnlyToRead(plan)
         return ScrollViewReader { proxy in
-            List(selection: $keyboardRow) {
+            CheckboxList(
+                rows: (plan.applications + plan.recommendedFiles + plan.filesToReview).map(\.url),
+                press: { plan.takesSpace(on: $0, among: plan.selectable) }
+            ) {
                 header(proxy, isOnlyToRead: isOnlyToRead)
                     .listRowSeparator(.hidden)
                 RemovalsHeldBanner()
@@ -57,7 +58,6 @@ struct MultipleAppsView: View {
             }
         }
         .scrollBarBelowSectionHeaders()
-        .onKeyPress(.space) { plan.takesSpace(on: keyboardRow, among: plan.selectable) ? .handled : .ignored }
         .selectCommandsOfApps(
             list: list(of: plan.applications + plan.recommendedFiles + plan.filesToReview), place: Text("Apps"),
             selection: plan

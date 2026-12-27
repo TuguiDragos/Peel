@@ -24,7 +24,10 @@ struct CloudView: View {
         let folders = cloud.folders(matching: searchText)
         let asked = askingAbout.flatMap { id in folders.first { $0.id == id } }
         let askedRows = (asked?.files ?? []).selectableRows
-        List {
+        CheckboxList(
+            rows: folders.flatMap { [$0.url] + (isOpen($0) ? $0.files.map(\.url) : []) },
+            press: { press($0, in: folders) }, open: { open($0, $1, in: folders) }
+        ) {
             header
                 .listRowSeparator(.hidden)
             RemovalsHeldBanner(recordsInHistory: false)
@@ -366,6 +369,24 @@ struct CloudView: View {
         } else {
             closedInSearch.formSymmetricDifference([folder.url])
         }
+    }
+
+    private func press(_ row: URL, in folders: [CloudFolder]) -> Bool {
+        guard let folder = folders.first(where: { $0.url == row }) else {
+            return cloud.toggle(row, among: Set(folders.flatMap(\.files).map(\.url)))
+        }
+        cloud.clickGroup(folder.files.selectableRows) { askingAbout = folder.id }
+        return true
+    }
+
+    /// Opens or closes a folder, and leads from a file to its folder, as the arrow keys do in a list of Finder.
+    private func open(_ row: URL, _ opens: Bool, in folders: [CloudFolder]) -> URL? {
+        guard let folder = folders.first(where: { $0.url == row }) else {
+            return opens ? nil : folders.first { $0.files.contains { $0.url == row } }?.url
+        }
+        guard isOpen(folder) != opens else { return nil }
+        toggle(folder)
+        return folder.url
     }
 
     private func phase(listed: [CloudFile]) -> ScanPhase {

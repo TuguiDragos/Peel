@@ -10,7 +10,8 @@ struct OrphanDetailView: View {
 
     var body: some View {
         let isOnlyToRead = Self.isOnlyToRead(group, canUseHelper: helper.canAct)
-        return List {
+        let list = group.selectableRows(canUseHelper: helper.canAct)
+        return CheckboxList(list, selection: orphans) {
             header
                 .listRowSeparator(.hidden)
             RemovalsHeldBanner()
@@ -41,11 +42,7 @@ struct OrphanDetailView: View {
                     SectionHeaderLine {
                         Text("Files")
                     } actions: {
-                        SelectMenu(
-                            list: group.selectableRows(canUseHelper: helper.canAct),
-                            place: Text(verbatim: group.title),
-                            selection: orphans
-                        )
+                        SelectMenu(list: list, place: Text(verbatim: group.title), selection: orphans)
                     }
                 }
             }

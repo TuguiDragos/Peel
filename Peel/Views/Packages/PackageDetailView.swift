@@ -94,7 +94,7 @@ struct PackageDetailView: View {
             isEnabled: !forgettingWaitsForTheHelper && history.mayMove && !isForAnExcludedApp && !isWorking
                 && !quitting.isWaiting
         ) { receiptToForget = receipt }
-        return List {
+        return CheckboxList(list, selection: packages) {
             header
                 .listRowSeparator(.hidden)
             RemovalsHeldBanner()

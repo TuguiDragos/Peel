@@ -16,7 +16,7 @@ struct JumpSectionTests {
 
         var body: some View {
             ScrollViewReader { proxy in
-                List {
+                CheckboxList(rows: [Int](), press: { _ in false }) {
                     Section {
                         ForEach(0..<40, id: \.self) { Text(verbatim: "org.example.App\($0).app") }
                     } header: {

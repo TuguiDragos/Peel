@@ -310,6 +310,13 @@ final class DuplicateLibrary {
         }
     }
 
+    func toggle(_ copy: URL, in group: DuplicateGroup) -> Bool {
+        guard !isRemoving, let file = group.files.first(where: { $0.url == copy }),
+              canChange(file, in: group) else { return false }
+        setSelected(!isSelected(file), file, in: group)
+        return true
+    }
+
     /// What the selection in `group` would free.
     func selectedSize(in group: DuplicateGroup) -> Int64 {
         group.files.filter { selectedURLs.contains($0.url) }.map(\.reclaimableSize).cappedSum
@@ -341,6 +348,13 @@ final class DuplicateLibrary {
         } else {
             unselect([folder.url])
         }
+    }
+
+    func toggle(_ copy: URL, in group: DuplicateFolderGroup) -> Bool {
+        guard !isRemoving, let folder = group.folders.first(where: { $0.url == copy }),
+              canChange(folder, in: group) else { return false }
+        setSelected(!isSelected(folder), folder, in: group)
+        return true
     }
 
     func selectedSize(in group: DuplicateFolderGroup) -> Int64 {

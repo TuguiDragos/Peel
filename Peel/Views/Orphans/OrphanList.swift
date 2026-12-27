@@ -440,14 +440,7 @@ struct OrphanGroupRow: View {
                 // A click follows the group's rule, whatever state AppKit moved the box to.
                 isOn: Binding(
                     get: { chosen == .all },
-                    set: { _ in
-                        let selected = selection.selectedURLs
-                        if rows.asksBeforeClickingGroup(in: selected) {
-                            ask()
-                        } else {
-                            selection.select(rows.clickingGroup(in: selected))
-                        }
-                    }
+                    set: { _ in selection.clickGroup(rows, ask: ask) }
                 ),
                 label: group.title,
                 isMixed: chosen == .some,

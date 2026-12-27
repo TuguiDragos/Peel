@@ -30,6 +30,15 @@ extension RowSelection {
         select(selection)
     }
 
+    /// A click on the checkbox of a group: `ask` first where Peel recommends nothing in it.
+    func clickGroup(_ rows: SelectableRows<URL>, ask: () -> Void) {
+        if rows.asksBeforeClickingGroup(in: selectedURLs) {
+            ask()
+        } else {
+            select(rows.clickingGroup(in: selectedURLs))
+        }
+    }
+
     /// Both are read as if the helper could act, since a change of the helper alone changes nothing Peel recommends.
     func keepSelection(
         in rows: @autoclosure () -> [SelectableRows<URL>], after earlier: @autoclosure () -> [SelectableRows<URL>]
@@ -39,8 +48,8 @@ extension RowSelection {
     }
 
     /// Space on the row the keyboard stands on: flips its checkbox, as a click on the row does, where a click could.
-    func toggle(_ row: URL?, among selectable: Set<URL>) -> Bool {
-        guard let row, selectable.contains(row) else { return false }
+    func toggle(_ row: URL, among selectable: Set<URL>) -> Bool {
+        guard selectable.contains(row) else { return false }
         setSelected(!isSelected(row), for: row)
         return true
     }

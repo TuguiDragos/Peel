@@ -139,8 +139,24 @@ struct ResetSheet: View {
         return sentences.dropFirst().reduce(sentences[0]) { Text("\($0)\n\n\($1)") }
     }
 
+    private var rows: [ResetRow] {
+        (plan.isAppRunning ? [.quit] : [])
+            + AppReset.Group.allCases.flatMap { plan.items(in: $0) }.map(\.row)
+            + (plan.canResetPrivacy ? [.privacy] : [])
+    }
+
+    private func press(_ row: ResetRow) -> Bool {
+        switch row {
+        case .quit: plan.quitApp()
+        case .item(let url):
+            return plan.toggle(url, among: Set(plan.items.filter { $0.whyNobodyCanMove == nil }.map(\.url)))
+        case .privacy: plan.resetsPrivacy.toggle()
+        }
+        return true
+    }
+
     private var choices: some View {
-        List {
+        CheckboxList(rows: rows, press: press) {
             header
                 .listRowSeparator(.hidden)
 
@@ -169,7 +185,7 @@ struct ResetSheet: View {
                     let items = plan.items(in: group)
                     if !items.isEmpty {
                         Section {
-                            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                            ForEach(Array(items.enumerated()), id: \.element.row) { index, item in
                                 row(item, isFirst: index == 0)
                             }
                             .listRowSeparator(.hidden)
@@ -196,6 +212,8 @@ struct ResetSheet: View {
                         isOn: $plan.resetsPrivacy,
                         detail: Text(Self.privacyNote(plan.app.name))
                     )
+                    .tag(ResetRow.privacy)
+                    .id(ResetRow.privacy)
                 }
 
                 if plan.keepsAppData {
@@ -510,6 +528,14 @@ struct ResetOutcomeBar: View {
     }
 }
 
+private enum ResetRow: Hashable {
+    case quit, item(URL), privacy
+}
+
+private extension AppReset.Item {
+    var row: ResetRow { .item(url) }
+}
+
 /// What a reset asks of the app while it is open: to quit it first.
 private struct AppIsOpenSection: View {
     let app: String
@@ -527,6 +553,8 @@ private struct AppIsOpenSection: View {
                     .drawnInSkeleton(cornerRadius: .infinity)
             }
             .listRowSeparator(.hidden)
+            .tag(ResetRow.quit)
+            .id(ResetRow.quit)
         }
     }
 }

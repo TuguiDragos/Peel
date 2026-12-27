@@ -31,8 +31,6 @@ struct AppDetailView: View {
     @State private var isShowingReset = false
     @State private var receiptToForget: PackageReceipt?
     @State private var isForgettingReceipt = false
-    /// The row the keyboard stands on, which the arrow keys move and Space checks.
-    @State private var keyboardRow: URL?
     @State private var resetChangedFiles = false
 
     init(app: InstalledApp, choicesByHand: ChoicesByHand) {
@@ -128,7 +126,10 @@ struct AppDetailView: View {
 
     private var page: some View {
         let isOnlyToRead = Self.isOnlyToRead(plan)
-        return List(selection: $keyboardRow) {
+        return CheckboxList(
+            rows: recommendedRows + plan.needsReview.map(\.url),
+            press: { plan.takesSpace(on: $0, among: plan.selectable) }
+        ) {
             AppPageHeader(
                 plan: plan,
                 privacyReset: privacyReset,
@@ -251,7 +252,6 @@ struct AppDetailView: View {
             }
         }
         .scrollBarBelowSectionHeaders()
-        .onKeyPress(.space) { plan.takesSpace(on: keyboardRow, among: plan.selectable) ? .handled : .ignored }
         .scanState(keepingHeader: phase, scan: plan.scanRun) {
             EmptyView()
         } skeleton: {

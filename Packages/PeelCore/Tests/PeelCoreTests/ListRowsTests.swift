@@ -9,10 +9,12 @@ struct ListRowsTests {
         var other: [String] = []
         for file in try LineLengthTests.swiftFiles() {
             let path = file.path(percentEncoded: false)
-            guard path.hasPrefix(views), !path.contains("/Settings/") else { continue }
+            guard path.hasPrefix(views), !path.contains("/Settings/"), file.lastPathComponent != "CheckboxList.swift" else {
+                continue
+            }
             let code = try String(contentsOf: file, encoding: .utf8)
-            let rule = [".listRows(", "SectionRows(", "RemovalRow("].contains { code.contains($0) }
-            if code.contains("List(selection:"), !rule {
+            let rule = [".listRows(", "SectionRows(", "RemovalRow(", ".tableRow("].contains { code.contains($0) }
+            if code.contains("List(selection:") || code.contains("CheckboxList("), !rule {
                 other.append(String(path.dropFirst(views.count)))
             }
         }

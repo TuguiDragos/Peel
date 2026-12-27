@@ -27,14 +27,7 @@ struct CloudFolderRow: View {
                 // A click follows the folder's rule, whatever state AppKit moved the box to.
                 isOn: Binding(
                     get: { group == .all },
-                    set: { _ in
-                        let selected = selection.selectedURLs
-                        if rows.asksBeforeClickingGroup(in: selected) {
-                            ask()
-                        } else {
-                            selection.select(rows.clickingGroup(in: selected))
-                        }
-                    }
+                    set: { _ in selection.clickGroup(rows, ask: ask) }
                 ),
                 label: spoken,
                 isMixed: group == .some

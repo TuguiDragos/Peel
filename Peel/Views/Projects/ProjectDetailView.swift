@@ -10,14 +10,18 @@ struct ProjectDetailView: View {
     @Environment(HomeModel.self) private var home
     let group: ProjectGroup
 
+    fileprivate enum Row: Hashable {
+        case artifact(URL), backups
+    }
+
     var body: some View {
-        List {
+        CheckboxList(rows: group.artifacts.map(\.row) + [.backups], press: press) {
             header
                 .listRowSeparator(.hidden)
             RemovalsHeldBanner()
 
             Section {
-                ForEach(Array(group.artifacts.enumerated()), id: \.element.id) { index, artifact in
+                ForEach(Array(group.artifacts.enumerated()), id: \.element.row) { index, artifact in
                     RemovalRow(
                         url: artifact.url,
                         icon: .symbol("shippingbox"),
@@ -46,6 +50,8 @@ struct ProjectDetailView: View {
             Section {
                 backupsCheckbox
                     .listRowSeparator(.hidden)
+                    .tag(Row.backups)
+                    .id(Row.backups)
                 let failures = projects.backupMarkFailures(in: group)
                 if !failures.isEmpty {
                     Text(verbatim: Self.whyMarksFailed(failures))
@@ -75,16 +81,30 @@ struct ProjectDetailView: View {
         .toolbar(removing: .title)
     }
 
-    /// A checkbox beside its words rather than a `Toggle` that is the row, as the list's other rows are.
-    private var backupsCheckbox: some View {
-        let isOn = Binding(
+    private func press(_ row: Row) -> Bool {
+        switch row {
+        case .artifact(let url): return projects.toggle(url, among: Set(group.artifacts.selectableRows.selectable))
+        case .backups:
+            guard projects.canMarkForBackups(group) else { return false }
+            leavesOutOfBackups.wrappedValue.toggle()
+            return true
+        }
+    }
+
+    private var leavesOutOfBackups: Binding<Bool> {
+        Binding(
             get: { projects.isExcludedFromBackups(group) },
             set: { isExcluded in Task { await projects.setExcludedFromBackups(isExcluded, in: group) } }
         )
+    }
+
+    /// A checkbox beside its words rather than a `Toggle` that is the row, as the list's other rows are.
+    private var backupsCheckbox: some View {
         let others = projects.markedByOthers(in: group).map(\.lastPathComponent)
         let othersNote = others.isEmpty ? nil : String(localized: "Time Machine already leaves out \(others.formatted(.list(type: .and))), which something other than Peel marked.")
         return Self.backupsCheckbox(
-            isOn: isOn, canMark: projects.canMarkForBackups(group), isChanging: projects.isChangingBackups(of: group),
+            isOn: leavesOutOfBackups, canMark: projects.canMarkForBackups(group),
+            isChanging: projects.isChangingBackups(of: group),
             othersNote: othersNote, keepsNoMarks: projects.isOnADiskThatKeepsNoMarks(group)
         )
     }
@@ -181,6 +201,10 @@ struct ProjectDetailView: View {
             nil
         }
     }
+}
+
+private extension ProjectArtifact {
+    var row: ProjectDetailView.Row { .artifact(url) }
 }
 
 extension ProjectDetailView {

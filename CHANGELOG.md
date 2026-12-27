@@ -649,8 +649,6 @@ Every change is below, in detail.
 - When several `peel://` links wait for Peel, as while it asks a question, Peel then shows the app of the last one and
   leaves your checkboxes as they are. It selected all their apps in place of the ones you had selected, which it now does
   only for apps you drop on it or open with it.
-- On the page of an app, and on the page of several apps, the arrow keys choose a row and Space selects or deselects it,
-  as a click on the row does.
 - The note of each row on the page of an app that carries a system extension says the system extension, so one with the
   name of its app, as LuLu's, no longer reads as macOS removing the app.
 - When Peel could read no folder of apps, the list says which folders it did not read once, in its own message with
@@ -1190,6 +1188,10 @@ Every change is below, in detail.
 - An item locked in Finder, itself or the folder it is in, is left alone with the reason and how to unlock it, on every
   page that moves something to the Trash, in an uninstall, and in a reset. It was offered like any other, and refused
   only once you moved it.
+- On every page whose rows have a checkbox, and in the Reset sheet, the arrow keys choose a row and Space selects or
+  deselects it, as a click does. Only File Search let you do so: without a mouse, every other page took all of its
+  list or nothing. In iCloud Drive the right arrow key opens a folder and the left one closes it, and in the Reset
+  sheet Space also presses Quit on the row that asks for it.
 - An item that an access rule keeps from being deleted, as an organization can set on its apps with `chmod +a`, needs an
   administrator in Peel too: the helper moves it where it may, and otherwise it is left alone. It was offered and
   counted like any other, and refused only once you moved it.

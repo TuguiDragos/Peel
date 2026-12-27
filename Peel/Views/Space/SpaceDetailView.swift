@@ -20,7 +20,11 @@ struct SpaceDetailView: View {
     }
 
     var body: some View {
-        List {
+        CheckboxList(
+            plan?.selectableRows(canUseHelper: helper.canAct)
+                ?? SelectableRows(rows: [], selectable: [], recommended: []),
+            selection: space
+        ) {
             header
                 .listRowSeparator(.hidden)
             RemovalsHeldBanner()
@@ -120,6 +124,7 @@ struct SpaceDetailView: View {
                 }
             }
             .listRowSeparator(.hidden)
+            .selectionDisabled()
             ForEach(item.inContainers, id: \.self) { folders in
                 place(folders.parent) {
                     Text(verbatim: sentence(for: folders))

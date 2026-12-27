@@ -22,7 +22,7 @@ struct DeveloperDetailView: View {
     }
 
     var body: some View {
-        List {
+        CheckboxList(environment.selectableRows, selection: developer) {
             Self.header(of: environment)
                 .listRowSeparator(.hidden)
             RemovalsHeldBanner()

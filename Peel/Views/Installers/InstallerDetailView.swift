@@ -24,7 +24,7 @@ struct InstallerDetailView: View {
             SystemSettings.page(Installers.storageSettingsURL).open()
         } : nil
 
-        List {
+        CheckboxList(rows.selectableRows(canUseHelper: helper.canAct), selection: installers) {
             Self.header(of: kind, count: rows.count, total: rows.figure(of: kind, canUseHelper: helper.canAct))
                 .listRowSeparator(.hidden)
             if kind != .deviceBackup {

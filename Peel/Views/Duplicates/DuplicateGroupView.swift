@@ -8,7 +8,7 @@ struct DuplicateGroupView: View {
     let group: DuplicateGroup
 
     var body: some View {
-        List {
+        CheckboxList(rows: group.files.map(\.url), press: { duplicates.toggle($0, in: group) }) {
             header
                 .listRowSeparator(.hidden)
             RemovalsHeldBanner()

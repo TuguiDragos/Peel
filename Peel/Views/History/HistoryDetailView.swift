@@ -56,7 +56,7 @@ struct HistoryDetailView: View {
     }
 
     private func page(isShowingRestore: Bool) -> some View {
-        List {
+        CheckboxList(rows: standing == nil ? [] : batch.records.map(\.id), press: press) {
             Self.header(of: batch, restorable: standing?.restorableSize)
                 .listRowSeparator(.hidden)
             RemovalsHeldBanner(isOnHistoryPage: true)
@@ -110,6 +110,13 @@ struct HistoryDetailView: View {
             guard !Task.isCancelled else { return }
             self.standing = standing
         }
+    }
+
+    private func press(_ row: RemovalRecord.ID) -> Bool {
+        guard !history.isRestoring, standing?.restorable.contains(row) == true,
+              let record = batch.records.first(where: { $0.id == row }) else { return false }
+        history.setSelected(!history.isSelected(record), record)
+        return true
     }
 
     @ViewBuilder

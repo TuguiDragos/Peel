@@ -20,7 +20,6 @@ struct KeyboardRowTests {
         #expect(!rows.isSelected(file))
         #expect(!rows.toggle(held, among: [file]))
         #expect(!rows.isSelected(held))
-        #expect(!rows.toggle(nil, among: [file]))
     }
 
     private final class Page: UninstallPlan, RowSelection {
