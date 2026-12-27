@@ -3,7 +3,7 @@ import Synchronization
 
 /// Exits the helper after `idleTimeout` seconds with no open connection and no running request.
 /// launchd starts it again on the next request.
-public final class HelperLifetime: Sendable {
+final class HelperLifetime: Sendable {
     private let idleTimeout: TimeInterval
     /// Where the helper's program was when it started, and the file that was there. An update puts another file
     /// there, which launchd starts at the next request, so a helper whose file was replaced leaves once it is idle.
@@ -15,7 +15,7 @@ public final class HelperLifetime: Sendable {
     /// How long the installed helper waits with nothing to do before it exits.
     static let standardIdleTimeout: TimeInterval = 30
 
-    public convenience init() {
+    convenience init() {
         self.init(
             idleTimeout: Self.standardIdleTimeout,
             program: RunningProgram.path(of: getpid()),
@@ -38,12 +38,12 @@ public final class HelperLifetime: Sendable {
         self.exit = exit
     }
 
-    public func start() {
+    func start() {
         scheduleExitIfIdle(generation: 0)
     }
 
     /// Counts a connection until `connectionClosed()`.
-    public func connectionOpened() {
+    func connectionOpened() {
         state.withLock { state in
             state.activeConnections += 1
             state.generation += 1
@@ -53,14 +53,14 @@ public final class HelperLifetime: Sendable {
     /// Counts a request as running until `requestFinished()`. The connection count alone is not enough: a
     /// client that goes away in the middle of a batch drops it to zero while the work is still running, and
     /// a single `launchctl bootout` can take half a minute.
-    public func requestStarted() {
+    func requestStarted() {
         state.withLock { state in
             state.requestsInFlight += 1
             state.generation += 1
         }
     }
 
-    public func requestFinished() {
+    func requestFinished() {
         let generation = state.withLock { state in
             state.requestsInFlight -= 1
             state.generation += 1
@@ -69,7 +69,7 @@ public final class HelperLifetime: Sendable {
         scheduleExitIfIdle(generation: generation)
     }
 
-    public func connectionClosed() {
+    func connectionClosed() {
         let generation = state.withLock { state in
             state.activeConnections -= 1
             state.generation += 1

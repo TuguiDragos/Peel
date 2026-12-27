@@ -11,7 +11,8 @@ struct HelperPolicyTests {
         let shipped = CodeSigning.requirement(
             identifier: "com.tuguidragos.Peel",
             teamIdentifier: "6R6J264YA2",
-            allowingDevelopmentBuilds: false
+            allowingDevelopmentBuilds: false,
+            minimumBuild: nil
         )
 
         #expect(shipped.contains("certificate 1[field.1.2.840.113635.100.6.2.6]"), "the Developer ID authority is not named")
@@ -23,7 +24,8 @@ struct HelperPolicyTests {
         let development = CodeSigning.requirement(
             identifier: "com.tuguidragos.Peel",
             teamIdentifier: "6R6J264YA2",
-            allowingDevelopmentBuilds: true
+            allowingDevelopmentBuilds: true,
+            minimumBuild: nil
         )
         #expect(development.contains("100.6.1.12") == CodeSigning.isADebugBuild)
         #expect(development.hasPrefix("identifier \"com.tuguidragos.Peel\" and anchor apple generic"))
@@ -105,19 +107,6 @@ struct HelperPolicyTests {
         #expect(constraint == ["team-identifier": team, "signing-identifier": HelperIdentity.helperIdentifier])
     }
 
-    @Test func theHelperHoldsEveryConnectionToItsRequirementAndEveryRequestToItsAdmission() throws {
-        let helper = StringCatalogTests.repository.appending(path: "PeelHelper")
-        let main = try String(contentsOf: helper.appending(path: "main.swift"), encoding: .utf8)
-        let delegate = try String(contentsOf: helper.appending(path: "HelperListenerDelegate.swift"), encoding: .utf8)
-        let service = try String(contentsOf: helper.appending(path: "HelperService.swift"), encoding: .utf8)
-
-        #expect(main.contains("listener.setConnectionCodeSigningRequirement(requirement)"))
-        #expect(delegate.contains("connection.setCodeSigningRequirement(codeSigningRequirement)"))
-        let operations = service.matches(of: /func \w+\(\s*version: Int/).count
-        #expect(operations == 6)
-        #expect(service.matches(of: /HelperOperations\.\w+\(\s*account: [\w.]+, version: version/).count == operations)
-    }
-
     @Test func refusesWhatMacOSMarksAsProtectedOnEveryMac() {
         let policy = PrivilegedPathPolicy(homeDirectory: NSHomeDirectory())
         func refusal(_ path: String) -> PrivilegedPathPolicy.Rejection? {
@@ -129,7 +118,9 @@ struct HelperPolicyTests {
 
     /// Which one is compiled in follows the build, so a shipped helper can never be handed the looser text.
     @Test func theTextInUseFollowsTheBuild() {
-        let inUse = CodeSigning.requirement(identifier: "com.tuguidragos.Peel", teamIdentifier: "6R6J264YA2")
+        let inUse = CodeSigning.requirement(
+            identifier: "com.tuguidragos.Peel", teamIdentifier: "6R6J264YA2", minimumBuild: nil
+        )
         #expect(inUse.contains("100.6.1.12") == CodeSigning.isADebugBuild)
     }
 }

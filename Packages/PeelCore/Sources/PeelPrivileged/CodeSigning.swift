@@ -53,7 +53,7 @@ public enum CodeSigning {
     /// Development build carries `get-task-allow`, so any process of the same user can control it, and
     /// accepting one would let that process move files as root through the helper. A Debug build also
     /// accepts the Apple Development certificate, since both sides are then Debug builds.
-    public static func requirement(identifier: String, teamIdentifier: String, minimumBuild: String? = nil) -> String {
+    public static func requirement(identifier: String, teamIdentifier: String, minimumBuild: String?) -> String {
         requirement(
             identifier: identifier,
             teamIdentifier: teamIdentifier,
@@ -68,7 +68,7 @@ public enum CodeSigning {
         identifier: String,
         teamIdentifier: String,
         allowingDevelopmentBuilds: Bool,
-        minimumBuild: String? = nil
+        minimumBuild: String?
     ) -> String {
         let base = "identifier \"\(identifier)\" and anchor apple generic"
             + " and certificate leaf[subject.OU] = \"\(teamIdentifier)\""

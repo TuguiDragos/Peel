@@ -1,16 +1,16 @@
 import Darwin
-public import Foundation
+import Foundation
 
 /// What the helper does for each request, apart from XPC: the account behind it and the tools it works with come in,
 /// so the rules it keeps can be tested. `account` is the account behind the connection, for a request refused before
 /// it is known whose it is.
-public enum HelperOperations {
+enum HelperOperations {
     /// The account behind a request, given the administrator's approval the request carries.
-    public typealias Caller = (_ approval: Data) -> Result<HelperRequest.Caller, HelperRefusal>
+    typealias Caller = (_ approval: Data) -> Result<HelperRequest.Caller, HelperRefusal>
 
     /// Moves `paths` to the caller's Trash, each recorded before anything moves: where each moved item went, and why
     /// each other one didn't.
-    public static func moveToTrash(
+    static func moveToTrash(
         account: uid_t?,
         version: Int,
         approval: Data,
@@ -87,7 +87,7 @@ public enum HelperOperations {
 
     /// Why each item stayed in the Trash, keyed by its path there; empty once every item is back at its destination.
     /// `trashPaths` and `destinations` pair up in order, which is the order the items go back in.
-    public static func putBack(
+    static func putBack(
         account: uid_t?,
         version: Int,
         approval: Data,
@@ -128,7 +128,7 @@ public enum HelperOperations {
 
     /// Nil once the helper's ledger is in the caller's Trash, otherwise why it isn't. No approval counts here: only an
     /// administrator's own account takes the record of what the helper moved.
-    public static func moveLedgerToTrash(
+    static func moveLedgerToTrash(
         account: uid_t?,
         version: Int,
         caller: Caller,
@@ -161,7 +161,7 @@ public enum HelperOperations {
 
     /// Nil once the caller's Trash on the disk the helper moves on is there, made as macOS makes one when it wasn't,
     /// otherwise why it isn't.
-    public static func makeTrash(
+    static func makeTrash(
         account: uid_t?,
         version: Int,
         approval: Data,
@@ -184,7 +184,7 @@ public enum HelperOperations {
     }
 
     /// What `launchctl` is run with for `command` on the daemon `label`, or why it isn't run.
-    public static func daemonArguments(
+    static func daemonArguments(
         account: uid_t?,
         version: Int,
         approval: Data,
@@ -223,7 +223,7 @@ public enum HelperOperations {
 
     /// The team that signed the program each of the other vendors' daemons `labels` runs, keyed by label, read as root
     /// for an account kept out of those programs' folders; a label refused or without a team is left out.
-    public static func teamsOfDaemonPrograms(
+    static func teamsOfDaemonPrograms(
         account: uid_t?,
         version: Int,
         labels: [String],
@@ -265,7 +265,7 @@ public enum HelperOperations {
 
     /// Runs `launchctl` with `arguments` for `account`: nil once it ended well, otherwise what it said. 30 seconds,
     /// since `kickstart -k` waits for the job to exit and start again, and the helper never waits forever.
-    public static func launchctl(
+    static func launchctl(
         _ arguments: [String],
         for account: uid_t?,
         run: @Sendable ([String]) async -> Result<Subprocess.Output, Subprocess.Failure> = {
@@ -286,7 +286,7 @@ public enum HelperOperations {
     /// The interface the helper exports, with every collection it takes or gives back limited to strings.
     /// `NSXPCConnection.h` makes this optional for property list types, and here it keeps a client from sending
     /// anything else.
-    public static func exportedInterface() -> NSXPCInterface {
+    static func exportedInterface() -> NSXPCInterface {
         let interface = NSXPCInterface(with: (any PeelHelperProtocol).self)
         let trash = #selector((any PeelHelperProtocol).moveItemsToTrash(version:approval:atPaths:withReply:))
         interface.setClasses(classes(NSArray.self, NSString.self), for: trash, argumentIndex: 2, ofReply: false)

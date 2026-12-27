@@ -10,23 +10,12 @@ Thread.detachNewThread { [signatureRead] in
 }
 signatureRead.wait()
 
-// Clients must be signed by the helper's own team and be no older a build than the helper, so an older copy of Peel is
-// never served. A helper with no team or signed build does not run, nor one whose file was replaced since it started.
-guard let teamIdentifier = CodeSigning.currentTeam, let build = CodeSigning.currentBuild else {
+// Neither is known once the helper's file was replaced after it started, so such a helper does not run.
+guard let helper = HelperListener(
+    team: CodeSigning.currentTeam, build: CodeSigning.currentBuild,
+    on: NSXPCListener(machServiceName: HelperIdentity.machServiceName)
+) else {
     exit(EXIT_FAILURE)
 }
-
-let requirement = CodeSigning.requirement(
-    identifier: HelperIdentity.appIdentifier,
-    teamIdentifier: teamIdentifier,
-    minimumBuild: build
-)
-let listener = NSXPCListener(machServiceName: HelperIdentity.machServiceName)
-listener.setConnectionCodeSigningRequirement(requirement)
-let lifetime = HelperLifetime()
-let delegate = HelperListenerDelegate(lifetime: lifetime, codeSigningRequirement: requirement)
-listener.delegate = delegate
-HelperStart.run(build: build)
-listener.resume()
-lifetime.start()
+helper.start()
 dispatchMain()

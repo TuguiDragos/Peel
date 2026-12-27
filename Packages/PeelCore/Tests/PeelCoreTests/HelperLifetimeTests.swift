@@ -5,7 +5,7 @@ import Testing
 
 struct HelperLifetimeTests {
     /// Holds each scheduled idle check until the test runs it, so the order is the test's and never the clock's.
-    private final class Clock: Sendable {
+    final class Clock: Sendable {
         private let pending = Mutex<[@Sendable () -> Void]>([])
         let delays = Mutex<[TimeInterval]>([])
         let exits = Mutex(0)

@@ -699,7 +699,9 @@ public enum PrivilegedHelper {
         guard let teamIdentifier = CodeSigning.currentTeam else { return nil }
         let connection = NSXPCConnection(machServiceName: HelperIdentity.machServiceName, options: .privileged)
         connection.setCodeSigningRequirement(
-            CodeSigning.requirement(identifier: HelperIdentity.helperIdentifier, teamIdentifier: teamIdentifier)
+            CodeSigning.requirement(
+                identifier: HelperIdentity.helperIdentifier, teamIdentifier: teamIdentifier, minimumBuild: nil
+            )
         )
         return connection
     }

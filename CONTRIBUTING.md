@@ -103,8 +103,8 @@ Everything that decides and acts is in `Packages/PeelCore/`, with the tests.
 <br>
 
 - `Peel/`: the SwiftUI app, with its pages (`Views/`) and their models (`Model/`).
-- `PeelHelper/`: the privileged helper, which runs as root. Read its rules in [AGENTS.md](AGENTS.md) before
-  touching it.
+- `PeelHelper/`: the privileged helper, a thin entry point that runs as root. Read its rules in
+  [AGENTS.md](AGENTS.md) before touching it.
 - `PeelFinder/`: the sandboxed Finder Sync extension.
 - `PeelCLI/`: the `peel` command-line tool, a thin entry point.
 - `PeelTests/`: the tests for the app models, run inside Peel.

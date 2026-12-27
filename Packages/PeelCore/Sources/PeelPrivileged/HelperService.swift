@@ -1,28 +1,42 @@
 import Darwin
 import Foundation
-import PeelPrivileged
 
 final class HelperService: NSObject, PeelHelperProtocol {
     /// Tracks each request from its start until its reply is sent, so the helper never exits in the middle of one.
     private let lifetime: HelperLifetime
+    private let account: @Sendable () -> uid_t?
+    private let admission: @Sendable (uid_t?, Data) -> Result<HelperRequest.Caller, HelperRefusal>
+    private let ledger: @Sendable () -> HelperLedger?
 
-    init(lifetime: HelperLifetime) {
+    init(
+        lifetime: HelperLifetime,
+        account: @escaping @Sendable () -> uid_t? = { NSXPCConnection.current()?.effectiveUserIdentifier },
+        admission: @escaping @Sendable (uid_t?, Data) -> Result<HelperRequest.Caller, HelperRefusal> = {
+            HelperRequest.caller(user: $0, approval: $1)
+        },
+        ledger: @escaping @Sendable () -> HelperLedger? = { HelperLedger() }
+    ) {
         self.lifetime = lifetime
+        self.account = account
+        self.admission = admission
+        self.ledger = ledger
     }
 
     /// The account behind the connection the message came on, and its home folder, when it is an administrator or
     /// `approval` holds an administrator's approval now. It is asked for each message, so an account that stops being
     /// an administrator is refused from its next request. It says whose connection it is, not which process sent the
     /// message: `xpc_connection_create(3)` warns that a client can hand its connection to another process.
-    private static func caller(approval: Data = Data()) -> Result<HelperRequest.Caller, HelperRefusal> {
-        HelperRequest.caller(user: account, approval: approval)
+    private func caller(approval: Data) -> Result<HelperRequest.Caller, HelperRefusal> {
+        admission(account(), approval)
     }
-
-    private static var account: uid_t? { NSXPCConnection.current()?.effectiveUserIdentifier }
 
     /// The `peel` tool of the app the helper runs from, found from the program the kernel says it runs.
     private static let ownTool = RunningProgram.path(of: getpid())
         .flatMap(PrivilegedPathPolicy.peelTool(besideHelperAt:))
+
+    private static func policy(for caller: HelperRequest.Caller) -> PrivilegedPathPolicy {
+        PrivilegedPathPolicy(homeDirectory: caller.homeDirectory, ownTool: ownTool)
+    }
 
     private func tracked(_ finish: @escaping @Sendable (String?) -> Void) -> @Sendable (String?) -> Void {
         { [lifetime] answer in
@@ -43,9 +57,8 @@ final class HelperService: NSObject, PeelHelperProtocol {
     ) {
         lifetime.requestStarted()
         let result = HelperOperations.moveToTrash(
-            account: Self.account, version: version, approval: approval, paths: paths,
-            caller: Self.caller(approval:),
-            policy: { PrivilegedPathPolicy(homeDirectory: $0.homeDirectory, ownTool: Self.ownTool) }
+            account: account(), version: version, approval: approval, paths: paths, caller: caller(approval:),
+            policy: Self.policy(for:), ledger: ledger
         )
         finish(result.moved, result.failed)
         lifetime.requestFinished()
@@ -60,9 +73,8 @@ final class HelperService: NSObject, PeelHelperProtocol {
     ) {
         lifetime.requestStarted()
         finish(HelperOperations.putBack(
-            account: Self.account, version: version, approval: approval, from: trashPaths, to: destinations,
-            caller: Self.caller(approval:),
-            policy: { PrivilegedPathPolicy(homeDirectory: $0.homeDirectory) }
+            account: account(), version: version, approval: approval, from: trashPaths, to: destinations,
+            caller: caller(approval:), policy: Self.policy(for:), ledger: ledger
         ))
         lifetime.requestFinished()
     }
@@ -70,16 +82,15 @@ final class HelperService: NSObject, PeelHelperProtocol {
     func moveLedgerToTrash(version: Int, withReply finish: @escaping @Sendable (String?) -> Void) {
         lifetime.requestStarted()
         tracked(finish)(HelperOperations.moveLedgerToTrash(
-            account: Self.account, version: version, caller: Self.caller(approval:),
-            policy: { PrivilegedPathPolicy(homeDirectory: $0.homeDirectory) }
+            account: account(), version: version, caller: caller(approval:), policy: Self.policy(for:)
         ))
     }
 
     func makeTrash(version: Int, approval: Data, withReply finish: @escaping @Sendable (String?) -> Void) {
         lifetime.requestStarted()
         tracked(finish)(HelperOperations.makeTrash(
-            account: Self.account, version: version, approval: approval, caller: Self.caller(approval:),
-            policy: { PrivilegedPathPolicy(homeDirectory: $0.homeDirectory) }
+            account: account(), version: version, approval: approval, caller: caller(approval:),
+            policy: Self.policy(for:)
         ))
     }
 
@@ -88,7 +99,7 @@ final class HelperService: NSObject, PeelHelperProtocol {
     ) {
         lifetime.requestStarted()
         finish(HelperOperations.teamsOfDaemonPrograms(
-            account: Self.account, version: version, labels: labels, caller: Self.caller(approval:)
+            account: account(), version: version, labels: labels, caller: caller(approval:)
         ))
         lifetime.requestFinished()
     }
@@ -102,11 +113,11 @@ final class HelperService: NSObject, PeelHelperProtocol {
     ) {
         lifetime.requestStarted()
         let reply = tracked(finish)
-        let account = Self.account
+        let account = self.account()
         let arguments: [String]
         switch HelperOperations.daemonArguments(
             account: account, version: version, approval: approval, command: command, label: label,
-            caller: Self.caller(approval:)
+            caller: caller(approval:)
         ) {
         case .success(let given): arguments = given
         case .failure(let refused): return reply(refused.rawValue)

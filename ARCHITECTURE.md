@@ -65,8 +65,8 @@ whole suite without building the app.
   Trash, and what is refused.
 - `Packages/PeelCore/Sources/PeelPrivileged/ProtectedData.swift` and `PrivilegedPathPolicy.swift`: what nothing may
   remove, and what the helper may touch.
-- `Packages/PeelCore/Sources/PeelPrivileged/HelperOperations.swift`: the helper operations, which
-  `PeelHelper/HelperService.swift` serves over XPC.
+- `Packages/PeelCore/Sources/PeelPrivileged/HelperOperations.swift`: the helper operations. `HelperListener.swift`,
+  beside it, takes the connections of Peel, and `HelperService.swift` serves the requests that come on them.
 - `Packages/PeelCore/Sources/PeelCommandLine/PeelCommand.swift`, which registers the `peel` commands kept in
   `Commands/`, and `Support/Cleanup.swift`, the one path every command that removes what a scan found goes through.
 
@@ -573,8 +573,8 @@ asks the person to approve it once. It talks to the app over XPC.
   administrator for each action. Peel asks for that approval once per action, in a macOS window
   (`AdministratorConsent`, for `system.privilege.admin`), and the helper checks the account again with each message.
 - **Only Peel.** It accepts only a copy of Peel that the same team signed and whose build is not older than its own.
-  That is checked when a connection opens and for every message after it. A released helper refuses a build that can
-  be debugged.
+  That is checked when a connection opens and for every message after it (`HelperListener`). A released helper refuses
+  a build that can be debugged.
 - **Only the real helper runs.** launchd starts the helper only when its program is a build of the helper that the
   team signed (`SpawnConstraint` in its launchd property list).
 - **What it knows of itself.** The team and the build it asks of Peel are those of its own signature, which macOS reads

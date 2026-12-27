@@ -1,14 +1,7 @@
 import Foundation
 
 /// What the helper does before it takes its first request.
-public enum HelperStart {
-    public static func run(build: String) {
-        run(
-            build: build, folder: HelperLedger.defaultFolder, earlierFolder: HelperLedger.earlierFolder,
-            isADebugBuild: CodeSigning.isADebugBuild, homeDirectory: UserAuthorization.homeDirectory(of:)
-        )
-    }
-
+enum HelperStart {
     static func run(
         build: String,
         folder: String,
