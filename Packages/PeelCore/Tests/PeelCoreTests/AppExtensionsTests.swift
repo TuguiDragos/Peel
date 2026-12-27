@@ -44,6 +44,27 @@ struct AppExtensionsTests {
         #expect(extensionOf(nil).turnedOnAndOffIn == .unlisted)
     }
 
+    @Test func readsAnExtensionsNameAgainAfterAnUpdate() throws {
+        let directory = try TemporaryDirectory()
+        let appex = try directory.directory("Example.app/Contents/PlugIns/Share.appex")
+        let info: [String: Any] = ["CFBundleIdentifier": "org.example.share", "CFBundleName": "Share"]
+        func write(_ value: [String: Any], to path: String) throws {
+            try directory.file(
+                "Example.app/Contents/PlugIns/Share.appex/Contents/\(path)",
+                contents: PropertyListSerialization.data(fromPropertyList: value, format: .xml, options: 0)
+            )
+        }
+        func named(_ name: String) throws -> String {
+            try write(["CFBundleDisplayName": name], to: "Resources/en.lproj/InfoPlist.strings")
+            return AppExtensions.name(of: appex, info: info)
+        }
+        try write(info, to: "Info.plist")
+
+        #expect(try named("Old Share") == "Old Share")
+        #expect(try named("New Share") == "New Share")
+        #expect(try named(" ") == "Share")
+    }
+
     @Test func knowsTheAppAnExtensionCameWith() {
         func part(_ path: String) -> AppExtension {
             AppExtension(

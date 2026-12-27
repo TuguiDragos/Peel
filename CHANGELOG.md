@@ -1107,6 +1107,7 @@ Every change is below, in detail.
   the extension.
 - The page of a system extension opened right after Peel starts no longer gives a step that changes once the apps are
   read.
+- An extension shows its new name after an update of its app while Peel is open. It kept the old one until Peel quit.
 
 #### Every page
 
