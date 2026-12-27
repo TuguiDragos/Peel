@@ -655,7 +655,9 @@ struct AppDetailView: View {
     private func remove(_ request: RemovalRequest, unasked: Bool = false) async {
         let plan = plan
         defer { plan.question.finish() }
-        guard await plan.processesToQuit().isEmpty else { return requestRemoval(again: true) }
+        guard await Navigator.shared.holdingRequests({ await plan.processesToQuit() }).isEmpty else {
+            return requestRemoval(again: true)
+        }
         let result = await library.whileRemovingApps { await progress.run(toMove: request.urls.count) {
             await QuitGuard.shared.run {
                 // The one step that goes before the move: `tccutil` only finds an app that is still in its place.

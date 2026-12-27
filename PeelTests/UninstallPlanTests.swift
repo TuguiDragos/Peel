@@ -52,6 +52,7 @@ extension NavigatorTests {
             let questions = UninstallQuestions(beforeQuitting: row[1] == "yes", beforeMoving: row[0] == "yes")
             let isOpen = row[2] == "yes"
             let page = Page(open: isOpen ? try RunningApp() : nil)
+            defer { page.leave() }
             page.hasAWarning = row[3] == "yes"
             if row[4] == "no" { page.request = RemovalRequest(urls: [Page.file], sizes: [:]) }
 
@@ -92,6 +93,7 @@ extension NavigatorTests {
 
             #expect(page.moved.isEmpty && !page.question.isRemoving && !page.quitting.isWaiting)
             #expect(app.timesAskedToQuit == (moment == "before the app is asked to quit" ? 0 : 1))
+            try await until("a request from outside goes through") { Self.requestsGoThrough }
             app.end()
         }
 
@@ -102,6 +104,58 @@ extension NavigatorTests {
             try await until("the page scans") { page.scans == 1 }
             try await aLaterPressMoves()
             #expect(page.moved.isEmpty && !page.question.isRemoving)
+            try await until("a request from outside goes through") { Self.requestsGoThrough }
+        }
+
+        private static var requestsGoThrough: Bool { Navigator.shared.mayApplyRequests(windowHasASheet: false) }
+
+        /// Until the person has answered, or the move has begun, it would take the page away, and the removal with it.
+        @Test(.untilItIsAHang, arguments: [true, false], [true, false])
+        func aRequestFromOutsideWaitsFromThePressOn(asksToQuit: Bool, asksToMove: Bool) async throws {
+            try await until("nothing holds it") { Self.requestsGoThrough }
+            let page = Page(open: try RunningApp())
+            var wentThrough: [String] = []
+            func look(_ moment: String) {
+                if Self.requestsGoThrough { wentThrough.append(moment) }
+            }
+            page.asLooking = { look("while the page looks for open apps") }
+            page.asScanning = { _ in look("while the page scans") }
+            var goesThroughAsItMoves: Bool?
+            page.asMoving = { goesThroughAsItMoves = Self.requestsGoThrough }
+
+            page.press(asking: UninstallQuestions(beforeQuitting: asksToQuit, beforeMoving: asksToMove))
+            look("right after the press")
+            if asksToQuit {
+                try await until("Peel asks to quit the app") { page.quitting.isAsking }
+                look("under the question about the app")
+                page.quitting.isAsking = false
+                look("between that question and the quit")
+                page.quitting.quit()
+            }
+            try await until("the question, or the move") { page.hasArrived }
+
+            if asksToMove {
+                look("under the question about the move")
+                page.question.isAsking = false
+            }
+            try await until("it goes through") { Self.requestsGoThrough }
+            #expect(wentThrough.isEmpty)
+            #expect(goesThroughAsItMoves == (asksToMove ? nil : true))
+        }
+
+        @Test(.untilItIsAHang) func aRequestFromOutsideGoesThroughOnceThePersonGivesUp() async throws {
+            let app = try RunningApp(quitsWhenAsked: false), page = Page(open: app)
+            defer { app.end() }
+            for asksToQuit in [true, false] {
+                page.press(asking: UninstallQuestions(beforeQuitting: asksToQuit, beforeMoving: true))
+                try await until("the page waits") { asksToQuit ? page.quitting.isAsking : page.quitting.isWaiting }
+                #expect(!Self.requestsGoThrough)
+
+                page.quitting.isAsking = false
+                page.quitting.giveUp()
+                try await until("it goes through") { Self.requestsGoThrough }
+                #expect(!page.hasArrived)
+            }
         }
 
         /// Another scan of the page, asked for by something else, stops the one the press waits for.
@@ -171,6 +225,7 @@ extension NavigatorTests {
         var open: RunningApp?
         var asLooking: () -> Void = {}
         var asScanning: (Int) async -> Void = { _ in }
+        var asMoving: () -> Void = {}
         private(set) var looks = 0
         private(set) var scans = 0
         private(set) var moved: [RemovalRequest] = []
@@ -200,6 +255,7 @@ extension NavigatorTests {
             requestRemoval(quitting: quitting, again: again, asking: questions) {
                 await self.scan()
             } move: { request in
+                self.asMoving()
                 self.moved.append(request)
             }
         }

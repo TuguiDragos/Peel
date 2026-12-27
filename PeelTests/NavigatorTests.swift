@@ -8,15 +8,21 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct NavigatorTests {
-    @Test func aRequestFromOutsideWaitsUnderASheetAndWhileSomethingWaitsForAQuit() {
+    @Test func aRequestFromOutsideWaitsUnderASheetAndUntilNothingHoldsIt() async {
         let navigator = Navigator.shared
-        let waiter = NSObject()
-
         #expect(navigator.mayApplyRequests(windowHasASheet: false))
         #expect(!navigator.mayApplyRequests(windowHasASheet: true))
-        navigator.noteWaitingForAQuit(waiter, true)
-        #expect(!navigator.mayApplyRequests(windowHasASheet: false))
-        navigator.noteWaitingForAQuit(waiter, false)
+
+        let letGo = navigator.holdRequests()
+        let mayDuring = await navigator.holdingRequests { navigator.mayApplyRequests(windowHasASheet: false) }
+        #expect(!mayDuring && !navigator.mayApplyRequests(windowHasASheet: false))
+        letGo()
+        #expect(navigator.mayApplyRequests(windowHasASheet: false))
+
+        let another = navigator.holdRequests()
+        letGo()
+        #expect(!navigator.mayApplyRequests(windowHasASheet: false), "it lets go of its own hold alone")
+        another()
         #expect(navigator.mayApplyRequests(windowHasASheet: false))
     }
 
@@ -97,7 +103,7 @@ struct NavigatorTests {
     private static func changesWhatTheWindowFollows(_ change: () -> Void) -> Bool {
         let changed = Mutex(false)
         withObservationTracking {
-            _ = Navigator.shared.waitingForAQuit
+            _ = Navigator.shared.holdsRequests
         } onChange: {
             changed.withLock { $0 = true }
         }

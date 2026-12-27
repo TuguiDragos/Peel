@@ -21,25 +21,34 @@ extension UninstallPlan {
         move: @escaping (RemovalRequest) async -> Void
     ) {
         let started = question.started
+        let letRequestsGo = Navigator.shared.holdRequests()
         Task {
+            defer { letRequestsGo() }
             let open = await processesToQuit()
-            guard question.isOnScreen else { return }
-            quitting.check(open, asking: questions.beforeQuitting, again: again) { [self] in
-                Task {
-                    if !open.isEmpty {
-                        await rescan()
-                        // Another scan took the place of that one, and its answer is still on its way.
-                        if scanRun.isRunning { await rescan() }
-                        guard !scanRun.wasStopped else { return }
-                    }
-                    let request = self.request
-                    let warns = warns(moving: request.urls)
-                    if question.goOn(with: request, asking: questions, warns: warns, pressedAt: started) {
-                        await move(request)
-                    }
-                }
+            guard question.isOnScreen,
+                  await quitting.haveQuit(open, asking: questions.beforeQuitting, again: again) else { return }
+            if !open.isEmpty {
+                await rescan()
+                // Another scan took the place of that one, and its answer is still on its way.
+                if scanRun.isRunning { await rescan() }
+                guard !scanRun.wasStopped else { return }
+            }
+            let request = self.request
+            let warns = warns(moving: request.urls)
+            if question.goOn(with: request, asking: questions, warns: warns, pressedAt: started) {
+                letRequestsGo()
+                await move(request)
+            } else {
+                await question.closes()
             }
         }
+    }
+}
+
+extension RemovalQuestion {
+    /// Returns once the question has closed, or at once while it isn't up.
+    func closes() async {
+        for await isAsking in Observations({ self.isAsking }) where !isAsking { return }
     }
 }
 

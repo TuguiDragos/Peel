@@ -951,8 +951,9 @@ question Select All asks. Each holds for the page of an app and the page of seve
   moves, leaves a root certificate trusted, has a command to run first, or leaves something in `/etc` or `/opt`. Peel
   shows it before the move, in the question or on the page the question points to, and nothing moves until you answer.
 - **A press counts for its page.** When you leave the page while Peel waits for an app to quit, or while it looks again
-  at what the app left, nothing moves. A key held down is one press, and a second press does nothing while the first
-  still moves.
+  at what the app left, nothing moves. A link, a Shortcut, a notification, or Uninstall with Peel in Finder never
+  leaves it for you: the page it asks for waits until you have answered, or the move has begun. A key held down is one
+  press, and a second press does nothing while the first still moves.
 - **What went is named.** The page of Applications names what went to the Trash, with Undo beside it, until you undo it,
   another removal follows, or some of it has left the Trash when you come back to Peel.
 

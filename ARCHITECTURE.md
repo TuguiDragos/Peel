@@ -191,7 +191,8 @@ The page shows every match with its reason.
   (`UninstallPlan.requestRemoval`). The questions the person left on in Settings > Applications (`UninstallQuestions`)
   decide whether Peel asks before an open app quits, and whether it asks, only warns, or moves at once
   (`RemovalQuestion.goOn`). What makes it warn is `Uninstallation.warns(moving:)`. A press moves nothing once its page
-  is gone.
+  is gone, so a request from outside Peel for another page waits until the person has answered, or the move has begun
+  (`Navigator.holdRequests`).
 - **The question freezes what it asks about,** and the move takes exactly that (`RemovalQuestion`). `RemovalQuestion`
   also runs one removal at a time, and holds the scans of the page until the removal is over.
 - **The app has to quit first** (`RunningCopies.toQuit`). Its extensions do not have to quit, since they run on for

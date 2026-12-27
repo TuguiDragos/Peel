@@ -40,18 +40,21 @@ struct PackageDetailView: View {
 
     /// Asks the question once the apps among the selected items have quit, as the page of an app does.
     private func requestRemoval() {
+        let letRequestsGo = Navigator.shared.holdRequests()
         Task {
-            quitting.check(await processesToQuit(beforeMoving: request.urls)) {
-                let request = request
-                if !request.urls.isEmpty { question.ask(request) }
-            }
+            defer { letRequestsGo() }
+            guard await quitting.haveQuit(processesToQuit(beforeMoving: request.urls)) else { return }
+            let request = request
+            if !request.urls.isEmpty { question.ask(request) }
+            await question.closes()
         }
     }
 
     /// Moves what the question asked about. An app opened since then moves nothing: it is asked to quit again.
     private func remove(_ request: RemovalRequest) async {
         defer { question.finish() }
-        guard await processesToQuit(beforeMoving: request.urls).isEmpty else { return requestRemoval() }
+        guard await Navigator.shared.holdingRequests({ await processesToQuit(beforeMoving: request.urls) }).isEmpty
+        else { return requestRemoval() }
         let (result, stayed) = await history.moving(
             tool: .packages, source: receipt.identifier, sizes: request.sizes
         ) {
@@ -228,6 +231,7 @@ struct PackageDetailView: View {
         }
         .forceQuitOffer(quitting)
         .onDisappear { quitting.giveUp() }
+        .onDisappear { question.isAsking = false }
     }
 
     static func quitTitle(names: String, several: Bool) -> LocalizedStringResource {

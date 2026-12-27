@@ -559,6 +559,9 @@ Every change is below, in detail.
   move could take a file you had kept. What you change on the page of one app also holds once you select a second.
 - When the Peel helper stops answering for a moment, an app that needs it comes back as you had left it: what you
   deselected stays deselected, and an app you chose to keep stays out. Peel put its own suggestion back over both.
+- A removal that had an app quit first goes on when a link, a Shortcut, a notification, or Uninstall with Peel in Finder
+  asks for another page meanwhile. That page opened as soon as the app had quit, and Peel asked nothing, moved nothing,
+  and said nothing. It now opens once you have answered, or the move has begun. The same holds in Package Receipts.
 - The page of an app ends its search when something in your Library, such as a folder of audio plug-ins, is on a
   network disk that stopped answering, through a link or because the disk is mounted there, and lists what it could not
   read. The search never ended.

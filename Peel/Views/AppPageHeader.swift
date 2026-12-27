@@ -341,10 +341,10 @@ struct AppPageHeader: View {
     private func upgradeWithHomebrew() {
         guard let cask = library.cask(for: plan.app) else { return }
         let quit = QuitBeforeHomebrew([cask], library: library)
-        homebrew.quittingToUpgrade.check(quit.processes) {
+        Task {
             // Asked again once its apps have quit, since the exclusions can change meanwhile.
-            guard upgradeRefusal == nil else { return }
-            Task { await upgrade(cask, reopening: quit.reopen) }
+            guard await homebrew.quittingToUpgrade.haveQuit(quit.processes), upgradeRefusal == nil else { return }
+            await upgrade(cask, reopening: quit.reopen)
         }
     }
 

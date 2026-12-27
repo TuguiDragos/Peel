@@ -147,7 +147,7 @@ struct ContentView: View {
         .onChange(of: navigator.openedApps) { _, opened in
             if !opened.isEmpty { applyPendingRequest() }
         }
-        // A request that waited under a sheet, or for an app to quit, is applied once that is over.
+        // A request that waited under a sheet, or for a removal on its way, is applied once that is over.
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEndSheetNotification)) { notice in
             guard notice.object as? NSWindow === hostWindow.value else { return }
             Task { applyPendingRequest() }
@@ -156,8 +156,8 @@ struct ContentView: View {
             guard notice.object as? NSWindow === hostWindow.value else { return }
             applyPendingRequest()
         }
-        .onChange(of: navigator.waitingForAQuit.isEmpty) { _, isEmpty in
-            if isEmpty { applyPendingRequest() }
+        .onChange(of: navigator.holdsRequests) { _, holds in
+            if !holds { applyPendingRequest() }
         }
         // A request made while the window was closed (from a Shortcut, the Finder extension, or the menu bar
         // panel) is already set when this view appears, and `onChange` only fires on a change, so anything

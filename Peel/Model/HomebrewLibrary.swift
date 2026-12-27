@@ -640,9 +640,10 @@ final class HomebrewLibrary {
     func run(
         _ command: Command, afterQuitting quit: QuitBeforeHomebrew, if may: @escaping () -> Bool = { true }
     ) {
-        (command.isUpgrade ? quittingToUpgrade : quittingToUninstall).check(quit.processes) {
-            guard may() else { return }
-            Task { await self.run(command, reopening: quit.reopen) }
+        let quitting = command.isUpgrade ? quittingToUpgrade : quittingToUninstall
+        Task {
+            guard await quitting.haveQuit(quit.processes), may() else { return }
+            await run(command, reopening: quit.reopen)
         }
     }
 

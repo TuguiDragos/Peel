@@ -50,25 +50,31 @@ final class Navigator {
         defer { asksForNoChosenApp = false }
         return asksForNoChosenApp
     }
-    /// What waits for an app to quit before moving it. A request from outside Peel waits for it too, since the page it
-    /// would replace gives that move up when it goes.
-    private(set) var waitingForAQuit: Set<ObjectIdentifier> = []
 
-    func noteWaitingForAQuit(_ waiter: AnyObject, _ isWaiting: Bool) {
-        let waiter = ObjectIdentifier(waiter)
-        guard waitingForAQuit.contains(waiter) != isWaiting else { return }
-        if isWaiting {
-            waitingForAQuit.insert(waiter)
-        } else {
-            waitingForAQuit.remove(waiter)
-        }
+    /// What every request from outside Peel waits for: a removal on its way, which the page it would replace gives up
+    /// as it goes.
+    private var holds: Set<UUID> = []
+
+    var holdsRequests: Bool { !holds.isEmpty }
+
+    /// Has every request wait until what this returns is called. A second call does nothing.
+    func holdRequests() -> () -> Void {
+        let hold = UUID()
+        holds.insert(hold)
+        return { if self.holds.contains(hold) { self.holds.remove(hold) } }
     }
 
-    /// Whether a request from outside Peel may change the page now: not under a sheet or a question, where the menus
-    /// can't change it either, and not while something waits for an app to quit.
+    func holdingRequests<Answer>(_ work: () async -> Answer) async -> Answer {
+        let letGo = holdRequests()
+        defer { letGo() }
+        return await work()
+    }
+
+    /// Whether a request from outside Peel may change the page now. Under a sheet or a question the menus can't either.
     func mayApplyRequests(windowHasASheet: Bool) -> Bool {
-        !windowHasASheet && waitingForAQuit.isEmpty
+        !windowHasASheet && !holdsRequests
     }
+
     /// The main window and the page it shows, as `ContentView` gives them, for what asks while another window is in
     /// front, where the focused values of the menus say nothing.
     @ObservationIgnored weak var mainWindow: NSWindow?

@@ -20,9 +20,15 @@ final class QuitBeforeRemoving {
     var isOfferingToForce = false
     /// True from the moment they are asked to quit until none runs or the person gives up.
     private(set) var isWaiting = false {
-        didSet { Navigator.shared.noteWaitingForAQuit(self, isWaiting) }
+        didSet {
+            guard isWaiting != oldValue else { return }
+            letRequestsGo?()
+            letRequestsGo = isWaiting ? Navigator.shared.holdRequests() : nil
+        }
     }
-    @ObservationIgnored private var goOn: (() -> Void)?
+    @ObservationIgnored private var letRequestsGo: (() -> Void)?
+    /// Whoever waits in `haveQuit`.
+    @ObservationIgnored private var asker: CheckedContinuation<Bool, Never>?
     /// The window in front when the person asked, where the page goes on to ask its question.
     @ObservationIgnored private weak var window: NSWindow?
     @ObservationIgnored private var following: Task<Void, Never>?
@@ -67,28 +73,35 @@ final class QuitBeforeRemoving {
         return RemovalFailureAlert.listed(names.filter { seen.insert($0).inserted })
     }
 
-    /// Goes on at once when none of `processes` runs. Otherwise asks the person to quit them first, or without `asking`
-    /// quits them right away, once: an app found open `again` after that may be one that always opens itself.
-    func check(
-        _ processes: [NSRunningApplication], asking: Bool = true, again: Bool = false, then goOn: @escaping () -> Void
-    ) {
+    /// Answers whether none of `processes` runs, once the person has had them quit or has given up. Without `asking`
+    /// they quit right away, once: an app found open `again` after that may be one that always opens itself.
+    func haveQuit(_ processes: [NSRunningApplication], asking: Bool = true, again: Bool = false) async -> Bool {
         if !again { hasQuitUnasked = false }
         let open = processes.filter { !$0.isTerminated }
-        guard !open.isEmpty else { return goOn() }
+        guard !open.isEmpty else { return true }
+        answer(false)
         running = open
         nameOfProcess = Dictionary(open.map { ($0.processIdentifier, Self.name(of: $0)) }) { first, _ in first }
         ended = []
-        self.goOn = goOn
         window = NSApp.keyWindow
-        if asking || hasQuitUnasked {
-            isAsking = true
-        } else {
-            hasQuitUnasked = true
-            quit()
+        return await withCheckedContinuation { asker in
+            self.asker = asker
+            if asking || hasQuitUnasked {
+                isAsking = true
+            } else {
+                hasQuitUnasked = true
+                quit()
+            }
         }
     }
 
-    /// Asks each process to quit, as Quit in its menu would, and goes on once none runs.
+    private func answer(_ haveQuit: Bool) {
+        let asker = asker
+        self.asker = nil
+        asker?.resume(returning: haveQuit)
+    }
+
+    /// Asks each process to quit, as Quit in its menu would, and answers once none runs.
     func quit() {
         follow { _ = $0.terminate() }
     }
@@ -98,16 +111,15 @@ final class QuitBeforeRemoving {
         follow { _ = $0.forceTerminate() }
     }
 
-    /// Stops waiting, and nothing goes on.
     func giveUp() {
         following?.cancel()
         following = nil
-        goOn = nil
         isWaiting = false
         isOfferingToForce = false
+        answer(false)
     }
 
-    /// Does `act` to each process still running and goes on once the kernel has seen every one end, watching from
+    /// Does `act` to each process still running and answers once the kernel has seen every one end, watching from
     /// before `act` so that no end is missed.
     private func follow(doing act: (NSRunningApplication) -> Void) {
         following?.cancel()
@@ -128,10 +140,8 @@ final class QuitBeforeRemoving {
             guard !Task.isCancelled else { return }
             isWaiting = false
             isOfferingToForce = false
-            let goOn = goOn
-            self.goOn = nil
             await Self.untilNoSheet(on: window)
-            goOn?()
+            answer(true)
         }
     }
 
