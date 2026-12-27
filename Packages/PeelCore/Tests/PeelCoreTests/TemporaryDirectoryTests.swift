@@ -20,6 +20,21 @@ struct TemporaryDirectoryTests {
         #expect(found.count > elsewhere.count && elsewhere.isEmpty, "\(elsewhere.sorted().joined(separator: "\n"))")
     }
 
+    @Test func aTestKeepsItsFolderUntilItEnds() throws {
+        let folder = URL(filePath: #filePath).deletingLastPathComponent()
+        let walk = try #require(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
+        var letGoAtOnce: [String] = []
+        for case let file as URL in walk where file.pathExtension == "swift" {
+            let lines = try String(contentsOf: file, encoding: .utf8)
+                .split(separator: "\n", omittingEmptySubsequences: false)
+            for (index, line) in lines.enumerated()
+            where line.contains("try TemporaryDirectory()") && !line.contains("= try TemporaryDirectory()") {
+                letGoAtOnce.append("\(file.lastPathComponent):\(index + 1)")
+            }
+        }
+        #expect(letGoAtOnce.isEmpty, "Give the folder a name: \(letGoAtOnce)")
+    }
+
     @Test func onlyTemporaryDirectoryMakesAFinderAlias() throws {
         let this = URL(filePath: #filePath)
         let folder = this.deletingLastPathComponent()

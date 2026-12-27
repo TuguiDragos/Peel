@@ -1954,6 +1954,7 @@ private nonisolated final class TestClock: Sendable {
         #expect(try await !toldWhile { await library.refresh() })
         #expect(try await toldWhile { await library.rescan() })
         library.recheck?.cancel()
+        await library.recheck?.value
         #expect(!library.isReadingAsAsked)
     }
 

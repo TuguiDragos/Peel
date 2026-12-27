@@ -106,7 +106,8 @@ struct KeptDockListsTests {
     }
 
     @Test func whatTheDockEmptiesAsItQuitsComesBack() async throws {
-        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: try TemporaryDirectory())
+        let directory = try TemporaryDirectory()
+        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: directory)
         #expect(dock.names(in: .persistent).count == 3, "this Dock saved nothing yet")
         dock.showOnlyWhatIsOpen(false)
 
@@ -117,7 +118,8 @@ struct KeptDockListsTests {
     }
 
     @Test func whatTheDockEmptiedLongBeforeComesBack() async throws {
-        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: try TemporaryDirectory())
+        let directory = try TemporaryDirectory()
+        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: directory)
         dock.save()
         #expect(dock.names(in: .persistent).isEmpty && dock.names(in: .others).isEmpty)
         dock.showOnlyWhatIsOpen(false)
@@ -141,7 +143,8 @@ struct KeptDockListsTests {
     }
 
     @Test func anAppKeptInTheDockMeanwhileStaysAfterTheOthers() async throws {
-        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: try TemporaryDirectory())
+        let directory = try TemporaryDirectory()
+        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: directory)
         dock.hold([Self.mail, Self.chess], in: .persistent)
         dock.showOnlyWhatIsOpen(false)
 
@@ -156,9 +159,8 @@ struct KeptDockListsTests {
     ])
     func anAppOpenedMeanwhileIsNotShownTwice(place: String, identifier: String?) async throws {
         let chess = Self.tile("/System/Applications/Chess.app", identifier: "org.example.chess")
-        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(
-            in: try TemporaryDirectory(), apps: [Self.calculator, chess]
-        )
+        let directory = try TemporaryDirectory()
+        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: directory, apps: [Self.calculator, chess])
         dock.hold([Self.tile(place, identifier: identifier), Self.mail], in: .recent)
         dock.showOnlyWhatIsOpen(false)
 
@@ -182,14 +184,16 @@ struct KeptDockListsTests {
     }
 
     @Test func anEmptyListNeverTakesThePlaceOfOneKept() async throws {
-        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: try TemporaryDirectory())
+        let directory = try TemporaryDirectory()
+        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: directory)
         dock.save()
 
         #expect(tiles.keeping(Self.lists, over: kept) == kept)
     }
 
     @Test func aListArrangedSinceTheSettingWasTurnedOffElsewhereStays() async throws {
-        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: try TemporaryDirectory())
+        let directory = try TemporaryDirectory()
+        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: directory)
         dock.save()
         dock.showOnlyWhatIsOpen(false)
         await dock.endTheDock(withoutSaving: true)
@@ -203,7 +207,8 @@ struct KeptDockListsTests {
     }
 
     @Test func aDockThatHasNotRestartedSinceStillGivesBackWhatItEmpties() async throws {
-        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: try TemporaryDirectory())
+        let directory = try TemporaryDirectory()
+        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: directory)
         dock.showOnlyWhatIsOpen(false)
         #expect(dock.names(in: .others) == ["Shared"], "this Dock saved nothing yet")
 
@@ -214,7 +219,8 @@ struct KeptDockListsTests {
     }
 
     @Test func aListMacOSDoesNotSaveStaysKept() async throws {
-        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: try TemporaryDirectory())
+        let directory = try TemporaryDirectory()
+        let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: directory)
         dock.save()
         dock.showOnlyWhatIsOpen(false)
         dock.refuse([.persistent])
@@ -281,7 +287,8 @@ struct KeptDockListsTests {
     }
 
     @Test func whatIsKeptReadsBackFromThePreferences() async throws {
-        let (_, _, kept) = await Self.onlyWhatIsOpen(in: try TemporaryDirectory())
+        let directory = try TemporaryDirectory()
+        let (_, _, kept) = await Self.onlyWhatIsOpen(in: directory)
         #expect(KeptDockLists(stored: kept.stored) == kept)
         #expect(Set(kept.stored.keys) == ["persistent-apps", "persistent-others"])
         #expect(KeptDockLists(stored: ["org.example.list": Data(), "persistent-apps": 5]).isEmpty)
