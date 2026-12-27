@@ -584,11 +584,11 @@ struct GeneralSettingsView: View {
                     }
                     if !selfUninstall.isRunning {
                         if exclusions.exclusions.isUnreadable {
-                            Text(verbatim: exclusions.nothingMovesUntilStartedOver)
+                            Text(verbatim: exclusions.nothingMovesUntilRead)
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
                         } else if let why = history.readProblem {
-                            Text(verbatim: why.said(after: String(localized: "Peel removes nothing until you start History over, so that everything it moves can be put back."), about: history.historyFile))
+                            Text(verbatim: history.nothingMovesUntilRead(why))
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
                         } else if let problem = history.writeProblem {

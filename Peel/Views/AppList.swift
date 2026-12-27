@@ -205,7 +205,7 @@ private struct AppListNotice: View {
         case .teamRecordUnreadable:
             Notice(
                 title: Text("Peel can’t read its record of who signs your apps"),
-                detail: Text(verbatim: whyTheRecord(String(localized: "Until you start the record over, Peel can’t warn you when an app’s signer changes. Starting over keeps the old file beside a new one.")))
+                detail: Text(verbatim: whyTheRecord(String(localized: "Peel cannot warn you when the signer of an app changes until the record can be read or you start it over. Starting over keeps the old file beside a new one.")))
             ) {
                 StartOverButton(file: library.teamRecordFile, startedOver: "Started the record of who signs your apps over.") {
                     await library.startTeamRecordOver()

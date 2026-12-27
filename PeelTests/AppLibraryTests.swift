@@ -1893,6 +1893,30 @@ private nonisolated final class TestClock: Sendable {
         #expect(library.whyListOfFoldersUnreadable == nil)
     }
 
+    @Test func asksAgainWhoSignsTheAppsOnceTheRecordCanBeRead() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let record = TeamRegistry(url: folder.appending(path: "teams.json"))
+        let library = AppLibrary(
+            defaults: made.defaults,
+            releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "release-notes.json")),
+            appFolders: AppFolders(url: folder.appending(path: "app-folders.json")),
+            appMemory: AppMemory(url: folder.appending(path: "apps.json")),
+            teamRegistry: record
+        )
+        try Data("not a record".utf8).write(to: record.url)
+        await library.checkSigningTeams()
+        #expect(library.teamRecordProblem == .unreadable(.damaged))
+
+        try Data("{}".utf8).write(to: record.url)
+        await library.checkSigningTeamsAgainIfNotRecorded()
+
+        #expect(library.teamRecordProblem == nil)
+    }
+
     @Test func theChosenFoldersAreJudgedByTheReadingsAndNotWhenTheLibraryIsMade() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         let tools = folder.appending(path: "Tools", directoryHint: .isDirectory)

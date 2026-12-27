@@ -22,6 +22,17 @@ import Testing
         #expect(checker.problems.isEmpty, "\(checker.problems.prefix(40).map(\.description).joined(separator: "\n"))")
     }
 
+    @Test func noSentenceSaysThatOnlyStartingOverHelps() throws {
+        let checker = CatalogChecker(root: Self.repository, required: [])
+        let file = checker.load("Localization/Peel/Localizable.xcstrings")
+        let strings = try #require(file?["strings"] as? [String: [String: Any]])
+
+        let alone = strings.filter { $0.value["extractionState"] as? String != "stale" }.keys
+            .filter { $0.localizedCaseInsensitiveContains("until you start") }
+
+        #expect(alone.isEmpty, "\(alone.sorted().joined(separator: "\n"))")
+    }
+
     /// Every text of an Info.plist that macOS shows, the permission prompts and the copyright, is in its InfoPlist
     /// catalog, or macOS shows it in English in every language.
     @Test(arguments: [

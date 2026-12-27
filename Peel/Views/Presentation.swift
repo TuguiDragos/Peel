@@ -701,16 +701,22 @@ extension OrphanLibrary {
     /// why.
     func ownersNotSaved(_ why: FileProblem?) -> String {
         let said = owners == nil
-            ? String(localized: "Peel cannot read its list of the orphaned files you said belong to an app or a tool, so it lists them all. Start the list over in Settings > Exclusions.")
+            ? String(localized: "Peel cannot read its list of the orphaned files you said belong to an app or a tool, so it lists them all until it can or you start the list over in the Exclusions tab of Settings.")
             : String(localized: "Nothing changed.")
         return why.said(after: said, about: OrphanOwners.defaultURL)
     }
 }
 
 extension ExclusionsStore {
-    /// That nothing moves until the list starts over, then why it couldn't be read, when Peel knows.
-    var nothingMovesUntilStartedOver: String {
-        exclusions.whyUnreadable.said(after: String(localized: "Peel removes nothing and puts nothing back until you start the list over in Settings."), about: file)
+    /// That nothing moves while the list can't be read, then why it can't, when Peel knows.
+    var nothingMovesUntilRead: String {
+        exclusions.whyUnreadable.said(after: String(localized: "Peel removes nothing and puts nothing back until it can read your exclusions or you start the list over in Settings."), about: file)
+    }
+}
+
+extension RemovalHistoryStore {
+    func nothingMovesUntilRead(_ why: FileProblem) -> String {
+        why.said(after: String(localized: "Peel removes nothing until it can read History or you start it over, so that everything it moves can be put back."), about: historyFile)
     }
 }
 

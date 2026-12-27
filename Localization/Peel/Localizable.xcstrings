@@ -62361,6 +62361,7 @@
         }
       }
     },
+    "Files you said belong to an app or a tool are listed here again until Peel can read their list or you start it over in the Exclusions tab of Settings." : {},
     "Filters" : {
       "localizations" : {
         "cs" : {
@@ -183078,6 +183079,8 @@
         }
       }
     },
+    "Peel adds nothing to this list until it can be read or you start it over, since it is the only record of what stayed. Starting over keeps the old file beside a new one." : {},
+    "Peel adds nothing to this list until it can be read or you start it over. Starting over keeps the old file beside a new one." : {},
     "Peel already looks in the Applications folders and in the folders inside them, three levels deep.\n\n%@" : {
       "comment" : "In the alert when a folder can't be added to Settings > General > App Folders because it is an Applications folder or inside one. %@ is the list of the folders refused, one per line.",
       "localizations" : {
@@ -184675,7 +184678,9 @@
         }
       }
     },
+    "Peel cannot read its list of the orphaned files you said belong to an app or a tool, so it lists them all until it can or you start the list over in the Exclusions tab of Settings." : {},
     "Peel cannot read its list of the orphaned files you said belong to an app or a tool, so it lists them all. Start the list over in Settings > Exclusions." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -185312,6 +185317,7 @@
       }
     },
     "Peel cannot read your exclusions, so it puts nothing back. Start the list over in the Exclusions tab." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -186617,6 +186623,7 @@
         }
       }
     },
+    "Peel cannot warn you when the signer of an app changes until the record can be read or you start it over. Starting over keeps the old file beside a new one." : {},
     "Peel can’t look for duplicates in these folders." : {
       "localizations" : {
         "cs" : {
@@ -188888,7 +188895,9 @@
         }
       }
     },
+    "Peel compares nothing until it can read them or you start the list over in Settings, since it would read what you asked it to leave alone." : {},
     "Peel compares nothing until you start the list over in Settings, since it would read what you asked it to leave alone." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -209365,6 +209374,7 @@
         }
       }
     },
+    "Peel puts nothing back until it can read your exclusions or you start the list over in the Exclusions tab." : {},
     "Peel quits after this" : {},
     "Peel recommends leaving these at their defaults. Change one only if you know what it does." : {
       "localizations" : {
@@ -210002,7 +210012,9 @@
         }
       }
     },
+    "Peel removes nothing and puts nothing back until it can read your exclusions or you start the list over in Settings." : {},
     "Peel removes nothing and puts nothing back until you start the list over in Settings." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -210108,6 +210120,7 @@
         }
       }
     },
+    "Peel removes nothing until it can read History or you start it over, so that everything it moves can be put back." : {},
     "Peel removes nothing until it can read History or you start over, so that everything it moves can be put back. Starting over keeps the old file beside the new one, and what it lists comes back only from the Trash in Finder." : {
       "localizations" : {
         "cs" : {
@@ -210215,6 +210228,7 @@
       }
     },
     "Peel removes nothing until you start History over, so that everything it moves can be put back." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -251199,6 +251213,7 @@
       }
     },
     "So they are listed here again. Start the list over in Settings > Exclusions." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -309465,6 +309480,7 @@
       }
     },
     "Until you start the list over, Peel adds nothing to it, since it is the only record of what stayed. Starting over keeps the old file beside a new one." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -309571,6 +309587,7 @@
       }
     },
     "Until you start the list over, Peel adds nothing to it. Starting over keeps the old file beside a new one." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -309677,6 +309694,7 @@
       }
     },
     "Until you start the record over, Peel can’t warn you when an app’s signer changes. Starting over keeps the old file beside a new one." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

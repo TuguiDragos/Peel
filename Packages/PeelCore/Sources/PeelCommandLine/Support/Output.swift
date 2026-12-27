@@ -426,7 +426,8 @@ extension RemovalLogProblem {
         switch self {
         case .damaged(let setAside): "History was damaged, so it was kept as \(Output.plain(Output.path(setAside))) and started again."
         case .unreadable(let why):
-            "History couldn't be read, so Peel moves nothing until you start it over in the Peel app's History." + why.sentence
+            "History could not be read, so Peel moves nothing until it can be read or you start it over on the History page of the Peel app."
+                + why.sentence
         case .couldNotRecord(let why): "History couldn't be saved, so the last removal isn't in it." + why.sentence
         case .couldNotUpdate(let why): "History couldn't be saved, so what was put back is still listed in it." + why.sentence
         case .journalSetAside(let setAside):
@@ -463,8 +464,8 @@ extension RefusalLogProblem {
             "The list of refusals was damaged, so it was kept as \(Output.plain(Output.path(setAside)))"
                 + " and started again."
         case .unreadable(let why):
-            "The list of refusals couldn't be read, so Peel writes nothing to it until you clear it with"
-                + " `peel history --refused --clear` or start it over in the Peel app's History." + why.sentence
+            "The list of refusals could not be read, so Peel writes nothing to it until it can be read, or until you clear it"
+                + " with `peel history --refused --clear` or start it over on the History page of the Peel app." + why.sentence
         case .couldNotRecord(let why):
             "The list of refusals couldn't be saved, so what stayed this time isn't in it." + why.sentence
         }
@@ -478,8 +479,8 @@ extension HomebrewDeletionLog.Problem {
             "The list of what Homebrew deleted was damaged, so it was kept as \(Output.plain(Output.path(setAside)))"
                 + " and started again."
         case .unreadable(let why):
-            "The list of what Homebrew deleted couldn't be read, so Peel writes nothing to it until you start it over"
-                + " in the Peel app's History." + why.sentence
+            "The list of what Homebrew deleted could not be read, so Peel writes nothing to it until it can be read or you"
+                + " start it over on the History page of the Peel app." + why.sentence
         case .couldNotRecord(let why):
             "The list of what Homebrew deleted couldn't be saved, so the last command isn't in it." + why.sentence
         }

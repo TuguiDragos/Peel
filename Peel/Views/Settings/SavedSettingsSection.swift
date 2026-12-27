@@ -140,7 +140,7 @@ struct SavedSettingsSection: View {
         switch refusal {
         case .exclusionsNotKnown?:
             exclusionsUnreadable
-                ? String(localized: "Peel cannot read your exclusions, so it puts nothing back. Start the list over in the Exclusions tab.")
+                ? String(localized: "Peel puts nothing back until it can read your exclusions or you start the list over in the Exclusions tab.")
                 : String(localized: "Checking…")
         case .excluded?:
             String(localized: "This app is excluded, so Peel leaves its settings alone. Change that in the Exclusions tab.")
@@ -204,7 +204,7 @@ struct SavedSettingsSection: View {
         case .exclusionsNotKnown:
             failure = Failure(
                 title: String(localized: "Peel couldn’t read your exclusions"),
-                message: exclusions.nothingMovesUntilStartedOver
+                message: exclusions.nothingMovesUntilRead
             )
         case .excluded:
             failure = Failure(

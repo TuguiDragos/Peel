@@ -45,7 +45,7 @@ struct RemovalsHeldBanner: View {
         if held == .exclusionsUnreadable {
             Notice(
                 title: Text("Peel couldn’t read your exclusions"),
-                detail: Text(verbatim: exclusions.nothingMovesUntilStartedOver)
+                detail: Text(verbatim: exclusions.nothingMovesUntilRead)
             ) {
                 Button("Open Peel Settings") { SettingsPane.exclusions.open(with: openSettings) }
             }
@@ -54,7 +54,7 @@ struct RemovalsHeldBanner: View {
         } else if case .historyUnreadable(let why) = held, !isOnHistoryPage {
             Notice(
                 title: Text("Peel couldn’t read History"),
-                detail: Text(verbatim: why.said(after: String(localized: "Peel removes nothing until you start History over, so that everything it moves can be put back."), about: history.historyFile))
+                detail: Text(verbatim: history.nothingMovesUntilRead(why))
             ) {
                 Button("Open History") {
                     Navigator.shared.requestedTool = .history

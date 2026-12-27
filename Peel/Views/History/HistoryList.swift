@@ -420,7 +420,7 @@ private struct RefusalProblemNotice: View {
         case .unreadable(let why):
             Notice(
                 title: Text("The Not Moved list can’t be read"),
-                detail: Text(verbatim: why.said(after: String(localized: "Until you start the list over, Peel adds nothing to it, since it is the only record of what stayed. Starting over keeps the old file beside a new one."), about: history.refusalsFile))
+                detail: Text(verbatim: why.said(after: String(localized: "Peel adds nothing to this list until it can be read or you start it over, since it is the only record of what stayed. Starting over keeps the old file beside a new one."), about: history.refusalsFile))
             ) {
                 StartOverButton(file: history.refusalsFile, startedOver: "Started the Not Moved list over.") {
                     await history.startOverRefusals()

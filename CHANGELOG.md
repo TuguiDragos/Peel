@@ -1076,6 +1076,8 @@ Every change is below, in detail.
   link leads to it. Its copies were suggested, though nothing there can move.
 - When a scan leaves out groups because every copy in them stays, the page and `peel duplicates` say how many and why.
   When it left out all it found, they said that there were no duplicates.
+- A scan that could not start because Peel could not read your exclusions starts by itself once it can. The page went on
+  saying that it could not read them.
 
 #### iCloud Drive
 
@@ -1175,6 +1177,10 @@ Every change is below, in detail.
   on every page and in `peel`. It was selected and counted like any other, and refused only once you moved it. When
   your home folder is on a server, what is on that server still goes to your own Trash.
 - While a quit waits for a move to end, the bar says that Peel quits after it.
+- When Peel cannot read your exclusions, History, or another list of its own, it says that it goes on once it can read
+  the list again, such as after you correct the permissions of its file. It said that only Start Over helped, which
+  empties the list. `peel` says the same. While it cannot read the record of who signs your apps, or its list of the
+  orphaned files you said belong to an app, Peel tries again each time it comes forward.
 - A search field finds a name written with the dotless `ı` of Turkish when you type `i` or `I`, whatever the language of
   your Mac. File Search and `peel search` do too.
 - A row Peel recommended and no longer does leaves the selection when its page scans again, such as the `node_modules`

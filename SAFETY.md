@@ -1721,8 +1721,9 @@ Exclusions reach the Homebrew page too, since Homebrew deletes for good.
 
 ### When the saved list cannot be read
 
-If the saved list is there and cannot be read, Peel does not treat it as empty. It moves nothing until you start over
-in Settings, `peel` refuses, and the file it could not read is kept beside the new one.
+If the saved list is there and cannot be read, Peel does not treat it as empty. It moves nothing until it can read the
+list, or until you start the list over in Settings, which keeps the old file beside the new one. `peel` refuses
+meanwhile.
 
 </details>
 

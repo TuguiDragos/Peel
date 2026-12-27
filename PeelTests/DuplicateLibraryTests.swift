@@ -70,6 +70,27 @@ struct DuplicateLibraryTests {
         try await until("the list follows") { library.selectedURLs == [copies[1].url] }
     }
 
+    @Test(.untilItIsAHang) func aScanTheExclusionsHeldBackRunsOnceTheyCanBeRead() async throws {
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let file = made.folder.appending(path: "exclusions.json")
+        try Data("{".utf8).write(to: file)
+        let exclusions = ExclusionsStore(store: ExclusionStore(url: file))
+        await exclusions.load()
+        let library = DuplicateLibrary(defaults: made.defaults, exclusions: exclusions) { _, exclusions, _ in
+            DuplicateScan(groups: [], unreadableLocations: [], exclusionsNotKnown: !exclusions.isKnown)
+        }
+        library.folders = [URL(filePath: "/Users/me/Documents", directoryHint: .isDirectory)]
+        library.startScan()
+        try await until("the scan ends") { library.scan != nil && !library.isScanning }
+        #expect(library.scan?.exclusionsNotKnown == true)
+
+        await exclusions.startOver()
+        await library.leaveOut(exclusions.exclusions)
+
+        try await until("the scan asked for runs") { library.scan?.exclusionsNotKnown == false }
+    }
+
     @Test func aFolderKeepsItsNameWhileItsDiskDoesNotAnswer() async throws {
         let made = try MadeUpDefaults()
         defer { made.forget() }

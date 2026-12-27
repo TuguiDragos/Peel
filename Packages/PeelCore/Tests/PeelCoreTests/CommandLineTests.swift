@@ -2000,6 +2000,15 @@ struct CommandLineTests {
         #expect(HoldBack.tooManyToLookThrough.summary == words)
     }
 
+    @Test func namesStartingOverAsOneWayOnAndNotTheOnlyOne() {
+        let said = [
+            RemovalLogProblem.unreadable(nil).summary, RefusalLogProblem.unreadable(nil).summary,
+            HomebrewDeletionLog.Problem.unreadable(nil).summary,
+        ]
+
+        #expect(said.allSatisfy { $0.contains("until it can be read") }, "\(said)")
+    }
+
     @Test func aRefusalForAProgramUsingTheItemSaysWhatToQuitOrStop() {
         #expect(TrashFailure.Reason.heldOpen(by: ["node", "java"]).summary == "in use by node, java; quit them, then try again")
         #expect(TrashFailure.Reason.heldOpenByAJob(by: ["FigmaAgent"]).summary == "in use by FigmaAgent; quit it, or stop it in the Peel app's Background Items if it has no window, then try again")

@@ -24,7 +24,7 @@ struct OrphanList: View {
 
     static let ownersUnreadable: LocalizedStringResource = "Peel cannot read which app owns these files"
     static let ownersUnreadableNote: LocalizedStringResource =
-        "So they are listed here again. Start the list over in Settings > Exclusions."
+        "Files you said belong to an app or a tool are listed here again until Peel can read their list or you start it over in the Exclusions tab of Settings."
     static let appsNotKnown: LocalizedStringResource = "Peel cannot tell which apps are installed"
     static let otherAccounts: LocalizedStringResource = "This Mac has other accounts"
     static let otherAccountsNote: LocalizedStringResource =

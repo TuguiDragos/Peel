@@ -440,7 +440,7 @@ struct ResetSheet: View {
         case .exclusionsNotKnown:
             VStack(alignment: .leading, spacing: 2) {
                 StatusLabel(title: Text("Peel couldn’t read your exclusions"), tint: .red)
-                Text(verbatim: exclusions.nothingMovesUntilStartedOver)
+                Text(verbatim: exclusions.nothingMovesUntilRead)
             }
             .font(.callout)
             .foregroundStyle(.secondary)

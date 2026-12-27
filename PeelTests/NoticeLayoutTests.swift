@@ -111,7 +111,7 @@ struct NoticeLayoutTests {
         let frames = Frames()
         let view = Notice(
             title: Text(verbatim: "Peel couldn’t read your exclusions"), detail: nil,
-            step: "Peel removes nothing and puts nothing back until you start the list over in Settings."
+            step: "Peel removes nothing and puts nothing back until it can read your exclusions or you start the list over in Settings."
         ) {
             button("Open Peel Settings", into: frames)
         }

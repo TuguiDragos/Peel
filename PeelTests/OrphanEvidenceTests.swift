@@ -48,4 +48,42 @@ struct OrphanEvidenceTests {
         #expect(given.withLock { $0 } == [["tide"]])
         #expect(orphans.scannedAgainst == orphans.basis(of: apps))
     }
+
+    @Test func aGroupLeavesTheListOnceWhatItBelongsToCanBeRead() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: "PeelTests-\(UUID().uuidString)", directoryHint: .isDirectory
+        )
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let made = try MadeUpDefaults()
+        defer { made.forget() }
+        let app = InstalledApp(
+            url: folder.appending(path: "Tide.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.tide", name: "Tide"
+        )
+        let apps = AppLibrary(
+            defaults: made.defaults, releaseNotesStore: ReleaseNotesStore(url: folder.appending(path: "notes.json")),
+            appFolders: AppFolders(url: folder.appending(path: "app-folders.json")),
+            appMemory: AppMemory(url: folder.appending(path: "apps.json")), home: folder,
+            scanning: { _, _ in AppScan(apps: [app], unreadable: [], foldersLeftOut: []) }
+        )
+        await apps.load()
+        let homebrew = HomebrewLibrary()
+        await homebrew.loadKnownCasks(for: [])
+        let saved = OrphanOwners(url: folder.appending(path: "orphan-owners.json"))
+        #expect(saved.give("org.example.gone", to: .app("org.example.tide")) == .saved)
+        let whole = try Data(contentsOf: saved.url)
+        try Data("{".utf8).write(to: saved.url)
+        let orphans = OrphanLibrary(homebrew: homebrew, owners: saved) { _, _, owners, _ in
+            let gone = OrphanGroup(identifier: "org.example.gone", items: [])
+            return (OrphanScan(groups: owners.isEmpty ? [gone] : [], unreadableLocations: []), InstalledTools())
+        }
+        await orphans.refresh(from: apps)
+        #expect(orphans.owners == nil && orphans.scan?.groups.count == 1)
+
+        try whole.write(to: saved.url)
+        await orphans.readOwnersAgainIfUnread(from: apps)
+
+        #expect(orphans.owners?.count == 1 && orphans.scan?.groups.isEmpty == true)
+    }
 }

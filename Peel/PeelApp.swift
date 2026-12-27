@@ -280,6 +280,8 @@ struct PeelApp: App {
             Task { await library.refreshUnlessRecent() }
             // A system extension may have been removed, or approved, while another app was in front.
             Task { await library.readNeverMoved() }
+            Task { await library.checkSigningTeamsAgainIfNotRecorded() }
+            Task { await orphans.readOwnersAgainIfUnread(from: library) }
             // A watch that could not start, for want of Full Disk Access or for any other reason, is tried again.
             if watchesTrash, trashMonitor.status != .watching {
                 trashMonitor.start()

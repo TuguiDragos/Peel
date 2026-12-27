@@ -252,7 +252,7 @@ final class AppLibrary {
     private let answersWrittenEvery: Duration
     /// When the answer last written for each app came, so an answer a round held never replaces a later one.
     @ObservationIgnored private var answerArrivals: [InstalledApp.ID: ContinuousClock.Instant] = [:]
-    private let teamRegistry = TeamRegistry()
+    private let teamRegistry: TeamRegistry
     private let systemExtensions: AppExtensions.SystemExtensionsAnswer
     private let scan: @Sendable (AppFolders, URL) async -> AppScan
 
@@ -262,6 +262,7 @@ final class AppLibrary {
         releaseNotesStore: ReleaseNotesStore = ReleaseNotesStore(),
         appFolders: AppFolders = AppFolders(),
         appMemory: AppMemory = AppMemory(),
+        teamRegistry: TeamRegistry = TeamRegistry(),
         home: URL = .homeDirectory,
         systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS,
         scanning scan: @escaping @Sendable (AppFolders, URL) async -> AppScan = {
@@ -278,6 +279,7 @@ final class AppLibrary {
         self.releaseNotesStore = releaseNotesStore
         self.appFolders = appFolders
         self.appMemory = appMemory
+        self.teamRegistry = teamRegistry
         self.home = home
         folders = appFolders.load()
         sort = defaults.string(forKey: SettingsKey.applicationsSort).flatMap(AppSort.init(rawValue:)) ?? .name
@@ -1311,6 +1313,10 @@ final class AppLibrary {
             uniquingKeysWith: { first, _ in first }
         )
         teamRecordProblem = outcome.problem
+    }
+
+    func checkSigningTeamsAgainIfNotRecorded() async {
+        if teamRecordProblem != nil { await checkSigningTeams() }
     }
 
     func acknowledgeTeamChange(for app: InstalledApp) async {

@@ -139,7 +139,7 @@ struct DuplicateList: View {
                         ContentUnavailableView {
                             Label("Peel Could Not Read Your Exclusions", systemImage: "exclamationmark.triangle")
                         } description: {
-                            Text("Peel compares nothing until you start the list over in Settings, since it would read what you asked it to leave alone.")
+                            Text("Peel compares nothing until it can read them or you start the list over in Settings, since it would read what you asked it to leave alone.")
                         } actions: {
                             Button("Open Peel Settings") { SettingsPane.exclusions.open(with: openSettings) }
                         }

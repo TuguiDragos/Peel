@@ -41,10 +41,15 @@ final class OrphanLibrary {
     ) async -> Found
     private let scanFor: Scanning
     private let homebrew: HomebrewLibrary
+    private let savedOwners: OrphanOwners
 
-    init(homebrew: HomebrewLibrary, scanning scanFor: @escaping Scanning = OrphanLibrary.scan) {
+    init(
+        homebrew: HomebrewLibrary, owners: OrphanOwners = OrphanOwners(),
+        scanning scanFor: @escaping Scanning = OrphanLibrary.scan
+    ) {
         self.homebrew = homebrew
         self.scanFor = scanFor
+        savedOwners = owners
         readOwners()
     }
 
@@ -158,7 +163,7 @@ final class OrphanLibrary {
     /// Takes `group` out of the list, as the person said it belongs to `owner`. Nothing moves, and the group stays
     /// listed when the choice could not be saved.
     func give(_ group: OrphanGroup, to owner: OrphanOwner) -> ListChange {
-        let change = OrphanOwners().give(group.identifier, to: owner)
+        let change = savedOwners.give(group.identifier, to: owner)
         readOwners()
         guard change == .saved else { return change }
         if let scan {
@@ -171,7 +176,7 @@ final class OrphanLibrary {
 
     /// Lists `groups` again, forgetting what each was given to.
     func forget(_ groups: [String], from library: AppLibrary) async -> ListChange {
-        let change = OrphanOwners().take(groups)
+        let change = savedOwners.take(groups)
         guard change == .saved else {
             readOwners()
             return change
@@ -181,15 +186,21 @@ final class OrphanLibrary {
     }
 
     func startOwnersOver() -> StartOver {
-        let answer = OrphanOwners().startOver()
+        let answer = savedOwners.startOver()
         readOwners()
         return answer
     }
 
+    /// Scans again too once the list can be read, since what it names was listed meanwhile.
+    func readOwnersAgainIfUnread(from library: AppLibrary) async {
+        guard owners == nil else { return }
+        readOwners()
+        if owners != nil, scan != nil { await refresh(from: library) }
+    }
+
     private func readOwners() {
-        let list = OrphanOwners()
-        owners = list.load()
-        whyOwnersUnreadable = owners == nil ? list.whyUnreadable() : nil
+        owners = savedOwners.load()
+        whyOwnersUnreadable = owners == nil ? savedOwners.whyUnreadable() : nil
     }
 }
 

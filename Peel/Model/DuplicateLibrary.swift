@@ -206,9 +206,14 @@ final class DuplicateLibrary {
     }
 
     /// Narrows the list to what `exclusions` leave. Duplicates scans only when asked, so without this a copy
-    /// excluded from its own row would stay listed and selected until the move refused it.
+    /// excluded from its own row would stay listed and selected until the move refused it. A scan that compared
+    /// nothing because the exclusions could not be read runs once they can.
     func leaveOut(_ exclusions: Exclusions) async {
         guard let scan, exclusions != filteredBy else { return }
+        guard !scan.exclusionsNotKnown else {
+            if exclusions.isKnown { startScan() }
+            return
+        }
         let current = generation
         let excluded = await scan.excluded(by: exclusions)
         guard current == generation, let latest = self.scan else { return }

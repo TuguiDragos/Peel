@@ -224,7 +224,7 @@ struct HomePermissionsContent: View {
         if held == .exclusionsUnreadable {
             Notice(
                 title: Text("Peel couldn’t read your exclusions"),
-                detail: Text(verbatim: exclusions.nothingMovesUntilStartedOver),
+                detail: Text(verbatim: exclusions.nothingMovesUntilRead),
                 isAlbum: true
             ) {
                 Button("Open Peel Settings") { SettingsPane.exclusions.open(with: openSettings) }
@@ -233,7 +233,7 @@ struct HomePermissionsContent: View {
         } else if case .historyUnreadable(let why) = held {
             Notice(
                 title: Text("Peel couldn’t read History"),
-                detail: Text(verbatim: why.said(after: String(localized: "Peel removes nothing until you start History over, so that everything it moves can be put back."), about: history.historyFile)),
+                detail: Text(verbatim: history.nothingMovesUntilRead(why)),
                 isAlbum: true
             ) {
                 Button("Open History") { Navigator.shared.requestedTool = .history }

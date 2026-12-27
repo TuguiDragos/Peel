@@ -396,11 +396,11 @@ These steps happen only for what really moved:
   - Quitting the app waits for a removal until History has it (`QuitGuard`), as `peel` carries on through Control-C
     (`Uninterrupted`). Both end the reading of the copies before Duplicates moves any (`DuplicateRemoval.readAgain`),
     since nothing has moved by then.
-- **While History cannot be read, nothing moves** (`RemovalLog.canBeRead`, asked by `TrashService` before a removal),
-  until Start Over, on the History page, sets the unreadable file aside. While History cannot be written, nothing
-  moves either, and Peel says which problem it is (`RemovalLog.writeProblem`). Its folder may be closed. Its disk may
-  have no room for the copy a safe write makes, or may not say how much room is free. The journal beside it may be
-  unusable.
+- **While History cannot be read, nothing moves** (`RemovalLog.canBeRead`, asked by `TrashService` before a removal).
+  Peel looks at it again each time it comes forward, and Start Over, on the History page, sets the unreadable file
+  aside. While History cannot be written, nothing moves either, and Peel says which problem it is
+  (`RemovalLog.writeProblem`). Its folder may be closed. Its disk may have no room for the copy a safe write makes, or
+  may not say how much room is free. The journal beside it may be unusable.
 - **What Peel refused to move is recorded too** (`refusals.json`). History lists it under Not Moved, one removal to an
   entry, the latest 5,000 items at most. It leaves the oldest out whole and counts them in `totals.json`, so its page
   and `peel history --refused` say how many.
