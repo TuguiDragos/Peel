@@ -28,6 +28,14 @@ struct WordsTests {
         }
     }
 
+    @Test func aCommandThatDeletesMoreThanItsAreaHoldsSaysWhat() {
+        for definition in SpaceInventory.definitions {
+            let words = SpaceItem.words(for: definition.id)
+            #expect((definition.commandsDelete == nil) == (words?.commandsCaption == nil), "\(definition.id)")
+        }
+        #expect(SpaceInventory.definitions.contains { $0.commandsDelete != nil })
+    }
+
     @Test func everyAreaSpaceOnlyListsSaysHowToFreeIt() {
         for definition in SpaceInventory.definitions where definition.handling == .readOnly {
             #expect(

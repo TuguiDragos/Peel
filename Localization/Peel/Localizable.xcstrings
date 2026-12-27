@@ -55770,9 +55770,8 @@
       "comment" : "A product's name, never translated.",
       "shouldTranslate" : false
     },
-    "Docker Desktop > Settings > Resources" : {
-      "comment" : "Docker Desktop's own menus, which are English in every language.",
-      "shouldTranslate" : false
+    "Docker Desktop > Images, then delete the ones you no longer use" : {
+      "comment" : "Images is a view of Docker Desktop, which is English in every language."
     },
     "Docker’s disk image holds every image, container, and volume." : {
       "localizations" : {
@@ -101469,6 +101468,7 @@
         }
       }
     },
+    "It deletes every image, container, and volume, and the settings of Rancher Desktop." : {},
     "It did not end within 30 seconds, and its job asks macOS to wait until it ends on its own. This list shows it stopped then." : {
       "localizations" : {
         "cs" : {
@@ -133748,6 +133748,7 @@
         }
       }
     },
+    "Lowering the disk image size in Settings frees more, but it deletes every image, container, and volume." : {},
     "Lume" : {
       "comment" : "A product's name, never translated.",
       "shouldTranslate" : false
@@ -235057,6 +235058,7 @@
         }
       }
     },
+    "Run this in Terminal. It deletes for good every cluster and the whole .minikube folder, its settings included." : {},
     "Run this in Terminal. It deletes for good, without the Trash." : {
       "localizations" : {
         "cs" : {

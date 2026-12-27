@@ -32,10 +32,7 @@ struct SpaceDetailView: View {
                     }
                     if !item.commands.isEmpty {
                         CopyableLines(
-                            caption: item.commands.count == 1
-                                ? Text("Run this in Terminal. It deletes for good, without the Trash.")
-                                : Text("Run these in Terminal. Those that remove something delete it for good, without the Trash."),
-                            lines: item.commands
+                            caption: Text(Self.commandsCaption(of: item)), lines: item.commands
                         )
                     }
                 } header: {
@@ -96,6 +93,12 @@ struct SpaceDetailView: View {
         }
         .navigationTitle(Text(item.words.title))
         .toolbar(removing: .title)
+    }
+
+    static func commandsCaption(of item: SpaceItem) -> LocalizedStringResource {
+        item.words.commandsCaption ?? (item.commands.count == 1
+            ? "Run this in Terminal. It deletes for good, without the Trash."
+            : "Run these in Terminal. Those that remove something delete it for good, without the Trash.")
     }
 
     fileprivate static func places(of item: SpaceItem) -> some View {

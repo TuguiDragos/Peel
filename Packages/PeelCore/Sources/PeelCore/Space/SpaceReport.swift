@@ -42,6 +42,8 @@ public struct SpaceItem: Sendable, Hashable, Identifiable {
     /// The commands that free an area Peel leaves alone, as its tool's documentation gives them. Peel shows them to
     /// copy and never runs them: they delete for good.
     public var commands: [String] = []
+    /// What the commands delete, when that is more than the area holds. In English, for `peel`; the app has its words.
+    public var commandsDelete: String?
     /// True when the apps that make and clear this area are all gone from this Mac, so its words can't send the
     /// person to them.
     public var managingAppIsMissing = false
@@ -206,6 +208,7 @@ public enum SpaceInventory {
         var onlyFilesIn: [String] = []
         var keepsItsFolders = false
         var commands: [Command] = []
+        var commandsDelete: String?
         var managedBy: ManagingApps?
         /// The apps that use everything in the area while they are open, so nothing in it moves until they quit.
         var usedWhileOpenBy: [String] = []
@@ -408,7 +411,9 @@ public enum SpaceInventory {
             category: .virtualMachines,
             paths: [".minikube/machines", ".minikube/cache/images"],
             handling: .readOnly,
-            commands: ["minikube delete --all --purge"]
+            commands: ["minikube delete --all --purge"],
+            // `purgeMinikubeDirectory` in `cmd/minikube/cmd/delete.go` at 516f3ed7, which asks nothing first.
+            commandsDelete: "every cluster and the whole .minikube folder, its settings included"
         ),
         Definition(
             id: "virtualbox",
@@ -495,14 +500,16 @@ public enum SpaceInventory {
             managedBy: ManagingApps(identifiers: ["io.rancherdesktop.app"], leftBehind: .holdsVirtualMachines)
         ),
         // Apple's container tool keeps its containers, images, volumes, and Linux kernel here
-        // (`ApplicationRoot.defaultPath` at af7c4391).
+        // (`ApplicationRoot.defaultPath` at af7c4391). `container volume prune` is not given: right after
+        // `container prune` it deletes the volumes of every stopped container, and it asks nothing.
         Definition(
             id: "apple-container",
             category: .virtualMachines,
             paths: ["Library/Application Support/com.apple.container"],
             handling: .readOnly,
             commands: [
-                "container system df", "container prune", "container image prune --all", "container volume prune",
+                "container system df", "container prune", "container image prune --all", "container volume list",
+                "container volume delete <name>",
             ]
         ),
         // Genymotion keeps each virtual device in a folder of its own here, by its page on where a device's logs are.
@@ -1049,6 +1056,7 @@ public enum SpaceInventory {
             keepsItsFolders: definition.keepsItsFolders,
             commands: isRemovedByHand
                 ? [] : definition.commands.filter { $0.isKnown(simctlRuntimeHelp: help) }.map(\.line),
+            commandsDelete: definition.commandsDelete,
             managingAppIsMissing: managingAppIsMissing,
             isRemovedByHand: isRemovedByHand,
             isFreedByPeel: definition.isFreedByPeel,

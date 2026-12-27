@@ -15,6 +15,7 @@ nonisolated extension SpaceItem {
         var hintNote: LocalizedStringResource?
         /// The hint while the apps that manage the area are gone from this Mac.
         var hintWithoutItsApp: LocalizedStringResource?
+        var commandsCaption: LocalizedStringResource?
     }
 
     /// The words shown for this area. An area with no words here stops a Debug build, and a Release build
@@ -95,9 +96,10 @@ nonisolated extension SpaceItem {
             title: LocalizedStringResource("Docker Desktop", comment: "A product's name, never translated."),
             detail: "Docker’s disk image holds every image, container, and volume.",
             hint: LocalizedStringResource(
-                "Docker Desktop > Settings > Resources",
-                comment: "Docker Desktop's own menus, which are English in every language."
+                "Docker Desktop > Images, then delete the ones you no longer use",
+                comment: "Images is a view of Docker Desktop, which is English in every language."
             ),
+            hintNote: "Lowering the disk image size in Settings frees more, but it deletes every image, container, and volume.",
             hintWithoutItsApp: "Move what you no longer need to the Trash in Finder"
         ),
         "orbstack": Words(
@@ -137,7 +139,8 @@ nonisolated extension SpaceItem {
         ),
         "minikube": Words(
             title: LocalizedStringResource("minikube", comment: "A product's name, never translated."),
-            detail: "minikube clusters and the images they downloaded."
+            detail: "minikube clusters and the images they downloaded.",
+            commandsCaption: "Run this in Terminal. It deletes for good every cluster and the whole .minikube folder, its settings included."
         ),
         "virtualbox": Words(
             title: LocalizedStringResource("VirtualBox", comment: "A product's name, never translated."),
@@ -188,6 +191,7 @@ nonisolated extension SpaceItem {
             title: LocalizedStringResource("Rancher Desktop", comment: "A product's name, never translated."),
             detail: "Rancher Desktop’s virtual machine, which holds every image, container, and volume.",
             hint: "Use Factory Reset on Rancher Desktop’s Troubleshooting page",
+            hintNote: "It deletes every image, container, and volume, and the settings of Rancher Desktop.",
             hintWithoutItsApp: "Move what you no longer need to the Trash in Finder"
         ),
         "apple-container": Words(

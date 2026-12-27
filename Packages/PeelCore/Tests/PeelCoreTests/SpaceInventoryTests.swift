@@ -893,7 +893,8 @@ struct SpaceInventoryTests {
         #expect(commands["lume"] == ["lume delete <name>", "lume prune"])
         #expect(commands["anka"] == ["anka delete <name>", "anka delete --cache"])
         #expect(commands["apple-container"] == [
-            "container system df", "container prune", "container image prune --all", "container volume prune",
+            "container system df", "container prune", "container image prune --all", "container volume list",
+            "container volume delete <name>",
         ])
     }
 

@@ -49,7 +49,10 @@ struct SpaceStepTests {
         let messages = try #require(SpaceItem.words(for: "messages"))
         #expect(messages.hint?.key == "Messages > Settings > General > Keep Messages")
         #expect(messages.hintNote?.key == "A shorter time deletes older conversations along with their attachments.")
-        for id in ["icloud", "homebrew-data", "tex-live", "dotnet-sdks"] {
+        let docker = try #require(SpaceItem.words(for: "docker"))
+        #expect(docker.hint?.key == "Docker Desktop > Images, then delete the ones you no longer use")
+        #expect(docker.hintNote?.key.contains("deletes every image, container, and volume") == true)
+        for id in ["icloud", "homebrew-data", "tex-live", "dotnet-sdks", "rancher-desktop"] {
             #expect(SpaceItem.words(for: id)?.hint != nil && SpaceItem.words(for: id)?.hintNote != nil, "\(id)")
         }
     }

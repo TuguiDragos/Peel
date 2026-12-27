@@ -198,9 +198,7 @@ struct SpaceCommand: AsyncParsableCommand {
             })
             Output.line(Self.whoEmpties(item))
             if !item.commands.isEmpty {
-                Output.line(item.commands.count == 1
-                    ? "This command frees it. It deletes for good, without the Trash:"
-                    : "These commands are for it. Those that remove something delete it for good, without the Trash:")
+                Output.line(Self.whatTheCommandsDo(item))
                 item.commands.forEach { Output.line("  " + $0) }
             }
         }
@@ -208,6 +206,13 @@ struct SpaceCommand: AsyncParsableCommand {
             unread: sizes.unread, late: sizes.late, needsFullDiskAccess: sizes.needsFullDiskAccess,
             keptElsewhere: keptElsewhere
         ).forEach(Output.note)
+    }
+
+    private static func whatTheCommandsDo(_ item: SpaceItem) -> String {
+        if let deleted = item.commandsDelete { return "This command frees it. It deletes for good \(deleted):" }
+        return item.commands.count == 1
+            ? "This command frees it. It deletes for good, without the Trash:"
+            : "These commands are for it. Those that remove something delete it for good, without the Trash:"
     }
 
     static func whoEmpties(_ item: SpaceItem) -> String {

@@ -922,6 +922,13 @@ Every change is below, in detail.
 
 #### Space
 
+- The step for Docker Desktop leads to its images, where you delete the ones you no longer use. It led to the settings,
+  where lowering the size of the disk image deletes every image, container, and volume, and did not say so. A circled i
+  beside the step now does, and one beside the step for Rancher Desktop says what Factory Reset deletes.
+- The commands for `container`, the tool Apple makes for Linux containers, delete a volume by its name. Pasted together
+  as Copy gives them, they deleted the stopped containers and then, without asking, every volume those had used.
+- The page of minikube and `peel space minikube` say that the command deletes every cluster and the whole `.minikube`
+  folder, its settings included. They said only that it deletes for good.
 - An area whose size is Unknown because Peel could not read all of it says so in its circled i. Unknown stood alone.
 - An area whose folder is a link, or that Peel reaches through one in your home folder, such as `~/Library/Caches`
   linked elsewhere, is left out. It is listed at the end of the page, under Not Searched, with where its link leads

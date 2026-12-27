@@ -719,6 +719,7 @@ struct FileCommandTests {
             let area = try #require(SpaceInventory.definitions.first { $0.id == id })
             let managed = SpaceInventory.Definition(
                 id: id, category: area.category, paths: ["Machines"], handling: .readOnly, commands: area.commands,
+                commandsDelete: area.commandsDelete,
                 managedBy: app.map { .init(identifiers: [$0], leftBehind: .holdsVirtualMachines) },
                 isRemovedByHand: area.isRemovedByHand, isFreedByPeel: area.isFreedByPeel
             )
@@ -741,6 +742,12 @@ struct FileCommandTests {
             Peel only lists docker: its own app or tool empties it.
             This command frees it. It deletes for good, without the Trash:
               docker system prune
+
+            """)
+        #expect(try shown("minikube") == place + """
+            Peel only lists minikube: its own app or tool empties it.
+            This command frees it. It deletes for good every cluster and the whole .minikube folder, its settings included:
+              minikube delete --all --purge
 
             """)
         #expect(try shown("docker", by: "org.example.gone") == place + """
