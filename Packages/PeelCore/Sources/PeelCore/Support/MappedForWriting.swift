@@ -22,7 +22,8 @@ enum MappedForWriting {
             // `mmap(2)` shares what `MAP_SHARED` maps with a child (`VM_INHERIT_SHARE`) and copies the rest, while
             // the region's share mode says private for a file mapped either way.
             if Int32(region.pri_protection) & VM_PROT_WRITE != 0, region.pri_inheritance == UInt32(VM_INHERIT_SHARE) {
-                regions.append(ProcessQuestion(pid: pid, subject: .region(region.pri_address)))
+                let mapping = ProcessQuestion.Subject.region(region.pri_address, object: region.pri_obj_id)
+                regions.append(ProcessQuestion(pid: pid, subject: mapping))
             }
             let next = region.pri_address + region.pri_size
             guard next > address else { break }
@@ -32,7 +33,7 @@ enum MappedForWriting {
     }
 
     private static func file(mappedAt question: ProcessQuestion) -> FileIdentity.Link? {
-        guard case .region(let address) = question.subject else { return nil }
+        guard case .region(let address, _) = question.subject else { return nil }
         var info = proc_regionwithpathinfo()
         let size = Int32(MemoryLayout<proc_regionwithpathinfo>.size)
         guard proc_pidinfo(question.pid, PROC_PIDREGIONPATHINFO, address, &info, size) == size,

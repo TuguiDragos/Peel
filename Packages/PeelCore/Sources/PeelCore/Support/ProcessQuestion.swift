@@ -5,13 +5,22 @@ import Synchronization
 /// A question to the kernel about something a process holds. About a file, the kernel asks the file's disk
 /// (`vn_stat`, in `proc_info.c`), so on a disk that does not answer the question never comes back.
 struct ProcessQuestion: Hashable {
-    enum Subject: Hashable { case program, file(Int32), socket(Int32), region(UInt64) }
+    enum Subject: Hashable {
+        case program
+        /// The files named to a program: those on one disk, or, with nil, those named from the folder it works in.
+        case named(on: String?)
+        case file(Int32)
+        case socket(Int32)
+        /// An address can be taken by another mapping while a question about it waits: the kernel holds only its file.
+        case region(UInt64, object: UInt32)
+    }
 
     let pid: pid_t
     let subject: Subject
 
     /// For a test: no test can make a disk that never answers.
     @TaskLocal static var waits: @Sendable (ProcessQuestion) -> Void = { _ in }
+    @TaskLocal static var limit = FileSize.budget
 
     /// The answers in the order of `questions`, nil for one given up: one about a disk that does not answer.
     static func answers<Answer: Sendable>(
@@ -41,7 +50,7 @@ struct ProcessQuestion: Hashable {
         }
 
         private static var patience: TimeInterval { 0.05 }
-        private static var limit: TimeInterval { 1 }
+        private static var late: TimeInterval { 1 }
 
         private let questions: [ProcessQuestion]
         private let ask: @Sendable (ProcessQuestion) -> Answer
@@ -58,7 +67,7 @@ struct ProcessQuestion: Hashable {
             guard !questions.isEmpty else { return [] }
             goOn()
             var disks: SlowRead.DisksAsked?
-            var asksTheDisks = ContinuousClock.now + .seconds(Self.limit)
+            var asksTheDisks = ContinuousClock.now + .seconds(Self.late)
             while ended.wait(timeout: .now() + Self.patience) == .timedOut {
                 if haveAllWaited(for: Self.patience, whileSomeAreLeft: true) { goOn() }
                 if disks == nil, .now >= asksTheDisks { disks = SlowRead.DisksAsked(MountTable.now()) }
@@ -66,10 +75,10 @@ struct ProcessQuestion: Hashable {
                 // With no silent disk a late answer means a busy Mac, and the file may be in use, so it is waited for.
                 guard isAnySilent else {
                     disks = nil
-                    asksTheDisks = .now + .seconds(Self.limit)
+                    asksTheDisks = .now + .seconds(Self.late)
                     continue
                 }
-                if haveAllWaited(for: Self.limit, whileSomeAreLeft: false) { break }
+                if haveAllWaited(for: ProcessQuestion.limit, whileSomeAreLeft: false) { break }
             }
             return state.withLock { state in
                 state.isOver = true

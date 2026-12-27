@@ -39,9 +39,11 @@ struct OpenFiles {
         var listed = [pid_t](repeating: 0, count: 8_192)
         let count = Int(proc_listallpids(&listed, Int32(listed.count * MemoryLayout<pid_t>.size)))
         let pids = listed.prefix(max(count, 0)).filter { $0 > 0 && $0 != excluded && !Self.isACopyOfThisProcess($0) }
-        let questions = pids.flatMap(Self.questions)
+        let named = Self.filesNamed(toProgramsAmong: pids)
+        let questions = pids.flatMap(Self.questions) + named.keys
+        let answers = ProcessQuestion.answers(to: questions) { Self.held(asking: $0, named[$0] ?? []) }
         var held: [pid_t: Held] = [:]
-        for (question, answer) in zip(questions, ProcessQuestion.answers(to: questions, Self.held(asking:))) {
+        for (question, answer) in zip(questions, answers) {
             guard let answer else { continue }
             held[question.pid, default: Held()].add(answer)
         }
@@ -79,9 +81,10 @@ struct OpenFiles {
         }
     }
 
-    private static func held(asking question: ProcessQuestion) -> Held {
+    private static func held(asking question: ProcessQuestion, _ named: [Named]) -> Held {
         switch question.subject {
         case .program: whatRuns(in: question.pid)
+        case .named: Held(paths: paths(of: named, in: question.pid).map { ($0, .runs) })
         case .file(let descriptor): Held(paths: [file(descriptor, of: question.pid)].compactMap(\.self))
         case .socket(let descriptor):
             Held(paths: [listeningSocket(descriptor, of: question.pid)].compactMap(\.self).map { ($0, .writes) })
@@ -92,9 +95,7 @@ struct OpenFiles {
     private static func whatRuns(in pid: pid_t) -> Held {
         var held = Held(program: RunningProgram.path(of: pid))
         held.paths = [held.program.flatMap(program(at:))].compactMap(\.self).map { ($0, .runs) }
-        guard owner(of: pid) == .thisAccount else { return held }
-        held.paths += scripts(runBy: pid, program: held.program).map { ($0, .runs) }
-        if held.program.map({ URL(filePath: $0).lastPathComponent }) == "java" {
+        if held.program.map({ URL(filePath: $0).lastPathComponent }) == "java", owner(of: pid) == .thisAccount {
             held.daemon = start(of: pid).flatMap { BuildDaemon.running(with: $0.arguments) }
         }
         return held
@@ -276,28 +277,46 @@ struct OpenFiles {
         return named.allSatisfy(\.hasNoDockIcon) ? .heldOpenWithoutADockIcon(by: programs) : .heldOpen(by: programs)
     }
 
-    /// The scripts named to a program that runs them (Node.js, Deno, Bun, Python, Ruby or Perl), and the command it was
-    /// started by: it loads from beside each as long as it runs, as a program runs from its own file. A relative name
-    /// counts when it names a file in the folder the process works in.
-    private static func scripts(runBy pid: pid_t, program: String?) -> [String] {
-        // The Python that Xcode, Homebrew and python.org install runs as `Python`.
-        guard let name = program.map({ URL(filePath: $0).lastPathComponent.lowercased() }),
-              ["node", "deno", "bun", "ruby", "perl"].contains(name) || name.hasPrefix("python"),
-              let start = start(of: pid)
-        else { return [] }
-        let names = start.arguments.dropFirst()
-        let folder = (names + [start.command]).contains { !$0.hasPrefix("/") } ? currentFolder(of: pid) : nil
-        func absolute(_ name: String) -> String? { name.hasPrefix("/") ? name : folder.map { $0 + "/" + name } }
-        var paths = names.compactMap { name -> URL? in
+    private struct Named: Sendable {
+        let path: String
+        let isTheCommand: Bool
+
+        var isRelative: Bool { !path.hasPrefix("/") }
+    }
+
+    /// The scripts named to each program that runs them (Node.js, Deno, Bun, Python, Ruby or Perl), and the command it
+    /// was started by: it loads from beside each as long as it runs, as a program runs from its own file.
+    private static func filesNamed(toProgramsAmong pids: [pid_t]) -> [ProcessQuestion: [Named]] {
+        var named: [ProcessQuestion: [Named]] = [:]
+        for pid in pids {
+            // The Python that Xcode, Homebrew and python.org install runs as `Python`.
+            guard let program = kernelName(of: pid)?.lowercased(),
+                  ["node", "deno", "bun", "ruby", "perl"].contains(program) || program.hasPrefix("python"),
+                  owner(of: pid) == .thisAccount, let start = start(of: pid)
+            else { continue }
+            let arguments = start.arguments.dropFirst().map { Named(path: $0, isTheCommand: false) }
+            for name in arguments + [Named(path: start.command, isTheCommand: true)] {
+                let disk = name.isRelative ? nil : OwnDisks.held.mountPoint(of: name.path)
+                named[ProcessQuestion(pid: pid, subject: .named(on: disk)), default: []].append(name)
+            }
+        }
+        return named
+    }
+
+    /// A relative name counts when it names a file in the folder the process works in.
+    private static func paths(of named: [Named], in pid: pid_t) -> [String] {
+        let folder = named.contains(where: \.isRelative) ? currentFolder(of: pid) : nil
+        return named.compactMap { name in
             var info = stat()
-            guard let path = absolute(name), name.hasPrefix("/") || lstat(path, &info) == 0 else { return nil }
-            return PathPattern.canonicalWithoutOpening(URL(filePath: path))
+            guard let path = name.isRelative ? folder.map({ "\($0)/\(name.path)" }) : name.path else { return nil }
+            let file = URL(filePath: path)
+            if name.isTheCommand {
+                let folder = PathPattern.canonicalWithoutOpening(file.deletingLastPathComponent())
+                return folder.appending(path: file.lastPathComponent).path(percentEncoded: false)
+            }
+            guard !name.isRelative || lstat(path, &info) == 0 else { return nil }
+            return PathPattern.canonicalWithoutOpening(file).path(percentEncoded: false)
         }
-        if let command = absolute(start.command).map({ URL(filePath: $0) }) {
-            let folder = PathPattern.canonicalWithoutOpening(command.deletingLastPathComponent())
-            paths.append(folder.appending(path: command.lastPathComponent))
-        }
-        return paths.map { $0.path(percentEncoded: false) }
     }
 
     /// `KERN_PROCARGS2` gives the count of the arguments, the path of the program as it was named and the zero bytes
@@ -454,9 +473,12 @@ struct OpenFiles {
     }
 
     private static func name(of pid: pid_t, program path: String?) -> String {
-        if let path { return URL(filePath: path).lastPathComponent }
+        path.map { URL(filePath: $0).lastPathComponent } ?? kernelName(of: pid) ?? "process \(pid)"
+    }
+
+    private static func kernelName(of pid: pid_t) -> String? {
         var buffer = [CChar](repeating: 0, count: 2 * Int(MAXCOMLEN) + 1)
-        guard proc_name(pid, &buffer, UInt32(buffer.count)) > 0 else { return "process \(pid)" }
+        guard proc_name(pid, &buffer, UInt32(buffer.count)) > 0 else { return nil }
         return String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
     }
 }

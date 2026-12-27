@@ -50,7 +50,7 @@ struct OpenFilesTests {
 
     private struct TwoOpenFiles {
         let film: URL, notes: URL, disk: URL
-        private let question: ProcessQuestion
+        let question: ProcessQuestion
         private let handles: [FileHandle]
 
         init(in directory: borrowing TemporaryDirectory) throws {
@@ -70,12 +70,14 @@ struct OpenFilesTests {
         _ question: ProcessQuestion, for answer: DispatchSemaphore, asked: @escaping @Sendable () -> Void = {},
         _ read: () -> T
     ) -> T {
-        ProcessQuestion.$waits.withValue({
-            guard $0 == question else { return }
-            asked()
-            answer.wait()
-            answer.signal()
-        }, operation: read)
+        ProcessQuestion.$limit.withValue(0.2) {
+            ProcessQuestion.$waits.withValue({
+                guard $0 == question else { return }
+                asked()
+                answer.wait()
+                answer.signal()
+            }, operation: read)
+        }
     }
 
     @Test func aProgramOnADiskThatDoesNotAnswerHidesNoOther() throws {
@@ -115,6 +117,41 @@ struct OpenFilesTests {
         try await until("the film is seen again once its disk answers", asking: {
             !OpenFiles(excluding: nil).holders(of: open.film).isEmpty
         })
+    }
+
+    @Test(arguments: [ProcessQuestion.Subject.program, .named(on: nil)])
+    func aScriptIsSeenWhileItsProgramOrItsFolderDoesNotAnswer(waiting: ProcessQuestion.Subject) throws {
+        let directory = try TemporaryDirectory()
+        let disk = try directory.directory("Disk")
+        let script = try directory.file("home/.npm/_npx/0123abcd/node_modules/.bin/server")
+        let arguments = ["-", script.path(percentEncoded: false)]
+        let errors = try directory.file("errors.log")
+        let node = try directory.runningProgram("bin/node", arguments: arguments, writingTo: errors)
+        defer { node.terminate() }
+        let answer = DispatchSemaphore(value: 0)
+        defer { answer.signal() }
+
+        let files = UnansweringDisk.mounted(at: [disk]) {
+            let question = ProcessQuestion(pid: node.processIdentifier, subject: waiting)
+            return Self.whileWaiting(question, for: answer) { OpenFiles(excluding: nil) }
+        }
+
+        #expect(files.holders(of: directory.url.appending(path: "home/.npm/_npx")) == ["node"])
+        #expect(files.holders(of: directory.url.appending(path: "bin")) == ["node"])
+    }
+
+    /// An external disk takes seconds to wake.
+    @Test func anAnswerThatTakesSecondsIsWaitedForWhileAnotherDiskIsSilent() throws {
+        let directory = try TemporaryDirectory()
+        let open = try TwoOpenFiles(in: directory)
+
+        let files = UnansweringDisk.mounted(at: [open.disk]) {
+            ProcessQuestion.$waits.withValue({
+                if $0 == open.question { Thread.sleep(forTimeInterval: 1.5) }
+            }) { OpenFiles(excluding: nil) }
+        }
+
+        #expect(!files.holders(of: open.film).isEmpty)
     }
 
     @Test func aLateAnswerIsWaitedForWhileEveryDiskAnswers() throws {

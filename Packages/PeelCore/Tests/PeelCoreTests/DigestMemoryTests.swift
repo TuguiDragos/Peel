@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 @testable import PeelCore
+import Synchronization
 import Testing
 
 struct DigestMemoryTests {
@@ -167,6 +168,44 @@ struct DigestMemoryTests {
 
         #expect(FileIdentity.of(second) == before, "the write moved a time, so this proves nothing")
         #expect(names(try await scan(directory, memory: memory)).isEmpty)
+    }
+
+    @Test func aFileMappedWhereAnotherWasIsSeenWhileThatOneDoesNotAnswer() throws {
+        let directory = try TemporaryDirectory()
+        let disk = try directory.directory("Disk")
+        let length = Int(getpagesize())
+        let silent = try directory.file("silent.bin", bytes: length), other = try directory.file("other.bin", bytes: length)
+        func map(_ url: URL, at place: UnsafeMutableRawPointer? = nil) throws -> UnsafeMutableRawPointer {
+            let file = open(url.path(percentEncoded: false), O_RDWR)
+            defer { close(file) }
+            let flags = place == nil ? MAP_SHARED : MAP_SHARED | MAP_FIXED
+            let mapping = mmap(place, length, PROT_READ | PROT_WRITE, flags, file, 0)
+            return try #require(mapping == MAP_FAILED ? nil : mapping)
+        }
+        let place = try map(silent)
+        defer { munmap(place, length) }
+        let address = UInt64(UInt(bitPattern: place))
+        let answer = DispatchSemaphore(value: 0)
+        defer { answer.signal() }
+        let timesAsked = Mutex(0)
+
+        let seen = try UnansweringDisk.mounted(at: [disk]) {
+            try ProcessQuestion.$limit.withValue(0.2) {
+                try ProcessQuestion.$waits.withValue({ question in
+                    guard question.pid == getpid(), case .region(address, _) = question.subject,
+                          timesAsked.withLock({ $0 += 1; return $0 }) == 1 else { return }
+                    answer.wait()
+                    answer.signal()
+                }) {
+                    let first = MappedForWriting.files()
+                    _ = try map(other, at: place)
+                    return [first, MappedForWriting.files()]
+                }
+            }
+        }
+
+        #expect(!seen[0].contains(try #require(FileIdentity.of(silent)).link))
+        #expect(seen[1].contains(try #require(FileIdentity.of(other)).link))
     }
 
     @Test(arguments: ["ExFAT", "MS-DOS FAT32"])
