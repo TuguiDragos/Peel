@@ -111,6 +111,30 @@ import Testing
         }
     }
 
+    /// The app is unsigned here, so its seal no longer holds, though it was listed while it did.
+    @Test func namesNoPackageInAnAppThatChangedSinceItWasListed() async throws {
+        let directory = try TemporaryDirectory()
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+            rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+        )
+        try directory.file("root/Applications/Wireshark.app/Contents/Resources/Extras/Uninstall ChmodBPF.pkg")
+        try directory.file("root/Library/LaunchDaemons/org.wireshark.ChmodBPF.plist")
+        let listed = InstalledApp(
+            url: try directory.directory("root/Applications/Wireshark.app"),
+            bundleIdentifier: "org.wireshark.Wireshark", name: "Wireshark", teamIdentifier: "7Z6EMTD2C6",
+            isSealIntact: true
+        )
+        let cask = HomebrewPackage(name: "wireshark-app", kind: .cask, appTargets: ["/Applications/Wireshark.app"])
+        try #require(CommandToRunFirst.of(listed, environment: environment) != nil)
+
+        let plan = await Uninstallation.prepare(listed, installedApps: [listed], environment: environment)
+        let left = await LeftByHomebrew.of(cask, apps: [listed], environment: environment)
+
+        #expect(plan.commandToRunFirst == nil)
+        #expect(left.commandToRunFirst == nil)
+    }
+
     @Test func anUninstallOfBatterySaysToRunItsUninstallFirst() async throws {
         let directory = try TemporaryDirectory()
         let environment = SearchEnvironment(

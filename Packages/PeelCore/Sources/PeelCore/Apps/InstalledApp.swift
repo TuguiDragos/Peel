@@ -59,7 +59,7 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
     public let carriesSystemExtensions: Bool
     /// Whether the whole seal of the bundle holds, read only for an app Peel names a command inside: its maker's
     /// uninstall script, or a package `installer` runs.
-    public let isSealIntact: Bool?
+    public private(set) var isSealIntact: Bool?
 
     /// What tells one build of the app at a path from another.
     private struct Build: Hashable {
@@ -201,6 +201,16 @@ public struct InstalledApp: Sendable, Hashable, Identifiable {
     func withRunningVersion(_ version: String?) -> InstalledApp {
         var copy = self
         copy.runningVersion = version
+        return copy
+    }
+
+    /// Returns a copy with the seal as it is now, where a listing read one. A seal not read in time counts as broken.
+    func withItsSealReadAgain(
+        _ holds: @escaping @Sendable (URL) -> Bool = CodeSignature.sealHolds(at:)
+    ) async -> InstalledApp {
+        guard isSealIntact != nil else { return self }
+        var copy = self
+        copy.isSealIntact = await SlowRead.answer(within: FileSize.budget) { [url] _ in holds(url) } ?? false
         return copy
     }
 

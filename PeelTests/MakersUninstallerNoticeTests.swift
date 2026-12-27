@@ -51,6 +51,10 @@ struct MakersUninstallerNoticeTests {
 
         let command = MakersUninstallerNotice.actions(for: uninstaller(.command(script)))
         #expect(command == [.copyCommand(script), .openTerminal])
+        var inside = uninstaller(.command(script))
+        inside.appOfItsScript = app
+        let checked = MakersUninstallerNotice.actions(for: inside)
+        #expect(checked == [.copyCommand(script, runningAScriptIn: app), .openTerminal])
         #expect(MakersUninstallerNotice.actions(for: uninstaller(.uninstaller(tool))) == [.openUninstaller(tool)])
         #expect(MakersUninstallerNotice.actions(for: uninstaller(.inTheApp(app))) == [.openApp(app)])
         for step in [MakersUninstaller.Step.onItsDiskImage, .fromTheMakersPage, .notOnTheMac, .notTrusted] {

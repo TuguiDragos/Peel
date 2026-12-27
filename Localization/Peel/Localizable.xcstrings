@@ -194442,6 +194442,7 @@
         }
       }
     },
+    "Peel did not copy the command" : {},
     "Peel did not look inside %@" : {
       "localizations" : {
         "cs" : {

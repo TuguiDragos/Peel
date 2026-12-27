@@ -405,6 +405,7 @@ struct MakersUninstallerTests {
         )
 
         #expect(MakersUninstaller.of(music)?.step == .command("bash '\(script.path(percentEncoded: false))'"))
+        #expect(MakersUninstaller.of(music)?.appOfItsScript == music.url)
         #expect(MakersUninstaller.of(herd)?.step == .notOnTheMac)
         #expect(MakersUninstaller.of(herd)?.maker == "Beyond Code")
         #expect(MakersUninstaller.of(agent("com.zerotier.ZeroTier-UI", team: "8ZD9JUCZ4V")) { _ in false }?.step == .notOnTheMac)
@@ -441,6 +442,46 @@ struct MakersUninstallerTests {
         #expect(MakersUninstaller.onlyRootCanChange(URL(filePath: "/bin/sh")))
         let openSCsStep = MakersUninstaller.of(openSC, isOnTheMac: { _ in true }, isOnlyRoots: { _ in false })?.step
         #expect(openSCsStep == .notTrusted)
+    }
+
+    /// The app is unsigned here, so its seal no longer holds, though it was listed while it did.
+    @Test func aScriptInAnAppThatChangedSinceItWasListedGetsNoCommand() async throws {
+        let directory = try TemporaryDirectory()
+        try directory.file("root/Applications/Background Music.app/Contents/Resources/uninstall.sh")
+        let listed = InstalledApp(
+            url: try directory.directory("root/Applications/Background Music.app"),
+            bundleIdentifier: "com.bearisdriving.BGM.App", name: "Background Music", teamIdentifier: "PR7PXC66S5",
+            isSealIntact: true
+        )
+        try #require(MakersUninstaller.of(listed)?.step != .notTrusted)
+
+        let plan = await Uninstallation.prepare(
+            listed, installedApps: [listed],
+            environment: SearchEnvironment(
+                homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+                rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+            )
+        )
+
+        let removed = try #require(plan.removedElsewhere)
+        guard case .byItsMaker(let uninstaller) = removed else {
+            Issue.record("\(removed)")
+            return
+        }
+        #expect(uninstaller.step == .notTrusted)
+    }
+
+    @Test func readsASealAgainOnlyWhereAListingReadOne() async {
+        func app(isSealIntact: Bool?) -> InstalledApp {
+            InstalledApp(
+                url: URL(filePath: "/Applications/Tide.app"), bundleIdentifier: "org.example.tide", name: "Tide",
+                isSealIntact: isSealIntact
+            )
+        }
+
+        #expect(await app(isSealIntact: true).withItsSealReadAgain { _ in false }.isSealIntact == false)
+        #expect(await app(isSealIntact: false).withItsSealReadAgain { _ in true }.isSealIntact == true)
+        #expect(await app(isSealIntact: nil).withItsSealReadAgain { _ in true }.isSealIntact == nil)
     }
 
     @Test func aLinkCountsOnlyWhenWhatItLeadsToIsClosedToo() throws {

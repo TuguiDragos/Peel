@@ -861,6 +861,8 @@ it keeps in the system and the settings that manage it. The apps are named below
   TurboVNC Viewer, is offered only when the team of the app signed it and its whole seal holds.
 - **Before Peel opens an uninstaller,** it reads the whole seal of the uninstaller, every file and every architecture,
   and opens none that changed after its maker signed it.
+- **Before Peel gives a command that runs something inside an app,** such as the script of Cloudflare WARP, it reads the
+  whole seal of that app, and gives none once the app changed after its maker signed it.
 - **Once such an app is gone** and no other app of that product is installed, what it left names the same uninstaller:
   its group in Orphaned Files, a job it left in Background Items, and a receipt of its package in Package Receipts.
   That uninstaller also takes what the app kept in the system. While an app of the product is installed, they name

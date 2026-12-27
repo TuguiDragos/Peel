@@ -14,7 +14,10 @@ public struct LeftByHomebrew: Sendable, Equatable {
     ) async -> LeftByHomebrew {
         var left = LeftByHomebrew()
         left.inTheSystem = LeftInTheSystem.of(package, environment: environment)
-        left.commandToRunFirst = CommandToRunFirst.of(package, apps: apps, environment: environment)
+        if CommandToRunFirst.of(package, apps: apps, environment: environment) != nil {
+            let apps = await apps.concurrentMap(width: 2) { await $0.withItsSealReadAgain() }
+            left.commandToRunFirst = CommandToRunFirst.of(package, apps: apps, environment: environment)
+        }
         left.deletedForGood = package.deletesForGood(home: environment.homeDirectory, root: environment.rootDirectory)
         if package.kind == .cask {
             left.deletedForGood.places += MakersUninstaller.deletesForGood(ofCask: package.fullName)

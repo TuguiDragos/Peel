@@ -128,6 +128,8 @@ public struct MakersUninstaller: Sendable, Hashable {
     public var thenTakingOffHomebrew: String? = nil
     /// The team that signs the product and its uninstaller.
     public var team: String? = nil
+    /// The app whose seal vouches for the script the step runs, when that script is inside it.
+    public var appOfItsScript: URL? = nil
     /// The product has no app, so what its package put on the Mac goes only through this step.
     public var productHasNoApp = false
     /// The step is the uninstall command of Homebrew, which may have installed the product, in place of the step of its
@@ -990,8 +992,10 @@ public struct MakersUninstaller: Sendable, Hashable {
         _ product: Product, team: String, app: InstalledApp?, home: URL, isOnTheMac: (String) -> Bool,
         isOnlyRoots: (URL) -> Bool, isTheMakers: (URL) -> Bool, brewThatMayHaveInstalled: (String) -> String?
     ) -> MakersUninstaller? {
+        var appOfItsScript: URL?
         func run(_ path: String, with runner: String?, arguments: [String] = []) -> Step {
             let isInsideTheApp = !path.hasPrefix("/")
+            appOfItsScript = isInsideTheApp ? app?.url : nil
             guard let script = isInsideTheApp ? app?.url.appending(path: path) : URL(filePath: path),
                   isOnTheMac(script.path(percentEncoded: false))
             else { return .notOnTheMac }
@@ -1101,6 +1105,7 @@ public struct MakersUninstaller: Sendable, Hashable {
             maker: product.maker, step: chosen.step, instructions: instructions, removes: removes
         )
         uninstaller.team = team
+        uninstaller.appOfItsScript = appOfItsScript
         uninstaller.changedSetting = product.changedSetting
         uninstaller.deletesForGood = deletesForGood
         uninstaller.productHasNoApp = product.identifiers.allSatisfy { if case .part = $0 { true } else { false } }

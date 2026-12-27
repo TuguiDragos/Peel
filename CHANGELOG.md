@@ -714,6 +714,8 @@ Every change is below, in detail.
 - Peel notices a change anywhere inside an app. When a file in one of its inner folders changed, such as the one that
   names its background item, Peel went by what it had read before until you opened it again. An Intel app copied in
   Terminal could also stay without the Intel mark on its page.
+- Copy Command for an uninstaller that sits inside an app, such as the one of Cloudflare WARP, first checks that the app
+  is still as its maker signed it, as Open Uninstaller does. It went by what Peel had read when it listed the app.
 
 #### Orphaned Files
 

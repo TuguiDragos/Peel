@@ -69,6 +69,7 @@ public struct Uninstallation: Sendable {
         rivals: LeftoverScanner.Rivals?,
         answers: PackageReceipts.Answers
     ) async -> Uninstallation {
+        let app = await app.withItsSealReadAgain()
         async let bundle = FileSize.contents(of: app.url)
         guard !exclusions.excludes(app) else {
             return Uninstallation(
