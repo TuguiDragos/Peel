@@ -27,7 +27,11 @@ public struct ReleaseNotes: Sendable, Hashable {
         if blocks.isEmpty { return nil }
     }
 
-    /// Nothing is loaded from anywhere, and a link is kept only when it is https.
+    /// Whether a link in the notes stays one. Any but an https one is only its words.
+    static func keeps(_ link: URL) -> Bool {
+        link.scheme?.lowercased() == "https"
+    }
+
     private static func blocks(of text: String, _ format: Format) -> [Block] {
         // A page can start with the mark of its encoding, which shows nothing.
         let around = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}"))
@@ -79,9 +83,7 @@ public struct ReleaseNotes: Sendable, Hashable {
             for run in parsed[range].runs where run.imageURL == nil {
                 var piece = AttributedString(parsed[run.range])
                 piece.presentationIntent = nil
-                if run.link?.scheme != "https" {
-                    piece.link = nil
-                }
+                piece.link = run.link.flatMap { keeps($0) ? $0 : nil }
                 kept.append(piece)
             }
             guard let words = kept.trimmed else { return nil }
@@ -99,6 +101,12 @@ public struct ReleaseNotes: Sendable, Hashable {
 }
 
 extension ReleaseNotes.Block {
+    fileprivate var words: AttributedString {
+        switch self {
+        case .heading(let words), .paragraph(let words), .item(let words, _): words
+        }
+    }
+
     /// The block with `words` after its own, as one line wrapped onto the next.
     fileprivate func goingOn(with words: String) -> ReleaseNotes.Block {
         switch self {
@@ -127,13 +135,25 @@ extension ReleaseNotes: Codable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        if let blocks = try container.decodeIfPresent([Block].self, forKey: .blocks) {
-            self.blocks = blocks
-        } else {
+        guard let blocks = try container.decodeIfPresent([Block].self, forKey: .blocks) else {
             // Peel 1.4.1 and earlier kept the text as it came.
             let text = try container.decode(String.self, forKey: .text)
-            blocks = Self.blocks(of: text, try container.decode(Format.self, forKey: .format))
+            self.blocks = Self.blocks(of: text, try container.decode(Format.self, forKey: .format))
+            return
         }
+        // Any program of the account can write the file they are kept in.
+        guard Self.canBeRead(as: blocks) else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .blocks, in: container, debugDescription: "no notes are read into these"
+            )
+        }
+        self.blocks = blocks
+    }
+
+    private static func canBeRead(as blocks: [Block]) -> Bool {
+        let text = blocks.map { String($0.words.characters) }.joined()
+        return text.count <= limit && text.utf8.count <= 4 * limit
+            && blocks.allSatisfy { $0.words.runs.allSatisfy { $0.link.map(keeps) ?? true } }
     }
 
     public func encode(to encoder: any Encoder) throws {

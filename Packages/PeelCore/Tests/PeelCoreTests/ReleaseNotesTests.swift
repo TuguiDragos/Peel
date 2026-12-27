@@ -49,7 +49,7 @@ struct ReleaseNotesTests {
 
         - One
           - Nested
-        - [Site](https://example.com) and [script](javascript:alert(1)) and [plain](http://example.com)
+        - [Site](HTTPS://example.com) and [script](javascript:alert(1)) and [plain](http://example.com)
 
         ![Tracker](https://example.com/pixel.png)
         """
@@ -57,7 +57,7 @@ struct ReleaseNotesTests {
         let notes = ReleaseNotes(markdown, format: .markdown)
 
         #expect(outline(notes) == ["h 2.0", "p A new search.", "i0 One", "i1 Nested", "i0 Site and script and plain"])
-        #expect(links(notes) == [URL(string: "https://example.com")!])
+        #expect(links(notes) == [URL(string: "HTTPS://example.com")!])
     }
 
     @Test func readsHTMLBlocksAndLeavesOutWhatWouldLoadOrRun() {
@@ -188,6 +188,25 @@ struct ReleaseNotesTests {
 
         #expect(try JSONDecoder().decode(ReleaseNotes.self, from: kept) == notes)
         #expect(!String(decoding: kept, as: UTF8.self).contains("<"))
+    }
+
+    /// Any program of the account can write the file they are kept in.
+    @Test func believesNoKeptNotesThatNoReaderGives() throws {
+        func kept(_ words: AttributedString) throws -> Data {
+            try JSONEncoder().encode(["blocks": [ReleaseNotes.Block.paragraph(words)]])
+        }
+        var linked = AttributedString("Site")
+        linked.link = URL(string: "https://example.com")
+        #expect(try JSONDecoder().decode(ReleaseNotes.self, from: kept(linked)).blocks == [.paragraph(linked)])
+
+        linked.link = URL(string: "smb://example.com/share")
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(ReleaseNotes.self, from: kept(linked)) }
+
+        let long = AttributedString(String(repeating: "a", count: ReleaseNotes.limit + 1))
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(ReleaseNotes.self, from: kept(long)) }
+
+        let marked = AttributedString("e" + String(repeating: "\u{301}", count: 2 * ReleaseNotes.limit))
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(ReleaseNotes.self, from: kept(marked)) }
     }
 
     @Test func readsTheNotesAnEarlierPeelKept() throws {

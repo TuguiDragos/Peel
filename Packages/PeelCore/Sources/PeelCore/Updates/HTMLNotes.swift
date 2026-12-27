@@ -101,10 +101,8 @@ struct HTMLNotes {
     }
 
     private static func link(to address: String?) -> URL? {
-        guard let address, let url = URL(string: address.trimmingCharacters(in: .whitespacesAndNewlines)),
-              url.scheme?.lowercased() == "https"
-        else { return nil }
-        return url
+        let url = address.flatMap { URL(string: $0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        return url.flatMap { ReleaseNotes.keeps($0) ? $0 : nil }
     }
 
     private mutating func endHeading() {
