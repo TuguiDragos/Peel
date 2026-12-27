@@ -448,10 +448,7 @@ public enum Installers {
     ) -> HoldBack? {
         if syncKeeper(url) != nil { return .inTheCloud }
         if let seen { return seen }
-        if openFiles.isAttachedDiskImage(url) { return .attachedDiskImage }
-        if openFiles.mayBeAnAttachedDiskImage(url) { return .attachedImagesNotKnown }
-        if !openFiles.holders(of: url).isEmpty { return .openInAProgram }
-        return folder.isSharedWithEveryone ? .sharedWithEveryone : nil
+        return openFiles.heldBack(url) ?? (folder.isSharedWithEveryone ? .sharedWithEveryone : nil)
     }
 
     /// Holds back an app installer the person may still need: an encrypted disk image holds what they put in it, one
@@ -481,9 +478,10 @@ public enum Installers {
         return latest.map { Date.now.timeIntervalSince($0) < justArrived } ?? true
     }
 
-    /// Whether `url` is an encrypted disk image: one that `hdiutil create -encryption` makes begins with `encrcdsa`.
+    /// Whether `url` is an encrypted disk image: one of any kind that `hdiutil create -encryption` makes begins with
+    /// `encrcdsa`.
     static func isEncryptedImage(_ url: URL) -> Bool {
-        url.pathExtension.lowercased() == "dmg" && BoundedRead.prefix(of: url, count: 8) == Data("encrcdsa".utf8)
+        AttachedDiskImages.mayBeAttached(url) && BoundedRead.prefix(of: url, count: 8) == Data("encrcdsa".utf8)
     }
 
     /// What measuring `url` gave: what moving it frees and what it takes on disk, both nil when not known, why what it
@@ -906,17 +904,13 @@ public enum Installers {
         return items
     }
 
-    /// Makes the item for an unfinished download. One that changed within `stillDownloading` may still be going, so
-    /// it is left for the person to choose. A package changes when the file growing inside it does (`newestInside`).
-    /// A `.part` file is a browser's only beside the empty file Firefox makes under the final name before it starts
-    /// (`DownloadCore.sys.mjs`): torrent clients and other programs that resume downloads use `.part` too.
+    /// Makes the item for an unfinished download. A package changes when the file growing inside it does
+    /// (`newestInside`).
     static func incompleteDownload(
         at url: URL, size: Int64?, heldBack: HoldBack?, newestInside: Date?
     ) -> InstallerItem {
         let own = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
         let changed = [own, newestInside].compactMap(\.self).max()
-        let isRecent = changed.map { Date.now.timeIntervalSince($0) < stillDownloading } ?? true
-        let mayBeResumed = url.pathExtension.lowercased() == "part" && !isEmptyFile(url.deletingPathExtension())
         return InstallerItem(
             url: url,
             kind: .incompleteDownload,
@@ -927,8 +921,16 @@ public enum Installers {
             isReadOnly: false,
             notes: [],
             requiresPrivileges: FileAccess.requiresPrivilegesToRemove(url),
-            heldBack: heldBack ?? (isRecent ? .changedRecently : mayBeResumed ? .mayStillBeResumed : nil)
+            heldBack: heldBack ?? whyADownloadStays(url, changed: changed)
         )
+    }
+
+    /// A `.part` file is a browser's only beside the empty file Firefox makes under the final name before it starts
+    /// (`DownloadCore.sys.mjs`): torrent clients and other programs that resume downloads use `.part` too.
+    static func whyADownloadStays(_ url: URL, changed: Date?) -> HoldBack? {
+        guard let changed, Date.now.timeIntervalSince(changed) >= stillDownloading else { return .changedRecently }
+        guard url.pathExtension.lowercased() == "part" else { return nil }
+        return isEmptyFile(url.deletingPathExtension()) ? nil : .mayStillBeResumed
     }
 
     private static func isEmptyFile(_ url: URL) -> Bool {

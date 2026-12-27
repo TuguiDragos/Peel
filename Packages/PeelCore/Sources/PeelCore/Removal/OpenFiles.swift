@@ -173,12 +173,19 @@ struct OpenFiles {
     }
 
     func isAttachedDiskImage(_ url: URL) -> Bool {
-        attachedImages?.contains(PathComponents.of(PathPattern.canonical(url).path(percentEncoded: false))) == true
+        guard let attachedImages, !attachedImages.isEmpty else { return false }
+        return attachedImages.contains(PathComponents.of(PathPattern.canonical(url).path(percentEncoded: false)))
     }
 
     /// Whether `url` is a disk image while which ones are attached isn't known, so it may be open.
     func mayBeAnAttachedDiskImage(_ url: URL) -> Bool {
         attachedImages == nil && AttachedDiskImages.mayBeAttached(url)
+    }
+
+    func heldBack(_ url: URL) -> HoldBack? {
+        if isAttachedDiskImage(url) { return .attachedDiskImage }
+        if mayBeAnAttachedDiskImage(url) { return .attachedImagesNotKnown }
+        return holders(of: url).isEmpty ? nil : .openInAProgram
     }
 
     func processes(holding url: URL, lettingItsProgramsRun: Bool = false) -> Set<pid_t> {

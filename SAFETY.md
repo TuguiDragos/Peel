@@ -1554,9 +1554,19 @@ open it, which takes an internet connection.
   files added or changed since may be missing. Without Full Disk Access, macOS may keep files in folders such as
   Documents out of a search, and the page says so.
 - **What is never recommended.** A file in a Library folder, which is the working data of an app, is listed last and
-  never recommended. The same goes for a wallet file, a password database, the state of Terraform, a file in a
-  repository, which may be part of the work of a project, and a file in Shared, which belongs to every account. A file
-  that needs an administrator stays where it is.
+  never recommended. The same goes for these, and the note of each says why:
+  - a wallet file, a password database, the state of Terraform, and what else an app keeps that may exist only on this
+    Mac
+  - a virtual machine, and the disk of one, such as a `.vdi` or a `.vmdk`, wherever it is
+  - a file inside a document its app keeps as a folder, such as a Scrivener or Logic Pro project, even once the app is
+    gone
+  - a file in the folder of an app that finds its files by their place, such as a vault of Obsidian
+  - the media of the Music and TV apps, the games of Steam on any disk, and what is in an Applications folder
+  - a file a program has open, a disk image that is open, and a download that changed in the last day
+  - an encrypted disk image, which holds what you put in it
+  - a file in a repository, which may be part of the work of a project, and a file in Shared, which belongs to every
+    account
+- **A file that needs an administrator** stays where it is.
 - **What is never listed:** what syncs to your other devices, what you excluded, what sits where Peel never moves
   anything, and what macOS did not let Peel look at. The page says how many files Spotlight found that it does not
   list, and why. A document Finder shows as one file but keeps as a folder, such as a GarageBand project or a sparse

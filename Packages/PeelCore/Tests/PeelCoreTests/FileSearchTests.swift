@@ -424,6 +424,89 @@ struct FileSearchTests {
         #expect(heldBack["notes.txt"] == .some(nil))
     }
 
+    @Test func holdsBackWhatAnAppKeepsInAPlainFolder() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let kept: [String: HoldBack] = [
+            "home/VirtualBox VMs/Win/Win.vdi": .holdsVirtualMachines,
+            "home/Virtual Machines.localized/Win.vmwarevm/disk.vmdk": .holdsVirtualMachines,
+            "home/Machines/Linux.utm/Data/efi_vars.fd": .holdsVirtualMachines,
+            "home/Downloads/Win.qcow2": .holdsVirtualMachines,
+            "home/Documents/NoMachine/Office.nxs": .holdsWorkMadeWithTheApp,
+            "home/Documents/superwhisper/recordings/1/output.wav": .holdsWorkMadeWithTheApp,
+            "home/Documents/Novel.scriv/Files/Data/1/content.rtf": .keptByAnApp,
+            "home/Music/Song.logicx/Media/Audio Files/voice.wav": .keptByAnApp,
+            "home/Music/Music/Media.localized/Music/A/B/01.m4a": .keptByAnApp,
+            "home/Movies/TV/Media.localized/Movies/Film.m4v": .keptByAnApp,
+            "home/Notes/Attachments/photo.heic": .keptByAnApp,
+            "Volumes/Games/SteamLibrary/steamapps/common/Game/data.pak": .keptByAnApp,
+            "Applications/Unity/Hub/Editor/6000.0/PlaybackEngines/engine.a": .keptByAnApp,
+            "home/Library/Group Containers/6N38VWS5BX.ru.keepcoder.Telegram/media.mp4": .holdsMessageHistory,
+        ]
+        // The last one is known to be an app's by its Library folder already.
+        let plain = [
+            "home/Documents/report.pdf", "home/Music/voice memo.m4a", "home/Movies/trip.mov",
+            "home/Documents/Backups/site.zip", "home/Documents/disk.img",
+            "home/Library/Application Support/Steam/steamapps/common/Game/data.pak",
+        ]
+        try directory.directory("home/Notes/.obsidian")
+        let files = try (kept.keys + plain).map { try directory.file($0, bytes: 10) }
+
+        let results = FileSearch.results(
+            from: files.map { $0.path(percentEncoded: false) },
+            environment: SearchEnvironment(homeDirectory: home, rootDirectory: directory.url), refusal: { _ in nil }
+        )
+
+        #expect(results.files.count == kept.count + plain.count)
+        for file in results.files {
+            let name = file.url.path(percentEncoded: false).replacing(directory.url.path(percentEncoded: false), with: "")
+            #expect(file.heldBack == kept[name], "\(name)")
+        }
+    }
+
+    @Test func holdsBackWhatIsOpenEncryptedOrMayStillArrive() throws {
+        let directory = try TemporaryDirectory()
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let encrypted = Data("encrcdsa".utf8) + Data(count: 100)
+        let recording = try directory.file("home/Movies/recording.mov", bytes: 10)
+        let files = try [
+            recording, directory.file("home/Documents/letters.sparseimage", contents: encrypted),
+            directory.file("home/Documents/setup.dmg", bytes: 100),
+            directory.file("home/Documents/attached.dmg", bytes: 100),
+            directory.file("home/Downloads/new.mkv.crdownload", bytes: 10),
+            directory.file("home/Downloads/old.mkv.crdownload", bytes: 10),
+            directory.file("home/Downloads/old.iso.part", bytes: 10),
+        ]
+        let old: [FileAttributeKey: Any] = [.modificationDate: Date.now.addingTimeInterval(-3 * 24 * 60 * 60)]
+        for file in files where file.lastPathComponent.hasPrefix("old") {
+            try FileManager.default.setAttributes(old, ofItemAtPath: file.path(percentEncoded: false))
+        }
+        func holdingOpen(_ url: URL) -> OpenFiles {
+            OpenFiles(holdingOpen: [PathPattern.canonical(url).path(percentEncoded: false)])
+        }
+        func results(_ openFiles: OpenFiles) -> [String: FoundFile] {
+            let found = FileSearch.results(
+                from: files.map { $0.path(percentEncoded: false) },
+                environment: SearchEnvironment(homeDirectory: home, rootDirectory: directory.url),
+                refusal: { _ in nil }, openFiles: openFiles
+            )
+            return Dictionary(uniqueKeysWithValues: found.files.map { ($0.url.lastPathComponent, $0) })
+        }
+
+        let held = results(holdingOpen(recording))
+        let attached = results(OpenFiles(attachedImages: [files[3].path(percentEncoded: false)]))
+
+        #expect(held["recording.mov"]?.heldBack == .openInAProgram)
+        #expect(held["recording.mov"]?.openBy == ["Probe"])
+        #expect(held["letters.sparseimage"]?.heldBack == .encryptedImage)
+        #expect(held["new.mkv.crdownload"]?.heldBack == .changedRecently)
+        #expect(held["old.iso.part"]?.heldBack == .mayStillBeResumed)
+        #expect(Set(held.values.filter(\.isRecommended).map(\.url.lastPathComponent))
+            == ["setup.dmg", "attached.dmg", "old.mkv.crdownload"])
+        #expect(attached["attached.dmg"]?.heldBack == .attachedDiskImage)
+        #expect(attached["recording.mov"]?.isRecommended == true)
+    }
+
     @Test func holdsBackTheLayersOfAnOllamaStoreWhereverItIs() throws {
         let directory = try TemporaryDirectory()
         let digest = "sha256-" + String(repeating: "3f", count: 32)

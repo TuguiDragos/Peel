@@ -325,8 +325,10 @@ disks of this Mac, not network volumes, and shows up to 2,000 at a time.
 - **It finds files through Spotlight.** So a folder in System Settings > Spotlight > Search Privacy is not searched.
 - **Without Full Disk Access,** macOS may keep files in folders such as Documents out of a search. The page says so.
 - **The size of a file is what moving it frees,** and the list goes by it.
-- **What is never recommended:** a file in a Library folder, in a repository, or in Shared, and a wallet file or a
-  password database. A file that needs an administrator stays where it is.
+- **What is never recommended:** a file in a Library folder, in a repository, or in Shared. A file an app keeps in a
+  folder of its own, such as a song of the Music app or an image in a vault of Obsidian. A wallet file, a password
+  database, an encrypted disk image, or the disk of a virtual machine. A file a program has open, or a download that
+  changed in the last day. A file that needs an administrator stays where it is.
 - **The keyboard.** In the list, the arrow keys choose a file and Space selects it.
 
 </details>

@@ -469,6 +469,13 @@ enum KeptOnlyHere {
 
     static func reason(for path: String, home: String, root: String) -> HoldBack? {
         let item = PathComponents.of((path as NSString).standardizingPath.lowercased())
+        if let held = reason(forThePlaceOf: item, home: home, root: root) { return held }
+        if namesAVirtualMachine(item.last ?? "") { return .holdsVirtualMachines }
+        return namesWorkMadeWithAnApp(item.last ?? "") ? .holdsWorkMadeWithTheApp : nil
+    }
+
+    /// The same, for where `item` is alone, whatever its name: its names in lowercase, from the root.
+    static func reason(forThePlaceOf item: [String], home: String, root: String) -> HoldBack? {
         if let rest = names(of: item, past: home) {
             if let held = heldWhileItHolds(Array(rest), home: home) { return held }
             if isAUnityGames(Array(rest)) { return .holdsWorkMadeWithTheApp }
@@ -483,8 +490,7 @@ enum KeptOnlyHere {
             }
             if let first = held.min(by: { $0.order < $1.order }) { return first.reason }
         }
-        if namesAVirtualMachine(item.last ?? "") { return .holdsVirtualMachines }
-        return namesWorkMadeWithAnApp(item.last ?? "") ? .holdsWorkMadeWithTheApp : nil
+        return nil
     }
 
     /// The names of `item` past `base`, or nil when it isn't inside `base`.
@@ -569,6 +575,13 @@ enum KeptOnlyHere {
     private static let lastLetters: Set<UInt8> = [
         UInt8(ascii: "m"), UInt8(ascii: "i"), UInt8(ascii: "c"), UInt8(ascii: "g"),
     ]
+
+    static func isAVirtualDisk(_ url: URL) -> Bool {
+        virtualDisks.contains(url.pathExtension.lowercased())
+    }
+
+    /// VirtualBox's manual, "Disk Image Files (VDI, VMDK, VHD, HDD)", and for the rest QEMU's "Disk Images".
+    private static let virtualDisks: Set<String> = ["vdi", "vmdk", "vhd", "hdd", "vhdx", "qcow", "qcow2", "qed"]
 
     /// Whether an app gives this name to the person's work or its copies, whichever app it is: backups, and
     /// `Resolve Disk Database`, where DaVinci Resolve's Reference Manual keeps local project libraries by default.

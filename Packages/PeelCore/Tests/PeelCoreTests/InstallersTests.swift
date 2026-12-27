@@ -323,10 +323,13 @@ struct InstallersTests {
         let backup = try directory.file("Desktop/Backup.iso", bytes: 400_000)
         let secrets = try directory.directory("Downloads").appending(path: "Secrets.dmg")
         try await makeEncryptedImage(at: secrets)
+        let letters = directory.url.appending(path: "Documents/Letters.iso")
+        try FileManager.default.copyItem(at: secrets, to: letters)
         try directory.directory("Applications")
         for url in [unknown, fromTheWeb] { try downloaded(url) }
         try quarantined(known)
-        for url in [copied, known, photos, backup, secrets] { try age(url, changedHoursAgo: 2, addedHoursAgo: 2) }
+        let old = [copied, known, photos, backup, secrets, letters]
+        for url in old { try age(url, changedHoursAgo: 2, addedHoursAgo: 2) }
 
         let scan = await Installers.scan(
             installedApps: [app("Visual Studio Code", bundleIdentifier: "com.microsoft.VSCode")],
@@ -343,11 +346,12 @@ struct InstallersTests {
         #expect(heldBack["Photos 2019.dmg"] == .mayBeTheOnlyCopy)
         #expect(heldBack["Backup.iso"] == .mayBeTheOnlyCopy)
         #expect(heldBack["Secrets.dmg"] == .encryptedImage)
+        #expect(heldBack["Letters.iso"] == .encryptedImage)
         let rows = scan.items.selectableRows(canUseHelper: false)
         #expect(Set(rows.recommended.map { PathPattern.comparablePath(of: $0) })
             == Set([unknown, fromTheWeb, known].map { PathPattern.comparablePath(of: $0) }))
         #expect(Set(rows.notRecommendedAdded(by: []).map { PathPattern.comparablePath(of: $0) })
-            == Set([copied, photos, backup, secrets].map { PathPattern.comparablePath(of: $0) }))
+            == Set([copied, photos, backup, secrets, letters].map { PathPattern.comparablePath(of: $0) }))
     }
 
     @Test func aFileNothingShowsWasDownloadedIsNoInstalledAppsInstaller() async throws {

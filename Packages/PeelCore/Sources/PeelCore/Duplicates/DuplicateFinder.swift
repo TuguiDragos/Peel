@@ -6,13 +6,11 @@ import UniformTypeIdentifiers
 
 public struct DuplicateFinder: Sendable {
     private static let suggestedFolders = ["Desktop", "Documents", "Downloads", "Pictures", "Movies", "Music"]
-    /// Folders in the home folder that hold app data or files managed by the Music and TV libraries.
     /// The folders of the home that apps keep, each with why it isn't scanned.
     private static let managedFolders: [(folder: String, refusal: Refusal)] = [
         ("Library", .library), ("Music/Music", .mediaFolder(.music)), ("Music/iTunes", .mediaFolder(.music)),
         ("Movies/TV", .mediaFolder(.tv)),
     ]
-
 
     private let homeDirectory: URL
     private let exclusions: Exclusions
@@ -188,10 +186,14 @@ public struct DuplicateFinder: Sendable {
     static func isOrIsInsideAPackage(_ url: URL) -> Bool {
         var folder = url.standardizedFileURL
         while folder.pathComponents.count > 1 {
-            if folder.isAPackage || isAUserLibrary(folder) || isAnAppsDocument(folder) { return true }
+            if isAPackage(folder) { return true }
             folder = folder.deletingLastPathComponent()
         }
         return false
+    }
+
+    static func isAPackage(_ folder: URL) -> Bool {
+        folder.isAPackage || isAUserLibrary(folder) || isAnAppsDocument(folder)
     }
 
     /// Whether `url` is a photo, music, or video library. Its files belong to the library's app, so none of them
@@ -622,6 +624,10 @@ public struct DuplicateFinder: Sendable {
     static func managedPaths(home: URL) -> Set<String> {
         let home = path(of: home)
         return Set(managedFolders.map { home + "/" + $0.folder })
+    }
+
+    static func mediaFolders(home: URL) -> [URL] {
+        managedFolders.filter { $0.refusal != .library }.map { home.appending(path: $0.folder) }
     }
 
     /// Whether `name` carries what Finder, a browser, the Keep Both option or AppKit (`"%@ copy"` in its `Common`

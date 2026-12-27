@@ -245,6 +245,11 @@ public enum SpaceInventory {
         }
     }
 
+    static func virtualMachinePlaces(home: URL, root: URL) -> [URL] {
+        definitions.filter { $0.category == .virtualMachines }
+            .flatMap { $0.urls(home: home, root: root, userCache: nil) }
+    }
+
     /// The identifier of every area. Public so the app can check that it has words for each one: the words
     /// live in the app, because this package has no string catalog.
     public static var definitionIdentifiers: [String] { definitions.map(\.id) }

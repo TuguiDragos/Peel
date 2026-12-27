@@ -59,6 +59,8 @@ public struct FoundFile: Sendable, Hashable, Identifiable {
     public var identity: FileIdentity?
     /// Why Peel doesn't recommend moving it, or nil.
     public var heldBack: HoldBack?
+    /// The programs that hold it open, when it is held back as `openInAProgram`.
+    public var openBy: [String] = []
     public var whyNobodyCanMove: HoldBack?
     /// True when File Search leaves it where it is: only an administrator could move it, or nobody can.
     public var isLeftAlone: Bool { requiresPrivileges || whyNobodyCanMove != nil }
@@ -179,9 +181,10 @@ public enum FileSearch {
         let scope = criteria.scope == .home ? kMDQueryScopeHome : kMDQueryScopeComputer
         MDQuerySetSearchScope(query, [scope] as CFArray, 0)
         guard let found = await gather(query), !Task.isCancelled else { return FileSearchResults(didRun: false) }
+        let attached = await AttachedDiskImages.paths()
         var results = results(
             from: found.paths, transportStreams: found.transportStreams, environment: environment,
-            exclusions: exclusions
+            exclusions: exclusions, openFiles: OpenFiles(attachedImages: attached)
         )
         guard results.didRun else { return results }
         results.needsFullDiskAccess = FullDiskAccess.mayBeMissing()
@@ -212,7 +215,8 @@ public enum FileSearch {
         environment: SearchEnvironment = .current,
         exclusions: Exclusions = .none,
         refusal: ((URL) -> GuardRefusal?)? = nil,
-        syncKeeper: (@Sendable (URL) -> SyncKeeper?)? = nil
+        syncKeeper: (@Sendable (URL) -> SyncKeeper?)? = nil,
+        openFiles: OpenFiles = OpenFiles()
     ) -> FileSearchResults {
         let syncKeeper = syncKeeper ?? SyncedFolders().keeper(of:)
         let refusal = refusal ?? RemovalGuard(
@@ -238,7 +242,7 @@ public enum FileSearch {
             if $0.belongsToAnApp != $1.belongsToAnApp { return !$0.belongsToAnApp }
             return $0.info.st_size != $1.info.st_size ? $0.info.st_size > $1.info.st_size : $0.path < $1.path
         }
-        var repositories: [String: Bool] = [:]
+        var foundAlone = FoundAlone(in: environment, openFiles: openFiles)
         listing: for candidate in candidates {
             guard !Task.isCancelled else { return FileSearchResults(didRun: false) }
             let url = URL(filePath: candidate.path)
@@ -264,15 +268,20 @@ public enum FileSearch {
                     break listing
                 }
                 let parent = ParentAccess(url.deletingLastPathComponent())
+                let changed = Date(timeIntervalSince1970: TimeInterval(candidate.info.st_mtimespec.tv_sec))
+                let reason = foundAlone.reason(for: url, changed: changed)
+                // The note of a file in a Library folder already says that an app keeps it.
+                let heldBack = candidate.belongsToAnApp && reason == .keptByAnApp ? nil : reason
                 results.files.append(FoundFile(
                     url: url,
                     size: ReclaimableSpace.of(url),
                     length: Int64(candidate.info.st_size),
-                    modificationDate: Date(timeIntervalSince1970: TimeInterval(candidate.info.st_mtimespec.tv_sec)),
+                    modificationDate: changed,
                     requiresPrivileges: parent.requiresPrivileges(toRemove: url),
                     belongsToAnApp: candidate.belongsToAnApp,
                     identity: FileIdentity(candidate.info),
-                    heldBack: heldBack(url, environment: environment, repositories: &repositories),
+                    heldBack: heldBack,
+                    openBy: heldBack == .openInAProgram ? openFiles.holders(of: url) : [],
                     whyNobodyCanMove: parent.whyNobodyCanMove(url)
                 ))
             }
@@ -285,27 +294,6 @@ public enum FileSearch {
                 ? $0.length > $1.length : $0.url.path(percentEncoded: false) < $1.url.path(percentEncoded: false)
         }
         return results
-    }
-
-    /// Why a listed file is held back: a wallet, a signing key, a password database, or Terraform's state may exist
-    /// nowhere else, by the names a walk knows them by, a layer of models serves every model that uses it, one in
-    /// /Users/Shared may be another account's, and one in a repository part of a project's work. `repositories` keeps
-    /// the answer per folder, since a search lists many files of one.
-    private static func heldBack(
-        _ url: URL, environment: SearchEnvironment, repositories: inout [String: Bool]
-    ) -> HoldBack? {
-        if FileSize.isWallet(url.lastPathComponent) { return .isAWallet }
-        if FileSize.isPasswordDatabase(url.lastPathComponent) { return .isAPasswordDatabase }
-        if FileSize.isTerraformState(url.lastPathComponent) { return .holdsTerraformState }
-        if DeveloperCaches.isALayerOfAnOllamaStore(url) { return .holdsModels }
-        let shared = environment.rootDirectory.appending(path: "Users/Shared").path(percentEncoded: false)
-        if PathComponents.isPath(url.path(percentEncoded: false), inside: shared) { return .sharedWithEveryone }
-        let folder = url.deletingLastPathComponent()
-        let key = folder.path(percentEncoded: false)
-        let isInARepository = repositories[key]
-            ?? DuplicateFinder.isInsideARepository(folder, home: environment.homeDirectory)
-        repositories[key] = isInARepository
-        return isInARepository ? .inARepository : nil
     }
 
     static func judge(

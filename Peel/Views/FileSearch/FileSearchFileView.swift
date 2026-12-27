@@ -46,7 +46,7 @@ struct FileSearchFileView: View {
                         .foregroundStyle(.secondary)
                 }
                 if let heldBack = file.heldBack {
-                    Text(heldBack.explanation)
+                    Text(heldBack.explanation(openBy: file.openBy))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }

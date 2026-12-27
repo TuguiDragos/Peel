@@ -983,6 +983,7 @@ Every change is below, in detail.
 - When Downloads, the backups of your devices, or another folder this page looks in is on a network disk that stopped
   answering, the page names it and lists the rest. The scan never ended, and neither did the scans of Plug-ins and Intel
   Software with a folder of plug-ins on such a disk.
+- An encrypted `.iso` is known as an encrypted disk image, as a `.dmg` is, and waits for you to choose it.
 - A kind whose items only the helper can move shows no size in the list while the helper can't act, instead of Zero
   kB.
 
@@ -1052,6 +1053,10 @@ Every change is below, in detail.
 - A search no longer ends as one Spotlight did not answer while Peel is busy with other scans.
 - A layer in a store of Ollama models, a file named for its digest that every model using it needs, is listed and
   never recommended, wherever the store is.
+- A file an app keeps is listed and never recommended, so Select All asks before it selects one. That covers the disk of
+  a virtual machine, a piece of a document whose app is gone, such as a Scrivener project, the media of the Music and TV
+  apps, an image in a vault of Obsidian, and a game of Steam. The same goes for a file a program has open, an encrypted
+  disk image, and a download that changed in the last day. The note of each says why.
 
 #### Background Items
 
