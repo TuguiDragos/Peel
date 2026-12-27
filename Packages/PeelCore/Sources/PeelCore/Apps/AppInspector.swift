@@ -28,14 +28,21 @@ public enum AppInspector {
         anotherCopyIsInstalled(of: url, among: installedApps, knownCopies: applicationURLs(forBundleIdentifier:))
     }
 
+    static func anotherCopyIsInstalled(
+        of url: URL, among installedApps: [InstalledApp], knownCopies: (String) -> [URL]
+    ) -> Bool {
+        inspect(url).map { anotherCopyIsInstalled(of: $0, among: installedApps, knownCopies: knownCopies) } ?? false
+    }
+
     /// `knownCopies` answers which copies macOS knows of an identifier, which a test can't make it know. A copy it
     /// knows on a disk that can't be written and can be ejected, such as the disk image the app came on, isn't
     /// installed.
     static func anotherCopyIsInstalled(
-        of url: URL, among installedApps: [InstalledApp], knownCopies: (String) -> [URL]
+        of app: InstalledApp, among installedApps: [InstalledApp],
+        knownCopies: (String) -> [URL] = applicationURLs(forBundleIdentifier:)
     ) -> Bool {
-        guard let identifier = inspect(url)?.bundleIdentifier, Identifier.isValid(identifier) else { return false }
-        let own = PathPattern.comparablePath(of: url)
+        guard let identifier = app.bundleIdentifier, Identifier.isValid(identifier) else { return false }
+        let own = PathPattern.comparablePath(of: app.url)
         let copies = installedApps.filter { $0.bundleIdentifier?.lowercased() == identifier.lowercased() }.map(\.url)
             + knownCopies(identifier)
         return copies.contains { PathPattern.comparablePath(of: $0) != own && staysInstalled($0) }

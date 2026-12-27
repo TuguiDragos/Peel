@@ -24,9 +24,9 @@ public struct Uninstallation: Sendable {
     public var uninstallsItself: UninstallsItself?
     public var installedSystemExtensions = CarriedSystemExtensions.none
     /// What the app leaves in macOS's own settings folders or in `/opt`, which Peel names and never moves.
-    public var leftInTheSystem: LeftInTheSystem?
+    var leftInTheSystem: LeftInTheSystem?
     /// The command its maker gives to undo what the app changed in the Mac's own settings, said before it goes.
-    public var commandToRunFirst: CommandToRunFirst?
+    var commandToRunFirst: CommandToRunFirst?
     /// The app's other copies that stay installed, which share its privacy permissions: macOS keeps one set of them
     /// for every copy of an identifier.
     public var otherCopies: [URL] = []
@@ -527,9 +527,27 @@ public struct Uninstallation: Sendable {
     /// Whether the app goes with `urls` and does or leaves something History cannot undo, or the person has a step to
     /// do first. Peel says so before the move even with its question turned off.
     public func warns(moving urls: Set<URL>) -> Bool {
-        urls.contains(app.url) && (
-            uninstallsItself != nil || TrustedRoot.of(app) != nil || commandToRunFirst != nil || leftInTheSystem != nil
-        )
+        (urls.contains(app.url) && uninstallsItself != nil) || trustedRoot(moving: urls) != nil
+            || commandToRunFirst(moving: urls) != nil || leftInTheSystem(moving: urls) != nil
+    }
+
+    public func trustedRoot(moving urls: Set<URL>) -> TrustedRoot? {
+        TrustedRoot.of(app).flatMap { goesWithItsCopies(moving: urls) ? $0 : nil }
+    }
+
+    public func commandToRunFirst(moving urls: Set<URL>) -> CommandToRunFirst? {
+        commandToRunFirst.flatMap { goesWithItsCopies(moving: urls) ? $0 : nil }
+    }
+
+    public func leftInTheSystem(moving urls: Set<URL>) -> LeftInTheSystem? {
+        leftInTheSystem.flatMap { goesWithItsCopies(moving: urls) ? $0 : nil }
+    }
+
+    /// Every copy of an app uses what it keeps outside its bundle, so none of that is spoken of while a copy stays.
+    private func goesWithItsCopies(moving urls: Set<URL>) -> Bool {
+        guard urls.contains(app.url) else { return false }
+        let places = otherCopies.isEmpty ? [] : Set(urls.map(PathPattern.comparablePath))
+        return otherCopies.allSatisfy { places.contains(PathPattern.comparablePath(of: $0)) }
     }
 
     /// What is selected for the user at first: the app and the recommended leftovers that can move. Empty for

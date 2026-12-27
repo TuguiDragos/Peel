@@ -624,6 +624,10 @@ Every change is below, in detail.
   that uninstaller leaves in the system and the command that removes it, as `peel uninstall` says.
 - While an app stays, as one macOS keeps or one that needs the helper while it is not there, its own files sit under
   Found with the App, which says why Peel recommends none of them, rather than under Recommended.
+- What an app leaves in `/etc` or `/opt`, a command to run before it goes, and its root certificate are no longer named
+  while another copy of the app stays on this Mac, which still uses them. For an old copy of AnyDesk in Downloads, Peel
+  gave the command that deletes the ID of the AnyDesk you keep. They are named only for an app its maker signed, on its
+  page, in Package Receipts, and by `peel uninstall`.
 - Several apps dropped together on the Dock icon of Peel, or opened with Open With, open together on one page, not only
   the first of them.
 - When several `peel://` links wait for Peel, as while it asks a question, Peel then shows the app of the last one and

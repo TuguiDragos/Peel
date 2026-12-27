@@ -22,7 +22,7 @@ public struct LeftInTheSystem: Sendable, Hashable {
 
     /// What `app` leaves there, as far as any of it is on this Mac.
     public static func of(_ app: InstalledApp, environment: SearchEnvironment = .current) -> LeftInTheSystem? {
-        app.bundleIdentifier.flatMap { byApp[$0] }.flatMap { found($0, under: environment.rootDirectory) }
+        app.signed.flatMap { byApp[$0] }.flatMap { found($0, under: environment.rootDirectory) }
     }
 
     /// What a cask's app leaves there once `brew uninstall` has carried out the cask's own steps.
@@ -83,34 +83,37 @@ public struct LeftInTheSystem: Sendable, Hashable {
         }
     }
 
-    private static let byApp: [String: [Place]] = [
+    private static let postgres = SignedApp("com.postgresapp.Postgres2", team: "ZF84SJ5A3G")
+    private static let xQuartz = SignedApp("org.xquartz.X11", team: "NA574AWV7E")
+    private static let anyDesk = SignedApp("com.philandro.anydesk", team: "KHRWM533LU")
+
+    private static let byApp: [SignedApp: [Place]] = [
         // battery's `battery.sh`: `battery visudo` writes the rule, and `battery uninstall` leaves it.
-        "co.palokaj.battery": ["/etc/sudoers.d/battery"],
+        .battery: ["/etc/sudoers.d/battery"],
         // Rancher Desktop's `lima.ts`, for its virtual machines' network. Its "Uninstalling Rancher Desktop on macOS"
         // names only the Trash and Factory Reset, and Factory Reset removes neither.
-        "io.rancherdesktop.app": ["/etc/sudoers.d/zzzzz-rancher-desktop-lima", "/opt/rancher-desktop"],
+        SignedApp("io.rancherdesktop.app", team: "2Q6FHJR3H3"): [
+            "/etc/sudoers.d/zzzzz-rancher-desktop-lima", "/opt/rancher-desktop",
+        ],
         // Postgres.app's "Installing, Upgrading and Uninstalling Postgres.app": the path of its command-line tools.
-        "com.postgresapp.Postgres2": ["/etc/paths.d/postgresapp"],
+        postgres: ["/etc/paths.d/postgresapp"],
         // Wireshark's "Read me first": what its package that adds Wireshark to the system path writes.
-        "org.wireshark.Wireshark": ["/etc/paths.d/Wireshark", "/etc/manpaths.d/Wireshark"],
+        .wireshark: ["/etc/paths.d/Wireshark", "/etc/manpaths.d/Wireshark"],
         // SAP's "Uninstallation" page for Privileges, which its package's install script writes: its command's path.
-        "corp.sap.privileges": ["/etc/paths.d/PrivilegesCLI"],
+        SignedApp("corp.sap.privileges", team: "7R5ZEU67FQ"): ["/etc/paths.d/PrivilegesCLI"],
         // XQuartz's FAQ, "Uninstall (XQuartz 2.8 and later)": what its package puts outside the app, its receipt says.
         // Its cask removes what the receipt lists, and `/opt/X11` stays with the font caches its install made.
-        "org.xquartz.X11": [
+        xQuartz: [
             "/opt/X11", .removedByItsCask("/etc/paths.d/40-XQuartz"), .removedByItsCask("/etc/manpaths.d/40-XQuartz"),
         ],
         // AnyDesk's "Uninstall AnyDesk": the folder its standard client keeps there, deleted by hand after it goes,
         // which deletes for good the AnyDesk ID and alias of the Mac.
-        "com.philandro.anydesk": [.holdingTheIDOfThisMac("/etc/anydesk")],
+        anyDesk: [.holdingTheIDOfThisMac("/etc/anydesk")],
     ]
 
     /// Casks whose own uninstall steps leave what their app put there, but for what `removedByItsCask` marks; Rancher
     /// Desktop's and Wireshark's remove all of it.
-    private static let byCask: [String: String] = [
-        "anydesk": "com.philandro.anydesk",
-        "battery": "co.palokaj.battery",
-        "postgres-app": "com.postgresapp.Postgres2",
-        "xquartz": "org.xquartz.X11",
+    private static let byCask: [String: SignedApp] = [
+        "anydesk": anyDesk, "battery": .battery, "postgres-app": postgres, "xquartz": xQuartz,
     ]
 }

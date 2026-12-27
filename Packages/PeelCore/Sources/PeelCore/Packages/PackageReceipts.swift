@@ -153,6 +153,7 @@ public enum PackageReceipts {
         environment: SearchEnvironment = .current,
         systemExtensions: @escaping AppExtensions.SystemExtensionsAnswer = AppExtensions.askingMacOS,
         teamOf: @escaping @Sendable (URL) -> String? = CodeSignature.teamIdentifier(at:),
+        inspect: @escaping @Sendable (URL) -> InstalledApp? = AppInspector.inspect,
         installedApps: (@Sendable () async -> [InstalledApp])? = nil
     ) async -> PackageScan {
         let removalGuard = RemovalGuard(environment: environment, exclusions: exclusions)
@@ -189,7 +190,9 @@ public enum PackageReceipts {
                 macOS: macOS,
                 installed: installed,
                 environment: environment,
-                apps: { await places.answer() }
+                inspect: inspect,
+                apps: { await places.answer() },
+                everyApp: { await apps.answer() }
             )
             return (found, Self.signedParts(of: found, teamOf: teamOf))
         }
@@ -373,7 +376,9 @@ public enum PackageReceipts {
                     macOS: macOS ?? .none,
                     installed: installed,
                     environment: environment,
-                    apps: { [url] }
+                    inspect: AppInspector.inspect,
+                    apps: { [url] },
+                    everyApp: { [] }
                 )
                 guard found.installs(wanted) else { continue }
                 receipts.append(found.receipt)
@@ -543,7 +548,9 @@ public enum PackageReceipts {
         macOS: FoldersMacOSMakes,
         installed: AskedOnce<[AppExtension]?>,
         environment: SearchEnvironment,
-        apps installedApps: () async -> [URL]
+        inspect: @escaping (URL) -> InstalledApp?,
+        apps installedApps: () async -> [URL],
+        everyApp: () async -> [InstalledApp]
     ) async -> Found {
         guard let listing = await listing(of: identifier, pkgutil: pkgutil, apps: installedApps) else {
             // `pkgutil` named the package but did not describe it. It stays listed, with what it installed unknown,
@@ -567,7 +574,7 @@ public enum PackageReceipts {
         let listedApps = appsListed(in: files, at: installLocation.path(percentEncoded: false))
         let inspected = { (offered: [String]) in
             offered.flatMap { appPaths(in: $0, listed: listedApps) }
-                .compactMap { AppInspector.inspect(URL(filePath: PathPattern.located($0) ?? $0)) }
+                .compactMap { inspect(URL(filePath: PathPattern.located($0) ?? $0)) }
         }
         let apps = inspected(found.offered)
         let ownApps = found.othersFilled.isEmpty
@@ -604,6 +611,14 @@ public enum PackageReceipts {
             let isShared = shared.contains { PathComponents.isPath(place, atOrInside: $0) }
             let isFilledByOthers = found.othersFilled.contains(path)
             let app = apps.first { PathComponents.isPath(PathPattern.comparablePath(of: $0.url), atOrInside: place) }
+            var root = app.flatMap(TrustedRoot.of)
+            var left = app.flatMap { LeftInTheSystem.of($0, environment: environment) }
+            var first = app.flatMap { CommandToRunFirst.of($0, environment: environment) }
+            // As on the page of the app, a copy that stays uses them.
+            if let app, root != nil || left != nil || first != nil,
+               AppInspector.anotherCopyIsInstalled(of: app, among: await everyApp()) {
+                (root, left, first) = (nil, nil, nil)
+            }
             let seen = uninstaller?.holdBack(for: url)
                 ?? KeptOnlyHere.reason(
                     for: url.path(percentEncoded: false), home: environment.homeDirectory.path(percentEncoded: false),
@@ -634,8 +649,9 @@ public enum PackageReceipts {
                     PathComponents.isPath(PathPattern.comparablePath(of: $0.app.url), atOrInside: place)
                 },
                 app: app,
-                leftInTheSystem: app.flatMap { LeftInTheSystem.of($0, environment: environment) },
-                commandToRunFirst: app.flatMap { CommandToRunFirst.of($0, environment: environment) }
+                trustedRoot: root,
+                leftInTheSystem: left,
+                commandToRunFirst: first
             ))
         }
 

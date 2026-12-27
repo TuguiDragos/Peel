@@ -13,7 +13,8 @@ import Testing
         let battery = InstalledApp(
             url: directory.url.appending(path: "root/Applications/battery.app"),
             bundleIdentifier: "co.palokaj.battery",
-            name: "battery"
+            name: "battery",
+            teamIdentifier: "CAWM399GFD"
         )
         #expect(CommandToRunFirst.of(battery, environment: environment) == nil)
 
@@ -31,10 +32,11 @@ import Testing
         #expect(CommandToRunFirst.of(formula, apps: [], environment: environment) == nil)
         let other = InstalledApp(
             url: directory.url.appending(path: "root/Applications/Example.app"),
-            bundleIdentifier: "org.example.battery",
-            name: "Example"
+            bundleIdentifier: "co.palokaj.battery",
+            name: "Example",
+            teamIdentifier: "A1B2C3D4E5"
         )
-        #expect(CommandToRunFirst.of(other, environment: environment) == nil)
+        #expect(CommandToRunFirst.of(other, environment: environment) == nil, "its maker did not sign it")
     }
 
     @Test func namesThePackageOnlyInsideAnAppItsMakerSignedWhoseSealHolds() throws {
@@ -131,7 +133,7 @@ import Testing
         let plan = await Uninstallation.prepare(listed, installedApps: [listed], environment: environment)
         let left = await LeftByHomebrew.of(cask, apps: [listed], environment: environment)
 
-        #expect(plan.commandToRunFirst == nil)
+        #expect(plan.commandToRunFirst(moving: [listed.url]) == nil)
         #expect(left.commandToRunFirst == nil)
     }
 
@@ -145,15 +147,17 @@ import Testing
         let battery = InstalledApp(
             url: try directory.directory("root/Applications/battery.app"),
             bundleIdentifier: "co.palokaj.battery",
-            name: "battery"
+            name: "battery",
+            teamIdentifier: "CAWM399GFD"
         )
 
         let plan = await Uninstallation.prepare(battery, installedApps: [battery], environment: environment)
 
-        #expect(plan.commandToRunFirst?.command == "battery uninstall")
+        let first = plan.commandToRunFirst(moving: [battery.url])
+        #expect(first?.command == "battery uninstall")
         #expect(UninstallCommand.warnings(
             moving: [battery.url], of: battery, uninstallsItself: nil, leftInTheSystem: nil,
-            commandToRunFirst: plan.commandToRunFirst, resettingPrivacy: false
+            commandToRunFirst: first, resettingPrivacy: false
         ) == [
             "battery may have paused charging on this Mac at a limit. Before it goes, run `battery uninstall`, which turns charging back on and removes its tools from /usr/local/bin.",
         ])

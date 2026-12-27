@@ -1378,18 +1378,35 @@ struct PackageReceiptsTests {
         }
         let environment = SearchEnvironment(homeDirectory: volume.appending(path: "home"), rootDirectory: volume)
 
-        let scan = await PackageReceipts.list(
-            exclusions: .none, pkgutil: pkgutil, environment: environment, systemExtensions: { [] }
-        )
+        @Sendable func app(at url: URL, team: String?) -> InstalledApp {
+            InstalledApp(url: url, bundleIdentifier: "corp.sap.privileges", name: "Privileges", teamIdentifier: team)
+        }
+        func items(
+            signedBy team: String?, beside others: [InstalledApp] = []
+        ) async -> [String: PackageReceipt.Item] {
+            let scan = await PackageReceipts.list(
+                exclusions: .none, pkgutil: pkgutil, environment: environment, systemExtensions: { [] },
+                inspect: { app(at: $0, team: team) }, installedApps: { others }
+            )
+            return Dictionary(
+                uniqueKeysWithValues: scan.receipts.flatMap(\.items).map { ($0.url.lastPathComponent, $0) }
+            )
+        }
 
-        let items = Dictionary(
-            uniqueKeysWithValues: scan.receipts.flatMap(\.items).map { ($0.url.lastPathComponent, $0) }
-        )
-        #expect(items["Privileges.app"]?.app?.bundleIdentifier == "corp.sap.privileges")
-        #expect(items["Privileges.app"]?.leftInTheSystem?.paths == ["/etc/paths.d/PrivilegesCLI"])
-        #expect(items["Privileges.app"]?.commandToRunFirst == nil)
-        #expect(items["Privileges"]?.app == nil)
-        #expect(items["Privileges"]?.leftInTheSystem == nil)
+        let found = await items(signedBy: "7R5ZEU67FQ")
+        #expect(found["Privileges.app"]?.app?.bundleIdentifier == "corp.sap.privileges")
+        #expect(found["Privileges.app"]?.leftInTheSystem?.paths == ["/etc/paths.d/PrivilegesCLI"])
+        #expect(found["Privileges.app"]?.commandToRunFirst == nil)
+        #expect(found["Privileges"]?.app == nil)
+        #expect(found["Privileges"]?.leftInTheSystem == nil)
+
+        let unsigned = await items(signedBy: nil)
+        #expect(unsigned["Privileges.app"]?.app != nil)
+        #expect(unsigned["Privileges.app"]?.leftInTheSystem == nil)
+        let older = app(at: try directory.directory("home/Downloads/Privileges.app"), team: "7R5ZEU67FQ")
+        let besideACopy = await items(signedBy: "7R5ZEU67FQ", beside: [older])
+        #expect(besideACopy["Privileges.app"]?.app != nil)
+        #expect(besideACopy["Privileges.app"]?.leftInTheSystem == nil, "the copy that stays uses it")
     }
 
     /// A receipt's file list leaves out the install prefix, such as `Applications`, so the path is asked about again

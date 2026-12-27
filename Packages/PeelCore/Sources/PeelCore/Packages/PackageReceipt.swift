@@ -27,6 +27,7 @@ public struct PackageReceipt: Sendable, Hashable, Identifiable {
         public var uninstallsItself: UninstallsItself? = nil
         /// The app the package put at this place or inside it, for which the question says what it leaves behind.
         public var app: InstalledApp? = nil
+        public var trustedRoot: TrustedRoot? = nil
         public var leftInTheSystem: LeftInTheSystem? = nil
         public var commandToRunFirst: CommandToRunFirst? = nil
 

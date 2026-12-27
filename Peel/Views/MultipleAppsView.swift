@@ -466,12 +466,11 @@ struct MultipleAppsView: View {
 
     /// What the person should know before `urls` move: the chosen apps that stay, and what the others do or leave.
     private func notes(about urls: Set<URL>, filesWithoutTheirApp: Int) -> [Text] {
-        let going = plan.apps.filter { urls.contains($0.url) }
-        return UninstallQuestion.SeveralApps(
+        UninstallQuestion.SeveralApps(
             staying: names(plan.apps.filter { !urls.contains($0.url) && !plan.appsInTheTrash.contains($0.url) }),
             filesWithoutTheirApp: filesWithoutTheirApp,
             uninstallingThemselves: names(uninstallingThemselves(moving: urls).map(\.app)),
-            leavingARootCertificate: names(going.filter { TrustedRoot.of($0) != nil }),
+            leavingARootCertificate: names(leavingARootCertificate(moving: urls)),
             commands: commands(moving: urls),
             leftEmpty: plan.bulk?.foldersLeftEmpty(by: urls) ?? []
         ).lines.map { Text($0) }
@@ -485,7 +484,14 @@ struct MultipleAppsView: View {
     private func toKnowFirst(moving urls: Set<URL>) -> [Text] {
         uninstallingThemselves(moving: urls)
             .filter { if case .logsOut = $0.uninstaller { false } else { true } }.map(\.warning)
-            + Self.rootCertificates(of: plan.apps.filter { urls.contains($0.url) })
+            + Self.rootCertificates(of: leavingARootCertificate(moving: urls))
+    }
+
+    /// The apps whose certificate stays trusted once `urls` move, one for all the copies of an app that go together.
+    private func leavingARootCertificate(moving urls: Set<URL>) -> [InstalledApp] {
+        var said: Set<String> = []
+        return (plan.bulk?.uninstallations ?? []).filter { $0.trustedRoot(moving: urls) != nil }.map(\.app)
+            .filter { said.insert($0.reference).inserted }
     }
 
     private static func rootCertificates(of apps: [InstalledApp]) -> [Text] {
@@ -508,20 +514,24 @@ struct MultipleAppsView: View {
         }
     }
 
-    /// The commands the going of the chosen apps among `urls` leaves to the person.
+    /// The commands the going of the chosen apps among `urls` leaves to the person, each once: copies of an app that go
+    /// together leave the same ones.
     private func commands(moving urls: Set<URL>) -> [CommandToRun] {
-        (plan.bulk?.uninstallations ?? []).filter { urls.contains($0.app.url) }.flatMap { uninstallation in
+        var said: Set<String> = []
+        return (plan.bulk?.uninstallations ?? []).filter { urls.contains($0.app.url) }.flatMap { uninstallation in
             let app = uninstallation.app
             let movesItsReceipt = plan.items.contains {
                 $0.kind == .homebrewReceipt && $0.apps.contains(app.reference) && urls.contains($0.url)
             }
             return CommandToRun.of(
-                app, first: uninstallation.commandToRunFirst, leftInTheSystem: uninstallation.leftInTheSystem,
+                app, first: uninstallation.commandToRunFirst(moving: urls),
+                leftInTheSystem: uninstallation.leftInTheSystem(moving: urls),
                 cask: movesItsReceipt ? nil : library.cask(for: app), brew: homebrew.wordForTerminal,
                 isAdministrator: helper.isAdministrator, naming: list([app]),
                 uninstallsItself: uninstallation.uninstallsItself
             )
         }
+        .filter { said.insert($0.command).inserted }
     }
 
     /// The apps whose privacy permissions the removal resets.

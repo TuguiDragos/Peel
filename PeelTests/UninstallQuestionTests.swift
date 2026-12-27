@@ -118,9 +118,14 @@ struct UninstallQuestionTests {
 
     @Test func theNotesAboutOneAppAreOfTheAppOnlyWhenItGoes() {
         let charles = InstalledApp(
-            url: URL(filePath: "/Applications/Charles.app"), bundleIdentifier: "com.xk72.Charles", name: "Charles"
+            url: URL(filePath: "/Applications/Charles.app"), bundleIdentifier: "com.xk72.Charles", name: "Charles",
+            teamIdentifier: "9A5PCU4FSD"
         )
-        let notes = { UninstallQuestion.notes(about: $0, uninstaller: .deletesTheApp, commands: [], leftEmpty: []) }
+        let notes = {
+            UninstallQuestion.notes(
+                about: $0, uninstaller: .deletesTheApp, root: TrustedRoot.of(charles), commands: [], leftEmpty: []
+            )
+        }
         #expect(notes(charles).count == 3)
         #expect(notes(nil).isEmpty)
     }
@@ -154,10 +159,11 @@ struct UninstallQuestionTests {
     }
 
     @Test(arguments: languages) func theFullestQuestionAboutOneAppFitsTheSmallestScreen(language: String) throws {
-        let apps: [(name: String, identifier: String?, uninstaller: UninstallsItself.Uninstaller?)] = [
+        typealias Signed = (identifier: String, team: String)
+        let apps: [(name: String, trustsARoot: Signed?, uninstaller: UninstallsItself.Uninstaller?)] = [
             ("Wireshark", nil, nil),
-            ("Burp Suite Community Edition", "com.install4j.6592-1155-2163-3973.70", nil),
-            ("Proxyman", "com.proxyman.NSProxy", nil),
+            ("Burp Suite Community Edition", ("com.install4j.6592-1155-2163-3973.70", "N82YM748DZ"), nil),
+            ("Proxyman", ("com.proxyman.NSProxy", "3X57WP8E8V"), nil),
             ("Mullvad VPN", nil, .logsOut(command: "'/Applications/Mullvad VPN.app/Contents/Resources/uninstall.sh'")),
             ("Citrix Workspace", nil, .deletesTheApp),
             ("IDrive", nil, .removesItsComponents),
@@ -165,13 +171,17 @@ struct UninstallQuestionTests {
             ("NoMachine", nil, .uninstallsWithoutAsking),
             ("Microsoft Remote Desktop", nil, .watchedByAJob),
         ]
-        for (name, identifier, uninstaller) in apps {
+        for (name, trustsARoot, uninstaller) in apps {
             let app = InstalledApp(
-                url: URL(filePath: "/Applications/\(name).app"), bundleIdentifier: identifier, name: name
+                url: URL(filePath: "/Applications/\(name).app"), bundleIdentifier: trustsARoot?.identifier, name: name,
+                teamIdentifier: trustsARoot?.team
             )
-            let first = identifier == nil && uninstaller == nil ? [command(name, afterwards: false)] : []
+            let root = TrustedRoot.of(app)
+            #expect((root != nil) == (trustsARoot != nil), "\(name)")
+            let first = root == nil && uninstaller == nil ? [command(name, afterwards: false)] : []
             let notes = UninstallQuestion.notes(
-                about: app, uninstaller: uninstaller, commands: first + [command(name, afterwards: true)],
+                about: app, uninstaller: uninstaller, root: root,
+                commands: first + [command(name, afterwards: true)],
                 leftEmpty: [URL(filePath: "/Library/Application Support/\(name)")]
             )
             let words = UninstallQuestion.words(app: name, files: 1_284, total: SizeTotal([1_234_000_000]))

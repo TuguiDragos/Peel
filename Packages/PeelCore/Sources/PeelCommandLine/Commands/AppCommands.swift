@@ -710,6 +710,7 @@ struct UninstallCommand: AsyncParsableCommand {
         moving urls: Set<URL>,
         of app: InstalledApp,
         uninstallsItself: UninstallsItself?,
+        trustedRoot: TrustedRoot? = nil,
         leftInTheSystem: LeftInTheSystem?,
         commandToRunFirst: CommandToRunFirst?,
         resettingPrivacy: Bool,
@@ -735,7 +736,7 @@ struct UninstallCommand: AsyncParsableCommand {
                 warnings.append("Moving \(app.app.name) to the Trash starts a program that waits for it to leave. Peel leaves that program and the file that starts it in place so it can finish, and the Trash cannot bring back anything it removes.")
             }
         }
-        if urls.contains(app.url), let root = TrustedRoot.of(app) {
+        if urls.contains(app.url), let root = trustedRoot {
             let step = switch root.step {
             case .command(let command): "run `\(command)` first"
             case .menu(let menu): "choose \(menu) in \(app.name) first"
@@ -1052,8 +1053,9 @@ struct UninstallCommand: AsyncParsableCommand {
             let moving = Set(plan.moving.map(\.url))
             let warnings = Self.warnings(
                 moving: moving, of: target, uninstallsItself: uninstallation.uninstallsItself,
-                leftInTheSystem: uninstallation.leftInTheSystem, commandToRunFirst: uninstallation.commandToRunFirst,
-                resettingPrivacy: resetPrivacy
+                trustedRoot: uninstallation.trustedRoot(moving: moving),
+                leftInTheSystem: uninstallation.leftInTheSystem(moving: moving),
+                commandToRunFirst: uninstallation.commandToRunFirst(moving: moving), resettingPrivacy: resetPrivacy
             )
             let dock = Self.dockNote(for: target, isInTheDock: isInTheDock, keeping: keepInDock)
             let webApp = Self.browserName(of: target, among: apps)

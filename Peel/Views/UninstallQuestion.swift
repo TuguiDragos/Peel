@@ -69,11 +69,12 @@ enum UninstallQuestion {
     }
 
     static func notes(
-        about app: InstalledApp?, uninstaller: UninstallsItself.Uninstaller?, commands: [CommandToRun], leftEmpty: [URL]
+        about app: InstalledApp?, uninstaller: UninstallsItself.Uninstaller?, root: TrustedRoot?,
+        commands: [CommandToRun], leftEmpty: [URL]
     ) -> [Text] {
         var notes: [Text] = []
         if let app, let uninstaller { notes.append(uninstaller.warning(of: app.name)) }
-        if let app, let root = TrustedRoot.of(app) {
+        if let app, let root {
             notes.append(Text("\(app.name)’s root certificate stays trusted on this Mac after the app goes."))
             notes.append(Text(root.step(in: app.name)))
         }

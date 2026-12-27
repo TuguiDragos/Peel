@@ -232,28 +232,28 @@ struct CommandLineTests {
     @Test func saysWhatRootCertificateStaysTrustedOnceTheAppGoes() {
         let proxyman = InstalledApp(
             url: URL(filePath: "/Applications/Proxyman.app", directoryHint: .isDirectory),
-            bundleIdentifier: "com.proxyman.NSProxy", name: "Proxyman"
+            bundleIdentifier: "com.proxyman.NSProxy", name: "Proxyman", teamIdentifier: "3X57WP8E8V"
         )
         let charles = InstalledApp(
             url: URL(filePath: "/Applications/Charles.app", directoryHint: .isDirectory),
-            bundleIdentifier: "com.xk72.Charles", name: "Charles"
+            bundleIdentifier: "com.xk72.Charles", name: "Charles", teamIdentifier: "9A5PCU4FSD"
         )
 
         #expect(UninstallCommand.warnings(
-            moving: [proxyman.url], of: proxyman, uninstallsItself: nil,
+            moving: [proxyman.url], of: proxyman, uninstallsItself: nil, trustedRoot: TrustedRoot.of(proxyman),
             leftInTheSystem: nil, commandToRunFirst: nil, resettingPrivacy: false
         ) == [
             "Proxyman's root certificate stays trusted on this Mac after the app goes. To stop trusting it, choose Certificate > Reset all Proxyman Certificates in Proxyman first.",
         ])
         #expect(UninstallCommand.warnings(
-            moving: [charles.url], of: charles, uninstallsItself: nil,
+            moving: [charles.url], of: charles, uninstallsItself: nil, trustedRoot: TrustedRoot.of(charles),
             leftInTheSystem: nil, commandToRunFirst: nil, resettingPrivacy: false
         ) == [
             "Charles's root certificate stays trusted on this Mac after the app goes. To stop trusting it, open the certificate whose name begins with Charles Proxy in Keychain Access and change its trust settings.",
         ])
         #expect(
             UninstallCommand.warnings(
-                moving: [], of: proxyman, uninstallsItself: nil,
+                moving: [], of: proxyman, uninstallsItself: nil, trustedRoot: TrustedRoot.of(proxyman),
                 leftInTheSystem: nil, commandToRunFirst: nil, resettingPrivacy: false
             ).isEmpty
         )

@@ -844,6 +844,26 @@ struct HomebrewTests {
         #expect(await LeftByHomebrew.of(formula, apps: [], environment: environment) == LeftByHomebrew())
     }
 
+    @Test func saysNothingOfWhatACopyHomebrewDidNotInstallStillUses() async throws {
+        let directory = try TemporaryDirectory()
+        for file in ["usr/local/bin/battery", "private/etc/sudoers.d/battery"] {
+            try directory.file(file)
+        }
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home"), rootDirectory: directory.url
+        )
+        let apps = try ["Applications/battery.app", "home/Downloads/battery.app"].map {
+            InstalledApp(url: try directory.directory($0), bundleIdentifier: "co.palokaj.battery", name: "battery")
+        }
+        let battery = HomebrewPackage(name: "battery", kind: .cask, appTargets: ["/Applications/battery.app"])
+
+        let alone = await LeftByHomebrew.of(battery, apps: [apps[0]], environment: environment)
+        let besideACopy = await LeftByHomebrew.of(battery, apps: apps, environment: environment)
+
+        #expect(alone.inTheSystem != nil && alone.commandToRunFirst != nil)
+        #expect(besideACopy.inTheSystem == nil && besideACopy.commandToRunFirst == nil)
+    }
+
     /// A new Miniconda already has its `envs`, with a file of conda's own.
     @Test func namesTheEnvironmentsACasksUninstallDeletesOnce() throws {
         let directory = try TemporaryDirectory()

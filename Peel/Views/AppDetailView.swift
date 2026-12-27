@@ -606,7 +606,8 @@ struct AppDetailView: View {
             dock: offers && takesOutItsTile ? Bindable(plan.question).removesFromTheDock : nil,
             notes: UninstallQuestion.notes(
                 about: movesTheApp ? plan.app : nil, uninstaller: plan.uninstallation?.uninstallsItself?.uninstaller,
-                commands: commands(moving: urls), leftEmpty: plan.uninstallation?.foldersLeftEmpty(by: urls) ?? []
+                root: plan.uninstallation?.trustedRoot(moving: urls), commands: commands(moving: urls),
+                leftEmpty: plan.uninstallation?.foldersLeftEmpty(by: urls) ?? []
             )
         )
     }
@@ -624,8 +625,8 @@ struct AppDetailView: View {
         if let makersCommands { return makersCommands }
         guard urls.contains(plan.app.url) else { return [] }
         return CommandToRun.of(
-            plan.app, first: plan.uninstallation?.commandToRunFirst,
-            leftInTheSystem: plan.uninstallation?.leftInTheSystem, cask: caskStillListing(after: urls),
+            plan.app, first: plan.uninstallation?.commandToRunFirst(moving: urls),
+            leftInTheSystem: plan.uninstallation?.leftInTheSystem(moving: urls), cask: caskStillListing(after: urls),
             brew: homebrew.wordForTerminal, isAdministrator: helper.isAdministrator,
             uninstallsItself: plan.uninstallation?.uninstallsItself
         )

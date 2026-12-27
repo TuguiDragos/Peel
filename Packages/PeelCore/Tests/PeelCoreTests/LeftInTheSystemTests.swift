@@ -16,11 +16,12 @@ import Testing
             )
         }
 
-        func left(_ identifier: String) -> LeftInTheSystem? {
+        func left(_ identifier: String, team: String?) -> LeftInTheSystem? {
             let app = InstalledApp(
                 url: directory.url.appending(path: "root/Applications/Example.app"),
                 bundleIdentifier: identifier,
-                name: "Example"
+                name: "Example",
+                teamIdentifier: team
             )
             return LeftInTheSystem.of(app, environment: environment)
         }
@@ -32,10 +33,10 @@ import Testing
 
     @Test func namesBatterysRuleForSudoOnlyWhileItIsThere() throws {
         let mac = try Mac()
-        #expect(mac.left("co.palokaj.battery") == nil)
+        #expect(mac.left("co.palokaj.battery", team: "CAWM399GFD") == nil)
 
         try mac.directory.file("root/private/etc/sudoers.d/battery")
-        let found = mac.left("co.palokaj.battery")
+        let found = mac.left("co.palokaj.battery", team: "CAWM399GFD")
         let left = try #require(found)
 
         #expect(left.paths == ["/etc/sudoers.d/battery"])
@@ -48,7 +49,7 @@ import Testing
         try mac.directory.file("root/private/etc/sudoers.d/zzzzz-rancher-desktop-lima")
         try mac.directory.directory("root/opt/rancher-desktop/bin")
 
-        let found = mac.left("io.rancherdesktop.app")
+        let found = mac.left("io.rancherdesktop.app", team: "2Q6FHJR3H3")
         let left = try #require(found)
 
         #expect(left.paths == ["/etc/sudoers.d/zzzzz-rancher-desktop-lima", "/opt/rancher-desktop"])
@@ -59,7 +60,7 @@ import Testing
         let mac = try Mac()
         try mac.directory.file("root/private/etc/paths.d/Wireshark")
 
-        let found = mac.left("org.wireshark.Wireshark")
+        let found = mac.left("org.wireshark.Wireshark", team: "7Z6EMTD2C6")
         let left = try #require(found)
 
         #expect(left.paths == ["/etc/paths.d/Wireshark"])
@@ -73,7 +74,7 @@ import Testing
         try mac.directory.file("root/private/etc/paths.d/40-XQuartz")
         try mac.directory.file("root/private/etc/manpaths.d/40-XQuartz")
 
-        let found = mac.left("org.xquartz.X11")
+        let found = mac.left("org.xquartz.X11", team: "NA574AWV7E")
         let left = try #require(found)
 
         #expect(left.paths == ["/opt/X11", "/etc/paths.d/40-XQuartz", "/etc/manpaths.d/40-XQuartz"])
@@ -86,37 +87,40 @@ import Testing
         let mac = try Mac()
         try mac.directory.file("root/private/etc/paths.d/PrivilegesCLI")
 
-        #expect(mac.left("corp.sap.privileges")?.command == "sudo rm /etc/paths.d/PrivilegesCLI")
+        #expect(mac.left("corp.sap.privileges", team: "7R5ZEU67FQ")?.command == "sudo rm /etc/paths.d/PrivilegesCLI")
     }
 
     @Test func namesNothingForAnAppItDoesNotKnow() throws {
         let mac = try Mac()
         try mac.directory.file("root/private/etc/paths.d/postgresapp")
 
-        #expect(mac.left("com.postgresapp.Postgres2")?.paths == ["/etc/paths.d/postgresapp"])
-        #expect(mac.left("org.example.postgres") == nil)
+        #expect(mac.left("com.postgresapp.Postgres2", team: "ZF84SJ5A3G")?.paths == ["/etc/paths.d/postgresapp"])
+        #expect(mac.left("org.example.postgres", team: "ZF84SJ5A3G") == nil)
     }
 
     @Test func anUninstallSaysWhatTheAppLeavesThereAndListsNoneOfItAsARow() async throws {
         let mac = try Mac()
         try mac.directory.file("root/private/etc/paths.d/postgresapp")
         let bundle = try mac.directory.directory("root/Applications/Postgres.app")
-        let app = InstalledApp(url: bundle, bundleIdentifier: "com.postgresapp.Postgres2", name: "Postgres")
+        let app = InstalledApp(
+            url: bundle, bundleIdentifier: "com.postgresapp.Postgres2", name: "Postgres", teamIdentifier: "ZF84SJ5A3G"
+        )
 
         let plan = await Uninstallation.prepare(app, installedApps: [app], environment: mac.environment)
 
-        #expect(plan.leftInTheSystem?.paths == ["/etc/paths.d/postgresapp"])
+        let left = plan.leftInTheSystem(moving: [app.url])
+        #expect(left?.paths == ["/etc/paths.d/postgresapp"])
         #expect(!plan.scan.leftovers.contains { $0.url.path(percentEncoded: false).contains("/etc/") })
         #expect(UninstallCommand.warnings(
             moving: [app.url], of: app, uninstallsItself: nil,
-            leftInTheSystem: plan.leftInTheSystem, commandToRunFirst: nil,
+            leftInTheSystem: left, commandToRunFirst: nil,
             resettingPrivacy: false
         ) == [
             "Postgres leaves /etc/paths.d/postgresapp on this Mac after it goes, which only an administrator can remove. To remove it, run `sudo rm /etc/paths.d/postgresapp`.",
         ])
         let standard = UninstallCommand.warnings(
             moving: [app.url], of: app, uninstallsItself: nil,
-            leftInTheSystem: plan.leftInTheSystem, commandToRunFirst: nil,
+            leftInTheSystem: left, commandToRunFirst: nil,
             resettingPrivacy: false, isAdministrator: false
         )
         #expect(standard.last?.hasSuffix(" " + UninstallCommand.administratorRunsIt) == true)
@@ -129,7 +133,8 @@ import Testing
         let app = InstalledApp(
             url: mac.directory.url.appending(path: "root/Applications/Rancher Desktop.app"),
             bundleIdentifier: "io.rancherdesktop.app",
-            name: "Rancher Desktop"
+            name: "Rancher Desktop",
+            teamIdentifier: "2Q6FHJR3H3"
         )
         let left = LeftInTheSystem.of(app, environment: mac.environment)
 
@@ -149,8 +154,37 @@ import Testing
         let mac = try Mac()
         try mac.directory.file("root/private/etc/anydesk/service.conf")
 
-        #expect(mac.left("com.philandro.anydesk")?.command == "sudo rm -r /etc/anydesk")
+        #expect(mac.left("com.philandro.anydesk", team: "KHRWM533LU")?.command == "sudo rm -r /etc/anydesk")
         #expect(mac.left(cask: "anydesk")?.paths == ["/etc/anydesk"])
+    }
+
+    @Test func namesNothingForAnAppItsMakerDidNotSign() throws {
+        let mac = try Mac()
+        try mac.directory.file("root/private/etc/anydesk/service.conf")
+
+        #expect(mac.left("com.philandro.anydesk", team: "A1B2C3D4E5") == nil)
+        #expect(mac.left("com.philandro.anydesk", team: nil) == nil)
+    }
+
+    @Test func saysNothingOfItWhileAnotherCopyOfTheAppStays() async throws {
+        let mac = try Mac()
+        try mac.directory.file("root/private/etc/anydesk/service.conf")
+        func copy(in folder: String) throws -> InstalledApp {
+            InstalledApp(
+                url: try mac.directory.directory("\(folder)/AnyDesk.app"), bundleIdentifier: "com.philandro.anydesk",
+                name: "AnyDesk", teamIdentifier: "KHRWM533LU"
+            )
+        }
+        let installed = try copy(in: "root/Applications"), older = try copy(in: "home/Downloads")
+
+        let plan = await Uninstallation.prepare(
+            older, installedApps: [installed, older], environment: mac.environment
+        )
+
+        #expect(!plan.warns(moving: [older.url]))
+        #expect(plan.leftInTheSystem(moving: [older.url]) == nil)
+        #expect(plan.leftInTheSystem(moving: [older.url, installed.url])?.paths == ["/etc/anydesk"])
+        #expect(plan.leftInTheSystem(moving: [installed.url]) == nil, "this copy stays")
     }
 
     @Test func saysBeforeItsCommandThatTheFolderOfAnyDeskHoldsTheIDOfThisMac() throws {
@@ -160,12 +194,13 @@ import Testing
         let app = InstalledApp(
             url: mac.directory.url.appending(path: "root/Applications/AnyDesk.app"),
             bundleIdentifier: "com.philandro.anydesk",
-            name: "AnyDesk"
+            name: "AnyDesk",
+            teamIdentifier: "KHRWM533LU"
         )
         let left = try #require(LeftInTheSystem.of(app, environment: mac.environment))
 
         #expect(left.holdingTheIDOfThisMac == ["/etc/anydesk"])
-        #expect(mac.left("co.palokaj.battery")?.holdingTheIDOfThisMac == [])
+        #expect(mac.left("co.palokaj.battery", team: "CAWM399GFD")?.holdingTheIDOfThisMac == [])
         #expect(UninstallCommand.warnings(
             moving: [app.url], of: app, uninstallsItself: nil,
             leftInTheSystem: left, commandToRunFirst: nil, resettingPrivacy: false

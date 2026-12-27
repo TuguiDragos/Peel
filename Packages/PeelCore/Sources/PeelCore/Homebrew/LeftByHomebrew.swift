@@ -13,10 +13,15 @@ public struct LeftByHomebrew: Sendable, Equatable {
         _ package: HomebrewPackage, apps: [InstalledApp], environment: SearchEnvironment = .current
     ) async -> LeftByHomebrew {
         var left = LeftByHomebrew()
-        left.inTheSystem = LeftInTheSystem.of(package, environment: environment)
-        if CommandToRunFirst.of(package, apps: apps, environment: environment) != nil {
-            let apps = await apps.concurrentMap(width: 2) { await $0.withItsSealReadAgain() }
-            left.commandToRunFirst = CommandToRunFirst.of(package, apps: apps, environment: environment)
+        // Another copy of the app, which Homebrew leaves in place, uses what the app keeps in the system.
+        let staysElsewhere = package.apps(among: apps, under: environment.rootDirectory)
+            .contains { AppInspector.anotherCopyIsInstalled(of: $0, among: apps) }
+        if !staysElsewhere {
+            left.inTheSystem = LeftInTheSystem.of(package, environment: environment)
+            if CommandToRunFirst.of(package, apps: apps, environment: environment) != nil {
+                let apps = await apps.concurrentMap(width: 2) { await $0.withItsSealReadAgain() }
+                left.commandToRunFirst = CommandToRunFirst.of(package, apps: apps, environment: environment)
+            }
         }
         left.deletedForGood = package.deletesForGood(home: environment.homeDirectory, root: environment.rootDirectory)
         if package.kind == .cask {
@@ -24,5 +29,15 @@ public struct LeftByHomebrew: Sendable, Equatable {
                 .map { URL(filePath: $0) }
         }
         return left
+    }
+}
+
+extension HomebrewPackage {
+    /// Those of `apps`, the apps read on this Mac, that stand where the cask puts its own.
+    func apps(among apps: [InstalledApp], under root: URL) -> [InstalledApp] {
+        let targets = Set(
+            appTargets.map { PathPattern.comparablePath(of: root.appending(path: String($0.drop { $0 == "/" }))) }
+        )
+        return targets.isEmpty ? [] : apps.filter { targets.contains(PathPattern.comparablePath(of: $0.url)) }
     }
 }

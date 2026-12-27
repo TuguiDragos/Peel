@@ -120,6 +120,9 @@ or a path in `/etc/paths.d`. It tells you about it, with the command that remove
   XQuartz. Before one of them goes, Peel names what of it is on this Mac, as the pages or the code of its maker name
   it, and the command that removes it. Peel does the same before Homebrew uninstalls the battery, Postgres.app,
   AnyDesk, or XQuartz cask.
+- **Only for the app itself.** Any app can carry the identifier of another, so Peel names what is there, a command to
+  run first, or a root certificate only for an app its maker signed. While another copy of that app stays on this Mac,
+  Peel names none of them, since the copy still uses them.
 - **The AnyDesk ID.** Before AnyDesk goes, Peel says first that `/etc/anydesk` holds the ID and alias AnyDesk gave
   the Mac, which removing that folder deletes for good.
 - **Charging.** Peel does not change how the Mac charges. Before battery goes, it names `battery uninstall`, which

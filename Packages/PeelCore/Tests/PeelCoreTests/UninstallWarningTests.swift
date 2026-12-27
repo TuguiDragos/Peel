@@ -19,10 +19,13 @@ struct UninstallWarningTests {
                 fromPropertyList: ["Label": "net.mullvad.daemon"], format: .xml, options: 0
             )
         )
-        func plan(_ identifier: String, _ change: (inout Uninstallation) -> Void = { _ in }) -> Uninstallation {
+        func plan(
+            _ identifier: String, team: String? = nil, _ change: (inout Uninstallation) -> Void = { _ in }
+        ) -> Uninstallation {
             var plan = Uninstallation(
                 app: InstalledApp(
-                    url: URL(filePath: "/Applications/\(identifier).app"), bundleIdentifier: identifier, name: identifier
+                    url: URL(filePath: "/Applications/\(identifier).app"), bundleIdentifier: identifier, name: identifier,
+                    teamIdentifier: team
                 ),
                 appSize: 1, appRequiresPrivileges: false, scan: LeftoverScan(leftovers: [], unreadableLocations: [])
             )
@@ -37,7 +40,7 @@ struct UninstallWarningTests {
                 $0.commandToRunFirst = CommandToRunFirst(command: "example uninstall", undoes: .chargingLimit)
             },
             plan("org.example.itself") { $0.uninstallsItself = uninstallsItself },
-            plan("com.xk72.Charles"),
+            plan("com.xk72.Charles", team: "9A5PCU4FSD"),
         ]
 
         #expect(!plain.warns(moving: [plain.app.url]))

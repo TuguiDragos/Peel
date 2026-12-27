@@ -19,15 +19,21 @@ import Testing
     }
 
     @Test func namesTheRootAnAppLeavesTrustedOncePeelHasMovedIt() {
-        func root(_ identifier: String) -> TrustedRoot? {
-            TrustedRoot.of(InstalledApp(url: URL(filePath: "/Applications/Example.app"), bundleIdentifier: identifier, name: "Example"))
+        func root(_ identifier: String, _ team: String?) -> TrustedRoot? {
+            TrustedRoot.of(InstalledApp(
+                url: URL(filePath: "/Applications/Example.app"), bundleIdentifier: identifier, name: "Example",
+                teamIdentifier: team
+            ))
         }
 
-        #expect(root("com.xk72.Charles") == TrustedRoot(certificate: "Charles Proxy", step: .keychainAccess))
-        #expect(root("com.proxyman.NSProxy")?.step == .menu("Certificate > Reset all Proxyman Certificates"))
-        #expect(root("com.install4j.6592-1155-2163-3973.70") == TrustedRoot(certificate: "PortSwigger CA", step: .keychainAccess))
-        #expect(root("com.install4j.7318-9294-3757-1226.70") == TrustedRoot(certificate: "PortSwigger CA", step: .keychainAccess))
-        #expect(root("com.reqable.macosx") == TrustedRoot(certificate: "Reqable Proxy", step: .keychainAccess))
-        #expect(root("org.example.charles") == nil)
+        let burp = TrustedRoot(certificate: "PortSwigger CA", step: .keychainAccess)
+        let charles = TrustedRoot(certificate: "Charles Proxy", step: .keychainAccess)
+        #expect(root("com.xk72.Charles", "9A5PCU4FSD") == charles)
+        #expect(root("com.proxyman.NSProxy", "3X57WP8E8V")?.step == .menu("Certificate > Reset all Proxyman Certificates"))
+        #expect(root("com.install4j.6592-1155-2163-3973.70", "N82YM748DZ") == burp)
+        #expect(root("com.install4j.7318-9294-3757-1226.70", "N82YM748DZ") == burp)
+        #expect(root("com.reqable.macosx", "DXY5A5J7C4") == TrustedRoot(certificate: "Reqable Proxy", step: .keychainAccess))
+        #expect(root("com.xk72.Charles", "A1B2C3D4E5") == nil, "its maker did not sign it")
+        #expect(root("com.xk72.Charles", nil) == nil)
     }
 }
