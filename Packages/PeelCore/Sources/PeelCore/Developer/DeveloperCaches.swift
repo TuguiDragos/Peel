@@ -2423,6 +2423,13 @@ public enum DeveloperCaches {
         )
     }
 
+    /// Which of `paths` sit inside another of them. A tool can list thousands, so each is looked for among the folders
+    /// around it and never compared with every other.
+    static func insideAnother(of paths: [String]) -> Set<String> {
+        let paths = Set(paths)
+        return paths.filter { PathComponents.andTheFoldersAround($0).dropFirst().contains(where: paths.contains) }
+    }
+
     private static func environment(
         for definition: Definition, in search: SearchEnvironment, exclusions: Exclusions,
         measure: @escaping LeftoverScanner.Measure, preference: @escaping @Sendable (String) -> String?,
@@ -2434,13 +2441,13 @@ public enum DeveloperCaches {
         )
         // A pattern can reach inside a folder another pattern lists, as `*/GPUCache` reaches
         // `GPUPersistentCache/GPUCache`, and that folder goes with the one around it.
-        let paths = found.map { PathPattern.comparablePath(of: $0.url) }
+        let inside = insideAnother(of: found.map { PathPattern.comparablePath(of: $0.url) })
         let serving = runningServersFolders(found.filter(\.folder.namesItsPort).map(\.url), listening: listening)
         var locations: [DeveloperEnvironment.Location] = []
         for row in found {
             guard !Task.isCancelled else { return nil }
             let path = PathPattern.comparablePath(of: row.url)
-            guard !paths.contains(where: { PathComponents.isPath(path, inside: $0) }) else { continue }
+            guard !inside.contains(path) else { continue }
             // Awaited, never blocked on: a blocked wait would hold one of the few threads that every scan in the
             // app shares.
             let contents = await measure(row.url)

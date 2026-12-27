@@ -857,6 +857,18 @@ struct DeveloperCachesTests {
         #expect(Set(listed) == ["GPUPersistentCache", "Default/GPUCache"])
     }
 
+    @Test func findsTheRowsInsideAnotherHoweverManyThereAre() {
+        let projects = (0..<5_000).map { "/Users/me/Library/Developer/Xcode/DerivedData/Project-\($0)" }
+        let inside = [projects[7] + "/Build", "/Users/me/caf\u{E9}/a/b"]
+        let paths = projects + inside + ["/Users/me/cafe\u{301}", projects[7] + "-old"]
+        var found: Set<String> = []
+
+        let took = processorTime { found = DeveloperCaches.insideAnother(of: paths) }
+
+        #expect(found == Set(inside))
+        #expect(took < .seconds(2))
+    }
+
     @Test func aProjectOpenAtTheTopOfADiskNotConnectedIsNotGone() throws {
         let directory = try TemporaryDirectory()
         let disk = "PeelTests-\(UUID().uuidString)"

@@ -979,6 +979,9 @@ Every change is below, in detail.
   pre-commit sets aside at each run and never removes, and its row says why.
 - The caches of an app built on Electron are found in the data folder Electron names from the `package.json` of the
   app, and in its container when the app has a sandbox. Developer looked only for a folder named after the app.
+- A tool with thousands of folders, such as Xcode with one in DerivedData for each project and worktree you ever opened,
+  is listed in seconds, here and in `peel caches`. Peel compared each folder with all the others, so 1,000 took ten
+  seconds and 5,000 took four minutes, while the count under the spinner stood still.
 
 #### Build Artifacts
 
