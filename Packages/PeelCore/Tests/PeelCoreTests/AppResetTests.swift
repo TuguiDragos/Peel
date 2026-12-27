@@ -61,7 +61,6 @@ struct AppResetTests {
         #expect(!reset.keepsAppData)
     }
 
-    /// The confirmation names what a group costs only when something of that group is selected.
     @Test func listsASettingsFileLockedInFinderAndNeverSelectsIt() async throws {
         let directory = try TemporaryDirectory()
         let settings = try directory.file("Library/Preferences/com.example.app.plist", bytes: 4096)
@@ -77,6 +76,7 @@ struct AppResetTests {
         #expect(reset.suggestedSelection.map(\.lastPathComponent) == ["com.example.app"])
     }
 
+    /// The confirmation names what a group costs only when something of that group is selected.
     @Test func tellsWhichGroupsASelectionReaches() async throws {
         let directory = try TemporaryDirectory()
         try directory.file("Library/Preferences/com.example.app.plist", bytes: 4096)

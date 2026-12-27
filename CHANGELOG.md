@@ -724,7 +724,7 @@ Every change is below, in detail.
   their logs, Peel no longer reads every app again about once every 2 seconds, with or without a window. It reads them
   when an app or a folder of apps changes.
 - Peel notices a change anywhere inside an app. When a file in one of its inner folders changed, such as the one that
-  names its background item, Peel went by what it had read before until you opened it again. An Intel app copied in
+  names its background item, Peel went by what it had read before until you opened Peel again. An Intel app copied in
   Terminal could also stay without the Intel mark on its page.
 - Copy Command for an uninstaller that sits inside an app, such as the one of Cloudflare WARP, first checks that the app
   is still as its maker signed it, as Open Uninstaller does. It went by what Peel had read when it listed the app.
