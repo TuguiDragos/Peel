@@ -82,6 +82,16 @@ final class ScratchVolume {
         return ["-fsargs", "-I \(serial)"]
     }
 
+    /// The Trash of this account on the disk, which nobody can list: Finder registers with Launch Services each app it
+    /// sees in the Trash of a mounted disk, and the record stays once the disk is gone.
+    func trash() throws -> URL {
+        let trash = url.appending(path: ".Trashes/\(getuid())", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(
+            at: trash, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o300]
+        )
+        return trash
+    }
+
     /// The room the image takes on this Mac now.
     func roomTaken() throws -> Int {
         let file = image.url.appending(path: Self.imageName)

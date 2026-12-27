@@ -252,8 +252,7 @@ struct KeptDockListsTests {
             Self.calculator, keptTile(of: trashed), keptTile(of: moved), Self.tile("/Applications/org.example.Gone.app"),
             Self.tile("/Volumes/org.example.NotConnected/Away.app"),
         ]
-        let trash = try app(".Trashes/\(getuid())")
-        try FileManager.default.moveItem(at: trashed, to: trash.appending(path: "Trashed.app"))
+        try FileManager.default.moveItem(at: trashed, to: disk.trash().appending(path: "Trashed.app"))
         try FileManager.default.moveItem(at: moved, to: try app("Applications/Tools").appending(path: "Moved.app"))
         let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: directory, apps: apps)
         dock.showOnlyWhatIsOpen(false)
@@ -269,10 +268,8 @@ struct KeptDockListsTests {
         let disk = try await ScratchVolume(fileSystem: "HFS+", mountedAt: directory.url.appending(path: "Disk"))
         let root = disk.url.resolvingSymlinksInPath()
         let app = root.appending(path: "Applications/Tide.app", directoryHint: .isDirectory)
-        let trash = root.appending(path: ".Trashes/\(getuid())", directoryHint: .isDirectory)
-        for folder in [app, trash] {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        }
+        let trash = try disk.trash()
+        try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
         let tide = Self.tile(PathPattern.comparablePath(of: app), book: try app.bookmarkData())
         let (dock, tiles, kept) = await Self.onlyWhatIsOpen(in: directory, apps: [Self.calculator, tide, Self.chess])
         try FileManager.default.moveItem(at: app, to: trash.appending(path: "Tide.app"))

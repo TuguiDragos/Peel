@@ -1248,7 +1248,7 @@ struct UninstallationTests {
         let disk = try await ScratchVolume(
             fileSystem: "APFS", mountedAt: directory.url.appending(path: "disk", directoryHint: .isDirectory), owners: true
         )
-        let bundle = disk.url.appending(path: ".Trashes/\(getuid())/Example.app", directoryHint: .isDirectory)
+        let bundle = try disk.trash().appending(path: "Example.app", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(
             at: bundle.appending(path: "Contents"), withIntermediateDirectories: true
         )
