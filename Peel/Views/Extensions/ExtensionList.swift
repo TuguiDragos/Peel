@@ -111,7 +111,7 @@ struct ExtensionList: View {
     private var announcement: AttributedString? {
         guard let found = extensions.summary else { return nil }
         guard !extensions.unanswered.isEmpty else { return found }
-        return found + " " + AttributedString(localized: "Part of this list is missing.")
+        return [found, AttributedString(localized: "Part of this list is missing.")].joinedAsSentences()
     }
 
     /// Why an empty list says nothing: the one kind macOS gave no answer about, or both.

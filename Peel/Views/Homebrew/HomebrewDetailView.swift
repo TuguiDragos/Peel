@@ -522,7 +522,7 @@ struct HomebrewDetailView: View {
             }
             if let trustedRoot {
                 lines.append(Text("\(name) added a root certificate to the certificates this Mac trusts, and Homebrew leaves it trusted."))
-                lines.append(trustedRoot.step(in: name))
+                lines.append(Text(trustedRoot.step(in: name)))
             }
             if let commandToRunFirst {
                 lines.append(commandToRunFirst.note(for: name))

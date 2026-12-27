@@ -1081,6 +1081,7 @@ Every change is below, in detail.
   and so does a Put Back to such a disk. The move never ended, and Peel waited for it before it quit.
 - Stop ends the wait for a scan at once, even when a disk holds what the scan was reading. After a move, Move to Trash
   could stay off on every page that frees space until you opened Peel again.
+- In Japanese and in Chinese, two sentences that follow one another no longer have a space between them.
 - A plug-in, an extension, or an app with thousands of language folders no longer ends Peel as a page reads its name.
   Peel shows the name in its Info.plist, or the name of its file.
 - The row you choose in a list lights up at once, and its page comes right after. The row waited for its page before,

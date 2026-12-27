@@ -190,7 +190,7 @@ struct SpaceList: View {
                     case .closedByPermissions: String(localized: "A folder of theirs has permissions of its own that keep your account out.")
                     default: String(localized: "Measuring a folder of theirs took too long.")
                     }
-                }).joined(separator: " "))
+                }).joinedAsSentences())
         }
     }
 }

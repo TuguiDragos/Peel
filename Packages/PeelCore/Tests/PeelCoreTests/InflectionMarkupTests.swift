@@ -299,6 +299,22 @@ struct InflectionMarkupTests {
         #expect(found.isEmpty, "Asks the disk where the app draws: \(found)")
     }
 
+    /// Japanese and Chinese write no space between two sentences, so the catalog says what stands there.
+    @Test func twoSentencesOfTheAppAreJoinedOnlyThroughTheCatalog() throws {
+        let notSentences: Set = ["HomebrewLibrary.swift", "HomeDeviceCard.swift"]
+        let root = LineLengthTests.repository.path(percentEncoded: false)
+        var found: [String] = []
+        for file in try LineLengthTests.swiftFiles() where !notSentences.contains(file.lastPathComponent) {
+            let path = String(file.path(percentEncoded: false).dropFirst(root.count))
+            guard path.hasPrefix("Peel/") else { continue }
+            for (index, line) in try String(contentsOf: file, encoding: .utf8).split(separator: "\n").enumerated()
+            where line.contains(/joined\(separator: " "\)|\+ " "|" " \+|\+= AttributedString\(" "/) {
+                found.append("\(path):\(index + 1)")
+            }
+        }
+        #expect(found.isEmpty, "Two sentences go through joinedAsSentences(): \(found)")
+    }
+
     @Test func aPathThePersonSeesOrCopiesEndsWithoutASlash() throws {
         let raw = ".path(percentEncoded: false)"
         let shown = ["Text(verbatim:", "setString(", "explanation)\""]

@@ -242,7 +242,7 @@ struct DuplicateList: View {
             words.append(AttributedString(localized: "Some folders couldn’t be searched."))
         }
         if let leftOut = scan.leftOut { words.append(AttributedString(localized: title(for: leftOut))) }
-        return words.dropFirst().reduce(words[0]) { $0 + " " + $1 }
+        return words.joinedAsSentences()
     }
 
     /// Each folder set aside and why, as many as an alert lists.

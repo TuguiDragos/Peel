@@ -72,7 +72,7 @@ struct UnreadableFoldersNotice: View {
                 : String(localized: "Their own permissions keep your account out, so something there may not be listed.")
         case .none, .onceTurnedOn:
             [reason(count: count, closed: closed, help: help), String(localized: "Something there may not be listed.")]
-                .compactMap(\.self).joined(separator: " ")
+                .compactMap(\.self).joinedAsSentences()
         }
         let toTurnItOn = help == .onceTurnedOn ? [steps].compactMap(\.self) : []
         return ([why] + toTurnItOn + (reopens ? [HomeModel.reopenForFullDiskAccess] : [])).joined(separator: "\n\n")

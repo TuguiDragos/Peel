@@ -115,6 +115,6 @@ struct UpdateStatusBadge: View {
                 String(localized: "The last answer Peel could read came \(checked.formatted(.sinceNow)).")
             },
             String(localized: "Peel asks again at the next check."),
-        ].compactMap(\.self).joined(separator: " "))
+        ].compactMap(\.self).joinedAsSentences())
     }
 }

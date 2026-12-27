@@ -144,8 +144,8 @@ struct HistoryDetailView: View {
                 title: Text("Peel can’t look in the Trash right now"),
                 detail: Text(verbatim: [
                     String(localized: "History keeps what it can’t see until Peel can look again."),
-                    String(localized: "macOS answered: \(standing.whyNotKnown.map(\.localizedDescription).joined(separator: " "))"),
-                ].joined(separator: " ")),
+                    String(localized: "macOS answered: \(standing.whyNotKnown.map(\.localizedDescription).joinedAsSentences())"),
+                ].joinedAsSentences()),
                 kind: .note
             ) {}
             .listRowSeparator(.hidden)
@@ -414,7 +414,7 @@ struct HistoryRecordRow: View {
     /// VoiceOver hears the checkbox and not the lines under it, so its hint says them too.
     private var hint: String? {
         let lines = notes.map { String(localized: $0.text) } + [failure?.explanation].compactMap { $0 }
-        return lines.isEmpty ? nil : lines.joined(separator: " ")
+        return lines.isEmpty ? nil : lines.joinedAsSentences()
     }
 
     private var notes: [RecordNote] {

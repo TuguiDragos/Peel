@@ -100,7 +100,7 @@ struct ProjectDetailView: View {
             ExplainingCheckbox(
                 isOn: isOn,
                 label: title,
-                hint: [explanation, onThisDisk, othersNote].compactMap(\.self).joined(separator: " "),
+                hint: [explanation, onThisDisk, othersNote].compactMap(\.self).joinedAsSentences(),
                 whyNot: canMark || isChanging
                     ? nil : ExplainingCheckbox.WhyNot(heading: title, detail: onThisDisk ?? explanation)
             )
@@ -198,6 +198,6 @@ extension ProjectDetailView {
         if refused > 0 {
             sentences.append(String(inflecting: "macOS refused the mark on ^[\(refused) folder](inflect: true) without saying why."))
         }
-        return sentences.joined(separator: " ")
+        return sentences.joinedAsSentences()
     }
 }

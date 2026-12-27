@@ -75,7 +75,7 @@ enum UninstallQuestion {
         if let app, let uninstaller { notes.append(uninstaller.warning(of: app.name)) }
         if let app, let root = TrustedRoot.of(app) {
             notes.append(Text("\(app.name)’s root certificate stays trusted on this Mac after the app goes."))
-            notes.append(root.step(in: app.name))
+            notes.append(Text(root.step(in: app.name)))
         }
         return notes + [pointing(to: commands), self.leftEmpty(leftEmpty)].compactMap(\.self).map { Text($0) }
     }

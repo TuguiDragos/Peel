@@ -390,7 +390,7 @@ extension HomeModel {
         case .commandLine:
             Text(verbatim: [permission.detail, Self.commandLineNextStep(
                 state: state(of: permission), standing: Self.commandLineStanding, place: Self.commandLinePlace
-            )].compactMap { $0.map { String(localized: $0) } }.joined(separator: " "))
+            )].compactMap { $0.map { String(localized: $0) } }.joinedAsSentences())
         default:
             Text(permission.detail)
         }
@@ -405,7 +405,7 @@ extension HomeModel {
             String(localized: Permission.appManagement.detail),
             appManagementRefusal?.sentence,
             String(localized: "An app the helper moves, or one no developer signed, tells Peel nothing, so this row can stay as it is after an uninstall."),
-        ].compactMap(\.self).joined(separator: " ")
+        ].compactMap(\.self).joinedAsSentences()
     }
 
     func action(for permission: Permission) -> LocalizedStringResource? {

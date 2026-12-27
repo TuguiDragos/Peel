@@ -66,7 +66,7 @@ struct UnreadableFoldersTests {
         func says(_ why: String.LocalizationValue, _ count: Int, _ closed: FileAccess.Closed) -> Bool {
             let detail = UnreadableFoldersNotice.detail(count: count, closed: closed, help: .none, steps: "Steps.")
             return detail == [String(localized: why), String(localized: "Something there may not be listed.")]
-                .joined(separator: " ")
+                .joinedAsSentences()
         }
 
         #expect(says("macOS keeps it closed to Peel even with Full Disk Access.", 1, .init(byPrivacy: 1)))

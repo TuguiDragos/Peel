@@ -113,7 +113,7 @@ struct BackgroundItemList: View {
     private var announcement: AttributedString? {
         guard let found = backgroundItems.summary else { return nil }
         guard backgroundItems.missingNote != nil else { return found }
-        return found + " " + AttributedString(localized: "Part of this list may be missing.")
+        return [found, AttributedString(localized: "Part of this list may be missing.")].joinedAsSentences()
     }
 
     private var couldNotLook: LocalizedStringResource? {

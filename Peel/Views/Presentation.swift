@@ -379,12 +379,12 @@ extension LeftInTheSystem {
 
 extension TrustedRoot {
     /// What stops the Mac trusting the certificate, as its maker or Apple says; `app` names the app whose menu it is.
-    func step(in app: String) -> Text {
+    func step(in app: String) -> LocalizedStringResource {
         switch step {
-        case .command(let command): Text("To stop trusting it, run `\(command)` first.")
-        case .menu(let menu): Text("To stop trusting it, choose \(menu) in \(app) first.")
+        case .command(let command): "To stop trusting it, run `\(command)` first."
+        case .menu(let menu): "To stop trusting it, choose \(menu) in \(app) first."
         case .keychainAccess:
-            Text("To stop trusting it, open the certificate whose name begins with \(certificate) in Keychain Access and change its trust settings.")
+            "To stop trusting it, open the certificate whose name begins with \(certificate) in Keychain Access and change its trust settings."
         }
     }
 
@@ -639,12 +639,12 @@ extension AppInspector.Unreadable {
 extension FileProblem {
     /// `sentence`, then why the file at `url` couldn't be read or saved.
     func said(after sentence: String, about url: URL) -> String {
-        [sentence, why(about: url)].joined(separator: " ")
+        [sentence, why(about: url)].joinedAsSentences()
     }
 
     /// `sentence`, its Markdown read, then why the file at `url` couldn't be read or saved.
     func said(after sentence: AttributedString, about url: URL) -> AttributedString {
-        sentence + AttributedString(" " + why(about: url))
+        [sentence, AttributedString(why(about: url))].joinedAsSentences()
     }
 
     private func why(about url: URL) -> String {
@@ -736,7 +736,7 @@ extension GitConfig.Refusal? {
     var sentence: String {
         switch self {
         case .said(let words)? where !words.isEmpty:
-            [String(localized: "Git refused the change."), String(localized: "Git said: \(words)")].joined(separator: " ")
+            [String(localized: "Git refused the change."), String(localized: "Git said: \(words)")].joinedAsSentences()
         case .noAnswer?: String(localized: "Git didn’t answer, so nothing changed.")
         default: String(localized: "Git refused the change.")
         }
@@ -920,7 +920,7 @@ extension UpdateFailure {
         case .unlistedAfterAnUpdate:
             String(localized: "It answered that it doesn’t list \(app), right after it offered an update, so Peel waits for a second answer.")
         }
-        return asked + " " + came
+        return [asked, came].joinedAsSentences()
     }
 
     /// A content type as macOS names it in the reader's language, or as the server wrote it when macOS doesn't know it.
@@ -982,8 +982,10 @@ extension RestoreFailure {
             String(localized: "macOS lets Peel take things out of the Trash only with Full Disk Access. Allow Peel in System Settings > Privacy & Security > Full Disk Access, then try again.")
         case .failed(let message): FixedSentence.translated(message)
         case .replacementStays(let reason):
-            String(localized: "The version now in its place couldn’t move to the Trash first, so nothing changed.") + " "
-                + reason.explanation
+            [
+                String(localized: "The version now in its place couldn’t move to the Trash first, so nothing changed."),
+                reason.explanation,
+            ].joinedAsSentences()
         case .changedOutsidePeel:
             String(localized: "The record of this item in History is not the one Peel wrote, so Peel leaves it in the Trash.")
         case .guardedPlace(let place):
@@ -1017,8 +1019,10 @@ extension RestoreFailure {
         case .folderGone:
             String(localized: "The folder each goes back to is not there anymore. Put that folder back first, or drag these out of the Trash in Finder.")
         case .replacementStays(let reason):
-            String(localized: "The versions now in their places could not move to the Trash first, so nothing changed.") + " "
-                + reason.explanation(for: 2)
+            [
+                String(localized: "The versions now in their places could not move to the Trash first, so nothing changed."),
+                reason.explanation(for: 2),
+            ].joinedAsSentences()
         case .changedOutsidePeel:
             String(localized: "The records of these items in History are not the ones Peel wrote, so Peel leaves them in the Trash.")
         case .guardedPlace(let place):

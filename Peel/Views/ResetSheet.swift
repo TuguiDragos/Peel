@@ -156,7 +156,7 @@ struct ResetSheet: View {
                 if let why = plan.whySettingsNotSaved {
                     Notice(
                         title: Text("Nothing was reset"),
-                        detail: Text(verbatim: [String(localized: "Peel couldn’t save a copy of the settings first, so it moved nothing."), why.sentence].joined(separator: " "))
+                        detail: Text(verbatim: [String(localized: "Peel couldn’t save a copy of the settings first, so it moved nothing."), why.sentence].joinedAsSentences())
                     ) { EmptyView() }
                     .listRowSeparator(.hidden)
                 }
@@ -425,12 +425,12 @@ struct ResetSheet: View {
             .foregroundStyle(.secondary)
         case .notSaved(let why):
             let said = String(localized: "Peel couldn’t save the settings \(plan.app.name) has now, so it put nothing back.")
-            StatusLabel(title: Text(verbatim: [said, why.sentence].joined(separator: " ")), tint: .red)
+            StatusLabel(title: Text(verbatim: [said, why.sentence].joinedAsSentences()), tint: .red)
                 .font(.callout)
                 .foregroundStyle(.secondary)
         case .copyUnreadable(let why):
             let said = String(localized: "Peel couldn’t read the settings saved for \(plan.app.name), so it put nothing back.")
-            StatusLabel(title: Text(verbatim: [said, why.sentence(about: copy)].joined(separator: " ")), tint: .red)
+            StatusLabel(title: Text(verbatim: [said, why.sentence(about: copy)].joinedAsSentences()), tint: .red)
                 .font(.callout)
                 .foregroundStyle(.secondary)
         case .appIsOpen:

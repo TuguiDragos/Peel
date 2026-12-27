@@ -293,16 +293,12 @@ final class TweakLibrary {
 
     /// What VoiceOver hears once Turn All Off has ended, since the bar's words change without a sound.
     private static func spoken(puttingBack: Int, refused: Int, restarts: [Tweak.Restart]) -> AttributedString {
-        var words = AttributedString(localized: "Put back ^[\(puttingBack) setting](inflect: true).")
+        var said = [AttributedString(localized: "Put back ^[\(puttingBack) setting](inflect: true).")]
         if refused > 0 {
-            words += AttributedString(" ")
-            words += AttributedString(localized: "macOS refused ^[\(refused) setting](inflect: true).")
+            said.append(AttributedString(localized: "macOS refused ^[\(refused) setting](inflect: true)."))
         }
-        for sentence in restarts.compactMap(\.sentence) {
-            words += AttributedString(" ")
-            words += AttributedString(localized: sentence)
-        }
-        return words
+        said += restarts.compactMap(\.sentence).map { AttributedString(localized: $0) }
+        return said.joinedAsSentences()
     }
 
     /// Saves the result of a change and restarts what the tweak needs. Nothing restarts when the setting was

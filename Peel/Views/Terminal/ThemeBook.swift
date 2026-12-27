@@ -164,7 +164,7 @@ struct ThemeBookActions: View {
     private func sentence(on theme: TerminalTheme) -> Text {
         guard let state = Self.state(of: theme, in: terminal) else { return Text(verbatim: "") }
         guard terminal.themeInUse == nil, let puttingBack = terminal.puttingBack else { return Text(state) }
-        return Text("\(Text(state)) \(Text(puttingBack.sentence))")
+        return Text(verbatim: [state, puttingBack.sentence].map { String(localized: $0) }.joinedAsSentences())
     }
 
     static func state(of theme: TerminalTheme, in terminal: TerminalLibrary) -> LocalizedStringResource? {

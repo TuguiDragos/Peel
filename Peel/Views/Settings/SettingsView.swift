@@ -245,8 +245,8 @@ struct GeneralSettingsView: View {
         let files = String(localized: removePeelQuestion)
         return switch kept.count {
         case 0: files
-        case 1: files + " " + String(localized: "Your exclusions keep \(kept[0]) where it is.")
-        default: files + " " + String(localized: "Your exclusions keep \(kept.formatted(.list(type: .and))) where they are.")
+        case 1: [files, String(localized: "Your exclusions keep \(kept[0]) where it is.")].joinedAsSentences()
+        default: [files, String(localized: "Your exclusions keep \(kept.formatted(.list(type: .and))) where they are.")].joinedAsSentences()
         }
     }
     static let waitingForHomebrew: LocalizedStringResource = "Waiting for Homebrew…"
@@ -466,7 +466,7 @@ struct GeneralSettingsView: View {
                         detail: Text(verbatim: [
                             String(localized: "Control-click an app in Finder and choose Uninstall with Peel to see what it leaves behind."),
                             steps,
-                        ].compactMap(\.self).joined(separator: " "))
+                        ].compactMap(\.self).joinedAsSentences())
                     )) {
                         Text("Finder extension")
                     } state: {

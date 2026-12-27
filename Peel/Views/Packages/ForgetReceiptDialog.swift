@@ -51,7 +51,8 @@ struct ForgetReceiptDialog: ViewModifier {
     static func message(for receipt: PackageReceipt, installedBy cask: String?) -> String {
         let said = String(localized: message(for: receipt))
         guard let cask, !receipt.nothingLeftOnDisk else { return said }
-        return said + " " + String(localized: "Homebrew installed it with the cask \(cask), and without the receipt, Homebrew can no longer uninstall what the package installed.")
+        let needsIt = String(localized: "Homebrew installed it with the cask \(cask), and without the receipt, Homebrew can no longer uninstall what the package installed.")
+        return [said, needsIt].joinedAsSentences()
     }
 
     static func message(for receipt: PackageReceipt) -> LocalizedStringResource {

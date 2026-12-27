@@ -491,8 +491,8 @@ struct MultipleAppsView: View {
     private static func rootCertificates(of apps: [InstalledApp]) -> [Text] {
         apps.compactMap { app in
             guard let root = TrustedRoot.of(app) else { return nil }
-            let stays = Text("\(app.name)’s root certificate stays trusted on this Mac after the app goes.")
-            return Text("\(stays) \(root.step(in: app.name))")
+            let stays = AttributedString(localized: "\(app.name)’s root certificate stays trusted on this Mac after the app goes.")
+            return Text([stays, AttributedString(localized: root.step(in: app.name))].joinedAsSentences())
         }
     }
 

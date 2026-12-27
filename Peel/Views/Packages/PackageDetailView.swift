@@ -260,7 +260,7 @@ struct PackageDetailView: View {
             guard let app = item.app, said.insert(app.url).inserted else { continue }
             if let root = TrustedRoot.of(app) {
                 lines.append(Text("\(app.name)’s root certificate stays trusted on this Mac after the app goes."))
-                lines.append(root.step(in: app.name))
+                lines.append(Text(root.step(in: app.name)))
             }
             if let first = item.commandToRunFirst {
                 lines.append(first.note(for: app.name))

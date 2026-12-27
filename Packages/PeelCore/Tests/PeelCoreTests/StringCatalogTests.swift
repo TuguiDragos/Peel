@@ -299,6 +299,15 @@ import Testing
         #expect(problems.isEmpty, "\(problems.joined(separator: "\n"))")
     }
 
+    @Test func onlyJapaneseAndChineseWriteNoSpaceBetweenTwoSentences() throws {
+        let catalog = try Self.localizable()
+        for language in try Self.declaredLanguages() {
+            let space = ["ja", "zh-Hans", "zh-Hant"].contains(language) ? "" : " "
+            let joined = Self.value(of: "Two sentences", in: language, catalog)
+            #expect(joined == "%1$@\(space)%2$@", "\(language)")
+        }
+    }
+
     /// The words of every button Peel draws, as its code writes them: `Button("…")`, `Link("…"`, and the title of a
     /// `CopyButton`. A label made while Peel runs is left out, since its words aren't in the catalog as they show.
     static func buttonLabels() throws -> Set<String> {
