@@ -1071,6 +1071,8 @@ Every change is below, in detail.
   page that moves something to the Trash, in an uninstall, and in a reset. It was offered like any other, and refused
   only once you moved it.
 - While a quit waits for a move to end, the bar says that Peel quits after it.
+- A search field finds a name written with the dotless `ı` of Turkish when you type `i` or `I`, whatever the language of
+  your Mac. File Search and `peel search` do too.
 - A row Peel recommended and no longer does leaves the selection when its page scans again, such as the `node_modules`
   of a project you worked on after Select Recommended. It stayed selected, and Move to Trash took it with the rest.
   What you select against its advice stays selected.

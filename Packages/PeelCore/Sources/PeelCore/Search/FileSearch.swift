@@ -398,9 +398,9 @@ public enum FileSearch {
     }
 
     /// Spotlight folds case by the Mac's primary language, and Turkish folds `I` to `ı`, so on a Mac set to Turkish,
-    /// `iina` would miss IINA. So besides the word as typed, each `i`, `I`, `ı`, or `İ` is asked for as `i` and as `I`,
-    /// which between them match all four under either rule. Each such letter doubles the clause, so past four, only
-    /// the word as typed is asked for.
+    /// `iina` would miss IINA. So besides the word as typed, each `i`, `I`, `ı`, or `İ` is asked for as `i` and as `ı`,
+    /// which between them match all four in any language. Each such letter doubles the clause, so past four, only the
+    /// word as typed is asked for.
     private static func wordClause(_ word: String) -> String {
         let letters: Set<Character> = ["i", "I", "ı", "İ"]
         let count = word.filter { letters.contains($0) }.count
@@ -408,7 +408,7 @@ public enum FileSearch {
         var variants = [""]
         for character in word {
             variants = letters.contains(character)
-                ? variants.flatMap { [$0 + "i", $0 + "I"] }
+                ? variants.flatMap { [$0 + "i", $0 + "ı"] }
                 : variants.map { $0 + String(character) }
         }
         let words = [word] + variants.filter { $0 != word }

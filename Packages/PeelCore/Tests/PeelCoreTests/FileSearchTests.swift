@@ -223,15 +223,15 @@ struct FileSearchTests {
         #expect(FileSearch.makeQuery(for: criteria) != nil)
     }
 
-    /// Spotlight folds case by the Mac's first language, so on a Mac set to Turkish the query `"*iina*"cd` (case
-    /// and diacritics ignored) misses IINA.app. Asking for each i-letter as both `i` and `I` matches every
-    /// i-letter under either rule.
-    @Test func asksForEachILetterInBothCases() throws {
+    /// Spotlight folds case by the Mac's first language. With case and diacritics ignored, `i` matches `i`, `I`, and
+    /// `İ` on a Mac in English and `ı` matches `I`, `İ`, and `ı`, while in Turkish `i` matches `i` and `İ`, and `ı`
+    /// matches `I` and `ı`.
+    @Test func asksForEachILetterWithAndWithoutItsDot() throws {
         #expect(FileSearch.nameClause("Budget") == #"kMDItemFSName == "*Budget*"cd"#)
-        #expect(FileSearch.nameClause("iina") == #"(kMDItemFSName == "*iina*"cd || kMDItemFSName == "*iIna*"cd || kMDItemFSName == "*Iina*"cd || kMDItemFSName == "*IIna*"cd)"#)
-        let turkish = FileSearch.nameClause("kırmızı")
-        #expect(turkish.hasPrefix(#"(kMDItemFSName == "*kırmızı*"cd || "#), "the name as typed comes first")
-        #expect(turkish.contains(#""*kIrmIzI*"cd"#))
+        #expect(FileSearch.nameClause("iina") == #"(kMDItemFSName == "*iina*"cd || kMDItemFSName == "*iına*"cd || kMDItemFSName == "*ıina*"cd || kMDItemFSName == "*ıına*"cd)"#)
+        let turkish = FileSearch.nameClause("KIRMIZI")
+        #expect(turkish.hasPrefix(#"(kMDItemFSName == "*KIRMIZI*"cd || "#), "the name as typed comes first")
+        #expect(turkish.contains(#""*KıRMıZı*"cd"#) && turkish.contains(#""*KiRMiZi*"cd"#))
         #expect(FileSearch.nameClause("iiiii") == #"kMDItemFSName == "*iiiii*"cd"#, "past four letters, as typed")
         var criteria = FileSearchCriteria()
         criteria.name = "iina"
@@ -242,7 +242,7 @@ struct FileSearchTests {
     @Test func asksForEachWordOfANameOnItsOwn() {
         #expect(FileSearch.nameClause("budget 2024") == #"kMDItemFSName == "*budget*"cd && kMDItemFSName == "*2024*"cd"#)
         #expect(FileSearch.nameClause("10.15.32\u{202F}AM") == #"kMDItemFSName == "*10.15.32*"cd && kMDItemFSName == "*AM*"cd"#)
-        #expect(FileSearch.nameClause("iiiii In") == #"kMDItemFSName == "*iiiii*"cd && (kMDItemFSName == "*In*"cd || kMDItemFSName == "*in*"cd)"#, "the letters are counted in each word")
+        #expect(FileSearch.nameClause("iiiii in") == #"kMDItemFSName == "*iiiii*"cd && (kMDItemFSName == "*in*"cd || kMDItemFSName == "*ın*"cd)"#, "the letters are counted in each word")
         var criteria = FileSearchCriteria()
         criteria.name = "budget in 2024"
         #expect(FileSearch.makeQuery(for: criteria) != nil)

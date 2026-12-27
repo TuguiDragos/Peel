@@ -1,19 +1,23 @@
-public import Foundation
+import Foundation
 
 /// How every search field matches: every word typed, in any order, within one line of the text (a list's key puts each
 /// field on a line), so `visual code` finds Visual Studio Code. Case, accents and width (full-width letters) are
-/// ignored; the user's locale is tried first, then none, since in Turkish `I` folds to `ı` and `iina` would miss IINA.
+/// ignored, by the rule of no language: in Turkish `I` folds to `ı`, and `iina` would miss IINA. That rule matches `ı`
+/// to itself alone, so it is read as `i`.
 public enum SearchText {
-    public static func matches(_ text: String, _ query: String, locale: Locale = .current) -> Bool {
+    public static func matches(_ text: String, _ query: String) -> Bool {
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
-        let words = words(in: query)
+        let words = words(in: query).map(dotted)
         guard !words.isEmpty else { return false }
         return text.split(separator: "\n").contains { line in
-            words.allSatisfy { word in
-                line.range(of: word, options: options, locale: locale) != nil
-                    || line.range(of: word, options: options) != nil
-            }
+            let line = dotted(line)
+            return words.allSatisfy { line.range(of: $0, options: options) != nil }
         }
+    }
+
+    private static func dotted(_ text: Substring) -> String {
+        // The first byte of `ı`, since hardly any text holds one.
+        text.utf8.contains(0xC4) ? text.replacingOccurrences(of: "ı", with: "i") : String(text)
     }
 
     static func words(in query: String) -> [Substring] {
