@@ -216,11 +216,20 @@ enum SlowRead {
     }
 
     static func isSilent(_ disk: MountTable.Mount, unlessHeardWithin time: Duration) -> Bool {
+        isKnownSilent(disk, unlessHeardWithin: time) ?? (answersNow(about: [disk.path], { _ in })[0] == nil)
+    }
+
+    /// For whoever can wait on a task.
+    static func fellSilent(_ disk: MountTable.Mount) async -> Bool {
+        if let isSilent = isKnownSilent(disk, unlessHeardWithin: .seconds(1)) { return isSilent }
+        return await answer(about: disk.path, {}) == nil
+    }
+
+    private static func isKnownSilent(_ disk: MountTable.Mount, unlessHeardWithin time: Duration) -> Bool? {
         let place = disk.path
         guard !isSilent(place) else { return true }
         guard askedDisk != place else { return false }
-        if let last = lastAnswers.withLock({ $0[place] }), .now - last < time { return false }
-        return answersNow(about: [place], { _ in })[0] == nil
+        return lastAnswers.withLock { $0[place] }.flatMap { .now - $0 < time ? false : nil }
     }
 
     /// Its one waiter is woken once: by the answer, by the end of the budget, or by its own cancellation.

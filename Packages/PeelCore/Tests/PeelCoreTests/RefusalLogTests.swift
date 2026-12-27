@@ -446,6 +446,7 @@ struct RefusalLogTests {
 
     private static let everyReason: [TrashFailure.Reason] = [
         .guarded(nil), .changedSinceScan, .changeNotKnown, .claimedSinceScan, .lastCopy, .notTheSameBytes,
+        .keptCopyNotRead,
         .notPermitted, .locked, .folderLocked, .needsHelper,
         .movedWithoutATrace, .somethingElseMoved(named: "x 2"), .historyUnreadable,
         .historyCannotBeWritten(.folderNotWritable(URL(filePath: "/Users/me/Library/Application Support/Peel/"))),

@@ -1456,9 +1456,12 @@ there to prove it. Any folder its tool tagged as a cache (`CACHEDIR.TAG`) is lis
 <summary><h3>Duplicates</h3></summary>
 
 - **One copy of every group always stays,** which is why Duplicates has no Select All.
-- **Right before the copies move,** Peel reads again each copy that goes and the copies that stay. A copy goes only
-  while one that stays holds the same bytes, and a file that changed since the scan is refused. So moving the copies
-  takes about as long as reading them.
+- **Right before the copies move,** Peel reads again each copy that goes and one that stays. When that one no longer
+  holds the same bytes, Peel reads the next that stays. A copy goes only while one that stays holds the same bytes, and
+  a file that changed since the scan is refused. So moving the copies takes about as long as reading them. Nothing has
+  moved until all of it is read, so Stop, Quit, and Control-C in `peel duplicates` end the reading and leave every copy.
+- **When the copy that stays is on a network disk that does not answer,** Peel reads another that stays. When no other
+  can be read, the copy you chose stays too, and Peel says why.
 - **What Duplicates remembers between scans** counts only on APFS, where every write leaves a time nothing can set
   back. It never counts for a file a program of yours maps for writing, whose writes move no time until the program
   syncs them.

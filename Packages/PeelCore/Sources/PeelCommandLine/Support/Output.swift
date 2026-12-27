@@ -857,6 +857,7 @@ extension TrashFailure.Reason {
         case .claimedSinceScan: "claimed by an app that is installed now"
         case .lastCopy: "last copy"
         case .notTheSameBytes: "not the same bytes as the copy that stays"
+        case .keptCopyNotRead: "couldn't read the copy that stays"
         case .notPermitted: "not permitted"
         case .locked: "locked; unlock it with Get Info in Finder"
         case .folderLocked: "in a locked folder; unlock that folder with Get Info in Finder"

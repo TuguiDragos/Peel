@@ -124,7 +124,8 @@ final class SelectionCarrier {
             var removal = RemovalInProgress()
             let batch = removal.batch
             var appsToQuit: [String] = []
-            let pass = await quitGuard.run {
+            // Until the copies of Duplicates are read again none of them has moved, so a quit ends that reading.
+            let pass = await quitGuard.run(stoppingWith: progress.stopReading, asksFirst: false) {
                 // Every part shares one administrator's approval, for an account that isn't one.
                 let pass = await PrivilegedHelper.withOneConsent {
                     await CarriedSelection.pass(parts, move: { part in

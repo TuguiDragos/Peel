@@ -410,6 +410,7 @@ extension DuplicateLibrary: CarriesSelection {
             using: TrashService(exclusions: exclusionsStore.exclusions),
             correcting: DigestMemory()
         )
+        guard !result.isStopped else { return result }
         // What turned out not to hold the bytes it was kept with is no copy of it either.
         let gone = Set(result.trashed.map(\.originalURL))
             .union(result.failures.filter { $0.reason == .notTheSameBytes }.map(\.url))

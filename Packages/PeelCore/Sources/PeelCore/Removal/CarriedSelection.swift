@@ -69,10 +69,12 @@ public struct CarriedSelection: Sendable {
         }
     }
 
-    /// What a pass did with each part: moved, with what came of it, or kept whole by its tool.
+    /// What a pass did with each part: moved, with what came of it, kept whole by its tool, or stopped by the person
+    /// before anything of it moved.
     public struct Pass: Sendable {
         public var moved: [(part: Part, result: TrashResult)] = []
         public var kept: [Part] = []
+        public var stopped: [Part] = []
 
         /// Every item the moved parts moved, and every one their tools refused.
         public var result: TrashResult {
@@ -196,6 +198,10 @@ public struct CarriedSelection: Sendable {
         var pass = Pass()
         for part in parts {
             if var result = await move(part) {
+                guard !result.isStopped else {
+                    pass.stopped.append(part)
+                    continue
+                }
                 // A tool moves what its page lists and selects now, so what changed since the question stays.
                 result.failures += part.unaccounted(by: result).map { TrashFailure(url: $0, reason: .changedSinceScan) }
                 await recording(part, result)

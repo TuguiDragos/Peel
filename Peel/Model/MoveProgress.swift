@@ -10,6 +10,8 @@ final class MoveProgress {
     private(set) var toMove = 0
     /// True while the removal reads again what it is about to move, as Duplicates does, so nothing has moved yet.
     private(set) var isReading = false
+    private(set) var bytesRead: Int64 = 0
+    private(set) var bytesToRead: Int64 = 0
     /// True while Peel looks through a folder too full for a quick look, before that folder moves.
     private(set) var isLooking = false
     /// How many items the look running now has read.
@@ -22,6 +24,8 @@ final class MoveProgress {
         moved = 0
         toMove = count
         isReading = false
+        bytesRead = 0
+        bytesToRead = 0
         lookedAt = 0
         let counted = MoveCount()
         self.counted = counted
@@ -30,6 +34,8 @@ final class MoveProgress {
                 try? await Task.sleep(for: .milliseconds(100))
                 self?.moved = counted.value
                 self?.isReading = counted.isReading
+                self?.bytesRead = counted.bytesRead
+                self?.bytesToRead = counted.bytesToRead
                 self?.isLooking = counted.isLooking
                 self?.lookedAt = counted.lookedAt
             }
@@ -42,6 +48,10 @@ final class MoveProgress {
             self.counted = nil
         }
         return await MoveCount.$current.withValue(counted) { await work() }
+    }
+
+    func stopReading() {
+        counted?.stopReading()
     }
 
     /// Stops the look through a folder, which then stays where it is.

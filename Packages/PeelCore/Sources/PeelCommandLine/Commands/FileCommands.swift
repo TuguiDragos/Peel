@@ -1382,6 +1382,8 @@ struct DuplicatesCommand: AsyncParsableCommand {
             tool: "duplicates",
             service: service
         )
+        let moving = Set(cleanup.moving.map(\.url))
+        var reading: DuplicateRemoval.Reading?
         try await cleanup.run(
             question: "Move \(Output.count(cleanup.moving.count, "copy", "copies")) to the Trash? One of each is always kept.",
             dryRun: removal.dryRun,
@@ -1390,17 +1392,21 @@ struct DuplicatesCommand: AsyncParsableCommand {
             heldBack: heldBack,
             using: service,
             recordingIn: log,
-            refusals: refusals
-        ) { service, urls in
-            let wanted = Set(urls)
-            return await DuplicateRemoval.trash(
-                Set(files.map(\.url)).intersection(wanted),
-                folders: Set(folders.map(\.url)).intersection(wanted),
-                from: scan,
-                using: service,
-                correcting: DigestMemory()
-            )
-        }
+            refusals: refusals,
+            move: { service, _ in
+                guard let reading else { return TrashResult() }
+                return await DuplicateRemoval.trash(reading, using: service, correcting: DigestMemory())
+            },
+            // Before the move, so Ctrl-C still ends `peel` while it reads.
+            checkingAgain: {
+                reading = await ProgressLine.readingAgain {
+                    await DuplicateRemoval.readAgain(
+                        Set(files.map(\.url)).intersection(moving),
+                        folders: Set(folders.map(\.url)).intersection(moving), from: scan
+                    )
+                }
+            }
+        )
     }
 }
 

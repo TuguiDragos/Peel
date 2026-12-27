@@ -140,20 +140,23 @@ struct FolderDuplicates: Sendable {
     /// all of them read in one round, so a folder that holds one large file doesn't hold up the others. The files' own
     /// digests come with it.
     static func readAgain(
-        _ folders: some Sequence<DuplicateFolder>
+        _ folders: [DuplicateFolder], onRead: @escaping @Sendable (Int) -> Void
     ) async -> (
         folders: [URL: (contents: SHA256.Digest, entries: SHA256.Digest)],
         files: [(identity: FileIdentity, digest: ContentDigest)]
     ) {
         typealias Listed = (url: URL, finder: FolderDuplicates, tree: Folder, entries: SHA256.Digest)
-        let listed = folders.compactMap { folder -> Listed? in
-            let finder = FolderDuplicates(neverProjects: folder.neverProjects)
-            guard let tree = finder.listedAgain(folder.url), let entries = finder.identity(of: tree, exactly: true)
-            else { return nil }
-            return (folder.url, finder, tree, entries)
-        }
-        let read = await FileDigest.many(Self.files(in: listed.map(\.tree))) { file, isGivenUp in
-            FileDigest.full(of: file.url, identity: file.identity, isGivenUp: isGivenUp)
+        let listed = await folders.concurrentMap(width: 4) { folder -> Listed? in
+            await BlockingWork.run(onTheDiskOf: folder.url) { isGivenUp in
+                let finder = FolderDuplicates(neverProjects: folder.neverProjects)
+                guard let tree = finder.listedAgain(folder.url, isGivenUp: isGivenUp),
+                      let entries = finder.identity(of: tree, exactly: true)
+                else { return nil }
+                return (folder.url, finder, tree, entries)
+            } ?? nil
+        }.compactMap(\.self)
+        let read = await FileDigest.many(Self.files(in: listed.map(\.tree)), on: \.url) { file, isGivenUp in
+            FileDigest.full(of: file.url, identity: file.identity, isGivenUp: isGivenUp, onRead: onRead)
         }
         let table = Self.table(read)
         var answers: [URL: (contents: SHA256.Digest, entries: SHA256.Digest)] = [:]
@@ -172,11 +175,11 @@ struct FolderDuplicates: Sendable {
         return finder.listedAgain(folder.url).flatMap { finder.identity(of: $0, exactly: true) }
     }
 
-    private func listedAgain(_ url: URL) -> Folder? {
+    private func listedAgain(_ url: URL, isGivenUp: () -> Bool = { false }) -> Folder? {
         var info = stat()
         guard lstat(url.path(percentEncoded: false), &info) == 0, info.st_mode & S_IFMT == S_IFDIR else { return nil }
         return try? list(
-            url, identity: FileIdentity(info), depth: 0, isNeverOffered: false, isGivenUp: { false }, onListing: {}
+            url, identity: FileIdentity(info), depth: 0, isNeverOffered: false, isGivenUp: isGivenUp, onListing: {}
         )
     }
 

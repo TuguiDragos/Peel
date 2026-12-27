@@ -17,97 +17,188 @@ public enum DuplicateRemoval {
         using trashService: TrashService,
         correcting memory: DigestMemory? = nil
     ) async -> TrashResult {
-        // The scan never offers a file on its own when it sits inside an offered folder, so the two selections
-        // never ask for the same bytes.
-        var urls: [URL] = []
-        var selectedFolders: [URL: (folder: DuplicateFolder, kept: [DuplicateFolder])] = [:]
-        for group in scan.folderGroups {
-            let selected = group.folders.filter { folders.contains($0.url) }
-            guard !selected.isEmpty else { continue }
-            let kept = group.folders.filter { !folders.contains($0.url) }
-            for folder in selected {
-                urls.append(folder.url)
-                selectedFolders[folder.url] = (folder, kept)
-            }
-        }
-        var selectedFiles: [URL: (file: DuplicateFile, kept: [DuplicateFile])] = [:]
-        for group in scan.groups {
-            let selected = group.files.filter { selection.contains($0.url) }
-            guard !selected.isEmpty else { continue }
-            let kept = group.files.filter { !selection.contains($0.url) }
-            for file in selected {
-                urls.append(file.url)
-                selectedFiles[file.url] = (file, kept)
-            }
-        }
-        let checkedFolders = selectedFolders
-        let checkedFiles = selectedFiles
-        let (folderReads, files) = await MoveCount.reading {
-            (
-                await FolderDuplicates.readAgain(Set(selectedFolders.values.flatMap { [$0.folder] + $0.kept })),
-                await readAgain(Set(selectedFiles.values.flatMap { [$0.file.url] + $0.kept.map(\.url) }))
-            )
-        }
-        let folders = folderReads.folders
-        let scanWasWrong = checkedFiles.contains { url, entry in
-            guard let read = files[url], read.identity == entry.file.identity else { return false }
-            return entry.kept.contains { kept in
-                files[kept.url].map { $0.identity == kept.identity && $0.digest != read.digest } ?? false
-            }
-        } || checkedFolders.contains { url, entry in
-            guard let read = folders[url], read.entries.hexadecimal == entry.folder.entries else { return false }
-            return entry.kept.contains { kept in
-                guard let other = folders[kept.url] else { return false }
-                return other.entries.hexadecimal == kept.entries && other.contents != read.contents
-            }
-        }
-        if scanWasWrong {
-            memory?.correct(files.values.map { ($0.identity, $0.digest) } + folderReads.files)
-        }
-        return await trashService.trash(urls, refusing: { url in
-            if let entry = checkedFolders[url] {
-                guard entry.kept.contains(where: FolderDuplicates.holdsTheSameContents) else { return .lastCopy }
-                guard FolderDuplicates.holdsTheSameContents(entry.folder),
-                      let read = folders[url], FolderDuplicates.entries(of: entry.folder) == read.entries
-                else { return .changedSinceScan }
-                let alike = entry.kept.contains { kept in
-                    guard let other = folders[kept.url] else { return false }
-                    return other.contents == read.contents && FolderDuplicates.entries(of: kept) == other.entries
-                }
-                if alike { return nil }
-                let asScanned = read.entries.hexadecimal == entry.folder.entries && entry.kept.contains { kept in
-                    guard let other = folders[kept.url] else { return false }
-                    return other.entries.hexadecimal == kept.entries && other.contents != read.contents
-                        && FolderDuplicates.entries(of: kept) == other.entries
-                }
-                return asScanned ? .notTheSameBytes : .lastCopy
-            }
-            guard let entry = checkedFiles[url] else { return nil }
-            if entry.file.identity.isOnADiskThatLeft(url) { return .diskNotConnected }
-            guard entry.kept.contains(where: { FileIdentity.of($0.url)?.holdsTheSameContents(as: $0.identity) == true })
-            else { return .lastCopy }
-            guard FileIdentity.of(url)?.holdsTheSameContents(as: entry.file.identity) == true,
-                  let read = files[url], FileIdentity.of(url) == read.identity
-            else { return .changedSinceScan }
-            let alike = entry.kept.contains { kept in
-                guard let other = files[kept.url] else { return false }
-                return other.digest == read.digest && FileIdentity.of(kept.url) == other.identity
-            }
-            if alike { return nil }
-            let asScanned = read.identity == entry.file.identity && entry.kept.contains { kept in
-                guard let other = files[kept.url] else { return false }
-                return other.identity == kept.identity && other.digest != read.digest
-                    && FileIdentity.of(kept.url) == other.identity
-            }
-            return asScanned ? .notTheSameBytes : .lastCopy
-        })
+        guard let reading = await readAgain(selection, folders: folders, from: scan) else { return .stopped }
+        return await trash(reading, using: trashService, correcting: memory)
     }
 
-    private static func readAgain(_ urls: Set<URL>) async -> [URL: (identity: FileIdentity, digest: ContentDigest)] {
-        let files = urls.compactMap { url in FileIdentity.of(url).map { (url: url, identity: $0) } }
-        let read = await FileDigest.many(files) { file, isGivenUp in
-            FileDigest.full(of: file.url, identity: file.identity, isGivenUp: isGivenUp)
+    /// The first half of `trash`, in which nothing moves. Nil once the person stopped it.
+    @concurrent
+    public static func readAgain(
+        _ selection: Set<URL>, folders: Set<URL> = [], from scan: DuplicateScan
+    ) async -> Reading? {
+        let toRead = Reading(selection, folders: folders, from: scan)
+        return await MoveCount.reading { [count = MoveCount.current] in
+            var reading = toRead
+            await reading.read(countingIn: count)
+            return reading
         }
-        return Dictionary(read.map { ($0.item.url, ($0.item.identity, $0.digest)) }) { first, _ in first }
+    }
+
+    @concurrent
+    public static func trash(
+        _ reading: Reading, using trashService: TrashService, correcting memory: DigestMemory? = nil
+    ) async -> TrashResult {
+        if reading.provesTheScanWrong {
+            memory?.correct(reading.readFiles.values.map { ($0.identity, $0.digest) } + reading.readInFolders)
+        }
+        return await trashService.trash(reading.urls, refusing: reading.refusal(of:))
+    }
+
+    /// Of the copies that stay, one is read again, and another only while none read so far holds the same.
+    public struct Reading: Sendable {
+        fileprivate typealias ReadFile = (identity: FileIdentity, digest: ContentDigest)
+        fileprivate typealias ReadFolder = (contents: SHA256.Digest, entries: SHA256.Digest)
+
+        fileprivate private(set) var urls: [URL] = []
+        private var folders: [URL: (folder: DuplicateFolder, kept: [DuplicateFolder])] = [:]
+        private var files: [URL: (file: DuplicateFile, kept: [DuplicateFile])] = [:]
+        private var asked: Set<URL> = []
+        private var readFolders: [URL: ReadFolder] = [:]
+        fileprivate private(set) var readFiles: [URL: ReadFile] = [:]
+        fileprivate private(set) var readInFolders: [ReadFile] = []
+
+        fileprivate init(_ selection: Set<URL>, folders chosen: Set<URL>, from scan: DuplicateScan) {
+            // The scan never offers a file on its own when it sits inside an offered folder, so the two selections
+            // never ask for the same bytes.
+            for group in scan.folderGroups {
+                let kept = group.folders.filter { !chosen.contains($0.url) }
+                for folder in group.folders where chosen.contains(folder.url) {
+                    urls.append(folder.url)
+                    folders[folder.url] = (folder, kept)
+                }
+            }
+            for group in scan.groups {
+                let kept = group.files.filter { !selection.contains($0.url) }
+                for file in group.files where selection.contains(file.url) {
+                    urls.append(file.url)
+                    files[file.url] = (file, kept)
+                }
+            }
+        }
+
+        fileprivate mutating func read(countingIn count: MoveCount?) async {
+            while !Task.isCancelled {
+                let folders = Self.once(folders.values.flatMap(next), at: \.url)
+                let files = Self.once(files.values.flatMap(next), at: \.url)
+                guard !folders.isEmpty || !files.isEmpty else { return }
+                asked.formUnion(folders.map(\.url) + files.map(\.url))
+                count?.willRead((folders.map(\.size) + files.map(\.size)).cappedSum)
+
+                let inFolders = await FolderDuplicates.readAgain(folders) { count?.didRead($0) }
+                readFolders.merge(inFolders.folders) { _, new in new }
+                readInFolders += inFolders.files
+                let read = await files.concurrentMap(width: 4) { file in
+                    (file.url, await Self.read(file.url, countingIn: count))
+                }
+                for case (let url, let read?) in read { readFiles[url] = read }
+            }
+        }
+
+        private static func read(_ url: URL, countingIn count: MoveCount?) async -> ReadFile? {
+            await BlockingWork.run(onTheDiskOf: url) { isGivenUp -> ReadFile? in
+                guard let identity = FileIdentity.of(url) else { return nil }
+                return FileDigest.full(
+                    of: url, identity: identity, isGivenUp: isGivenUp, onRead: { count?.didRead($0) }
+                ).map { (identity, $0) }
+            } ?? nil
+        }
+
+        private func next(_ entry: (folder: DuplicateFolder, kept: [DuplicateFolder])) -> [DuplicateFolder] {
+            guard asked.contains(entry.folder.url) else { return [entry.folder] + entry.kept.prefix(1) }
+            guard let read = readFolders[entry.folder.url],
+                  !entry.kept.contains(where: { readFolders[$0.url]?.contents == read.contents })
+            else { return [] }
+            return entry.kept.first { !asked.contains($0.url) }.map { [$0] } ?? []
+        }
+
+        private func next(_ entry: (file: DuplicateFile, kept: [DuplicateFile])) -> [DuplicateFile] {
+            guard asked.contains(entry.file.url) else { return [entry.file] + entry.kept.prefix(1) }
+            guard let read = readFiles[entry.file.url],
+                  !entry.kept.contains(where: { readFiles[$0.url]?.digest == read.digest })
+            else { return [] }
+            return entry.kept.first { !asked.contains($0.url) }.map { [$0] } ?? []
+        }
+
+        private static func once<Copy>(_ copies: [Copy], at url: (Copy) -> URL) -> [Copy] {
+            var seen: Set<URL> = []
+            return copies.filter { seen.insert(url($0)).inserted }
+        }
+
+        fileprivate var provesTheScanWrong: Bool {
+            files.contains { url, entry in
+                guard let read = readFiles[url], read.identity == entry.file.identity else { return false }
+                return entry.kept.contains { kept in
+                    readFiles[kept.url].map { $0.identity == kept.identity && $0.digest != read.digest } ?? false
+                }
+            } || folders.contains { url, entry in
+                guard let read = readFolders[url], read.entries.hexadecimal == entry.folder.entries
+                else { return false }
+                return entry.kept.contains { kept in
+                    guard let other = readFolders[kept.url] else { return false }
+                    return other.entries.hexadecimal == kept.entries && other.contents != read.contents
+                }
+            }
+        }
+
+        fileprivate func refusal(of url: URL) -> TrashFailure.Reason? {
+            if let entry = folders[url] {
+                refusal(of: entry.folder, kept: entry.kept)
+            } else {
+                files[url].flatMap { refusal(of: $0.file, kept: $0.kept) }
+            }
+        }
+
+        private func refusal(of folder: DuplicateFolder, kept: [DuplicateFolder]) -> TrashFailure.Reason? {
+            let isAsScanned = FolderDuplicates.holdsTheSameContents
+            let unchanged = { (copy: DuplicateFolder) in
+                readFolders[copy.url].flatMap { FolderDuplicates.entries(of: copy) == $0.entries ? $0 : nil }
+            }
+            let answering = kept.filter { !$0.url.isOnASilentDisk }
+            let vouches = answering.contains { copy in
+                guard let read = readFolders[folder.url], readFolders[copy.url]?.contents == read.contents
+                else { return false }
+                return isAsScanned(copy) && unchanged(copy) != nil
+            }
+            if vouches, isAsScanned(folder), unchanged(folder) != nil { return nil }
+
+            let asScanned = answering.filter(isAsScanned)
+            guard !asScanned.isEmpty else { return answering.count < kept.count ? .keptCopyNotRead : .lastCopy }
+            guard isAsScanned(folder) else { return .changedSinceScan }
+            guard readFolders[folder.url] != nil else { return .changeNotKnown }
+            guard let read = unchanged(folder) else { return .changedSinceScan }
+            let scanWasWrong = read.entries.hexadecimal == folder.entries && asScanned.contains { copy in
+                unchanged(copy).map { $0.entries.hexadecimal == copy.entries } == true
+            }
+            if scanWasWrong { return .notTheSameBytes }
+            return answering.count < kept.count || asScanned.contains { couldNotBeRead($0.url, readFolders[$0.url]) }
+                ? .keptCopyNotRead : .lastCopy
+        }
+
+        private func refusal(of file: DuplicateFile, kept: [DuplicateFile]) -> TrashFailure.Reason? {
+            if file.identity.isOnADiskThatLeft(file.url) { return .diskNotConnected }
+            let isAsScanned = { (copy: DuplicateFile) in
+                FileIdentity.of(copy.url)?.holdsTheSameContents(as: copy.identity) == true
+            }
+            let unchanged = { (copy: DuplicateFile) in
+                readFiles[copy.url].flatMap { FileIdentity.of(copy.url) == $0.identity ? $0 : nil }
+            }
+            let answering = kept.filter { !$0.url.isOnASilentDisk }
+            let asScanned = answering.filter(isAsScanned)
+            guard !asScanned.isEmpty else { return answering.count < kept.count ? .keptCopyNotRead : .lastCopy }
+            guard isAsScanned(file) else { return .changedSinceScan }
+            guard readFiles[file.url] != nil else { return .changeNotKnown }
+            guard let read = unchanged(file) else { return .changedSinceScan }
+            if asScanned.contains(where: { unchanged($0)?.digest == read.digest }) { return nil }
+            let scanWasWrong = read.identity == file.identity && asScanned.contains { copy in
+                unchanged(copy).map { $0.identity == copy.identity } == true
+            }
+            if scanWasWrong { return .notTheSameBytes }
+            return answering.count < kept.count || asScanned.contains { couldNotBeRead($0.url, readFiles[$0.url]) }
+                ? .keptCopyNotRead : .lastCopy
+        }
+
+        private func couldNotBeRead<Read>(_ url: URL, _ read: Read?) -> Bool {
+            asked.contains(url) && read == nil
+        }
     }
 }

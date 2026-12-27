@@ -47,6 +47,27 @@ struct RemovalBarTests {
         #expect(RemovalBar.tooMany(in: parts(3)) == nil)
     }
 
+    @Test func theBarFollowsAReadingBeforeAMoveAndItsStopEndsIt() async throws {
+        let progress = MoveProgress()
+        let moving = Task {
+            await progress.run(toMove: 1) {
+                await MoveCount.reading { [count = MoveCount.current] in
+                    count?.willRead(80_000)
+                    count?.didRead(12_000)
+                    while !Task.isCancelled { try? await Task.sleep(for: .milliseconds(1)) }
+                    return true
+                }
+            }
+        }
+
+        try await until("the bar knows how much was read", observing: { progress.bytesRead }) { $0 == 12_000 }
+        #expect(progress.isReading && progress.bytesToRead == 80_000)
+
+        progress.stopReading()
+        #expect(await moving.value == nil)
+        #expect(!progress.isMoving && !progress.isReading)
+    }
+
     @Test(.untilItIsAHang) func theBarSaysThatItWaitsWithThePageAndStopsWithIt() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "PeelTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }

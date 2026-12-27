@@ -50,6 +50,20 @@ struct QuitGuardTests {
         #expect(record.stopped == 1 && record.answers == [true])
     }
 
+    @Test func aQuitEndsWhatLosesNothingByItWithoutAsking() async {
+        var (asked, stopped, reply) = (0, 0, NSApplication.TerminateReply?.none)
+        let guardian = QuitGuard(asksToStop: { asked += 1; return false }, answer: { _ in })
+
+        await guardian.run(stoppingWith: { stopped += 1 }, asksFirst: false) {
+            reply = guardian.replyToQuit()
+            #expect(guardian.isQuitWaiting)
+        }
+
+        #expect(reply == .terminateLater)
+        #expect(asked == 0 && stopped == 1)
+        #expect(!guardian.isQuitWaiting)
+    }
+
     @Test func aQuitDuringARemovalWaitsUntilTheLastOfItEnds() async {
         var answers: [Bool] = []
         let guardian = QuitGuard(asksToStop: { false }, answer: { answers.append($0) })

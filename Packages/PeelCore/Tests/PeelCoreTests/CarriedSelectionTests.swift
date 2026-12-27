@@ -121,6 +121,17 @@ struct CarriedSelectionTests {
         #expect(pass.moved.map(\.part.page.scope) == ["Peel"])
     }
 
+    @Test func aPartThePersonStoppedIsNeitherMovedNorRefused() async {
+        var recorded: [CarriedSelection.Part] = []
+        let pass = await CarriedSelection.pass([part("duplicates", "", ["copy.mov": 900])], move: { _ in .stopped }) { part, _ in
+            recorded.append(part)
+        }
+
+        #expect(pass.stopped.map(\.page.tool) == ["duplicates"])
+        #expect(pass.moved.isEmpty && pass.kept.isEmpty && recorded.isEmpty)
+        #expect(pass.result.failures.isEmpty)
+    }
+
     @Test func anItemAskedForThatChangedSinceIsSaidToHaveStayed() async {
         let parts = [part("orphans", "org.example.chat", ["Chat": 100, "Chat/cache": 10, "chat.plist": 1, "gone": 5])]
         let pass = await CarriedSelection.pass(parts) { part in

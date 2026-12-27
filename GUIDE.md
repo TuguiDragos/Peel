@@ -290,7 +290,8 @@ it looks in Desktop, Documents, Downloads, Pictures, Movies, and Music.
   in a vault. Groups in which every copy stays are left out, and the page says how many and why.
 - **To keep every copy in a folder where it is,** turn on Keep its copies beside that folder in Scan Settings. The list
   on screen follows at once.
-- **Right before the copies move,** Peel reads them again, so moving them takes about as long as reading them.
+- **Right before the copies move,** Peel reads them again, with one of those that stay, so moving them takes about as
+  long as reading them. The bar says how much it has read, and Stop ends it: until it is done, nothing has moved.
 
 ### Installers and Backups
 

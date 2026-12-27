@@ -3,8 +3,15 @@ import Synchronization
 /// How many items a removal has taken so far (moved to the Trash, or downloads removed from iCloud Drive), so a long
 /// one can say how far it got.
 public final class MoveCount: Sendable {
+    private struct Reading {
+        var isStopped = false
+        var stop: (@Sendable () -> Void)?
+    }
+
     private let moved = Atomic<Int>(0)
-    private let readings = Atomic<Int>(0)
+    private let reading = Mutex(Reading())
+    private let read = Atomic<Int64>(0)
+    private let toRead = Atomic<Int64>(0)
     private let looked = Atomic<Int>(0)
     /// The number of the look running now (zero between looks), how many looks began, and the last one stopped.
     private let looking = Atomic<Int>(0)
@@ -16,7 +23,18 @@ public final class MoveCount: Sendable {
     public var value: Int { moved.load(ordering: .relaxed) }
 
     /// True while the removal reads again what it is about to move, before any of it moves.
-    public var isReading: Bool { readings.load(ordering: .relaxed) > 0 }
+    public var isReading: Bool { reading.withLock { $0.stop != nil } }
+
+    public var bytesRead: Int64 { read.load(ordering: .relaxed) }
+    public var bytesToRead: Int64 { toRead.load(ordering: .relaxed) }
+
+    /// Ends the reading under way, or keeps one from starting, so what it reads stays where it is.
+    public func stopReading() {
+        reading.withLock { reading in
+            reading.isStopped = true
+            return reading.stop
+        }?()
+    }
 
     /// True while the guard looks through a folder too full for its look a scan makes, before that folder moves.
     public var isLooking: Bool { looking.load(ordering: .relaxed) != 0 }
@@ -53,12 +71,30 @@ public final class MoveCount: Sendable {
         moved.wrappingAdd(count, ordering: .relaxed)
     }
 
-    /// Runs `work`, a reading of what the removal in the current task is about to move, with `isReading` true.
-    static func reading<Answer>(_ work: () async -> Answer) async -> Answer {
+    /// Runs `work`, a reading of what the removal in the current task is about to move, with `isReading` true. Nil once
+    /// it was stopped: nothing it reads may move then.
+    static func reading<Answer: Sendable>(_ work: @escaping @Sendable () async -> Answer) async -> Answer? {
         guard let current else { return await work() }
-        current.readings.wrappingAdd(1, ordering: .relaxed)
-        defer { current.readings.wrappingSubtract(1, ordering: .relaxed) }
-        return await work()
+        let task = current.reading.withLock { reading -> Task<Answer, Never>? in
+            guard !reading.isStopped else { return nil }
+            let task = Task { await work() }
+            reading.stop = { task.cancel() }
+            return task
+        }
+        guard let task else { return nil }
+        let answer = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+        return current.reading.withLock { reading in
+            reading.stop = nil
+            return reading.isStopped ? nil : answer
+        }
+    }
+
+    func willRead(_ bytes: Int64) {
+        toRead.wrappingAdd(bytes, ordering: .relaxed)
+    }
+
+    func didRead(_ bytes: Int) {
+        read.wrappingAdd(Int64(bytes), ordering: .relaxed)
     }
 
     /// The count the removal in the current task adds to, set by whoever runs it.

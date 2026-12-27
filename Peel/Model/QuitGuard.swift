@@ -1,4 +1,5 @@
 import AppKit
+import Observation
 
 /// What a quit waits for: a removal from its first move until History has it, a Put Back until it is done, and a
 /// Homebrew command that changes something. Quitting halfway would leave what already moved in History as an
@@ -6,17 +7,18 @@ import AppKit
 /// forgetting its settings), leave items put back listed as still in the Trash, and leave Homebrew with nowhere to
 /// write, so it stops at its next line.
 @MainActor
+@Observable
 final class QuitGuard {
     static let shared = QuitGuard()
 
-    private var running = 0
-    private var refusing = 0
-    private var isQuitWaiting = false
+    @ObservationIgnored private var running = 0
+    @ObservationIgnored private var refusing = 0
+    private(set) var isQuitWaiting = false
     /// What stops each piece of work under way that can be stopped, by its own number.
-    private var stops: [Int: @MainActor () -> Void] = [:]
-    private var nextNumber = 0
-    private let asksToStop: @MainActor () -> Bool
-    private let answer: @MainActor (Bool) -> Void
+    @ObservationIgnored private var stops: [Int: (stop: @MainActor () -> Void, asksFirst: Bool)] = [:]
+    @ObservationIgnored private var nextNumber = 0
+    @ObservationIgnored private let asksToStop: @MainActor () -> Bool
+    @ObservationIgnored private let answer: @MainActor (Bool) -> Void
 
     init(
         asksToStop: @escaping @MainActor () -> Bool = QuitGuard.askToStop,
@@ -27,15 +29,16 @@ final class QuitGuard {
     }
 
     /// Runs `work`, and a quit asked meanwhile waits for it to end. Work that can take long, such as a Homebrew
-    /// upgrade, passes `stop`, which a quit calls once the person agrees to stop it.
+    /// upgrade, passes `stop`, which a quit calls once the person agrees to stop it, or at once without `asksFirst`,
+    /// for what loses nothing by it.
     func run<T, Failure: Error>(
-        stoppingWith stop: (@MainActor () -> Void)? = nil,
+        stoppingWith stop: (@MainActor () -> Void)? = nil, asksFirst: Bool = true,
         _ work: () async throws(Failure) -> T
     ) async throws(Failure) -> T {
         running += 1
         let number = nextNumber
         nextNumber += 1
-        stops[number] = stop
+        stops[number] = stop.map { ($0, asksFirst) }
         defer {
             stops[number] = nil
             running -= 1
@@ -63,10 +66,10 @@ final class QuitGuard {
     func replyToQuit() -> NSApplication.TerminateReply {
         guard refusing == 0 else { return .terminateCancel }
         guard running > 0 else { return .terminateNow }
-        if !stops.isEmpty {
+        if stops.values.contains(where: \.asksFirst) {
             guard asksToStop() else { return .terminateCancel }
-            stops.values.forEach { $0() }
         }
+        stops.values.forEach { $0.stop() }
         isQuitWaiting = true
         return .terminateLater
     }

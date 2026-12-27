@@ -22,6 +22,20 @@ enum ProgressLine {
         }
     }
 
+    static func readingAgain<Answer>(
+        on descriptor: Int32 = STDERR_FILENO, _ work: () async -> Answer
+    ) async -> Answer {
+        let count = MoveCount()
+        return await showing({ read(count) }, on: descriptor) {
+            await MoveCount.$current.withValue(count) { await work() }
+        }
+    }
+
+    static func read(_ count: MoveCount) -> String? {
+        guard count.bytesToRead > 0 else { return nil }
+        return DuplicatesCommand.progress(.verifying(bytesRead: count.bytesRead, bytesToRead: count.bytesToRead))
+    }
+
     /// Runs `work`, which tells `show` what the line says, and shows the newest of it.
     static func reporting<Answer>(
         on descriptor: Int32 = STDERR_FILENO,

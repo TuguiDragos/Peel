@@ -190697,6 +190697,8 @@
         }
       }
     },
+    "Peel could not read the copies it was keeping, so these may be the last ones, and Peel left them. Scan again to review them." : {},
+    "Peel could not read the copy it was keeping, so this one may be the last, and Peel left it. Scan again to review it." : {},
     "Peel could not read them in time to see whether they changed after Peel looked at them. Scan again to review them." : {
       "localizations" : {
         "cs" : {
@@ -209343,6 +209345,7 @@
         }
       }
     },
+    "Peel quits after this" : {},
     "Peel recommends leaving these at their defaults. Change one only if you know what it does." : {
       "localizations" : {
         "cs" : {
@@ -260206,6 +260209,7 @@
         }
       }
     },
+    "Stop reading these copies, which then stay where they are" : {},
     "Stop removing downloads" : {
       "localizations" : {
         "cs" : {

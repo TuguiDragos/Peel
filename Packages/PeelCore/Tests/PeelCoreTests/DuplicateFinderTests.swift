@@ -1900,6 +1900,102 @@ struct DuplicateRemovalTests {
         #expect(readingAtTheMove.withLock { $0 } == [false])
     }
 
+    /// The copies as the scan found them, the one Peel suggests keeping first.
+    private func copies(
+        _ paths: [String], holding contents: [Data], rememberedAlikeIn memory: DigestMemory? = nil,
+        in directory: borrowing TemporaryDirectory
+    ) async throws -> (scan: DuplicateScan, files: [URL]) {
+        var files: [URL] = []
+        for (path, contents) in zip(paths, contents) {
+            files.append(try directory.file("home/\(path)", contents: contents))
+        }
+        if let memory {
+            let known = memory.load()
+            let madeUp = try #require(ContentDigest(bytes: [UInt8](repeating: 7, count: 32)))
+            for url in files {
+                let identity = try #require(FileIdentity.of(url))
+                known.keep(sample: madeUp, of: identity)
+                known.keep(full: madeUp, of: identity)
+            }
+            memory.save(known)
+        }
+        let home = directory.url.appending(path: "home", directoryHint: .isDirectory)
+        let scan = try await DuplicateFinder(homeDirectory: home, digestMemory: memory).scan(.everySize(in: [home]))
+        let found = try #require(scan.groups.first).files.map(\.url)
+        try #require(found.map(\.lastPathComponent) == files.map(\.lastPathComponent))
+        return (scan, found)
+    }
+
+    @Test func readsOneOfTheCopiesThatStayAndNoOther() async throws {
+        let directory = try TemporaryDirectory()
+        let contents = Data((0..<5_000).map { _ in UInt8.random(in: 0...255) })
+        let names = ["a", "b", "c", "d"].map { "Documents/\($0).bin" }
+        let (scan, files) = try await copies(names, holding: Array(repeating: contents, count: 4), in: directory)
+        let count = MoveCount()
+
+        let result = try await MoveCount.$current.withValue(count) {
+            await DuplicateRemoval.trash([files[3]], from: scan, using: try service(in: directory))
+        }
+
+        #expect(result.trashed.map(\.originalURL) == [files[3]])
+        #expect(count.bytesToRead == 10_000)
+        #expect(count.bytesRead == 10_000)
+    }
+
+    @Test func readsAnotherCopyThatStaysOnlyWhenTheOneReadHoldsOtherBytes() async throws {
+        let directory = try TemporaryDirectory()
+        let memory = DigestMemory(url: directory.url.appending(path: "digests.bin"))
+        let names = ["a", "b", "c"].map { "Documents/\($0).tif" }
+        let (scan, files) = try await copies(
+            names, holding: [1, 2, 2].map { Data(repeating: $0, count: 300_000) }, rememberedAlikeIn: memory,
+            in: directory
+        )
+        let count = MoveCount()
+
+        let result = try await MoveCount.$current.withValue(count) {
+            await DuplicateRemoval.trash([files[2]], from: scan, using: try service(in: directory))
+        }
+
+        #expect(result.trashed.map(\.originalURL) == [files[2]])
+        #expect(count.bytesRead == 900_000)
+    }
+
+    @Test func aStoppedReadingLeavesEveryCopyWithNothingToTell() async throws {
+        let directory = try TemporaryDirectory()
+        let (scan, _, copy) = try await duplicates(in: directory)
+        let count = MoveCount(), service = try service(in: directory)
+        count.stopReading()
+
+        let result = await MoveCount.$current.withValue(count) {
+            await DuplicateRemoval.trash([copy], from: scan, using: service)
+        }
+
+        #expect(result.isStopped)
+        #expect(result.trashed.isEmpty && result.failures.isEmpty)
+        #expect(count.bytesRead == 0)
+        #expect(FileManager.default.fileExists(atPath: copy.path(percentEncoded: false)))
+    }
+
+    @Test func aCopyThatStaysOnADiskThatDoesNotAnswerIsPassedOver() async throws {
+        let directory = try TemporaryDirectory()
+        let contents = Data((0..<5_000).map { _ in UInt8.random(in: 0...255) })
+        let names = ["Desktop/a.bin", "Pictures/b.bin", "Documents/c.bin"]
+        let (scan, files) = try await copies(names, holding: Array(repeating: contents, count: 3), in: directory)
+        let service = try service(in: directory)
+        let desktop = files[0].deletingLastPathComponent(), pictures = files[1].deletingLastPathComponent()
+
+        let withBoth = await UnansweringDisk.mounted(at: [desktop, pictures]) {
+            await DuplicateRemoval.trash([files[2]], from: scan, using: service)
+        }
+        #expect(withBoth.failures.map(\.reason) == [.keptCopyNotRead])
+
+        let withOne = await UnansweringDisk.mounted(at: [desktop]) {
+            await DuplicateRemoval.trash([files[2]], from: scan, using: service)
+        }
+        #expect(withOne.failures.isEmpty)
+        #expect(withOne.trashed.map(\.originalURL) == [files[2]])
+    }
+
     @Test func refusesWhenTheKeptCopyChanged() async throws {
         let directory = try TemporaryDirectory()
         let (scan, kept, copy) = try await duplicates(in: directory)

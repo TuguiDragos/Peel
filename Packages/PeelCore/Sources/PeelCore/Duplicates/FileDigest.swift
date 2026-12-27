@@ -34,9 +34,11 @@ enum FileDigest {
 
     /// Digests `items`, `concurrentReads` at a time, leaving out any that cannot be read. Each read runs as
     /// `BlockingWork`, so one that never answers holds no thread of the task's: once the task is canceled, the
-    /// reads still under way are given up and no new read starts.
+    /// reads still under way are given up and no new read starts. With `place`, where each item is, a read on a disk
+    /// that falls silent is given up too.
     static func many<Item: Sendable>(
         _ items: [Item],
+        on place: (@Sendable (Item) -> URL)? = nil,
         digest: @escaping @Sendable (Item, _ isGivenUp: @escaping @Sendable () -> Bool) -> ContentDigest?,
         onCompletion: (Int) -> Void = { _ in }
     ) async -> [(item: Item, digest: ContentDigest)] {
@@ -46,7 +48,7 @@ enum FileDigest {
             var completed = 0
             for _ in 0..<concurrentReads {
                 guard let item = pending.next() else { break }
-                group.addTask { await read(item, digest) }
+                group.addTask { await read(item, on: place, digest) }
             }
             while let result = await group.next() {
                 if let result {
@@ -55,7 +57,7 @@ enum FileDigest {
                 completed += 1
                 onCompletion(completed)
                 if !Task.isCancelled, let item = pending.next() {
-                    group.addTask { await read(item, digest) }
+                    group.addTask { await read(item, on: place, digest) }
                 }
             }
             return results
@@ -64,9 +66,15 @@ enum FileDigest {
 
     private static func read<Item: Sendable>(
         _ item: Item,
+        on place: (@Sendable (Item) -> URL)?,
         _ digest: @escaping @Sendable (Item, _ isGivenUp: @escaping @Sendable () -> Bool) -> ContentDigest?
     ) async -> (item: Item, digest: ContentDigest)? {
-        (await BlockingWork.run { digest(item, $0) } ?? nil).map { (item: item, digest: $0) }
+        let read = if let place {
+            await BlockingWork.run(onTheDiskOf: place(item)) { digest(item, $0) }
+        } else {
+            await BlockingWork.run { digest(item, $0) }
+        }
+        return (read ?? nil).map { (item: item, digest: $0) }
     }
 
     /// SHA-256 of the first and last `sampleLength` bytes, or of the whole file when it isn't longer than both.

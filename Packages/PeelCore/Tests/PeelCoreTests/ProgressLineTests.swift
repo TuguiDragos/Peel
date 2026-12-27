@@ -89,6 +89,11 @@ struct ProgressLineTests {
     }
 
     @Test func countsReadAsTheAppSaysThem() {
+        let count = MoveCount()
+        #expect(ProgressLine.read(count) == nil)
+        count.willRead(10_000)
+        count.didRead(5_000)
+        #expect(ProgressLine.read(count) == "Reading contents: 5 kB of 10 kB")
         #expect(ProgressLine.lookedAt(0) == nil)
         #expect(ProgressLine.lookedAt(1) == "Looked at 1 item")
         #expect(ProgressLine.lookedAt(12_345) == "Looked at 12345 items")

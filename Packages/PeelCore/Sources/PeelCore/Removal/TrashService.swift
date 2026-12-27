@@ -146,6 +146,8 @@ public struct TrashFailure: Sendable, Hashable {
         /// Read again, it holds other bytes than the copy that stays, though neither changed since the scan: what the
         /// scan knew of their bytes was wrong.
         case notTheSameBytes
+        /// The copy that stays could not be read again, as on a disk that does not answer, so this one may be the last.
+        case keptCopyNotRead
         case notPermitted
         /// It is locked, as Finder's Get Info locks an item, so it cannot move until the lock is taken off.
         case locked
@@ -222,7 +224,7 @@ extension TrashFailure.Reason {
         case .historyUnreadable, .historyCannotBeWritten, .peelRemovesItself, .needsHelper, .noTrashOnThisDisk,
              .noRoomOnItsDisk, .diskNotConnected, .guarded(.diskDidNotAnswer), .linkOnTheWay: false
         case .guarded, .changedSinceScan, .changeNotKnown, .claimedSinceScan, .lastCopy, .notTheSameBytes,
-             .notPermitted, .locked, .folderLocked, .movedWithoutATrace,
+             .keptCopyNotRead, .notPermitted, .locked, .folderLocked, .movedWithoutATrace,
              .somethingElseMoved, .heldOpen, .heldOpenByAJob, .heldOpenWithoutADockIcon, .peelRunsFromIt,
              .heldByAnotherAccount,
              .openForAnotherUser,
@@ -249,6 +251,7 @@ extension TrashFailure.Reason {
         case .claimedSinceScan: "claimed-since-scan"
         case .lastCopy: "last-copy"
         case .notTheSameBytes: "not-the-same-bytes"
+        case .keptCopyNotRead: "kept-copy-not-read"
         case .notPermitted: "not-permitted"
         case .locked: "locked"
         case .folderLocked: "folder-locked"
@@ -306,6 +309,7 @@ extension TrashFailure.Reason {
         case "claimed-since-scan": self = .claimedSinceScan
         case "last-copy": self = .lastCopy
         case "not-the-same-bytes": self = .notTheSameBytes
+        case "kept-copy-not-read": self = .keptCopyNotRead
         case "not-permitted": self = .notPermitted
         case "locked": self = .locked
         case "folder-locked": self = .folderLocked
@@ -413,6 +417,14 @@ public struct TrashResult: Sendable {
     public internal(set) var startsFromTheTrash: [URL] = []
     /// The jobs stopped so their app could move that did not start again, though their file stayed.
     public internal(set) var jobsNotStarted: [JobNotStarted] = []
+    /// The person stopped it while Peel still read what it was about to move, so nothing moved and nothing failed.
+    public internal(set) var isStopped = false
+
+    static var stopped: TrashResult {
+        var result = TrashResult()
+        result.isStopped = true
+        return result
+    }
 
     public init(trashed: [TrashedItem] = [], failures: [TrashFailure] = []) {
         self.trashed = trashed

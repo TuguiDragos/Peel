@@ -988,6 +988,13 @@ Every change is below, in detail.
 - A copy in a folder where an app finds its files by their place stays, with the name of the app: a vault of Obsidian, a
   graph of Logseq, a library of calibre, the data folder of Zotero, or a project of Ableton Live. Peel suggested moving
   it when your other copy was older, and the note then showed no image. No such folder is offered whole either.
+- While Peel reads the copies again right before a move, the bar says how much it has read and offers Stop, and a quit
+  ends the reading, which leaves every copy where it is. Nothing could stop it, and a quit waited for all of it and then
+  moved the copies. `peel duplicates --remove` says how much it has read too, and Control-C ends it there.
+- Right before a move, Peel reads again one of the copies that stay rather than all of them. With ten copies and one
+  chosen, it reads two of them and not ten.
+- A copy that stays on a network disk that does not answer no longer holds the move for good. Peel reads another that
+  stays, or leaves the copy you chose and says why.
 - A scan of many folders takes much less time. Peel checked every folder it looked through against what developer tools
   keep, and now checks only a folder that has a twin. Stop ends this step too.
 - In a group of identical folders, the folder's symbol and Keep sit on the middle of the capitals of its path.
@@ -1060,6 +1067,7 @@ Every change is below, in detail.
 - An item locked in Finder, itself or the folder it is in, is left alone with the reason and how to unlock it, on every
   page that moves something to the Trash, in an uninstall, and in a reset. It was offered like any other, and refused
   only once you moved it.
+- While a quit waits for a move to end, the bar says that Peel quits after it.
 - A row Peel recommended and no longer does leaves the selection when its page scans again, such as the `node_modules`
   of a project you worked on after Select Recommended. It stayed selected, and Move to Trash took it with the rest.
   What you select against its advice stays selected.

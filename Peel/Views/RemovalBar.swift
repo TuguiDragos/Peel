@@ -213,17 +213,7 @@ struct RemovalBar: View {
                         } else if isShowingMove, let moving {
                             ProgressView()
                                 .controlSize(.small)
-                            Group {
-                                if moving.isLooking {
-                                    Text("Looked at ^[\(moving.lookedAt) item](inflect: true)")
-                                } else if moving.isReading {
-                                    Text("Reading contents…")
-                                } else {
-                                    Text("Moved \(moving.moved, format: .number) of \(moving.toMove, format: .number)")
-                                }
-                            }
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                            MoveWords(moving: moving, quitGuard: .shared)
                         } else if isShowingWait {
                             ProgressView()
                                 .controlSize(.small)
@@ -264,6 +254,9 @@ struct RemovalBar: View {
                         } else if isShowingMove, let moving, moving.isLooking {
                             Button("Stop", systemImage: "xmark", action: moving.stopLooking)
                                 .help(Text("Stop looking through this folder, which then stays where it is"))
+                        } else if isShowingMove, let moving, moving.isReading {
+                            Button("Stop", systemImage: "xmark", action: moving.stopReading)
+                                .help(Text("Stop reading these copies, which then stay where they are"))
                         } else {
                             Button(String(localized: title), systemImage: systemImage, action: reading.remove)
                                 .disabled(!isEnabled)
@@ -414,6 +407,35 @@ struct RemovalBar: View {
         case .unknown:
             String(inflecting: "\(part.title): ^[\(part.count) item](inflect: true), size unknown")
         }
+    }
+}
+
+struct MoveWords: View {
+    let moving: MoveProgress
+    let quitGuard: QuitGuard
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Group {
+                if moving.isLooking {
+                    Text("Looked at ^[\(moving.lookedAt) item](inflect: true)")
+                } else if moving.isReading, moving.bytesToRead > 0 {
+                    Text("\(min(moving.bytesRead, moving.bytesToRead).byteCount) of \(moving.bytesToRead.byteCount)")
+                } else if !moving.isReading {
+                    Text("Moved \(moving.moved, format: .number) of \(moving.toMove, format: .number)")
+                }
+            }
+            .monospacedDigit()
+            Group {
+                if quitGuard.isQuitWaiting {
+                    Text("Peel quits after this")
+                } else if moving.isReading {
+                    Text("Reading contents…")
+                }
+            }
+            .font(moving.isReading && moving.bytesToRead == 0 ? nil : .subheadline)
+        }
+        .foregroundStyle(.secondary)
     }
 }
 
