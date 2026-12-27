@@ -1060,10 +1060,11 @@ What Peel holds back moves only when you select it yourself in the app:
 #### What is listed apart, or cannot be selected
 
 - **Needs an Administrator.** What only an administrator can move, from a place the helper is not allowed to move it
-  from, is listed apart, with how to remove it in Finder. What an uninstall left there is listed the same way, since
-  nothing else would tie it to the app once it is gone.
-- **A kernel extension** under Needs an Administrator comes with the steps of the `kmutil` manual to follow once it is
-  in the Trash. On a Mac with Apple silicon, it also says how to set the security of the startup disk back to Full
+  from, is listed apart, with how to remove it in Finder. Finder keeps nothing in the Trash from a folder your account
+  cannot change: it asks, then deletes the item for good, and the page says so. What an uninstall left there is listed
+  the same way, since nothing else would tie it to the app once it is gone.
+- **A kernel extension** under Needs an Administrator comes with the steps of the `kmutil` manual to follow once you
+  have removed it. On a Mac with Apple silicon, it also says how to set the security of the startup disk back to Full
   Security if you lowered it to install one.
 - **The copy of a system extension.** The copy macOS installed, in `/Library/SystemExtensions`, is listed and cannot
   be selected, since only macOS removes it. Its note says how: on macOS 27, Delete Extension in System Settings for a

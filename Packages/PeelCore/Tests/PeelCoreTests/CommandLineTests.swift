@@ -76,6 +76,7 @@ struct CommandLineTests {
         #expect(why(privacy: false, beyond: false).contains("administrator"))
         let beyond = why(privacy: false, beyond: true)
         #expect(beyond.contains("in Finder") && !beyond.contains("Peel app"), "the app would send it back here")
+        #expect(beyond.hasSuffix(Output.finderCanDelete))
     }
 
     /// On macOS 27 `access(2)` answers an app App Management keeps, such as one with Homebrew's quarantine, as

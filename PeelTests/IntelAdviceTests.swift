@@ -87,6 +87,7 @@ struct IntelAdviceTests {
         #expect(advice(.plugin).step.key == "To remove it, use the software it came with")
         #expect(advice(.backgroundItem).why?.key == "Background Items moves only the file of the job, not the program it runs.")
         #expect(advice(.javaRuntime).step.key == "To remove it, use Finder")
+        #expect(advice(.javaRuntime).why?.key == "A Java runtime is its folder. Finder asks for an administrator password where needed, and can then delete it for good.")
         #expect(advice(.javaRuntime, receipt: true).step.key == "To remove it, use Package Receipts")
         #expect(advice(.javaRuntime, formula: "openjdk").step.key == "To remove it, use Homebrew")
     }

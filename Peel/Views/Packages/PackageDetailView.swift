@@ -19,7 +19,7 @@ struct PackageDetailView: View {
     let receipt: PackageReceipt
 
     /// The page can also list what only an administrator can move and Peel leaves alone for another reason.
-    static let howToRemove: LocalizedStringResource = "Only an administrator can move what Show in Finder selects, and the Peel\u{00A0}helper cannot. To remove it, drag it from there to the Trash, and enter an administrator name and password."
+    static let howToRemove: LocalizedStringResource = "Only an administrator can move what Show in Finder selects, and the Peel\u{00A0}helper cannot. To remove it, drag it from there to the Trash, and enter an administrator name and password. Finder can delete it for good instead of keeping it in the Trash, and asks first."
 
     /// What runs from `apps` and is asked to quit before they move, each once, by the rule an app's own page follows.
     static func toQuit(

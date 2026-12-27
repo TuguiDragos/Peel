@@ -816,7 +816,7 @@ struct UninstallCommand: AsyncParsableCommand {
             return CommandFailure("macOS lets your terminal app move \(name) only with App Management. Allow it in System Settings > Privacy & Security > App Management, then try again, or remove it with the Peel app.")
         }
         guard !isBeyondTheHelper else {
-            return CommandFailure("Moving \(name) to the Trash needs administrator access, and Peel's helper can't move it from there. Move it to the Trash in Finder, which asks for an administrator's password.")
+            return CommandFailure("Moving \(name) to the Trash needs administrator access, and the Peel helper cannot move it from there. Drag it to the Trash in Finder, which asks for an administrator password. " + Output.finderCanDelete)
         }
         return CommandFailure("Moving \(name) to the Trash needs administrator access. Remove it with the Peel app.")
     }

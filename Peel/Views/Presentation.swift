@@ -400,7 +400,7 @@ extension TrustedRoot {
 /// What Peel says beside a kernel extension it lists.
 enum KernelExtensionNotes {
     static func lines(onAppleSilicon: Bool = HostArchitecture.isAppleSilicon) -> [String] {
-        let restart = String(localized: "Once this is in the Trash, run `kmutil rebuild` in Terminal, confirm the changes it lists, and allow the rebuild when macOS asks. macOS stops loading it after the Mac restarts.")
+        let restart = String(localized: "Once you have removed this, run `kmutil rebuild` in Terminal, confirm the changes it lists, and allow the rebuild when macOS asks. macOS stops loading it after the Mac restarts.")
         guard onAppleSilicon else { return [restart] }
         // On Apple silicon a kernel extension is installed only once the startup disk's security is Reduced Security.
         return [restart, String(localized: "If you set the startup disk’s security to Reduced Security to install it, it stays that way until you choose Full Security again: in the Recovery app, choose Utilities > Startup Security Utility.")]

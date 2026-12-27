@@ -343,12 +343,12 @@ struct OrphansCommand: AsyncParsableCommand {
         )
     }
 
-    static let kernelExtensions = "Once a .kext you removed is in the Trash, run `kmutil rebuild`, confirm the changes it lists, and allow the rebuild when macOS asks. macOS stops loading it after the Mac restarts."
+    static let kernelExtensions = "Once you have removed a .kext, run `kmutil rebuild`, confirm the changes it lists, and allow the rebuild when macOS asks. macOS stops loading it after the Mac restarts."
 
     static let reducedSecurity = "If you set the startup disk's security to Reduced Security to install a .kext, it stays that way until you choose Full Security again: in the Recovery app, choose Utilities > Startup Security Utility."
 
     /// How to remove what only an administrator can move, from where Peel's helper can't move it.
-    static let byHand = "Only an administrator can move what Needs an administrator lists, and Peel's helper can't move it from there. To remove one, reveal it in Finder with `open -R <path>`, drag it to the Trash, then enter an administrator name and password when macOS asks."
+    static let byHand = "Only an administrator can move what Needs an administrator lists, and the Peel helper cannot move it from there. To remove one, reveal it in Finder with `open -R <path>`, drag it to the Trash, then enter an administrator name and password when macOS asks. " + Output.finderCanDelete
 
     static func administratorHeading(for scan: OrphanScan) -> String {
         "Needs an administrator  \(Output.size(SizeTotal(scan.forAnAdministrator.map(\.item.size))))"

@@ -295,7 +295,7 @@ struct IntelDetailView: View {
         case .javaRuntime:
             return Advice(
                 step: "To remove it, use Finder",
-                why: "A Java runtime is its folder. Finder asks for an administrator password where needed."
+                why: "A Java runtime is its folder. Finder asks for an administrator password where needed, and can then delete it for good."
             )
         }
     }

@@ -245,7 +245,7 @@ Orphaned Files lists what apps you already removed left behind, one group for ea
 - **The checkbox of a group** selects what Peel recommends of it. A group Peel is unsure of has a warning sign
   before its name, and its checkbox asks first. One such group is named like an app you still have.
 - **Needs an Administrator** lists apart what only an administrator can move and the helper is not allowed to move,
-  with how to remove it in Finder.
+  with how to remove it in Finder. Finder can delete it for good instead of keeping it in the Trash, and asks first.
 - **What Peel does not list.** Peel lists nothing that only a guess could tie to an app, such as a folder named only
   for a maker, like `Google` in Application Support. Look for such folders yourself.
 

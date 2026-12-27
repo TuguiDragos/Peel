@@ -284,13 +284,13 @@ nonisolated extension SpaceItem {
             title: LocalizedStringResource("TeX Live", comment: "A product's name, never translated."),
             detail: "Each year of TeX Live in /usr/local/texlive, where MacTeX installs it. Installing a later year leaves the earlier ones as they were, and each year other than the one in use says so.",
             hint: "Drag a year you no longer use to the Trash in Finder",
-            hintNote: "Finder asks for an administrator password. TeX Live Utility chooses the year in use."
+            hintNote: "Finder asks for an administrator password, and can delete it for good. TeX Live Utility chooses the year in use."
         ),
         "dotnet-sdks": Words(
             title: ".NET SDKs",
             detail: "Each version of the .NET SDK installed on this Mac. Installing a newer one leaves the earlier ones, and Microsoft says you generally need only the newest.",
             hint: "Drag an older version to the Trash in Finder, or use the .NET Uninstall Tool",
-            hintNote: "Finder asks for an administrator password for a version in /usr/local."
+            hintNote: "Finder asks for an administrator password for a version in /usr/local, and can delete it for good."
         ),
         "homebrew-logs": Words(
             title: "Homebrew Service Logs",

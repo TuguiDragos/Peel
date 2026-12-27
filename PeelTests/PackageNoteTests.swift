@@ -18,6 +18,6 @@ struct PackageNoteTests {
     }
 
     @Test func theStepIsOnlyForWhatShowInFinderSelects() {
-        #expect(PackageDetailView.howToRemove.key == "Only an administrator can move what Show in Finder selects, and the Peel\u{00A0}helper cannot. To remove it, drag it from there to the Trash, and enter an administrator name and password.")
+        #expect(PackageDetailView.howToRemove.key == "Only an administrator can move what Show in Finder selects, and the Peel\u{00A0}helper cannot. To remove it, drag it from there to the Trash, and enter an administrator name and password. Finder can delete it for good instead of keeping it in the Trash, and asks first.")
     }
 }

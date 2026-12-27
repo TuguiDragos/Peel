@@ -15746,7 +15746,9 @@
         }
       }
     },
+    "A Java runtime is its folder. Finder asks for an administrator password where needed, and can then delete it for good." : {},
     "A Java runtime is its folder. Finder asks for an administrator password where needed." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -62893,7 +62895,9 @@
         }
       }
     },
+    "Finder asks for an administrator password for a version in /usr/local, and can delete it for good." : {},
     "Finder asks for an administrator password for a version in /usr/local." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -62999,7 +63003,9 @@
         }
       }
     },
+    "Finder asks for an administrator password, and can delete it for good. TeX Live Utility chooses the year in use." : {},
     "Finder asks for an administrator password. TeX Live Utility chooses the year in use." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -173766,6 +173772,7 @@
       }
     },
     "Once this is in the Trash, run `kmutil rebuild` in Terminal, confirm the changes it lists, and allow the rebuild when macOS asks. macOS stops loading it after the Mac restarts." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -173871,6 +173878,7 @@
         }
       }
     },
+    "Once you have removed this, run `kmutil rebuild` in Terminal, confirm the changes it lists, and allow the rebuild when macOS asks. macOS stops loading it after the Mac restarts." : {},
     "One item stayed because only an administrator can move it, and the Peel helper cannot. Orphaned Files lists it under Needs an Administrator, with how to remove it." : {
       "localizations" : {
         "cs" : {
@@ -174520,6 +174528,7 @@
       }
     },
     "Only an administrator can move these, and the Peel helper cannot. To remove one, show it in Finder, drag it to the Trash, and enter an administrator name and password." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -174625,7 +174634,9 @@
         }
       }
     },
+    "Only an administrator can move these, and the Peel helper cannot. To remove one, show it in Finder, drag it to the Trash, and enter an administrator name and password. Finder can delete it for good instead of keeping it in the Trash, and asks first." : {},
     "Only an administrator can move what Show in Finder selects, and the Peel helper cannot. To remove it, drag it from there to the Trash, and enter an administrator name and password." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -174731,6 +174742,7 @@
         }
       }
     },
+    "Only an administrator can move what Show in Finder selects, and the Peel helper cannot. To remove it, drag it from there to the Trash, and enter an administrator name and password. Finder can delete it for good instead of keeping it in the Trash, and asks first." : {},
     "Only an administrator can put it on the path. Settings gives a line for your shell instead." : {
       "localizations" : {
         "cs" : {

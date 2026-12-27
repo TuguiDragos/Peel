@@ -44,7 +44,8 @@ struct StepLinesInEveryLanguageTests {
     }
 
     static let administratorKey = "Only an administrator can move these, and the Peel\u{00A0}helper cannot. To remove one, "
-        + "show it in Finder, drag it to the Trash, and enter an administrator name and password."
+        + "show it in Finder, drag it to the Trash, and enter an administrator name and password. Finder can delete it for "
+        + "good instead of keeping it in the Trash, and asks first."
 
     /// The Peel helper as that step names it, kept whole in a language that puts spaces between its words. Chinese and
     /// Japanese break where the system lets a line break.
@@ -293,10 +294,11 @@ struct StepLinesInEveryLanguageTests {
             case .whole(let words): words
             }
         }
-        if note.key == administratorKey, let helper = helperNames[language] {
+        if note.key == administratorKey, let helper = helperNames[language],
+           let translation = StringCatalogTests.value(of: note.key, in: language, catalog) {
             kept.append(helper)
             let written = helper.replacingOccurrences(of: " ", with: "\u{00A0}")
-            if StringCatalogTests.value(of: note.key, in: language, catalog)?.contains(written) == false {
+            if !translation.contains(written) {
                 problems.append("\(what) does not keep \(helper.debugDescription) whole in its catalog")
             }
         }

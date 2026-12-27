@@ -764,6 +764,9 @@ Every change is below, in detail.
 - Groups are listed by the size their rows show, what can be moved now, so the sizes go from the largest down, and
   `peel orphans` lists them by what `--remove` moves, as its headings say. A group holding what only the helper
   moves stood above larger figures while the helper could not act.
+- Needs an Administrator says that Finder can delete an item for good instead of keeping it in the Trash. Finder asks,
+  then does so with what is in a folder your account cannot change, which is most of that list. The page of a package,
+  `peel`, and the notes on TeX Live, the .NET SDKs, and Java runtimes say it too.
 - Beside a kernel extension, Needs an Administrator and the page of a package give the steps of the kmutil manual:
   `kmutil rebuild`, confirmed and allowed, then a restart. `peel orphans` says the same.
 - On the page of a group, the note about its maker's uninstaller has no line under its box, as other notes have none.

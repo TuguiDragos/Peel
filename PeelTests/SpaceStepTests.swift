@@ -19,7 +19,7 @@ struct SpaceStepTests {
             Section {
                 SpaceStep(
                     step: LocalizedStringResource(stringLiteral: Self.step),
-                    note: "Finder asks for an administrator password for a version in /usr/local."
+                    note: "Finder asks for an administrator password for a version in /usr/local, and can delete it for good."
                 )
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { frame.size = $0 }
             } header: {
@@ -52,6 +52,9 @@ struct SpaceStepTests {
         let docker = try #require(SpaceItem.words(for: "docker"))
         #expect(docker.hint?.key == "Docker Desktop > Images, then delete the ones you no longer use")
         #expect(docker.hintNote?.key.contains("deletes every image, container, and volume") == true)
+        for id in ["tex-live", "dotnet-sdks"] {
+            #expect(SpaceItem.words(for: id)?.hintNote?.key.contains("can delete it for good") == true, "\(id)")
+        }
         for id in ["icloud", "homebrew-data", "tex-live", "dotnet-sdks", "rancher-desktop"] {
             #expect(SpaceItem.words(for: id)?.hint != nil && SpaceItem.words(for: id)?.hintNote != nil, "\(id)")
         }

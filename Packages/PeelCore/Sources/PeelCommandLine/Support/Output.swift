@@ -20,6 +20,10 @@ enum Output {
     /// its output must get the same format whatever region the Mac is set to.
     static let locale = Locale(identifier: "en_US_POSIX")
 
+    /// Said wherever an administrator is sent to Finder, which keeps nothing in the Trash from a folder the account
+    /// itself cannot write to.
+    static let finderCanDelete = "Finder can delete it for good instead of keeping it in the Trash, and asks first."
+
     /// What a command printed, kept in place of standard output and standard error while a test runs it inside
     /// `Output.$collected.withValue`, so the test can read what a person or a script would have read.
     final class Collected: Sendable {
