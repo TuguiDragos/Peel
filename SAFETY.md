@@ -411,11 +411,11 @@ uninstall can happen without a question, once you turn that question off in Sett
 - **The uninstall Homebrew does,** which deletes what it removes.
 - **The upgrade of a cask,** which deletes the version of the app it replaces. The upgrade of a formula keeps its
   earlier versions until a cleanup.
-- **The cleanups of Homebrew** (Clean Up, and clearing older or every download), which delete what they remove, the
-  broken links and empty folders in the prefix of Homebrew included (on a Mac with an Intel processor, `/usr/local`).
-  An upgrade from the Homebrew page never cleans up by itself, although Homebrew would by default. If one of the
-  settings files of Homebrew (`brew.env`) turns that cleanup back on, the Homebrew page says so and Peel leaves
-  upgrades to Terminal.
+- **The cleanups of Homebrew** (Clean Up, and clearing older or every download), which delete what they remove. Besides
+  downloads and old versions, that is the formulae nothing needs anymore, and the broken links and empty folders in the
+  prefix of Homebrew (on a Mac with an Intel processor, `/usr/local`). An upgrade from the Homebrew page never cleans up
+  by itself, although Homebrew would by default. If one of the settings files of Homebrew (`brew.env`) turns that
+  cleanup back on, the Homebrew page says so and Peel leaves upgrades to Terminal.
 - **Resetting the privacy permissions of an app:** when you uninstall it, unless you deselect Reset privacy
   permissions in the question Move to Trash asks, and from its page or the Reset sheet when you choose it. With that
   question turned off, every uninstall resets them.

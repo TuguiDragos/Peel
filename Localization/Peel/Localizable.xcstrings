@@ -51924,6 +51924,7 @@
         }
       }
     },
+    "Deletes every download Homebrew keeps, even for the latest versions, as well as what Clean Up deletes, the formulae nothing needs anymore included. The downloads of what is installed now stay." : {},
     "Deletes every download Homebrew keeps, even for the latest versions, as well as what Clean Up deletes. The downloads of what is installed now stay." : {
       "localizations" : {
         "cs" : {
@@ -52030,6 +52031,7 @@
         }
       }
     },
+    "Deletes every file in the Homebrew cache older than 30 days, as well as what Clean Up deletes, the formulae nothing needs anymore included." : {},
     "Deletes every file in the Homebrew cache older than 30 days, as well as what Clean Up deletes." : {
       "localizations" : {
         "cs" : {
@@ -65065,9 +65067,21 @@
           }
         },
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "For ^[%1$lld formula](inflect: true), Homebrew can’t tell which source the installed version came from, so it checked the current formula instead: %2$@."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "For %1$lld formula, Homebrew can’t tell which source the installed version came from, so it checked the current formula instead: %2$@."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "For %1$lld formulae, Homebrew can’t tell which source the installed versions came from, so it checked the current formulae instead: %2$@."
+                }
+              }
+            }
           }
         },
         "es" : {
@@ -83430,7 +83444,10 @@
         }
       }
     },
+    "Homebrew deletes for good every download it keeps, even for the latest versions, but not those of what is installed now. It also deletes the old versions it kept and the formulae nothing needs anymore. Nothing goes to the Trash, and History cannot put it back." : {},
+    "Homebrew deletes for good every download it keeps, even for the latest versions, but not those of what is installed now. It also deletes the old versions it kept. Nothing goes to the Trash, and History cannot put it back." : {},
     "Homebrew deletes for good every download it keeps, even for the latest versions, except those of what is installed now, and what Clean Up deletes. Nothing goes to the Trash, and History cannot put it back." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -83537,6 +83554,7 @@
       }
     },
     "Homebrew deletes for good every file in its cache older than 30 days, and what Clean Up deletes. Nothing goes to the Trash, and History cannot put it back." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -84172,6 +84190,8 @@
         }
       }
     },
+    "Homebrew deletes these for good: every file in its cache older than 30 days, and the old versions it kept. Nothing goes to the Trash, and History cannot put it back." : {},
+    "Homebrew deletes these for good: every file in its cache older than 30 days, the old versions it kept, and the formulae nothing needs anymore. Nothing goes to the Trash, and History cannot put it back." : {},
     "Homebrew deletes these for good: the downloads and old versions it kept, and the formulae nothing needs anymore. Nothing goes to the Trash, and History cannot put it back." : {
       "localizations" : {
         "cs" : {
@@ -91622,6 +91642,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Homebrew漏洞掃描"
+          }
+        }
+      }
+    },
+    "Homebrew would uninstall ^[%lld formula](inflect: true) now: %@." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Homebrew would uninstall %1$lld formula now: %2$@."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Homebrew would uninstall %1$lld formulae now: %2$@."
+                }
+              }
+            }
           }
         }
       }
@@ -233291,6 +233333,7 @@
       }
     },
     "Right now that is ^[%lld formula](inflect: true): %@." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "variations" : {
@@ -302925,6 +302968,7 @@
         }
       }
     },
+    "To see them all, run this in Terminal: %@" : {},
     "To stop trusting it, choose %@ in %@ first." : {
       "localizations" : {
         "cs" : {
@@ -340964,6 +341008,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "noch %lld Formulae"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more formula"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more formulae"
                 }
               }
             }

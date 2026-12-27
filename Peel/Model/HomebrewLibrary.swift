@@ -143,6 +143,8 @@ final class HomebrewLibrary {
     private(set) var reclaimable: Int64?
     /// The formulae `brew cleanup` would uninstall for good because nothing needs them anymore.
     private(set) var autoremovable: [String] = []
+    /// Whether Homebrew was asked for both since other packages were installed, whatever it answered.
+    private(set) var askedWhatCleanUpDeletes = false
     /// What Homebrew's own settings undo of how Peel runs it, or change of what it tells Peel, read with the packages
     /// and again before an upgrade.
     private(set) var overrides: Homebrew.Overrides = []
@@ -528,6 +530,7 @@ final class HomebrewLibrary {
         }),
               isInstalled
         else { return }
+        if includingReclaimable { askedWhatCleanUpDeletes = true }
         let checkedBefore = checkedForUpdates
         checkedForUpdates = checked
         guard let (found, installed, preview, overridden) = reading else {
@@ -542,7 +545,8 @@ final class HomebrewLibrary {
         switch installed {
         case .success(let list):
             if let packages, !packages.installsTheSame(as: list) {
-                (findings, advisories) = (nil, nil)
+                (findings, advisories, reclaimable, autoremovable) = (nil, nil, nil, [])
+                askedWhatCleanUpDeletes = includingReclaimable
             }
             packages = list
             hasAnswered = true
@@ -554,7 +558,8 @@ final class HomebrewLibrary {
         }
         self.installation = found
         describeTheBrewItRuns(found)
-        // Keeps the last figure when this reading brought none: one that was right a moment ago beats none.
+        // Keeps the last figure when this reading brought none and the packages are the same: one that was right a
+        // moment ago beats none.
         if let preview {
             reclaimable = preview.bytes ?? reclaimable
             autoremovable = preview.autoremoved
@@ -566,6 +571,18 @@ final class HomebrewLibrary {
         }
         revision += 1
         keepSelectionOnItsPage()
+    }
+
+    /// Asks what Clean Up would delete for as long as its page shows: when it opens and that is not known, after a
+    /// reading under way that does not ask, as the one at launch, and again once other packages are installed.
+    func keepAskingWhatCleanUpDeletes() async {
+        if reclaimable == nil { askedWhatCleanUpDeletes = false }
+        let isNotAsked = Observations { [self] in
+            !scanRun.isWaitedFor && !scanRun.wasStopped && !askedWhatCleanUpDeletes
+        }
+        for await isNotAsked in isNotAsked where isNotAsked {
+            await refresh(includingReclaimable: true)
+        }
     }
 
     /// What Peel says of the `brew` it runs, which holds whether or not its packages could be read.
@@ -594,6 +611,7 @@ final class HomebrewLibrary {
         let hadEvidence = !caskEvidence.isEmpty
         (packages, installation, hasAnswered, couldNotRead, needsDefinitions) = (nil, nil, false, nil, false)
         (reclaimable, autoremovable, overrides, findings, advisories) = (nil, [], [], nil, nil)
+        askedWhatCleanUpDeletes = false
         (leavesChangesToTerminal, wordForTerminal) = (false, "brew")
         (knownCasks, selection, unreadSettingsFile, settingsFolders) = ([], nil, nil, [])
         (answers, checkedForUpdates) = (Homebrew.Answers(), nil)

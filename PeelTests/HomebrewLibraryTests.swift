@@ -29,6 +29,70 @@ import Testing
         }
     }
 
+    @Test func whatCleanUpWouldDeleteIsForgottenOnceOtherPackagesAreInstalled() async throws {
+        let before = #"{"formulae":[{"name":"tide","installed":[{"version":"1.0","installed_on_request":true}],"versions":{"stable":"1.0"}}],"casks":[]}"#
+        let brew = try StandInBrew(
+            info: #"cat "$(dirname "$0")/../info.json""#,
+            cleanup: "echo '==> This operation would free approximately 2GB of disk space.'"
+                + "; echo '==> Would autoremove 1 unneeded formula:'; echo libtide"
+        )
+        defer { brew.goAway() }
+        let answer = brew.folder.appending(path: "info.json")
+        try Data(before.utf8).write(to: answer)
+        let homebrew = HomebrewLibrary()
+        await Homebrew.$standIn.withValue(brew.url) { await homebrew.refresh(includingReclaimable: true) }
+
+        await Homebrew.$standIn.withValue(brew.url) { await homebrew.refresh() }
+        #expect(homebrew.autoremovable == ["libtide"] && homebrew.reclaimable == 2_000_000_000, "nothing changed")
+
+        try Data(before.replacingOccurrences(of: "1.0", with: "2.0").utf8).write(to: answer)
+        await Homebrew.$standIn.withValue(brew.url) { await homebrew.refresh() }
+        #expect(homebrew.autoremovable.isEmpty && homebrew.reclaimable == nil)
+    }
+
+    @Test(.untilItIsAHang) func aPageOpenedDuringTheReadingAtLaunchAsksWhatCleanUpDeletesAfterIt() async throws {
+        let brew = try StandInBrew(
+            info: #"while [ ! -e "$(dirname "$0")/../open" ]; do sleep 0.05; done; echo '{"formulae":[],"casks":[]}'"#,
+            cleanup: "echo '==> Would autoremove 1 unneeded formula:'; echo libtide"
+        )
+        defer { brew.goAway() }
+        let homebrew = HomebrewLibrary()
+
+        try await Homebrew.$standIn.withValue(brew.url) {
+            let launch = Task { await homebrew.refresh() }
+            try await until("the reading at launch is under way") { homebrew.scanRun.isWaitedFor }
+            let page = Task { await homebrew.keepAskingWhatCleanUpDeletes() }
+            defer { page.cancel() }
+            try Data().write(to: brew.folder.appending(path: "open"))
+            await launch.value
+
+            try await until("the page asks") { homebrew.autoremovable == ["libtide"] }
+        }
+        #expect(try brew.asked().count { $0 == "cleanup" } == 1)
+    }
+
+    @Test(.untilItIsAHang) func aPageOpenedAgainAsksAgainWhatHomebrewDidNotAnswer() async throws {
+        let brew = try StandInBrew(
+            cleanup: #"[ -e "$(dirname "$0")/../answers" ] || exit 1; echo '==> Would autoremove 1 unneeded formula:'; echo libtide"#
+        )
+        defer { brew.goAway() }
+        let homebrew = HomebrewLibrary()
+
+        try await Homebrew.$standIn.withValue(brew.url) {
+            let first = Task { await homebrew.keepAskingWhatCleanUpDeletes() }
+            try await until("the page has an answer") { homebrew.askedWhatCleanUpDeletes && !homebrew.scanRun.isRunning }
+            first.cancel()
+            await first.value
+            #expect(homebrew.reclaimable == nil)
+            try Data().write(to: brew.folder.appending(path: "answers"))
+
+            let second = Task { await homebrew.keepAskingWhatCleanUpDeletes() }
+            defer { second.cancel() }
+            try await until("the page asks again") { homebrew.autoremovable == ["libtide"] }
+        }
+        #expect(try brew.asked().count { $0 == "cleanup" } == 2)
+    }
+
     @Test func aFormulaHomebrewLeavesOutIsListedWithTheTapToTrust() async throws {
         let brew = try StandInBrew(
             tapInfo: #"echo '[{"name":"example/test","installed":true,"trusted":false}]'"#

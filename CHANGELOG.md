@@ -848,7 +848,14 @@ Every change is below, in detail.
 
 - The symbol beside what brew doctor found sits on the middle of the capitals of its first line.
 - The note of Clean Up names the first formulae it would uninstall and counts the others, as its question does, so with
-  many of them it no longer runs off the screen.
+  many of them it no longer runs off the screen. With more than 4, it gives the command that lists them all.
+- Clear Older Downloads and Clear Every Download say before you confirm that Homebrew also uninstalls the formulae
+  nothing needs anymore, and name them, as Clean Up does. They said only that they delete what Clean Up deletes.
+- Those names are read again once other packages are installed, as after an upgrade in Terminal. The question could name
+  the formulae of days ago, and Homebrew uninstalled others.
+- When you open the Homebrew page while Peel is still starting, it says how much Clean Up would free and which formulae
+  would go. It left both out until you opened the page again.
+- Several formulae read as formulae everywhere, as Homebrew writes them. A few sentences said formulas.
 - Beside Copy Uninstall Command, the page says all that the question of Uninstall says. It did not say there that
   Homebrew deletes for good and that History cannot put the package back.
 - A cask that names the app it quits by a wildcard, as the cask of Wispr Flow does, counts as the cask of that app. An

@@ -33,6 +33,24 @@ import Testing
         #expect(alone.isEmpty, "\(alone.sorted().joined(separator: "\n"))")
     }
 
+    /// Foundation inflects formula into formulas, and Homebrew and the rest of Peel write formulae.
+    @Test func severalFormulaeReadAsHomebrewWritesThem() throws {
+        let checker = CatalogChecker(root: Self.repository, required: [])
+        let file = checker.load("Localization/Peel/Localizable.xcstrings")
+        let strings = try #require(file?["strings"] as? [String: [String: Any]])
+        let counted = strings.filter {
+            $0.key.contains("formula](inflect: true)") && $0.value["extractionState"] as? String != "stale"
+        }
+        #expect(!counted.isEmpty)
+
+        for (key, entry) in counted {
+            let english = (entry["localizations"] as? [String: Any])?["en"] as? [String: Any]
+            let plural = (english?["variations"] as? [String: Any])?["plural"] as? [String: Any]
+            let several = (plural?["other"] as? [String: Any])?["stringUnit"] as? [String: Any]
+            #expect((several?["value"] as? String)?.contains("formulae") == true, "\(key)")
+        }
+    }
+
     /// Every text of an Info.plist that macOS shows, the permission prompts and the copyright, is in its InfoPlist
     /// catalog, or macOS shows it in English in every language.
     @Test(arguments: [

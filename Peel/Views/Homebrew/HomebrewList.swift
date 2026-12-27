@@ -178,7 +178,7 @@ struct HomebrewList: View {
             Button("Clean Up", role: .destructive) { start(.cleanup) }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(verbatim: cleanUpWarning)
+            Text(verbatim: cleanUpWarning(before: .cleanup))
         }
         .confirmationDialog(
             confirming.map(confirmationTitle) ?? Text(verbatim: ""),
@@ -192,14 +192,7 @@ struct HomebrewList: View {
         } message: { command in
             confirmationMessage(command)
         }
-        .task {
-            // Only this page shows what Clean Up would free, so the figure is asked for here, and only while
-            // it's unknown: `brew cleanup --dry-run` has to walk the cache and the Cellar to work it out.
-            guard !homebrew.scanRun.isWaitedFor, !homebrew.scanRun.wasStopped,
-                  homebrew.packages == nil || homebrew.reclaimable == nil
-            else { return }
-            await homebrew.refresh(includingReclaimable: true)
-        }
+        .task { await homebrew.keepAskingWhatCleanUpDeletes() }
         .rescanAfterPutBack(.homebrew) { await homebrew.refresh(includingReclaimable: true) }
     }
 
@@ -213,43 +206,53 @@ struct HomebrewList: View {
 
     private func confirmationMessage(_ command: HomebrewLibrary.Command) -> Text {
         switch command {
-        case .clearOlderDownloads:
-            Text("Homebrew deletes for good every file in its cache older than 30 days, and what Clean Up deletes. Nothing goes to the Trash, and History cannot put it back.")
-        case .clearEveryDownload:
-            Text("Homebrew deletes for good every download it keeps, even for the latest versions, except those of what is installed now, and what Clean Up deletes. Nothing goes to the Trash, and History cannot put it back.")
+        case .clearOlderDownloads, .clearEveryDownload:
+            Text(verbatim: cleanUpWarning(before: command))
         default:
             Text("Homebrew adds the missing links to the manual pages and shell completions of its taps, and points a tap whose main branch was renamed at the new name. It deletes nothing.")
         }
     }
 
-    private var cleanUpWarning: String {
+    private var keepsDependencies: Bool { homebrew.overrides.contains(.keepsDependencies) }
+
+    private func cleanUpWarning(before command: HomebrewLibrary.Command) -> String {
         Self.cleanUpWarning(
-            reclaimable: homebrew.reclaimable, keepsDependencies: homebrew.overrides.contains(.keepsDependencies),
-            prefix: homebrew.installation?.prefix, formulae: homebrew.autoremovable
+            before: command, reclaimable: homebrew.reclaimable, keepsDependencies: keepsDependencies,
+            prefix: homebrew.installation?.prefix, formulae: homebrew.autoremovable, brew: homebrew.wordForTerminal
         )
     }
 
-    /// What Clean Up deletes for good, with the formulae it would uninstall named, since those are packages.
+    /// What `command`, one of the three cleanups, deletes for good, with the formulae it would uninstall named, since
+    /// those are packages.
     static func cleanUpWarning(
-        reclaimable: Int64?, keepsDependencies: Bool, prefix: URL?, formulae: [String]
+        before command: HomebrewLibrary.Command, reclaimable: Int64?, keepsDependencies: Bool, prefix: URL?,
+        formulae: [String], brew: String = "brew"
     ) -> String {
-        var sentences: [String] = []
-        if let reclaimable, reclaimable > 0 {
-            sentences.append(keepsDependencies
+        let deleted: String
+        switch (command, reclaimable) {
+        case (.clearOlderDownloads, _):
+            deleted = keepsDependencies
+                ? String(localized: "Homebrew deletes these for good: every file in its cache older than 30 days, and the old versions it kept. Nothing goes to the Trash, and History cannot put it back.")
+                : String(localized: "Homebrew deletes these for good: every file in its cache older than 30 days, the old versions it kept, and the formulae nothing needs anymore. Nothing goes to the Trash, and History cannot put it back.")
+        case (.clearEveryDownload, _):
+            deleted = keepsDependencies
+                ? String(localized: "Homebrew deletes for good every download it keeps, even for the latest versions, but not those of what is installed now. It also deletes the old versions it kept. Nothing goes to the Trash, and History cannot put it back.")
+                : String(localized: "Homebrew deletes for good every download it keeps, even for the latest versions, but not those of what is installed now. It also deletes the old versions it kept and the formulae nothing needs anymore. Nothing goes to the Trash, and History cannot put it back.")
+        case (_, let reclaimable?) where reclaimable > 0:
+            deleted = keepsDependencies
                 ? String(localized: "Homebrew deletes these for good: about \(reclaimable.byteCount) of downloads and old versions. Nothing goes to the Trash, and History can’t put it back.")
-                : String(localized: "Homebrew deletes these for good: about \(reclaimable.byteCount) of downloads and old versions, and the formulae nothing needs anymore, which that figure leaves out. Nothing goes to the Trash, and History cannot put it back."))
-        } else {
-            sentences.append(keepsDependencies
+                : String(localized: "Homebrew deletes these for good: about \(reclaimable.byteCount) of downloads and old versions, and the formulae nothing needs anymore, which that figure leaves out. Nothing goes to the Trash, and History cannot put it back.")
+        default:
+            deleted = keepsDependencies
                 ? String(localized: "Homebrew deletes these for good: the downloads and old versions it kept. Nothing goes to the Trash, and History can’t put it back.")
-                : String(localized: "Homebrew deletes these for good: the downloads and old versions it kept, and the formulae nothing needs anymore. Nothing goes to the Trash, and History cannot put it back."))
+                : String(localized: "Homebrew deletes these for good: the downloads and old versions it kept, and the formulae nothing needs anymore. Nothing goes to the Trash, and History cannot put it back.")
         }
-        if let prefix {
-            sentences.append(Self.prunes(prefix))
-        }
-        if !formulae.isEmpty {
-            sentences.append(Self.uninstalls(formulae))
-        }
-        return sentences.joined(separator: "\n\n")
+        return ([deleted] + besideTheDownloads(prefix: prefix, formulae: formulae, brew: brew))
+            .joined(separator: "\n\n")
+    }
+
+    private static func besideTheDownloads(prefix: URL?, formulae: [String], brew: String) -> [String] {
+        (formulae.isEmpty ? [] : [uninstalls(formulae, brew: brew)]) + (prefix.map { [prunes($0)] } ?? [])
     }
 
     /// What `brew cleanup` also deletes in the prefix, which on a Mac with an Intel processor other programs share.
@@ -257,32 +260,45 @@ struct HomebrewList: View {
         String(localized: "It also deletes the broken links and empty folders it finds in \(prefix.abbreviatedPath).")
     }
 
-    /// The formulae Clean Up uninstalls, the first ones named as an alert names them.
-    static func uninstalls(_ formulae: [String]) -> String {
-        String(inflecting: "Right now that is ^[\(formulae.count) formula](inflect: true): \(RemovalFailureAlert.listedFormulae(formulae)).")
+    /// The formulae a cleanup uninstalls, the first ones named as an alert names them, and how to see the others.
+    static func uninstalls(_ formulae: [String], brew: String = "brew") -> String {
+        let named = String(inflecting: "Homebrew would uninstall ^[\(formulae.count) formula](inflect: true) now: \(RemovalFailureAlert.listedFormulae(formulae)).")
+        guard formulae.count > RemovalFailureAlert.mostListed else { return named }
+        let command = brew + " autoremove --dry-run"
+        return [named, String(localized: "To see them all, run this in Terminal: \(command)")].joinedAsSentences()
     }
 
     private var cleanUpDetail: Text {
         Text(verbatim: Self.cleanUpNote(
-            keepsDependencies: homebrew.overrides.contains(.keepsDependencies),
+            keepsDependencies: keepsDependencies,
             prefix: homebrew.installation?.prefix,
-            formulae: homebrew.autoremovable
+            formulae: homebrew.autoremovable,
+            brew: homebrew.wordForTerminal
         ))
     }
 
     /// What the Clean Up row's note says: what Clean Up deletes, and the formulae it would uninstall now, named as its
     /// question names them, so a note about many formulae still fits on the screen.
-    static func cleanUpNote(keepsDependencies: Bool, prefix: URL?, formulae: [String]) -> String {
-        var sentences = [keepsDependencies
+    static func cleanUpNote(
+        keepsDependencies: Bool, prefix: URL?, formulae: [String], brew: String = "brew"
+    ) -> String {
+        let deleted = keepsDependencies
             ? String(localized: "Deletes what Homebrew kept after installing and upgrading: cached downloads and old versions. What you installed yourself stays.")
-            : String(localized: "Deletes what Homebrew kept after installing and upgrading: cached downloads, old versions, and the formulae nothing needs anymore. What you installed yourself stays.")]
-        if let prefix {
-            sentences.append(prunes(prefix))
-        }
-        if !formulae.isEmpty {
-            sentences.append(uninstalls(formulae))
-        }
-        return sentences.joined(separator: "\n\n")
+            : String(localized: "Deletes what Homebrew kept after installing and upgrading: cached downloads, old versions, and the formulae nothing needs anymore. What you installed yourself stays.")
+        return ([deleted] + besideTheDownloads(prefix: prefix, formulae: formulae, brew: brew))
+            .joined(separator: "\n\n")
+    }
+
+    static func olderDownloadsNote(keepsDependencies: Bool) -> LocalizedStringResource {
+        keepsDependencies
+            ? "Deletes every file in the Homebrew cache older than 30 days, as well as what Clean Up deletes."
+            : "Deletes every file in the Homebrew cache older than 30 days, as well as what Clean Up deletes, the formulae nothing needs anymore included."
+    }
+
+    static func everyDownloadNote(keepsDependencies: Bool) -> LocalizedStringResource {
+        keepsDependencies
+            ? "Deletes every download Homebrew keeps, even for the latest versions, as well as what Clean Up deletes. The downloads of what is installed now stay."
+            : "Deletes every download Homebrew keeps, even for the latest versions, as well as what Clean Up deletes, the formulae nothing needs anymore included. The downloads of what is installed now stay."
     }
 
     // MARK: - Homebrew itself
@@ -302,7 +318,7 @@ struct HomebrewList: View {
             }
             row(
                 .clearOlderDownloads,
-                detail: Text("Deletes every file in the Homebrew cache older than 30 days, as well as what Clean Up deletes."),
+                detail: Text(Self.olderDownloadsNote(keepsDependencies: keepsDependencies)),
                 command: .clearOlderDownloads
             ) {
                 button(.clearOlderDownloads) { confirming = .clearOlderDownloads }
@@ -310,7 +326,7 @@ struct HomebrewList: View {
             }
             row(
                 .clearEveryDownload,
-                detail: Text("Deletes every download Homebrew keeps, even for the latest versions, as well as what Clean Up deletes. The downloads of what is installed now stay."),
+                detail: Text(Self.everyDownloadNote(keepsDependencies: keepsDependencies)),
                 command: .clearEveryDownload
             ) {
                 button(.clearEveryDownload) { confirming = .clearEveryDownload }

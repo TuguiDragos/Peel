@@ -462,7 +462,8 @@ too.
 ### Homebrew
 
 Homebrew lists your formulae and casks, with Update, Clean Up, Repair Taps, Check Health, Scan for Vulnerabilities,
-Upgrade, and Uninstall. Clean Up has 2 deeper cleanups: downloads older than 30 days, or every download.
+Upgrade, and Uninstall. Clean Up has 2 deeper cleanups, which also clear the downloads older than 30 days, or every
+download. Each of the 3 also uninstalls the formulae nothing needs anymore, and its question says which.
 
 - **Homebrew deletes for good.** Uninstall and the cleanups delete for good, as Homebrew does. A cask upgrade
   does too, since it deletes the version of the app it replaces. Peel says so before you confirm each, on the
