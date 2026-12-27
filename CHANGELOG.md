@@ -908,6 +908,8 @@ Every change is below, in detail.
   says how Peel updates itself.
 - Stopped while it read Homebrew for the first time, the page shows only that the scan was stopped, where the message
   stood over the rows of the page.
+- When you quit Peel during an upgrade that ends while Peel still asks about it, Stop and Quit closes Peel. Peel waited
+  for the upgrade that had already ended, and only Force Quit closed it.
 
 #### Space
 

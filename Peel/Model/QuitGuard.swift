@@ -64,11 +64,10 @@ final class QuitGuard {
     /// The answer to a quit: now when nothing is under way, otherwise once the last of it ends. Work that can be
     /// stopped is stopped only on the person's word, and a quit they decline is cancelled.
     func replyToQuit() -> NSApplication.TerminateReply {
+        if refusing == 0, stops.values.contains(where: \.asksFirst), !asksToStop() { return .terminateCancel }
+        // Looked at only now: work goes on while the question is up, and may have ended.
         guard refusing == 0 else { return .terminateCancel }
         guard running > 0 else { return .terminateNow }
-        if stops.values.contains(where: \.asksFirst) {
-            guard asksToStop() else { return .terminateCancel }
-        }
         stops.values.forEach { $0.stop() }
         isQuitWaiting = true
         return .terminateLater

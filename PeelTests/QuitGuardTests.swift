@@ -50,6 +50,37 @@ struct QuitGuardTests {
         #expect(record.stopped == 1 && record.answers == [true])
     }
 
+    /// An alert keeps the main run loop going, so what it asks about can end while it is up.
+    @Test func aQuitWhoseWorkEndsWhileItAsksGoesAhead() async throws {
+        var answers: [Bool] = []
+        var endWork: (() -> Void)?
+        var guardian: QuitGuard!
+        guardian = QuitGuard(
+            asksToStop: {
+                endWork?()
+                while guardian.hasWorkUnderWay { RunLoop.main.run(mode: .default, before: .distantFuture) }
+                return true
+            },
+            answer: { answers.append($0) }
+        )
+        let work = Task {
+            await guardian.run(stoppingWith: {}) {
+                await withCheckedContinuation { continuation in endWork = { continuation.resume() } }
+            }
+        }
+        try await until("the work is under way") { endWork != nil }
+
+        let reply = await withCheckedContinuation { continuation in
+            RunLoop.main.perform {
+                MainActor.assumeIsolated { continuation.resume(returning: guardian.replyToQuit()) }
+            }
+        }
+        await work.value
+
+        #expect(reply == .terminateNow)
+        #expect(answers.isEmpty && !guardian.isQuitWaiting)
+    }
+
     @Test func aQuitEndsWhatLosesNothingByItWithoutAsking() async {
         var (asked, stopped, reply) = (0, 0, NSApplication.TerminateReply?.none)
         let guardian = QuitGuard(asksToStop: { asked += 1; return false }, answer: { _ in })
