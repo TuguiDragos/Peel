@@ -149,6 +149,35 @@ struct FileSearchLibraryTests {
         #expect(calls.withLock { $0 } == 2)
     }
 
+    @Test func aPageThatComesBackAsksAgainForTheSearchItLeft() async throws {
+        let (answers, answering) = AsyncStream<Void>.makeStream()
+        let calls = OSAllocatedUnfairLock(initialState: 0)
+        let results = found(invoice)
+        let library = FileSearchLibrary(run: { _, _ in
+            if calls.withLock({ $0 += 1; return $0 }) == 1 {
+                // Detached, so that it waits on once the page has left, as on a disk that does not answer.
+                await Task.detached { for await _ in answers {} }.value
+            }
+            return results
+        }, exclusionsNow: { .none })
+        library.criteria.name = "invoice"
+        let page = Task { await library.searchIfDue() }
+        try await until("the page searches") { library.scanRun.isRunning }
+        page.cancel()
+        try await until("nobody waits for the search") { library.scanRun.isAbandoned }
+
+        let pageAgain = Task { await library.searchIfDue() }
+        answering.finish()
+        await page.value
+        await pageAgain.value
+
+        #expect(library.results?.files.map(\.url) == [invoice])
+        #expect(!library.isSearching)
+
+        await library.searchIfDue()
+        #expect(calls.withLock { $0 } == 2, "the words have their answer")
+    }
+
     @Test func aSearchStoppedForOtherWordsLeavesNothingOfTheOldOnes() async {
         var (library, started) = library()
         library.criteria.name = "invoice"

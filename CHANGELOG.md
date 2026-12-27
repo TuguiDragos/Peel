@@ -1045,6 +1045,8 @@ Every change is below, in detail.
   Results, or listed fewer files without a word.
 - A search of This Mac ends while a network disk that stopped answering is mounted. Spotlight had answered, and Peel
   then waited on that disk for as long as it was silent. After a few such searches no page could scan.
+- Coming back to the page before the search it left has ended searches again. The page said it was searching, with no
+  search running.
 - A search Spotlight gives no answer to ends after 15 seconds and says so, and Stop ends it at once; before, `peel
   search` waited for good and Stop did nothing.
 - A search no longer ends as one Spotlight did not answer while Peel is busy with other scans.

@@ -70,6 +70,14 @@ final class FileSearchLibrary {
         return true
     }
 
+    /// Searches once the typing rests, unless a search for these words has answered or a page still waits for it.
+    func searchIfDue() async {
+        guard criteria != searchedCriteria || scanRun.isAbandoned else { return }
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled else { return }
+        await ScanRun.$isAskedFor.withValue(true) { await search() }
+    }
+
     func search() async {
         generation += 1
         let current = generation

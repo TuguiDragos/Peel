@@ -213,12 +213,7 @@ struct FileSearchList: View {
                 }
             }
         }
-        .task(id: search.criteria) {
-            guard search.criteria != search.searchedCriteria else { return }
-            try? await Task.sleep(for: .milliseconds(300))
-            guard !Task.isCancelled else { return }
-            await ScanRun.$isAskedFor.withValue(true) { await search.search() }
-        }
+        .task(id: search.criteria) { await search.searchIfDue() }
         .task(id: exclusions.revision) {
             await search.leaveOut(exclusions.exclusions)
         }
