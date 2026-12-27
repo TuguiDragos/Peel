@@ -8,6 +8,11 @@ struct DuplicateScanForm: View {
 
     private static let sizes: [Int64] = [100_000, 1_000_000, 10_000_000, 100_000_000]
 
+    /// What VoiceOver and Voice Control call the checkbox of a folder, since each row shows the same words.
+    static func keepName(of folder: String) -> LocalizedStringResource {
+        "Keep the copies in \(folder)"
+    }
+
     @Environment(DuplicateLibrary.self) private var duplicates
     @State private var isChoosingFolders = false
     @State private var rejectedFolders: [DuplicateScan.FolderSetAside] = []
@@ -110,6 +115,8 @@ private struct FolderRow: View {
                 Toggle("Keep its copies", isOn: isKept)
                     .toggleStyle(.checkbox)
                     .controlSize(.small)
+                    .accessibilityLabel(Text(DuplicateScanForm.keepName(of: name)))
+                    .accessibilityInputLabels([Text("Keep its copies"), Text(DuplicateScanForm.keepName(of: name))])
                     .help(Text("A copy in this folder is never moved, and Peel suggests moving the copies of it that are elsewhere."))
                 if let reason = duplicates.reasons[folder] {
                     StatusLabel(title: Text(verbatim: reason.explanation))
