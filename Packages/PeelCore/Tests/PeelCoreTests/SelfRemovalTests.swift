@@ -59,7 +59,7 @@ struct SelfRemovalTests {
 
         #expect(SelfRemoval.block(selection: [app], isExcluded: false, app: readOnly) == nil)
         #expect(SelfRemoval.block(selection: [], isExcluded: true, app: readOnly) == .excluded)
-        #expect(SelfRemoval.block(selection: [], isExcluded: false, app: readOnly) == .readOnlyCopy)
+        #expect(SelfRemoval.block(selection: [], isExcluded: false, app: readOnly) == .copyThatCannotMove)
         #expect(SelfRemoval.block(selection: [], isExcluded: false, app: app) == .needsAnAdministrator)
         #expect(SelfRemoval.isOnAReadOnlyVolume(URL(filePath: "/System/Applications/Calculator.app")))
         #expect(!SelfRemoval.isOnAReadOnlyVolume(directory.url))
@@ -767,6 +767,17 @@ struct SelfRemovalTests {
         defer { try? directory.setPermissions(0o755, of: "Applications/Peel.app") }
 
         #expect(SelfRemoval.blockAhead(of: app) == .leftToFinder)
+    }
+
+    @Test func knowsAheadThatAPeelOnANetworkDiskCannotMove() throws {
+        let directory = try TemporaryDirectory()
+        let app = try directory.directory("nas/Peel.app")
+
+        let there = UnansweringDisk.mounted(at: [app.deletingLastPathComponent()], while: { false }) {
+            SelfRemoval.blockAhead(of: app)
+        }
+
+        #expect(there == .copyThatCannotMove && SelfRemoval.blockAhead(of: app) == nil)
     }
 
     @Test func sendsToWhoeverMayMovePeelWhenThisAccountMayNot() {

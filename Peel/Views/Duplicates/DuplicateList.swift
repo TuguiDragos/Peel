@@ -84,13 +84,14 @@ struct DuplicateList: View {
             } else if let scan = duplicates.scan {
                 let folderGroups = scan.folderGroups.filter { $0.matches(searchText) }
                 let groups = scan.groups.filter { $0.matches(searchText) }
-                let local = groups.filter { !$0.everyCopySyncs }
-                // The groups whose every copy syncs to other devices, which Peel shows and never moves, in a
-                // section of their own, so they never mix with what is on this Mac.
-                let synced = groups.filter(\.everyCopySyncs)
-                // Headings appear only when folder groups or synced groups are listed. A list of files alone has none.
+                let local = groups.filter { $0.whyEveryCopyStays == nil }
+                // The groups whose every copy syncs to other devices or is on a network disk, which Peel shows and
+                // never moves, in sections of their own, so they never mix with what is on this Mac.
+                let synced = groups.filter { $0.whyEveryCopyStays == .inTheCloud }
+                let onANetworkDisk = groups.filter { $0.whyEveryCopyStays == .onADiskWithoutATrash }
+                // Headings appear only when one of these, or a folder group, is listed. A list of files alone has none.
                 List(selection: $duplicates.selection) {
-                    if !folderGroups.isEmpty || !synced.isEmpty {
+                    if !folderGroups.isEmpty || local.count < groups.count {
                         if !folderGroups.isEmpty {
                             Section {
                                 folderRows(folderGroups, opensTheList: true)
@@ -112,13 +113,23 @@ struct DuplicateList: View {
                                 Text("Synced to Other Devices")
                             }
                         }
+                        if !onANetworkDisk.isEmpty {
+                            Section {
+                                fileRows(
+                                    onANetworkDisk,
+                                    opensTheList: folderGroups.isEmpty && local.isEmpty && synced.isEmpty
+                                )
+                            } header: {
+                                Text("On a Network Disk")
+                            }
+                        }
                     } else {
                         fileRows(local, opensTheList: false)
                     }
                 }
                 .accessibilityLabel(Text(Tool.duplicates.title))
                 .scrollBarBelowSectionHeaders(
-                    !scan.folderGroups.isEmpty || scan.groups.contains(where: \.everyCopySyncs)
+                    !scan.folderGroups.isEmpty || scan.groups.contains { $0.whyEveryCopyStays != nil }
                 )
                 .columnSearch(text: $searchText, prompt: "Search Duplicates", when: !scan.groups.isEmpty || !scan.folderGroups.isEmpty)
                 .overlay {
@@ -354,14 +365,15 @@ private struct DuplicateGroupRow: View {
                 .foregroundStyle(.secondary)
             }
             Spacer(minLength: 6)
-            if group.everyCopySyncs {
+            if let reason = group.whyEveryCopyStays {
                 // Nothing here frees space on this Mac: the figure is the copies' size, with the symbol that says
-                // they sync, the cloud only when every copy syncs through one.
+                // why they stay, the cloud only when every copy syncs through one.
                 Label {
                     Text(group.size.byteCount)
                 } icon: {
-                    let throughACloud = group.files.allSatisfy(\.syncsThroughACloud)
-                    Image(systemName: DuplicateFile.syncSymbol(throughACloud: throughACloud))
+                    Image(systemName: reason == .inTheCloud
+                        ? DuplicateFile.syncSymbol(throughACloud: group.files.allSatisfy(\.syncsThroughACloud))
+                        : reason.symbolOfACopy)
                 }
                 .labelStyle(.inline)
                 .rowFigure()

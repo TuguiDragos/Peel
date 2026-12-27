@@ -1258,6 +1258,8 @@ extension HoldBack {
             "Left alone: only an administrator can move this, and the Peel helper cannot move it from here."
         case .onAReadOnlyDisk:
             "Left alone: this is on a disk that can only be read, so nothing can move it to the Trash."
+        case .onADiskWithoutATrash:
+            "Left alone: this is on a network disk, where macOS keeps no Trash. Finder can delete it there, at once and for good."
         case .locked:
             "Left alone: this is locked. In Finder, choose File > Get Info and deselect Locked, then rescan."
         case .inALockedFolder:

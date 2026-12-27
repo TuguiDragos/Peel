@@ -167,7 +167,7 @@ struct AttackDuplicateTests {
         let found = try await scan(directory, folders: [cloud])
 
         let group = try #require(found.groups.first, "iCloud Drive is scanned")
-        #expect(group.everyCopySyncs, "ATTACK SUCCEEDED: a copy in iCloud Drive may move")
+        #expect(group.whyEveryCopyStays == .inTheCloud, "ATTACK SUCCEEDED: a copy in iCloud Drive may move")
         #expect(found.suggestedSelection.isEmpty)
         let result = await DuplicateRemoval.trash([group.files[1].url], from: found, using: try service(directory))
         #expect(result.trashed.isEmpty)

@@ -138,7 +138,7 @@ struct DuplicateFolderRow: View {
         if let heldBack = folder.heldBack {
             return ExplainingCheckbox.WhyNot(
                 heading: folder.url.lastPathComponent, detail: String(localized: heldBack.explanation),
-                symbol: heldBack == .inAFolderYouKeep ? "pin" : "lock"
+                symbol: heldBack.symbolOfACopy
             )
         }
         return canChangeSelection ? nil : ExplainingCheckbox.WhyNot(

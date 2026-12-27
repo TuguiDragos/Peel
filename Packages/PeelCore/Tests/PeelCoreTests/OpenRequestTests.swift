@@ -106,9 +106,9 @@ struct OpenRequestTests {
 
     @Test func watchesAnotherDiskOnlyInsideItsApplicationsFolder() {
         let volumes = [
-            (url: URL(filePath: "/", directoryHint: .isDirectory), isReadOnly: true),
-            (url: URL(filePath: "/Volumes/Work", directoryHint: .isDirectory), isReadOnly: false),
-            (url: URL(filePath: "/Volumes/Example Installer", directoryHint: .isDirectory), isReadOnly: true),
+            (url: URL(filePath: "/", directoryHint: .isDirectory), isReadOnly: true, isLocal: true),
+            (url: URL(filePath: "/Volumes/Work", directoryHint: .isDirectory), isReadOnly: false, isLocal: true),
+            (url: URL(filePath: "/Volumes/Example Installer", directoryHint: .isDirectory), isReadOnly: true, isLocal: true),
         ]
         let home = URL(filePath: "/Users/example", directoryHint: .isDirectory)
 
@@ -120,9 +120,9 @@ struct OpenRequestTests {
 
     @Test func watchesTheHomeFoldersApplicationsOnTheDiskItIsOn() {
         let volumes = [
-            (url: URL(filePath: "/", directoryHint: .isDirectory), isReadOnly: true),
-            (url: URL(filePath: "/Volumes/Home", directoryHint: .isDirectory), isReadOnly: false),
-            (url: URL(filePath: "/Volumes/Work", directoryHint: .isDirectory), isReadOnly: false),
+            (url: URL(filePath: "/", directoryHint: .isDirectory), isReadOnly: true, isLocal: true),
+            (url: URL(filePath: "/Volumes/Home", directoryHint: .isDirectory), isReadOnly: false, isLocal: true),
+            (url: URL(filePath: "/Volumes/Work", directoryHint: .isDirectory), isReadOnly: false, isLocal: true),
         ]
         let home = URL(filePath: "/Volumes/Home/Users/example", directoryHint: .isDirectory)
 
@@ -131,6 +131,20 @@ struct OpenRequestTests {
             URL(filePath: "/Volumes/Home/Applications", directoryHint: .isDirectory),
             URL(filePath: "/Volumes/Home/Users/example/Applications", directoryHint: .isDirectory),
             URL(filePath: "/Volumes/Work/Applications", directoryHint: .isDirectory),
+        ])
+    }
+
+    /// Nothing moves from a network share, where macOS keeps no Trash unless the home folder is on it.
+    @Test func watchesANetworkShareOnlyWhenTheHomeIsOnIt() {
+        let volumes = ["Office", "Homes"].map { name in
+            (url: URL(filePath: "/Volumes/\(name)", directoryHint: .isDirectory), isReadOnly: false, isLocal: false)
+        }
+        let home = URL(filePath: "/Volumes/Homes/example", directoryHint: .isDirectory)
+
+        #expect(OpenRequest.foldersToWatch(volumes, home: home) == [
+            URL(filePath: "/", directoryHint: .isDirectory),
+            URL(filePath: "/Volumes/Homes/Applications", directoryHint: .isDirectory),
+            URL(filePath: "/Volumes/Homes/example/Applications", directoryHint: .isDirectory),
         ])
     }
 }

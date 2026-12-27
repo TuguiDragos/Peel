@@ -614,7 +614,7 @@ struct DuplicateFinderTests {
         let local = try #require(group.files.first { $0.url.pathComponents.contains("Documents") })
         #expect(synced.heldBack == .inTheCloud)
         #expect(local.heldBack == nil)
-        #expect(!group.everyCopySyncs)
+        #expect(group.whyEveryCopyStays == nil)
         #expect(group.holdsASyncedCopy)
         #expect(group.movableFiles.map(\.url) == [local.url])
         #expect(group.reclaimableSize == 0)
@@ -650,7 +650,7 @@ struct DuplicateFinderTests {
 
         #expect(scan.skippedLocations.isEmpty)
         #expect(group.files.count == 2)
-        #expect(group.everyCopySyncs)
+        #expect(group.whyEveryCopyStays == .inTheCloud)
         #expect(group.holdsASyncedCopy)
         #expect(group.movableFiles.isEmpty)
         #expect(group.reclaimableSize == 0)
@@ -1461,6 +1461,29 @@ struct DuplicateFinderTests {
         let sea = try #require(found.groups.first?.files.first?.url)
         #expect(kept.removing([sea]).leftOut == found.leftOut)
         #expect(await kept.keeping(false, copiesIn: films, files: [], folders: []).scan.leftOut == found.leftOut)
+    }
+
+    @Test func aGroupOnANetworkDiskIsListedAndNothingOfItMoves() async throws {
+        let directory = try TemporaryDirectory()
+        let film = randomData(count: 300_000)
+        for name in ["film", "film copy"] { try directory.file("home/Films/\(name).mov", contents: film) }
+        let found = try #require(try await scan(directory).groups.first)
+        let held = { (reasons: [HoldBack?]) in
+            DuplicateGroup(id: found.id, files: zip(found.files, reasons).map { file, reason in
+                var file = file
+                file.heldBack = reason
+                return file
+            })
+        }
+        let stays = HoldBack.onADiskWithoutATrash
+
+        let scan = DuplicateScan(groups: [held([stays, stays])], unreadableLocations: []).judged(keeping: [])
+        #expect(scan.groups.map(\.whyEveryCopyStays) == [stays] && scan.leftOut == nil)
+        #expect(scan.groups.allSatisfy(\.movableFiles.isEmpty) && scan.suggestedSelection.isEmpty)
+
+        let beside = held([nil, stays])
+        #expect(beside.whyEveryCopyStays == nil && beside.suggestedFiles.isEmpty)
+        #expect(beside.selectableRows.selectable == [found.files[0].url], "a copy on the Mac may go by hand")
     }
 
     @Test func aFolderAnAppKeepsIsNotOfferedWhole() async throws {

@@ -287,7 +287,8 @@ it looks in Desktop, Documents, Downloads, Pictures, Movies, and Music.
   suggests keeping. Look before you move them.
 - **Files under 100 KB,** and folders holding less, are left out unless you choose a smaller size.
 - **A copy marked Stays is never moved,** and its note says why. An app may look for it by its place, as Obsidian does
-  in a vault. Groups in which every copy stays are left out, and the page says how many and why.
+  in a vault, or it may be on a network disk, where macOS keeps no Trash. Groups in which every copy stays are left
+  out, and the page says how many and why. Those that sync or are on a network disk are listed apart.
 - **To keep every copy in a folder where it is,** turn on Keep its copies beside that folder in Scan Settings. The list
   on screen follows at once.
 - **Right before the copies move,** Peel reads them again, with one of those that stay, so moving them takes about as

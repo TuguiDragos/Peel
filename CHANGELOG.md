@@ -449,6 +449,7 @@ Every change is below, in detail.
 #### Finder
 
 - Uninstall with Peel is no longer offered for Safari, which macOS protects, since nothing moves from there.
+- Nor is it offered for an app on a network share, where macOS keeps no Trash, unless your home folder is there.
 
 #### Tweaks
 
@@ -995,6 +996,9 @@ Every change is below, in detail.
   chosen, it reads two of them and not ten.
 - A copy that stays on a network disk that does not answer no longer holds the move for good. Peel reads another that
   stays, or leaves the copy you chose and says why.
+- Copies that are all on a network disk are listed apart, under On a Network Disk, and a copy there beside one on this
+  Mac is marked Stays. macOS keeps no Trash on such a disk, so Peel read these copies again over the network and then
+  could move none of them.
 - A scan of many folders takes much less time. Peel checked every folder it looked through against what developer tools
   keep, and now checks only a folder that has a twin. Stop ends this step too.
 - In a group of identical folders, the folder's symbol and Keep sit on the middle of the capitals of its path.
@@ -1070,6 +1074,9 @@ Every change is below, in detail.
 - An item locked in Finder, itself or the folder it is in, is left alone with the reason and how to unlock it, on every
   page that moves something to the Trash, in an uninstall, and in a reset. It was offered like any other, and refused
   only once you moved it.
+- What is on a network disk, such as a shared folder of a NAS, says that macOS keeps no Trash there, and is left alone
+  on every page and in `peel`. It was selected and counted like any other, and refused only once you moved it. When
+  your home folder is on a server, what is on that server still goes to your own Trash.
 - While a quit waits for a move to end, the bar says that Peel quits after it.
 - A search field finds a name written with the dotless `ı` of Turkish when you type `i` or `I`, whatever the language of
   your Mac. File Search and `peel search` do too.

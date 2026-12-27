@@ -183,6 +183,8 @@ public enum HoldBack: String, Sendable, Hashable {
     case beyondTheHelper
     /// On a disk mounted to be read only, where nobody can move it, an administrator included.
     case onAReadOnlyDisk
+    /// On a network disk, where macOS keeps no Trash (`ParentAccess.hasATrash`).
+    case onADiskWithoutATrash
     /// Locked as Finder's Get Info locks an item (`UF_IMMUTABLE`), which keeps an administrator from moving it too.
     case locked
     case inALockedFolder
@@ -275,7 +277,8 @@ public enum HoldBack: String, Sendable, Hashable {
         self == .holdsDocuments || self == .holdsALibrary || self == .holdsKeys || self == .holdsWorkKeptInACache
             || self == .couldNotLookInside || self == .tooManyToList || self == .goneAtNextStartup
             || self == .diskDidNotAnswer
-            || self == .beyondTheHelper || self == .onAReadOnlyDisk || self == .locked || self == .inALockedFolder
+            || self == .beyondTheHelper || self == .onAReadOnlyDisk || self == .onADiskWithoutATrash
+            || self == .locked || self == .inALockedFolder
             || self == .leftToItsUninstaller || self == .neededWhenTheAppLeaves
             || self == .systemExtension || self == .systemExtensionGoingAtRestart || self == .deletableSystemExtension
             || self == .systemExtensionOfAnAppInside
@@ -286,7 +289,7 @@ public enum HoldBack: String, Sendable, Hashable {
     }
 
     public var cannotLeaveItsFolder: Bool {
-        [.onAReadOnlyDisk, .locked, .inALockedFolder, .beyondTheHelper].contains(self)
+        [.onAReadOnlyDisk, .onADiskWithoutATrash, .locked, .inALockedFolder, .beyondTheHelper].contains(self)
     }
 
     /// Why what a walk saw leaves a folder to be chosen by hand: a wallet, a signing key, or a repository inside may

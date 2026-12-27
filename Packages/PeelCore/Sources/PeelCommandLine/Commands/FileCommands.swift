@@ -1213,6 +1213,8 @@ struct DuplicatesCommand: AsyncParsableCommand {
         (.beyondTheHelper, "copy is where only an administrator can move it",
          "copies are where only an administrator can move them"),
         (.onAReadOnlyDisk, "copy is on a disk that can only be read", "copies are on a disk that can only be read"),
+        (.onADiskWithoutATrash, "copy is on a network disk, where macOS keeps no Trash",
+         "copies are on a network disk, where macOS keeps no Trash"),
     ]
 
     private static func cannotMove(_ copies: [(url: URL, heldBack: HoldBack?)]) -> [PathAndReason] {

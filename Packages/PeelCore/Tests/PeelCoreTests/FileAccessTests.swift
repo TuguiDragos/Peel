@@ -125,6 +125,21 @@ struct FileAccessTests {
         #expect(ParentAccess(library).whyItStays(library.appending(path: "Caches")) == .beyondTheHelper)
     }
 
+    /// macOS keeps no Trash on a network disk, unless the home folder and its `.Trash` are on it.
+    @Test func nothingLeavesANetworkDiskButTheOneThatHoldsTheHome() throws {
+        let directory = try TemporaryDirectory()
+        let nas = try directory.directory("nas"), film = try directory.file("nas/film.mov")
+        let home = URL.homeDirectory
+
+        let (there, atHome) = UnansweringDisk.mounted(at: [nas, home], while: { false }) {
+            (FileAccess.whyNobodyCanMove(film), FileAccess.whyNobodyCanMove(home.appending(path: "org.example.film")))
+        }
+
+        #expect(there == .onADiskWithoutATrash && atHome == nil)
+        #expect(there?.cannotBeMoved == true && there?.cannotLeaveItsFolder == true)
+        #expect(FileAccess.whyNobodyCanMove(film) == nil)
+    }
+
     @Test func asksNothingAgainAboutWhatAScanGaveUpOn() async {
         let silent = URL(filePath: "/Volumes/org.example.Silent"), other = URL(filePath: "/Library")
 

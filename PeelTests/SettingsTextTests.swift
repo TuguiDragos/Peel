@@ -60,7 +60,7 @@ struct SettingsTextTests {
         func words(_ block: SelfRemoval.Block, isAdministrator: Bool = true, helper: Bool = true) -> String {
             SelfUninstall.explanation(of: block, isAdministrator: isAdministrator, helperIsRegistered: helper)
         }
-        #expect(words(.readOnlyCopy) == "Peel runs from a copy it cannot move. Quit Peel, move it to the Applications folder, open it there, and choose Remove Peel again.")
+        #expect(words(.copyThatCannotMove) == "Peel runs from a copy it cannot move. Quit Peel, move it to the Applications folder, open it there, and choose Remove Peel again.")
         #expect(words(.leftToFinder) == "Peel will not move itself from here: this account is not allowed to move it. Dragging Peel to the Trash in Finder leaves its helper, its login item, and its files behind.")
         #expect(words(.needsAnAdministrator).hasSuffix("Dragging Peel to the Trash in Finder leaves its helper, its login item, and its files behind."))
         #expect(words(.needsItsOwner("sam")).hasSuffix("Dragging Peel to the Trash in Finder leaves its helper, its login item, and its files behind."))

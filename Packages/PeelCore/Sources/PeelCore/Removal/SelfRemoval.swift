@@ -123,8 +123,8 @@ public enum SelfRemoval {
     public enum Block: Sendable, Equatable {
         case excluded
         /// Peel runs from a copy that can't be moved: the read-only copy macOS runs an app from while it is still
-        /// marked as downloaded, or its disk image.
-        case readOnlyCopy
+        /// marked as downloaded, its disk image, or one on a network disk, which has no Trash.
+        case copyThatCannotMove
         /// The plan chose nothing of Peel's, as it does when its folder needs an administrator, and nothing known
         /// ahead says more.
         case needsAnAdministrator
@@ -144,7 +144,9 @@ public enum SelfRemoval {
 
     /// Why Peel at `app` won't move itself, known from where it is before any plan is made.
     public static func blockAhead(of app: URL) -> Block? {
-        if isOnAReadOnlyVolume(app) { return .readOnlyCopy }
+        if isOnAReadOnlyVolume(app) || FileAccess.whyNobodyCanMove(app) == .onADiskWithoutATrash {
+            return .copyThatCannotMove
+        }
         guard FileAccess.requiresPrivilegesToRemove(app) else { return nil }
         return block(
             forAnAccountThatMayNotMove: FolderPermissions(of: app, followingALink: false),

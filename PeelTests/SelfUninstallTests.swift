@@ -100,7 +100,7 @@ struct SelfUninstallAccountTests {
                 #expect(said.contains(String(localized: "Open Peel at login")))
             }
         }
-        for block in [SelfRemoval.Block.excluded, .readOnlyCopy] {
+        for block in [SelfRemoval.Block.excluded, .copyThatCannotMove] {
             #expect(words(block, helper: true) == words(block, isAdministrator: true, helper: true))
         }
     }

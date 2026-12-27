@@ -680,11 +680,12 @@ never selects for you, and what it tells you along the way.
 - **Apps you drop on Peel.** macOS hands Peel first the apps that were opened before. It then asks about each app
   downloaded from the internet and never opened, as it does the first time such an app opens. After Cancel there, it
   hands Peel none of the rest.
-- **Where Finder offers Uninstall with Peel.** Anywhere on the startup disk. On another disk, or a network share that
-  can be written to, Finder offers it for an app in the Applications folder there, or in yours when your home folder
-  is there. That way, the disk or the share keeps its own icon in the Finder sidebar.
+- **Where Finder offers Uninstall with Peel.** Anywhere on the startup disk. On another disk that can be written to,
+  Finder offers it for an app in the Applications folder there, or in yours when your home folder is there. That way,
+  the disk keeps its own icon in the Finder sidebar.
 - **Where Finder does not offer it.** For an app macOS protects, such as Safari or one in its own `/System` folder.
-  For an app on a disk that can only be read, such as the disk image of an installer. Nothing moves from there.
+  For an app on a disk that can only be read, such as the disk image of an installer, or on a network share, unless
+  your home folder is on that share. Nothing moves from there.
 - **Watch the Trash** makes its offer once Peel has Full Disk Access. Peel then keeps running after you close its
   window: in the menu bar or, with Show in Menu Bar off, in the Dock, where you can quit it. An old copy thrown away
   while another copy of the app is still installed brings no such offer, since nothing was left behind.
@@ -794,6 +795,9 @@ Such a row has a symbol where its checkbox would be. Click the symbol to see why
 - **What is locked in Finder,** itself or the folder it is in, and what is on a disk that can only be read. Nobody can
   move it, an administrator included, and every page that moves something to the Trash says so on its row. To move what
   is locked, choose File > Get Info in Finder, deselect Locked, and rescan.
+- **What is on a network disk,** such as a shared folder of a NAS. macOS keeps no Trash there, and Peel deletes nothing
+  for good, so it leaves what is there alone, whoever may change it. Finder can delete it there, at once and for good.
+  When your home folder is on a server, what is on that server goes to the Trash in your home folder, as macOS does it.
 - **An authorization plug-in.** macOS loads one from `/Library/Security/SecurityAgentPlugins` when a rule of its
   authorization database names it, at login among others, and taking away one a rule still names can keep anyone from
   logging in. No public tool lists every rule. So Peel shows it on the page of the app, in Orphaned Files, and in
@@ -1493,6 +1497,9 @@ A copy marked Stays is never moved, and its note says why.
 - **A copy nothing can move.** One locked in Finder, itself or the folder it is in, or one in a folder your account
   may not change, is never selected, and what it holds is not counted in what would be freed. When it is the copy Peel
   suggests keeping, the others of its group can still go. The same holds for a whole folder.
+- **A copy on a network disk,** where macOS keeps no Trash, is listed and never selected or moved. Beside a copy on
+  this Mac it is marked Stays, and you may still select the copy on this Mac yourself. A group whose every copy is
+  there is listed under On a Network Disk.
 - **A copy that syncs to your other devices** is listed and never selected or moved, since the Trash would take it
   from your other devices too. That covers a copy in iCloud Drive, in what Desktop and Documents hold when they are in
   iCloud, or in a folder a sync app keeps in step. Beside a copy on this Mac it is marked Stays, and a group whose
@@ -1503,8 +1510,9 @@ A copy marked Stays is never moved, and its note says why.
 
 #### What is never offered or compared
 
-- **Groups in which every copy stays** are left out of the list, except those that sync. The page and `peel duplicates`
-  say how many there are and why their copies stay, and never that there are no duplicates.
+- **Groups in which every copy stays** are left out of the list, except those that sync and those on a network disk.
+  The page and `peel duplicates` say how many there are and why their copies stay, and never that there are no
+  duplicates.
 - **Never offered.** Nothing inside a repository, a project, `node_modules`, a photo or music library, an app, or
   another package. No hidden file or folder, such as the settings of a tool in `~/.config`
 - **Counted only toward the folder around it.** An app, another package, or anything hidden. That includes a document

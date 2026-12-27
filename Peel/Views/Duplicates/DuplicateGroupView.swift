@@ -43,9 +43,13 @@ struct DuplicateGroupView: View {
     }
 
     static func copiesNote(on group: DuplicateGroup) -> LocalizedStringResource {
-        group.everyCopySyncs
-            ? "These copies sync to your other devices, so Peel lists them and never moves one: the Trash would take it from every device."
-            : "Selected copies go to the Trash. Peel always keeps at least one."
+        switch group.whyEveryCopyStays {
+        case .inTheCloud?:
+            "These copies sync to your other devices, so Peel lists them and never moves one: the Trash would take it from every device."
+        case .onADiskWithoutATrash?:
+            "These copies are on a network disk, where macOS keeps no Trash, so Peel lists them and never moves one. Finder can delete them there, at once and for good."
+        default: "Selected copies go to the Trash. Peel always keeps at least one."
+        }
     }
 
     static func staysNote(for reasons: [HoldBack?]) -> LocalizedStringResource? {
@@ -155,7 +159,7 @@ struct DuplicateFileRow: View {
             return ExplainingCheckbox.WhyNot(
                 heading: file.url.lastPathComponent,
                 detail: String(localized: heldBack.explanation(keptInStepBy: file.syncedBy, keptBy: file.keptBy?.name)),
-                symbol: file.stayingSymbol, tint: heldBack == .inTheCloud ? .accentColor : nil
+                symbol: file.symbol(for: heldBack), tint: heldBack == .inTheCloud ? .accentColor : nil
             )
         }
         return canChangeSelection ? nil : ExplainingCheckbox.WhyNot(
@@ -252,18 +256,23 @@ struct DuplicateSelectedTotal: View {
     }
 }
 
-extension DuplicateFile {
-    var syncSymbol: String {
-        Self.syncSymbol(throughACloud: syncsThroughACloud)
-    }
-
-    var stayingSymbol: String {
-        switch heldBack {
-        case .inTheCloud: syncSymbol
-        case .holdsWhatAToolKeeps: if case .app? = keptBy { Tool.applications.systemImage } else { "hammer" }
+extension HoldBack {
+    var symbolOfACopy: String {
+        switch self {
         case .inAFolderYouKeep: "pin"
         case .keepsWhatTheOthersLack: "tag"
+        case .onADiskWithoutATrash: "externaldrive.connected.to.line.below"
         default: "lock"
+        }
+    }
+}
+
+extension DuplicateFile {
+    func symbol(for reason: HoldBack) -> String {
+        switch reason {
+        case .inTheCloud: Self.syncSymbol(throughACloud: syncsThroughACloud)
+        case .holdsWhatAToolKeeps: if case .app? = keptBy { Tool.applications.systemImage } else { "hammer" }
+        default: reason.symbolOfACopy
         }
     }
 

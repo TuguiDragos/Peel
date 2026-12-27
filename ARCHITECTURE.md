@@ -14,7 +14,7 @@ Peel is 4 programs built from one Xcode project, and a Swift package that holds 
 |---|---|---|---|
 | Peel.app | `Peel/` | You | The SwiftUI app: every page, and a model for each. |
 | The helper | `PeelHelper/` | root | A launch daemon for the few things only an administrator can do, listed under [The helper](#the-helper) |
-| The Finder extension | `PeelFinder/` | You, sandboxed | Adds Uninstall with Peel to the menu Finder shows when you Control-click an app on the startup disk, or in an Applications folder on another disk or network share that can be written to. It opens Peel with `peel://open?path=` |
+| The Finder extension | `PeelFinder/` | You, sandboxed | Adds Uninstall with Peel to the menu Finder shows when you Control-click an app on the startup disk, or in an Applications folder on another disk with a Trash. It opens Peel with `peel://open?path=` |
 | The `peel` tool | `PeelCLI/` | You | The command-line tool, shipped inside `Peel.app/Contents/Helpers` |
 
 ```mermaid

@@ -97,10 +97,10 @@ public struct DuplicateGroup: Sendable, Hashable, Identifiable {
         files.filter { $0.heldBack == nil }
     }
 
-    /// True when every copy syncs to other devices, so nothing in the group can be freed: the app lists such a
-    /// group apart.
-    public var everyCopySyncs: Bool {
-        files.allSatisfy { $0.heldBack == .inTheCloud }
+    /// Why nothing in the group can be freed, when every copy syncs to other devices or is on a network disk. The app
+    /// lists such a group apart, since Finder can still delete its copies.
+    public var whyEveryCopyStays: HoldBack? {
+        [.inTheCloud, .onADiskWithoutATrash].first { reason in files.allSatisfy { $0.heldBack == reason } }
     }
 
     var holdsASyncedCopy: Bool {
@@ -138,9 +138,8 @@ public struct DuplicateGroup: Sendable, Hashable, Identifiable {
         Set(files.map(\.identity.link.device)).count > 1
     }
 
-    /// A scan lists a group while a copy of it may move, or while every copy syncs, which the page says apart.
     var isWorthListing: Bool {
-        !movableFiles.isEmpty || everyCopySyncs
+        !movableFiles.isEmpty || whyEveryCopyStays != nil
     }
 
     func judged(keeping kept: Set<String>) -> DuplicateGroup {

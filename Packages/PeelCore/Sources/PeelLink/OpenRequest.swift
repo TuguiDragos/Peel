@@ -20,27 +20,32 @@ public enum OpenRequest {
         return components?.url
     }
 
-    /// The folders the Finder extension watches: the startup disk, and on every other writable volume its Applications
-    /// folder and, when `home` is there, the account's own.
-    public static func foldersToWatch(_ volumes: [(url: URL, isReadOnly: Bool)], home: URL?) -> Set<URL> {
-        // The startup disk's system volume is sealed and read only, and its apps are on the data volume it shows.
-        let others = volumes.filter { !$0.isReadOnly && $0.url.path(percentEncoded: false) != "/" }.map(\.url)
-        // Finder's sidebar shows a watched folder with the extension's icon, so another disk's top is never watched.
-        let inside = others.flatMap { volume in
-            var places = [volume]
-            if let home, home.pathComponents.starts(with: volume.pathComponents) { places.append(home) }
-            return places.map { $0.appending(path: "Applications", directoryHint: .isDirectory) }
+    /// The folders the Finder extension watches: the startup disk, and on every other volume with a Trash its
+    /// Applications folder and, when `home` is there, the account's own.
+    public static func foldersToWatch(
+        _ volumes: [(url: URL, isReadOnly: Bool, isLocal: Bool)], home: URL?
+    ) -> Set<URL> {
+        let inside = volumes.flatMap { volume, isReadOnly, isLocal -> [URL] in
+            let home = home.flatMap { $0.pathComponents.starts(with: volume.pathComponents) ? $0 : nil }
+            // The startup disk's system volume is sealed and read only, and its apps are on the data volume it shows.
+            guard !isReadOnly, isLocal || home != nil, volume.path(percentEncoded: false) != "/" else { return [] }
+            // Finder's sidebar gives a watched folder the extension's icon, so another disk's top is never watched.
+            return [volume, home].compactMap(\.self).map {
+                $0.appending(path: "Applications", directoryHint: .isDirectory)
+            }
         }
         return Set([URL(filePath: "/", directoryHint: .isDirectory)] + inside)
     }
 
     /// The folders to watch among the volumes mounted now.
     public static func foldersToWatchNow() -> Set<URL> {
+        let keys: Set<URLResourceKey> = [.volumeIsReadOnlyKey, .volumeIsLocalKey]
         let volumes = FileManager.default.mountedVolumeURLs(
-            includingResourceValuesForKeys: [.volumeIsReadOnlyKey], options: [.skipHiddenVolumes]
+            includingResourceValuesForKeys: Array(keys), options: [.skipHiddenVolumes]
         ) ?? []
         return foldersToWatch(volumes.map { volume in
-            (volume, (try? volume.resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly ?? true)
+            let values = try? volume.resourceValues(forKeys: keys)
+            return (volume, values?.volumeIsReadOnly ?? true, values?.volumeIsLocal ?? false)
         }, home: accountsHome())
     }
 

@@ -275,7 +275,7 @@ final class SelfUninstall {
         switch (block, isAdministrator) {
         case (.excluded, _):
             String(localized: "Peel won’t move itself: it is excluded in Settings > Exclusions. Take it off the list there, then choose Remove Peel again.")
-        case (.readOnlyCopy, _):
+        case (.copyThatCannotMove, _):
             String(localized: "Peel runs from a copy it cannot move. Quit Peel, move it to the Applications folder, open it there, and choose Remove Peel again.")
         case (.needsAnAdministrator, true):
             String(localized: "Peel will not move itself from here: its folder needs an administrator. Log in as an administrator and choose Remove Peel there. Dragging Peel to the Trash in Finder leaves its helper, its login item, and its files behind.")

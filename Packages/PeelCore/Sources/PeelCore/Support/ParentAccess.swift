@@ -9,6 +9,8 @@ struct ParentAccess {
     /// True when the folder is on a disk mounted to be read only (`access(2)` fails with `EROFS`), where nobody can
     /// move anything, an administrator included.
     let isOnAReadOnlyDisk: Bool
+    /// macOS keeps no Trash on a disk that is not local, unless the home folder is on it: Finder deletes there at once.
+    let hasATrash: Bool
     /// Nothing directly in a folder locked in Finder leaves it, whoever asks.
     let isLocked: Bool
     /// Who owns the folder, when it is sticky.
@@ -20,6 +22,7 @@ struct ParentAccess {
         let answer = access(path, W_OK)
         isWritable = answer == 0
         isOnAReadOnlyDisk = answer != 0 && errno == EROFS
+        hasATrash = OwnDisks.networkDisk(of: PathPattern.comparablePath(of: url)) == nil
         let isThere = stat(path, &info) == 0
         isLocked = isThere && info.st_flags & UInt32(UF_IMMUTABLE) != 0
         stickyOwner = isThere && info.st_mode & S_ISVTX != 0 ? info.st_uid : nil
@@ -50,6 +53,7 @@ struct ParentAccess {
 
     private func whyNobodyCanMove(whose status: stat?) -> HoldBack? {
         if isOnAReadOnlyDisk { return .onAReadOnlyDisk }
+        if !hasATrash { return .onADiskWithoutATrash }
         if let status, status.st_flags & UInt32(UF_IMMUTABLE) != 0 { return .locked }
         return isLocked ? .inALockedFolder : nil
     }

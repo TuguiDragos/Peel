@@ -126953,6 +126953,7 @@
         }
       }
     },
+    "Left alone: this is on a network disk, where macOS keeps no Trash. Finder can delete it there, at once and for good." : {},
     "Left alone: this syncs to your other devices through iCloud or another app, and moving it to the Trash would also remove it from them." : {
       "localizations" : {
         "cs" : {
@@ -172323,6 +172324,7 @@
         }
       }
     },
+    "On a Network Disk" : {},
     "On a disk that isn’t connected" : {
       "localizations" : {
         "cs" : {
@@ -285271,6 +285273,7 @@
         }
       }
     },
+    "These copies are on a network disk, where macOS keeps no Trash, so Peel lists them and never moves one. Finder can delete them there, at once and for good." : {},
     "These copies share storage, so removing them frees less than their size." : {
       "localizations" : {
         "cs" : {
