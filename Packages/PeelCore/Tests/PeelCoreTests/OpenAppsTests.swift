@@ -44,4 +44,17 @@ struct OpenAppsTests {
         #expect(asked.withLock { $0 } == [program.processIdentifier])
         #expect(quits)
     }
+
+    @Test func answersTheProgramsThatStillRunOnceEachWasAskedToQuit() async throws {
+        let directory = try TemporaryDirectory()
+        let programs = try directory.runningPrograms(["Quits", "Stays"].map { "Tide.app/Contents/MacOS/\($0)" })
+        defer { programs.forEach { $0.terminate() } }
+        let (quits, stays) = (programs[0].processIdentifier, programs[1].processIdentifier)
+
+        let left = await OpenApps(askToQuit: { if $0 == quits { kill($0, SIGTERM) } }, patience: 1)
+            .stillRunning(afterAsking: [quits, stays])
+
+        #expect(left == [stays])
+        #expect(await OpenApps.noneOpen.stillRunning(afterAsking: []).isEmpty)
+    }
 }

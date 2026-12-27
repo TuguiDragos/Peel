@@ -334,6 +334,10 @@ program again.
   keep the app in place, with what they started from inside it, an uninstall stops them first and then moves the app.
   It ends what a stopped one leaves running from the app, but never an app you have open. It starts them again if the
   app still stays, or if their file stays once the app has moved, and says which did not start and why.
+- **An input method is asked to quit before it moves.** macOS starts it when you type with it and leaves it running,
+  even after you remove it from the input sources, with no window to quit it from. So when only its own programs keep it
+  in place, Peel asks them to quit and stops its launch jobs, wherever you move it from. If you type with it at that
+  moment, macOS starts it again and it stays, and Peel says how to remove it from the input sources first.
 - **An open app is asked to quit before it moves,** so it can save what is open, also when its own launch agent opened
   it at login. When launchd would start it again, Peel stops its launch job as soon as it has quit. While it does not
   quit, it stays, and its launch job runs on.

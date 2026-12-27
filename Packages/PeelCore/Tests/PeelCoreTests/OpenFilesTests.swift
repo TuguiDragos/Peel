@@ -470,6 +470,24 @@ struct OpenFilesTests {
         #expect(files.refusal(of: elsewhere, lettingItsProgramsRun: false) == .heldOpen(by: ["example"]))
     }
 
+    @Test func anInputMethodOnlyItsJobsKeepSaysTheJob() throws {
+        let directory = try TemporaryDirectory()
+        let inputMethod = "home/Library/Input Methods/Kana.app"
+        let programs = try directory.runningPrograms([
+            "\(inputMethod)/Contents/MacOS/Kana",
+            "\(inputMethod)/Contents/Resources/Converter.app/Contents/MacOS/Converter",
+        ])
+        defer { programs.forEach { $0.terminate() } }
+        let url = directory.url.appending(path: inputMethod)
+        let job = programs[1].processIdentifier
+        let refusal = { OpenFiles(jobs: [job]).refusal(of: url, lettingItsProgramsRun: false) }
+
+        #expect(refusal() == .inUseAsAnInputSource)
+        programs[0].terminate()
+        programs[0].waitUntilExit()
+        #expect(refusal() == .heldOpenByAJob(by: ["Converter"]))
+    }
+
     @Test func aScriptAProgramRunsHoldsTheFolderItRunsFrom() throws {
         let directory = try TemporaryDirectory()
         let script = try directory.file("home/.npm/_npx/0123abcd/node_modules/.bin/server")

@@ -147,7 +147,7 @@ extension Plugin {
         return whatGoes + forAllUsers
     }
 
-    private var whenItLoads: [LocalizedStringResource] {
+    private var whatChanges: [LocalizedStringResource] {
         if isWhereNothingLoadsIt {
             return ["macOS loads plug-ins like this one only from /Library, so nothing loads this one and moving it changes nothing."]
         }
@@ -163,16 +163,18 @@ extension Plugin {
                 "macOS loads plug-ins like this one only when legacy video device support has been restored in macOS Recovery. If it has, apps that use it may stop working.",
                 "System Settings > Privacy & Security > Camera shows a warning when that support has been restored.",
             ]
+        case nil where category == .inputMethods:
+            ["You can no longer type with it. If it is running, Peel quits it first."]
         case nil:
             []
         }
     }
 
     private var whatGoes: [LocalizedStringResource] {
-        if !whenItLoads.isEmpty {
+        if !whatChanges.isEmpty {
             return staysInTheTrash
-                ? whenItLoads + ["History cannot put it back, but you can drag it out of the Trash in Finder."]
-                : whenItLoads
+                ? whatChanges + ["History cannot put it back, but you can drag it out of the Trash in Finder."]
+                : whatChanges
         }
         return switch (isAQuickAction, staysInTheTrash) {
         case (true, true):

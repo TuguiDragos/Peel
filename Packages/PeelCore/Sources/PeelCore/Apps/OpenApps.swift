@@ -14,6 +14,17 @@ struct OpenApps: Sendable {
         return await ProcessEnds.ends(process, within: patience)
     }
 
+    func stillRunning(afterAsking processes: Set<pid_t>) async -> Set<pid_t> {
+        await withTaskGroup(of: pid_t?.self) { group in
+            for process in processes {
+                group.addTask { await quits(process) ? nil : process }
+            }
+            return await group.reduce(into: []) { left, process in
+                if let process { left.insert(process) }
+            }
+        }
+    }
+
     /// Whether the person sees `process` as an open app: one with its icon in the Dock, or one that can be in the menu
     /// bar alone, as no helper inside another app or a Library is.
     static func isOpen(_ process: pid_t) -> Bool {

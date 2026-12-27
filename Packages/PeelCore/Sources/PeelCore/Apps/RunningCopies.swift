@@ -34,6 +34,13 @@ public enum RunningCopies {
             )
         }
 
+        func isABackgroundProgram(ofInputMethod app: URL) -> Bool {
+            guard OpenFiles.isAnInputMethod(app), !isRegularApp, let bundleURL else { return false }
+            return PathComponents.isPath(
+                PathPattern.comparablePath(of: bundleURL), atOrInside: PathPattern.comparablePath(of: app)
+            )
+        }
+
         /// True for part of macOS, which starts it again when needed. macOS 27 starts Siri AI from the system's own
         /// Applications folder with no icon in the Dock, and the content processes of WebKit come with no place.
         var isPartOfMacOS: Bool {
@@ -99,7 +106,7 @@ public enum RunningCopies {
 
     /// The processes of `app` among `running` that quit before its files move: those `belonging(to:)` finds, but for
     /// an extension inside the app, which its host keeps running and the move ends once the app is in the Trash, and
-    /// for the background programs launchd runs as its jobs, which the move stops.
+    /// for the background programs launchd runs as its jobs or macOS as an input method, which the move ends too.
     @concurrent
     public static func toQuit(
         beforeMoving app: InstalledApp,
@@ -108,7 +115,7 @@ public enum RunningCopies {
         keptByJobs jobs: @Sendable ([URL]) async -> Set<pid_t> = { await keptRunningByJobs(inside: $0) }
     ) async -> [Process] {
         let own = belonging(to: app, among: running, installedApps: installedApps)
-            .filter { !$0.isAnExtension(inside: app.url) }
+            .filter { !$0.isAnExtension(inside: app.url) && !$0.isABackgroundProgram(ofInputMethod: app.url) }
         guard !own.isEmpty else { return [] }
         let kept = await jobs([app.url])
         return own.filter { !kept.contains($0.identifier) }

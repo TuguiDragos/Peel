@@ -120,6 +120,31 @@ struct RunningCopiesTests {
         #expect(asked.withLock { $0 } == 1)
     }
 
+    @Test func anInputMethodIsLeftToTheMoveButNotItsWindowsNorItsHelpersElsewhere() async {
+        let app = InstalledApp(
+            url: URL(filePath: "/Library/Input Methods/Kana.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.kana",
+            name: "Kana"
+        )
+        func process(_ identifier: pid_t, at path: String, isRegularApp: Bool = false) -> RunningCopies.Process {
+            RunningCopies.Process(
+                identifier: identifier, bundleIdentifier: "org.example.kana.\(identifier)",
+                bundleURL: URL(filePath: path, directoryHint: .isDirectory), isRegularApp: isRegularApp
+            )
+        }
+        let running = [
+            process(1, at: "/Library/Input Methods/Kana.app"),
+            process(2, at: "/Library/Input Methods/Kana.app/Contents/Resources/Words.app", isRegularApp: true),
+            process(3, at: "/Library/Application Support/Kana/Updater.app"),
+        ]
+
+        let asked = await RunningCopies.toQuit(
+            beforeMoving: app, among: running, installedApps: [app], keptByJobs: { _ in [] }
+        )
+
+        #expect(asked.map(\.identifier) == [2, 3])
+    }
+
     private let chrome = InstalledApp(
         url: URL(filePath: "/Applications/Google Chrome.app", directoryHint: .isDirectory),
         bundleIdentifier: "com.google.Chrome",

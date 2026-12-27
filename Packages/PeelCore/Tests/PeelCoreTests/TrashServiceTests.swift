@@ -523,6 +523,125 @@ struct TrashServiceTests {
         #expect(result.jobsNotStarted == [JobNotStarted(label: job.label, reason: .mayRunNotKnown)])
     }
 
+    /// An input method with its program and a job of its own, both running, moved by a service that asks its programs
+    /// to quit: each does, unless `quits` is false.
+    private struct InputMethodInUse {
+        let bundle: URL
+        let program: Process
+        let converter: Process
+        let job: LaunchdCleanup.Running
+        let asked = Asked()
+        let launchd = Launchd()
+
+        actor Asked {
+            private(set) var programs: [Set<pid_t>] = []
+            func note(_ asked: Set<pid_t>) { programs.append(asked) }
+        }
+
+        func service(in directory: borrowing TemporaryDirectory, quits: Bool = true) throws -> TrashService {
+            let trash = try directory.directory("home/.Trash")
+            let move: @Sendable (URL) throws -> URL = { url in
+                let destination = trash.appending(path: url.lastPathComponent)
+                try FileManager.default.moveItem(at: url, to: destination)
+                return destination
+            }
+            return TrashService(
+                environment: SearchEnvironment(
+                    homeDirectory: directory.url.appending(path: "home", directoryHint: .isDirectory),
+                    rootDirectory: directory.url.appending(path: "root", directoryHint: .isDirectory)
+                ),
+                startJob: { [launchd] job, _ in await launchd.start(job); return .done },
+                moveThroughHelper: answered { urls in
+                    TrashResult(trashed: urls.compactMap { url in
+                        (try? move(url)).map { TrashedItem(originalURL: url, trashedURL: $0, date: .now) }
+                    })
+                },
+                runningInside: { [job] _ in [job] },
+                stopRunning: { [launchd, converter] jobs, _ in await launchd.stop(jobs, ending: converter) },
+                quitPrograms: { [asked] programs in
+                    await asked.note(programs)
+                    guard quits else { return programs }
+                    return await OpenApps(askToQuit: { kill($0, SIGTERM) }).stillRunning(afterAsking: programs)
+                },
+                moveToTrash: move
+            )
+        }
+    }
+
+    private func inputMethodInUse(
+        in directory: borrowing TemporaryDirectory, folder: String = "home/Library/Input Methods"
+    ) throws -> InputMethodInUse {
+        let programs = try directory.runningPrograms([
+            "\(folder)/Kana.app/Contents/MacOS/Kana",
+            "\(folder)/Kana.app/Contents/Resources/Converter.app/Contents/MacOS/Converter",
+        ])
+        let label = "org.example.kana.converter"
+        return InputMethodInUse(
+            bundle: directory.url.appending(path: "\(folder)/Kana.app", directoryHint: .isDirectory),
+            program: programs[0], converter: programs[1],
+            job: LaunchdCleanup.Running(
+                label: label, isDaemon: false, pid: programs[1].processIdentifier,
+                plist: try launchdPlist("home/Library/LaunchAgents/\(label).plist", in: directory)
+            )
+        )
+    }
+
+    enum WayToMove: CaseIterable { case asTheUser, throughTheHelper, amongTheFilesOfAnApp, withNoHelper }
+
+    @Test(arguments: WayToMove.allCases)
+    func movesAnInputMethodOnceItsProgramHasQuitAndItsJobStopped(_ way: WayToMove) async throws {
+        let directory = try TemporaryDirectory()
+        let method = try inputMethodInUse(in: directory)
+        defer { [method.program, method.converter].forEach { $0.terminate() } }
+        let service = try method.service(in: directory)
+
+        let result = switch way {
+        case .asTheUser: await service.trash([method.bundle], usingHelperFor: [])
+        case .throughTheHelper: await service.trash([method.bundle], usingHelperFor: [method.bundle])
+        case .amongTheFilesOfAnApp:
+            await service.trash(
+                apps: [], thenFiles: { _ in [method.bundle] }, usingHelperFor: [], lettingTheirProgramsRun: []
+            )
+        case .withNoHelper: await service.trash([method.bundle])
+        }
+
+        #expect(result.trashed.map(\.originalURL) == [method.bundle])
+        #expect(result.failures.isEmpty)
+        #expect(await method.asked.programs == [[method.program.processIdentifier]])
+        #expect(await method.launchd.stopped == [method.job.label])
+        #expect(await method.launchd.started == [method.job.label])
+    }
+
+    @Test func anInputMethodWhoseProgramDoesNotQuitStaysAndSoDoesItsJob() async throws {
+        let directory = try TemporaryDirectory()
+        let method = try inputMethodInUse(in: directory)
+        defer { [method.program, method.converter].forEach { $0.terminate() } }
+
+        let result = await (try method.service(in: directory, quits: false)).trash([method.bundle])
+
+        #expect(result.failures == [TrashFailure(url: method.bundle, reason: .heldOpen(by: ["Kana"]))])
+        #expect(await method.launchd.stopped.isEmpty)
+    }
+
+    @Test func asksNoProgramToQuitForAnInputMethodAnotherOneHoldsNorForWhatIsNone() async throws {
+        let directory = try TemporaryDirectory()
+        let held = try inputMethodInUse(in: directory)
+        let elsewhere = try inputMethodInUse(in: directory, folder: "home/Library/Application Support")
+        let written = try directory.file("home/Library/Input Methods/Kana.app/Contents/Resources/words")
+        let writer = try directory.runningProgram("bin/writer", arguments: ["-"], writingTo: written)
+        defer {
+            [writer, held.program, held.converter, elsewhere.program, elsewhere.converter].forEach { $0.terminate() }
+        }
+
+        for method in [held, elsewhere] {
+            let result = await (try method.service(in: directory)).trash([method.bundle])
+
+            #expect(result.failures.map(\.url) == [method.bundle])
+            #expect(await method.asked.programs.isEmpty)
+            #expect(await method.launchd.stopped.isEmpty)
+        }
+    }
+
     @Test func resetsThePrivacyOfAnAppOnlyItsOwnBackgroundProgramKeepsInPlace() async throws {
         let directory = try TemporaryDirectory()
         let (app, agent, _, job) = try appRunningItsAgent(in: directory)

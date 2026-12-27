@@ -1109,6 +1109,14 @@ Every change is below, in detail.
   read.
 - An extension shows its new name after an update of its app while Peel is open. It kept the old one until Peel quit.
 
+#### Plug-ins
+
+- An input method moves to the Trash even while it is running, from Plug-ins, from any other page, and with `peel`: Peel
+  asks it to quit and stops its launch jobs first. Peel said to remove it from the input sources and try again, but
+  macOS leaves an input method running after that too, so it never moved.
+- The question before an input method moves says that you can no longer type with it. It said that apps using it may
+  stop working.
+
 #### Every page
 
 - An item locked in Finder, itself or the folder it is in, is left alone with the reason and how to unlock it, on every

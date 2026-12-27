@@ -201,12 +201,25 @@ struct OpenFiles {
         if mayBeAnAttachedDiskImage(url) { return .attachedImagesNotKnown }
         let isAnApp = AppBundleLayout.isAnApp(url)
         let holding = holding(names, isAnApp: isAnApp, lettingItsProgramsRun: lettingItsProgramsRun)
-        // An input method runs from its own bundle while it is one of the input sources, which System Settings removes.
-        if Self.isAnInputMethod(url), !holding.isEmpty,
-           holding.allSatisfy({ $0.hold == .runs && $0.owner == .thisAccount }) {
+        let own = Self.own(holding)
+        if Self.isAnInputMethod(url), !own.isSubset(of: jobs), holding.allSatisfy({ own.contains($0.pid) }) {
             return .inUseAsAnInputSource
         }
         return Self.refusal(heldBy: holding.map(holder))
+    }
+
+    func refusal(of url: URL, heldBy processes: Set<pid_t>) -> TrashFailure.Reason? {
+        Self.refusal(
+            heldBy: holding(url, lettingItsProgramsRun: false).filter { processes.contains($0.pid) }.map(holder)
+        )
+    }
+
+    func ownPrograms(of url: URL) -> Set<pid_t> {
+        Self.own(holding(url, lettingItsProgramsRun: false))
+    }
+
+    private static func own(_ holding: [File]) -> Set<pid_t> {
+        Set(holding.filter { $0.hold == .runs && $0.owner == .thisAccount }.map(\.pid))
     }
 
     private func holder(of file: File) -> Holder {

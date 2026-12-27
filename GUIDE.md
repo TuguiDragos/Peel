@@ -391,13 +391,14 @@ Extensions lists app extensions and system extensions. For each one it shows:
 
 Plug-ins lists the plug-ins in the Library folders made for them, from audio units and camera plug-ins to Quick
 Look. Each is shown with the installed app that claims it, or with an app Peel once saw on this Mac that is now
-gone, when the plug-in carries its identifier. You can move each to the Trash. Peel first says one of 4 things:
+gone, when the plug-in carries its identifier. You can move each to the Trash. Peel first says one of 5 things:
 
 - that apps using it may stop working
 - that macOS loads a camera plug-in only once legacy video device support has been restored in macOS Recovery
 - that nothing loads it: macOS no longer loads a Quick Look generator, an old Internet plug-in such as Flash, or a
   contextual menu item, and it loads some kinds of plug-ins only from `/Library`
 - that a Quick Action leaves the Services menu and Quick Actions, and may be one somebody made in Automator
+- that you can no longer type with an input method, which Peel quits first if it is running
 
 An input method that is an app moves from here by itself. To remove it with its settings and data, drop it on the
 Peel icon in the Dock, or Control-click it in Finder and choose Uninstall with Peel.

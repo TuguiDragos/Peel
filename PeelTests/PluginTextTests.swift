@@ -111,6 +111,18 @@ struct PluginTextTests {
         ])
     }
 
+    @Test func saysPeelQuitsAnInputMethodThatRuns() {
+        var kana = plugin("/Library/Input Methods/Kana.app", name: "Kana", forAllUsers: true, category: .inputMethods)
+        kana.origin = .installedApp(name: "Example")
+        kana.staysInTheTrash = true
+
+        #expect(kana.whenMoved.map { String(localized: $0) } == [
+            String(localized: "You can no longer type with it. If it is running, Peel quits it first."),
+            String(localized: "History cannot put it back, but you can drag it out of the Trash in Finder."),
+            String(localized: "Every account on this Mac has it, so moving it takes it from all of them."),
+        ])
+    }
+
     @Test func aPlugInThatStaysInTheTrashSaysHowToGetItBack() {
         var named = plugin("/Library/Audio/Plug-Ins/Components/Echo.component", name: "Echo", forAllUsers: true)
         named.origin = .installedApp(name: "Example")

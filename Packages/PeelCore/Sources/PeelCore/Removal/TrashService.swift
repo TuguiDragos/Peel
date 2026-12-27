@@ -472,6 +472,8 @@ public struct TrashService: Sendable {
     )
     typealias PutBackDockTiles = @Sendable (_ items: [URL]) async -> Void
     typealias RunningInside = @Sendable (_ app: URL) async -> [LaunchdCleanup.Running]
+    /// Answers the ones still running.
+    typealias QuitPrograms = @Sendable (Set<pid_t>) async -> Set<pid_t>
     typealias RunningJobs = @Sendable () async -> Set<pid_t>
     typealias StopRunning = @Sendable ([LaunchdCleanup.Running], _ canUseHelper: Bool) async -> [LaunchdCleanup.Running]
     typealias RegistrationAtLogin = @Sendable (_ app: URL) async -> StartsAtLogin.Registration?
@@ -495,6 +497,7 @@ public struct TrashService: Sendable {
     private let putBackDockTiles: PutBackDockTiles
     private let runningInside: RunningInside
     private let stopRunning: StopRunning
+    private let quitPrograms: QuitPrograms
     private let runningJobs: RunningJobs
     private let registrationAtLogin: RegistrationAtLogin
     private let registerApp: RegisterApp
@@ -530,6 +533,7 @@ public struct TrashService: Sendable {
             putBackDockTiles: { await DockTiles().putBack($0) },
             runningInside: { await LaunchdCleanup.running(inside: $0, environment: environment) },
             stopRunning: { await LaunchdCleanup.stop($0, canUseHelper: $1, openApps: OpenApps()) },
+            quitPrograms: { await OpenApps().stillRunning(afterAsking: $0) },
             runningJobs: { await Launchctl.runningJobs() },
             registrationAtLogin: { await StartsAtLogin.registration(of: $0) },
             registerApp: { app in _ = LSRegisterURL(app as CFURL, true) },
@@ -542,9 +546,9 @@ public struct TrashService: Sendable {
         )
     }
 
-    /// For tests. Unless a test passes its own, it stops and starts no launchd job, asks launchd nothing, forgets no
-    /// preference domain, registers no app with Launch Services, acts as if there were no helper, changes no Dock,
-    /// writes no journal, ends no app extension, makes no Trash, and reads no signature.
+    /// For tests. Unless a test passes its own, it stops and starts no launchd job, asks launchd nothing, asks no
+    /// program to quit, forgets no preference domain, registers no app with Launch Services, acts as if there were no
+    /// helper, changes no Dock, writes no journal, ends no app extension, makes no Trash, and reads no signature.
     init(
         environment: SearchEnvironment,
         exclusions: Exclusions = .none,
@@ -558,6 +562,7 @@ public struct TrashService: Sendable {
         putBackDockTiles: @escaping PutBackDockTiles = { _ in },
         runningInside: @escaping RunningInside = { _ in [] },
         stopRunning: @escaping StopRunning = { _, _ in [] },
+        quitPrograms: @escaping QuitPrograms = { $0 },
         runningJobs: @escaping RunningJobs = { [] },
         registrationAtLogin: @escaping RegistrationAtLogin = { _ in nil },
         registerApp: @escaping RegisterApp = { _ in },
@@ -581,6 +586,7 @@ public struct TrashService: Sendable {
             putBackDockTiles: putBackDockTiles,
             runningInside: runningInside,
             stopRunning: stopRunning,
+            quitPrograms: quitPrograms,
             runningJobs: runningJobs,
             registrationAtLogin: registrationAtLogin,
             registerApp: registerApp,
@@ -605,6 +611,7 @@ public struct TrashService: Sendable {
         putBackDockTiles: @escaping PutBackDockTiles,
         runningInside: @escaping RunningInside,
         stopRunning: @escaping StopRunning,
+        quitPrograms: @escaping QuitPrograms,
         runningJobs: @escaping RunningJobs,
         registrationAtLogin: @escaping RegistrationAtLogin,
         registerApp: @escaping RegisterApp,
@@ -630,6 +637,7 @@ public struct TrashService: Sendable {
         self.putBackDockTiles = putBackDockTiles
         self.runningInside = runningInside
         self.stopRunning = stopRunning
+        self.quitPrograms = quitPrograms
         self.runningJobs = runningJobs
         self.registrationAtLogin = registrationAtLogin
         self.registerApp = registerApp
@@ -657,6 +665,7 @@ public struct TrashService: Sendable {
             putBackDockTiles: putBackDockTiles,
             runningInside: runningInside,
             stopRunning: stopRunning,
+            quitPrograms: quitPrograms,
             runningJobs: runningJobs,
             registrationAtLogin: registrationAtLogin,
             registerApp: registerApp,
@@ -724,7 +733,7 @@ public struct TrashService: Sendable {
 
     /// Why each of `apps` would not move now in an uninstall, by the checks its move makes: the guard, History, a lock
     /// on the bundle, which nobody can rename, root included, and the programs holding it, unless only the app's own
-    /// background programs do, which the move stops first. An app missing from the answer would move.
+    /// background programs do, which the move ends first. An app missing from the answer would move.
     @concurrent
     package func refusalsNow(
         ofApps apps: [URL],
@@ -743,7 +752,7 @@ public struct TrashService: Sendable {
             }
             let mayRun = running.contains(app)
             guard let held = openFiles.refusal(of: app, lettingItsProgramsRun: mayRun) else { continue }
-            if held.isHeldByPrograms, await jobsHoldingOnly(app, in: openFiles, lettingItsProgramsRun: mayRun) != nil {
+            if held.isHeldByPrograms, await ownPrograms(holding: app, in: openFiles, lettingThemRun: mayRun) != nil {
                 continue
             }
             refusals[app] = held
@@ -778,7 +787,12 @@ public struct TrashService: Sendable {
         refusing: (@Sendable (URL) -> TrashFailure.Reason?)? = nil
     ) async -> TrashResult {
         if let refused = refusingAllWhileHistoryCannotBeRead(urls) { return refused }
-        return await trash(urls, ownedBy: owner, removal: UUID(), lettingTheirProgramsRun: [], refusing: refusing)
+        let removal = UUID()
+        var result = await trash(
+            urls, ownedBy: owner, removal: removal, lettingTheirProgramsRun: [], refusing: refusing
+        )
+        await moveInputMethodsAgain(&result, usingHelperFor: [], removal: removal, refusing: refusing)
+        return result
     }
 
     /// Moves files Peel made for itself, which History never lists, such as a copy of settings it could not
@@ -980,10 +994,15 @@ public struct TrashService: Sendable {
         refusing: (@Sendable (URL) -> TrashFailure.Reason?)? = nil
     ) async -> TrashResult {
         await PrivilegedHelper.withOneConsent {
-            await trash(
-                urls, usingHelperFor: privilegedURLs, removal: UUID(), lettingTheirProgramsRun: running,
+            let removal = UUID()
+            var result = await trash(
+                urls, usingHelperFor: privilegedURLs, removal: removal, lettingTheirProgramsRun: running,
                 refusing: refusing
             )
+            await moveInputMethodsAgain(
+                &result, usingHelperFor: privilegedURLs, removal: removal, refusing: refusing
+            )
+            return result
         }
     }
 
@@ -1027,7 +1046,7 @@ public struct TrashService: Sendable {
             ? TrashResult()
             : await trash(apps, usingHelperFor: privilegedURLs, removal: removal, lettingTheirProgramsRun: running)
         let stopped = await moveAgain(
-            &result, onceTheirJobsStop: apps, usingHelperFor: privilegedURLs, removal: removal,
+            &result, onceTheirProgramsEnd: apps, usingHelperFor: privilegedURLs, removal: removal,
             lettingTheirProgramsRun: running
         )
         let moved = Set(result.trashed.map(\.originalURL))
@@ -1046,11 +1065,13 @@ public struct TrashService: Sendable {
             result.jobsNotStarted += await startAgain(stopped, unlessMoved: [])
             return result
         }
-        let more = await trash(
+        var more = await trash(
             rest, usingHelperFor: privilegedURLs, removal: removal, lettingTheirProgramsRun: [], refusing: refusing
         )
+        await moveInputMethodsAgain(&more, usingHelperFor: privilegedURLs, removal: removal, refusing: refusing)
         result.trashed += more.trashed
         result.failures += more.failures
+        result.jobsNotStarted += more.jobsNotStarted
         let filesMoved = Set(more.trashed.map(\.originalURL))
         result.note(stopped.compactMap(\.job).filter { filesMoved.contains($0.plist) })
         result.jobsNotStarted += await startAgain(stopped, unlessMoved: filesMoved)
@@ -1076,24 +1097,50 @@ public struct TrashService: Sendable {
         return result
     }
 
-    /// Moves again each of `apps` that only its own background programs kept from moving, once their jobs are stopped,
-    /// and answers the jobs stopped for an app that then moved. Nothing is stopped while anything else holds the app.
-    private func moveAgain(
+    /// macOS starts the program of an input method once the person types with it, and leaves it running for good with
+    /// no window to quit it from, so the move ends it, whatever page asked.
+    private func moveInputMethodsAgain(
         _ result: inout TrashResult,
-        onceTheirJobsStop apps: [URL],
         usingHelperFor privilegedURLs: Set<URL>,
         removal: UUID,
-        lettingTheirProgramsRun running: Set<URL>
+        refusing: (@Sendable (URL) -> TrashFailure.Reason?)?
+    ) async {
+        let stayed = result.failures.map(\.url).filter(OpenFiles.isAnInputMethod)
+        let stopped = await moveAgain(
+            &result, onceTheirProgramsEnd: stayed, usingHelperFor: privilegedURLs, removal: removal,
+            lettingTheirProgramsRun: [], refusing: refusing
+        )
+        result.jobsNotStarted += await startAgain(stopped, unlessMoved: Set(result.trashed.map(\.originalURL)))
+    }
+
+    /// Moves again each of `apps` that only its own background programs kept from moving, once they have ended, and
+    /// answers the jobs stopped for an app that then moved. Nothing ends while anything else holds the app.
+    private func moveAgain(
+        _ result: inout TrashResult,
+        onceTheirProgramsEnd apps: [URL],
+        usingHelperFor privilegedURLs: Set<URL>,
+        removal: UUID,
+        lettingTheirProgramsRun running: Set<URL>,
+        refusing: (@Sendable (URL) -> TrashFailure.Reason?)? = nil
     ) async -> [LaunchdCleanup.Running] {
         var stoppedForMovedApps: [LaunchdCleanup.Running] = []
         for app in apps {
             guard let index = result.failures.firstIndex(where: { $0.url == app }),
-                  result.failures[index].reason.isHeldByPrograms,
-                  let jobs = await jobsHoldingOnly(app, in: OpenFiles(), lettingItsProgramsRun: running.contains(app))
+                  result.failures[index].reason.isHeldByPrograms
             else { continue }
-            let stopped = await stopRunning(jobs, true)
+            let openFiles = OpenFiles()
+            guard let own = await ownPrograms(holding: app, in: openFiles, lettingThemRun: running.contains(app))
+            else { continue }
+            let left = own.others.isEmpty ? [] : await quitPrograms(own.others)
+            guard left.isEmpty else {
+                let reason = openFiles.refusal(of: app, heldBy: left) ?? result.failures[index].reason
+                result.failures[index] = TrashFailure(url: app, reason: reason)
+                continue
+            }
+            let stopped = await stopRunning(own.jobs, true)
             let again = await trash(
-                [app], usingHelperFor: privilegedURLs, removal: removal, lettingTheirProgramsRun: running
+                [app], usingHelperFor: privilegedURLs, removal: removal, lettingTheirProgramsRun: running,
+                refusing: refusing
             )
             if again.trashed.contains(where: { $0.originalURL == app }) {
                 result.failures.remove(at: index)
@@ -1107,17 +1154,20 @@ public struct TrashService: Sendable {
         return stoppedForMovedApps
     }
 
-    /// The background programs running from inside `app` when nothing else holds it, or nil when anything else holds it
-    /// too, or nothing does.
-    private func jobsHoldingOnly(
-        _ app: URL,
+    /// The background programs running from inside `app` when nothing else holds it, by its jobs and, for an input
+    /// method, the others macOS runs. Nil when anything else holds it too, or nothing does.
+    private func ownPrograms(
+        holding app: URL,
         in openFiles: OpenFiles,
-        lettingItsProgramsRun: Bool
-    ) async -> [LaunchdCleanup.Running]? {
-        let holders = openFiles.processes(holding: app, lettingItsProgramsRun: lettingItsProgramsRun)
+        lettingThemRun: Bool
+    ) async -> (jobs: [LaunchdCleanup.Running], others: Set<pid_t>)? {
+        let holders = openFiles.processes(holding: app, lettingItsProgramsRun: lettingThemRun)
         guard !holders.isEmpty else { return nil }
         let jobs = await runningInside(app).filter { !$0.processes.isDisjoint(with: holders) }
-        return holders.isSubset(of: jobs.reduce(into: Set()) { $0.formUnion($1.processes) }) ? jobs : nil
+        let others = holders.subtracting(jobs.flatMap(\.processes))
+        guard others.isEmpty || OpenFiles.isAnInputMethod(app) && others.isSubset(of: openFiles.ownPrograms(of: app))
+        else { return nil }
+        return (jobs, others)
     }
 
     /// Starts again each of `jobs` launchd reads from a file that did not move: stopped so their app could move, they
