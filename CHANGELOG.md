@@ -992,8 +992,9 @@ Every change is below, in detail.
 #### Duplicates
 
 - A copy in a folder where an app finds its files by their place stays, with the name of the app: a vault of Obsidian, a
-  graph of Logseq, a library of calibre, the data folder of Zotero, or a project of Ableton Live. Peel suggested moving
-  it when your other copy was older, and the note then showed no image. No such folder is offered whole either.
+  graph of Logseq, a library of calibre, the data folder of Zotero, a project of Ableton Live, the folder of a
+  VirtualBox machine, a prefix of Wine, or the games of Steam. Peel suggested moving it when your other copy was older,
+  and the note then showed no image, or the game did not start. No such folder is offered whole either.
 - While Peel reads the copies again right before a move, the bar says how much it has read and offers Stop, and a quit
   ends the reading, which leaves every copy where it is. Nothing could stop it, and a quit waited for all of it and then
   moved the copies. `peel duplicates --remove` says how much it has read too, and Control-C ends it there.

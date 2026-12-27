@@ -58,7 +58,7 @@ struct FolderDuplicates: Sendable {
         var heldBack: HoldBack?
 
         var isAnApps: Bool {
-            AppWithItsOwnFolder.marking { mark in
+            AppWithItsOwnFolder.keeping(url.lastPathComponent) { mark in
                 let names = mark.split(separator: "/", maxSplits: 1).map(String.init)
                 let child = children.first { $0.name == names[0] }?.folder
                 guard names.count > 1 else { return child != nil || files.contains { $0.name == names[0] } }

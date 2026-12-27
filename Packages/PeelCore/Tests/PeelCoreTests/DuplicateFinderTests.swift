@@ -1441,6 +1441,27 @@ struct DuplicateFinderTests {
         #expect(group.suggestedFiles.isEmpty)
     }
 
+    @Test(arguments: [
+        ("VirtualBox", "Win/Win.vbox", "Win"),
+        ("Wine", "Prefix/system.reg", "Prefix/drive_c/Games/Tide"),
+        ("Steam", "SteamLibrary/steamapps/libraryfolder.vdf", "SteamLibrary/steamapps/common/Tide"),
+    ])
+    func aCopyAMachineOrAGameFindsByItsPlaceStays(app: String, mark: String, folder: String) async throws {
+        let directory = try TemporaryDirectory()
+        let contents = randomData(count: 200_000)
+        let mine = try directory.file("home/Pictures/disk.img", contents: contents)
+        try directory.file("home/Pictures/only here.txt", contents: Data("a".utf8))
+        try directory.file("home/Documents/\(folder)/disk.img", contents: contents)
+        try directory.file("home/Documents/\(mark)", contents: Data("mark".utf8))
+        let earlier = Date.now.addingTimeInterval(-2 * 24 * 3_600)
+        try FileManager.default.setAttributes([.creationDate: earlier], ofItemAtPath: mine.path(percentEncoded: false))
+
+        let group = try #require(try await scan(directory).groups.first)
+
+        #expect(group.files.map(\.keptBy?.name) == [nil, app])
+        #expect(group.suggestedFiles.isEmpty)
+    }
+
     @Test func theGroupsInWhichEveryCopyStaysAreCounted() async throws {
         let directory = try TemporaryDirectory()
         let map = randomData(count: 200_000), film = randomData(count: 300_000)

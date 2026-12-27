@@ -56,10 +56,8 @@ struct FoundAlone {
         if let place { return place }
         if names.starts(with: shared) { return .sharedWithEveryone }
         if DuplicateFinder.isInsideARepository(folder, home: home) { return .inARepository }
-        // Steam keeps its games, and may keep saved games, in `steamapps`, on any disk: its "Moving a Steam
-        // Installation and Games".
-        let isAnApps = appsPlaces.contains(where: names.starts) || lowercased.contains("steamapps")
-            || isInAPackage(folder) || appsFolders.app(atOrAbove: folder) != nil
+        let isAnApps = appsPlaces.contains(where: names.starts) || isInAPackage(folder)
+            || appsFolders.app(atOrAbove: folder) != nil
         return isAnApps ? .keptByAnApp : nil
     }
 

@@ -1489,8 +1489,10 @@ A copy marked Stays is never moved, and its note says why.
   LM Studio, or Hugging Face, is marked Stays with the name of the tool, since the tool looks for it there by name. No
   folder that is such a folder, holds one, or sits in one is offered.
 - **Folders of apps that find files by their place.** The same holds in a vault of Obsidian, a graph of Logseq, a
-  library of calibre, the data folder of Zotero, and a project of Ableton Live. Without its copy there, a note would
-  show no image and a library no book. Peel knows such a folder by what the app keeps at its top, such as `.obsidian`.
+  library of calibre, the data folder of Zotero, a project of Ableton Live, the folder of a VirtualBox machine, a
+  prefix of Wine, and the `steamapps` folder of Steam. Without its copy there, a note would show no image, a library no
+  book, and a machine or a game would not start. Peel knows such a folder by what the app keeps at its top, such as
+  `.obsidian`, and that of Steam by its name.
 - **Keep its copies.** A copy in a folder you keep, chosen in Scan Settings or with `peel duplicates --keep <folder>`,
   stays the same way, and the others of its group can all go. No folder that is that folder, holds it, or sits in it
   is ever moved. The list on screen follows a change of these folders, and Move to Trash waits for it.
@@ -1560,8 +1562,9 @@ open it, which takes an internet connection.
   - a virtual machine, and the disk of one, such as a `.vdi` or a `.vmdk`, wherever it is
   - a file inside a document its app keeps as a folder, such as a Scrivener or Logic Pro project, even once the app is
     gone
-  - a file in the folder of an app that finds its files by their place, such as a vault of Obsidian
-  - the media of the Music and TV apps, the games of Steam on any disk, and what is in an Applications folder
+  - a file in the folder of an app that finds its files by their place, such as a vault of Obsidian or a game of Steam,
+    on any disk
+  - the media of the Music and TV apps, and what is in an Applications folder
   - a file a program has open, a disk image that is open, and a download that changed in the last day
   - an encrypted disk image, which holds what you put in it
   - a file in a repository, which may be part of the work of a project, and a file in Shared, which belongs to every
