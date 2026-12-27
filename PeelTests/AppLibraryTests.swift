@@ -927,8 +927,10 @@ private nonisolated final class TestClock: Sendable {
         let library = library(with: made.defaults, notesIn: folder, clock: TestClock(homebrewChecked + 60 * 60))
         let checked = homebrewChecked
         let listed = { (latest: String) in
-            HomebrewPackage(name: "tool", kind: .cask, latestVersion: latest, appNames: ["Tool.app"])
-                .noting(lastUpdateCheck: checked)
+            HomebrewPackage(
+                name: "tool", kind: .cask, latestVersion: latest, appNames: ["Tool.app"],
+                quitIdentifiers: ["org.example.tool"]
+            ).noting(lastUpdateCheck: checked)
         }
 
         #expect(await library.reveal([bundle]))

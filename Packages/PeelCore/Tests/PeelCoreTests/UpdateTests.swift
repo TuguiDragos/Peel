@@ -997,7 +997,8 @@ struct UpdateSourceTests {
                 ),
                 casks: [
                     HomebrewPackage(
-                        name: "example", kind: .cask, homepage: page, latestVersion: listed, appNames: ["Example.app"]
+                        name: "example", kind: .cask, homepage: page, latestVersion: listed, appNames: ["Example.app"],
+                        quitIdentifiers: ["com.example.app"]
                     ).noting(lastUpdateCheck: checked),
                 ]
             )
@@ -1034,13 +1035,17 @@ struct UpdateSourceTests {
                 isFromAppStore: fromTheAppStore, isSystemProtected: ofMacOS
             )
         }
-        let listed = HomebrewPackage(name: "example", kind: .cask, latestVersion: "2.0", appNames: ["Example.app"])
+        let listed = HomebrewPackage(
+            name: "example", kind: .cask, latestVersion: "2.0", appNames: ["Example.app"],
+            quitIdentifiers: ["com.example.app"]
+        )
         let installed = HomebrewPackage(
             name: "example", kind: .cask, installedVersion: "2.0", latestVersion: "2.0", appNames: ["Example.app"],
-            appTargets: ["/Applications/Example.app"]
+            appTargets: ["/Applications/Example.app"], quitIdentifiers: ["com.example.app"]
         ).noting(lastUpdateCheck: checked)
         let disabled = HomebrewPackage(
             name: "example", kind: .cask, latestVersion: "2.0", appNames: ["Example.app"],
+            quitIdentifiers: ["com.example.app"],
             retirement: HomebrewRetirement(stage: .disabled, reason: nil, disableDate: nil, replacement: nil)
         )
         let update = UpdateStatus.updateAvailable(version: "2.0", source: .homebrew, releaseNotes: nil)

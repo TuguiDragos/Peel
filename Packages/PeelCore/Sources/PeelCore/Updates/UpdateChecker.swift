@@ -174,14 +174,15 @@ public struct UpdateChecker: Sendable {
         return (status, true)
     }
 
-    /// The cask Homebrew's catalog lists for `app` when Homebrew didn't install this copy: one its bundle proves
-    /// (`CaskEvidence.proves`). An app from the App Store or Setapp, or one that came with macOS, is kept current by
-    /// them, in versions of their own, so the catalog says nothing of it.
+    /// The cask Homebrew's catalog lists for `app` when Homebrew didn't install this copy: one its bundle proves, whose
+    /// version can be the app's (`CaskEvidence.listsAVersion(_:of:)`). An app from the App Store or Setapp, or one that
+    /// came with macOS, is kept current by them, in versions of their own, so the catalog says nothing of it.
     public static func catalogCask(for app: InstalledApp, in casks: [HomebrewPackage]) -> HomebrewPackage? {
         guard !app.isFromAppStore, !app.isFromSetapp, !app.isSystemProtected,
-              CaskEvidence.installedCask(for: app, in: casks) == nil
+              CaskEvidence.installedCask(for: app, in: casks) == nil,
+              let cask = CaskEvidence.cask(for: app, in: casks), CaskEvidence.listsAVersion(cask, of: app)
         else { return nil }
-        return CaskEvidence.cask(for: app, in: casks)
+        return cask
     }
 
     /// What the version `cask` lists says at `now` of a copy Homebrew didn't install, at `appVersion`: an update when

@@ -605,6 +605,9 @@ Every change is below, in detail.
 - An app that updates itself and that Homebrew installed with a package, as it installs Microsoft Office and Zoom, is
   no longer reported up to date whatever its version. Homebrew never compares such a cask, so Peel asks the source of
   the app itself, and says that it cannot check when there is none. `peel updates` says the same.
+- An app Homebrew did not install no longer takes the version and the page of another product whose app has the same
+  name. Quiet, the Markdown editor, was said to have an update of Quiet, the messenger. A cask that names nothing of its
+  app but the file now answers only while its version and the version of the app begin with the same number.
 - Moving two copies of an app together no longer resets the privacy permissions they share when one of the
   copies stays, such as a locked one. Copies that go together are reset once.
 - On a Mac too busy to read the apps that come with macOS in time, Peel went on with only some of them until it

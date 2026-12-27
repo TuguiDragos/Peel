@@ -606,7 +606,7 @@ private final class DroppedProtocol: URLProtocol, @unchecked Sendable {
             [
                 HomebrewPackage(
                     name: "example", kind: .cask, latestVersion: latest, appNames: ["Example.app"],
-                    appUpdatesItself: true
+                    quitIdentifiers: ["com.example.app"], appUpdatesItself: true
                 ).noting(lastUpdateCheck: checked).noting(settings),
             ]
         }

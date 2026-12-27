@@ -155,6 +155,31 @@ struct KnownCasksTests {
         #expect(CaskEvidence.proves(electron, isThe: atlas))
     }
 
+    /// Quiet is a Markdown editor and, as another product, a messenger, whose cask names no identifier at all.
+    @Test func aCaskKnownOnlyByAFileNameSpeaksOfNoVersionThatBeginsAnotherWay() {
+        func copy(at version: String?) -> InstalledApp {
+            InstalledApp(
+                url: URL(filePath: "/Applications/Hush.app"), bundleIdentifier: "org.example.hush", name: "Hush",
+                version: version
+            )
+        }
+        func cask(quitting identifiers: [String] = [], receipts: Set<String> = []) -> HomebrewPackage {
+            HomebrewPackage(
+                name: "hush", kind: .cask, latestVersion: "11.3.1", appNames: ["Hush.app"],
+                leftoverPatterns: ["~/Library/Application Support/Hush"], quitIdentifiers: identifiers,
+                packageIdentifiers: ["org.example.hush.pkg"]
+            ).noting(receipts: receipts).noting(lastUpdateCheck: .now)
+        }
+
+        #expect(UpdateChecker.catalogCask(for: copy(at: "0.2.16"), in: [cask()]) == nil)
+        #expect(UpdateChecker.catalogCask(for: copy(at: "12.0.1"), in: [cask()]) == nil)
+        #expect(UpdateChecker.catalogCask(for: copy(at: nil), in: [cask()]) == nil)
+        #expect(UpdateChecker.catalogCask(for: copy(at: "11.0.2"), in: [cask()]) != nil)
+        #expect(UpdateChecker.catalogCask(for: copy(at: "0.2.16"), in: [cask(quitting: ["org.example.hush"])]) != nil)
+        #expect(UpdateChecker.catalogCask(for: copy(at: "0.2.16"), in: [cask(receipts: ["org.example.hush.pkg"])]) != nil)
+        #expect(CaskEvidence.proves(cask(), isThe: copy(at: "0.2.16")), "its paths are still looked at")
+    }
+
     @Test func asksForEveryLineOfAGuessedCask() {
         let fox = app("Fox", "org.example.fox")
         let known: Set<String> = ["fox", "fox@esr", "fox@beta", "foxtrot", "other@esr"]

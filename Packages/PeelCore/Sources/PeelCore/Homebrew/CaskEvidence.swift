@@ -65,7 +65,6 @@ public struct CaskEvidence: Sendable, Hashable {
         if let installed = proving.first(where: { $0.installedVersion != nil }) { return installed }
         guard proving.count > 1 else { return proving.first }
         let isPlain = { (cask: HomebrewPackage) in !cask.name.contains("@") }
-        let major = { (version: String?) in version.flatMap { Int($0.prefix { $0.isASCII && $0.isNumber }) } }
         guard let copy = major(app.version) else { return proving.first(where: isPlain) ?? proving.first }
         let atIt = proving.filter { $0.latestVersion.map(UpdateStatus.shownVersion(of:)) == app.version }
         if let line = atIt.first(where: isPlain) ?? atIt.first { return line }
@@ -75,6 +74,17 @@ public struct CaskEvidence: Sendable, Hashable {
         let numbered = lines.filter { isANumberedLine($0.cask.name) }
         guard numbered.isEmpty else { return numbered.filter { $0.major < copy }.max { $0.major < $1.major }?.cask }
         return lines.first { isPlain($0.cask) && copy < $0.major }?.cask
+    }
+
+    /// Whether the version `cask` lists says something of `app`, which `proves(_:isThe:)` found to be the cask's. When
+    /// only a file name says so, another product can have that name, so both versions must begin with the same number.
+    static func listsAVersion(_ cask: HomebrewPackage, of app: InstalledApp) -> Bool {
+        guard identifiers(of: cask).isEmpty, !provesByItsIdentifier(cask, isThe: app) else { return true }
+        return major(app.versionItRuns).map { $0 == major(cask.latestVersion) } ?? false
+    }
+
+    private static func major(_ version: String?) -> Int? {
+        version.flatMap { Int($0.prefix { $0.isASCII && $0.isNumber }) }
     }
 
     /// Whether a cask's token names an older major line of its product, as `parallels@19` does: what follows its `@`
@@ -125,11 +135,9 @@ public struct CaskEvidence: Sendable, Hashable {
     static func proves(_ cask: HomebrewPackage, isThe app: InstalledApp) -> Bool {
         guard cask.kind == .cask else { return false }
         let identifier = app.bundleIdentifier?.lowercased()
-        let quits = cask.quitIdentifiers.map { $0.lowercased() }
 
         // A bundle's file name is whatever its maker called it, and two real casks install a `Caffeine.app`.
-        // So the name counts unless the identifiers the cask goes by, those it quits or else those its paths are
-        // named for, are all some other maker's.
+        // So the name counts unless the identifiers the cask goes by are all some other maker's.
         let bundleName = app.url.lastPathComponent
         if cask.appNames.contains(where: { $0.caseInsensitiveCompare(bundleName) == .orderedSame }) {
             let maker = identifier.flatMap(Identifier.vendor(of:))
@@ -137,7 +145,7 @@ public struct CaskEvidence: Sendable, Hashable {
                 identifier.map { HomebrewPackage.quitting(named, quits: $0) || named.hasPrefix($0 + ".") } == true
                     || maker != nil && Identifier.vendor(of: named) == maker
             }
-            let goesBy = quits.isEmpty ? identifiers(namingThePathsOf: cask) : quits
+            let goesBy = identifiers(of: cask)
             if goesBy.isEmpty || goesBy.contains(where: isTheAppsOrItsMakers) {
                 return true
             }
@@ -184,6 +192,12 @@ public struct CaskEvidence: Sendable, Hashable {
             else { return false }
             return !place.isOnADiskNotConnected && place.isMissing
         }
+    }
+
+    /// The identifiers `cask` goes by, lowercased: those it quits, or else those its paths are named for.
+    private static func identifiers(of cask: HomebrewPackage) -> [String] {
+        cask.quitIdentifiers.isEmpty
+            ? identifiers(namingThePathsOf: cask) : cask.quitIdentifiers.map { $0.lowercased() }
     }
 
     /// The identifiers the last names of `cask`'s paths read as, lowercased, Apple's left out: what a path removes is
