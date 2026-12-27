@@ -6,7 +6,7 @@ public import Foundation
 public enum SearchText {
     public static func matches(_ text: String, _ query: String, locale: Locale = .current) -> Bool {
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
-        let words = query.split(whereSeparator: \.isWhitespace)
+        let words = words(in: query)
         guard !words.isEmpty else { return false }
         return text.split(separator: "\n").contains { line in
             words.allSatisfy { word in
@@ -14,6 +14,10 @@ public enum SearchText {
                     || line.range(of: word, options: options) != nil
             }
         }
+    }
+
+    static func words(in query: String) -> [Substring] {
+        query.split(whereSeparator: \.isWhitespace)
     }
 
     /// The items whose key holds `query`, in their order, worked out off the main actor for keys that are long, such

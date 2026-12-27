@@ -238,6 +238,16 @@ struct FileSearchTests {
         #expect(FileSearch.makeQuery(for: criteria) != nil)
     }
 
+    /// On a Mac with a 12-hour clock, macOS writes a narrow no-break space before AM in the name of a screenshot.
+    @Test func asksForEachWordOfANameOnItsOwn() {
+        #expect(FileSearch.nameClause("budget 2024") == #"kMDItemFSName == "*budget*"cd && kMDItemFSName == "*2024*"cd"#)
+        #expect(FileSearch.nameClause("10.15.32\u{202F}AM") == #"kMDItemFSName == "*10.15.32*"cd && kMDItemFSName == "*AM*"cd"#)
+        #expect(FileSearch.nameClause("iiiii In") == #"kMDItemFSName == "*iiiii*"cd && (kMDItemFSName == "*In*"cd || kMDItemFSName == "*in*"cd)"#, "the letters are counted in each word")
+        var criteria = FileSearchCriteria()
+        criteria.name = "budget in 2024"
+        #expect(FileSearch.makeQuery(for: criteria) != nil)
+    }
+
     @Test func documentsLeaveOutSourceCode() {
         var criteria = FileSearchCriteria()
         criteria.kind = .documents

@@ -1031,6 +1031,9 @@ Every change is below, in detail.
 
 #### File Search
 
+- Words that stand apart in the name of a file find it, in any order, here and in `peel search --name`: "invoice 2024"
+  finds `Invoice March 2024.pdf`. Only the words exactly as typed, side by side, found a file. The time of a screenshot
+  finds it too, typed with the space bar where macOS writes a narrow space before AM.
 - A search Spotlight gives no answer to ends after 15 seconds and says so, and Stop ends it at once; before, `peel
   search` waited for good and Stop did nothing.
 - A search no longer ends as one Spotlight did not answer while Peel is busy with other scans.

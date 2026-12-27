@@ -320,6 +320,7 @@ takes an internet connection.
 File Search finds files by name, kind, or size, and narrows them by age. It looks in your home folder or across the
 disks of this Mac, not network volumes, and shows up to 2,000 at a time.
 
+- **Type words from the name of a file,** in any order: "invoice 2024" finds `Invoice March 2024.pdf`.
 - **It finds files through Spotlight.** So a folder in System Settings > Spotlight > Search Privacy is not searched.
 - **The size of a file is what moving it frees,** and the list goes by it.
 - **What is never recommended:** a file in a Library folder, in a repository, or in Shared, and a wallet file or a

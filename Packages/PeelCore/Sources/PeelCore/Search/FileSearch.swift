@@ -391,22 +391,28 @@ public enum FileSearch {
         return clauses.joined(separator: " && ")
     }
 
-    /// Returns the Spotlight clause for file names that contain `name`. Spotlight folds case by the Mac's primary
-    /// language, and Turkish folds `I` to `ı`, so on a Mac set to Turkish, `iina` would miss IINA. So besides the
-    /// name as typed, each `i`, `I`, `ı`, or `İ` is asked for as `i` and as `I`, which between them match all four
-    /// under either rule. Each such letter doubles the clause, so past four, only the name as typed is asked for.
+    /// Returns the Spotlight clause for file names that hold every word of `name`, in any order, as `SearchText` finds
+    /// them.
     static func nameClause(_ name: String) -> String {
+        SearchText.words(in: name).map { wordClause(String($0)) }.joined(separator: " && ")
+    }
+
+    /// Spotlight folds case by the Mac's primary language, and Turkish folds `I` to `ı`, so on a Mac set to Turkish,
+    /// `iina` would miss IINA. So besides the word as typed, each `i`, `I`, `ı`, or `İ` is asked for as `i` and as `I`,
+    /// which between them match all four under either rule. Each such letter doubles the clause, so past four, only
+    /// the word as typed is asked for.
+    private static func wordClause(_ word: String) -> String {
         let letters: Set<Character> = ["i", "I", "ı", "İ"]
-        let count = name.filter { letters.contains($0) }.count
-        guard count > 0, count <= 4 else { return "kMDItemFSName == \"*\(escaped(name))*\"cd" }
+        let count = word.filter { letters.contains($0) }.count
+        guard count > 0, count <= 4 else { return "kMDItemFSName == \"*\(escaped(word))*\"cd" }
         var variants = [""]
-        for character in name {
+        for character in word {
             variants = letters.contains(character)
                 ? variants.flatMap { [$0 + "i", $0 + "I"] }
                 : variants.map { $0 + String(character) }
         }
-        let names = [name] + variants.filter { $0 != name }
-        return "(" + names.map { "kMDItemFSName == \"*\(escaped($0))*\"cd" }.joined(separator: " || ") + ")"
+        let words = [word] + variants.filter { $0 != word }
+        return "(" + words.map { "kMDItemFSName == \"*\(escaped($0))*\"cd" }.joined(separator: " || ") + ")"
     }
 
     /// Makes user text literal inside a quoted Spotlight value.
