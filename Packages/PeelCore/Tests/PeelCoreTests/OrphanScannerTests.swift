@@ -74,6 +74,23 @@ struct OrphanScannerTests {
         #expect(listed.contains { $0.hasSuffix("/Library/Caches/org.example.nobody") || $0.hasSuffix("/Library/Caches/org.example.nobody/") }, "\(listed)")
     }
 
+    @Test func groupsEachIdentifierUnderItsShortestRootHoweverManyThereAre() {
+        let found = (0..<5_000).flatMap { number in
+            ["org.example.app\(number)", "ORG.example.app\(number).helper", "group.org.example.app\(number)"].map { identifier in
+                (identifier: identifier, item: OrphanItem(
+                    url: URL(filePath: "/Users/me/Library/Caches/\(identifier)"), kind: .caches, size: 1,
+                    modificationDate: nil, requiresPrivileges: false
+                ))
+            }
+        }
+        var groups: [OrphanGroup] = []
+
+        let took = processorTime { groups = OrphanScanner.group(found) }
+
+        #expect(groups.count == 5_000 && groups.allSatisfy { $0.items.count == 3 })
+        #expect(took < .seconds(3))
+    }
+
     @Test func aFinderAliasLeadsToTheAppThatWentAsALinkDoes() throws {
         let directory = try TemporaryDirectory()
         let app = try directory.directory("Apps/Gone.app")

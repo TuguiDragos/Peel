@@ -653,10 +653,10 @@ public struct OrphanScanner: Sendable {
         running: [String: RunningCopies.Process] = [:],
         now: Date = .now
     ) -> [OrphanGroup] {
-        let roots = Set(found.map { groupingKey(for: $0.identifier).lowercased() }).sorted { $0.count < $1.count }
+        let roots = Set(found.map { groupingKey(for: $0.identifier).lowercased() })
         let grouped = Dictionary(grouping: found) { entry in
             let key = groupingKey(for: entry.identifier).lowercased()
-            return roots.first { key == $0 || key.hasPrefix($0 + ".") } ?? key
+            return root(of: key, among: roots) ?? key
         }
 
         let groups = grouped.map { root, entries in
@@ -678,8 +678,13 @@ public struct OrphanScanner: Sendable {
     /// Whether `identifier` falls in one of `groups`, as `group` gathers them: by its grouping key, the group's own or
     /// one inside it.
     static func isInAGroup(_ identifier: String, among groups: Set<String>) -> Bool {
-        let key = groupingKey(for: identifier).lowercased()
-        return groups.contains { key == $0 || key.hasPrefix($0 + ".") }
+        root(of: groupingKey(for: identifier).lowercased(), among: groups) != nil
+    }
+
+    /// The shortest of `roots` that `key` is, or goes on from after a dot.
+    private static func root(of key: String, among roots: Set<String>) -> String? {
+        let ends = key.indices.filter { key[$0] == "." } + [key.endIndex]
+        return ends.lazy.map { String(key[..<$0]) }.first(where: roots.contains)
     }
 
     /// The identifier without a team ID or `group.` in front, when what is left is reverse DNS. For example,
