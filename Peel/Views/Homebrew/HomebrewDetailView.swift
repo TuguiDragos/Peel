@@ -10,9 +10,9 @@ struct HomebrewDetailView: View {
     @Environment(PeelUpdater.self) private var updater
     @State private var isConfirmingUninstall = false
     @State private var inUse: PackageInUse?
-    @State private var leftInTheSystem: LeftInTheSystem?
-    @State private var commandToRunFirst: CommandToRunFirst?
-    @State private var deletesForGood = HomebrewPackage.DeletedForGood()
+    @State private var readingsOfUse = OverlappingChecks()
+    @State private var left = LeftByHomebrew()
+    @State private var readingsOfWhatIsLeft = OverlappingChecks()
     @State private var isConfirmingUpgrade = false
     @State private var casksToForget: [HomebrewPackage]?
     /// What macOS said of the system extensions the cask's apps carry, with the apps it was asked about.
@@ -268,7 +268,7 @@ struct HomebrewDetailView: View {
                         DestructiveButton("Uninstall") {
                             Task {
                                 await readWhatUsesIt()
-                                readWhatItLeaves()
+                                await readWhatItLeaves()
                                 isConfirmingUninstall = true
                             }
                         }
@@ -440,31 +440,32 @@ struct HomebrewDetailView: View {
 
     /// Read as the page shows and as Peel comes forward, so what the page says matches the Mac.
     private func readWhatTheCommandDoes() async {
-        readWhatItLeaves()
+        await readWhatItLeaves()
         if uninstallPlace == .terminal { await readWhatUsesIt() }
     }
 
-    private func readWhatItLeaves() {
-        leftInTheSystem = LeftInTheSystem.of(package)
-        commandToRunFirst = CommandToRunFirst.of(package, apps: library.apps)
-        let theMakerWarnsOf = package.kind == .cask ? MakersUninstaller.deletesForGood(ofCask: package.fullName) : []
-        deletesForGood = package.deletesForGood()
-        deletesForGood.places += theMakerWarnsOf.map { URL(filePath: $0) }
+    private func readWhatItLeaves() async {
+        let reading = readingsOfWhatIsLeft.start()
+        let found = await LeftByHomebrew.of(package, apps: library.apps)
+        if readingsOfWhatIsLeft.mayShow(reading) { left = found }
     }
 
     private func readWhatUsesIt() async {
+        let reading = readingsOfUse.start()
+        let found = await whatUsesItNow()
+        if readingsOfUse.mayShow(reading) { inUse = found }
+    }
+
+    private func whatUsesItNow() async -> PackageInUse? {
         switch package.kind {
         case .cask:
             // In Terminal nothing asks its apps to quit.
             let quitting = uninstallPlace == .terminal
                 ? [] : QuitBeforeHomebrew([package], library: library).processes
-            inUse = await PackageInUse.of(cask: package, quitting: Set(quitting.map(\.processIdentifier)))
+            return await PackageInUse.of(cask: package, quitting: Set(quitting.map(\.processIdentifier)))
         case .formula:
-            guard let cellar = homebrew.installation?.cellar else {
-                inUse = nil
-                return
-            }
-            inUse = await PackageInUse.of(formula: package.name, cellar: cellar)
+            guard let cellar = homebrew.installation?.cellar else { return nil }
+            return await PackageInUse.of(formula: package.name, cellar: cellar)
         }
     }
 
@@ -484,9 +485,9 @@ struct HomebrewDetailView: View {
 
     private var whatStays: WhatStays {
         WhatStays(
-            name: package.name, deletesForGood: deletesForGood, dataFolders: inUse?.dataFolders ?? [],
-            trustedRoot: TrustedRoot.of(package), commandToRunFirst: commandToRunFirst,
-            leftInTheSystem: leftInTheSystem,
+            name: package.name, deletesForGood: left.deletedForGood, dataFolders: inUse?.dataFolders ?? [],
+            trustedRoot: TrustedRoot.of(package), commandToRunFirst: left.commandToRunFirst,
+            leftInTheSystem: left.inTheSystem,
             loginItems: Self.loginItemsLeft(by: package, inTerminal: uninstallPlace == .terminal)
         )
     }

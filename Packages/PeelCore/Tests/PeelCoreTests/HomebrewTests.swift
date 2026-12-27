@@ -821,6 +821,29 @@ struct HomebrewTests {
         #expect(deleted.environments.isEmpty)
     }
 
+    @Test func readsWhatBrewUninstallLeavesTogetherWithWhatItDeletes() async throws {
+        let directory = try TemporaryDirectory()
+        for file in [
+            "usr/local/bin/battery", "private/etc/sudoers.d/battery",
+            "home/Library/Application Support/nomic.ai/GPT4All/chat.db",
+        ] {
+            try directory.file(file)
+        }
+        let environment = SearchEnvironment(
+            homeDirectory: directory.url.appending(path: "home"), rootDirectory: directory.url
+        )
+        let deletes = ["~/Library/Application Support/nomic.ai/GPT4All"]
+        let battery = HomebrewPackage(name: "battery", kind: .cask, uninstallDeletes: deletes)
+
+        let left = await LeftByHomebrew.of(battery, apps: [], environment: environment)
+
+        #expect(left.inTheSystem?.paths == ["/etc/sudoers.d/battery"])
+        #expect(left.commandToRunFirst?.undoes == .chargingLimit)
+        #expect(left.deletedForGood.places.map(\.lastPathComponent) == ["GPT4All"])
+        let formula = HomebrewPackage(name: "battery", kind: .formula)
+        #expect(await LeftByHomebrew.of(formula, apps: [], environment: environment) == LeftByHomebrew())
+    }
+
     /// A new Miniconda already has its `envs`, with a file of conda's own.
     @Test func namesTheEnvironmentsACasksUninstallDeletesOnce() throws {
         let directory = try TemporaryDirectory()
