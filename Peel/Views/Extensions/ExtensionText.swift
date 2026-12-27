@@ -20,10 +20,14 @@ extension AppExtension {
     /// What a row says under the name: the app it came with, or what it plugs into when it carries the app's own
     /// name, so that the parts of one app named after it read apart.
     var rowDetail: String? {
-        if goneApp != nil, let name = appName { return String(localized: "\(name), no longer installed") }
         guard let owner else { return pointName }
+        if goneApp != nil { return String(localized: "\(owner), no longer installed") }
         guard let pointName, name.localizedCaseInsensitiveCompare(owner) == .orderedSame else { return owner }
         return pointName
+    }
+
+    var comesWith: String? {
+        owner ?? (kind == .systemExtension ? String(localized: "Unknown") : nil)
     }
 
     /// `rowDetail`, with the version beside it when another row has this identifier, as during an update.

@@ -918,7 +918,8 @@ network extension. Moved by Peel, the app would leave the extension installed.
   (`systemextensionsctl`). It leaves out one macOS is already removing. When macOS does not answer, Peel counts every
   extension the app carries and names only the step in Finder. An app whose folder of system extensions Peel cannot
   look into is left to Finder the same way, since what it carries is not known. The record macOS keeps also names the
-  app each extension was installed for.
+  app each extension was installed for. When macOS does not answer, or its record names no app, Peel looks for the
+  extension in the apps bundled inside the app.
 - **An extension that runs for an app bundled inside the app** stays installed whoever moves the app, Finder included,
   since Finder asks macOS to remove only the extensions in the folder of the app itself. Such an app is listed the
   same way until that extension is turned off in System Settings > General > Login Items & Extensions. Peel then moves

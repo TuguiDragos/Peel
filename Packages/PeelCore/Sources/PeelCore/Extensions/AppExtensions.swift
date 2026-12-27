@@ -220,11 +220,6 @@ extension AppExtension {
         }
     }
 
-    /// The name of the app it came with, also once that app is gone.
-    public var appName: String? {
-        owner ?? goneApp.map { URL(filePath: $0).deletingPathExtension().lastPathComponent }
-    }
-
     /// Why Peel leaves a system extension where it is, as Orphaned Files says it: macOS removes it at the next
     /// restart, System Settings deletes it, no move of its app removes it, or only moving its app does. Nil for an app
     /// extension.
@@ -464,23 +459,34 @@ public enum AppExtensions {
         ("7R5ZEU67FQ", "corp.sap.privileges.extension"),
     ]
 
-    /// When macOS gives no answer, every system extension `app` carries counts. macOS's record names the app each one
-    /// was installed for, so one running for an app inside `app` counts too: turned off, it holds nothing in place.
+    /// When macOS gives no answer, every system extension `app` carries counts, and so does every one an app inside it
+    /// carries. macOS's record names the app each one was installed for, so one running for an app inside `app` counts
+    /// too: turned off, it holds nothing in place. Where the record names none, the apps inside say whose it is.
     @concurrent
     public static func installed(
         carriedBy app: InstalledApp,
         asking answer: SystemExtensionsAnswer = askingMacOS
     ) async -> CarriedSystemExtensions {
         guard let carried = systemExtensions(carriedBy: app.url) else { return .notKnown }
-        guard let installed = await answer() else {
-            return carried.isEmpty ? .none : CarriedSystemExtensions(names: carried.map(\.name))
+        let answered = await answer()
+        let macOSSaysWhose = answered?.allSatisfy { $0.installedFor != nil || !$0.mayRun } == true
+        guard let carriedInside = macOSSaysWhose ? [] : systemExtensions(carriedByAppsInside: app.url) else {
+            return .notKnown
         }
-        let identifiers = Set(carried.map(\.identifier))
+        guard let installed = answered else {
+            return CarriedSystemExtensions(
+                names: (carried + carriedInside).map(\.name),
+                inAnAppInside: carriedInside.map(\.name),
+                keepsTheAppInPlace: carriedInside.contains { keepsItsAppInPlace($0.identifier, of: app.teamIdentifier) }
+            )
+        }
+        let identifiers = Set(carried.map(\.identifier)), identifiersInside = Set(carriedInside.map(\.identifier))
         let place = PathPattern.comparablePath(of: app.url)
         let listed = installed.filter { item in
             let team = item.teamIdentifier
             let sameTeam = app.teamIdentifier == nil || team == nil || team == app.teamIdentifier
-            let isForAnAppInside = item.installedFor.map { PathComponents.isPath($0, inside: place) } ?? false
+            let isForAnAppInside = item.installedFor.map { PathComponents.isPath($0, inside: place) }
+                ?? identifiersInside.contains(item.identifier)
             return (identifiers.contains(item.identifier) || (isForAnAppInside && item.mayRun))
                 && item.election != .beingRemoved && sameTeam
         }
@@ -495,10 +501,28 @@ public enum AppExtensions {
             names: held.map(\.name),
             systemSettingsDeletesThem: !held.isEmpty && held.allSatisfy(\.systemSettingsDeletesIt),
             inAnAppInside: inside.map(\.name),
-            keepsTheAppInPlace: inside.contains { item in
-                keepingTheirAppInPlace.contains { $0.team == item.teamIdentifier && $0.identifier == item.identifier }
-            }
+            keepsTheAppInPlace: inside.contains { keepsItsAppInPlace($0.identifier, of: $0.teamIdentifier) }
         )
+    }
+
+    private static func keepsItsAppInPlace(_ identifier: String, of team: String?) -> Bool {
+        keepingTheirAppInPlace.contains { $0.team == team && $0.identifier == identifier }
+    }
+
+    /// Nil when an app inside `app` can't be looked into.
+    private static func systemExtensions(
+        carriedByAppsInside app: URL
+    ) -> [(identifier: String, name: String)]? {
+        let inside = FileManager.default.enumerator(
+            at: app.appending(path: "Contents", directoryHint: .isDirectory), includingPropertiesForKeys: []
+        )
+        var carried: [(identifier: String, name: String)] = []
+        while !Task.isCancelled, let url = autoreleasepool(invoking: { inside?.nextObject() as? URL }) {
+            guard url.isNamedAsAnApp else { continue }
+            guard let its = systemExtensions(carriedBy: url) else { return nil }
+            carried += its
+        }
+        return carried
     }
 
     /// A `.systemextension` keeps its `Info.plist` in `Contents`, and a `.dext` at its top. Nil when the folder that
@@ -552,7 +576,7 @@ public enum AppExtensions {
                 name: row.name,
                 kind: .systemExtension,
                 point: nil,
-                owner: record?.container.flatMap(owner(ofExtensionAt:)),
+                owner: installedFor.flatMap(owner(ofExtensionAt:)),
                 url: record?.staged,
                 election: election(forSystemExtensionState: row.state),
                 teamIdentifier: row.teamIdentifier,

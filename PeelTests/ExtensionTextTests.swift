@@ -128,12 +128,25 @@ struct ExtensionTextTests {
             )
         }
         let installed = version(goneApp: nil, owner: "Example")
-        let gone = version(goneApp: "/Applications/Example.app", owner: nil)
+        let gone = version(goneApp: "/Applications/Example.app", owner: "Example")
         let words = String(localized: "Version \("2.0 (200)")")
 
         #expect(installed.rowDetail(showingVersion: false) == "Example")
         #expect(installed.rowDetail(showingVersion: true) == "Example · \(words)")
         #expect(gone.rowDetail(showingVersion: true) == "\(String(localized: "\("Example"), no longer installed")) · \(words)")
+    }
+
+    @Test func aSystemExtensionSaysWhenItsAppIsNotKnown() {
+        func system(owner: String?) -> AppExtension {
+            AppExtension(
+                identifier: "org.example.part", name: "Part", kind: .systemExtension, point: nil, owner: owner,
+                url: nil, election: .on, teamIdentifier: nil, reportedState: nil
+            )
+        }
+
+        #expect(system(owner: "Example").comesWith == "Example")
+        #expect(system(owner: nil).comesWith == String(localized: "Unknown"))
+        #expect(part(name: "Part", owner: nil, point: "com.apple.FinderSync").comesWith == nil)
     }
 
     @Test func aSystemExtensionOfAnAppInsideAnotherNeverPromisesFindersMove() {

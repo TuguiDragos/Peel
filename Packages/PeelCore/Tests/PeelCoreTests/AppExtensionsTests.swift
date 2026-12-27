@@ -261,6 +261,32 @@ struct AppExtensionsTests {
         #expect(found.first?.category == "com.apple.system_extension.endpoint_security")
     }
 
+    /// Once an app was moved and put back, macOS's record holds no app until the app asks for the extension again.
+    @Test func namesTheAppOfASystemExtensionWhoseRecordHoldsNone() async throws {
+        let directory = try TemporaryDirectory()
+        let app = try directory.directory("Applications/Example.app")
+        let gone = directory.url.appending(path: "Applications/Gone.app", directoryHint: .isDirectory)
+        let listing = """
+            2 extension(s)
+            --- com.apple.system_extension.cmio (Go to 'System Settings > General > Login Items & Extensions > Camera Extensions' to modify these system extension(s))
+            enabled\tactive\tteamID\tbundleID (version)\tname\t[state]
+            \t*\tABCDE12345\torg.example.camera (1.0/1)\tExample Camera\t[activated waiting for user]
+            \t*\tABCDE12345\torg.example.gone (1.0/1)\tGone Camera\t[activated waiting for user]
+            """
+        let records = [("org.example.camera", app), ("org.example.gone", gone)].map { identifier, app in
+            AppExtensions.SystemExtensionRecord(
+                identifier: identifier, version: "1.0/1", staged: nil, container: nil,
+                origin: app.appending(path: "Contents/Library/SystemExtensions/\(identifier).systemextension")
+                    .path(percentEncoded: false)
+            )
+        }
+
+        let found = try #require(await AppExtensions.systemExtensions(run: { _, _ in listing }, records: records))
+
+        #expect(found.map(\.owner) == ["Example", "Gone"])
+        #expect(found.map { $0.goneApp == nil } == [true, false])
+    }
+
     @Test func saysWhenASystemExtensionsAppIsGone() async throws {
         let directory = try TemporaryDirectory()
         let installed = try directory.directory("Applications/Example.app").path(percentEncoded: false)
@@ -291,7 +317,7 @@ struct AppExtensionsTests {
 
         #expect(filter.goneApp == nil)
         #expect(left.goneApp == gone)
-        #expect(left.appName == "Gone")
+        #expect(left.owner == "Gone")
         if #available(macOS 27, *) {
             #expect(left.leftAlone == .deletableSystemExtension)
         } else {
@@ -416,7 +442,7 @@ struct AppExtensionsTests {
             #expect(FileManager.default.fileExists(atPath: path), "\(item.identifier) is at \(path), which isn't there")
             #expect(item.reportedState?.isEmpty == false, "\(item.identifier) reported no state")
             #expect(
-                item.appName != nil || item.election == .beingRemoved,
+                item.owner != nil || item.election == .beingRemoved,
                 "nothing says which app brought \(item.identifier)"
             )
         }

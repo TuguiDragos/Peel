@@ -326,7 +326,7 @@ struct UninstallationTests {
     }
 
     private func extensionInstalled(
-        for container: String,
+        for container: String?,
         identifier: String = "org.example.guard",
         name: String = "Example Guard",
         team: String? = "ABCDE12345",
@@ -373,6 +373,45 @@ struct UninstallationTests {
         #expect(RemovedElsewhere.of(app, installedSystemExtensions: carried) == .onceItsSystemExtensionsAreOff(carried))
         #expect(unanswered == .none)
         #expect(RemovedElsewhere.of(app, installedSystemExtensions: unanswered) == nil)
+    }
+
+    @Test func looksIntoTheAppsInsideWhenMacOSDoesNotSayWhoseASystemExtensionIs() async throws {
+        let directory = try TemporaryDirectory()
+        let app = InstalledApp(
+            url: try directory.directory("root/Applications/Privileges.app"), bundleIdentifier: "corp.sap.privileges",
+            name: "Privileges", teamIdentifier: "7R5ZEU67FQ"
+        )
+        let inside = "root/Applications/Privileges.app/Contents/MacOS/PrivilegesHelper.app/Contents/Library/SystemExtensions"
+        try directory.file(
+            "\(inside)/corp.sap.privileges.extension.systemextension/Contents/Info.plist",
+            contents: PropertyListSerialization.data(
+                fromPropertyList: ["CFBundleIdentifier": "corp.sap.privileges.extension", "CFBundleName": "Guard"],
+                format: .xml, options: 0
+            )
+        )
+        let guarding = extensionInstalled(
+            for: nil, identifier: "corp.sap.privileges.extension", name: "Guard", team: "7R5ZEU67FQ"
+        )
+        let turnedOff = extensionInstalled(
+            for: nil, identifier: "corp.sap.privileges.extension", name: "Guard", team: "7R5ZEU67FQ", election: .off
+        )
+        let ofAnotherTeam = extensionInstalled(
+            for: nil, identifier: "corp.sap.privileges.extension", name: "Guard", team: "ZYXWV98765"
+        )
+
+        let unanswered = await AppExtensions.installed(carriedBy: app) { nil }
+        let running = await AppExtensions.installed(carriedBy: app) { [guarding] }
+        let off = await AppExtensions.installed(carriedBy: app) { [turnedOff] }
+        let another = await AppExtensions.installed(carriedBy: app) { [ofAnotherTeam] }
+
+        for carried in [unanswered, running] {
+            #expect(carried.inAnAppInside == ["Guard"])
+            #expect(carried.keepsTheAppInPlace)
+            let removed = RemovedElsewhere.of(app, installedSystemExtensions: carried)
+            #expect(removed == .onceItsSystemExtensionsAreOff(carried))
+        }
+        #expect(off == .none)
+        #expect(another == .none)
     }
 
     @Test func leavesPrivilegesOnlyWhileItsSystemExtensionRuns() async throws {

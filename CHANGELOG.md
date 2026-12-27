@@ -703,6 +703,8 @@ Every change is below, in detail.
 - The folder of a developer tool with no app stays unselected when an app with the name of that tool goes, such as the
   cache and the logs of `brew` when you uninstall the Homebrew app, or the cache of `pip` for an app called PiP. The
   row says that a developer tool may still use it. `peel uninstall` leaves such a folder too.
+- An app that waits for a system extension of an app inside it to be turned off, such as Privileges from SAP, also waits
+  while macOS does not say which extensions run. Peel took that silence for none, and offered to move the app.
 
 #### Orphaned Files
 
@@ -1098,6 +1100,8 @@ Every change is below, in detail.
   it.
 - Extensions of Mail, media formats, file systems, contacts, call directories, and single sign-on are named in words
   instead of by their identifier, and the note on a widget names Edit Controls too, for an app that adds a control.
+- The page of a system extension names its app again after you moved that app to the Trash and put it back. A search
+  for the name of an app that left finds its extension, and an extension whose app Peel does not know says so.
 
 #### Every page
 

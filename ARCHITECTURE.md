@@ -264,7 +264,8 @@ Node.js was given to run.
   - An extension macOS runs for an app bundled inside the app, known by the app its record names
     (`AppExtension.installedFor`, `CarriedSystemExtensions.inAnAppInside`), stays installed whoever moves the app. So
     the app waits until that extension is turned off in System Settings
-    (`RemovedElsewhere.onceItsSystemExtensionsAreOff`).
+    (`RemovedElsewhere.onceItsSystemExtensionsAreOff`). When macOS does not say which app an extension is for, the
+    bundles of the apps inside do.
   - The page says why when the maker says the extension keeps the app from being moved
     (`CarriedSystemExtensions.keepsTheAppInPlace`, Privileges from SAP).
 - **An agent an organization manages its Macs with is left to its IT administrator**
@@ -1079,8 +1080,8 @@ domain, and which jobs it keeps disabled (`launchctl print-disabled`).
 
 `AppExtensions.scan` reads `pluginkit -m -v` and `systemextensionsctl list`
 
-- Each listing ends by counting its rows, so a listing read short of its count is no answer, and the page says which
-  kind is missing.
+- Each listing counts its rows, `pluginkit` at the end and `systemextensionsctl` at the start, so a listing read short
+  of its count is no answer, and the page says which kind is missing.
 - The extensions of macOS itself are left out by where they sit.
 - For a system extension, its copy, the app it was installed for, its version, and every category macOS keeps it under
   come from `/Library/SystemExtensions/db.plist`. The header of the listing is the category when that record has none.

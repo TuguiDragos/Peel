@@ -41,7 +41,7 @@ struct ExtensionDetailView: View {
                             .help(Text(Self.categoryHelp(category)))
                     }
                 }
-                if let owner = item.appName {
+                if let owner = item.comesWith {
                     LabeledContent("Comes with") {
                         HStack(spacing: 8) {
                             VStack(alignment: .trailing, spacing: 1) {
