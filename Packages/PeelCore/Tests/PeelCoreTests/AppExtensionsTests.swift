@@ -287,6 +287,35 @@ struct AppExtensionsTests {
         #expect(found.map { $0.goneApp == nil } == [true, false])
     }
 
+    /// macOS keeps, for each extension, the apps that asked for it: Finder's move takes the moved app off, and only
+    /// its next request puts it back.
+    @Test func knowsASystemExtensionItsAppHasNotAskedForAgain() async throws {
+        let directory = try TemporaryDirectory()
+        let references: [(String, [Any]?)] = [("asked", [["teamID": "ABCDE12345"]]), ("idle", []), ("unsaid", nil)]
+        let entries = references.map { name, references in
+            var entry: [String: Any] = [
+                "identifier": "org.example.\(name)",
+                "bundleVersion": ["CFBundleShortVersionString": "1.0", "CFBundleVersion": "1"],
+            ]
+            entry["references"] = references
+            return entry
+        }
+        let data = try PropertyListSerialization.data(fromPropertyList: ["extensions": entries], format: .xml, options: 0)
+        let records = AppExtensions.systemExtensionRecords(at: try directory.file("db.plist", contents: data))
+        let listing = """
+            3 extension(s)
+            --- com.apple.system_extension.cmio
+            enabled\tactive\tteamID\tbundleID (version)\tname\t[state]
+            *\t*\tABCDE12345\torg.example.asked (1.0/1)\tAsked\t[activated enabled]
+            *\t*\tABCDE12345\torg.example.idle (1.0/1)\tIdle\t[activated enabled]
+            *\t*\tABCDE12345\torg.example.unsaid (1.0/1)\tUnsaid\t[activated enabled]
+            """
+
+        let found = try #require(await AppExtensions.systemExtensions(run: { _, _ in listing }, records: records))
+
+        #expect(found.map(\.isAskedFor) == [true, false, true])
+    }
+
     @Test func saysWhenASystemExtensionsAppIsGone() async throws {
         let directory = try TemporaryDirectory()
         let installed = try directory.directory("Applications/Example.app").path(percentEncoded: false)

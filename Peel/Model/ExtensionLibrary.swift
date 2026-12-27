@@ -63,6 +63,13 @@ extension AppExtension.Kind {
         }
     }
 
+    var note: LocalizedStringResource {
+        switch self {
+        case .appExtension: "It came inside an app, and it goes when that app goes."
+        case .systemExtension: "macOS installed this apart from the app that brought it, and keeps its own copy."
+        }
+    }
+
     /// What the page says when macOS gave no answer about this kind.
     var unansweredNote: LocalizedStringResource {
         switch self {

@@ -10,11 +10,6 @@ struct ExtensionDetailView: View {
     @Environment(AppLibrary.self) private var library
     let item: AppExtension
 
-    /// How the app a system extension came with is removed when Peel never removes it from its page, as that page says.
-    private var removedElsewhere: RemovedElsewhere? {
-        item.containingApp(among: library.apps)?.removedElsewhere
-    }
-
     var body: some View {
         Form {
             Section {
@@ -116,7 +111,7 @@ struct ExtensionDetailView: View {
             Section {
             } header: {
                 HeadingWithActions {
-                    heading("Turning It On and Off", explanation)
+                    heading("Turning It On and Off", explanation, item.askFirstNote(among: apps))
                 } actions: {
                     switchButton
                 }
@@ -137,7 +132,7 @@ struct ExtensionDetailView: View {
                 NoteBadge(
                     title: Text(item.kind.title), systemImage: item.kind.systemImage,
                     name: String(localized: item.kind.title),
-                    detail: Text(kindNote)
+                    detail: Text(item.kind.note)
                 )
                 NoteBadge(
                     title: Text("Listed only"), systemImage: "hand.raised",
@@ -145,13 +140,6 @@ struct ExtensionDetailView: View {
                     detail: Text(explanation)
                 )
             }
-        }
-    }
-
-    private var kindNote: LocalizedStringResource {
-        switch item.kind {
-        case .appExtension: "It came inside an app, and it goes when that app goes."
-        case .systemExtension: "macOS installed this apart from the app that brought it, and keeps its own copy."
         }
     }
 
@@ -176,6 +164,8 @@ struct ExtensionDetailView: View {
 
     private var explanation: LocalizedStringResource {
         item.kind == .systemExtension
-            ? item.systemExtensionNote(removedElsewhere: removedElsewhere) : item.appExtensionNote
+            ? item.systemExtensionNote(among: apps) : item.appExtensionNote
     }
+
+    private var apps: [InstalledApp]? { library.hasLoaded ? library.apps : nil }
 }

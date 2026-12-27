@@ -305,6 +305,23 @@ struct UninstallationTests {
         #expect(carried.names == ["Example Filter"])
     }
 
+    @Test func saysWhenAnAppHasNotAskedForItsSystemExtensionAgain() async throws {
+        let directory = try TemporaryDirectory()
+        let app = try appCarryingAFilter(in: directory)
+        func filter(isAskedFor: Bool) -> AppExtension {
+            AppExtension(
+                identifier: "org.example.filter", name: "Example Filter", kind: .systemExtension, point: nil,
+                owner: "Example", url: nil, election: .on, teamIdentifier: "ABCDE12345", reportedState: nil,
+                installedFor: app.url.path(percentEncoded: false), isAskedFor: isAskedFor
+            )
+        }
+        let (asked, idle) = (filter(isAskedFor: true), filter(isAskedFor: false))
+
+        #expect(await !AppExtensions.installed(carriedBy: app) { [asked] }.appHasYetToAsk)
+        #expect(await AppExtensions.installed(carriedBy: app) { [idle] }.appHasYetToAsk)
+        #expect(await !AppExtensions.installed(carriedBy: app) { nil }.appHasYetToAsk)
+    }
+
     @Test(.permissionsHold) func leavesToFinderAnAppItCannotLookInto() async throws {
         let directory = try TemporaryDirectory()
         let app = try appCarryingAFilter(in: directory)

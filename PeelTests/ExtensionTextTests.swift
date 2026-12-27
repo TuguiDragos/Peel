@@ -199,6 +199,31 @@ struct ExtensionTextTests {
         #expect(system().systemExtensionNote(systemSettingsDeletesIt: true).key == "macOS keeps its own copy of this, so Peel leaves the app to Finder, which asks macOS to remove it. If it stays, delete it in System Settings > General > Login Items & Extensions > By Category > Network Extensions.")
     }
 
+    @Test func aSystemExtensionItsAppHasNotAskedForAgainSaysToOpenTheAppFirst() {
+        func system(isAskedFor: Bool, goneApp: String? = nil) -> AppExtension {
+            AppExtension(
+                identifier: "org.example.camera", name: "Camera", kind: .systemExtension, point: nil, owner: "Example",
+                url: nil, election: .on, teamIdentifier: nil, reportedState: nil,
+                installedFor: "/Applications/Example.app", goneApp: goneApp, isAskedFor: isAskedFor
+            )
+        }
+
+        #expect(system(isAskedFor: false).askFirstNote(among: []) != nil)
+        #expect(system(isAskedFor: true).askFirstNote(among: []) == nil)
+        #expect(system(isAskedFor: false).askFirstNote(among: nil) == nil)
+        #expect(system(isAskedFor: false, goneApp: "/Applications/Example.app").askFirstNote(among: []) == nil)
+    }
+
+    @Test func aSystemExtensionGivesNoStepBeforeTheAppsAreRead() {
+        let filter = AppExtension(
+            identifier: "org.example.filter", name: "Filter", kind: .systemExtension, point: nil, owner: "Example",
+            url: nil, election: .on, teamIdentifier: nil, reportedState: nil, installedFor: "/Applications/Example.app"
+        )
+
+        #expect(filter.systemExtensionNote(among: nil).key == filter.kind.note.key)
+        #expect(filter.systemExtensionNote(among: []).key != filter.kind.note.key)
+    }
+
     @Test func findsAPartByTheWordItsPageShows() throws {
         let widget = part(name: "Example", owner: "Example", point: "com.apple.widgetkit-extension")
         let word = try #require(widget.pointName)

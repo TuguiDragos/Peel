@@ -917,7 +917,11 @@ struct UninstallCommand: AsyncParsableCommand {
             let settings = carried.systemSettingsDeletesThem
                 ? " If \(stays), in System Settings > General > Login Items & Extensions, choose By Category, click the Info button beside Network Extensions, then click the More button beside \(beside) and choose Delete Extension."
                 : ""
-            return CommandFailure("macOS installed \(what) that came with \(Output.plain(target.name)) (\(extensions)), and only macOS can remove \(them). Move the app to the Trash in Finder, which asks macOS to remove \(them).\(settings)")
+            let name = Output.plain(target.name)
+            let step = carried.appHasYetToAsk && !carried.systemSettingsDeletesThem
+                ? "First open \(name) and use what needs \(them): until then, macOS keeps \(them) even when Finder moves the app. Then move"
+                : "Move"
+            return CommandFailure("macOS installed \(what) that came with \(name) (\(extensions)), and only macOS can remove \(them). \(step) the app to the Trash in Finder, which asks macOS to remove \(them).\(settings)")
         case .onceItsSystemExtensionsAreOff(let carried):
             let names = carried.inAnAppInside
             let extensions = names.map(Output.plain).joined(separator: ", ")

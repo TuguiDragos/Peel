@@ -1102,6 +1102,11 @@ Every change is below, in detail.
   instead of by their identifier, and the note on a widget names Edit Controls too, for an app that adds a control.
 - The page of a system extension names its app again after you moved that app to the Trash and put it back. A search
   for the name of an app that left finds its extension, and an extension whose app Peel does not know says so.
+- For an app you put back and have not used since, the page of its system extension, the page of the app, and
+  `peel uninstall` say to open the app and use the extension before you move the app in Finder. Until then, macOS keeps
+  the extension.
+- The page of a system extension opened right after Peel starts no longer gives a step that changes once the apps are
+  read.
 
 #### Every page
 

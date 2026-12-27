@@ -30,7 +30,8 @@ public struct AppExtension: Sendable, Hashable, Identifiable {
         category: String? = nil,
         categories: [String] = [],
         version: String? = nil,
-        developer: String? = nil
+        developer: String? = nil,
+        isAskedFor: Bool = true
     ) {
         self.id = id ?? identifier
         self.identifier = identifier
@@ -48,6 +49,7 @@ public struct AppExtension: Sendable, Hashable, Identifiable {
         self.categories = categories.isEmpty ? [category].compactMap(\.self) : categories
         self.version = version
         self.developer = developer
+        self.isAskedFor = isAskedFor
     }
 
     public enum Kind: String, Sendable, Hashable, CaseIterable {
@@ -123,6 +125,9 @@ public struct AppExtension: Sendable, Hashable, Identifiable {
     public let version: String?
     /// The maker its copy's checked signature names, for a system extension.
     public let developer: String?
+    /// False for a system extension no app asks macOS for, as when its app was moved and put back. macOS then keeps it
+    /// even when Finder moves the app, until the app uses it again.
+    public let isAskedFor: Bool
     /// For a version macOS is removing while it keeps another version of it, that version, as shown.
     public internal(set) var replacedBy: String?
     /// Tells rows apart in a list. The identifier alone can't: while an app updates a system extension, macOS
@@ -239,6 +244,7 @@ public struct CarriedSystemExtensions: Sendable, Hashable {
     public let inAnAppInside: [String]
     /// True when one of `inAnAppInside` keeps the app from being moved while it runs, as its maker says.
     public let keepsTheAppInPlace: Bool
+    public let appHasYetToAsk: Bool
     /// False when Peel couldn't look into the app to name them.
     public let isKnown: Bool
 
@@ -246,11 +252,12 @@ public struct CarriedSystemExtensions: Sendable, Hashable {
         names: [String],
         systemSettingsDeletesThem: Bool = false,
         inAnAppInside: [String] = [],
-        keepsTheAppInPlace: Bool = false
+        keepsTheAppInPlace: Bool = false,
+        appHasYetToAsk: Bool = false
     ) {
         self.init(
             names: names, systemSettingsDeletesThem: systemSettingsDeletesThem, inAnAppInside: inAnAppInside,
-            keepsTheAppInPlace: keepsTheAppInPlace, isKnown: true
+            keepsTheAppInPlace: keepsTheAppInPlace, appHasYetToAsk: appHasYetToAsk, isKnown: true
         )
     }
 
@@ -259,18 +266,21 @@ public struct CarriedSystemExtensions: Sendable, Hashable {
         systemSettingsDeletesThem: Bool,
         inAnAppInside: [String],
         keepsTheAppInPlace: Bool,
+        appHasYetToAsk: Bool,
         isKnown: Bool
     ) {
         self.names = names
         self.systemSettingsDeletesThem = systemSettingsDeletesThem
         self.inAnAppInside = inAnAppInside
         self.keepsTheAppInPlace = keepsTheAppInPlace
+        self.appHasYetToAsk = appHasYetToAsk
         self.isKnown = isKnown
     }
 
     public static let none = CarriedSystemExtensions(names: [])
     public static let notKnown = CarriedSystemExtensions(
-        names: [], systemSettingsDeletesThem: false, inAnAppInside: [], keepsTheAppInPlace: false, isKnown: false
+        names: [], systemSettingsDeletesThem: false, inAnAppInside: [], keepsTheAppInPlace: false,
+        appHasYetToAsk: false, isKnown: false
     )
 
     public var isEmpty: Bool { names.isEmpty && isKnown }
@@ -501,7 +511,8 @@ public enum AppExtensions {
             names: held.map(\.name),
             systemSettingsDeletesThem: !held.isEmpty && held.allSatisfy(\.systemSettingsDeletesIt),
             inAnAppInside: inside.map(\.name),
-            keepsTheAppInPlace: inside.contains { keepsItsAppInPlace($0.identifier, of: $0.teamIdentifier) }
+            keepsTheAppInPlace: inside.contains { keepsItsAppInPlace($0.identifier, of: $0.teamIdentifier) },
+            appHasYetToAsk: held.contains { identifiers.contains($0.identifier) && !$0.isAskedFor }
         )
     }
 
@@ -586,7 +597,8 @@ public enum AppExtensions {
                 category: category,
                 categories: record?.categories ?? [],
                 version: row.version,
-                developer: developer(ofCopyAt: record?.staged)
+                developer: developer(ofCopyAt: record?.staged),
+                isAskedFor: record?.isAskedFor ?? true
             )
         })
     }
@@ -668,6 +680,8 @@ public enum AppExtensions {
         var state: String? = nil
         var uniqueID: String? = nil
         var categories: [String] = []
+        /// Whether an app holds a reference to it (`references`), or the record keeps none for any.
+        var isAskedFor = true
     }
 
     /// The path of the app a record says its extension was installed for: the app macOS holds it for, or, once
@@ -716,7 +730,8 @@ public enum AppExtensions {
                 origin: entry["originPath"] as? String,
                 state: entry["state"] as? String,
                 uniqueID: entry["uniqueID"] as? String,
-                categories: (entry["categories"] as? [Any])?.compactMap { $0 as? String } ?? []
+                categories: (entry["categories"] as? [Any])?.compactMap { $0 as? String } ?? [],
+                isAskedFor: (entry["references"] as? [Any])?.isEmpty != true
             )
         }
     }

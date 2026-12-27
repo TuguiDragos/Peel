@@ -20,6 +20,21 @@ struct SystemExtensionNoteTests {
         }
     }
 
+    @Test func anAppThatHasNotAskedForItsExtensionAgainIsOpenedFirst() {
+        func said(isOne: Bool, appHasYetToAsk: Bool, deletes: Bool = false) -> [String] {
+            SystemExtensionNotice.said(
+                names: "Example Extension", app: "Example", isOne: isOne, systemSettingsDeletesThem: deletes,
+                appHasYetToAsk: appHasYetToAsk
+            ).map { String(localized: $0) }
+        }
+
+        for isOne in [true, false] {
+            #expect(said(isOne: isOne, appHasYetToAsk: true).last?.hasPrefix("First open Example") == true)
+            #expect(said(isOne: isOne, appHasYetToAsk: false).count == 1)
+            #expect(said(isOne: isOne, appHasYetToAsk: true, deletes: true).last?.contains("delete") == true)
+        }
+    }
+
     @Test func anExtensionNamedAsItsAppIsNotNamedTwice() {
         let said = SystemExtensionNotice.said(names: "LuLu", app: "LuLu", isOne: true, systemSettingsDeletesThem: false)
             .map { String(localized: $0) }

@@ -21,11 +21,17 @@ struct SystemExtensionNotice: View {
         }
     }
 
+    static func askFirst(_ app: String, isOne: Bool) -> LocalizedStringResource {
+        isOne
+            ? "First open \(app) and use the feature that needs its system extension. Until then, macOS keeps the extension even when Finder moves the app."
+            : "First open \(app) and use the features that need its system extensions. Until then, macOS keeps the extensions even when Finder moves the app."
+    }
+
     /// What the note says: how macOS removes the extensions, and, where macOS 27 deletes a network extension in System
     /// Settings (`systemSettingsDeletesThem`), the step for one it keeps. Each sentence is a literal of its own, so the
     /// string catalog finds every one.
     static func said(
-        names: String, app: String, isOne: Bool, systemSettingsDeletesThem: Bool
+        names: String, app: String, isOne: Bool, systemSettingsDeletesThem: Bool, appHasYetToAsk: Bool = false
     ) -> [LocalizedStringResource] {
         let removal: LocalizedStringResource = if isOne, names.localizedCaseInsensitiveCompare(app) == .orderedSame {
             "macOS installed the system extension of \(app), and removes it only when the app goes to the Trash in Finder, sometimes at the next restart. Orphaned Files then lists what the app left."
@@ -34,7 +40,9 @@ struct SystemExtensionNotice: View {
         } else {
             "macOS installed \(names), which came with \(app), and removes them only when the app goes to the Trash in Finder, sometimes at the next restart. Orphaned Files then lists what the app left."
         }
-        guard systemSettingsDeletesThem else { return [removal] }
+        guard systemSettingsDeletesThem else {
+            return appHasYetToAsk ? [removal, askFirst(app, isOne: isOne)] : [removal]
+        }
         let step: LocalizedStringResource = isOne
             ? "If it is still listed afterward, delete it in System Settings > General > Login Items & Extensions > By Category > Network Extensions."
             : "If they are still listed afterward, delete them in System Settings > General > Login Items & Extensions > By Category > Network Extensions."
@@ -47,7 +55,8 @@ struct SystemExtensionNotice: View {
         }
         let said = Self.said(
             names: extensions.names.formatted(.list(type: .and)), app: app.name, isOne: extensions.names.count == 1,
-            systemSettingsDeletesThem: extensions.systemSettingsDeletesThem
+            systemSettingsDeletesThem: extensions.systemSettingsDeletesThem,
+            appHasYetToAsk: extensions.appHasYetToAsk
         )
         return Text(verbatim: said.map { String(localized: $0) }.joined(separator: "\n\n"))
     }

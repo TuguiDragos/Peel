@@ -65,9 +65,19 @@ extension AppExtension {
         }
     }
 
-    /// `removedElsewhere` says how the app it came with is removed when Peel never removes it from its page.
-    func systemExtensionNote(removedElsewhere: RemovedElsewhere?) -> LocalizedStringResource {
-        systemExtensionNote(systemSettingsDeletesIt: systemSettingsDeletesIt, removedElsewhere: removedElsewhere)
+    /// `apps` is nil until the installed apps are read. How its app goes isn't known before, so no step is given.
+    func systemExtensionNote(among apps: [InstalledApp]?) -> LocalizedStringResource {
+        guard let apps else { return kind.note }
+        return systemExtensionNote(
+            systemSettingsDeletesIt: systemSettingsDeletesIt,
+            removedElsewhere: containingApp(among: apps)?.removedElsewhere
+        )
+    }
+
+    func askFirstNote(among apps: [InstalledApp]?) -> LocalizedStringResource? {
+        guard !isAskedFor, let apps, let owner, goneApp == nil, leftAlone == .systemExtension,
+              containingApp(among: apps)?.removedElsewhere == nil else { return nil }
+        return SystemExtensionNotice.askFirst(owner, isOne: true)
     }
 
     /// What the page says of a system extension: what its app being gone leaves to do, what macOS is doing with it, or

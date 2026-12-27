@@ -64055,6 +64055,8 @@
         }
       }
     },
+    "First open %@ and use the feature that needs its system extension. Until then, macOS keeps the extension even when Finder moves the app." : {},
+    "First open %@ and use the features that need its system extensions. Until then, macOS keeps the extensions even when Finder moves the app." : {},
     "Fixed by its developers, version unknown" : {
       "localizations" : {
         "cs" : {

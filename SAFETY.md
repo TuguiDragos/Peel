@@ -913,7 +913,9 @@ network extension. Moved by Peel, the app would leave the extension installed.
   Receipts, and the Homebrew page all leave it to Finder. The copy macOS installed of the extension is never listed
   with the app.
 - **Its page** says why, with Show in Finder. On macOS 27, for a network extension, it also says how to delete the
-  extension in System Settings if it stays. `peel uninstall` refuses the app with the same reason.
+  extension in System Settings if it stays. An app you put back has to ask macOS for its extension again before Finder
+  can have it removed, so until then the page says to open the app and use the extension first. `peel uninstall`
+  refuses the app with the same reason.
 - **How Peel knows.** Peel asks macOS which of the extensions the app carries are installed, and under which category
   (`systemextensionsctl`). It leaves out one macOS is already removing. When macOS does not answer, Peel counts every
   extension the app carries and names only the step in Finder. An app whose folder of system extensions Peel cannot

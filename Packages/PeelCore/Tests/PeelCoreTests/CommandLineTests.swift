@@ -1804,6 +1804,20 @@ struct CommandLineTests {
         #expect(UninstallCommand.removedElsewhere(editor)?.description == "TimeMachineEditor is removed with Thomas Clement's own uninstaller, which also takes what it keeps in the system: use the uninstall command in TimeMachineEditor. If you set Time Machine to back up manually, as the app asks, it backs up only when you ask once the app is gone. To have it back up on its own again, choose a Backup Frequency in System Settings > General > Time Machine > Options. See https://tclementdev.com/timemachineeditor/")
     }
 
+    @Test func saysToOpenAnAppFirstWhenItHasYetToAskForItsSystemExtension() {
+        let app = InstalledApp(
+            url: URL(filePath: "/Applications/Example.app", directoryHint: .isDirectory),
+            bundleIdentifier: "org.example.app", name: "Example"
+        )
+        func said(appHasYetToAsk: Bool) -> String? {
+            let carried = CarriedSystemExtensions(names: ["Example Camera"], appHasYetToAsk: appHasYetToAsk)
+            return UninstallCommand.removedElsewhere(app, installedSystemExtensions: carried)?.description
+        }
+
+        #expect(said(appHasYetToAsk: false) == "macOS installed a system extension that came with Example (Example Camera), and only macOS can remove it. Move the app to the Trash in Finder, which asks macOS to remove it.")
+        #expect(said(appHasYetToAsk: true) == "macOS installed a system extension that came with Example (Example Camera), and only macOS can remove it. First open Example and use what needs it: until then, macOS keeps it even when Finder moves the app. Then move the app to the Trash in Finder, which asks macOS to remove it.")
+    }
+
     @Test func saysAnExtensionInstalledForAnAppInsideStaysWhoeverMovesTheApp() {
         let app = InstalledApp(
             url: URL(filePath: "/Applications/Example.app", directoryHint: .isDirectory),
